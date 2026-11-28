@@ -12,6 +12,7 @@ import {
   EpisodeDetail,
   EpisodePage,
   EventPage,
+  FindingCard,
   FindingPage,
   Graph,
   Heatmap,
@@ -49,6 +50,35 @@ export const keys = {
   entityStory: (id: string, kind: string, entity: string, run: number | null) =>
     ["audit", "entity-story", id, kind, entity, run] as const,
 };
+
+/** One page of findings (lane, filter, cursor), as the Findings workspace reads them. */
+export function useFindingsPage(id: string, lane: string | null, q: string | null, after: string | null) {
+  return useQuery({
+    queryKey: ["audit", "findings-page", id, lane, q, after] as const,
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ snapshot_id: id, limit: "50" });
+      if (lane) params.set("lane", lane);
+      if (q) params.set("q", q);
+      if (after) params.set("after", after);
+      return apiFetch(`${V1}/findings?${params}`, FindingPage, { signal });
+    },
+    staleTime: Infinity,
+  });
+}
+
+/** A finding's evidence card, in the generation its position was read in. */
+export function useFindingCard(id: string, pos: number | null, generation: number | null) {
+  return useQuery({
+    queryKey: ["audit", "finding-card", id, pos, generation] as const,
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ snapshot_id: id });
+      if (generation !== null) params.set("generation", String(generation));
+      return apiFetch(`${V1}/findings/${pos}?${params}`, FindingCard, { signal });
+    },
+    staleTime: Infinity,
+    enabled: pos !== null,
+  });
+}
 
 /** The Explorer's Pivot request (design §9.3). */
 export interface AnalyzeBody {

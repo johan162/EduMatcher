@@ -2660,6 +2660,90 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
     },
 }
 
+AUDIT_FINDING_CARD: dict[str, Any] = {
+    # dict(...): a "code" key in a literal reads as an API error code.
+    "finding": dict(
+        origin="replay",
+        code="TERMINAL_MISSING",
+        severity="info",
+        lane="consistency",
+        episode=94,
+        receipt_ts="2026-06-15T07:00:26.001+00:00",
+        detail="order 2ccfbbcca681dad1a61672df6b95ba1e is still open at the end of this window",
+        source={"file": "audit.log", "line": 149},
+        episode_kind="order",
+        anchor="2ccfbbcca681dad1a61672df6b95ba1e",
+        pos=3,
+        symbol="AAA",
+        gateway="TRADER03",
+        recurrence=2,
+    ),
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "card": {
+        "claim": "An order is still open when the window ends.",
+        "not_established": "Any fault: an order resting at the end of the records is "
+        "normal (a GTC order, or the window ending first).",
+        "counter_explanations": [
+            "The snapshot has 1 engine-wide sequence gap: a "
+            "message this finding misses may be inside one "
+            "(Integrity & Coverage)",
+            "The snapshot or window ends (or begins) "
+            "mid-lifecycle: what would have completed it is "
+            "outside the recorded window, not missing from the "
+            "engine",
+            "A good-till-cancelled order that legitimately " "outlives the session",
+        ],
+        "rule": dict(
+            detection="strict=0 clock_skew=0.1",
+            rules_version=5,
+            version="0.84.2",
+            code="TERMINAL_MISSING",
+            lane="consistency",
+            severity="info",
+            measured="order 2ccfbbcca681dad1a61672df6b95ba1e is still open at the end of this window",
+            check=None,
+        ),
+    },
+    "episode": {
+        "id": 94,
+        "kind": "order",
+        "anchor": "2ccfbbcca681dad1a61672df6b95ba1e",
+        "actor": "TRADER03",
+        "symbol": "AAA",
+        "run": 0,
+        "opened": "2026-06-15T07:00:26.001000+00:00",
+        "closed": None,
+        "opened_ns": "1781506826001000000",
+        "closed_ns": None,
+        "outcome": "OPEN",
+        "summary": "order 2ccfbbcca681dad1a61672df6b… was still open at the end "
+        "of the window",
+        "correlation_id": "01M8GNEG2KZAR00E38D0SAKWYB",
+        "findings": 1,
+        "worst": "info",
+        "weakest_link": "RECORDED",
+        "unknown": ["UNKNOWN_ENUM"],
+        "side": "BUY",
+        "type": "LIMIT",
+        "end": "open",
+        "lifetime_ns": None,
+        "phase": "CONTINUOUS",
+        "start_censored": False,
+        "end_censored": True,
+    },
+    "sources": [{"file": "audit.log", "line": 149}],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/findings/3?snapshot_id=s-3f1c9a07be52d4e6a810&generation=1",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-replay episodes and story narrate these, but "
+        "select by other rules; no command line gives this page",
+    },
+}
+
 AUDIT_EPISODES: dict[str, Any] = {
     "count": 1,
     "has_more": True,
@@ -3346,6 +3430,11 @@ AUDIT_FINDINGS: dict[str, Any] = {
     "generation": 1,
     "filter": {"text": "", "clauses": []},
     "total": {"value": 3, "qualifier": "exact"},
+    "rules": {
+        "detection": "strict=0 clock_skew=0.1",
+        "rules_version": 5,
+        "version": "0.84.2",
+    },
     "lanes": {
         "evidence": {"available": True, "reason": None, "count": 1},
         "consistency": {"available": True, "reason": None, "count": 2},
@@ -3363,6 +3452,10 @@ AUDIT_FINDINGS: dict[str, Any] = {
     # finding codes.
     "findings": [
         dict(
+            pos=0,
+            symbol="AAA",
+            gateway="TRADER03",
+            recurrence=1,
             origin="replay",
             code="ESEQ_GAP",
             severity="error",
@@ -3375,6 +3468,10 @@ AUDIT_FINDINGS: dict[str, Any] = {
             anchor="9ab1c47f2e5d48a1b3c6f9078e2d15b4",
         ),
         dict(
+            pos=1,
+            symbol=None,
+            gateway=None,
+            recurrence=1,
             origin="forensics",
             code="SIM_FORENSICS",
             severity="error",
@@ -3400,6 +3497,10 @@ AUDIT_FINDINGS: dict[str, Any] = {
             },
         ),
         dict(
+            pos=2,
+            symbol="AAA",
+            gateway="TRADER01",
+            recurrence=1,
             origin="replay",
             code="TERMINAL_MISSING",
             severity="info",

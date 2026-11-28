@@ -33,7 +33,7 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
     group: "Triage",
     items: [
       { path: "/overview", name: "Overview", question: "Where should I look first?", built: true, Icon: LayoutDashboard },
-      { path: "/findings", name: "Findings", question: "What is inconsistent or deserves review?", built: false, Icon: ClipboardList },
+      { path: "/findings", name: "Findings", question: "What is inconsistent or deserves review?", built: true, Icon: ClipboardList },
     ],
   },
   {

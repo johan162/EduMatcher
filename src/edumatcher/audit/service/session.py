@@ -30,7 +30,7 @@ import subprocess
 import sys
 import threading
 import zlib
-from collections import OrderedDict
+from collections import Counter, OrderedDict
 from collections.abc import Iterable, Mapping
 from contextlib import closing
 from pathlib import Path
@@ -58,7 +58,8 @@ from edumatcher.audit.service.filters import (
     Filter,
 )
 from edumatcher.audit.service.filters import parse as parse_filter
-from edumatcher.audit.service.findings import BEHAVIOUR, lane_of
+from edumatcher.audit.service import claims
+from edumatcher.audit.service.findings import BEHAVIOUR, CONSISTENCY, lane_of
 from edumatcher.audit.service.build import DETECTION
 from edumatcher.audit.service.jobs import (
     PREPARE,
@@ -433,8 +434,82 @@ class GenerationView:
                 if self.descriptor.capabilities[Capability.FORENSICS].available:
                     rows += forensics.findings(self._snapshot_dir)
                 rows.sort(key=lambda row: at_least(row["severity"]))
-                self._findings = rows
+                self._findings = self._placed(rows)
             return self._findings
+
+    def _placed(self, rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Each finding with its position in the snapshot's ordered list (a
+        card's address, stable within a generation), its episode's symbol
+        and gateway, and how often its code recurs."""
+        recurrence = Counter(r["code"] for r in rows)
+        ids = sorted({r["episode"] for r in rows if r.get("episode") is not None})
+        scope: dict[int, tuple[str | None, str | None]] = {}
+        if ids:
+            with closing(_readonly(self._dir / "explorer.db")) as conn:
+                marks = ", ".join("?" * len(ids))
+                for episode_id, symbol, actor in conn.execute(
+                    f"SELECT episode_id, symbol, actor FROM episodes WHERE episode_id IN ({marks})",  # fmt: skip
+                    ids,
+                ):
+                    scope[episode_id] = (symbol, actor)
+        for pos, r in enumerate(rows):
+            symbol, gateway = scope.get(r.get("episode") or -1, (None, None))
+            r.update(pos=pos, symbol=symbol, gateway=gateway, recurrence=recurrence[r["code"]])  # fmt: skip
+        return rows
+
+    def rules(self) -> dict[str, Any]:
+        """What produced the findings: detection settings, index rules, version."""
+        meta = json.loads((self._dir / "meta.json").read_text(encoding="utf-8"))
+        with closing(episode_index.open_readonly(self._dir / "replay.db")) as conn:
+            rules = episode_index.read_meta(conn, episode_index.META_RULES_VERSION)
+        return {
+            "detection": meta.get("detection"),
+            "rules_version": int(rules) if rules is not None else None,
+            "version": meta.get("version"),
+        }
+
+    def finding_card(self, pos: int) -> dict[str, Any]:
+        """Finding *pos* and its evidence card (design §9.6): the claim, what
+        it does not establish, counter-explanations (the snapshot's gaps
+        first, for a consistency finding), the rule and what it measured,
+        and the episode and source lines behind it."""
+        rows = self.findings()
+        if pos >= len(rows):
+            raise UnknownEntity(
+                f"no finding {pos} in this snapshot ({len(rows)} findings)"
+            )
+        row = rows[pos]
+        base = claims.card(row["code"])
+        counters = list(base.counter_explanations)
+        gaps = sum(g.kind == "gap" for g in self.descriptor.gaps)
+        if row["lane"] == CONSISTENCY and gaps:
+            counters.insert(0, claims.gap_counter(gaps))
+        episode = None
+        if row.get("episode") is not None:
+            with closing(_readonly(self._dir / "explorer.db")) as conn:
+                conn.row_factory = sqlite3.Row
+                found = conn.execute(
+                    "SELECT * FROM episodes WHERE episode_id = ?", (row["episode"],)
+                ).fetchone()
+            episode = _episode_row(found, (None, None)) if found is not None else None
+        return {
+            "finding": row,
+            "card": {
+                "claim": base.claim,
+                "not_established": base.not_established,
+                "counter_explanations": counters,
+                "rule": {
+                    "code": row["code"],
+                    "lane": row["lane"],
+                    "severity": row["severity"],
+                    "measured": row["detail"],
+                    "check": row.get("check"),
+                    **self.rules(),
+                },
+            },
+            "episode": episode,
+            "sources": [row["source"]] if row.get("source") else [],
+        }
 
     # -- explorer -------------------------------------------------------
 

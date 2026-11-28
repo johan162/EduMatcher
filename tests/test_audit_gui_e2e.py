@@ -478,6 +478,49 @@ def test_au0_market_journey(page: Page, gui: str, gateway: str, world: World) ->
     )
     _contains(page, "recorded", "a recorded link")
 
+    # Findings and the basket (AG13): a consistency finding's evidence card,
+    # pinned; its deep link opened in a fresh session (a full load drops the
+    # in-memory key) restores the card, the snapshot and the basket.
+    page.js("history.pushState({}, '', '/findings?lane=consistency'); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+    page.wait(
+        """(() => { const b = document.querySelector('table[aria-label="Findings"] tbody tr button');
+          if (!b) return false; b.click(); return true; })()""",
+        "a consistency finding",
+    )
+    _contains(page, "Does not establish", "the evidence card")
+    _contains(
+        page, "engine-wide sequence gap", "the gap named as a counter-explanation"
+    )
+    page.wait(
+        """(() => { const b = [...document.querySelectorAll('[role=dialog] button')].find((x) => x.textContent === 'Pin to basket');
+          if (!b) return false; b.click(); return true; })()""",
+        "Pin to basket",
+    )
+    page.wait(
+        """(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Basket (1)');
+          if (!b) return false; b.click(); return true; })()""",
+        "the basket toggle",
+    )
+    link = page.wait("document.querySelector('input[aria-label=\"Deep link\"]')?.value || null", "the deep link")  # fmt: skip
+    assert "snapshot=" in link and "basket=" in link and aw.ADMIN_KEY not in link, link
+    page.goto(link)
+    page.wait(
+        f"""(() => {{
+          const el = document.getElementById('api-key');
+          if (!el) return false;
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          set.call(el, {json.dumps(aw.ADMIN_KEY)});
+          el.dispatchEvent(new Event('input', {{ bubbles: true }}));
+          const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Connect');
+          if (!b || b.disabled) return false; b.click(); return true;
+        }})()""",
+        "the login of a fresh session",
+    )
+    page.wait("location.pathname === '/findings' && !new URLSearchParams(location.search).has('snapshot')", "the deep-linked view")  # fmt: skip
+    _contains(page, "Does not establish", "the restored evidence card")
+    _contains(page, "Basket (1)", "the restored basket")
+    _contains(page, "Historical snapshot", "the restored snapshot")
+
     urls = page.js(
         "performance.getEntriesByType('resource').map((e) => e.name)"
         ".concat([location.href])"

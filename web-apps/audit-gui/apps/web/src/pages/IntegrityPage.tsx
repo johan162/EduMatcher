@@ -15,6 +15,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { useCoverage, useJob, useSubmitJob } from "@/api/queries";
 import type { CoverageT, EligibilityT, GapT } from "@/api/schemas";
+import { PinButton } from "@/components/basket/Basket";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorPanel, describeError } from "@/components/shared/QueryState";
 import { TableSkeleton } from "@/components/shared/Skeleton";
@@ -310,6 +311,7 @@ function CoverageSection({ data }: { data: CoverageT }) {
               <th>At</th>
               <th>Scope</th>
               <th>Affects</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -326,6 +328,18 @@ function CoverageSection({ data }: { data: CoverageT }) {
                 <td className="font-mono">{where(g.file, g.line)}</td>
                 <td className={g.topics === null ? "text-ask" : ""}>{scope(g)}</td>
                 <td>{g.affects.join(", ")}</td>
+                <td>
+                  <PinButton
+                    offer={false}
+                    item={{
+                      kind: "gap",
+                      ref: `${g.run}:${g.after_eseq}`,
+                      label: `Gap ${g.after_eseq} → ${g.next_eseq} (run ${g.run}, ${g.missing} lost)`,
+                      path: `/integrity?generation=${data.generation}`,
+                      generation: data.generation,
+                    }}
+                  />
+                </td>
               </tr>
             ))}
           </tbody>

@@ -130,6 +130,7 @@ REST_ROUTES = {
     ("GET", "/audit/market/{symbol}/heatmap"),
     ("GET", "/audit/market/{symbol}/lifelines"),
     ("GET", "/audit/snapshots/{snapshot_id}/coverage"),
+    ("GET", "/audit/findings/{pos}"),
     ("GET", "/audit/episodes"),
     ("GET", "/audit/episodes/{episode_id}"),
     ("GET", "/audit/graph"),

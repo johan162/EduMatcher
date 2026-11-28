@@ -22921,6 +22921,11 @@
                     "value": 3,
                     "qualifier": "exact"
                   },
+                  "rules": {
+                    "detection": "strict=0 clock_skew=0.1",
+                    "rules_version": 5,
+                    "version": "0.84.2"
+                  },
                   "lanes": {
                     "evidence": {
                       "available": true,
@@ -22956,6 +22961,10 @@
                   },
                   "findings": [
                     {
+                      "pos": 0,
+                      "symbol": "AAA",
+                      "gateway": "TRADER03",
+                      "recurrence": 1,
                       "origin": "replay",
                       "code": "ESEQ_GAP",
                       "severity": "error",
@@ -22971,6 +22980,10 @@
                       "anchor": "9ab1c47f2e5d48a1b3c6f9078e2d15b4"
                     },
                     {
+                      "pos": 1,
+                      "symbol": null,
+                      "gateway": null,
+                      "recurrence": 1,
                       "origin": "forensics",
                       "code": "SIM_FORENSICS",
                       "severity": "error",
@@ -23001,6 +23014,10 @@
                       }
                     },
                     {
+                      "pos": 2,
+                      "symbol": "AAA",
+                      "gateway": "TRADER01",
+                      "recurrence": 1,
                       "origin": "replay",
                       "code": "TERMINAL_MISSING",
                       "severity": "info",
@@ -23144,6 +23161,377 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CAPABILITY_UNAVAILABLE": {
+                    "summary": "CAPABILITY_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "CAPABILITY_UNAVAILABLE",
+                        "message": "The snapshot holds no audit record",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/findings/{pos}": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "A finding's evidence card",
+        "description": "One finding (design §9.6) and its evidence card: the claim in plain\nlanguage, what it does not establish, the strongest counter-explanations\n(for a consistency finding on a snapshot with engine-wide gaps, those\nfirst), the rule (code, lane, severity, what it measured, the detection\nsettings and rules version; an imported check's own record), and the\nepisode (its summary and weakest link) and source lines behind it.\n\n`pos` is the finding's place in the snapshot's ordered list, stable\nwithin a generation; name the generation to keep a link to it.",
+        "operationId": "audit_finding_card",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pos",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The finding (`pos` on `/findings`).",
+              "title": "Pos"
+            },
+            "description": "The finding (`pos` on `/findings`)."
+          },
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "generation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The read-model generation `pos` was read in (default: the current one).",
+              "title": "Generation"
+            },
+            "description": "The read-model generation `pos` was read in (default: the current one)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The finding and its evidence card.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditFindingCard"
+                },
+                "example": {
+                  "finding": {
+                    "origin": "replay",
+                    "code": "TERMINAL_MISSING",
+                    "severity": "info",
+                    "lane": "consistency",
+                    "episode": 94,
+                    "receipt_ts": "2026-06-15T07:00:26.001+00:00",
+                    "detail": "order 2ccfbbcca681dad1a61672df6b95ba1e is still open at the end of this window",
+                    "source": {
+                      "file": "audit.log",
+                      "line": 149
+                    },
+                    "episode_kind": "order",
+                    "anchor": "2ccfbbcca681dad1a61672df6b95ba1e",
+                    "pos": 3,
+                    "symbol": "AAA",
+                    "gateway": "TRADER03",
+                    "recurrence": 2
+                  },
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "card": {
+                    "claim": "An order is still open when the window ends.",
+                    "not_established": "Any fault: an order resting at the end of the records is normal (a GTC order, or the window ending first).",
+                    "counter_explanations": [
+                      "The snapshot has 1 engine-wide sequence gap: a message this finding misses may be inside one (Integrity & Coverage)",
+                      "The snapshot or window ends (or begins) mid-lifecycle: what would have completed it is outside the recorded window, not missing from the engine",
+                      "A good-till-cancelled order that legitimately outlives the session"
+                    ],
+                    "rule": {
+                      "detection": "strict=0 clock_skew=0.1",
+                      "rules_version": 5,
+                      "version": "0.84.2",
+                      "code": "TERMINAL_MISSING",
+                      "lane": "consistency",
+                      "severity": "info",
+                      "measured": "order 2ccfbbcca681dad1a61672df6b95ba1e is still open at the end of this window",
+                      "check": null
+                    }
+                  },
+                  "episode": {
+                    "id": 94,
+                    "kind": "order",
+                    "anchor": "2ccfbbcca681dad1a61672df6b95ba1e",
+                    "actor": "TRADER03",
+                    "symbol": "AAA",
+                    "run": 0,
+                    "opened": "2026-06-15T07:00:26.001000+00:00",
+                    "closed": null,
+                    "opened_ns": "1781506826001000000",
+                    "closed_ns": null,
+                    "outcome": "OPEN",
+                    "summary": "order 2ccfbbcca681dad1a61672df6b… was still open at the end of the window",
+                    "correlation_id": "01M8GNEG2KZAR00E38D0SAKWYB",
+                    "findings": 1,
+                    "worst": "info",
+                    "weakest_link": "RECORDED",
+                    "unknown": [
+                      "UNKNOWN_ENUM"
+                    ],
+                    "side": "BUY",
+                    "type": "LIMIT",
+                    "end": "open",
+                    "lifetime_ns": null,
+                    "phase": "CONTINUOUS",
+                    "start_censored": false,
+                    "end_censored": true
+                  },
+                  "sources": [
+                    {
+                      "file": "audit.log",
+                      "line": 149
+                    }
+                  ],
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/findings/3?snapshot_id=s-3f1c9a07be52d4e6a810&generation=1"
+                    },
+                    "cli": null,
+                    "cli_reason": "pm-audit-replay episodes and story narrate these, but select by other rules; no command line gives this page"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
                   "UNKNOWN_SNAPSHOT": {
                     "summary": "UNKNOWN_SNAPSHOT",
                     "value": {
@@ -26977,6 +27365,119 @@
         ],
         "title": "AuditCapability"
       },
+      "AuditCard": {
+        "properties": {
+          "claim": {
+            "type": "string",
+            "title": "Claim",
+            "description": "What the finding states, in plain language."
+          },
+          "not_established": {
+            "type": "string",
+            "title": "Not Established",
+            "description": "What it does not show."
+          },
+          "counter_explanations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Counter Explanations",
+            "description": "The strongest other explanations to rule out, first first."
+          },
+          "rule": {
+            "$ref": "#/components/schemas/AuditCardRule"
+          }
+        },
+        "type": "object",
+        "required": [
+          "claim",
+          "not_established",
+          "counter_explanations",
+          "rule"
+        ],
+        "title": "AuditCard"
+      },
+      "AuditCardRule": {
+        "properties": {
+          "detection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detection",
+            "description": "The replay's detection settings."
+          },
+          "rules_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Version",
+            "description": "The episode index's rules version."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "The version that built the read model."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "lane": {
+            "type": "string",
+            "title": "Lane"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "measured": {
+            "type": "string",
+            "title": "Measured",
+            "description": "What the finding measured (its detail)."
+          },
+          "check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditForensicsCheck"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An imported check's own record."
+          }
+        },
+        "type": "object",
+        "required": [
+          "detection",
+          "rules_version",
+          "version",
+          "code",
+          "lane",
+          "severity",
+          "measured",
+          "check"
+        ],
+        "title": "AuditCardRule"
+      },
       "AuditCell": {
         "properties": {
           "keys": {
@@ -28355,6 +28856,54 @@
               }
             ],
             "description": "The imported check, for `origin: forensics`."
+          },
+          "pos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pos",
+            "description": "Its place in the snapshot's ordered findings (`/findings/{pos}`); on `/findings` only."
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "Its episode's symbol."
+          },
+          "gateway": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway",
+            "description": "Its episode's gateway."
+          },
+          "recurrence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recurrence",
+            "description": "Findings of this code in the snapshot."
           }
         },
         "type": "object",
@@ -28368,6 +28917,57 @@
           "source"
         ],
         "title": "AuditFinding"
+      },
+      "AuditFindingCard": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "finding": {
+            "$ref": "#/components/schemas/AuditFinding"
+          },
+          "card": {
+            "$ref": "#/components/schemas/AuditCard"
+          },
+          "episode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditEpisode"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The episode it is on; null for a check."
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/AuditSource"
+            },
+            "type": "array",
+            "title": "Sources",
+            "description": "The source lines behind it."
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "generation",
+          "finding",
+          "card",
+          "episode",
+          "sources",
+          "reproduce"
+        ],
+        "title": "AuditFindingCard"
       },
       "AuditFindingPage": {
         "properties": {
@@ -28410,6 +29010,10 @@
             "$ref": "#/components/schemas/AuditTotal",
             "description": "Every match of the filter, not this page."
           },
+          "rules": {
+            "$ref": "#/components/schemas/AuditRules",
+            "description": "What produced the findings."
+          },
           "lanes": {
             "additionalProperties": {
               "$ref": "#/components/schemas/AuditLane"
@@ -28442,6 +29046,7 @@
           "generation",
           "filter",
           "total",
+          "rules",
           "lanes",
           "forensics",
           "findings",
@@ -30897,6 +31502,53 @@
           "content"
         ],
         "title": "AuditResult"
+      },
+      "AuditRules": {
+        "properties": {
+          "detection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detection",
+            "description": "The replay's detection settings."
+          },
+          "rules_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Version",
+            "description": "The episode index's rules version."
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "The version that built the read model."
+          }
+        },
+        "type": "object",
+        "required": [
+          "detection",
+          "rules_version",
+          "version"
+        ],
+        "title": "AuditRules"
       },
       "AuditRun": {
         "properties": {

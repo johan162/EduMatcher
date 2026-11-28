@@ -45,6 +45,7 @@ from edumatcher.api_gateway.responses import (
     AuditEpisodePage,
     AuditGraph,
     AuditEventPage,
+    AuditFindingCard,
     AuditFindingPage,
     AuditHeatmap,
     AuditJob,
@@ -866,6 +867,7 @@ async def audit_findings(
         dict[str, Any],
         int,
         SnapshotDescriptor,
+        dict[str, Any],
     ]:
         if wants_behaviour:
             require_behaviour_lane()
@@ -901,9 +903,16 @@ async def audit_findings(
             }
             if flt.test(attrs):
                 chosen.append(row)
-        return chosen, lanes, summary, replay.generation, replay.descriptor
+        return (
+            chosen,
+            lanes,
+            summary,
+            replay.generation,
+            replay.descriptor,
+            replay.rules(),
+        )
 
-    chosen, lanes, summary, used, descriptor = await _analysing(work)
+    chosen, lanes, summary, used, descriptor, rules = await _analysing(work)
     page = chosen[start : start + limit]
     more = start + limit < len(chosen)
     cli, reason = reproduce.findings_cli(
@@ -914,6 +923,7 @@ async def audit_findings(
         "generation": used,
         "filter": flt.body(),
         "total": {"value": len(chosen), "qualifier": "exact"},
+        "rules": rules,
         "lanes": lanes,
         "forensics": summary,
         "findings": page,
@@ -927,6 +937,67 @@ async def audit_findings(
             [("snapshot_id", snapshot_id), ("q", flt.text), ("limit", limit), ("after", after)],  # fmt: skip
             cli,
             reason,
+        ),
+    }
+
+
+@router.get(
+    "/findings/{pos}",
+    response_model=AuditFindingCard,
+    summary="A finding's evidence card",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_FINDING_CARD, "The finding and its evidence card."),
+        docs.errors(
+            *docs.TRADING_KEY,
+            "ROLE_DENIED",
+            "VALIDATION",
+            "UNKNOWN_SNAPSHOT",
+            "UNKNOWN_ENTITY",
+            "CAPABILITY_UNAVAILABLE",
+            "NOT_PREPARED",
+            "GENERATION_EXPIRED",
+            "AUDIT_SOURCE_UNAVAILABLE",
+        ),
+    ),
+)
+async def audit_finding_card(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    pos: Annotated[int, Path(ge=0, description="The finding (`pos` on `/findings`).")],  # fmt: skip
+    snapshot_id: _SnapshotId,
+    generation: Annotated[
+        int | None,
+        Query(ge=1, description="The read-model generation `pos` was read in (default: the current one)."),  # fmt: skip
+    ] = None,
+) -> dict[str, Any]:
+    """One finding (design §9.6) and its evidence card: the claim in plain
+    language, what it does not establish, the strongest counter-explanations
+    (for a consistency finding on a snapshot with engine-wide gaps, those
+    first), the rule (code, lane, severity, what it measured, the detection
+    settings and rules version; an imported check's own record), and the
+    episode (its summary and weakest link) and source lines behind it.
+
+    `pos` is the finding's place in the snapshot's ordered list, stable
+    within a generation; name the generation to keep a link to it."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id, generation)
+        return view.finding_card(pos), view.generation
+
+    try:
+        body, used = await _analysing(work)
+    except UnknownEntity as exc:
+        raise _error(404, {"code": "UNKNOWN_ENTITY", "message": str(exc)}) from exc
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        **body,
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("generation", used)],
+            reason=reproduce.NO_EXPLORER_CLI,
         ),
     }
 

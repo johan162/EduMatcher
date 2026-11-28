@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { HelpCircle, LogOut } from "lucide-react";
+import { BasketToggle } from "@/components/basket/Basket";
 import { HelpDrawer } from "@/components/help/HelpDrawer";
 import { ExplainToggle } from "@/components/shared/Explain";
 import { SettingsPopover } from "@/components/shared/SettingsPopover";
@@ -32,6 +33,7 @@ export function TopBar() {
       </div>
 
       <div className="flex items-center justify-end gap-3 text-xs">
+        <BasketToggle />
         <ExplainToggle />
         <SettingsPopover />
         <button

@@ -153,6 +153,7 @@ optional parameters.
 | [GET /api/v1/audit/findings](#get-apiv1auditfindings) | Admin role | The replay's findings, by lane |
 | [GET /api/v1/audit/market/{symbol}/heatmap](#get-apiv1auditmarketsymbolheatmap) | Admin role | Displayed depth per price level and time bin, from recorded book observations |
 | [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
+| [GET /api/v1/audit/findings/{pos}](#get-apiv1auditfindingspos) | Admin role | One finding's evidence card: claim, limits, counter-explanations, rule, sources |
 | [GET /api/v1/audit/episodes](#get-apiv1auditepisodes) | Admin role | The replay's episodes, filtered, with censoring and the raw scope |
 | [GET /api/v1/audit/episodes/{episode_id}](#get-apiv1auditepisodesepisode_id) | Admin role | One episode, its findings and its records |
 | [GET /api/v1/audit/graph](#get-apiv1auditgraph) | Admin role | The bounded causal neighbourhood of one episode |
@@ -3702,7 +3703,7 @@ DIFFERENT_INPUTS`).
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | paginated list envelope (`findings`) + `snapshot_id`, `generation`, `filter`, `total`, `lanes` (every finding, whatever the filter), `forensics` (`{ "available", "reason", "detail", "statuses" }`), `reproduce` | One page of findings, from one read-model generation |
+| `200 OK` | paginated list envelope (`findings`) + `snapshot_id`, `generation`, `filter`, `total`, `rules` (`{ "detection", "rules_version", "version" }`), `lanes` (every finding, whatever the filter), `forensics` (`{ "available", "reason", "detail", "statuses" }`), `reproduce` | One page of findings, from one read-model generation; each with its `pos` (its place in the snapshot's ordered findings), its episode's `symbol` and `gateway`, and `recurrence` (findings of its code) |
 
 **Errors**
 
@@ -3715,6 +3716,55 @@ DIFFERENT_INPUTS`).
 | `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`), or `lane=behaviour` (`reason: NOT_IN_RELEASE`) |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/findings/{pos}`
+
+Purpose: one finding (`pos` on `/audit/findings`) and its evidence card, the
+same for a code wherever it is shown:
+
+- `claim`: what the finding states, in plain language;
+- `not_established`: what it does not show;
+- `counter_explanations`: the strongest other explanations to rule out,
+  especially window edges, lost records, clocks and system-driven
+  cancellations. For a consistency finding on a snapshot with engine-wide
+  sequence gaps, those come first: an absent message inside a proven gap is
+  not an engine defect;
+- `rule`: code, lane, severity, what it `measured` (its detail), the
+  detection settings, index rules version and the version that built the
+  read model; an imported check's own record in `check`.
+
+`episode` is the episode it is on (summary, outcome, weakest link; null for
+an imported check) and `sources` its source lines. A position is stable
+within a generation: name the generation to keep a link to the same
+finding.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `pos` | `Int` | yes (path) | The finding's place in the snapshot's ordered findings |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `generation` | `Int` | no | The read-model generation `pos` was read in (default: the current one) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "finding", "card", "episode", "sources", "reproduce" }` | The finding and its card |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A negative `pos`, or another malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No finding at this position |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | That generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
 
 ### `GET /api/v1/audit/market/{symbol}/heatmap`

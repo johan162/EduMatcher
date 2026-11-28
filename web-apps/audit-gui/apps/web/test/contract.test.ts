@@ -98,6 +98,7 @@ describe("GUI schemas match the released REST contract", () => {
       "/api/v1/audit/episodes/{episode_id}",
       "/api/v1/audit/events",
       "/api/v1/audit/findings",
+      "/api/v1/audit/findings/{pos}",
       "/api/v1/audit/graph",
       "/api/v1/audit/jobs/{job_id}",
       "/api/v1/audit/market/{symbol}/heatmap",

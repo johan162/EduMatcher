@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG12 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG13 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -71,7 +71,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 10 | AG10 | Typed filter grammar, cursors, counts, bounds and `reproduce` blocks | AU-2 | AG8 | 2 d | ☑ | 2026-11-28 |
 | 11 | AG11 | Integrity & Coverage workspace | AU-3 | AG9, AG10 | 2 d | ☑ | 2026-11-28 |
 | 12 | AG12 | Explorer: episodes/raw events, causal graph, Pivot (`/analyze`) | AU-3 | AG10 | 3 d | ☑ | 2026-11-28 |
-| 13 | AG13 | Evidence basket, deep links and Findings workspace (existing lanes) | AU-3 | AG12 | 1.5 d | ☐ | |
+| 13 | AG13 | Evidence basket, deep links and Findings workspace (existing lanes) | AU-3 | AG12 | 1.5 d | ☑ | 2026-11-28 |
 | 14 | AG14 | Descriptive aggregates: `/summary`, `/participants`, `/symbols` | AU-4 | AG10 | 3 d | ☐ | |
 | 15 | AG15 | Market-quality read model: `/market/{symbol}/quality` | AU-4 | AG3, AG14 | 2 d | ☐ | |
 | 16 | AG16 | Simulator context adapter: news, true value, presets, clock offset | AU-4 | AG8, D5 | 1.5 d | ☐ | |
@@ -1001,6 +1001,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF51 | AG12 | P3 | No command line selects what `/episodes`, `/episodes/{id}`, `/graph` and `/analyze` return: `pm-audit-replay episodes` and `story` select by other rules. | `cli` is null with `cli_reason`. `/analyze`'s `reproduce.api` is the POST with its body. |
 | AGF52 | AG12 | P3 | Design §9.3's drawer has Story, Causality, Market context, Checks and Raw evidence. Its actions (Follow counterparty, Show cause, Pin to basket, Copy as API/CLI, Export selection) are not in AG12. | The Explorer drawer has all five tabs; Story only for the six entity kinds the stories route tells. Market's order drawer gains Causality; its canvas is its market context. The actions: basket AG13, Copy as API/CLI AGF39, export AG23. |
 | AGF53 | AG12 | P3 | The unfiltered episode list is mostly `orphan` episodes (168 of 252 in the base world: book observations and other records the replay ties to no entity). | Listed as the replay states them, never hidden; `kind:` narrows. Revisit a default at AG25 with a real session. |
+| AGF54 | AG13 | P3 | Design §9.6 asks the card for each code's claim, what it does not establish and its counter-explanations. Nothing in the replay states them; its anomaly comments are prose. | `audit/service/claims.py`: one card per code (all 50 replay codes and `SIM_FORENSICS`), worded from the replay's definitions, with lane defaults for the limits and counters a code does not sharpen. A test fails when a code has a lane but no card. The snapshot's own gaps are added to a consistency card at read time. |
+| AGF55 | AG13 | P2 | A deep link opened in a fresh session was lost: the login always went to `/overview`, dropping the linked path, filter, cursor, drawer, snapshot and basket. | Fixed: the shell sends the requested location to the login, which returns there after the key. The browser journey opens a link with a full load, logs in and gets the same card, snapshot and basket. |
+| AGF56 | AG13 | P3 | Design §9.6 point 3 asks for ordered before/during/after events with a pinned chart and the counterparties. | The card lists the episode's own records in order, with the finding's line marked, and links to Explorer and to Market at ±5 s. A pinned chart and counterparties belong with AG18's Analyse tabs. |
+| AGF57 | AG13 | P3 | Design §9.1 pins any order, trade, episode, finding, gateway, interval or chart selection. | AG13 pins orders (Market), episodes (Explorer; trades are episodes), findings (the card) and gaps (Integrity). Gateway, interval and chart-selection pins come with AG18; compare mode with AG18; export with AG23. |
+| AGF58 | AG13 | P3 | A finding has no id: it is a place in the snapshot's ordered findings, stable only within a generation. | Rows carry `pos`, and a card link names its generation (`/findings/{pos}?generation=`). A link to a removed generation answers `GENERATION_EXPIRED`, never another finding. |
+| AGF59 | AG13 | P3 | A deep link's cursor restores a Findings page (paged by `after` in the URL), but Explorer's list loads page after page. | An Explorer link restores its filter, window, tab and drawer, and the list starts from its first page. Revisit if long Explorer lists are shared. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1571,3 +1577,37 @@ AGF26.
   - The browser journey adds scenario 3 (a window read from the gateway),
     a Pivot cell drilled to exactly its rows, and Causality.
 - The contract test reads a route's POST when it has no GET (`/analyze`).
+
+### 8.14 AG13 done note (2026-11-28)
+
+- API:
+  - `/findings` rows carry `pos`, their episode's `symbol` and `gateway`,
+    and `recurrence`. The page carries `rules` (detection, index rules
+    version, built-by version).
+  - `GET /findings/{pos}?generation=` returns the finding and its evidence
+    card: claim, not established, counter-explanations (gap-aware), rule
+    and measurement (an imported check's record), the episode and the
+    source lines.
+  - The wording is in `audit/service/claims.py` (AGF54). REST chapter.
+- GUI:
+  - Findings workspace: lane tabs with counts, the behavioural lane as a
+    "not available in this release" status, the findings filter bar, rows
+    with scope and recurrence, the rules line, paging by cursor in the URL.
+  - The evidence card drawer is addressed by `finding` and `generation`.
+  - Evidence basket (`useBasketStore`): kept in browser storage, with a
+    right rail and a top-bar toggle. Pin buttons in the card, the Explorer
+    drawer, Market's order drawer and Integrity's gap rows; `b` pins what is
+    open. Items from another snapshot are flagged.
+  - Deep links (`lib/deeplink.ts`) carry snapshot and basket. They are
+    applied and dropped from the address on arrival, and the login returns
+    to the linked view (AGF55).
+  - Help topic, operator guide section.
+- Tests were written before the code:
+  - API: 8, including every code has a card, window-edge counters, row
+    positions and recurrence, card contents, the gap counter (and none
+    without a gap), a forensics card, generation pinning.
+  - GUI: 10 (findings 5, basket and deep links 5), including a fresh
+    session restoring snapshot, scope, cursor, drawer and basket, and no
+    key in the link.
+  - The browser journey adds a consistency card naming the gap, a pin,
+    and the deep link opened with a full load and a new login.

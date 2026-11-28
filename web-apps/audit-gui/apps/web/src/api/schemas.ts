@@ -293,6 +293,17 @@ export const Finding = z.object({
     })
     .nullable()
     .optional(),
+  // On `/findings` rows (AG13): the card's address, its episode's scope, recurrence.
+  pos: int.nullable().optional(),
+  symbol: z.string().nullable().optional(),
+  gateway: z.string().nullable().optional(),
+  recurrence: int.nullable().optional(),
+});
+
+const Rules = z.object({
+  detection: z.string().nullable(),
+  rules_version: int.nullable(),
+  version: z.string().nullable(),
 });
 
 export const FindingPage = z.object({
@@ -300,6 +311,7 @@ export const FindingPage = z.object({
   generation: int,
   filter: FilterBody,
   total: Total,
+  rules: Rules,
   reproduce: Reproduce,
   lanes: z.record(
     z.string(),
@@ -561,6 +573,27 @@ export const Analysis = z.object({
   }),
 });
 
+export const FindingCard = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  finding: Finding,
+  card: z.object({
+    claim: z.string(),
+    not_established: z.string(),
+    counter_explanations: z.array(z.string()),
+    rule: Rules.extend({
+      code: z.string(),
+      lane: z.string(),
+      severity: z.string(),
+      measured: z.string(),
+      check: Finding.shape.check.unwrap().unwrap().nullable(),
+    }),
+  }),
+  episode: Episode.nullable(),
+  sources: z.array(Source),
+  reproduce: Reproduce,
+});
+
 export const Story = z.object({
   snapshot_id: z.string(),
   entity_kind: z.string(),
@@ -636,6 +669,7 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/audit/episodes/{episode_id}": EpisodeDetail,
   "/api/v1/audit/graph": Graph,
   "/api/v1/audit/analyze": Analysis,
+  "/api/v1/audit/findings/{pos}": FindingCard,
 };
 
 export type SnapshotT = z.infer<typeof Snapshot>;
@@ -649,6 +683,9 @@ export type EpisodePageT = z.infer<typeof EpisodePage>;
 export type EpisodeDetailT = z.infer<typeof EpisodeDetail>;
 export type GraphT = z.infer<typeof Graph>;
 export type AnalysisT = z.infer<typeof Analysis>;
+export type FindingT = z.infer<typeof Finding>;
+export type FindingPageT = z.infer<typeof FindingPage>;
+export type FindingCardT = z.infer<typeof FindingCard>;
 export type HeatmapT = z.infer<typeof Heatmap>;
 export type LifelinesT = z.infer<typeof Lifelines>;
 export type LifelineT = LifelinesT["lifelines"][number];

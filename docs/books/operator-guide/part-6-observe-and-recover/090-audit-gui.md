@@ -26,9 +26,9 @@ reads the trail itself, read-only, from the directories its configuration
 names; the browser never sees a path. Nothing in the application can trade,
 change the exchange or edit the evidence.
 
-This release has the evidence banner and the **Market**, **Explorer** and
-**Integrity & Coverage** workspaces (design
-`docs-design/EduMatcher-Audit-GUI.md`). Findings, Participants and
+This release has the evidence banner, the **Findings**, **Market**,
+**Explorer** and **Integrity & Coverage** workspaces and the **evidence
+basket** (design `docs-design/EduMatcher-Audit-GUI.md`). Participants and
 Investigations are listed and say "Not in this release".
 
 
@@ -188,6 +188,27 @@ the collection through `$AUDIT_COLLECTION`; set it to the collection's
 directory from `audit_collections` first.
 
 
+## Findings and the evidence basket
+
+**Findings** lists the replay's findings and any imported
+`pm-sim-forensics` checks in four lanes (evidence, consistency, operations;
+the behavioural lane is "not available in this release", never empty), with
+their symbol, gateway, time, how often the code recurs and the source line,
+a page at a time. A finding opens its **evidence card**: the claim, what it
+does not establish, the counter-explanations to rule out first (on a
+snapshot with sequence gaps, a consistency finding names them), the rule and
+what it measured, the episode's records with the finding's line marked, and
+the raw sources with the episode's weakest link.
+
+**Pin to basket** (or `b`) on a card, an episode, an order or a gap row keeps
+it in the **evidence basket** (top bar, *Basket*), with its snapshot and
+read-model generation; an item from another snapshot is flagged. The basket
+is kept in the browser. Its **deep link** carries the view (filter, page,
+open card or drawer), the snapshot and the basket, never the key: opened in
+another session it asks for the key, then restores them. A link is a
+bookmark: it does not keep evidence that has since been removed.
+
+
 ## Explorer
 
 The replay's **episodes** (an order's life, a trade, a quote, a phase, a
@@ -269,8 +290,8 @@ Market opens.
 
 ## What it leaves out
 
-Not yet: the Findings, Participants and Investigations workspaces; Copy as
-API/CLI and the evidence basket;
+Not yet: the Participants and Investigations workspaces; compare mode,
+exports and Copy as API/CLI;
 requesting a re-run or a queue from the GUI;
 replay mode and the teaching animations; the venue's timezone (times are
 UTC); a run selector (the canvas shows every run of the snapshot, and each

@@ -1652,6 +1652,16 @@ class AuditFinding(BaseModel):
     check: AuditForensicsCheck | None = Field(
         default=None, description="The imported check, for `origin: forensics`."
     )
+    pos: int | None = Field(
+        default=None,
+        description="Its place in the snapshot's ordered findings (`/findings/{pos}`); "
+        "on `/findings` only.",
+    )
+    symbol: str | None = Field(default=None, description="Its episode's symbol.")
+    gateway: str | None = Field(default=None, description="Its episode's gateway.")
+    recurrence: int | None = Field(
+        default=None, description="Findings of this code in the snapshot."
+    )
 
 
 class AuditStory(BaseModel):
@@ -1687,11 +1697,18 @@ class AuditForensicsSummary(BaseModel):
     )
 
 
+class AuditRules(BaseModel):
+    detection: str | None = Field(description="The replay's detection settings.")
+    rules_version: int | None = Field(description="The episode index's rules version.")
+    version: str | None = Field(description="The version that built the read model.")
+
+
 class AuditFindingPage(_Page):
     snapshot_id: str
     generation: int = Field(description="The read-model generation this page is from.")
     filter: AuditFilter
     total: AuditTotal = Field(description="Every match of the filter, not this page.")
+    rules: AuditRules = Field(description="What produced the findings.")
     lanes: dict[str, AuditLane] = Field(description="Every finding, whatever the filter.")  # fmt: skip
     forensics: AuditForensicsSummary
     findings: list[AuditFinding] = Field(description="Worst first, then by time.")
@@ -2112,3 +2129,30 @@ class AuditAnalysis(BaseModel):
     total: AuditTotal = Field(description="The population.")
     cells: list[AuditCell]
     reproduce: AuditAnalysisReproduce
+
+
+class AuditCardRule(AuditRules):
+    code: str
+    lane: str
+    severity: str
+    measured: str = Field(description="What the finding measured (its detail).")
+    check: AuditForensicsCheck | None = Field(description="An imported check's own record.")  # fmt: skip
+
+
+class AuditCard(BaseModel):
+    claim: str = Field(description="What the finding states, in plain language.")
+    not_established: str = Field(description="What it does not show.")
+    counter_explanations: list[str] = Field(
+        description="The strongest other explanations to rule out, first first."
+    )
+    rule: AuditCardRule
+
+
+class AuditFindingCard(BaseModel):
+    snapshot_id: str
+    generation: int
+    finding: AuditFinding
+    card: AuditCard
+    episode: AuditEpisode | None = Field(description="The episode it is on; null for a check.")  # fmt: skip
+    sources: list[AuditSource] = Field(description="The source lines behind it.")
+    reproduce: AuditReproduce

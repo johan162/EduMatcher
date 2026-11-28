@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 import { useEntityStory, useEpisode, useRawEvents } from "@/api/queries";
 import type { EpisodeT } from "@/api/schemas";
+import { PinButton } from "@/components/basket/Basket";
 import { CausalityPanel } from "@/components/explorer/CausalityPanel";
 import { QueryState } from "@/components/shared/QueryState";
 import { receiptTime } from "@/lib/time";
@@ -77,6 +78,17 @@ export function EpisodeDrawer({ snapshotId, episodeId, tab, onTab, onOpen, onClo
         </h2>
         {e && <span className="text-xs text-fg-dim">run {e.run}</span>}
         <span className="flex-1" />
+        {e && detail.data && (
+          <PinButton
+            item={{
+              kind: "episode",
+              ref: String(e.id),
+              label: `${e.kind} ${e.anchor.slice(0, 8)}… ${e.outcome}`,
+              path: `/explorer?episode=${e.id}`,
+              generation: detail.data.generation,
+            }}
+          />
+        )}
         <button type="button" onClick={onClose} aria-label="Close" className="text-fg-dim hover:text-fg">
           <X size={16} />
         </button>

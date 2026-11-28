@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { KeyRound, Loader2 } from "lucide-react";
 import { apiFetch } from "@/api/apiFetch";
 import { ApiError, NetworkError } from "@/api/errors";
@@ -15,6 +15,9 @@ import appVersion from "../version.json";
  */
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Where the reader was going (a deep link opened in a new session): back there after the key.
+  const from = (location.state as { from?: string } | null)?.from ?? "/overview";
   const login = useAuthStore((s) => s.login);
   const role = useAuthStore((s) => s.role);
   const [key, setKey] = useState("");
@@ -23,8 +26,8 @@ export function LoginPage() {
 
   // Already logged in (back navigation): go to the role's landing page.
   useEffect(() => {
-    if (role) navigate("/overview", { replace: true });
-  }, [role, navigate]);
+    if (role) navigate(from, { replace: true });
+  }, [role, navigate, from]);
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -38,7 +41,7 @@ export function LoginPage() {
         throw new ApiError(403, "ROLE_DENIED", `This is a ${status.gateway_role} key. The audit GUI reads ADMIN-only evidence: log in with an ADMIN gateway's key.`);
       }
       login(candidate, status.gateway_id, "ADMIN");
-      navigate("/overview", { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       setError(describeLoginError(err));
     } finally {

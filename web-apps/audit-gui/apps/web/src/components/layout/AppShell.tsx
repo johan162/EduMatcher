@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { BasketRail, useDeepLink, usePinShortcut } from "@/components/basket/Basket";
 import { EvidenceBanner } from "@/components/evidence/EvidenceBanner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { TableSkeleton } from "@/components/shared/Skeleton";
@@ -12,8 +13,15 @@ import { TopBar } from "./TopBar";
 export function AppShell() {
   const apiKey = useAuthStore((s) => s.apiKey);
   const snapshotId = useSnapshotStore((s) => s.snapshotId);
-  const { pathname } = useLocation();
-  if (!apiKey) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  const { pathname } = location;
+  if (!apiKey) return <Navigate to="/login" replace state={{ from: pathname + location.search }} />;
+  return <Shell pathname={pathname} snapshotId={snapshotId} />;
+}
+
+function Shell({ pathname, snapshotId }: { pathname: string; snapshotId: string | null }) {
+  useDeepLink();
+  usePinShortcut();
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-app text-fg">
       <TopBar />
@@ -29,6 +37,7 @@ export function AppShell() {
             </ErrorBoundary>
           </main>
         </div>
+        <BasketRail />
       </div>
     </div>
   );

@@ -6,6 +6,7 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { useOrderEvents, useOrderStory } from "@/api/queries";
+import { PinButton } from "@/components/basket/Basket";
 import { CausalityPanel } from "@/components/explorer/CausalityPanel";
 import { QueryState } from "@/components/shared/QueryState";
 import { receiptTime } from "@/lib/time";
@@ -50,6 +51,14 @@ export function OrderDrawer({ snapshotId, orderId, run, tab, onTab, onClose }: P
         </h2>
         {run !== null && <span className="text-xs text-fg-dim">run {run}</span>}
         <span className="flex-1" />
+        <PinButton
+          item={{
+            kind: "order",
+            ref: `${orderId}:${run ?? ""}`,
+            label: `Order ${orderId.slice(0, 8)}…${run !== null ? ` (run ${run})` : ""}`,
+            path: `${window.location.pathname}${window.location.search}`,
+          }}
+        />
         <button type="button" onClick={onClose} aria-label="Close" className="text-fg-dim hover:text-fg">
           <X size={16} />
         </button>

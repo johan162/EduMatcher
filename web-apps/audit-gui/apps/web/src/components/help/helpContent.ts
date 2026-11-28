@@ -126,6 +126,33 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "findings",
+    title: "Findings & basket",
+    blocks: [
+      {
+        paragraphs: [
+          "Findings are listed in four lanes: evidence (the trail is incomplete here), consistency (recorded facts break an invariant), operations (a participant, the configuration or the infrastructure did something) and behaviour (detector candidates, not in this release, never shown as empty).",
+        ],
+      },
+      {
+        heading: "The evidence card",
+        bullets: [
+          "Claim: what the finding states. Does not establish: what it does not show. Read both before anything else.",
+          "Counter-explanations: what to rule out first. On a snapshot with engine-wide gaps, a consistency finding names them: an absent message inside a gap is not an engine defect.",
+          "Rule and measurement, the episode's events (the finding's own line marked), the raw source lines and the episode's weakest link.",
+          "Open in Explorer or Market for the context around it.",
+        ],
+      },
+      {
+        heading: "The evidence basket",
+        bullets: [
+          "Pin to basket (or press b) on an open card, episode or order, or on a gap row. Each item keeps its snapshot and read-model generation; one from another snapshot is flagged.",
+          "The basket is kept in this browser. Its deep link carries this view (filter, page, open card), the snapshot and the basket, never the key: opened elsewhere it asks for the key, then restores them.",
+        ],
+      },
+    ],
+  },
+  {
     id: "explorer",
     title: "Explorer",
     blocks: [

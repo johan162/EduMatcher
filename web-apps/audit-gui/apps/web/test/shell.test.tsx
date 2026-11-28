@@ -34,7 +34,6 @@ describe("shell", () => {
   });
 
   it.each([
-    ["/findings", "Findings"],
     ["/participants", "Participants"],
     ["/investigations", "Investigations"],
   ])("%s is not in this release, and says so", (path, name) => {
