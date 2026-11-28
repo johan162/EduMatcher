@@ -4,6 +4,7 @@
  * and Raw evidence, the episode's own records with their flags. URL-addressed
  * (`episode`, `dtab`), so a copied link reopens it.
  */
+import { Swimlane } from "@/components/illustrations/ReplayIllustrations";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
@@ -14,12 +15,13 @@ import { CausalityPanel } from "@/components/explorer/CausalityPanel";
 import { QueryState } from "@/components/shared/QueryState";
 import { receiptTime } from "@/lib/time";
 
-export type EpisodeTab = "story" | "causality" | "market" | "checks" | "raw";
-export const EPISODE_TABS: EpisodeTab[] = ["story", "causality", "market", "checks", "raw"];
+export type EpisodeTab = "story" | "causality" | "market" | "messages" | "checks" | "raw";
+export const EPISODE_TABS: EpisodeTab[] = ["story", "causality", "market", "messages", "checks", "raw"];
 const LABELS: Record<EpisodeTab, string> = {
   story: "Story",
   causality: "Causality",
   market: "Market context",
+  messages: "Messages",
   checks: "Checks",
   raw: "Raw evidence",
 };
@@ -61,7 +63,9 @@ export function EpisodeDrawer({ snapshotId, episodeId, tab, onTab, onOpen, onClo
   const detail = useEpisode(snapshotId, episodeId);
   const e = detail.data?.episode;
   const entity = e && ENTITIES.has(e.kind) ? e.kind : null;
-  const tabs = EPISODE_TABS.filter((t) => (t !== "story" || entity) && (t !== "market" || e?.symbol));
+  // The swimlane follows one order: an order episode, by its anchor (AG22).
+  const order = e?.kind === "order" && e.anchor && /^[0-9a-f]{32}$/.test(e.anchor) ? e.anchor : null;
+  const tabs = EPISODE_TABS.filter((t) => (t !== "story" || entity) && (t !== "market" || e?.symbol) && (t !== "messages" || order));  // prettier-ignore
   const shown = e && !tabs.includes(tab) ? (entity ? "story" : "causality") : tab;
 
   useEffect(() => {
@@ -121,6 +125,7 @@ export function EpisodeDrawer({ snapshotId, episodeId, tab, onTab, onOpen, onClo
               {shown === "story" && <StoryTab snapshotId={snapshotId} e={d.episode} />}
               {shown === "causality" && <CausalityPanel snapshotId={snapshotId} root={episodeId} onOpen={onOpen} />}
               {shown === "market" && <MarketContext snapshotId={snapshotId} e={d.episode} />}
+              {shown === "messages" && order && <Swimlane snapshotId={snapshotId} order={order} />}
               {shown === "checks" &&
                 (d.findings.length === 0 ? (
                   <p>No finding on this episode.</p>

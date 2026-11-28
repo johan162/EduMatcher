@@ -4,7 +4,7 @@
  * how long the player holds each one.
  */
 import type { FramesT } from "@/api/schemas";
-import { clockText, nsToMs } from "@/lib/ns";
+import { clockText, nsToMs, priceText } from "@/lib/ns";
 
 export type Frame = FramesT["frames"][number];
 export type Pair = NonNullable<Frame["pairs"]>[number];
@@ -19,10 +19,10 @@ function stateNs(f: Frame): string | null {
   return f.event === "bucket" ? (f.to_ns ?? null) : (f.t_ns ?? null);
 }
 
-/** The last frame at or before *i* that carries a state (a trade or a bucket); -1 before any. */
+/** The last frame at or before *i* that carries a state (anything but a freeze); -1 before any. */
 export function stateIndex(body: FramesT, i: number): number {
   for (let j = Math.min(i, body.frames.length - 1); j >= 0; j--) {
-    if (body.frames[j]!.event === "trade" || body.frames[j]!.event === "bucket") return j;
+    if (!body.frames[j]!.freeze) return j;
   }
   return -1;
 }
@@ -69,6 +69,40 @@ export function frameText(f: Frame, decimals: number | null): string {
     const price = f.price?.money ?? (f.price?.ticks !== null && f.price?.ticks !== undefined ? `${f.price.ticks} ticks` : "?");
     void decimals;
     return `${f.seller} sold ${f.qty} to ${f.buyer} at ${price}`;
+  }
+  const st = (f.state ?? {}) as Record<string, unknown>;
+  const px = (v: unknown) => (typeof v === "number" ? priceText(v, decimals) : "?");
+  const short = (v: unknown) => (typeof v === "string" ? v.slice(0, 8) : "?");
+  switch (f.event) {
+    case "book":
+      return `book: ${(st["bids"] as unknown[] | undefined)?.length ?? 0} bid and ${(st["asks"] as unknown[] | undefined)?.length ?? 0} ask entries`;  // prettier-ignore
+    case "order":
+      return `${(st["mine"] as unknown[] | undefined)?.length ?? 0} live orders of the gateway`;
+    case "trigger": {
+      const link = st["link"] as { confidence?: string } | undefined;
+      return `stop ${short(st["order_id"])} fired at ${px(st["trigger_price_ticks"])} (${link?.confidence ?? "?"} link)`;
+    }
+    case "halted":
+      return `halted (${String(st["source"] ?? "?")}${st["level"] ? `, ${String(st["level"])}` : ""})`;
+    case "resumed":
+      return "trading resumed";
+    case "indicative":
+      return `indicative ${px(st["price_ticks"])} x ${String(st["qty"] ?? "?")}, imbalance ${String(st["imbalance_qty"] ?? 0)}`;  // prettier-ignore
+    case "uncross":
+      return `uncross ${px(st["price_ticks"])} x ${String(st["volume"] ?? "?")}`;
+    case "resting":
+      return `${String(st["gateway"])} resting: ${(st["orders"] as unknown[] | undefined)?.length ?? 0} orders`;
+    case "incoming":
+      return `${String(st["gateway"])} sends ${String(st["side"])} ${String(st["qty"])} at ${px(st["price_ticks"])}`;
+    case "smp":
+      return `${short(st["cancelled"])} cancelled: ${String(st["reason"])}`;
+    case "message": {
+      const deltas = (st["deltas"] as { clock: string; delta_ns: string }[] | undefined) ?? [];
+      const d = deltas.map((x) => `${x.clock} +${(Number(BigInt(x.delta_ns)) / 1e6).toFixed(3)} ms`).join(", ");
+      return `${String(st["topic"])}: ${String(st["from_lane"])} → ${String(st["to_lane"])}${d ? ` (${d})` : ""}`;
+    }
+    case "missing":
+      return `missing: ${String(st["code"])} ${String(st["detail"] ?? "")}`;
   }
   if (f.event === "bucket") return `${f.trades} trades, ${f.volume} shares, ${span()}${f.masks?.length ? ` (${f.masks.join(", ")} inside)` : ""}`;  // prettier-ignore
   return `No data (${f.event}) ${span()}${f.detail ? `: ${f.detail}` : ""}`;

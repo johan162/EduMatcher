@@ -82,6 +82,7 @@ export const HELP_TOPICS: HelpTopic[] = [
           "Reproduced: a re-run in the worker, its verdict and first divergence placed against the cursor. A divergence is a banner, never an agreement.",
           "Queue explanation: the order under the cursor, its place in its level after every change, read from the re-run. Past the first divergence, or without a reproducible trail, the queue is not determinable and says why.",
           "The jobs answer for the whole trail: seeking anywhere, backwards too, reads that answer without re-running.",
+          "Illustrate plays the window on the same cursor: the queue ladder (level bars from the recording; a block per order only after Reproduce the queue order), layering and the momentum path (one gateway's orders), the domino chain (dashed links are inferred), the price corridor (thresholds from the recorded configuration), the auction curves (the indicative price alone when no book was observed during the call) and the SMP collision. An order's swimlane is in the Explorer drawer, under Messages.",
         ],
       },
     ],

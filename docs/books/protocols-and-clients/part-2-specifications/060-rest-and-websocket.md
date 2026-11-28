@@ -4035,31 +4035,57 @@ player skips, `skipped_ns` their total. `source` is `recorded`. Over `budget`
 true. `news_absorption` places news on the engine's clock: unavailable while
 the simulator's clock offset is not measured.
 
+The replay illustrations put each frame's state in `state` and the kind's
+facts in `context`:
+
+- `queue_ladder`: recorded level bars, `context.blocks: false`, the queue
+  order not determinable. With `job` (a succeeded `queue` job of the
+  symbol's whole book) it has a block per order in priority order and
+  `source: reproduced`.
+- `layering`, `momentum`: one `gateway`'s live orders against the recorded
+  book, and the trades with their aggressors.
+- `domino`: stop triggers, each linked to its trade, `RECORDED` when the
+  trigger names it, `HEURISTIC` otherwise.
+- `corridor`: the trades and the engine's halts with its own reference and
+  corridor. Thresholds come from the recorded configuration only.
+- `auction`: the call's recorded book, the indicatives and the uncross.
+  Without a book during the call, the indicative price alone.
+- `smp`: the resting orders, the incoming order, the cancel and the
+  configured policies.
+- `swimlane`: one `order`'s records between lanes, each with its own
+  clocks. A delta is only ever between two stamps of one clock. A finding
+  on the order is a `missing` frame.
+
 **Arguments**
 
 | Name | Type | Req | Description |
 |---|---|---|---|
 | `snapshot_id` | `Str` | yes | The snapshot |
-| `kind` | `Str` | yes | `flow_ring`, `sankey` or `news_absorption` |
-| `symbol` | `Str` | yes | The symbol |
+| `kind` | `Str` | yes | `flow_ring`, `sankey`, `news_absorption`, `queue_ladder`, `layering`, `domino`, `momentum`, `corridor`, `auction`, `smp` or `swimlane` |
+| `symbol` | `Str` | no | The symbol (required by every kind but `swimlane`) |
 | `from` | `Int` | no | Window start, epoch ns |
 | `to` | `Int` | no | Window end, exclusive |
+| `gateway` | `Str` | no | `layering`, `momentum`: the gateway whose orders are followed (required there) |
+| `order` | `Str` | no | `swimlane`: the order, its full id (required there) |
+| `job` | `Str` | no | `queue_ladder`: a succeeded `queue` job of the symbol's whole book |
 
 **Reply**
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | `{ "snapshot_id", "generation", "kind", "symbol", "source", "from_ns", "to_ns", "budget", "bucketed", "frames", "skipped", "skipped_ns", "reproduce" }` | The frames |
+| `200 OK` | `{ "snapshot_id", "generation", "kind", "symbol", "source", "from_ns", "to_ns", "budget", "bucketed", "frames", "skipped", "skipped_ns", "context", "reproduce" }` | The frames |
 
 **Errors**
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION` | `400` | An unknown kind, no symbol, a negative time, or `from` not before `to` |
+| `VALIDATION` | `400` | An unknown kind, no symbol (no order for `swimlane`, no gateway for `layering` or `momentum`), `job` on another kind or not a whole-book queue job of the symbol, a window of more than 50,000 records for a replay illustration (narrow it), a negative time, or `from` not before `to` |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
-| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol (or order) |
+| `UNKNOWN_JOB` | `404` | No job with this id |
+| `JOB_NOT_SUCCEEDED` | `409` | The `job` has not succeeded |
 | `CAPABILITY_UNAVAILABLE` | `409` | `news_absorption` without simulator context (`NOT_ATTACHED`) or a measured clock offset (`CLOCK_OFFSET_UNKNOWN`); no audit record (`NO_EVENTS`) |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
@@ -4508,7 +4534,9 @@ time, started and watched by the gateway; it never runs in a request):
   production state), and compare what it publishes with what was recorded.
 - `queue`: over that re-run, one order's place in its level after every
   change (`options.order`), or one price level's orders in priority order
-  (`options.symbol` and `price_ticks`, optionally `side`). `anonymise`
+  (`options.symbol` and `price_ticks`, optionally `side`), or the whole book
+  of a symbol in priority order (`options.symbol` alone: the queue ladder's
+  blocks, at most 5,000 readings). `anonymise`
   relabels the other gateways `gateway A`, `B`, ... and drops their order
   ids.
 

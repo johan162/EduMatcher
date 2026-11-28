@@ -2593,7 +2593,7 @@ class AuditFrame(BaseModel):
     or, over the budget, a `bucket` of executions."""
 
     seq: int
-    event: Literal["trade", "gap", "halt", "bucket"]
+    event: Literal["trade", "gap", "halt", "bucket", "book", "order", "trigger", "halted", "resumed", "indicative", "uncross", "resting", "incoming", "smp", "message", "missing"] = Field(description="What the frame shows: `gap` and `halt` freeze; the replay illustrations' own events carry `state`.")  # fmt: skip
     key: str | None = Field(default=None, description="A trade's `/events` key.")
     t_ns: str | None = None
     seller: str | None = None
@@ -2615,6 +2615,7 @@ class AuditFrame(BaseModel):
     masks: list[str] | None = None
     net: dict[str, int] | None = Field(default=None, description="flow_ring: net traded in window.")  # fmt: skip
     pairs: list[AuditBucketPair] | None = Field(default=None, description="Cumulative pair flows since the window start.")  # fmt: skip
+    state: dict[str, Any] | None = Field(default=None, description="A replay illustration's state after this frame (per kind).")  # fmt: skip
 
 
 class AuditFrames(BaseModel):
@@ -2622,7 +2623,7 @@ class AuditFrames(BaseModel):
     generation: int
     kind: str
     symbol: str
-    source: Literal["recorded"]
+    source: Literal["recorded", "reproduced"]
     from_ns: str
     to_ns: str
     budget: int
@@ -2630,6 +2631,7 @@ class AuditFrames(BaseModel):
     frames: list[AuditFrame]
     skipped: list[AuditSkippedSpan] = Field(description="Idle spans a player skips.")
     skipped_ns: str
+    context: dict[str, Any] = Field(description="The kind's facts: thresholds, policies, lanes, whether blocks are per order, ...")  # fmt: skip
     reproduce: AuditReproduce
 
 

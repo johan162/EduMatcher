@@ -887,7 +887,7 @@ export const Frames = z.object({
   generation: int,
   kind: z.string(),
   symbol: z.string(),
-  source: z.literal("recorded"),
+  source: z.enum(["recorded", "reproduced"]),
   from_ns: ns,
   to_ns: ns,
   budget: int,
@@ -895,7 +895,7 @@ export const Frames = z.object({
   frames: z.array(
     z.object({
       seq: int,
-      event: z.enum(["trade", "gap", "halt", "bucket"]),
+      event: z.enum(["trade", "gap", "halt", "bucket", "book", "order", "trigger", "halted", "resumed", "indicative", "uncross", "resting", "incoming", "smp", "message", "missing"]),  // prettier-ignore
       key: z.string().nullable().optional(),
       t_ns: ns.nullable().optional(),
       seller: z.string().nullable().optional(),
@@ -913,10 +913,13 @@ export const Frames = z.object({
       masks: z.array(z.string()).nullable().optional(),
       net: z.record(z.string(), int).nullable().optional(),
       pairs: z.array(BucketPair).nullable().optional(),
+      // A replay illustration's own state (AG22), parsed per kind where drawn.
+      state: z.record(z.string(), z.unknown()).nullable().optional(),
     }),
   ),
   skipped: z.array(z.object({ from_ns: ns, to_ns: ns, duration_ns: ns })),
   skipped_ns: ns,
+  context: z.record(z.string(), z.unknown()),
   reproduce: Reproduce,
 });
 

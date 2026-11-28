@@ -60,6 +60,24 @@ from edumatcher.audit.service.filters import (
 from edumatcher.audit.service.filters import parse as parse_filter
 from edumatcher.audit.service import claims, simcontext
 from edumatcher.audit.service import flows as flows_model
+from edumatcher.audit.service import illustrations
+from edumatcher.audit.rawlines import iso_ns
+from edumatcher.config_artifact import decode as decode_artifact
+from edumatcher.models.generated.auction import (
+    PREFIX_AUCTION_INDICATIVE,
+    PREFIX_AUCTION_RESULT,
+)
+from edumatcher.models.generated.circuit_breaker import (
+    PREFIX_CIRCUIT_BREAKER_HALT,
+    PREFIX_CIRCUIT_BREAKER_RESUME,
+)
+from edumatcher.models.generated.order import (
+    PREFIX_ORDER_CANCELLED,
+    PREFIX_ORDER_TRIGGERED,
+    TOPIC_ORDER_NEW,
+)
+from edumatcher.models.generated.system import TOPIC_STARTUP
+from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
 from edumatcher.audit.service.findings import BEHAVIOUR, CONSISTENCY, LANES, lane_of
 from edumatcher.audit.service.build import DETECTION
 from edumatcher.audit.service.jobs import (
@@ -106,6 +124,15 @@ MAX_MATCHES = 20
 GRAPH_DEPTH = 1
 GRAPH_MAX_DEPTH = 3
 GRAPH_NODE_CAP = 200
+#: Records an illustration reads at most (one window's); past it, the
+#: request is refused rather than cut silently.
+ILLUSTRATION_RECORDS = 50_000
+
+
+class TooManyRecords(ValueError):
+    """An illustration's window holds more records than it reads."""
+
+
 #: Frames per ``/frames`` response before they are bucketed (design §8.1).
 FRAME_BUDGET = 2000
 #: A pause between two frames longer than this is skipped by a player and
@@ -831,9 +858,21 @@ class GenerationView:
         return dict(ns_as_strings({**body, "news": {"available": False, "reason": reason}}))  # fmt: skip
 
     def frames(
-        self, kind: str, symbol: str, start: int | None, end: int | None
+        self,
+        kind: str,
+        symbol: str | None,
+        start: int | None,
+        end: int | None,
+        *,
+        gateway: str | None = None,
+        order: str | None = None,
+        ladder: Mapping[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """The illustration frames of *kind* for *symbol*'s window."""
+        """The illustration frames of *kind* for *symbol*'s window (or
+        *order*'s life, for the swimlane); *ladder*, a ``queue`` job's
+        whole-book result, makes the queue ladder's blocks."""
+        if kind in illustrations.KINDS:
+            return self._illustration(kind, symbol, start, end, gateway, order, ladder)
         if kind == flows_model.NEWS_ABSORPTION:
             self._require(Capability.SIM_CONTEXT)
             # News must be placed on the engine's timeline, which needs the
@@ -843,6 +882,7 @@ class GenerationView:
                 "news absorption places news on the engine's clock: the simulator's "
                 "clock offset is not measured",
             )
+        assert symbol is not None
         model = self._market_model()
         trades, lo, hi = model.symbol_trades(symbol, start, end)
         body = flows_model.frames(
@@ -855,7 +895,161 @@ class GenerationView:
             budget=FRAME_BUDGET,
             idle_ns=FRAME_IDLE_NS,
         )
-        return dict(ns_as_strings({"from_ns": lo, "to_ns": hi, **body}))
+        return dict(ns_as_strings({"from_ns": lo, "to_ns": hi, **body, "context": {}}))
+
+    def _records(self, text: str) -> list[dict[str, Any]]:
+        """Every record the events filter *text* matches, in canonical order."""
+        flt = parse_filter(EVENTS, text)
+        out: list[dict[str, Any]] = []
+        start: int | None = 0
+        while start is not None:
+            rows, start = self.events(flt, start, 1000)
+            out += rows
+            if len(out) > ILLUSTRATION_RECORDS:
+                raise TooManyRecords(f"more than {ILLUSTRATION_RECORDS:,} records: narrow the window")  # fmt: skip
+        return out
+
+    def _recorded_engine(self, before: int) -> Any:
+        """The run's recorded engine configuration (``system.startup``)."""
+        starts = [r for r in self._records(f"topic:{TOPIC_STARTUP}") if r["topic"] == TOPIC_STARTUP]  # fmt: skip
+        chosen = [r for r in starts if int(r["receipt_ns"]) <= before] or starts
+        if not chosen or not chosen[-1]["fields"].get("config"):
+            return None
+        return decode_artifact(str(chosen[-1]["fields"]["config"])).engine
+
+    def _illustration(
+        self,
+        kind: str,
+        symbol: str | None,
+        start: int | None,
+        end: int | None,
+        gateway: str | None,
+        order: str | None,
+        ladder: Mapping[str, Any] | None,
+    ) -> dict[str, Any]:
+        ill = illustrations
+        model = self._market_model()
+        context: dict[str, Any] = {}
+        source = "recorded"
+        if kind == ill.SWIMLANE:
+            rows = self._records(f"order:{order}")
+            if not rows:
+                raise UnknownEntity(f"no record names order {order!r}")
+            new = next((r for r in rows if r["kind"] == TOPIC_ORDER_NEW), rows[0])
+            symbol = str(new["fields"].get("symbol") or new.get("symbol") or "")
+            found = [
+                {
+                    "code": f["code"],
+                    "detail": f["detail"],
+                    "t_ns": iso_ns(f["receipt_ts"]),
+                }
+                for f in self.findings()
+                if f.get("anchor") == order and f.get("receipt_ts")
+            ]
+            times = [int(r["receipt_ns"]) for r in rows] + [f["t_ns"] for f in found]
+            lo, hi = min(times), max(times) + 1
+            frames = ill.swimlane(rows, found, new["fields"].get("gateway_id"))
+            context = {"lanes": list(ill.LANES), "order": order, "symbol": symbol}
+        else:
+            assert symbol is not None
+            _, lo, hi = model.symbol_trades(symbol, start, end)
+            window = f"symbol:{symbol} time>={lo} time<{hi}"
+            if kind == ill.QUEUE_LADDER:
+                if ladder is not None:
+                    source = "reproduced"
+                    frames = ill.ladder_reproduced([r for r in ladder["rows"] if lo <= iso_ns(r["ts"]) < hi], iso_ns)  # fmt: skip
+                    validity = ladder["validity"]
+                    context = {"blocks": True, "reason": None, "validity": validity}
+                else:
+                    frames = ill.ladder_recorded(model.observations(symbol, lo, hi))
+                    state = self.descriptor.capabilities[Capability.QUEUE]
+                    detail = (
+                        state.detail
+                        or "a queue job's re-run of the book gives each order's place"
+                    )
+                    context = {"blocks": False, "reason": ill.NOT_DETERMINABLE, "detail": f"{state.reason.value + ': ' if state.reason else ''}{detail}"}  # fmt: skip
+            elif kind in ill.BY_GATEWAY:
+                lives = model.lifelines(symbol, lo, hi, lambda a: a.get("gateway") == gateway)  # fmt: skip
+                trades = self._records(f"topic:{TOPIC_TRADE_EXECUTED} {window}")
+                context = {"gateway": gateway, "aggregated": lives["aggregated"]}
+                if kind == ill.LAYERING:
+
+                    def book_at(t: int) -> dict[str, Any] | None:
+                        obs = model.book_at(symbol, t)["observation"]
+                        return None if obs is None else {"bids": obs["bids"], "asks": obs["asks"]}  # fmt: skip
+
+                    frames = ill.layering(
+                        trades, lives["lifelines"], str(gateway), book_at
+                    )
+                else:
+                    frames = ill.momentum(trades, lives["lifelines"], str(gateway))
+            elif kind == ill.DOMINO:
+                rows = sorted(
+                    self._records(f"topic:{TOPIC_TRADE_EXECUTED} {window}") + self._records(f"topic:{PREFIX_ORDER_TRIGGERED} {window}"),  # fmt: skip
+                    key=lambda r: r["key"],
+                )
+                frames = ill.domino(rows)
+            elif kind == ill.CORRIDOR:
+                rows = sorted(
+                    self._records(f"topic:{TOPIC_TRADE_EXECUTED} {window}")
+                    + self._records(f"topic:{PREFIX_CIRCUIT_BREAKER_HALT} {window}")
+                    + self._records(f"topic:{PREFIX_CIRCUIT_BREAKER_RESUME} {window}"),
+                    key=lambda r: r["key"],
+                )
+                frames = ill.corridor(rows, model.scale(symbol))
+                engine = self._recorded_engine(lo)
+                context = {"config": ill.corridor_config(engine, symbol) if engine else {"source": "none recorded"}}  # fmt: skip
+            elif kind == ill.AUCTION:
+                rows = sorted(
+                    self._records(f"topic:{PREFIX_AUCTION_INDICATIVE} {window}") + self._records(f"topic:{PREFIX_AUCTION_RESULT} {window}"),  # fmt: skip
+                    key=lambda r: r["key"],
+                )
+                calls = [o for o in model.observations(symbol, lo, hi) if model.phase_at(o[0]) in ill.CALL_PHASES]  # fmt: skip
+                frames, context = ill.auction(rows, calls)
+            else:  # SMP
+                cancels = [
+                    r
+                    for r in self._records(f"topic:{PREFIX_ORDER_CANCELLED} {window}")
+                    if ill.SMP_REASON in (r["fields"].get("reason"), r["fields"].get("cancel_reason"))  # fmt: skip
+                ]
+                news = {}
+                for r in cancels:
+                    oid = str(r["fields"].get("order_id"))
+                    first = self._records(f"topic:{TOPIC_ORDER_NEW} order:{oid}")
+                    if first:
+                        news[oid] = first[0]
+                gateways = {str(n["fields"].get("gateway_id")) for n in news.values()}
+                lives = model.lifelines(
+                    symbol, lo, hi, lambda a: a.get("gateway") in gateways
+                )
+                frames = ill.smp(cancels, news, lives["lifelines"])
+                engine = self._recorded_engine(lo)
+                context = {"policies": ill.smp_policies(engine) if engine else {}}
+        masks = model.masks(symbol, lo, hi) if symbol else []
+        frames, cut = ill.bucketed(
+            ill.with_freezes(frames, masks), lo, hi, FRAME_BUDGET
+        )
+        times = [int(f["t_ns"]) for f in frames if f.get("t_ns") is not None and not f.get("freeze")]  # fmt: skip
+        skipped = [
+            {"from_ns": a, "to_ns": b, "duration_ns": b - a}
+            for a, b in zip(times, times[1:], strict=False)
+            if b - a > FRAME_IDLE_NS
+        ]
+        return dict(
+            ns_as_strings(
+                {
+                    "from_ns": lo,
+                    "to_ns": hi,
+                    "source": source,
+                    "budget": FRAME_BUDGET,
+                    "bucketed": cut,
+                    "frames": ill.numbered(frames),
+                    "skipped": skipped,
+                    "skipped_ns": sum(s["duration_ns"] for s in skipped),
+                    "context": context,
+                }
+            )
+        )
 
     # -- simulator context ----------------------------------------------
 

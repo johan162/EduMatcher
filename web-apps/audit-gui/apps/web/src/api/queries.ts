@@ -467,13 +467,18 @@ export function useFlows(id: string, symbol: string | null, from: string | null 
   return read(["audit", "flows", id, symbol, from, to], `${V1}/flows?${query({ snapshot_id: id, symbol, from, to })}`, Flows);
 }
 
-/** An illustration's frames of one symbol (`flow_ring`, `sankey`, `news_absorption`). */
-export function useFrames(id: string, kind: string, symbol: string | null) {
+/** An illustration's frames: of one symbol, or (`swimlane`) of one order; `extra` adds a window, gateway or job. */
+export function useFrames(
+  id: string,
+  kind: string,
+  symbol: string | null,
+  extra: { from?: string | null; to?: string | null; gateway?: string | null; order?: string | null; job?: string | null } = {},  // prettier-ignore
+) {
   return read(
-    ["audit", "frames", id, kind, symbol],
-    `${V1}/frames?${query({ snapshot_id: id, kind, symbol })}`,
+    ["audit", "frames", id, kind, symbol, extra.from ?? null, extra.to ?? null, extra.gateway ?? null, extra.order ?? null, extra.job ?? null],  // prettier-ignore
+    `${V1}/frames?${query({ snapshot_id: id, kind, symbol, ...extra })}`,
     Frames,
-    symbol !== null,
+    symbol !== null || !!extra.order,
   );
 }
 

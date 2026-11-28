@@ -2972,6 +2972,7 @@ AUDIT_FRAMES: dict[str, Any] = {
         }
     ],
     "skipped_ns": "84000000000",
+    "context": {},
     "reproduce": {
         "api": {
             "method": "GET",

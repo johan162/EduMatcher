@@ -278,7 +278,7 @@ def test_scratch_is_removed_when_the_job_is_cancelled(
     [
         {},  # a queue asks about an order or a level
         {"order": "a" * 32, "symbol": "AAA", "price_ticks": 10000},
-        {"symbol": "AAA"},
+        {"side": "BUY"},
         {"price_ticks": 10000},
         {"order": "not-an-order"},
         {"symbol": "AAA", "price_ticks": 10000, "side": "UP"},

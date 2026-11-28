@@ -737,6 +737,20 @@ class MarketModel:
             "masks": [{"kind": m.kind, "from_ns": m.start, "to_ns": m.end, "detail": m.detail} for m in masks],  # fmt: skip
         }
 
+    def observations(
+        self, symbol: str, start: int, end: int
+    ) -> list[tuple[int, tuple[tuple[int, int], ...], tuple[tuple[int, int], ...]]]:
+        """*symbol*'s recorded book observations that began in the window:
+        (start, bids, asks), price ticks and displayed shares."""
+        self._known(symbol)
+        self._ensure(symbol)
+        book = self._books.get(symbol, _Book())
+        return [(o.start, o.bids, o.asks) for o in book.observations if start <= o.start < end]  # fmt: skip
+
+    def phase_at(self, t: int) -> str | None:
+        """The market phase in force at *t*."""
+        return self._phase_at(t)
+
     def rejects(self) -> list[dict[str, Any]]:
         """Every refused order entry: time, gateway, symbol (None when its
         ``order.new`` was not seen) and the engine's reject code."""

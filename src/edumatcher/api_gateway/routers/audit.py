@@ -87,6 +87,7 @@ from edumatcher.audit.service.market import MAX_BINS
 from edumatcher.audit.service.session import (
     GRAPH_DEPTH,
     GRAPH_MAX_DEPTH,
+    TooManyRecords,
     raw_scope,
 )
 from edumatcher.audit.service.session import (
@@ -2062,7 +2063,7 @@ async def audit_flows(
     summary="Illustration frames",
     responses=docs.merge(
         docs.ok(docs.AUDIT_FRAMES, "One frame per recorded event, or per bucket over the budget."),  # fmt: skip
-        docs.errors(*_AGGREGATE_ERRORS, "UNKNOWN_ENTITY"),
+        docs.errors(*_AGGREGATE_ERRORS, "UNKNOWN_ENTITY", "UNKNOWN_JOB", "JOB_NOT_SUCCEEDED"),  # fmt: skip
     ),
 )
 async def audit_frames(
@@ -2070,12 +2071,15 @@ async def audit_frames(
     session: Annotated[Session, Depends(auth)],
     snapshot_id: _SnapshotId,
     kind: Annotated[
-        Literal["flow_ring", "sankey", "news_absorption"],
-        Query(description="The illustration: `flow_ring`, `sankey` or `news_absorption`."),  # fmt: skip
+        Literal["flow_ring", "sankey", "news_absorption", "queue_ladder", "layering", "domino", "momentum", "corridor", "auction", "smp", "swimlane"],  # fmt: skip
+        Query(description="The illustration (design §9.11.2)."),
     ],
-    symbol: Annotated[str, Query(min_length=1, max_length=64, description="The symbol.")],  # fmt: skip
+    symbol: Annotated[str | None, Query(min_length=1, max_length=64, description="The symbol (every kind but `swimlane`).")] = None,  # fmt: skip
     start: _From = None,
     to: _To = None,
+    gateway: Annotated[str | None, Query(min_length=1, max_length=64, description="`layering`, `momentum`: the gateway whose orders are followed.")] = None,  # fmt: skip
+    order: Annotated[str | None, Query(pattern="^[0-9a-f]{32}$", description="`swimlane`: the order (its full id).")] = None,  # fmt: skip
+    job: Annotated[str | None, Query(min_length=1, max_length=40, description="`queue_ladder`: a succeeded `queue` job of the symbol's whole book, for per-order blocks.")] = None,  # fmt: skip
 ) -> dict[str, Any]:
     """Playback frames for one illustration (design §9.11): one frame per
     recorded execution in canonical order (`key` as `/audit/events` names
@@ -2086,29 +2090,67 @@ async def audit_frames(
     `recorded`. Over `budget` (2,000) frames the window is cut into equal
     buckets, one frame each, and `bucketed` is true. `news_absorption`
     needs news on the engine's clock: unavailable while the simulator's
-    clock offset is not measured (`CLOCK_OFFSET_UNKNOWN`)."""
+    clock offset is not measured (`CLOCK_OFFSET_UNKNOWN`).
+
+    The replay illustrations (AG22) put each frame's own state in `state`
+    and the kind's facts in `context`: `queue_ladder` (recorded level bars
+    and `context.blocks: false`, the queue order not determinable; with
+    `job`, a `queue` job of the whole book, a block per order in priority
+    order, `source: reproduced`), `layering` and `momentum` (one
+    `gateway`'s live orders against the recorded book, and the trades with
+    their aggressors), `domino` (stop triggers linked to their trade,
+    `RECORDED` or `HEURISTIC`), `corridor` (the engine's halts with its
+    own reference and corridor; thresholds from the recorded configuration
+    only), `auction` (the call's recorded book, the indicatives, the
+    uncross; the indicative alone without a book), `smp` (the resting
+    orders, the incoming order, the cancel and the policies) and `swimlane`
+    (one `order`'s records between lanes, each with its own clocks; a
+    delta only between stamps of one clock; a finding on the order is a
+    `missing` frame)."""
     await require_admin(request, session)
     service = _service(request)
+    if kind == "swimlane":
+        if order is None:
+            _invalid("order", "A swimlane follows one `order`")
+    elif symbol is None:
+        _invalid("symbol", f"`{kind}` needs a `symbol`")
+    if kind in ("layering", "momentum") and gateway is None:
+        _invalid("gateway", f"`{kind}` follows one `gateway`'s orders")
+    if job is not None and kind != "queue_ladder":
+        _invalid("job", "`job` applies to `queue_ladder` only")
 
     def work() -> tuple[dict[str, Any], int]:
+        ladder = None
+        if job is not None:
+            done = service.job(job)
+            if done.state != SUCCEEDED or done.result is None:
+                raise _error(409, {"code": "JOB_NOT_SUCCEEDED", "message": f"job {job} is {done.state}"})  # fmt: skip
+            target = done.result.get("target", {})
+            if done.kind != QUEUE or done.snapshot_id != snapshot_id or not target.get("ladder") or target.get("symbol") != symbol:  # fmt: skip
+                _invalid("job", f"Job {job} is not a queue job of {symbol}'s whole book in this snapshot")  # fmt: skip
+            ladder = done.result
         view = service.view(snapshot_id)
-        return view.frames(kind, symbol, start, to), view.generation
+        return view.frames(kind, symbol, start, to, gateway=gateway, order=order, ladder=ladder), view.generation  # fmt: skip
 
     try:
         body, used = await _analysing(work)
     except UnknownEntity as exc:
         raise _unknown_symbol(exc) from exc
+    except UnknownJob as exc:
+        raise _unknown_job(exc) from exc
     except EmptyWindow as exc:
+        _invalid("to", str(exc))
+    except TooManyRecords as exc:
         _invalid("to", str(exc))
     return {
         "snapshot_id": snapshot_id,
         "generation": used,
         "kind": kind,
-        "symbol": symbol,
+        "symbol": symbol if symbol is not None else body["context"].get("symbol"),
         **body,
         "reproduce": reproduce.block(
             request.url.path,
-            [("snapshot_id", snapshot_id), ("kind", kind), ("symbol", symbol), ("from", start), ("to", to)],  # fmt: skip
+            [("snapshot_id", snapshot_id), ("kind", kind), ("symbol", symbol), ("from", start), ("to", to), ("gateway", gateway), ("order", order), ("job", job)],  # fmt: skip
             reason=reproduce.NO_MARKET_CLI,
         ),
     }
@@ -2207,10 +2249,11 @@ def _job_options(body: AuditJobRequest) -> dict[str, Any]:
         if len(given) > 1:
             _invalid(f"options.{given[1]}", "A queue asks about one order or one level, not both")  # fmt: skip
         options: dict[str, Any] = {"order": o.order}
-    elif o.symbol is not None and o.price_ticks is not None:
+    elif o.symbol is not None and (o.price_ticks is not None or o.side is None):
+        # A symbol alone: the whole book's ladder (AG22).
         options = {k: v for k, v in level.items() if v is not None}
     else:
-        _invalid("options", "A queue names `order`, or a level's `symbol` and `price_ticks`")  # fmt: skip
+        _invalid("options", "A queue names `order`, a level's `symbol` and `price_ticks`, or a `symbol` for its whole book")  # fmt: skip
     if o.anonymise:
         options["anonymise"] = True
     return options

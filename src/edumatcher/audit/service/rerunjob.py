@@ -36,7 +36,7 @@ from typing import Any
 from unittest import mock
 
 from edumatcher.audit.rawlines import Unavailable
-from edumatcher.audit.replay.queue import Labels, LevelQueue, OrderQueue
+from edumatcher.audit.replay.queue import Labels, LevelQueue, OrderQueue, queued
 from edumatcher.audit.replay.rerun import Rerun, Step
 from edumatcher.audit.service.capabilities import Reason
 from edumatcher.audit.service.snapshot import ENGINE_BOOK, Snapshot
@@ -49,6 +49,58 @@ SAMPLES = 5
 REPORT_EVERY = 200
 #: A queue question about an order the trail does not hold.
 UNKNOWN_ENTITY = "UNKNOWN_ENTITY"
+#: Readings a whole-book ladder keeps; past it the result says it was cut.
+LADDER_ROWS = 5000
+
+
+class _Ladder:
+    """The whole book of one symbol in the engine's priority order, read
+    from the re-run after every input that touches it (the queue ladder,
+    AG22): one reading per change."""
+
+    def __init__(self, symbol: str, anonymise: bool) -> None:
+        self.symbol = symbol
+        self.labels = Labels(None, anonymise)
+        self.anonymise = anonymise
+        self.lines: list[str] = []
+        self.book: dict[str, list[dict[str, Any]]] = {"bids": [], "asks": []}
+        self.cut = False
+
+    def __call__(self, step: Step) -> None:
+        if self.cut or not _touches(step, self.symbol):
+            return
+        book = step.engine.books.get(self.symbol)
+        if book is None:
+            return
+        cp = book.checkpoint()
+        now = {
+            side: [
+                {
+                    "order_id": None if self.anonymise else step.ids.to_live.get(r["order_id"], r["order_id"]),  # fmt: skip
+                    "gateway": self.labels(str(r["gateway_id"])),
+                    "price_ticks": r["price_ticks"],
+                    "qty": queued(r),
+                }
+                for r in cp[side]
+            ]
+            for side in ("bids", "asks")
+        }
+        if now == self.book:
+            return
+        self.book = now
+        if len(self.lines) >= LADDER_ROWS:
+            self.cut = True
+            return
+        self.lines.append(f"{sum(len(v) for v in now.values())} orders on the book")
+
+    def render(self) -> str:
+        return "the book at the end of the trail\n"
+
+
+def _touches(step: Step, symbol: str) -> bool:
+    if step.payload.get("symbol") == symbol:
+        return True
+    return any(t.endswith("." + symbol) or p.get("symbol") == symbol for t, p in (*step.rerun, *step.live))  # fmt: skip
 
 
 class JobUnavailable(Exception):
@@ -185,7 +237,7 @@ def rerun_job(snapshot: Snapshot, scratch: Path, report: Callable[[], None]) -> 
 class _Rows:
     """Records a queue observer's readings, one row per change it narrates."""
 
-    def __init__(self, tracked: Callable[[], _Tracked], view: OrderQueue | LevelQueue, read: Callable[[Step], dict[str, Any]]) -> None:  # fmt: skip
+    def __init__(self, tracked: Callable[[], _Tracked], view: OrderQueue | LevelQueue | _Ladder, read: Callable[[Step], dict[str, Any]]) -> None:  # fmt: skip
         self.tracked = tracked
         self.view = view
         self.read = read
@@ -210,7 +262,7 @@ def queue_job(snapshot: Snapshot, scratch: Path, report: Callable[[], None], opt
 
     if options.get("order"):
         oq = OrderQueue(str(options["order"]), anonymise=anonymise)
-        view: OrderQueue | LevelQueue = oq
+        view: OrderQueue | LevelQueue | _Ladder = oq
         labels: list[Labels] = []
 
         def read(step: Step) -> dict[str, Any]:
@@ -233,6 +285,13 @@ def queue_job(snapshot: Snapshot, scratch: Path, report: Callable[[], None], opt
                     for rid, gw, qty, better in oq.ahead
                 ],
             }
+
+    elif options.get("price_ticks") is None:
+        lad = _Ladder(str(options["symbol"]), anonymise)
+        view = lad
+
+        def read(step: Step) -> dict[str, Any]:
+            return {"book": lad.book}
 
     else:
         symbol = str(options["symbol"])
@@ -270,11 +329,17 @@ def queue_job(snapshot: Snapshot, scratch: Path, report: Callable[[], None], opt
             "price_ticks": view.price_ticks,
             "gateway": view.gateway,
         }
+    elif isinstance(view, _Ladder):
+        target = {"symbol": view.symbol, "ladder": True, "cut": view.cut}
     else:
         target = {"symbol": view.symbol, "price_ticks": int(options["price_ticks"]), "side": view.side}  # fmt: skip
     first = run.first_break(str(target["symbol"]))
     kept = [row for row in rows.rows if first is None or row["step"] < first.step]
-    verdict = view.render().rstrip("\n").splitlines()[-1]
+    verdict = (
+        None
+        if isinstance(view, _Ladder)
+        else view.render().rstrip("\n").splitlines()[-1]
+    )
     return {
         "target": target,
         "rows": kept,

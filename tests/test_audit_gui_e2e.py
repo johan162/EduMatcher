@@ -747,3 +747,52 @@ def test_journey_10_1_my_order_should_have_filled(
     )
     assert held is True
     _contains(page, "Book at the cursor", "the recorded answer kept")
+
+
+def test_replay_illustrations_draw_in_the_browser(page: Page, gui: str, world: World) -> None:  # fmt: skip
+    """AG22: each replay illustration draws in a real ECharts (bar stacks,
+    lines, mark lines) from the gateway's frames, with no page error; and
+    the swimlane opens in the Explorer drawer."""
+
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    page.js(
+        "window.__errors = []; addEventListener('error', (e) => __errors.push(String(e.message)));"
+        "addEventListener('unhandledrejection', (e) => __errors.push(String(e.reason)))"
+    )
+    names = {
+        "queue_ladder": "Queue ladder",
+        "layering": "Layering",
+        "domino": "Domino chain",
+        "momentum": "Momentum path",
+        "corridor": "Price corridor",
+        "auction": "Auction curves",
+        "smp": "SMP collision",
+    }
+    for kind, name in names.items():
+        go(f"/market?symbol=AAA&mode=replay&ill={kind}&igw={aw.T2}")
+        page.wait(
+            f"""(() => {{ const r = document.querySelector('section[aria-label="{name}, AAA"]');
+              return !!r && !!r.querySelector('canvas') && !!r.querySelector('table[aria-label$=": frames"] tbody tr'); }})()""",  # noqa: E501
+            f"the {name} drawn",
+            30,
+        )
+        if kind == "queue_ladder":
+            _contains(page, "Queue order not determinable", "the ladder's level bars")
+    layer = world.orders["layer_1"]
+    status, body = page.js(
+        f"""(async () => {{ const sid = document.querySelector('[data-testid=snapshot-label] .font-mono').textContent;
+          const r = await fetch(`/api/v1/audit/episodes?snapshot_id=${{sid}}&q=id:{layer}`, {{headers: {{Authorization: {json.dumps("Bearer " + aw.ADMIN_KEY)}}}}});
+          return [r.status, await r.json()]; }})()"""  # noqa: E501
+    )
+    assert status == 200, body
+    episode = body["episodes"][0]["id"]
+    go(f"/explorer?episode={episode}&dtab=messages")
+    page.wait(
+        f"""(() => {{ const r = document.querySelector('section[aria-label="Messages of {layer[:8]}"]');
+          return !!r && !!r.querySelector('canvas'); }})()""",
+        "the swimlane in the drawer",
+        30,
+    )
+    assert page.js("window.__errors") == []

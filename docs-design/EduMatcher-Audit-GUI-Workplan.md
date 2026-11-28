@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG21 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG22 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -80,7 +80,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 19 | AG19 | Illustration player and first illustrations: flow ring, Sankey, news absorption | AU-4 | AG17, AG18 | 2 d | ☑ | 2026-11-28 |
 | 20 | AG20 | Re-run and queue jobs in the worker, with divergence tracking | AU-5 | AG9 | 3 d | ☑ | 2026-11-28 |
 | 21 | AG21 | Market Replay mode: transport, book at cursor, Recorded/Reproduced/Queue | AU-5 | AG6, AG13, AG20 | 3 d | ☑ | 2026-11-28 |
-| 22 | AG22 | Replay illustrations: queue ladder, layering, domino, momentum, corridor, auction, SMP, swimlane | AU-5 | AG19, AG21 | 3 d | ☐ | |
+| 22 | AG22 | Replay illustrations: queue ladder, layering, domino, momentum, corridor, auction, SMP, swimlane | AU-5 | AG19, AG21 | 3 d | ☑ | 2026-11-28 |
 | 23 | AG23 | Evidence bundle, CSV and Parquet notebook exports with redaction | AU-6 | AG9, AG13, D8 | 2.5 d | ☐ | |
 | 24 | AG24 | Debrief reports, teaching clips, saved views | AU-6 | AG18, AG19, AG23, D4 | 2.5 d | ☐ | |
 | 25 | AG25 | R1 hardening: benchmark, accessibility, deployment, docs, holistic review | AU-6 | AG11, AG22, AG24, D2 | 3 d | ☐ | |
@@ -1053,6 +1053,14 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF103 | AG21 | P3 | Design §9.4.2 controls also list an interval loop, speed and bookmarks. | Not in AG21: Replay steps, it does not play. The address (cursor, mode, jobs) is the bookmark, and a deep link restores it. Play with speed is the illustration player's (AG19); Replay mode's illustrations (AG22) will share the cursor. |
 | AGF104 | AG21 | P3 | The queue capability says `RERUN_UNAVAILABLE`, with the cause in its detail; the queue job's reason is the cause itself (`SEQUENCE_GAP`, AG20). | Both are true and name the same hole: the capability (AG11) says what is missing, a re-run, and the job says why. The Queue explanation pane shows the capability's reason and detail ("the engine-wide sequence jumps from 165 to 168 ..."). Unifying the two codes is open. |
 | AGF105 | AG21 | P3 | Queue explanation for a price level. | The pane asks about the order under the cursor, or the one whose story is open. The API's level question (`symbol`, `price_ticks`, `side`) is not offered from the ladder yet: AG22's queue ladder will. |
+| AGF106 | AG22 | P3 | Eight more frame kinds, each with its own state, did not fit `/frames`' flow fields. | A frame gains `state` (the kind's own, documented per kind), the response `context` (thresholds, policies, lanes, whether blocks are per order), `source` may be `reproduced`, and the event names grow. The GUI parses each kind's state where it draws it. Each window reads at most 50,000 records; past that the request is refused (narrow the window), never cut. |
+| AGF107 | AG22 | P3 | Queue ladder: exact block order only from an eligible re-run. | A `queue` job naming only a `symbol` follows the whole book in the engine's priority order (one reading per change, at most 5,000, `target.cut` past that). `/frames?kind=queue_ladder&job=` draws its blocks (`reproduced`); readings past the first divergence are withheld, and the pane says the queue order is not determinable from there. Without the job, the recorded level bars are drawn, with `QUEUE_ORDER_NOT_DETERMINABLE` and the snapshot's reason. |
+| AGF108 | AG22 | P3 | Layering: per-order blocks follow the queue-ladder rule; shown with the evidence card's counter-explanations. | Layering draws the recorded levels in grey and the followed gateway's live orders from its lifelines (recorded existence, not priority). Over the lifeline cap the frames say so. The counter-explanations (MM repricing, halt cancels) are the finding's evidence card's, not repeated in the illustration. |
+| AGF109 | AG22 | P3 | Domino chain: recorded trigger links, heuristic links dashed; a causal-graph strip below. | The engine publishes `order.triggered` before the trade that fired it; a trigger naming its trade (`trigger_trade_id`) is `RECORDED` (solid), otherwise linked to the trade before it, `HEURISTIC` (dashed). The causal-graph strip is the Explorer's Causality tab; not drawn again. |
+| AGF110 | AG22 | P3 | Corridor: the configured band around the reference price. | The breaker's reference moves with the trades and is recorded only in the engine's halt messages, so the corridor is drawn where the engine recorded it (at a halt) and the collar's static band from its configured reference. The levels and enforcement come from the run's recorded configuration. No reference is recomputed (that would be a second engine). In the world both are disabled, and the pane says so. |
+| AGF111 | AG22 | P3 | Auction curves from recorded order commands or book observations during the call. | From the book observations of the call phases; curves from order commands are not built. Without a book during the call, only the recorded indicative price (and imbalance) is drawn, and the context says so. |
+| AGF112 | AG22 | P3 | Swimlane lanes and clocks. | Lanes are inferred from the record: commands gateway → engine, book and trades engine → book, a record for another gateway engine → counterparty, drop copies engine → drop copy, the rest engine → gateway. Each record carries the recorder's receipt clock and the engine's `ts_ns` when it has one; a delta is only between two stamps of one clock. Gateways record no client clock, so none is shown. A finding anchored on the order is a `missing` frame. |
+| AGF113 | AG22 | P3 | Placement (design §9.11.3). | In Market Replay (Illustrate, `ill`, on Replay's cursor) and in the Explorer drawer (Messages). Evidence cards name their illustration with the R2 detectors (AGF93); clips are AG24. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1982,3 +1990,48 @@ AGF26.
     resting at the end of the trail", the reading "in its level"). In the
     gapped collection the same question is not determinable, with the
     sequence jump named.
+
+### 8.23 AG22 done note (2026-11-28)
+
+- **Backend:**
+  - `audit/service/illustrations.py`: eight frame builders over the
+    recorded records, the market model's observations and lifelines, or
+    a queue job's readings. A shared freeze merge, bucketing over the
+    budget and numbering apply to all.
+  - `/frames` gains `gateway`, `order` and `job`, a `state` per frame, a
+    `context`, and `reproduced` (AGF106).
+  - The `queue` job reads the whole book when given a `symbol` alone
+    (AGF107).
+  - The market model exposes `observations` and `phase_at`.
+- **GUI:**
+  - Replay's **Illustrate** layer (`ill`; `igw` for a gateway; `ljob`
+    for the ladder's job) plays on Replay's own cursor, through the
+    player's new controlled cursor.
+  - One option builder per kind: ladder blocks or bars, layering,
+    domino (dashed heuristic links), momentum, corridor, auction (curves
+    or the indicative alone), SMP and swimlane.
+  - Each states its source rule beside it.
+  - The Explorer drawer gets a **Messages** tab for an order's swimlane.
+  - ECharts gains no new parts (bars, lines, `lines` and mark lines
+    were registered already).
+- **Tests, written before the code:**
+  - Python, 17 tests (26 cases):
+    - a gap freezes each of the eight kinds;
+    - ladder: recorded bars equal the `book.AAA` records; reproduced
+      blocks follow priority (`open_sell_1` before `open_sell_2`); bars
+      remain without a re-run;
+    - layering holds TRADER02's three layers;
+    - momentum follows the trades and their aggressors;
+    - domino: links recorded and, without a trade id, heuristic;
+    - corridor: thresholds equal the recorded configuration;
+    - auction: indicatives and uncross equal their records, and the
+      fallback holds;
+    - SMP: the resting bid, the incoming sell and the policy;
+    - swimlane: the order's records, single-clock deltas, a missing
+      message;
+    - validation, and over-cap refusal.
+  - Vitest, 14: each kind's frame table and gap freeze; the ladder's two
+    rules; dashed domino links; the auction fallback; the corridor's
+    thresholds; the shared cursor; the swimlane in the drawer.
+  - The browser journey draws all seven Replay illustrations and the
+    swimlane in a real ECharts, with no page error.

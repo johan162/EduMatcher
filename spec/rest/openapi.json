@@ -29858,7 +29858,7 @@
           "audit"
         ],
         "summary": "Illustration frames",
-        "description": "Playback frames for one illustration (design §9.11): one frame per\nrecorded execution in canonical order (`key` as `/audit/events` names\nit), each with the state it leaves (`pairs`: the cumulative pair flows;\n`flow_ring` adds `net`, each gateway's net traded in the window), a freeze frame\nfor every gap and halt in the window (never tweened across), and the\nidle spans a player skips (`skipped`, `skipped_ns`). `source` is\n`recorded`. Over `budget` (2,000) frames the window is cut into equal\nbuckets, one frame each, and `bucketed` is true. `news_absorption`\nneeds news on the engine's clock: unavailable while the simulator's\nclock offset is not measured (`CLOCK_OFFSET_UNKNOWN`).",
+        "description": "Playback frames for one illustration (design §9.11): one frame per\nrecorded execution in canonical order (`key` as `/audit/events` names\nit), each with the state it leaves (`pairs`: the cumulative pair flows;\n`flow_ring` adds `net`, each gateway's net traded in the window), a freeze frame\nfor every gap and halt in the window (never tweened across), and the\nidle spans a player skips (`skipped`, `skipped_ns`). `source` is\n`recorded`. Over `budget` (2,000) frames the window is cut into equal\nbuckets, one frame each, and `bucketed` is true. `news_absorption`\nneeds news on the engine's clock: unavailable while the simulator's\nclock offset is not measured (`CLOCK_OFFSET_UNKNOWN`).\n\nThe replay illustrations (AG22) put each frame's own state in `state`\nand the kind's facts in `context`: `queue_ladder` (recorded level bars\nand `context.blocks: false`, the queue order not determinable; with\n`job`, a `queue` job of the whole book, a block per order in priority\norder, `source: reproduced`), `layering` and `momentum` (one\n`gateway`'s live orders against the recorded book, and the trades with\ntheir aggressors), `domino` (stop triggers linked to their trade,\n`RECORDED` or `HEURISTIC`), `corridor` (the engine's halts with its\nown reference and corridor; thresholds from the recorded configuration\nonly), `auction` (the call's recorded book, the indicatives, the\nuncross; the indicative alone without a book), `smp` (the resting\norders, the incoming order, the cancel and the policies) and `swimlane`\n(one `order`'s records between lanes, each with its own clocks; a\ndelta only between stamps of one clock; a finding on the order is a\n`missing` frame).",
         "operationId": "audit_frames",
         "security": [
           {
@@ -29887,26 +29887,41 @@
               "enum": [
                 "flow_ring",
                 "sankey",
-                "news_absorption"
+                "news_absorption",
+                "queue_ladder",
+                "layering",
+                "domino",
+                "momentum",
+                "corridor",
+                "auction",
+                "smp",
+                "swimlane"
               ],
               "type": "string",
-              "description": "The illustration: `flow_ring`, `sankey` or `news_absorption`.",
+              "description": "The illustration (design §9.11.2).",
               "title": "Kind"
             },
-            "description": "The illustration: `flow_ring`, `sankey` or `news_absorption`."
+            "description": "The illustration (design §9.11.2)."
           },
           {
             "name": "symbol",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64,
-              "description": "The symbol.",
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The symbol (every kind but `swimlane`).",
               "title": "Symbol"
             },
-            "description": "The symbol."
+            "description": "The symbol (every kind but `swimlane`)."
           },
           {
             "name": "from",
@@ -29945,6 +29960,65 @@
               "title": "To"
             },
             "description": "Window end, exclusive (default: just after the snapshot's last record)."
+          },
+          {
+            "name": "gateway",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`layering`, `momentum`: the gateway whose orders are followed.",
+              "title": "Gateway"
+            },
+            "description": "`layering`, `momentum`: the gateway whose orders are followed."
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{32}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`swimlane`: the order (its full id).",
+              "title": "Order"
+            },
+            "description": "`swimlane`: the order (its full id)."
+          },
+          {
+            "name": "job",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`queue_ladder`: a succeeded `queue` job of the symbol's whole book, for per-order blocks.",
+              "title": "Job"
+            },
+            "description": "`queue_ladder`: a succeeded `queue` job of the symbol's whole book, for per-order blocks."
           }
         ],
         "responses": {
@@ -30008,6 +30082,7 @@
                     }
                   ],
                   "skipped_ns": "84000000000",
+                  "context": {},
                   "reproduce": {
                     "api": {
                       "method": "GET",
@@ -30129,7 +30204,7 @@
             }
           },
           "404": {
-            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_JOB`: No audit job has this id. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
             "content": {
               "application/json": {
                 "examples": {
@@ -30139,6 +30214,16 @@
                       "error": {
                         "code": "UNKNOWN_ENTITY",
                         "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_JOB": {
+                    "summary": "UNKNOWN_JOB",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_JOB",
+                        "message": "No job 'j-0123456789abcdef'",
                         "reject_code": "UNKNOWN"
                       }
                     }
@@ -30161,7 +30246,7 @@
             }
           },
           "409": {
-            "description": "`CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "description": "`CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `JOB_NOT_SUCCEEDED`: The job has no result: it has not finished, or it ended other than by succeeding; `state` and `reason` say how. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
             "content": {
               "application/json": {
                 "examples": {
@@ -30181,6 +30266,16 @@
                       "error": {
                         "code": "GENERATION_EXPIRED",
                         "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "JOB_NOT_SUCCEEDED": {
+                    "summary": "JOB_NOT_SUCCEEDED",
+                    "value": {
+                      "error": {
+                        "code": "JOB_NOT_SUCCEEDED",
+                        "message": "Job j-0123456789abcdef is running",
                         "reject_code": "UNKNOWN"
                       }
                     }
@@ -34630,9 +34725,22 @@
               "trade",
               "gap",
               "halt",
-              "bucket"
+              "bucket",
+              "book",
+              "order",
+              "trigger",
+              "halted",
+              "resumed",
+              "indicative",
+              "uncross",
+              "resting",
+              "incoming",
+              "smp",
+              "message",
+              "missing"
             ],
-            "title": "Event"
+            "title": "Event",
+            "description": "What the frame shows: `gap` and `halt` freeze; the replay illustrations' own events carry `state`."
           },
           "key": {
             "anyOf": [
@@ -34834,6 +34942,19 @@
             ],
             "title": "Pairs",
             "description": "Cumulative pair flows since the window start."
+          },
+          "state": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State",
+            "description": "A replay illustration's state after this frame (per kind)."
           }
         },
         "type": "object",
@@ -34864,7 +34985,10 @@
           },
           "source": {
             "type": "string",
-            "const": "recorded",
+            "enum": [
+              "recorded",
+              "reproduced"
+            ],
             "title": "Source"
           },
           "from_ns": {
@@ -34902,6 +35026,12 @@
             "type": "string",
             "title": "Skipped Ns"
           },
+          "context": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Context",
+            "description": "The kind's facts: thresholds, policies, lanes, whether blocks are per order, ..."
+          },
           "reproduce": {
             "$ref": "#/components/schemas/AuditReproduce"
           }
@@ -34920,6 +35050,7 @@
           "frames",
           "skipped",
           "skipped_ns",
+          "context",
           "reproduce"
         ],
         "title": "AuditFrames"

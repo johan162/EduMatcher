@@ -43,16 +43,20 @@ interface PlayerProps {
   height?: number;
   /** Controls of the illustration itself (a window, say). */
   children?: ReactNode;
+  /** A cursor owned elsewhere (Market Replay's): the frame index, and how to move it. */
+  cursor?: number;
+  onMove?: (index: number) => void;
 }
 
 const SPEEDS = [1, 5, 20, 100];
 const SOURCE: Record<string, string> = { recorded: "Recorded", reproduced: "Reproduced", illustrative: "Illustrative" };
 
-export function IllustrationPlayer({ title, frames, decimals, build, height = 320, children }: PlayerProps) {
+export function IllustrationPlayer({ title, frames, decimals, build, height = 320, children, cursor: owned, onMove }: PlayerProps) {  // prettier-ignore
   const [params, setParams] = useSearchParams();
   const last = frames.frames.length - 1;
   const raw = params.get("frame");
-  const cursor = raw !== null && /^\d+$/.test(raw) ? Math.min(Number(raw), last) : last;
+  const cursor =
+    owned !== undefined ? Math.max(0, Math.min(owned, last)) : raw !== null && /^\d+$/.test(raw) ? Math.min(Number(raw), last) : last;  // prettier-ignore
   const [view, setView] = useState<"animated" | "static">(() =>
     prefersReducedMotion() || keyboardOnly() ? "static" : "animated",
   );
@@ -61,7 +65,9 @@ export function IllustrationPlayer({ title, frames, decimals, build, height = 32
   const motion = !prefersReducedMotion();
 
   const move = (i: number) =>
-    setParams(
+    onMove
+      ? onMove(Math.max(0, Math.min(i, last)))
+      : setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
         next.set("frame", String(Math.max(0, Math.min(i, last))));

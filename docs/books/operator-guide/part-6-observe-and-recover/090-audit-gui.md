@@ -274,7 +274,27 @@ Three modes keep their labels:
 
 A divergence is a banner. Past it the queue reads "not determinable", and
 readings stop there. A trail that cannot be re-run disables both jobs with
-the reason. Both jobs answer for the whole trail, so seeking anywhere,
+the reason.
+
+**Illustrate** plays the window on the same cursor:
+
+- **Queue ladder:** the recorded level bars, the queue order not
+  determinable. **Reproduce the queue order** runs a whole-book `queue`
+  job and draws a block per order in priority order.
+- **Layering** and **Momentum path:** one gateway's orders against the
+  book, and the trades with their aggressors.
+- **Domino chain:** stops linked to the trade that fired them. A dashed
+  link is inferred.
+- **Price corridor:** the engine's halts with its own corridor, and the
+  thresholds of the recorded configuration.
+- **Auction curves:** demand and supply from the call's book; the
+  indicative price alone without one.
+- **SMP collision:** the resting orders, the incoming order and the
+  cancel, with the policy.
+
+The Explorer drawer's **Messages** tab is an order's swimlane: each
+record between its lanes with each clock's own stamps, and a missing
+message marked with its finding. Both jobs answer for the whole trail, so seeking anywhere,
 backwards included, reads that answer without re-running. Each job shows
 its progress and can be cancelled.
 
@@ -385,7 +405,7 @@ Market opens.
 Not yet: the Investigations workspace; exports and Copy as API/CLI;
 a level's queue from the GUI (the API's `queue` job answers it);
 Replay's play, interval loop and bookmarks (the address is the bookmark);
-the replay-attached animations (queue ladder, domino chain and the rest); the venue's timezone (times are
+illustrations on evidence cards and teaching clips; the venue's timezone (times are
 UTC); a run selector (the canvas shows every run of the snapshot, and each
 lifeline names its run); expiry of old snapshots in `data/audit-gui/`;
 exports.

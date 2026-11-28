@@ -197,9 +197,7 @@ def test_news_absorption_needs_the_two_clocks_aligned(
 
 
 def test_frames_validate_their_arguments(app: Any, sid: str) -> None:
-    assert (
-        _get(app, f"/frames?snapshot_id={sid}&kind=queue_ladder&symbol=AAA")[0] == 400
-    )
+    assert _get(app, f"/frames?snapshot_id={sid}&kind=weather&symbol=AAA")[0] == 400
     assert _get(app, f"/frames?snapshot_id={sid}&kind=flow_ring")[0] == 400
     assert _get(app, f"/frames?snapshot_id={sid}&kind=flow_ring&symbol=ZZZ")[1]["error"]["code"] == "UNKNOWN_ENTITY"  # fmt: skip
 

@@ -29,6 +29,7 @@ import {
 } from "@/api/queries";
 import { QueueContent, RerunContent, type EventT, type HeatmapT, type JobT, type SnapshotT } from "@/api/schemas";
 import { duration } from "@/components/illustrations/frames";
+import { Illustrate } from "@/components/illustrations/ReplayIllustrations";
 import { describeError } from "@/components/shared/QueryState";
 import { Tabs, type TabDef } from "@/components/shared/Tabs";
 import { clockText, msToNs, nsToMs } from "@/lib/ns";
@@ -183,6 +184,18 @@ export function ReplayPanel({ snapshotId, snapshot, symbol, heatmap, params, upd
           {seekError}
         </p>
       )}
+      <Illustrate
+        snapshotId={snapshotId}
+        snapshot={snapshot}
+        symbol={symbol}
+        from={from}
+        to={to}
+        decimals={heatmap?.tick_decimals ?? null}
+        at={cursor?.at ?? null}
+        gateways={[...new Set(events.flatMap((e) => [e.fields["gateway_id"], e.fields["buy_gateway_id"], e.fields["sell_gateway_id"]]).filter((g): g is string => typeof g === "string"))].sort()}  // prettier-ignore
+        params={params}
+        update={update}
+      />
       <div className="grid gap-3 lg:grid-cols-2">
         {cursor && <BookPane snapshotId={snapshotId} symbol={symbol} at={cursor.at} />}
         <Records
