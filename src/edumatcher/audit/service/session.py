@@ -1070,6 +1070,10 @@ class GenerationView:
 
     # -- internals ------------------------------------------------------
 
+    def market_model(self) -> MarketModel:
+        """The generation's market model (exports read its tables)."""
+        return self._market_model()
+
     def _market_model(self) -> MarketModel:
         with self._lock:
             if self._market is None:

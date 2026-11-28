@@ -169,6 +169,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         bullets: [
           "Pin to basket (or press b) on an open card, episode or order, or on a gap row. Each item keeps its snapshot and read-model generation; one from another snapshot is flagged.",
           "The basket is kept in this browser. Its deep link carries this view (filter, page, open card), the snapshot and the basket, never the key: opened elsewhere it asks for the key, then restores them.",
+          "Export, in the basket: an evidence bundle of this snapshot's items (the pinned descriptor, each item with the API request that answers it again, a summary), or the snapshot's tables as CSV or Parquet for a notebook. Each archive lists every file's hash, what was redacted (credentials, the recorded configuration text, host paths) and what was cut. Parquet needs the audit extra on the gateway's host.",
         ],
       },
     ],

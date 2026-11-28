@@ -30976,6 +30976,223 @@
         }
       }
     },
+    "/api/v1/audit/exports/{job_id}": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Download an export",
+        "description": "A succeeded `export` job's archive (`application/zip`): its members,\nand `inventory.json` with each member's SHA-256, the redactions and the\ntruncations. The archive's own SHA-256 is in the job's result. ADMIN\nonly, like every audit route; the key is a header, never in the URL.",
+        "operationId": "audit_export_download",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "The job, as `POST /jobs` returned it.",
+              "title": "Job Id"
+            },
+            "description": "The job, as `POST /jobs` returned it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The export's zip archive.",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_JOB`: No audit job has this id.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_JOB": {
+                    "summary": "UNKNOWN_JOB",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_JOB",
+                        "message": "No job 'j-0123456789abcdef'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`JOB_NOT_SUCCEEDED`: The job has no result: it has not finished, or it ended other than by succeeding; `state` and `reason` say how.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "JOB_NOT_SUCCEEDED": {
+                    "summary": "JOB_NOT_SUCCEEDED",
+                    "value": {
+                      "error": {
+                        "code": "JOB_NOT_SUCCEEDED",
+                        "message": "Job j-0123456789abcdef is running",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit/results/{job_id}": {
       "get": {
         "tags": [
@@ -33845,6 +34062,35 @@
         ],
         "title": "AuditEvidenceHealth"
       },
+      "AuditExportItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "order",
+              "episode",
+              "finding",
+              "gap",
+              "gateway"
+            ],
+            "title": "Kind"
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Ref",
+            "description": "As the basket names it: `<order id>:<run>`, an episode id, a finding's position, `<run>:<eseq>`, a gateway."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "AuditExportItem"
+      },
       "AuditFilter": {
         "properties": {
           "text": {
@@ -35877,7 +36123,8 @@
               "verify",
               "forensics_import",
               "rerun",
-              "queue"
+              "queue",
+              "export"
             ],
             "title": "Kind"
           },
@@ -36087,6 +36334,91 @@
             "title": "Anonymise",
             "description": "`queue`: other gateways as `gateway A`, `B`, ..., and no order ids but the asked one.",
             "default": false
+          },
+          "format": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "bundle",
+                  "csv",
+                  "parquet"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Format",
+            "description": "`export`: the evidence bundle of `items`, or the scope's tables as CSV or Parquet."
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AuditExportItem"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items",
+            "description": "`export` `bundle`: the basket's items (at most 100)."
+          },
+          "from_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Ns",
+            "description": "`export` tables: window start, epoch ns."
+          },
+          "to_ns": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Ns",
+            "description": "`export` tables: window end, epoch ns."
+          },
+          "generation": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation",
+            "description": "`export`: the read-model generation the items were seen in (default the current)."
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question",
+            "description": "`export` `bundle`: the investigation question, for the summary."
           }
         },
         "additionalProperties": false,
@@ -36122,7 +36454,8 @@
               "verify",
               "forensics_import",
               "rerun",
-              "queue"
+              "queue",
+              "export"
             ],
             "title": "Kind"
           },
@@ -38398,7 +38731,8 @@
               "verify",
               "forensics_import",
               "rerun",
-              "queue"
+              "queue",
+              "export"
             ],
             "title": "Kind"
           },

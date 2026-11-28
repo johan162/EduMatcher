@@ -38,6 +38,11 @@ def _success(op: dict[str, Any]) -> tuple[str, dict[str, Any]]:
 
 
 def _example_values(response: dict[str, Any]) -> list[Any]:
+    if "application/json" not in response["content"]:
+        # A download (an export's archive): a binary body, no JSON example.
+        (media,) = response["content"].values()
+        assert media["schema"] == {"type": "string", "format": "binary"}
+        return []
     media = response["content"]["application/json"]
     if "example" in media:
         return [media["example"]]

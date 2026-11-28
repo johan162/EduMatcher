@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Annotated, Any, Literal, NoReturn, TypeVar
+from pathlib import Path as FsPath
 from urllib.parse import quote
 
 from fastapi import (
@@ -34,6 +35,7 @@ from fastapi import (
     Request,
     status,
 )
+from fastapi.responses import FileResponse
 
 from edumatcher.api_gateway import openapi_docs as docs
 from edumatcher.api_gateway.responses import (
@@ -68,7 +70,7 @@ from edumatcher.api_gateway.responses import (
 )
 from edumatcher.api_gateway.routing import ContractRoute
 from edumatcher.api_gateway.sessions import Session, auth, require_admin
-from edumatcher.audit.service import reproduce
+from edumatcher.audit.service import exports, reproduce
 from edumatcher.audit.service.capabilities import Capability, Reason
 from edumatcher.audit.service import flows as flows_model
 from edumatcher.audit.service import metrics, simcontext
@@ -104,7 +106,7 @@ from edumatcher.audit.service.session import (
     UnknownEntity,
     require_behaviour_lane,
 )
-from edumatcher.audit.service.jobs import PREPARE, QUEUE, SUCCEEDED, Job
+from edumatcher.audit.service.jobs import EXPORT, PREPARE, QUEUE, SUCCEEDED, Job
 from edumatcher.audit.service.rows import ns_as_strings
 from edumatcher.audit.service.snapshot import SnapshotDescriptor
 
@@ -2235,9 +2237,39 @@ async def create_audit_job(
     return _job_body(job)
 
 
+def _export_options(o: Any) -> dict[str, Any]:
+    """An export's options: a bundle of items, or a scope's tables."""
+    if o.format is None:
+        _invalid("options.format", "An export names its `format`: `bundle`, `csv` or `parquet`")  # fmt: skip
+    for name in ("order", "price_ticks", "side", "force", "anonymise"):
+        if getattr(o, name):
+            _invalid(f"options.{name}", f"`{name}` does not apply to `export`")
+    if o.format == "bundle":
+        if not o.items:
+            _invalid("options.items", "A bundle needs the basket's `items`")
+        if o.symbol or o.from_ns or o.to_ns:
+            _invalid("options.symbol", "A bundle takes items, not a scope")
+        options: dict[str, Any] = {"format": "bundle", "items": [i.model_dump() for i in o.items]}  # fmt: skip
+        if o.question:
+            options["question"] = o.question
+    else:
+        if o.items:
+            _invalid("options.items", f"A `{o.format}` export takes a scope (`symbol`, `from_ns`, `to_ns`), not items")  # fmt: skip
+        options = {"format": o.format, **{k: v for k, v in (("symbol", o.symbol), ("from_ns", o.from_ns), ("to_ns", o.to_ns)) if v is not None}}  # fmt: skip
+    if o.generation is not None:
+        options["generation"] = o.generation
+    return options
+
+
 def _job_options(body: AuditJobRequest) -> dict[str, Any]:
     """The options a job of *body*'s kind keeps; 400 for any other."""
     o = body.options
+    export = {"format": o.format, "items": o.items, "from_ns": o.from_ns, "to_ns": o.to_ns, "generation": o.generation, "question": o.question}  # fmt: skip
+    if body.kind == EXPORT:
+        return _export_options(o)
+    if any(v is not None for v in export.values()):
+        name = next(k for k, v in export.items() if v is not None)
+        _invalid(f"options.{name}", f"`{name}` applies to `export` only, not `{body.kind}`")  # fmt: skip
     level = {"symbol": o.symbol, "price_ticks": o.price_ticks, "side": o.side}
     given = [k for k, v in {"order": o.order, **level}.items() if v is not None]
     if body.kind != QUEUE:
@@ -2308,6 +2340,35 @@ async def cancel_audit_job(
     except UnknownJob as exc:
         raise _unknown_job(exc) from exc
     return _job_body(job)
+
+
+@router.get(
+    "/exports/{job_id}",
+    response_class=FileResponse,
+    summary="Download an export",
+    responses=docs.merge(
+        {200: {"description": "The export's zip archive.", "content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}},  # fmt: skip
+        docs.errors(*docs.TRADING_KEY, "ROLE_DENIED", "VALIDATION", "UNKNOWN_JOB", "JOB_NOT_SUCCEEDED"),  # fmt: skip
+    ),
+)
+async def audit_export_download(
+    request: Request, session: Annotated[Session, Depends(auth)], job_id: _JobId
+) -> FileResponse:
+    """A succeeded `export` job's archive (`application/zip`): its members,
+    and `inventory.json` with each member's SHA-256, the redactions and the
+    truncations. The archive's own SHA-256 is in the job's result. ADMIN
+    only, like every audit route; the key is a header, never in the URL."""
+    await require_admin(request, session)
+    service = _service(request)
+    try:
+        job = await asyncio.to_thread(service.job, job_id)
+    except UnknownJob as exc:
+        raise _unknown_job(exc) from exc
+    path = exports.archive_path(FsPath(service.store), job_id)
+    if job.kind != EXPORT or job.state != SUCCEEDED or not path.is_file():
+        raise _error(409, {"code": "JOB_NOT_SUCCEEDED", "message": f"job {job_id} has no export to download ({job.kind}, {job.state})"})  # fmt: skip
+    name = f"{job.snapshot_id}-{job_id}-{job.options.get('format')}.zip"
+    return FileResponse(path, media_type="application/zip", filename=name)
 
 
 @router.get(

@@ -796,3 +796,34 @@ def test_replay_illustrations_draw_in_the_browser(page: Page, gui: str, world: W
         30,
     )
     assert page.js("window.__errors") == []
+
+
+def test_the_basket_exports_an_evidence_bundle(page: Page, gui: str) -> None:
+    """AG23 with the real worker: the basket's finding (pinned in the first
+    journey) becomes an evidence bundle, and its archive downloads."""
+
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    go("/overview")
+    page.wait(
+        """(() => { if (document.querySelector('section[aria-label="Export"]')) return true;
+          const b = [...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Basket ('));
+          if (!b) return false; b.click(); return false; })()""",
+        "the basket's export panel",
+    )
+    page.wait(
+        """(() => { const b = [...document.querySelectorAll('section[aria-label="Export"] button')].find((x) => x.textContent === 'Evidence bundle');
+          if (!b || b.disabled) return false; b.click(); return true; })()""",
+        "Evidence bundle",
+    )
+    done = page.wait("document.querySelector('[data-testid=export-done]')?.textContent || null", "the exported bundle", 90)  # fmt: skip
+    assert "bundle of generation" in done and "Redacted:" in done, done
+    page.js(
+        """(() => { HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; };
+          [...document.querySelectorAll('[data-testid=export-done] button')].find((x) => x.textContent === 'Download').click(); })()"""
+    )
+    saved = page.wait("window.__saved || null", "the archive saved")
+    assert saved.endswith("-bundle.zip"), saved
+    urls = page.js("performance.getEntriesByType('resource').map((e) => e.name)")
+    assert all(aw.ADMIN_KEY not in u for u in urls)

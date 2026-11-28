@@ -68,6 +68,27 @@ export async function apiFetch<S extends z.ZodType>(
   return parsed.data;
 }
 
+/**
+ * A download (an export's archive) as a Blob: the key in the header, as
+ * every request, never in the URL; a refusal is the same ApiError.
+ */
+export async function apiDownload(path: string): Promise<Blob> {
+  const key = useAuthStore.getState().apiKey;
+  let res: Response;
+  try {
+    res = await fetch(path, { headers: key ? { Authorization: `Bearer ${key}` } : {} });
+  } catch (err) {
+    markOffline();
+    throw new NetworkError(err instanceof Error ? err.message : String(err));
+  }
+  markOnline();
+  if (!res.ok) {
+    if (res.status === 401) useAuthStore.getState().logout();
+    throw await toApiError(res);
+  }
+  return res.blob();
+}
+
 async function toApiError(res: Response): Promise<ApiError> {
   let envelope: unknown = null;
   try {

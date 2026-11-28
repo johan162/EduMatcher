@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG22 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG23 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -81,7 +81,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 20 | AG20 | Re-run and queue jobs in the worker, with divergence tracking | AU-5 | AG9 | 3 d | ☑ | 2026-11-28 |
 | 21 | AG21 | Market Replay mode: transport, book at cursor, Recorded/Reproduced/Queue | AU-5 | AG6, AG13, AG20 | 3 d | ☑ | 2026-11-28 |
 | 22 | AG22 | Replay illustrations: queue ladder, layering, domino, momentum, corridor, auction, SMP, swimlane | AU-5 | AG19, AG21 | 3 d | ☑ | 2026-11-28 |
-| 23 | AG23 | Evidence bundle, CSV and Parquet notebook exports with redaction | AU-6 | AG9, AG13, D8 | 2.5 d | ☐ | |
+| 23 | AG23 | Evidence bundle, CSV and Parquet notebook exports with redaction | AU-6 | AG9, AG13, D8 | 2.5 d | ☑ | 2026-11-28 |
 | 24 | AG24 | Debrief reports, teaching clips, saved views | AU-6 | AG18, AG19, AG23, D4 | 2.5 d | ☐ | |
 | 25 | AG25 | R1 hardening: benchmark, accessibility, deployment, docs, holistic review | AU-6 | AG11, AG22, AG24, D2 | 3 d | ☐ | |
 
@@ -1061,6 +1061,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF111 | AG22 | P3 | Auction curves from recorded order commands or book observations during the call. | From the book observations of the call phases; curves from order commands are not built. Without a book during the call, only the recorded indicative price (and imbalance) is drawn, and the context says so. |
 | AGF112 | AG22 | P3 | Swimlane lanes and clocks. | Lanes are inferred from the record: commands gateway → engine, book and trades engine → book, a record for another gateway engine → counterparty, drop copies engine → drop copy, the rest engine → gateway. Each record carries the recorder's receipt clock and the engine's `ts_ns` when it has one; a delta is only between two stamps of one clock. Gateways record no client clock, so none is shown. A finding anchored on the order is a `missing` frame. |
 | AGF113 | AG22 | P3 | Placement (design §9.11.3). | In Market Replay (Illustrate, `ill`, on Replay's cursor) and in the Explorer drawer (Messages). Evidence cards name their illustration with the R2 detectors (AGF93); clips are AG24. |
+| AGF114 | AG23 | P3 | D8: `pyarrow` for Parquet, optional. | `pyarrow` is an optional main dependency behind the `audit` extra (`[tool.poetry.extras]`, in the file's existing style); `poetry.lock` updated. `pandas` is a dev dependency, so the test reloads a Parquet export in pandas; pandas 3 itself requires `pyarrow`, so every dev environment has it, and the no-pyarrow path is tested by blocking the import. The shipped image installs `edumatcher` without the extra: Parquet is unavailable there (`PARQUET_UNAVAILABLE`), CSV is not. Whether the image should carry the extra is open. |
+| AGF115 | AG23 | P3 | Design §9.8: a bundle reproduces its results from the pinned descriptor. | Each item file carries its content and `reproduce`: the API request that answers it again and the keys to compare. The test re-asks every item and compares. An order item is its records, as `/events?order_id=` lists them; an episode and a finding card are their routes' bodies; a gateway is `/participants/{gateway}`'s; a gap is its descriptor entry, with nothing to compare (the coverage route lists every gap). The bundle's descriptor is the snapshot's own pinned `descriptor.json`, host paths redacted. |
+| AGF116 | AG23 | P3 | §8.1: redact credentials and sensitive configuration in exports. | Shared rules in `exports.py` (AG24 will reuse them): any field whose name is a credential (key, secret, password, token, authorization, credentials) becomes `[REDACTED]`; the recorded configuration text (`system.startup`'s `config`) becomes its SHA-256; the collection's host path becomes `<collection id>`. Each redaction is counted in `inventory.json`. The evidence itself is never changed. |
+| AGF117 | AG23 | P3 | Snapshot expiry: "an expired snapshot gives an explicit unavailable result". | Snapshots do not expire yet (AGF32). An export names the generation its items were seen in; a generation no longer kept makes the job `unavailable` (`GENERATION_EXPIRED`), never an export of another one. A changed or missing retained file is `SOURCE_CHANGED` or `SOURCE_MISSING`. Exports themselves are kept under `data/audit-gui/exports/` with no expiry: open. |
+| AGF118 | AG23 | P3 | Design §9.8 R1: list authorized exports and jobs. | Not in AG23: the basket rail follows the export it started; a list of exports belongs to the Investigations workspace. The archive downloads through `GET /exports/{job_id}` (ADMIN, the key in a header, never in the URL), the first binary route of the gateway. The OpenAPI test now allows a binary success with no JSON example. |
+| AGF119 | AG23 | P3 | Test harness: a streamed response. | The gateway test harness answered a request's second `receive` with a disconnect, which a streamed `FileResponse` takes as the client leaving (an empty body). It now waits, as a client does; it also returns raw bytes on request (`raw=True`). |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -2035,3 +2041,51 @@ AGF26.
     thresholds; the shared cursor; the swimlane in the drawer.
   - The browser journey draws all seven Replay illustrations and the
     swimlane in a real ECharts, with no page error.
+
+### 8.24 AG23 done note (2026-11-28)
+
+- **Backend:**
+  - `audit/service/exports.py`:
+    - the `bundle` format: the pinned descriptor, item files with their
+      reproduce requests, a summary;
+    - the `csv` and `parquet` tables: events, orders, trades and
+      participants, with `descriptor.json` (columns, units, tick scales,
+      metrics);
+    - the shared redaction rules (AGF116);
+    - formula-safe CSV cells;
+    - `inventory.json` with hashes, redactions and truncations.
+  - Each archive is published to `exports/<job>/export.zip` once
+    complete.
+  - Job kind `export`, with validated options: a format, items for a
+    bundle, a scope for the tables, a generation. Without `pyarrow`,
+    Parquet is `PARQUET_UNAVAILABLE`; an expired generation is
+    `GENERATION_EXPIRED` (AGF117).
+  - `GET /exports/{job_id}` downloads the archive (AGF118).
+  - `GenerationView.market_model()`.
+  - The `audit` extra with `pyarrow`, and `pandas` for dev (AGF114).
+- **GUI:**
+  - the basket rail's **Export** panel: Evidence bundle (this snapshot's
+    items, the others counted), Tables (CSV), Notebook (Parquet);
+  - the job followed, with its reason when unavailable, and the archive's
+    hash, redactions and cuts shown;
+  - **Download** via `apiDownload` (the key in a header).
+- **Tests, written before the code:**
+  - Python, 17:
+    - each bundle item reproduces through its API;
+    - an order item is its records;
+    - the inventory verifies;
+    - truncations are listed;
+    - the Parquet export reloads in pandas with its documented columns,
+      units and tick scale, ns as integers and ids as strings;
+    - without `pyarrow` it is unavailable, CSV still works;
+    - CSV formula escaping;
+    - no admin key or host path in any archive, with the redactions
+      listed;
+    - the redaction rules;
+    - a trader may not download;
+    - an expired generation;
+    - validation.
+  - Vitest, 4: the bundle's items (other snapshots left out); the
+    redactions, cuts and a header-only download; CSV; Parquet unavailable.
+  - The browser journey exports the basket through the real worker and
+    saves the archive, with no key in any URL.

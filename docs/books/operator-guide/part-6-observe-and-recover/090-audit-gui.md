@@ -319,6 +319,26 @@ open card or drawer), the snapshot and the basket, never the key: opened in
 another session it asks for the key, then restores them. A link is a
 bookmark: it does not keep evidence that has since been removed.
 
+**Export** in the basket runs an `export` job in the worker and offers its
+zip archive for download:
+
+- **Evidence bundle:** this snapshot's basket items. It holds the pinned
+  descriptor, one file per item with its content and the API request that
+  answers it again, and a Markdown summary.
+- **Tables (CSV)** and **Notebook (Parquet):** the snapshot's records,
+  order lifecycles, trades and participant metrics. A `descriptor.json`
+  gives their columns, units, tick scales and metric definitions.
+
+Every archive holds `inventory.json`: each file's SHA-256, the redactions
+(credentials, the recorded configuration text, host paths) and the cuts. A
+CSV cell that would start a spreadsheet formula is escaped. Archives are kept
+under `data/audit-gui/exports/`.
+
+Parquet needs `pyarrow`, the optional `audit` extra of the gateway's Python
+environment (`pip install 'edumatcher[audit]'`; `poetry install --extras
+audit` in a checkout). The shipped image does not install it, so a Parquet
+export there is "unavailable", with the reason, and CSV still works.
+
 
 ## Explorer
 
@@ -402,7 +422,8 @@ Market opens.
 
 ## What it leaves out
 
-Not yet: the Investigations workspace; exports and Copy as API/CLI;
+Not yet: the Investigations workspace and its list of exports; Copy as
+API/CLI; expiry of old exports;
 a level's queue from the GUI (the API's `queue` job answers it);
 Replay's play, interval loop and bookmarks (the address is the bookmark);
 illustrations on evidence cards and teaching clips; the venue's timezone (times are

@@ -38,6 +38,12 @@ uvicorn = { version = ">=0.34", extras = ["standard"] }
 holidays = ">=0.109"
 reportlab = ">=5.1.0"
 psutil = "^7.2.2"
+# Parquet notebook exports of the Audit GUI (decision D8): optional; without
+# it an export offers NDJSON and CSV and reports Parquet as unavailable.
+pyarrow = {version = "^26.0.1", optional = true}
+
+[tool.poetry.extras]
+audit = ["pyarrow"]
 
 [tool.poetry.group.dev.dependencies]
 mkdocs = "^1.6"
@@ -54,6 +60,7 @@ black = "^26.5.1"
 shtab = "1.13.0"  # exact: the committed completion scripts are its byte-for-byte output
 mypy = "^2.4.1"
 types-psutil = "^7.2.2.20261111"
+pandas = "^3.1.1"
 
 
 [tool.poetry.group.docs.dependencies]
@@ -189,6 +196,13 @@ ignore_missing_imports = true
 # renderer is its only consumer and is covered by tests instead.
 [[tool.mypy.overrides]]
 module = "reportlab.*"
+ignore_missing_imports = true
+
+# pyarrow (the optional `audit` extra) and pandas (dev, the Parquet export's
+# test) ship no type information; the export writes a few calls into them
+# and is covered by tests instead.
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*", "pandas", "pandas.*"]
 ignore_missing_imports = true
 
 # ...which makes BaseDocTemplate and Canvas implicit Any, so the modules that

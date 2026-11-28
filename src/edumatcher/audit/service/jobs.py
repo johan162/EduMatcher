@@ -43,7 +43,8 @@ VERIFY = "verify"
 FORENSICS_IMPORT = "forensics_import"
 RERUN = "rerun"
 QUEUE = "queue"
-KINDS = frozenset({PREPARE, VERIFY, FORENSICS_IMPORT, RERUN, QUEUE})
+EXPORT = "export"
+KINDS = frozenset({PREPARE, VERIFY, FORENSICS_IMPORT, RERUN, QUEUE, EXPORT})
 
 #: Reasons a job ended other than by succeeding (stable codes).
 WORKER_LOST = "WORKER_LOST"
@@ -336,6 +337,7 @@ def _job(row: sqlite3.Row) -> Job:
 __all__ = [
     "ACTIVE",
     "CANCELLED",
+    "EXPORT",
     "FAILED",
     "FORENSICS_IMPORT",
     "KINDS",

@@ -1338,7 +1338,9 @@ class AuditJobProgress(BaseModel):
     total: int = Field(ge=0)
 
 
-AuditJobKind = Literal["prepare", "verify", "forensics_import", "rerun", "queue"]
+AuditJobKind = Literal[
+    "prepare", "verify", "forensics_import", "rerun", "queue", "export"
+]
 
 
 class AuditJob(BaseModel):
@@ -1364,6 +1366,13 @@ class AuditJob(BaseModel):
     )
     detail: str | None
     result_id: str | None = Field(description="`GET /results/{id}` once it succeeded.")
+
+
+class AuditExportItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["order", "episode", "finding", "gap", "gateway"]
+    ref: str = Field(min_length=1, max_length=80, description="As the basket names it: `<order id>:<run>`, an episode id, a finding's position, `<run>:<eseq>`, a gateway.")  # fmt: skip
 
 
 class AuditJobOptions(BaseModel):
@@ -1395,6 +1404,16 @@ class AuditJobOptions(BaseModel):
         default=False,
         description="`queue`: other gateways as `gateway A`, `B`, ..., and no order ids but the asked one.",
     )
+    format: Literal["bundle", "csv", "parquet"] | None = Field(
+        default=None, description="`export`: the evidence bundle of `items`, or the scope's tables as CSV or Parquet."  # fmt: skip
+    )
+    items: list[AuditExportItem] | None = Field(
+        default=None, max_length=100, description="`export` `bundle`: the basket's items (at most 100)."  # fmt: skip
+    )
+    from_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="`export` tables: window start, epoch ns.")  # fmt: skip
+    to_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="`export` tables: window end, epoch ns.")  # fmt: skip
+    generation: int | None = Field(default=None, ge=1, description="`export`: the read-model generation the items were seen in (default the current).")  # fmt: skip
+    question: str | None = Field(default=None, max_length=500, description="`export` `bundle`: the investigation question, for the summary.")  # fmt: skip
 
 
 class AuditJobRequest(BaseModel):

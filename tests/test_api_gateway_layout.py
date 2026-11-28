@@ -136,6 +136,7 @@ REST_ROUTES = {
     ("GET", "/audit/summary"),
     ("GET", "/audit/context"),
     ("GET", "/audit/activity"),
+    ("GET", "/audit/exports/{job_id}"),
     ("GET", "/audit/market/{symbol}/book"),
     ("GET", "/audit/flows"),
     ("GET", "/audit/frames"),

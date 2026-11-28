@@ -4,12 +4,12 @@
  * shows), the top-bar toggle, the right rail with the items and the deep
  * link, and the hooks that apply a deep link and the shortcut.
  */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
-import { apiFetch } from "@/api/apiFetch";
-import { Snapshot } from "@/api/schemas";
-import { useSnapshot } from "@/api/queries";
+import { apiDownload, apiFetch } from "@/api/apiFetch";
+import { ExportContent, Snapshot } from "@/api/schemas";
+import { useJob, useResult, useSnapshot, useSubmitJob } from "@/api/queries";
 import { BASKET_PARAM, SNAPSHOT_PARAM, decodeBasket, deepLink } from "@/lib/deeplink";
 import { useBasketStore, type BasketItem } from "@/store/useBasketStore";
 import { useSnapshotStore } from "@/store/useSnapshotStore";
@@ -137,6 +137,7 @@ export function BasketRail() {
         )}
       </div>
       <CompareGatewaysLink />
+      {snapshotId && <ExportPanel snapshotId={snapshotId} items={items.filter((i) => i.snapshotId === snapshotId)} others={items.filter((i) => i.snapshotId !== snapshotId).length} />}
     </aside>
   );
 }
@@ -205,5 +206,105 @@ export function CompareGatewaysLink() {
     <Link to={`/participants?${new URLSearchParams({ compare: refs.join(",") })}`} className="underline">
       Compare pinned gateways ({refs.join(", ")})
     </Link>
+  );
+}
+
+/**
+ * Exports (design §9.8): the evidence bundle of this snapshot's basket
+ * items, or the snapshot's tables as CSV or Parquet, run as an `export`
+ * job. The archive is fetched with the key in a header, never in a URL.
+ */
+function ExportPanel({ snapshotId, items, others }: { snapshotId: string; items: BasketItem[]; others: number }) {
+  const submit = useSubmitJob();
+  const [jobId, setJobId] = useState<string | null>(null);
+  const job = useJob(jobId);
+  const result = useResult(job.data?.state === "succeeded" ? jobId : null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const run = (options: Record<string, unknown>) => {
+    setFailed(null);
+    submit.mutate({ kind: "export", snapshot_id: snapshotId, options }, { onSuccess: (j) => setJobId(j.job_id) });
+  };
+  const generations = [...new Set(items.map((i) => i.generation))];
+  const bundle = () =>
+    run({
+      format: "bundle",
+      items: items.map((i) => ({ kind: i.kind, ref: i.ref })),
+      ...(generations.length === 1 && generations[0] !== null ? { generation: generations[0] } : {}),
+    });
+  const busy = submit.isPending || job.data?.state === "queued" || job.data?.state === "running";
+  const parsed = result.data ? ExportContent.safeParse(result.data.content) : null;
+  const done = parsed?.success ? parsed.data : null;
+  const download = async () => {
+    if (!jobId || !done) return;
+    try {
+      const blob = await apiDownload(`/api/v1/audit/exports/${encodeURIComponent(jobId)}`);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${done.snapshot_id}-${jobId}-${done.format}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setFailed(err instanceof Error ? err.message : String(err));
+    }
+  };
+  const button = "rounded bg-raised px-2 py-0.5 hover:bg-elevated disabled:opacity-60";
+  const d = job.data;
+  return (
+    <section aria-label="Export" className="space-y-1 border-t border-line pt-2">
+      <h3 className="font-semibold">Export</h3>
+      <div className="flex flex-wrap gap-1">
+        <button type="button" disabled={busy || items.length === 0} onClick={bundle} className={button}>
+          Evidence bundle
+        </button>
+        <button type="button" disabled={busy} onClick={() => run({ format: "csv" })} className={button}>
+          Tables (CSV)
+        </button>
+        <button type="button" disabled={busy} onClick={() => run({ format: "parquet" })} className={button}>
+          Notebook (Parquet)
+        </button>
+      </div>
+      {others > 0 && (
+        <p className="text-fg-dim">
+          {others} item{others === 1 ? "" : "s"} of another snapshot {others === 1 ? "is" : "are"} not exported.
+        </p>
+      )}
+      {d && (d.state === "queued" || d.state === "running") && (
+        <p className="text-fg-dim">
+          export {d.state}
+          {d.stage ? `: ${d.stage}` : ""}
+        </p>
+      )}
+      {d && (d.state === "failed" || d.state === "unavailable" || d.state === "cancelled") && (
+        <p role="alert" className="text-ask">
+          The export is {d.state}
+          {d.reason ? ` (${d.reason})` : ""}
+          {d.detail ? `: ${d.detail}` : ""}.
+        </p>
+      )}
+      {done && (
+        <div data-testid="export-done" className="space-y-0.5">
+          <p>
+            {done.format} of generation {done.generation}: {done.members.length} files, {done.archive.bytes.toLocaleString("en-US")} bytes,
+            SHA-256 <span className="font-mono">{done.archive.sha256.slice(0, 12)}…</span>
+          </p>
+          <p className="text-fg-dim">
+            Redacted: {done.redactions.length ? done.redactions.map((r) => `${r.rule} ${r.count}`).join(", ") : "nothing"}.
+          </p>
+          {done.truncations.length > 0 && (
+            <p className="text-halt">Cut: {done.truncations.map((t) => `${t.what}, ${t.kept} of ${t.total}`).join("; ")}.</p>
+          )}
+          <button type="button" onClick={() => void download()} className={button}>
+            Download
+          </button>
+        </div>
+      )}
+      {failed && (
+        <p role="alert" className="text-ask">
+          {failed}
+        </p>
+      )}
+      <p className="text-fg-faint">Every archive holds inventory.json: each file's hash, the redactions and the cuts.</p>
+    </section>
   );
 }

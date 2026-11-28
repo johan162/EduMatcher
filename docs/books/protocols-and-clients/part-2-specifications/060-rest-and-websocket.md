@@ -171,6 +171,7 @@ optional parameters.
 | [POST /api/v1/audit/jobs](#post-apiv1auditjobs) | Admin role | Queue derivative work: prepare, verify or forensics_import |
 | [GET /api/v1/audit/jobs/{job_id}](#get-apiv1auditjobsjob_id) | Admin role | A job's state, stage, progress and heartbeat |
 | [POST /api/v1/audit/jobs/{job_id}/cancel](#post-apiv1auditjobsjob_idcancel) | Admin role | Cancel derivative work (never an order) |
+| [GET /api/v1/audit/exports/{job_id}](#get-apiv1auditexportsjob_id) | Admin role | Download an export's archive |
 | [GET /api/v1/audit/results/{job_id}](#get-apiv1auditresultsjob_id) | Admin role | A succeeded job's typed result |
 
 ### Auth and roles
@@ -4529,6 +4530,20 @@ time, started and watched by the gateway; it never runs in a request):
   collection against the snapshot (`inputs_match`, statuses). A report is
   attached to a snapshot by pinning it; this job does not change the
   snapshot. No report: `unavailable` (`NOT_ATTACHED`).
+- `export`: one zip archive, downloaded from `GET /api/v1/audit/exports/{job_id}`.
+  `options.format` `bundle` takes the basket's `items` (at most 100: `order`
+  `<id>:<run>`, `episode`, `finding` position, `gap` `<run>:<eseq>`,
+  `gateway`). It holds the pinned descriptor, one file per item with its
+  content and the API request that answers it again, and a Markdown
+  summary. `csv` and `parquet` take a scope (`symbol`, `from_ns`,
+  `to_ns`): the records, order lifecycles, trades and participant metrics,
+  with a `descriptor.json` of columns, units, tick scales and metric
+  definitions. Parquet needs `pyarrow`, the `audit` extra; without it the
+  job is `unavailable` (`PARQUET_UNAVAILABLE`). `generation` pins the
+  read model; a removed one is `unavailable` (`GENERATION_EXPIRED`).
+  Credentials, the recorded configuration text and host paths are
+  redacted, CSV cells that would start a formula are escaped, and every
+  archive carries `inventory.json`.
 - `rerun`: re-execute the snapshot's recorded commands through a fresh
   engine, in a private data directory in the job's scratch (no socket, no
   production state), and compare what it publishes with what was recorded.
@@ -4557,7 +4572,7 @@ worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 | Name | Type | Req | Description |
 |---|---|---|---|
-| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun` or `queue` |
+| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun`, `queue` or `export` |
 | `snapshot_id` | `Str` | yes | The snapshot |
 | `options` | `Object` | no | `force` (`prepare` only); for `queue` either `order` (a full order id) or `symbol` and `price_ticks` with an optional `side` (`BUY`, `SELL`), and `anonymise`. No other field is accepted |
 
@@ -4635,6 +4650,38 @@ returned unchanged.
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_JOB` | `404` | No job with this id |
+
+### `GET /api/v1/audit/exports/{job_id}`
+
+Purpose: a succeeded `export` job's archive, as `application/zip`. It holds
+the job's members and `inventory.json`, which lists each member's SHA-256
+and size, the redactions (`credential`, `configuration_text`, `host_path`,
+with counts) and the truncations (what was cut, how much was kept of how
+much). The archive's own SHA-256 and the member list are in the job's
+result (`GET /api/v1/audit/results/{job_id}`). The key is sent as a header,
+never in the URL.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `job_id` | `Str` | yes | The `export` job (path) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `application/zip` | The archive |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed job id |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_JOB` | `404` | No job with this id |
+| `JOB_NOT_SUCCEEDED` | `409` | The job is not a succeeded `export` |
 
 ### `GET /api/v1/audit/results/{job_id}`
 

@@ -39,7 +39,7 @@ export const Collections = z.object({
   count: int,
 });
 
-const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue"]);
+const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue", "export"]);
 
 export const Job = z.object({
   job_id: z.string(),
@@ -1035,6 +1035,18 @@ export const QueueContent = z.object({
     withheld: int,
   }),
   rerun: RerunContent,
+});
+
+/** An `export` result's content (AG23): the archive, its members, what was redacted and cut. */
+export const ExportContent = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  format: z.enum(["bundle", "csv", "parquet"]),
+  created_at: z.string(),
+  archive: z.object({ name: z.string(), bytes: int, sha256: z.string() }),
+  members: z.array(z.object({ name: z.string(), sha256: z.string(), bytes: int })),
+  redactions: z.array(z.object({ rule: z.string(), count: int })),
+  truncations: z.array(z.object({ what: z.string(), kept: int, total: int })),
 });
 
 export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
