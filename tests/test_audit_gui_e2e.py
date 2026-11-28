@@ -868,3 +868,118 @@ def test_journey_10_5_debrief_the_class_session(page: Page, gui: str) -> None:
     assert saved.endswith("-debrief.zip"), saved
     go(f"/participants?compare={aw.T1},{aw.T2}")
     _contains(page, "Coverage differences", "compare mode for two students")
+
+
+#: DevTools key codes for the keys a keyboard-only walk presses.
+_KEYS = {"Tab": 9, "Enter": 13, "Escape": 27, "ArrowLeft": 37, "ArrowRight": 39, "ArrowDown": 40, "b": 66}  # fmt: skip
+
+
+def _key(page: Page, key: str, shift: bool = False) -> None:
+    """A real key press, as the keyboard sends it (not a scripted click)."""
+    code = {"Enter": "Enter", "b": "KeyB"}.get(key, key)
+    text = {"Enter": "\r", "b": "b"}.get(key)
+    down: dict[str, Any] = {"type": "keyDown" if text else "rawKeyDown", "key": key, "code": code, "windowsVirtualKeyCode": _KEYS[key], "modifiers": 8 if shift else 0}  # fmt: skip
+    if text:
+        down["text"] = text
+    page._call("Input.dispatchKeyEvent", down, page.session)
+    page._call("Input.dispatchKeyEvent", {"type": "keyUp", "key": key, "code": code, "windowsVirtualKeyCode": _KEYS[key]}, page.session)  # fmt: skip
+
+
+def _tab_to(page: Page, el: str, what: str, limit: int = 400) -> None:
+    """Press Tab until the focused element satisfies the JS predicate *el*
+    (over ``el``): the control is reachable from the keyboard."""
+    test = f"(() => {{ const el = document.activeElement; return !!el && el !== document.body && ({el}); }})()"  # fmt: skip
+    for _ in range(limit):
+        _key(page, "Tab")
+        if page.js(test):
+            return
+    raise AssertionError(f"{what}: not reachable with Tab in {limit} presses")
+
+
+def _named(tag: str, text: str) -> str:
+    return f"el.tagName === {json.dumps(tag)} && el.textContent.trim().startsWith({json.dumps(text)})"  # fmt: skip
+
+
+def test_the_r1_journeys_work_from_the_keyboard_alone(page: Page, gui: str, world: World) -> None:  # fmt: skip
+    """R1 checklist: every journey's controls are reached with Tab and work
+    with Enter, the arrows and `b`: login, the picker, the workspaces, the
+    Analyse tabs, Replay's transport and seek (10.1, 10.2), a finding's card
+    pinned to the basket (10.4), a profile's tabs (10.3, 10.5), the Pivot
+    (10.6) and the debrief (10.5). No scripted click anywhere."""
+    page.goto(gui + "/login")
+    page.wait("!!document.getElementById('api-key')", "the login form")
+    _tab_to(page, "el.id === 'api-key'", "the key field")
+    page._call("Input.insertText", {"text": aw.ADMIN_KEY}, page.session)
+    _key(page, "Enter")
+    page.wait("location.pathname === '/overview'", "the Overview")
+    _tab_to(page, "el.id === 'collection'", "the collection picker")
+    for _ in range(10):
+        if page.js("document.getElementById('collection').value === 'world'"):
+            break
+        _key(page, "ArrowDown")
+    _contains(page, "Historical snapshot", "the pinned snapshot", 60)
+    page.wait("!!document.querySelector('section[aria-label=\"Debrief\"] button')", "the debrief panel")  # fmt: skip
+    _tab_to(page, "!!el.closest('section[aria-label=\"Debrief\"]') && el.tagName === 'BUTTON'", "the debrief's button")  # fmt: skip
+
+    # 10.2: Market, its Analyse tabs, then Replay.
+    _tab_to(page, "!!el.closest('nav[aria-label=Workspaces]') && " + _named("A", "Market"), "Market")  # fmt: skip
+    _key(page, "Enter")
+    page.wait("location.pathname === '/market'", "Market")
+    page.wait("!!document.querySelector('[role=tablist][aria-label=Analyse]')", "the Analyse tabs")  # fmt: skip
+    _tab_to(page, "el.getAttribute('role') === 'tab' && !!el.closest('[aria-label=Analyse]')", "the Analyse tabs")  # fmt: skip
+    first = page.js("document.activeElement.textContent")
+    _key(page, "ArrowRight")
+    page.wait(f"document.activeElement.getAttribute('aria-selected') === 'true' && document.activeElement.textContent !== {json.dumps(first)}", "the next Analyse tab")  # fmt: skip
+    _key(page, "Tab", shift=True)
+    for _ in range(40):  # back up to the mode buttons
+        if page.js(f"(() => {{ const el = document.activeElement; return {_named('BUTTON', 'Replay')}; }})()"):  # fmt: skip
+            break
+        _key(page, "Tab", shift=True)
+    _key(page, "Enter")
+    page.wait("new URLSearchParams(location.search).get('mode') === 'replay'", "Replay mode")  # fmt: skip
+    page.wait("!!document.querySelector('[role=toolbar][aria-label=\"Replay transport\"]')", "the transport bar")  # fmt: skip
+    page.wait("!!document.querySelector('table[aria-label=Records] tbody tr')", "the records")  # fmt: skip
+    _tab_to(page, "el.getAttribute('role') === 'toolbar'", "the transport bar")
+    before = page.js("location.search")
+    _key(page, "ArrowRight")
+    page.wait(f"location.search !== {json.dumps(before)}", "the cursor stepped by the arrow")  # fmt: skip
+
+    # 10.1: seek an order by id.
+    order = world.orders["gtc_bid"]
+    _tab_to(page, "el.id === 'replay-seek'", "the seek field")
+    page._call("Input.insertText", {"text": order}, page.session)
+    _key(page, "Enter")
+    page.wait(f"new URLSearchParams(location.search).get('order') === {json.dumps(order)}", "the order under the cursor")  # fmt: skip
+
+    # 10.4: a finding's card, pinned with `b`.
+    _tab_to(page, "!!el.closest('nav[aria-label=Workspaces]') && " + _named("A", "Findings"), "Findings")  # fmt: skip
+    _key(page, "Enter")
+    page.wait("!!document.querySelector('table[aria-label=Findings] tbody button')", "the findings")  # fmt: skip
+    _tab_to(page, "el.tagName === 'BUTTON' && !!el.closest('table[aria-label=Findings] tbody')", "a finding")  # fmt: skip
+    _key(page, "Enter")
+    page.wait("!!document.querySelector('[role=dialog][aria-label=\"Evidence card\"]')", "the evidence card")  # fmt: skip
+    count = page.js("document.body.innerText.match(/Basket \\((\\d+)\\)/)[1]")
+    page.wait("document.querySelector('[role=dialog][aria-label=\"Evidence card\"]').innerText.length > 50", "the card's content")  # fmt: skip
+    _key(page, "b")
+    page.wait(f"document.body.innerText.match(/Basket \\((\\d+)\\)/)[1] !== {json.dumps(count)}", "the card pinned by `b`")  # fmt: skip
+
+    # 10.3 and 10.5: a gateway's profile and its tabs.
+    _tab_to(page, "!!el.closest('nav[aria-label=Workspaces]') && " + _named("A", "Participants"), "Participants")  # fmt: skip
+    _key(page, "Enter")
+    page.wait("!!document.querySelector('table[aria-label=Participants] a')", "the participants")  # fmt: skip
+    _tab_to(page, "el.tagName === 'A' && !!el.closest('table[aria-label=Participants]')", "a gateway")  # fmt: skip
+    _key(page, "Enter")
+    page.wait("location.pathname.startsWith('/participants/')", "the profile")
+    page.wait("!!document.querySelector('[role=tablist][aria-label=Profile]')", "the profile tabs")  # fmt: skip
+    _tab_to(page, "el.getAttribute('role') === 'tab' && !!el.closest('[aria-label=Profile]')", "the profile tabs")  # fmt: skip
+    tab = page.js("location.search")
+    _key(page, "ArrowRight")
+    page.wait(f"location.search !== {json.dumps(tab)}", "the next profile tab")
+
+    # 10.6: the Explorer's Pivot.
+    _tab_to(page, "!!el.closest('nav[aria-label=Workspaces]') && " + _named("A", "Explorer"), "Explorer")  # fmt: skip
+    _key(page, "Enter")
+    page.wait("location.pathname === '/explorer'", "the Explorer")
+    _tab_to(page, "el.getAttribute('role') === 'tab' && el.textContent.trim() === 'Pivot'", "the Pivot tab")  # fmt: skip
+    _key(page, "Enter")
+    page.wait("!!document.querySelector('table[aria-label^=Pivot], [aria-label^=Pivot]')", "the Pivot")  # fmt: skip

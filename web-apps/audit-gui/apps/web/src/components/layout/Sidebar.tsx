@@ -6,10 +6,12 @@ export function Sidebar() {
   return (
     <nav aria-label="Workspaces" className="w-56 shrink-0 overflow-y-auto border-r border-line bg-panel py-3">
       {WORKSPACE_GROUPS.map(({ group, items }) => (
-        <ul key={group} role="group" aria-label={group} className="mb-3 space-y-0.5 px-2">
-          <li aria-hidden="true" className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wide text-fg-mute">
+        // A group of links: its label beside the list, not an item of it.
+        <div key={group} role="group" aria-label={group} className="mb-3 px-2">
+          <p aria-hidden="true" className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wide text-fg-mute">
             {group}
-          </li>
+          </p>
+          <ul className="space-y-0.5">
           {items.map(({ path, name, Icon, built }) => (
             <li key={path}>
               <NavLink
@@ -25,7 +27,8 @@ export function Sidebar() {
               </NavLink>
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
       ))}
     </nav>
   );

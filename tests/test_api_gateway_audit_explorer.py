@@ -399,3 +399,7 @@ def test_a_pivot_window_given_as_decimal_strings_is_exact(app: Any, sid: str) ->
         _episodes(app, sid, f"&from={lo}&to={hi}{_q('kind:order')}")
     )
     assert 0 < cell["n"] < len(rows)
+    # The drill's window goes back as it came: strings, never a JSON number.
+    assert (cell["drill"]["from_ns"], cell["drill"]["to_ns"]) == (lo, hi)
+    status, err = _post(app, "/analyze", {"snapshot_id": sid, "measure": "orders", "dimensions": [], "from_ns": int(lo)})  # fmt: skip
+    assert (status, err["error"]["field"]) == (400, "from_ns"), err

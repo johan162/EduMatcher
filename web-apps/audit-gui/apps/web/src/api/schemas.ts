@@ -210,7 +210,7 @@ export const FilterBody = z.object({
 /** Every match of a filter: `lower_bound` when counting stopped. */
 const Total = z.object({ value: int, qualifier: z.enum(["exact", "lower_bound"]) });
 
-const Reproduce = z.object({
+export const Reproduce = z.object({
   api: z.object({ method: z.literal("GET"), url: z.string() }),
   cli: z
     .object({ command: z.string(), collection_id: z.string(), env: z.string(), note: z.string() })
@@ -586,7 +586,7 @@ export const Analysis = z.object({
       numerator: int.nullable(),
       denominator: int.nullable(),
       n: int,
-      drill: z.object({ q: z.string(), from_ns: int.nullable(), to_ns: int.nullable() }).nullable(),
+      drill: z.object({ q: z.string(), from_ns: ns.nullable(), to_ns: ns.nullable() }).nullable(),
     }),
   ),
   reproduce: z.object({

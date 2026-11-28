@@ -104,6 +104,7 @@ function Tiles({ summary, symbols, symbol, onSymbol }: TilesProps) {
   const behaviour = lanes["behaviour"];
   return (
     <section aria-label="Tiles" className="space-y-2">
+      <h2 className="sr-only">Figures</h2>
       <div className="flex flex-wrap gap-2">
         <MetricCard
           metric={m["executions"]}

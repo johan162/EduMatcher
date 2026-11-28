@@ -237,6 +237,7 @@ function Canvas({ snapshotId, snapshot, symbol, params, update }: CanvasProps) {
       <FilterBar
         q={q}
         parsed={lifelines.data?.filter ?? null}
+        reproduce={lifelines.data?.reproduce ?? null}
         total={lifelines.data?.total.value ?? null}
         error={lifelines.error}
         onFilter={(next) => update({ q: next })}

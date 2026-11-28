@@ -140,6 +140,7 @@ export function ReplayPanel({ snapshotId, snapshot, symbol, heatmap, params, upd
   const under = events[index];
   return (
     <section aria-label="Replay" className="space-y-2 text-xs">
+      <h2 className="sr-only">Replay</h2>
       <div role="toolbar" aria-label="Replay transport" tabIndex={0} onKeyDown={onKeyDown} className="flex flex-wrap items-center gap-2 rounded border border-line p-1.5">
         <label htmlFor="replay-unit" className="text-fg-dim">
           Step by
@@ -318,7 +319,9 @@ function Records({ events, index, truncated, onPick, onStory }: RecordsProps) {
               <th className="font-normal">Time (UTC)</th>
               <th className="font-normal">Topic</th>
               <th className="font-normal">What</th>
-              <th />
+              <th>
+                <span className="sr-only">Story</span>
+              </th>
             </tr>
           </thead>
           <tbody>

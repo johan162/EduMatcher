@@ -12,6 +12,7 @@ import hashlib
 import json
 from collections import Counter
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -278,3 +279,35 @@ def test_snapshots_never_write_to_the_sources(tmp_path: Path) -> None:
     list(open_snapshot(store, d.snapshot_id).entries())
     assert _source_state(world) == before
     assert not store.is_relative_to(world.data)
+
+
+def test_a_file_unchanged_since_the_pin_is_not_hashed_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The pin hashed the bytes and recorded the file's size and mtime: a
+    later process trusts the pin while both still match (a ``stat`` per
+    file, AG25: re-hashing a 6.7 GB trail took 12 s and held every read).
+    A file rewritten in place, even keeping its size, is hashed and caught."""
+    from edumatcher.audit.service import snapshot as snapshot_module
+
+    world = build(tmp_path / "w", zstd_archive=True)
+    archive = world.parts_dir / f"audit-{aw.DAY}.log.zst"
+    store = _store(tmp_path)
+    d = create_snapshot(_collection(world), store)
+    hashed: list[Path] = []
+    real = snapshot_module._check_retained
+
+    def counted(path: Path, pinned: Any) -> None:
+        hashed.append(path)
+        real(path, pinned)
+
+    monkeypatch.setattr(snapshot_module, "_check_retained", counted)
+    open_snapshot(store, d.snapshot_id).check_sources(set())
+    assert hashed == []
+    data = bytearray(archive.read_bytes())
+    data[-1] ^= 0xFF
+    archive.write_bytes(bytes(data))
+    with pytest.raises(SnapshotUnavailable) as caught:
+        open_snapshot(store, d.snapshot_id).check_sources(set())
+    assert caught.value.reason is Reason.SOURCE_CHANGED
+    assert hashed == [archive]

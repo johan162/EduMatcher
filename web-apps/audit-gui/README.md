@@ -23,8 +23,28 @@ database or another service's address.
   manifest state (`checked, unanchored` / `failed` / `no manifest`), the
   attached `pm-sim-forensics` result, a torn active file, and what the
   evidence cannot support. It cannot be folded while a check has failed.
-- Seven workspaces in four groups (Triage, Investigate, Trust, Conclude).
-  Those not built yet say "Not in this release".
+- Seven workspaces in four groups (Triage, Investigate, Trust, Conclude):
+  - **Overview**: tiles, the activity strip, the debrief;
+  - **Findings**: evidence cards;
+  - **Market**: Analyse tabs, and Replay with its illustrations;
+  - **Participants**: compare mode;
+  - **Explorer**: the Pivot, and an order's swimlane;
+  - **Integrity & Coverage**: re-runs;
+  - Investigations says "Not in this release".
+- The evidence basket, with exports (an evidence bundle; CSV or Parquet
+  tables), and saved views.
+
+## What the gateway needs
+
+- Its `audit_collections` (operator guide, "Audit GUI"). Derivative state
+  (snapshots, read-model generations, jobs, exports) lives in
+  `data/audit-gui/` beside the gateway's data.
+- The worker: pm-api-gwy starts one worker process for preparation,
+  verification, re-runs, queues, exports and debriefs. Nothing heavy runs in
+  a request.
+- Parquet exports need `pyarrow`, the optional `audit` extra
+  (`pip install 'edumatcher[audit]'`). The shipped image does not install
+  it, so a Parquet export there is unavailable, with its reason.
 
 ## Run it
 
@@ -45,3 +65,11 @@ Vitest and Testing Library. `apps/web/test/contract.test.ts` holds the Zod
 schemas (`apps/web/src/api/schemas.ts`) to `spec/rest/openapi.json`:
 every route the GUI reads must parse the contract's example and declare
 exactly its fields.
+`apps/web/test/a11y.test.tsx` runs axe-core on every workspace.
+`tests/test_audit_gui_e2e.py` (`pytest -m e2e`) drives the production
+build in Chrome against a real gateway and worker through the reviewer
+journeys.
+
+The reference benchmark (design §11.1) is
+`tools/audit_gui_bench.py COLLECTION STORE`. Its results are in
+`docs-design/EduMatcher-Audit-GUI-Benchmark.md`.

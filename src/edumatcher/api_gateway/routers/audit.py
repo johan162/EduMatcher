@@ -1399,7 +1399,7 @@ async def audit_analyze(
         _invalid("q", "The pivot's population is admitted orders: leave out `kind`")
     if any(c.field in body.dimensions and c.op == ":" for c in flt.clauses):
         _invalid("dimensions", "A dimension cannot also be filtered with `:`")
-    window = _window(body.from_ns, body.to_ns)
+    window = _window(*(None if v is None else int(v) for v in (body.from_ns, body.to_ns)))  # fmt: skip
 
     def work() -> tuple[list[dict[str, Any]], int]:
         view = service.view(body.snapshot_id)

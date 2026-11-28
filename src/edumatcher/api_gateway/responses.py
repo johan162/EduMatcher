@@ -1585,8 +1585,8 @@ class AuditFilterClause(BaseModel):
     field: str
     op: Literal[":", "<", "<=", ">", ">="]
     values: list[str | int] = Field(
-        description="Typed: strings, or nanoseconds (times, durations); after `:`, "
-        "the alternatives."
+        description="Typed: strings, or nanoseconds (durations as numbers; times, "
+        "epoch ns, as decimal strings); after `:`, the alternatives."
     )
     text: str = Field(description="The clause as the server reads it.")
 
@@ -2147,8 +2147,8 @@ class AuditAnalyzeRequest(BaseModel):
         description="Up to two of `gateway`, `symbol`, `phase`, `type`, `side`, `end`, `run`.",  # fmt: skip
     )
     q: str | None = Field(default=None, max_length=500, description="An episodes filter.")  # fmt: skip
-    from_ns: int | None = Field(default=None, ge=0)
-    to_ns: int | None = Field(default=None, ge=0)
+    from_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="Window start, epoch ns.")  # fmt: skip
+    to_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="Window end, epoch ns.")  # fmt: skip
 
 
 class AuditMeasure(BaseModel):
@@ -2166,8 +2166,8 @@ class AuditDimension(BaseModel):
 
 class AuditDrill(BaseModel):
     q: str = Field(description="The `/audit/episodes` filter of the cell's rows.")
-    from_ns: int | None
-    to_ns: int | None
+    from_ns: str | None
+    to_ns: str | None
 
 
 class AuditCell(BaseModel):

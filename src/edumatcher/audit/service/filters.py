@@ -138,11 +138,17 @@ class Filter:
         return all(_holds(c, attrs.get(c.field)) for c in self.clauses)
 
     def body(self) -> dict[str, Any]:
-        """The parsed form a response returns, so the UI can show chips."""
+        """The parsed form a response returns, so the UI can show chips.
+        Times are epoch nanoseconds, past a JavaScript number: strings."""
         return {
             "text": self.text,
             "clauses": [
-                {"field": c.field, "op": c.op, "values": list(c.values), "text": c.text}
+                {
+                    "field": c.field,
+                    "op": c.op,
+                    "values": [str(v) if c.kind == TIME else v for v in c.values],
+                    "text": c.text,
+                }
                 for c in self.clauses
             ],
         }

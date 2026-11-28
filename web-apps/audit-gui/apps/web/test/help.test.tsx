@@ -3,6 +3,8 @@
  * In-app help (AG7): the canvas and the drawer are explained where they are
  * used, in the same words as the marks themselves.
  */
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { HELP_TOPICS } from "@/components/help/helpContent";
@@ -58,5 +60,16 @@ describe("help", () => {
 
   it("says which clock every time is on", () => {
     expect(topicText("clocks")).toContain("receipt clock");
+  });
+
+  it("names the book chapters that explain each workspace's concepts", () => {
+    for (const id of ["replay", "market", "findings", "overview", "participants", "integrity"]) {
+      const topic = HELP_TOPICS.find((t) => t.id === id)!;
+      expect(topic.reading?.length, id).toBeGreaterThan(0);
+      for (const ref of topic.reading!) {
+        const file = ref.match(/\((docs\/books\/[^)]+\.md)\)/)![1]!;
+        expect(existsSync(path.resolve(__dirname, "../../../../../", file)), file).toBe(true);
+      }
+    }
   });
 });

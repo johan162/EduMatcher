@@ -115,10 +115,11 @@ worker, a separate process it starts on the first job, reconstructs the
 session (`pm-audit-replay`'s pipeline and episode index, and the market
 model) and publishes the result as the snapshot's first *generation*; the
 top bar shows "Preparing snapshot" with the stage and progress until then,
-and opens the snapshot when it is done. A class session takes well under a
-second; a very large trail takes minutes (about 6,400 records a second),
-and none of it runs in the gateway's request handling. Pinning itself is
-still synchronous: it hashes every file, about 90,000 records a second.
+and opens the snapshot when it is done. A class session takes seconds; a large
+trail takes minutes (about 2,700 records a second on a 10-million-record
+trail), and none of it runs in the gateway's request handling. Pinning
+itself is still synchronous: it hashes every file, about 80,000 records a
+second.
 
 The worker runs one job at a time, with one hour, 4 GiB of memory and
 512 MiB of free disk per job. A job that fails, times out or is cancelled
@@ -126,6 +127,17 @@ publishes nothing, and the last generation stays in use. If the worker
 process dies, its job is marked failed (`WORKER_LOST`) and the worker is
 started again; choose **Retry** in the top bar to queue the job again.
 The worker stops with the gateway.
+
+**Supported size.** Preparation holds the whole session in memory, about
+10 KiB per audit record, so within the worker's 4 GiB a snapshot can hold
+about 380,000 records: a class session of an hour or two, not a full
+overnight simulation (a 10-million-record trail needs about 105 GiB and an
+hour). A larger snapshot fails to prepare with `JOB_ERROR` and
+`MemoryError` named; the gateway and its host are unaffected. To review
+part of a long day, point a collection at a directory holding only the
+audit files of the hours you need (orders entered before its first file
+are then unknown to it, and a re-run is not eligible). Measurements:
+`docs-design/EduMatcher-Audit-GUI-Benchmark.md`.
 
 
 ## The evidence banner
@@ -333,6 +345,12 @@ snapshot with sequence gaps, a consistency finding names them), the rule and
 what it measured, the episode's records with the finding's line marked, and
 the raw sources with the episode's weakest link.
 
+**Copy as API** and **Copy as CLI**, beside the filter on Findings, Market
+and the Explorer, copy the view's request: as `curl`, with the key as
+`$EDUMATCHER_API_KEY` (never the key itself), and as the `pm-audit-replay`
+command line when one gives the same answer. When none does, the CLI
+button is greyed out and its tooltip says why.
+
 **Pin to basket** (or `b`) on a card, an episode, an order or a gap row keeps
 it in the **evidence basket** (top bar, *Basket*), with its snapshot and
 read-model generation; an item from another snapshot is flagged. The basket
@@ -427,6 +445,7 @@ answer `AUDIT_SOURCE_UNAVAILABLE`; this one still opens and says which file.
 | Read model "Stale" | The generation was built by another version, rules or detection | **Rebuild** |
 | "Preparing snapshot" for a long time | The worker is reconstructing a large session; the stage and count say how far | Wait |
 | "Preparing the snapshot failed: `WORKER_LOST`" | The worker process ended mid-job (killed, out of memory) | **Retry**; check the gateway's host for memory |
+| "Preparing the snapshot failed: `JOB_ERROR` … `MemoryError`" | The snapshot is larger than the worker's 4 GiB allows (about 380,000 records) | Pin a collection with fewer audit files (see "Supported size") |
 | "Preparing the snapshot failed: `TIMEOUT`" / unavailable: `DISK_LOW` | The job ran over an hour, or the store has under 512 MiB free | Free space under `data/audit-gui/`; Retry |
 
 
@@ -444,12 +463,11 @@ Market opens.
 
 ## What it leaves out
 
-Not yet: the Investigations workspace and its list of exports; Copy as
-API/CLI; expiry of old exports;
+Not yet: the Investigations workspace and its list of exports; expiry of
+old exports and of old snapshots in `data/audit-gui/`;
 a level's queue from the GUI (the API's `queue` job answers it);
 Replay's play, interval loop and bookmarks (the address is the bookmark);
-illustrations on evidence cards and teaching clips; the venue's timezone (times are
-UTC); a run selector (the canvas shows every run of the snapshot, and each
-lifeline names its run); expiry of old snapshots in `data/audit-gui/`;
-exports.
+illustrations on evidence cards; the venue's timezone (times are UTC); a
+run selector (the canvas shows every run of the snapshot, and each
+lifeline names its run).
 There is no trading, no control and no editing, by design.

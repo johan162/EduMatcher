@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import type { FilterBodyT } from "@/api/schemas";
 import { filterRefusal, type FilterRefusal } from "@/api/errors";
+import { CopyAsApi, type ReproduceT } from "@/components/shared/CopyAsApi";
 
 interface FilterBarProps {
   /** The filter in the address bar, as typed. */
@@ -20,6 +21,8 @@ interface FilterBarProps {
   onFilter: (q: string | null) => void;
   /** What is filtered: the label's noun, and the count's (singular, plural). */
   what?: { label: string; one: string; many: string; example: string };
+  /** The answer's reproduce block: Copy as API/CLI. */
+  reproduce?: ReproduceT | null;
 }
 
 const LIFELINES = {
@@ -43,7 +46,7 @@ function fixed(clause: string, term: string, replacement: string): string {
     .join(",")}`;
 }
 
-export function FilterBar({ q, parsed, total, error, onFilter, what = LIFELINES }: FilterBarProps) {
+export function FilterBar({ q, parsed, total, error, onFilter, what = LIFELINES, reproduce }: FilterBarProps) {
   const [draft, setDraft] = useState(q ?? "");
   useEffect(() => setDraft(q ?? ""), [q]);
   const refusal = filterRefusal(error);
@@ -99,6 +102,7 @@ export function FilterBar({ q, parsed, total, error, onFilter, what = LIFELINES 
           )}
         </div>
       )}
+      {reproduce && <CopyAsApi reproduce={reproduce} />}
     </div>
   );
 }

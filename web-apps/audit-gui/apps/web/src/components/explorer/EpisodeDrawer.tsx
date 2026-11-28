@@ -75,7 +75,7 @@ export function EpisodeDrawer({ snapshotId, episodeId, tab, onTab, onOpen, onClo
   }, [onClose]);
 
   return (
-    <aside role="dialog" aria-label={`Episode ${episodeId}`} className="flex h-full w-[36rem] max-w-full shrink-0 flex-col border-l border-line bg-panel">
+    <div role="dialog" aria-label={`Episode ${episodeId}`} className="flex h-full w-[36rem] max-w-full shrink-0 flex-col border-l border-line bg-panel">
       <header className="flex items-center gap-2 border-b border-line px-3 py-2">
         <h2 className="text-sm font-semibold">
           {e ? `${e.kind} ${e.anchor.slice(0, 8)}…` : `Episode ${episodeId}`}
@@ -163,7 +163,7 @@ export function EpisodeDrawer({ snapshotId, episodeId, tab, onTab, onOpen, onClo
           )}
         </QueryState>
       </div>
-    </aside>
+    </div>
   );
 }
 

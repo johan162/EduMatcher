@@ -287,6 +287,49 @@ def test_a_failed_rebuild_keeps_the_last_generation_and_a_retry_is_clean(
     ]
 
 
+#: A worker child under its own memory cap: a build that needs more than the
+#: cap ends as a failed job naming the error, not as an exhausted host.
+_CAPPED = """
+import json, sys
+from pathlib import Path
+from edumatcher.audit.service import worker
+from edumatcher.audit.service.jobs import JobStore
+store = Path(sys.argv[1])
+def greedy(snapshot, out, report):
+    out.mkdir(parents=True)
+    return {"held": bytearray(1024 * 1024 * 1024)}
+worker.build_generation = greedy
+with open("/proc/self/status") as f:
+    size_mb = next(int(ln.split()[1]) for ln in f if ln.startswith("VmSize")) // 1024
+worker._limit_memory(size_mb + 256)  # the worker's own cap, 256 MiB above now
+jobs = JobStore(store / "jobs.db")
+job = jobs.claim(0)
+worker.run_job(store, jobs, job, timeout_s=60, min_free_mb=1)
+done = jobs.get(job.job_id)
+print(json.dumps({"state": done.state, "reason": done.reason, "detail": done.detail}))
+"""
+
+
+@pytest.mark.skipif(not Path("/proc/self/status").exists(), reason="needs Linux /proc")
+def test_a_build_over_the_memory_cap_fails_its_job_visibly(app: Any) -> None:
+    """Design §11.1: worker memory is bounded, "with a visible failure
+    rather than host exhaustion". The cap is the worker's real
+    ``RLIMIT_AS``; the job ends failed with the error named."""
+    import json
+    import subprocess
+    import sys
+
+    sid = _pin(app)["snapshot_id"]
+    store = Path(app.state.audit.store)
+    proc = subprocess.run([sys.executable, "-c", _CAPPED, str(store)], capture_output=True, text=True, timeout=120, check=False)  # fmt: skip
+    assert proc.returncode == 0, proc.stderr[-2000:]
+    done = json.loads(proc.stdout.strip().splitlines()[-1])
+    assert (done["state"], done["reason"]) == ("failed", "JOB_ERROR"), done
+    assert done["detail"].startswith("MemoryError"), done
+    assert generations.current(_snapshot_dir(app, sid)) is None
+    assert _scratch(app) == []
+
+
 def test_too_little_disk_is_unavailable(app: Any) -> None:
     body = _pin(app)
     worker.run_pending(app.state.audit.store, min_free_mb=10**12)

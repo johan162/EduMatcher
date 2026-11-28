@@ -193,3 +193,13 @@ def test_the_in_app_help_lists_every_lifelines_field() -> None:
         assert f"{name}:" in topic or f"{name}<" in topic, name
         for value in field.values:
             assert value.lower() in topic.lower(), (name, value)
+
+
+def test_the_parsed_body_gives_times_as_strings() -> None:
+    """Epoch nanoseconds exceed a JavaScript number: a time clause's values
+    go over JSON as decimal strings (a browser refuses an unsafe integer);
+    durations, far below 2**53, stay numbers."""
+    events = filters.parse(EVENTS, "time>=1781506800001000000").body()
+    assert events["clauses"][0]["values"] == ["1781506800001000000"]
+    lifelines = filters.parse(LIFELINES, "lifetime<500ms").body()
+    assert lifelines["clauses"][0]["values"] == [500_000_000]

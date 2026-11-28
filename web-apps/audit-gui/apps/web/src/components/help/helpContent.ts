@@ -15,7 +15,11 @@ export interface HelpTopic {
   id: string;
   title: string;
   blocks: HelpBlock[];
+  /** Book chapters that explain the topic's concepts (design §9.9). */
+  reading?: string[];
 }
+
+const TG = (file: string, title: string) => `Training Guide, "${title}" (docs/books/training-guide/${file}.md)`;
 
 export const HELP_TOPICS: HelpTopic[] = [
   {
@@ -69,6 +73,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: "replay",
     title: "Market Replay",
+    reading: [TG("040-amending-orders", "Amending Orders"), TG("050-order-types", "Order Types Deep Dive"), TG("070-auctions", "Auctions")],
     blocks: [
       {
         paragraphs: [
@@ -90,6 +95,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: "market",
     title: "Market canvas",
+    reading: [TG("070-auctions", "Auctions"), TG("110-risk-controls", "Risk Controls")],
     blocks: [
       {
         paragraphs: [
@@ -149,6 +155,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: "findings",
     title: "Findings & basket",
+    reading: [TG("180-exchange-observer-processes", "Exchange Observer Processes"), TG("200-drop-copy-replay-recovery", "Drop-Copy Replay & Recovery Patterns")],
     blocks: [
       {
         paragraphs: [
@@ -177,6 +184,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: "overview",
     title: "Overview",
+    reading: [TG("150-statistics-reporting", "Statistics & Reporting"), TG("195-closing-the-day", "Closing the Day: Settlement (`pm-eod`)")],
     blocks: [
       {
         paragraphs: [
@@ -197,6 +205,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: "participants",
     title: "Participants",
+    reading: [TG("090-market-making", "Market Making"), TG("120-pnl-clearing", "P&L & Clearing")],
     blocks: [
       {
         paragraphs: [
@@ -240,6 +249,7 @@ export const HELP_TOPICS: HelpTopic[] = [
   {
     id: "integrity",
     title: "Integrity & Coverage",
+    reading: [TG("160-persistence-recovery", "Persistence & Recovery"), TG("180-exchange-observer-processes", "Exchange Observer Processes")],
     blocks: [
       {
         paragraphs: [

@@ -73,6 +73,7 @@ function Findings({ snapshotId }: { snapshotId: string }) {
         <FilterBar
           q={q}
           parsed={page.data?.filter ?? null}
+          reproduce={page.data?.reproduce ?? null}
           total={page.data?.total.value ?? null}
           error={page.error}
           onFilter={(next) => update({ q: next, after: null })}
@@ -190,7 +191,7 @@ function EvidenceCard({ snapshotId, pos, generation, onClose }: { snapshotId: st
   const episodeId = card.data?.episode?.id ?? null;
   const episode = useEpisode(snapshotId, episodeId);
   return (
-    <aside role="dialog" aria-label="Evidence card" className="flex h-full w-[36rem] max-w-full shrink-0 flex-col border-l border-line bg-panel">
+    <div role="dialog" aria-label="Evidence card" className="flex h-full w-[36rem] max-w-full shrink-0 flex-col border-l border-line bg-panel">
       <header className="flex items-center gap-2 border-b border-line px-3 py-2">
         <h2 className="text-sm font-semibold">{card.data ? `${card.data.finding.code} · ${card.data.finding.lane}` : `Finding ${pos}`}</h2>
         <span className="flex-1" />
@@ -294,6 +295,6 @@ function EvidenceCard({ snapshotId, pos, generation, onClose }: { snapshotId: st
           }}
         </QueryState>
       </div>
-    </aside>
+    </div>
   );
 }

@@ -311,7 +311,9 @@ function CoverageSection({ data }: { data: CoverageT }) {
               <th>At</th>
               <th>Scope</th>
               <th>Affects</th>
-              <th />
+              <th>
+                <span className="sr-only">Pin</span>
+              </th>
             </tr>
           </thead>
           <tbody>

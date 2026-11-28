@@ -223,6 +223,7 @@ function Profile({ snapshotId, gateway }: { snapshotId: string; gateway: string 
       <QueryState query={detail}>
         {(d) => (
           <Tabs label="Profile" tabs={TABS} active={tab} onSelect={(key) => set({ tab: key })}>
+            <h2 className="sr-only">{TABS.find((t) => t.key === tab)?.name}</h2>
             {tab === "activity" && <ActivityTab d={d} />}
             {tab === "symbols" && <SymbolsTab d={d} />}
             {tab === "execution" && <ExecutionTab d={d} />}

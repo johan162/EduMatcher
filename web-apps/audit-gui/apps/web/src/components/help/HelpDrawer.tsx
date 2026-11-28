@@ -24,6 +24,18 @@ function TopicBody({ topic }: { topic: HelpTopic }) {
           )}
         </div>
       ))}
+      {topic.reading && (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-xs font-semibold text-fg">Further reading</h3>
+          <ul className="ml-4 list-disc space-y-0.5">
+            {topic.reading.map((r) => (
+              <li key={r} className="text-xs leading-relaxed text-fg-soft">
+                {r}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }
@@ -42,7 +54,7 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
   }, [onClose]);
 
   return (
-    <aside
+    <div
       role="dialog"
       aria-label="Help"
       className="fixed right-0 top-10 bottom-0 z-40 flex w-[680px] max-w-[92vw] flex-col border-l border-line bg-deep shadow-2xl"
@@ -76,6 +88,6 @@ export function HelpDrawer({ onClose }: { onClose: () => void }) {
           <TopicBody topic={topic} />
         </div>
       </div>
-    </aside>
+    </div>
   );
 }

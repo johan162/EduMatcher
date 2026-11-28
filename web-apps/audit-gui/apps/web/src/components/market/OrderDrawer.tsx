@@ -40,7 +40,7 @@ export function OrderDrawer({ snapshotId, orderId, run, tab, onTab, onClose }: P
   }, [onClose]);
 
   return (
-    <aside
+    <div
       role="dialog"
       aria-label={`Order ${orderId.slice(0, 8)}…${run !== null ? ` (run ${run})` : ""}`}
       className="flex h-full w-[34rem] max-w-full shrink-0 flex-col border-l border-line bg-panel"
@@ -160,6 +160,6 @@ export function OrderDrawer({ snapshotId, orderId, run, tab, onTab, onClose }: P
           </QueryState>
         )}
       </div>
-    </aside>
+    </div>
   );
 }

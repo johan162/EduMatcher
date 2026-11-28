@@ -566,10 +566,21 @@ that was never recorded or is no longer retained.
 | `POST /analyze` | Bounded pivot: enumerated measure × up to two enumerated dimensions (gateway, symbol, phase, order type, TIF, end reason, time bucket) over the typed filter. Returns a table with the same metric metadata as fixed screens. |
 | `GET /frames?snapshot_id=&kind=&anchor=&from=&to=&cursor=` | Animation frames for one illustration kind (section 9.11): canonical event keys, the state change each frame applies, source badge, gap/freeze markers and skipped spans. At most 2,000 frames per page; denser spans are bucketed and flagged. |
 | `GET /results/{id}` | Typed re-run, queue, verification, aggregate/scan or export result metadata and bounded content/download reference. |
+| `GET /activity?snapshot_id=&symbol=&from=&to=&bins=` | (R1, AG18) The Overview's activity strip: orders, executions, owner and system cancellations and refused entries per time bin, with phases and masks; whether news can be marked on it. |
+| `GET /market/{symbol}/book?snapshot_id=&at=` | (R1, AG21) The recorded book valid at the Replay cursor with its age, or what ended the last observation. |
+| `GET /exports/{job_id}` | (R1, AG23) An `export` or `debrief` job's zip archive, with its hash inventory, redactions and truncations. |
 
 Entity-specific participant/symbol detail routes may extend the two collection
 routes above; the final OpenAPI schemas must enumerate them before implementation.
 Do not advertise these proposals as the released API.
+
+**As built (R1).** The released routes, their arguments and errors are the
+REST chapter's "Audit (ADMIN)" section and `spec/rest/openapi.json`. Where
+R1 differs from this table: `/frames` buckets over its budget instead of a
+`cursor` and takes `gateway`, `order` or `job` per kind; `POST /jobs` kinds
+are `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export` and
+`debrief`; R2's `scan` and `threshold_sweep` are not accepted yet. The
+workplan's section 8 records each such decision.
 
 ### 8.1 Response and query requirements
 

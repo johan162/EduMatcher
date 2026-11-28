@@ -138,6 +138,9 @@ class SourceFile:
     #: The trading day of a part or archive (from its name); None for the
     #: active file.
     day: str | None = None
+    #: A retained file's modification time when it was hashed (epoch ns, as
+    #: a string): while size and mtime still match, the pin's hash stands.
+    mtime_ns: str | None = None
 
     @property
     def torn_bytes(self) -> int:
@@ -280,9 +283,9 @@ class Snapshot:
         """Raise :class:`SnapshotUnavailable` if a retained file went or
         changed since the pin. A file is re-hashed only when its size or
         modification time differs from one already verified (``verified``:
-        the caller's ``(path, size, mtime_ns)`` cache, extended here), so a
-        read costs a ``stat`` per file. The full re-hash is the ``verify``
-        job."""
+        the caller's ``(path, size, mtime_ns)`` cache, extended here) and
+        from the pin's own, so a read costs a ``stat`` per file. The full
+        re-hash is the ``verify`` job."""
         for f, path in zip(self.descriptor.files, self.paths(), strict=True):
             if f.kind == "active":
                 continue  # read from the pinned copy, which no one else writes
@@ -293,7 +296,8 @@ class Snapshot:
                     Reason.SOURCE_MISSING, f"{f.name} was removed after the snapshot"
                 ) from None
             key = (str(path), st.st_size, st.st_mtime_ns)
-            if key not in verified:
+            pinned = (f.size, f.mtime_ns) == (st.st_size, str(st.st_mtime_ns))
+            if key not in verified and not pinned:
                 _check_retained(path, f)
                 verified.add(key)
 
@@ -381,6 +385,9 @@ def _pin(path: Path, root: Path, copy_to: Path) -> SourceFile:
     if name == "audit.log":
         size, cutoff, sha = _copy_complete_lines(path, copy_to)
         return SourceFile(name, "active", size, cutoff, sha, None)
+    # Stat before reading: a write while hashing leaves a later mtime, so
+    # the file is hashed again (and fails) on its next check.
+    mtime_ns = path.stat().st_mtime_ns
     digest = hashlib.sha256()
     size = 0
     with path.open("rb") as fh:
@@ -389,7 +396,13 @@ def _pin(path: Path, root: Path, copy_to: Path) -> SourceFile:
             size += len(chunk)
     kind = "archive" if path.suffix == ".zst" else "part"
     return SourceFile(
-        name, kind, size, size, digest.hexdigest(), day.group(1) if day else None
+        name,
+        kind,
+        size,
+        size,
+        digest.hexdigest(),
+        day.group(1) if day else None,
+        str(mtime_ns),
     )
 
 

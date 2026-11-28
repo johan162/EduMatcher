@@ -96,6 +96,7 @@ function Explorer({ snapshotId }: { snapshotId: string }) {
         <FilterBar
           q={q}
           parsed={first?.filter ?? null}
+          reproduce={first?.reproduce ?? null}
           total={first?.total.value ?? null}
           error={episodes.error}
           onFilter={(next) => update({ q: next })}

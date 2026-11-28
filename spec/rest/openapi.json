@@ -32161,26 +32161,28 @@
           "from_ns": {
             "anyOf": [
               {
-                "type": "integer",
-                "minimum": 0.0
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "From Ns"
+            "title": "From Ns",
+            "description": "Window start, epoch ns."
           },
           "to_ns": {
             "anyOf": [
               {
-                "type": "integer",
-                "minimum": 0.0
+                "type": "string",
+                "pattern": "^[0-9]{1,20}$"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "To Ns"
+            "title": "To Ns",
+            "description": "Window end, epoch ns."
           }
         },
         "additionalProperties": false,
@@ -33197,7 +33199,7 @@
           "from_ns": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -33208,7 +33210,7 @@
           "to_ns": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
@@ -34143,7 +34145,7 @@
             },
             "type": "array",
             "title": "Values",
-            "description": "Typed: strings, or nanoseconds (times, durations); after `:`, the alternatives."
+            "description": "Typed: strings, or nanoseconds (durations as numbers; times, epoch ns, as decimal strings); after `:`, the alternatives."
           },
           "text": {
             "type": "string",

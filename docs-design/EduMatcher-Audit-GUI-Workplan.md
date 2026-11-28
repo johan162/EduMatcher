@@ -83,7 +83,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 22 | AG22 | Replay illustrations: queue ladder, layering, domino, momentum, corridor, auction, SMP, swimlane | AU-5 | AG19, AG21 | 3 d | ☑ | 2026-11-28 |
 | 23 | AG23 | Evidence bundle, CSV and Parquet notebook exports with redaction | AU-6 | AG9, AG13, D8 | 2.5 d | ☑ | 2026-11-28 |
 | 24 | AG24 | Debrief reports, teaching clips, saved views | AU-6 | AG18, AG19, AG23, D4 | 2.5 d | ☑ | 2026-11-28 |
-| 25 | AG25 | R1 hardening: benchmark, accessibility, deployment, docs, holistic review | AU-6 | AG11, AG22, AG24, D2 | 3 d | ☐ | |
+| 25 | AG25 | R1 hardening: benchmark, accessibility, deployment, docs, holistic review | AU-6 | AG11, AG22, AG24, D2 | 3 d | ☑ | 2026-11-28; worker memory not met (AGF126) |
 
 ### R2 — behavioural surveillance (design AU-7)
 
@@ -926,13 +926,29 @@ no source writes; findings recorded.
 **R1 (after AG25):**
 
 - Every design §11.2 scenario has a passing test, and its name is listed
-  here.
-- Performance measurements are recorded against design §11.1.
-- Accessibility pass complete.
-- Deployment, operator and REST docs updated; `make openapi-check` green.
+  here. ☑ (AG25)
+  1. `test_api_gateway_audit_aggregates.py::test_one_venue_execution_per_trade`, `::test_a_replayed_trade_record_is_reported_not_counted_twice`
+  2. `test_api_gateway_audit_aggregates.py::test_each_symbol_keeps_its_own_scale`, `::test_no_quantity_is_summed_across_symbols`; `test_api_gateway_audit_market.py::test_heatmap_levels_keep_integer_ticks_and_the_recorded_scale`
+  3. `test_api_gateway_audit_explorer.py::test_a_narrow_window_shows_censoring_not_a_violation`; `explorer.test.tsx` (censoring shown as context)
+  4. `test_audit_service_catalogue.py::test_a_run_reset_never_joins_stories`
+  5. `test_audit_service_catalogue.py::test_a_healthy_manifest_is_checked_but_unanchored`, `::test_the_four_manifest_states_are_distinct`
+  6. `test_api_gateway_audit_aggregates.py::test_owner_system_and_quote_replacement_cancels_are_separate`
+  7. `test_api_gateway_audit_scenarios.py::test_scenario_7_the_behaviour_lane_is_never_an_empty_success`; `a11y.test.tsx` "the behaviour lane says it is unavailable, in words"
+  8. `test_audit_service_worker.py::test_a_read_during_a_rebuild_stays_on_its_generation`; `test_api_gateway_audit_exports.py::test_an_expired_generation_is_unavailable`; `test_api_gateway_audit.py::test_a_cursor_belongs_to_its_snapshot_and_filters`
+  9. `test_api_gateway_audit_rerun.py::test_a_divergence_invalidates_every_later_queue_result`; `replay.test.tsx` "a re-run that diverged shows a banner, never an agreement", "a failed queue job shows its reason and no reading"
+  10. `test_audit_service_worker.py::test_cancelling_a_running_prepare_publishes_nothing`, `::test_a_failed_rebuild_keeps_the_last_generation_and_a_retry_is_clean`, `::test_killing_the_worker_fails_its_job_with_a_reason`
+  11. `test_api_gateway_audit_market.py::test_the_halt_is_masked_and_keeps_its_observed_book`, `::test_a_gap_is_masked_and_never_interpolated`; `test_api_gateway_audit_quality.py::test_a_gap_and_a_halt_are_excluded_and_their_time_reported`
+  12. `test_api_gateway_audit_context.py::test_pre_publication_analysis_is_disabled_without_a_measured_offset`, `::test_an_offset_wider_than_the_window_disables_the_analysis`
+  13. `test_api_gateway_audit_scenarios.py::test_scenario_13_no_labelled_session_and_no_illustrative_frame` (R1 has no labelled sessions; the chip itself is R2's, AG27)
+  14. `test_api_gateway_audit_flows.py::test_flows_are_the_executions_seller_to_buyer`, `::test_the_ring_and_the_flows_agree_on_every_pair`
+- Performance measurements are recorded against design §11.1. ☑
+  `EduMatcher-Audit-GUI-Benchmark.md`; worker memory is **not met**
+  (AGF126) and the supported scope is narrowed in the operator guide.
+- Accessibility pass complete. ☑ `a11y.test.tsx` (AGF130).
+- Deployment, operator and REST docs updated; `make openapi-check` green. ☑
 - Every journey in design §10.1–10.6, without R2 steps, works with keyboard
-  only.
-- No capability shows an empty success when it is unavailable.
+  only. ☑ `test_audit_gui_e2e.py::test_the_r1_journeys_work_from_the_keyboard_alone` (AGF131).
+- No capability shows an empty success when it is unavailable. ☑ (scenario 7)
 
 **R2 (after AG33):**
 
@@ -986,7 +1002,7 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF36 | AG10 | P3 | Design §8.1 says every response carries `reproduce`; AG10 puts it on the five snapshot reads (events, story, findings, heatmap, lifelines), not on collections, the descriptor or jobs. | Accepted: the descriptor's own URL is its reproduction, and jobs are not reads. Revisit if AG23's exports need it. |
 | AGF37 | AG10 | P3 | A `reproduce` command line reads the collection as it is now, not the pinned copy: it agrees with the snapshot only while nothing has been appended since the pin. No `pm-audit-replay` option reads a snapshot. | Said in every block (`note`) and in both guides. A `--snapshot` reader for the CLIs would close it; not planned. |
 | AGF38 | AG10 | P3 | A lifelines filter could test either the window-clipped lifeline (`end: censored` at a zoom edge) or the order itself. | It tests the order as it really was: its true end, lifetime and phase at admission. A zoom never changes which orders `end:filled` selects. Documented in the REST chapter, help and operator guide. |
-| AGF39 | AG10 | P3 | The filter bar exists on Market's lifelines only. The design's "Copy as API/CLI" (§8.1) has no button yet. | Open, planned: AG12 (Explorer's filter bar over events and episodes, with Copy as API/CLI from `reproduce`). |
+| AGF39 | AG10 | P3 | The filter bar exists on Market's lifelines only. The design's "Copy as API/CLI" (§8.1) has no button yet. | Filter bars: Explorer (AG12) and Findings (AG13). Copy as API/CLI: done in AG25 (AGF132). |
 | AGF40 | AG11 | P2 | The `rerun` and `queue` capabilities said available for trails the re-run refuses. They checked only the engine start and the configuration. `pm-audit-replay rerun` also refuses an engine-wide sequence jump (the `gap` world), a recorder restart that lost messages, and a trail without sequence sections (`legacy`: "the audit is empty"). | Fixed: eligibility applies the re-run's own five prerequisites at pin time (`audit/service/coverage.py`), and the capabilities give the earliest missing one's reason (new `NO_SEQUENCE`, `SEQUENCE_GAP`, `RECORDER_RESTART`). A parity test runs the real re-run on eight world variants and checks both the verdict and the refusal's prerequisite. |
 | AGF41 | AG11 | P3 | `rawlines.lines` (the re-run's reader) silently skips records without a sequence section when others have one, so a mixed trail could be re-run with records missing. | Eligibility counts any such record as `sequenced: missing`, which is stricter than the re-run. The re-run itself is unchanged (outside this plan); worth a pm-audit-replay finding. |
 | AGF42 | AG11 | P3 | Design §9.7: an engine-wide gap's topics are often unknown. A topic whose lost message was its last never speaks again, so nothing shows what was lost. | A gap's scope is known only when every lost message is accounted for by a later message on its topic whose own `seq` jumped across that gap and no other. Otherwise `topics: null` and the gap affects every capability that needs a whole trail. A known scope spares only `book` (when no book topic was lost). |
@@ -1074,6 +1090,16 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF124 | AG24 | P3 | Saved views (design §9.1): starter views for the journeys of section 10. | Saved in browser storage (`audit-gui.views`), validated on read (an address in this application only; anything else is dropped). A view drops the snapshot and the basket from the address, so it opens in the pinned snapshot. The six starters open each journey's first workspace. Layout beyond the address (an open drawer, a scroll position) is not saved. |
 | AGF125 | AG24 | P3 | The debrief archive. | Written like an export's (the same `Archive`, `inventory.json` and download route) and under the same redaction rules. The session report includes the simulator's news headlines on their own clock when context is attached. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
+| AGF126 | AG25 | P1 | Design §11.1: worker memory ≤ 4 GiB on the 10-million-event reference session. Preparation peaks at 105 GiB there (about 10.5 KiB per record; 15.4 GiB on a 1.56 M slice) and takes 64 minutes, over the worker's one-hour timeout. The build holds every canonical record (3.5 KB each), the reconstruction, the index, explorer and market writers at once. | Not fixed in AG25: it needs a streaming build (records spilled to the events database, then each writer reading it), a work package of its own; Johan to decide. Scope narrowed meanwhile, as section 5's AG25 step 1 allows: the operator guide's "Supported size" says about 380,000 records within 4 GiB (a class session, not an overnight simulation) and how to pin part of a day. The failure is visible and tested: a build over the real `RLIMIT_AS` ends `JOB_ERROR` with `MemoryError` (`test_a_build_over_the_memory_cap_fails_its_job_visibly`). Measurements: `EduMatcher-Audit-GUI-Benchmark.md`. |
+| AGF127 | AG25 | P1 | Every `/events` request with a time clause (Replay's Records, the Explorer with `time>=`) echoed its parsed filter with the epoch-ns values as JSON numbers. The GUI's Zod `int` refuses an unsafe integer, so in a real browser Replay's records were always empty. The jsdom tests missed it: the contract example has no time clause. Found by the keyboard-only journey. | Fixed: `Filter.body()` gives a time clause's values as decimal strings (durations stay numbers, far below 2^53); `AuditFilterClause.values` describes it. Tests: `test_the_parsed_body_gives_times_as_strings`; `test_no_audit_response_carries_an_unsafe_integer` scans real responses of every audit read (with time filters and windows) for any integer past 2^53, and fails with this fix undone; the browser walk now reads Replay's records. |
+| AGF128 | AG25 | P2 | The first read of a snapshot in each gateway process re-hashed every retained file (12–16 s on the 6.7 GB reference trail), holding the service lock, so every other audit read waited. | Fixed: the pin records each retained file's mtime from a `stat` taken before hashing; a read whose size and mtime still match trusts the pin's hash (a write during the pin leaves a later mtime and is hashed again). A file rewritten in place is still hashed and refused. Test: `test_a_file_unchanged_since_the_pin_is_not_hashed_again`. |
+| AGF129 | AG25 | P2 | The Pivot's window (`POST /analyze` `from_ns`/`to_ns`, and each cell's `drill`) was a JSON integer, against the rule that every `*_ns` goes over JSON as a string; a JavaScript client rounds it to 256 ns. | Fixed: both are pattern-checked decimal strings, like every other audit `*_ns`; the REST chapter's table says so. Test: `test_a_pivot_window_given_as_decimal_strings_is_exact` (now also asserts the drill's strings and refuses a number). |
+| AGF130 | AG25 | P2 | Accessibility (axe on every workspace): list items outside a list (the sidebar's group labels), drawers as `<aside role="dialog">`, empty table headers (Integrity's pin column, Replay's story column), heading levels skipped (Overview, Replay, a profile). | Fixed in the markup: the group label is a paragraph beside its list; the four drawers are `div role="dialog"`; the headers have screen-reader text; the sections have the missing `h2`. `test/a11y.test.tsx` runs axe on ten screens with their data; colour contrast is not measurable in jsdom (as in the clearing GUI). |
+| AGF131 | AG25 | P2 | R1 checklist: every journey works with keyboard only. The browser journeys used scripted `.click()`, which proves nothing about the keyboard. | Added `test_the_r1_journeys_work_from_the_keyboard_alone`: real DevTools key events only (Tab, Enter, the arrows, `b`), through login, the picker, every workspace, the Analyse and profile tabs, Replay's transport and seek, a finding's card pinned with `b`, the Pivot and the debrief panel. It found AGF127. |
+| AGF132 | AG25 | P3 | Design §8.1, §9.3 "Copy as API/CLI" (AGF39). | `components/shared/CopyAsApi.tsx` beside the filter on Findings, Market and the Explorer: the request as `curl` with the key as `$EDUMATCHER_API_KEY` (never the key), and the command line when the response's `reproduce.cli` has one; otherwise the button is disabled with `cli_reason` as its title. Test: `copyAsApi.test.tsx`. |
+| AGF133 | AG25 | P3 | Design §9.9: help links to the Training Guide where a concept has a chapter. | Help topics carry "Further reading" (chapter title and source path, since the published site's chapter addresses are not fixed in this repository); a test checks each named file exists. |
+| AGF134 | AG25 | P3 | Design §11.2 scenarios 7 and 13 had only incidental tests. | `tests/test_api_gateway_audit_scenarios.py`: 7, the behaviour lane is unavailable with its reason on the summary, the lanes and a lane request, and no debrief says "suspicious"; 13, no scenario label exists (R1) and every frame kind is recorded or reproduced, never illustrative, nor any export. |
+| AGF135 | AG25 | P3 | Design §8's route table (a proposal) lacked `/activity`, `/market/{symbol}/book` and `/exports/{job_id}`, and did not say where R1 differs. | Rows added, and an "As built (R1)" paragraph pointing to the REST chapter and the OpenAPI as the released contract. |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2132,3 +2158,38 @@ AGF26.
     starters, reopen and delete; untrusted stored views dropped.
   - **Journey 10.5 in the browser with the real worker:** the Overview's
     strip, a student's page with clips, its download, then compare mode.
+
+### 8.26 AG25 done note: R1 hardening and holistic review (2026-11-28)
+
+- **Benchmark** (`tools/audit_gui_bench.py`, results in
+  `EduMatcher-Audit-GUI-Benchmark.md`): a 10.3-million-record overnight
+  simulation trail (25 files, 6.7 GB, 300 symbols, 96 gateways) and a
+  1.56 M slice. Every read meets ≤ 2 s cold and warm; job acknowledgement
+  4 ms; a CSV export of the busiest symbol 18 s. Preparation does **not**
+  meet ≤ 4 GiB: 105 GiB and 64 minutes (AGF126). The scope is narrowed in
+  the operator guide ("Supported size", about 380,000 records); the
+  streaming build that would meet the target is Johan's call. The first
+  read after a gateway start no longer re-hashes the trail (AGF128).
+- **Accessibility:** axe on ten screens with data (`a11y.test.tsx`), and
+  four kinds of markup fixed (AGF130). A keyboard-only browser walk through
+  the R1 journeys (AGF131) found a P1: Replay's records never loaded in a
+  real browser (AGF127).
+- **Holistic review of AG8–AG24:** the standing rules were checked
+  mechanically. No topic literals in `src/` (`cancel.owner` is a lifeline
+  end, not a topic). Every SQLite connection is in `closing()`, and the
+  response caps of §11.1 are in place. `*_ns` as strings: two breaks were
+  found and fixed (AGF127, AGF129), and a scan of real responses now guards
+  the rule. The design's route table got its R1 rows and an "as built"
+  paragraph (AGF135).
+- **Docs:** README (workspaces, the gateway's needs, `pyarrow`, the tests and
+  the benchmark), the operator chapter (Copy as API/CLI, supported size, the
+  `MemoryError` row, a corrected "leaves out" list), the REST chapter (the
+  Pivot window as strings) and in-app help's Further reading (AGF133).
+  `make openapi` regenerated.
+- **Copy as API/CLI** (AGF132) on Findings, Market and the Explorer.
+- §11.2 scenarios 7 and 13 have their own tests (AGF134), and section 7
+  lists a test for every scenario.
+- Not measured: re-run throughput (the reference trail begins with the
+  scheduler, `NO_ENGINE_START`); browser event-stepping p95 (no browser
+  timing harness); colour contrast (jsdom does not paint).
+

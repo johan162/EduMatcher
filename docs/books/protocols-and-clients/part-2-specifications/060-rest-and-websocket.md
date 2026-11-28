@@ -4435,8 +4435,8 @@ with `:`.
 | `measure` | `Str` | yes | `orders`, `owner_cancel_rate` or `median_lifetime` |
 | `dimensions` | `List[Str]` | no | Up to two, different |
 | `q` | `Str` | no | An episodes filter |
-| `from_ns` | `Int` | no | Window start, epoch ns |
-| `to_ns` | `Int` | no | Window end, exclusive |
+| `from_ns` | `Str` | no | Window start, epoch ns, as decimal digits |
+| `to_ns` | `Str` | no | Window end, exclusive, as decimal digits |
 
 **Reply**
 
