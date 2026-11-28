@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { WORKSPACES } from "@/lib/workspaces";
+import { ExplorerPage } from "@/pages/ExplorerPage";
 import { IntegrityPage } from "@/pages/IntegrityPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MarketPage } from "@/pages/MarketPage";
@@ -28,6 +29,7 @@ export default function App() {
         <Route path="/overview" element={<OverviewPage />} />
         <Route path="/market" element={<MarketPage />} />
         <Route path="/integrity" element={<IntegrityPage />} />
+        <Route path="/explorer" element={<ExplorerPage />} />
         {WORKSPACES.filter((w) => !w.built).map((w) => (
           <Route key={w.path} path={w.path} element={<NotInRelease workspace={w} />} />
         ))}

@@ -18,7 +18,16 @@ interface FilterBarProps {
   /** The lifelines request's error, if any. */
   error: unknown;
   onFilter: (q: string | null) => void;
+  /** What is filtered: the label's noun, and the count's (singular, plural). */
+  what?: { label: string; one: string; many: string; example: string };
 }
+
+const LIFELINES = {
+  label: "Filter lifelines",
+  one: "order matches",
+  many: "orders match",
+  example: "gateway:TRADER01 end:cancel.owner lifetime<500ms",
+};
 
 const OP = /^([^:<>=]+)(<=|>=|<|>|:)(.*)$/;
 
@@ -34,7 +43,7 @@ function fixed(clause: string, term: string, replacement: string): string {
     .join(",")}`;
 }
 
-export function FilterBar({ q, parsed, total, error, onFilter }: FilterBarProps) {
+export function FilterBar({ q, parsed, total, error, onFilter, what = LIFELINES }: FilterBarProps) {
   const [draft, setDraft] = useState(q ?? "");
   useEffect(() => setDraft(q ?? ""), [q]);
   const refusal = filterRefusal(error);
@@ -55,14 +64,14 @@ export function FilterBar({ q, parsed, total, error, onFilter }: FilterBarProps)
         }}
         className="flex items-center gap-2"
       >
-        <label htmlFor="lifeline-filter" className="text-fg-dim">
-          Filter lifelines
+        <label htmlFor="filter-bar" className="text-fg-dim">
+          {what.label}
         </label>
         <input
-          id="lifeline-filter"
+          id="filter-bar"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="gateway:TRADER01 end:cancel.owner lifetime<500ms"
+          placeholder={what.example}
           spellCheck={false}
           className="min-w-0 flex-1 rounded border border-line bg-raised px-1.5 py-0.5 font-mono"
         />
@@ -85,7 +94,7 @@ export function FilterBar({ q, parsed, total, error, onFilter }: FilterBarProps)
           </ul>
           {total !== null && (
             <span className="text-fg-dim">
-              {total.toLocaleString("en-US")} {total === 1 ? "order matches" : "orders match"}
+              {total.toLocaleString("en-US")} {total === 1 ? what.one : what.many}
             </span>
           )}
         </div>

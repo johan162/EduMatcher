@@ -51,7 +51,13 @@ from edumatcher.audit.service.errors import (
     EmptyWindow,
     UnknownEntity,
 )
-from edumatcher.audit.service.filters import Filter
+from edumatcher.audit.service.filters import (
+    CONFIDENCES as LINK_ORDER,
+    EVENTS,
+    SEVERITIES,
+    Filter,
+)
+from edumatcher.audit.service.filters import parse as parse_filter
 from edumatcher.audit.service.findings import BEHAVIOUR, lane_of
 from edumatcher.audit.service.build import DETECTION
 from edumatcher.audit.service.jobs import (
@@ -93,6 +99,33 @@ _VIEWS = 4
 COUNT_CAP = 10_000
 #: Ids an ambiguous prefix lists.
 MAX_MATCHES = 20
+#: The causal graph's bounds (design §8.1: depth 1 by default, at most 3
+#: levels and 200 nodes).
+GRAPH_DEPTH = 1
+GRAPH_MAX_DEPTH = 3
+GRAPH_NODE_CAP = 200
+#: Episode filter fields -> their column in explorer.db (build.py).
+_EPISODE_COLUMNS = {
+    "kind": "kind",
+    "outcome": "outcome",
+    "gateway": "actor",
+    "symbol": "symbol",
+    "id": "anchor",
+    "chain": "correlation_id",
+    "run": "run",
+    "side": "side",
+    "type": "type",
+    "end": "end_kind",
+    "lifetime": "lifetime_ns",
+    "phase": "phase",
+}
+#: Ordered episode fields -> (rank column, values weakest first).
+_EPISODE_RANKS = {
+    "severity": ("worst_rank", SEVERITIES),
+    "confidence": ("weakest_rank", LINK_ORDER),
+}
+#: Episode filter fields that mean the same on raw events (the Raw toggle).
+_RAW_FIELDS = ("gateway", "symbol", "run")
 #: The replay's findings about the evidence itself, counted on Integrity &
 #: Coverage (design §9.7): lost or reordered records, recorder and engine
 #: restarts, missing configuration and envelopes, what the tool could not
@@ -201,6 +234,88 @@ def _event_where(flt: Filter, start: int) -> tuple[str, list[Any]]:
     return " AND ".join(clauses), args
 
 
+def _episode_where(
+    flt: Filter, start: int, window: tuple[int | None, int | None]
+) -> tuple[str, list[Any]]:
+    """*flt* over explorer.db's ``episodes`` from position *start*, within the
+    window (an episode overlapping it): every value a bound parameter."""
+    clauses: list[str] = ["pos >= ?"]
+    args: list[Any] = [start]
+    lo, hi = window
+    if hi is not None:
+        clauses.append("opened_ns < ?")
+        args.append(hi)
+    if lo is not None:
+        clauses.append("(closed_ns IS NULL OR closed_ns >= ?)")
+        args.append(lo)
+    for c in flt.clauses:
+        values = list(c.values)
+        marks = ", ".join("?" * len(values))
+        if c.field == "code":
+            clauses.append(f"episode_id IN (SELECT episode_id FROM episode_codes WHERE code IN ({marks}))")  # fmt: skip
+        elif c.field in _EPISODE_RANKS:
+            column, order = _EPISODE_RANKS[c.field]
+            values = [order.index(str(v)) for v in values]
+            clauses.append(f"{column} IN ({marks})" if c.op == ":" else f"{column} {c.op} ?")  # fmt: skip
+        else:
+            column = _EPISODE_COLUMNS[c.field]
+            clauses.append(f"{column} IN ({marks})" if c.op == ":" else f"{column} {c.op} ?")  # fmt: skip
+        args += values
+    return " AND ".join(clauses), args
+
+
+def _episode_row(
+    r: sqlite3.Row, window: tuple[int | None, int | None]
+) -> dict[str, Any]:
+    lo, hi = window
+    closed = r["closed_ns"]
+    return dict(
+        ns_as_strings(
+            {
+                "id": r["episode_id"],
+                "kind": r["kind"],
+                "anchor": r["anchor"],
+                "actor": r["actor"],
+                "symbol": r["symbol"],
+                "run": r["run"],
+                "opened": r["opened"],
+                "closed": r["closed"],
+                "opened_ns": r["opened_ns"],
+                "closed_ns": closed,
+                "outcome": r["outcome"],
+                "summary": r["summary"],
+                "correlation_id": r["correlation_id"],
+                "findings": r["findings"],
+                "worst": r["worst"],
+                "weakest_link": r["weakest_link"],
+                "unknown": json.loads(r["unknown"]),
+                "side": r["side"],
+                "type": r["type"],
+                "end": r["end_kind"],
+                "lifetime_ns": r["lifetime_ns"],
+                "phase": r["phase"],
+                # Cut by the window, or still open when the records end: its
+                # lifecycle is the recorded one, never a violation (§11.2 #3).
+                "start_censored": lo is not None and r["opened_ns"] < lo,
+                "end_censored": closed is None or (hi is not None and closed >= hi),
+            }
+        )
+    )
+
+
+def raw_scope(flt: Filter, window: tuple[int | None, int | None]) -> dict[str, Any]:
+    """The ``/events`` filter that keeps an episode filter's scope: the
+    clauses raw records share (gateway, symbol, run) and the window as
+    receipt-time bounds; the rest, which no raw record has, are named."""
+    kept = " ".join(c.text for c in flt.clauses if c.field in _RAW_FIELDS)
+    dropped = [c.text for c in flt.clauses if c.field not in _RAW_FIELDS]
+    lo, hi = window
+    extra = [("time", ">=", str(lo))] if lo is not None else []
+    if hi is not None:
+        extra.append(("time", "<", str(hi)))
+    return {"q": parse_filter(EVENTS, kept, extra).text, "dropped": dropped}
+
+
 class GenerationView:
     """Reads of one published generation of one snapshot."""
 
@@ -213,6 +328,7 @@ class GenerationView:
         self._dir = generations.path(snapshot_dir, generation)
         self._findings: list[dict[str, Any]] | None = None
         self._market: MarketModel | None = None
+        self._links: dict[int, list[tuple[int, dict[str, Any]]]] | None = None
         self._lock = threading.Lock()
 
     # -- events ---------------------------------------------------------
@@ -319,6 +435,178 @@ class GenerationView:
                 rows.sort(key=lambda row: at_least(row["severity"]))
                 self._findings = rows
             return self._findings
+
+    # -- explorer -------------------------------------------------------
+
+    def episodes(
+        self,
+        flt: Filter,
+        start: int,
+        limit: int,
+        window: tuple[int | None, int | None],
+    ) -> tuple[list[dict[str, Any]], int | None, dict[str, Any]]:
+        """Up to *limit* matching episodes from position *start* in opening
+        order, the position to continue from, and their total."""
+        where, args = _episode_where(flt, start, window)
+        count_where, count_args = _episode_where(flt, 0, window)
+        with closing(_readonly(self._dir / "explorer.db")) as conn:
+            conn.row_factory = sqlite3.Row
+            rows = conn.execute(
+                f"SELECT * FROM episodes WHERE {where} ORDER BY pos LIMIT ?",
+                [*args, limit + 1],
+            ).fetchall()
+            (n,) = conn.execute(
+                f"SELECT count(*) FROM (SELECT 1 FROM episodes WHERE {count_where} LIMIT ?)",  # fmt: skip
+                [*count_args, COUNT_CAP + 1],
+            ).fetchone()
+        total = (
+            {"value": COUNT_CAP, "qualifier": "lower_bound"}
+            if n > COUNT_CAP
+            else {"value": int(n), "qualifier": "exact"}
+        )
+        resume = rows[limit]["pos"] if len(rows) > limit else None
+        return [_episode_row(r, window) for r in rows[:limit]], resume, total
+
+    def episode(self, episode_id: int) -> dict[str, Any]:
+        """One episode: its row, its own findings, and its records in full."""
+        with closing(_readonly(self._dir / "explorer.db")) as conn:
+            conn.row_factory = sqlite3.Row
+            row = conn.execute(
+                "SELECT * FROM episodes WHERE episode_id = ?", (episode_id,)
+            ).fetchone()
+        if row is None:
+            raise UnknownEntity(f"no episode {episode_id} in this snapshot")
+        with closing(episode_index.open_readonly(self._dir / "replay.db")) as conn:
+            findings = [
+                {
+                    "code": a["code"],
+                    "severity": a["severity"],
+                    "lane": lane_of(a["code"]),
+                    "receipt_ts": a["receipt_ts"],
+                    "detail": a["detail"],
+                    "source": {"file": a["file"], "line": a["line_no"]},
+                }
+                for a in conn.execute(
+                    "SELECT * FROM anomalies WHERE episode_id = ? ORDER BY sort_key",
+                    (episode_id,),
+                )
+            ]
+            members = conn.execute(
+                "SELECT sort_key, role FROM episode_events WHERE episode_id = ? "
+                "ORDER BY seq_in_ep",
+                (episode_id,),
+            ).fetchall()
+        keys = [m["sort_key"] for m in members]
+        with closing(_readonly(self._dir / "events.db")) as conn:
+            marks = ", ".join("?" * len(keys))
+            by_key = (
+                {
+                    k: json.loads(zlib.decompress(r))
+                    for k, r in conn.execute(
+                        f"SELECT key, row FROM events WHERE key IN ({marks})", keys
+                    )
+                }
+                if keys
+                else {}
+            )
+        events = [
+            {**by_key[m["sort_key"]], "role": m["role"]}
+            for m in members
+            if m["sort_key"] in by_key
+        ]
+        return {
+            "episode": _episode_row(row, (None, None)),
+            "findings": findings,
+            "events": events,
+        }
+
+    def graph(self, root: int, depth: int, recorded_only: bool) -> dict[str, Any]:
+        """The episodes within *depth* links of *root* (breadth first, at most
+        :data:`GRAPH_NODE_CAP`), the links among them, and per node how many
+        neighbours were left out (beyond the depth or the cap)."""
+        adjacency = self._adjacency()
+        keep = (lambda c: c == "RECORDED") if recorded_only else (lambda c: True)
+        levels: dict[int, int] = {}
+        with closing(_readonly(self._dir / "explorer.db")) as conn:
+            if conn.execute("SELECT 1 FROM episodes WHERE episode_id = ?", (root,)).fetchone() is None:  # fmt: skip
+                raise UnknownEntity(f"no episode {root} in this snapshot")
+        levels[root] = 0
+        frontier = [root]
+        truncated = False
+        for level in range(1, depth + 1):
+            reached: list[int] = []
+            for node in frontier:
+                for other, link in adjacency.get(node, ()):
+                    if other in levels or not keep(link["confidence"]):
+                        continue
+                    if len(levels) >= GRAPH_NODE_CAP:
+                        truncated = True
+                        continue
+                    levels[other] = level
+                    reached.append(other)
+            frontier = reached
+        edges: dict[tuple[int, int, str], dict[str, Any]] = {}
+        more: dict[int, int] = {}
+        for node in levels:
+            left_out = set()
+            for other, link in adjacency.get(node, ()):
+                if not keep(link["confidence"]):
+                    continue
+                if other in levels:
+                    edges[(link["from"], link["to"], link["relation"])] = link
+                else:
+                    left_out.add(other)
+            more[node] = len(left_out)
+        with closing(_readonly(self._dir / "explorer.db")) as conn:
+            conn.row_factory = sqlite3.Row
+            ids = list(levels)
+            marks = ", ".join("?" * len(ids))
+            rows = conn.execute(f"SELECT * FROM episodes WHERE episode_id IN ({marks}) ORDER BY pos", ids).fetchall()  # fmt: skip
+        nodes = [
+            {**_episode_row(r, (None, None)), "level": levels[r["episode_id"]], "more": more[r["episode_id"]]}  # fmt: skip
+            for r in rows
+        ]
+        return {
+            "root": root,
+            "depth": depth,
+            "recorded_only": recorded_only,
+            "node_cap": GRAPH_NODE_CAP,
+            "truncated": truncated,
+            "omitted": len({o for n in levels for o, link in adjacency.get(n, ()) if keep(link["confidence"]) and o not in levels}),  # fmt: skip
+            "nodes": nodes,
+            "edges": [{**e, "recorded": e["confidence"] == "RECORDED"} for _, e in sorted(edges.items())],  # fmt: skip
+        }
+
+    def orders(
+        self, flt: Filter, window: tuple[int | None, int | None]
+    ) -> list[dict[str, Any]]:
+        """The admitted orders (order episodes with a lifeline) *flt* passes:
+        the Pivot's population, as explorer.db's rows."""
+        where, args = _episode_where(flt, 0, window)
+        with closing(_readonly(self._dir / "explorer.db")) as conn:
+            conn.row_factory = sqlite3.Row
+            return [
+                dict(r)
+                for r in conn.execute(
+                    f"SELECT * FROM episodes WHERE {where} AND kind = ? AND phase IS NOT NULL "  # fmt: skip
+                    "ORDER BY pos",
+                    [*args, replay_episodes.KIND_ORDER],
+                )
+            ]
+
+    def _adjacency(self) -> dict[int, list[tuple[int, dict[str, Any]]]]:
+        with self._lock:
+            if self._links is None:
+                links: dict[int, list[tuple[int, dict[str, Any]]]] = {}
+                with closing(episode_index.open_readonly(self._dir / "replay.db")) as conn:  # fmt: skip
+                    for a, b, relation, confidence, evidence in conn.execute(
+                        "SELECT from_episode, to_episode, relation, confidence, evidence FROM links"  # fmt: skip
+                    ):
+                        link = {"from": a, "to": b, "relation": relation, "confidence": confidence, "evidence": evidence}  # fmt: skip
+                        links.setdefault(a, []).append((b, link))
+                        links.setdefault(b, []).append((a, link))
+                self._links = links
+            return self._links
 
     # -- integrity & coverage -------------------------------------------
 

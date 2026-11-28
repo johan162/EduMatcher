@@ -2660,6 +2660,318 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
     },
 }
 
+AUDIT_EPISODES: dict[str, Any] = {
+    "count": 1,
+    "has_more": True,
+    "next_cursor": "WyJzLWYyYzAyYmQzMzdlZDM2NTYwNDk0IiwgImJkOGRlOTE5OWU1NnxOb25lfE5vbmUiLCAyNiwgMV0",
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "filter": {
+        "text": "gateway:TRADER01 kind:order",
+        "clauses": [
+            {
+                "field": "gateway",
+                "op": ":",
+                "values": ["TRADER01"],
+                "text": "gateway:TRADER01",
+            },
+            {"field": "kind", "op": ":", "values": ["order"], "text": "kind:order"},
+        ],
+    },
+    "total": {"value": 10, "qualifier": "exact"},
+    "window": {"from_ns": None, "to_ns": None},
+    "raw": {"q": "gateway:TRADER01", "dropped": ["kind:order"]},
+    "episodes": [
+        {
+            "id": 18,
+            "kind": "order",
+            "anchor": "5e7e51cc806c3d91879545bb52629087",
+            "actor": "TRADER01",
+            "symbol": "AAA",
+            "run": 0,
+            "opened": "2026-06-15T07:00:07.001000+00:00",
+            "closed": "2026-06-15T07:00:12.001000+00:00",
+            "opened_ns": "1781506807001000000",
+            "closed_ns": "1781506812001000000",
+            "outcome": "FILLED",
+            "summary": "order 5e7e51cc806c3d91879545bb52… filled — 100 of 100 "
+            "filled",
+            "correlation_id": "01M8GJNA06XDRNFJENBWH1ABP3",
+            "findings": 0,
+            "worst": None,
+            "weakest_link": "CERTAIN",
+            "unknown": ["UNKNOWN_ENUM"],
+            "side": "BUY",
+            "type": "LIMIT",
+            "end": "filled",
+            "lifetime_ns": "5000000000",
+            "phase": "OPENING_AUCTION",
+            "start_censored": False,
+            "end_censored": False,
+        }
+    ],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/episodes?snapshot_id=s-3f1c9a07be52d4e6a810&q=gateway%3ATRADER01%20kind%3Aorder&limit=1",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-replay episodes and story narrate these, but "
+        "select by other rules; no command line gives this page",
+    },
+}
+AUDIT_EPISODE: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "episode": {
+        "id": 114,
+        "kind": "order",
+        "anchor": "500b2b7a836f4f0073fee06bd1c30d56",
+        "actor": "TRADER01",
+        "symbol": "AAA",
+        "run": 0,
+        "opened": "2026-06-15T07:00:33.001000+00:00",
+        "closed": None,
+        "opened_ns": "1781506833001000000",
+        "closed_ns": None,
+        "outcome": "OPEN",
+        "summary": "order 500b2b7a836f4f0073fee06bd1… was still open at the end "
+        "of the window",
+        "correlation_id": "01M8GJNA0WMT6AGHYDNEJJ39ED",
+        "findings": 1,
+        "worst": "info",
+        "weakest_link": "RECORDED",
+        "unknown": ["UNKNOWN_ENUM"],
+        "side": "BUY",
+        "type": "LIMIT",
+        "end": "open",
+        "lifetime_ns": None,
+        "phase": "CONTINUOUS",
+        "start_censored": False,
+        "end_censored": True,
+    },
+    # dict(...): a "code" key in a literal reads as an API error code to
+    # tests/test_api_gateway_error_codes.py; this is a replay finding code.
+    "findings": [
+        dict(
+            code="TERMINAL_MISSING",
+            severity="info",
+            lane="consistency",
+            receipt_ts="2026-06-15T07:00:33.001+00:00",
+            detail="order 500b2b7a836f4f0073fee06bd1c30d56 is still open at the "
+            "end of this window",
+            source={"file": "audit.log", "line": 180},
+        )
+    ],
+    "events": [
+        {
+            "key": "000000000000|0|00000000000000000178|2026-06-15T07:00:33.001000+00:00|000000000177",
+            "run": 0,
+            "eseq": 178,
+            "topic_seq": 14,
+            "receipt_ts": "2026-06-15T07:00:33.001+00:00",
+            "receipt_ns": "1781506833001000000",
+            "topic": TOPIC_ORDER_NEW,
+            "kind": TOPIC_ORDER_NEW,
+            "symbol": "AAA",
+            "actor": None,
+            "msg_id": "01M8GJNA0WMT6AGHYDNEJJ39ED",
+            "causation_id": None,
+            "correlation_id": "01M8GJNA0WMT6AGHYDNEJJ39ED",
+            "late": False,
+            "fields": {
+                "id": "500b2b7a836f4f0073fee06bd1c30d56",
+                "symbol": "AAA",
+                "side": "BUY",
+                "order_type": "LIMIT",
+                "tif": "GTC",
+                "quantity": 10,
+                "remaining_qty": 10,
+                "gateway_id": "TRADER01",
+                "tick_decimals": 2,
+                "trail_offset_ticks": None,
+                "oco_group_id": None,
+                "ts_ns": "1781506833000000000",
+                "status": "NEW",
+                "price_ticks": 9900,
+                "stop_price_ticks": None,
+                "visible_qty": None,
+                "displayed_qty": None,
+                "smp_action": None,
+                "combo_parent_id": None,
+                "leg_index": None,
+                "origin": "ORDER",
+                "is_seed": False,
+                "quote_id": None,
+                "client_tag": None,
+                "arrival_seq": 0,
+            },
+            "prices": [
+                {
+                    "name": "price_ticks",
+                    "raw": 9900.0,
+                    "display": 99.0,
+                    "tick_decimals": 2,
+                }
+            ],
+            "source": {"file": "audit.log", "line": 179},
+            "flags": [],
+            "role": "open",
+        }
+    ],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/episodes/114?snapshot_id=s-3f1c9a07be52d4e6a810",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-replay episodes and story narrate these, but "
+        "select by other rules; no command line gives this page",
+    },
+}
+AUDIT_GRAPH: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "root": 35,
+    "depth": 1,
+    "recorded_only": False,
+    "node_cap": 200,
+    "truncated": False,
+    "omitted": 13,
+    "nodes": [
+        {
+            "id": 18,
+            "kind": "order",
+            "anchor": "5e7e51cc806c3d91879545bb52629087",
+            "actor": "TRADER01",
+            "symbol": "AAA",
+            "run": 0,
+            "opened": "2026-06-15T07:00:07.001000+00:00",
+            "closed": "2026-06-15T07:00:12.001000+00:00",
+            "opened_ns": "1781506807001000000",
+            "closed_ns": "1781506812001000000",
+            "outcome": "FILLED",
+            "summary": "order 5e7e51cc806c3d91879545bb52… filled — 100 of 100 filled",
+            "correlation_id": "01M8GJNA06XDRNFJENBWH1ABP3",
+            "findings": 0,
+            "worst": None,
+            "weakest_link": "CERTAIN",
+            "unknown": ["UNKNOWN_ENUM"],
+            "side": "BUY",
+            "type": "LIMIT",
+            "end": "filled",
+            "lifetime_ns": "5000000000",
+            "phase": "OPENING_AUCTION",
+            "start_censored": False,
+            "end_censored": False,
+            "level": 1,
+            "more": 2,
+        },
+        {
+            "id": 21,
+            "kind": "order",
+            "anchor": "e4c8380e0aba276bf81f7fc324e6dd1d",
+            "actor": "TRADER02",
+            "symbol": "AAA",
+            "run": 0,
+            "opened": "2026-06-15T07:00:08.001000+00:00",
+            "closed": "2026-06-15T07:00:12.001000+00:00",
+            "opened_ns": "1781506808001000000",
+            "closed_ns": "1781506812001000000",
+            "outcome": "FILLED",
+            "summary": "order e4c8380e0aba276bf81f7fc324… filled — 60 of 60 filled",
+            "correlation_id": "01M8GJNA082ATH22V9869X7S6P",
+            "findings": 0,
+            "worst": None,
+            "weakest_link": "CERTAIN",
+            "unknown": ["UNKNOWN_ENUM"],
+            "side": "SELL",
+            "type": "LIMIT",
+            "end": "filled",
+            "lifetime_ns": "4000000000",
+            "phase": "OPENING_AUCTION",
+            "start_censored": False,
+            "end_censored": False,
+            "level": 1,
+            "more": 1,
+        },
+    ],
+    "edges": [],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/graph?snapshot_id=s-3f1c9a07be52d4e6a810&root=35&depth=1&recorded_only=false",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-replay episodes and story narrate these, but "
+        "select by other rules; no command line gives this page",
+    },
+}
+AUDIT_ANALYSIS: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "measure": {
+        "id": "owner_cancel_rate",
+        "label": "Owner-cancel rate",
+        "unit": "share",
+        "definition": "Orders cancelled by their own gateway (cancel.owner: its "
+        "cancel, a quote cancel or an OCO cancel) over admitted "
+        "orders",
+        "population": "Admitted orders and quote legs (order episodes that "
+        "reached the book), in the snapshot or window, that pass "
+        "the filter",
+    },
+    "dimensions": [
+        {"id": "gateway", "label": "Gateway"},
+        {"id": "phase", "label": "Phase at admission"},
+    ],
+    "filter": {"text": "", "clauses": []},
+    "total": {"value": 46, "qualifier": "exact"},
+    "cells": [
+        {
+            "keys": {"gateway": "MM01", "phase": "CONTINUOUS"},
+            "value": 0.0,
+            "numerator": 0,
+            "denominator": 10,
+            "n": 10,
+            "drill": {
+                "q": "gateway:MM01 kind:order phase:CONTINUOUS",
+                "from_ns": None,
+                "to_ns": None,
+            },
+        },
+        {
+            "keys": {"gateway": "TRADER01", "phase": "CONTINUOUS"},
+            "value": 0.125,
+            "numerator": 1,
+            "denominator": 8,
+            "n": 8,
+            "drill": {
+                "q": "gateway:TRADER01 kind:order phase:CONTINUOUS",
+                "from_ns": None,
+                "to_ns": None,
+            },
+        },
+    ],
+    "reproduce": {
+        "api": {
+            "method": "POST",
+            "url": "/api/v1/audit/analyze",
+            "body": {
+                "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                "measure": "owner_cancel_rate",
+                "dimensions": ["gateway", "phase"],
+                "q": None,
+                "from_ns": None,
+                "to_ns": None,
+            },
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-replay episodes and story narrate these, but "
+        "select by other rules; no command line gives this page",
+    },
+}
+
 AUDIT_COVERAGE: dict[str, Any] = {
     "snapshot_id": "s-3f1c9a07be52d4e6a810",
     "generation": 1,
@@ -2942,6 +3254,7 @@ AUDIT_EVENTS: dict[str, Any] = {
                 {"name": "price", "raw": 99.9, "display": 99.9, "tick_decimals": 2}
             ],
             "source": {"file": "audit.log", "line": 413},
+            "flags": [],
         }
     ],
     "count": 1,

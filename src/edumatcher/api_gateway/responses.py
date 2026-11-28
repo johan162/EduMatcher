@@ -1504,6 +1504,10 @@ class AuditRecord(BaseModel):
     )
     prices: list[AuditPrice]
     source: AuditSource
+    flags: list[str] = Field(
+        description="What the replay could not name: `UNKNOWN_TOPIC`, `UNKNOWN_ENUM` "
+        "(highlighted, never dropped)."
+    )
 
 
 class AuditFilterClause(BaseModel):
@@ -1941,3 +1945,170 @@ class AuditCoverage(BaseModel):
     eligibility: dict[str, AuditEligibility]
     index: AuditIndex
     reproduce: AuditReproduce
+
+
+class AuditEpisode(BaseModel):
+    id: int = Field(description="The episode, local to the snapshot's index.")
+    kind: str = Field(description="The replay's episode kind.")
+    anchor: str = Field(description="Its order, trade, quote, OCO, combo or command id.")  # fmt: skip
+    actor: str | None
+    symbol: str | None
+    run: int
+    opened: str
+    closed: str | None
+    opened_ns: str
+    closed_ns: str | None
+    outcome: str
+    summary: str = Field(description="pm-audit-replay's one-line narration.")
+    correlation_id: str | None
+    findings: int
+    worst: Literal["info", "warn", "error"] | None
+    weakest_link: str | None = Field(description="Its weakest link's confidence.")
+    unknown: list[str] = Field(description="`UNKNOWN_TOPIC`, `UNKNOWN_ENUM` in its records.")  # fmt: skip
+    side: str | None = Field(description="An order's; null for other kinds.")
+    type: str | None
+    end: str | None
+    lifetime_ns: str | None
+    phase: str | None = Field(description="The phase an order was admitted in.")
+    start_censored: bool = Field(description="It began before the window.")
+    end_censored: bool = Field(
+        description="It continues after the window, or is still open when the records end."
+    )
+
+
+class AuditEpisodeWindow(BaseModel):
+    from_ns: str | None
+    to_ns: str | None
+
+
+class AuditRawScope(BaseModel):
+    q: str = Field(description="The `/audit/events` filter with the same scope.")
+    dropped: list[str] = Field(description="Clauses no raw record has.")
+
+
+class AuditEpisodePage(_Page):
+    snapshot_id: str
+    generation: int
+    filter: AuditFilter
+    total: AuditTotal
+    window: AuditEpisodeWindow
+    raw: AuditRawScope
+    episodes: list[AuditEpisode] = Field(description="In opening order.")
+    reproduce: AuditReproduce
+
+
+class AuditEpisodeFinding(BaseModel):
+    code: str
+    severity: Literal["info", "warn", "error"]
+    lane: Literal["evidence", "consistency", "operations", "behaviour"]
+    receipt_ts: str
+    detail: str
+    source: AuditSource
+
+
+class AuditEpisodeRecord(AuditRecord):
+    role: str = Field(description="Its role in the episode.")
+
+
+class AuditEpisodeDetail(BaseModel):
+    snapshot_id: str
+    generation: int
+    episode: AuditEpisode
+    findings: list[AuditEpisodeFinding]
+    events: list[AuditEpisodeRecord] = Field(description="In episode order.")
+    reproduce: AuditReproduce
+
+
+class AuditGraphNode(AuditEpisode):
+    level: int = Field(description="Links from the root.")
+    more: int = Field(description="Neighbours left out (beyond the depth or the cap).")
+
+
+class AuditGraphEdge(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: int = Field(alias="from")
+    to: int
+    relation: str
+    confidence: str
+    evidence: str
+    recorded: bool = Field(description="Stated by the records, not inferred by the replay.")  # fmt: skip
+
+
+class AuditGraph(BaseModel):
+    snapshot_id: str
+    generation: int
+    root: int
+    depth: int
+    recorded_only: bool
+    node_cap: int
+    truncated: bool = Field(description="The node cap left nodes out.")
+    omitted: int = Field(description="Neighbours of the shown nodes left out.")
+    nodes: list[AuditGraphNode]
+    edges: list[AuditGraphEdge]
+    reproduce: AuditReproduce
+
+
+class AuditAnalyzeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot_id: str = Field(min_length=1, max_length=64)
+    measure: str = Field(description="`orders`, `owner_cancel_rate` or `median_lifetime`.")  # fmt: skip
+    dimensions: list[str] = Field(
+        default_factory=list,
+        description="Up to two of `gateway`, `symbol`, `phase`, `type`, `side`, `end`, `run`.",  # fmt: skip
+    )
+    q: str | None = Field(default=None, max_length=500, description="An episodes filter.")  # fmt: skip
+    from_ns: int | None = Field(default=None, ge=0)
+    to_ns: int | None = Field(default=None, ge=0)
+
+
+class AuditMeasure(BaseModel):
+    id: str
+    label: str
+    unit: str
+    definition: str
+    population: str
+
+
+class AuditDimension(BaseModel):
+    id: str
+    label: str
+
+
+class AuditDrill(BaseModel):
+    q: str = Field(description="The `/audit/episodes` filter of the cell's rows.")
+    from_ns: int | None
+    to_ns: int | None
+
+
+class AuditCell(BaseModel):
+    keys: dict[str, str | int | None]
+    value: float | int | None = Field(description="Null when there is nothing to measure.")  # fmt: skip
+    numerator: int | None
+    denominator: int | None
+    n: int = Field(description="The rows the value is over.")
+    drill: AuditDrill | None
+
+
+class AuditPostReproduce(BaseModel):
+    method: Literal["POST"]
+    url: str
+    body: dict[str, Any]
+
+
+class AuditAnalysisReproduce(BaseModel):
+    api: AuditPostReproduce
+    cli: AuditReproduceCli | None
+    cli_reason: str | None
+
+
+class AuditAnalysis(BaseModel):
+    snapshot_id: str
+    generation: int
+    measure: AuditMeasure
+    dimensions: list[AuditDimension]
+    filter: AuditFilter
+    total: AuditTotal = Field(description="The population.")
+    cells: list[AuditCell]
+    reproduce: AuditAnalysisReproduce

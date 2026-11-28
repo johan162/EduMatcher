@@ -28,6 +28,7 @@ import threading
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 import uvicorn
@@ -269,7 +270,7 @@ def _lifeline_rows(page: Page) -> list[str]:
     return rows
 
 
-def test_au0_market_journey(page: Page, gui: str, world: World) -> None:
+def test_au0_market_journey(page: Page, gui: str, gateway: str, world: World) -> None:
     _login_and_pin(page, gui)
     # The banner: forensics SKIPPED and ERROR are their own states.
     _contains(page, "1 SKIPPED", "the forensics SKIPPED count")
@@ -359,7 +360,7 @@ def test_au0_market_journey(page: Page, gui: str, world: World) -> None:
     )
     page.wait("!new URLSearchParams(location.search).has('from')", "the whole session")
     page.wait(
-        """(() => { const el = document.getElementById('lifeline-filter');
+        """(() => { const el = document.getElementById('filter-bar');
           if (!el) return false;
           const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
           set.call(el, 'gatway:TRADER02 end:cancel.owner');
@@ -419,6 +420,63 @@ def test_au0_market_journey(page: Page, gui: str, world: World) -> None:
         held is not None and held[0] is True and "engine-wide sequence" in held[1]
     ), held
     assert not page.js(f"({BODY}).toLowerCase().includes('verified')")
+
+    # Explorer (AG12), design §11.2 scenario 3 in the UI: a window cutting
+    # layer_1 at both ends shows it as cut, with its recorded outcome, and no
+    # violation. The window is read from the gateway itself.
+    def api(path: str, body: dict[str, str] | None = None) -> Any:
+        request = urllib.request.Request(
+            gateway + "/api/v1/audit" + path,
+            data=json.dumps(body).encode() if body is not None else None,
+            headers={"Authorization": f"Bearer {aw.ADMIN_KEY}", "Content-Type": "application/json"},  # fmt: skip
+        )
+        with urllib.request.urlopen(request, timeout=30) as reply:
+            return json.loads(reply.read())
+
+    sid = api("/snapshots", {"collection_id": "world"})["snapshot_id"]
+    layer_1 = world.orders["layer_1"]
+    (row,) = api(f"/episodes?snapshot_id={sid}&q=id:{layer_1}")["episodes"]
+    lo, hi = int(row["opened_ns"]) + 1, int(row["closed_ns"])
+    page.js(
+        f"history.pushState({{}}, '', '/explorer?q=kind:order&from={lo}&to={hi}');"
+        "dispatchEvent(new PopStateEvent('popstate'))"
+    )
+    cut = page.wait(
+        f"""(() => {{ const t = document.querySelector('table[aria-label="Episodes"]');
+          const r = t && [...t.querySelectorAll('tbody tr')].find((x) => x.textContent.includes({json.dumps(row["summary"])}));
+          return r ? r.textContent : null; }})()""",
+        "layer_1 in the narrow window",
+    )
+    assert "began before the window" in cut and "continues after the window" in cut, cut
+    assert row["outcome"] in cut and "worst" not in cut, cut
+
+    # The Pivot's default (owner-cancel rate by gateway x phase): a cell
+    # drills to exactly its rows.
+    page.js("history.pushState({}, '', '/explorer?tab=pivot'); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+    n = page.wait(
+        """(() => { const b = [...document.querySelectorAll('table[aria-label="Pivot"] button')]
+          .find((x) => (x.title || '').includes('gateway:TRADER02') && x.title.includes('phase:CONTINUOUS'));
+          if (!b) return null; const n = Number(b.getAttribute('aria-label').match(/[0-9]+/)[0]); b.click(); return n; })()""",
+        "TRADER02's continuous cell",
+    )
+    page.wait(
+        f"""(() => {{ const t = document.querySelector('table[aria-label="Episodes"]');
+          return !!t && t.querySelectorAll('tbody tr').length === {n}
+            && new URLSearchParams(location.search).get('q').includes('gateway:TRADER02'); }})()""",
+        "the cell's rows",
+    )
+    # Causality of the first row: recorded links stated as such.
+    page.wait(
+        """(() => { const b = document.querySelector('table[aria-label="Episodes"] tbody tr button');
+          if (!b) return false; b.click(); return true; })()""",
+        "an episode row",
+    )
+    page.wait(
+        """(() => { const t = [...document.querySelectorAll('[role=dialog] [role=tab]')].find((x) => x.textContent === 'Causality');
+          if (!t) return false; t.click(); return true; })()""",
+        "the Causality tab",
+    )
+    _contains(page, "recorded", "a recorded link")
 
     urls = page.js(
         "performance.getEntriesByType('resource').map((e) => e.name)"

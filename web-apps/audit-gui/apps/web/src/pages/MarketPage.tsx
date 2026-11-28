@@ -9,7 +9,7 @@
  * interval (workplan AG6).
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { filterRefusal } from "@/api/errors";
 import { useHeatmap, useLifelines, useSnapshot, useTrades } from "@/api/queries";
 import type { LifelineT, LifelinesT } from "@/api/schemas";
@@ -26,7 +26,7 @@ import { clockText, msToNs, nsToMs, priceText } from "@/lib/ns";
 import { useSnapshotStore } from "@/store/useSnapshotStore";
 
 const DEBOUNCE_MS = 150;
-const TABS: DrawerTab[] = ["story", "checks", "raw"];
+const TABS: DrawerTab[] = ["story", "causality", "checks", "raw"];
 
 function useDebounced<T>(value: T, ms: number): T {
   const [settled, setSettled] = useState(value);
@@ -184,6 +184,16 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
             Whole session
           </button>
         )}
+        <Link
+          to={`/explorer?${new URLSearchParams({
+            q: `symbol:${symbol}`,
+            ...(params.get("from") ? { from: params.get("from")! } : {}),
+            ...(params.get("to") ? { to: params.get("to")! } : {}),
+          })}`}
+          className="underline"
+        >
+          Open in Explorer
+        </Link>
         {(heatmap.isPlaceholderData || lifelines.isPlaceholderData) && (
           <span role="status" className="text-halt">
             Updating…

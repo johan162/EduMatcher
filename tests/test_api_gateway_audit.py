@@ -92,6 +92,10 @@ _ROUTES = {
     ("GET", "/findings"): "/findings?snapshot_id={sid}",
     ("GET", "/market/{symbol}/heatmap"): "/market/AAA/heatmap?snapshot_id={sid}",
     ("GET", "/market/{symbol}/lifelines"): "/market/AAA/lifelines?snapshot_id={sid}",
+    ("GET", "/episodes"): "/episodes?snapshot_id={sid}",
+    ("GET", "/episodes/{episode_id}"): "/episodes/0?snapshot_id={sid}",
+    ("GET", "/graph"): "/graph?snapshot_id={sid}&root=0",
+    ("POST", "/analyze"): "/analyze",
     ("POST", "/jobs"): "/jobs",
     ("GET", "/jobs/{job_id}"): "/jobs/j-0123456789abcdef",
     ("POST", "/jobs/{job_id}/cancel"): "/jobs/j-0123456789abcdef/cancel",
@@ -102,6 +106,7 @@ _ROUTES = {
 _BODIES = {
     "/snapshots": {"collection_id": "world"},
     "/jobs": {"kind": "verify", "snapshot_id": "s-0123456789abcdef0123"},
+    "/analyze": {"snapshot_id": "s-0123456789abcdef0123", "measure": "orders"},
 }
 
 

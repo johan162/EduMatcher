@@ -51,6 +51,7 @@ from edumatcher.models.session import SessionState
 EVENTS = "events"
 FINDINGS = "findings"
 LIFELINES = "lifelines"
+EPISODES = "episodes"
 
 ID = "id"
 PREFIX = "prefix"
@@ -165,6 +166,27 @@ class FilterError(ValueError):
         self.term = term
 
 
+#: The replay's episode kinds (design §9.3: the Explorer uses them as they are).
+EPISODE_KINDS = (
+    replay_episodes.KIND_ORDER,
+    replay_episodes.KIND_TRADE,
+    replay_episodes.KIND_QUOTE,
+    replay_episodes.KIND_OCO,
+    replay_episodes.KIND_COMBO,
+    replay_episodes.KIND_COMMAND,
+    replay_episodes.KIND_MARKET_PHASE,
+    replay_episodes.KIND_SESSION,
+    replay_episodes.KIND_GATEWAY,
+    replay_episodes.KIND_INDEX,
+    replay_episodes.KIND_RECOVERY,
+    replay_episodes.KIND_ORPHAN,
+)
+#: Severities and link confidences, weakest first (ordered fields).
+SEVERITIES = ("info", "warn", "error")
+CONFIDENCES = ("NONE", "HEURISTIC", "STRONG", "CERTAIN", "RECORDED")
+_END_KINDS = (END_FILLED, END_OWNER, END_SYSTEM, END_EXPIRED, END_OPEN)
+_PHASES = tuple(s.value for s in SessionState)
+
 _REGISTRY: dict[str, dict[str, Field]] = {
     EVENTS: {
         f.name: f
@@ -189,7 +211,7 @@ _REGISTRY: dict[str, dict[str, Field]] = {
                 "severity",
                 ORDERED,
                 "Severity; `severity>=warn` is warn and error",
-                ("info", "warn", "error"),
+                SEVERITIES,
             ),
             Field("code", ID, "The finding code, e.g. `ESEQ_GAP`"),
             Field(
@@ -202,20 +224,7 @@ _REGISTRY: dict[str, dict[str, Field]] = {
                 "kind",
                 ENUM,
                 "The kind of episode it is on",
-                (
-                    replay_episodes.KIND_ORDER,
-                    replay_episodes.KIND_TRADE,
-                    replay_episodes.KIND_QUOTE,
-                    replay_episodes.KIND_OCO,
-                    replay_episodes.KIND_COMBO,
-                    replay_episodes.KIND_COMMAND,
-                    replay_episodes.KIND_MARKET_PHASE,
-                    replay_episodes.KIND_SESSION,
-                    replay_episodes.KIND_GATEWAY,
-                    replay_episodes.KIND_INDEX,
-                    replay_episodes.KIND_RECOVERY,
-                    replay_episodes.KIND_ORPHAN,
-                ),
+                EPISODE_KINDS,
             ),
         )
     },
@@ -229,7 +238,7 @@ _REGISTRY: dict[str, dict[str, Field]] = {
                 "end",
                 ENUM,
                 "How the order ended (`open`: still resting when its run's records end)",
-                (END_FILLED, END_OWNER, END_SYSTEM, END_EXPIRED, END_OPEN),
+                _END_KINDS,
             ),
             Field(
                 "lifetime",
@@ -240,9 +249,34 @@ _REGISTRY: dict[str, dict[str, Field]] = {
                 "phase",
                 ENUM,
                 "The market phase when it was admitted",
-                tuple(s.value for s in SessionState),
+                _PHASES,
             ),
             Field("run", INT, "The engine run"),
+        )
+    },
+    EPISODES: {
+        f.name: f
+        for f in (
+            Field("kind", ENUM, "The episode kind (the replay's own)", EPISODE_KINDS),
+            Field("outcome", ID, "Its outcome as the replay states it, e.g. `FILLED`"),
+            Field("gateway", ID, "The gateway it belongs to (its actor)"),
+            Field("symbol", ID, "Its symbol"),
+            Field("id", ID, "Its anchor: an order, trade, quote, OCO, combo or command id, in full"),  # fmt: skip
+            Field("chain", ID, "Its causal chain (`correlation_id`)"),
+            Field("code", ID, "It carries this finding code, e.g. `TERMINAL_MISSING`"),
+            Field("severity", ORDERED, "Its worst finding; `severity>=warn` is warn and error", SEVERITIES),  # fmt: skip
+            Field(
+                "confidence",
+                ORDERED,
+                "Its weakest link; `confidence<=HEURISTIC` has a heuristic or no link",
+                CONFIDENCES,
+            ),
+            Field("run", INT, "The engine run"),
+            Field("side", ENUM, "An order's side", ("BUY", "SELL")),
+            Field("type", ID, "An order's type, as recorded, e.g. `LIMIT`"),
+            Field("end", ENUM, "How an order ended", _END_KINDS),
+            Field("lifetime", DURATION, "An order's admission to its end"),
+            Field("phase", ENUM, "The market phase an order was admitted in", _PHASES),
         )
     },
 }
@@ -463,6 +497,9 @@ __all__ = [
     "DURATION",
     "ENUM",
     "EQ",
+    "CONFIDENCES",
+    "EPISODES",
+    "EPISODE_KINDS",
     "EVENTS",
     "FINDINGS",
     "ID",
@@ -474,6 +511,7 @@ __all__ = [
     "MAX_VALUES",
     "ORDERED",
     "PREFIX",
+    "SEVERITIES",
     "TIME",
     "Clause",
     "Field",

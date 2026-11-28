@@ -6,13 +6,15 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
 import { useOrderEvents, useOrderStory } from "@/api/queries";
+import { CausalityPanel } from "@/components/explorer/CausalityPanel";
 import { QueryState } from "@/components/shared/QueryState";
 import { receiptTime } from "@/lib/time";
 
-export type DrawerTab = "story" | "checks" | "raw";
+export type DrawerTab = "story" | "causality" | "checks" | "raw";
 
 const TABS: { id: DrawerTab; label: string }[] = [
   { id: "story", label: "Story" },
+  { id: "causality", label: "Causality" },
   { id: "checks", label: "Checks" },
   { id: "raw", label: "Raw evidence" },
 ];
@@ -89,6 +91,15 @@ export function OrderDrawer({ snapshotId, orderId, run, tab, onTab, onClose }: P
                 </p>
               </div>
             )}
+          </QueryState>
+        )}
+        {tab === "causality" && (
+          <QueryState query={story}>
+            {(s) => {
+              // The order's own episode: the one anchored at it (else the story's first).
+              const own = s.episodes.find((e) => e.anchor === orderId) ?? s.episodes[0];
+              return own ? <CausalityPanel snapshotId={snapshotId} root={own.id} /> : <p>No episode for this order.</p>;
+            }}
           </QueryState>
         )}
         {tab === "checks" && (

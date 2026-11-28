@@ -75,8 +75,13 @@ function compare(where: string, zod: z.ZodType, api: OpenApiSchema): string[] {
   return problems;
 }
 
+/** The route's read: its GET, or its POST for a query sent as a body (`/analyze`). */
+function method(route: string): "get" | "post" {
+  return doc.paths[route]?.["get"] ? "get" : "post";
+}
+
 function okSchema(route: string): OpenApiSchema {
-  const op = doc.paths[route]?.["get"];
+  const op = doc.paths[route]?.[method(route)];
   expect(op, `${route} is not in the contract`).toBeDefined();
   const ok = op!.responses["200"] as { content: { "application/json": { schema: OpenApiSchema } } };
   return ok.content["application/json"].schema;
@@ -87,9 +92,13 @@ describe("GUI schemas match the released REST contract", () => {
 
   it("reads the routes it needs", () => {
     expect(routes.sort()).toEqual([
+      "/api/v1/audit/analyze",
       "/api/v1/audit/collections",
+      "/api/v1/audit/episodes",
+      "/api/v1/audit/episodes/{episode_id}",
       "/api/v1/audit/events",
       "/api/v1/audit/findings",
+      "/api/v1/audit/graph",
       "/api/v1/audit/jobs/{job_id}",
       "/api/v1/audit/market/{symbol}/heatmap",
       "/api/v1/audit/market/{symbol}/lifelines",
@@ -101,7 +110,7 @@ describe("GUI schemas match the released REST contract", () => {
   });
 
   it.each(routes)("%s: the contract example parses", (route) => {
-    const documented = examples(route);
+    const documented = examples(route, method(route));
     expect(documented.length).toBeGreaterThan(0);
     for (const value of documented) {
       const parsed = ROUTE_SCHEMAS[route]!.safeParse(value);

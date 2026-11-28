@@ -291,6 +291,31 @@ describe("market canvas", () => {
     expect(asked.searchParams.has("run_id")).toBe(false);
   });
 
+  it("Open in Explorer carries the symbol and the interval", async () => {
+    api();
+    renderApp("/market?symbol=AAA&from=1781506815001000000&to=1781506819001000000");
+    const link = (await screen.findByRole("link", { name: "Open in Explorer" })) as HTMLAnchorElement;
+    const url = new URL(link.href);
+    expect([url.pathname, url.searchParams.get("q"), url.searchParams.get("from"), url.searchParams.get("to")]).toEqual([
+      "/explorer",
+      "symbol:AAA",
+      "1781506815001000000",
+      "1781506819001000000",
+    ]);
+  });
+
+  it("the drawer's Causality tab draws the order's own episode graph", async () => {
+    const id = lifelines().lifelines[0]!.order_id;
+    const story = example<StoryT>(STORY);
+    const stub = api({ "/api/v1/audit/graph": example("/api/v1/audit/graph") });
+    renderApp(`/market?symbol=AAA&order=${id}&run=0&tab=causality`);
+    const drawer = await screen.findByRole("dialog");
+    expect(within(drawer).getByRole("tab", { name: "Causality", selected: true })).toBeTruthy();
+    await within(drawer).findByRole("list", { name: "Episodes in the graph" });
+    const asked = new URL(stub.calls("/api/v1/audit/graph")[0]!.url, "http://gui.test").searchParams;
+    expect(asked.get("root")).toBe(String(story.episodes[0]!.id));
+  });
+
   it("without a pinned snapshot it asks for one", () => {
     useSnapshotStore.getState().clear();
     api();

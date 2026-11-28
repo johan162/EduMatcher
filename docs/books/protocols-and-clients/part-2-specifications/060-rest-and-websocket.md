@@ -153,6 +153,10 @@ optional parameters.
 | [GET /api/v1/audit/findings](#get-apiv1auditfindings) | Admin role | The replay's findings, by lane |
 | [GET /api/v1/audit/market/{symbol}/heatmap](#get-apiv1auditmarketsymbolheatmap) | Admin role | Displayed depth per price level and time bin, from recorded book observations |
 | [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
+| [GET /api/v1/audit/episodes](#get-apiv1auditepisodes) | Admin role | The replay's episodes, filtered, with censoring and the raw scope |
+| [GET /api/v1/audit/episodes/{episode_id}](#get-apiv1auditepisodesepisode_id) | Admin role | One episode, its findings and its records |
+| [GET /api/v1/audit/graph](#get-apiv1auditgraph) | Admin role | The bounded causal neighbourhood of one episode |
+| [POST /api/v1/audit/analyze](#post-apiv1auditanalyze) | Admin role | Pivot: an enumerated measure by up to two dimensions |
 | [POST /api/v1/audit/jobs](#post-apiv1auditjobs) | Admin role | Queue derivative work: prepare, verify or forensics_import |
 | [GET /api/v1/audit/jobs/{job_id}](#get-apiv1auditjobsjob_id) | Admin role | A job's state, stage, progress and heartbeat |
 | [POST /api/v1/audit/jobs/{job_id}/cancel](#post-apiv1auditjobsjob_idcancel) | Admin role | Cancel derivative work (never an order) |
@@ -3301,8 +3305,8 @@ Pinning is synchronous and parses every record (about 90,000 records/s);
 the reconstruction every other read needs runs in the audit worker process
 (`prepare`, see `POST /audit/jobs`), never in a request.
 
-**Filters.** `/audit/events`, `/audit/findings` and
-`/audit/market/{symbol}/lifelines` take a typed filter in `q`, the grammar of
+**Filters.** `/audit/events`, `/audit/findings`,
+`/audit/market/{symbol}/lifelines`, `/audit/episodes` and `/audit/analyze` take a typed filter in `q`, the grammar of
 the Audit GUI's filter bar. It is not an expression language:
 
 ```text
@@ -3334,7 +3338,15 @@ in a list. Field names are lower case; enum values are accepted in any case.
 | `type` | lifelines | id | The order type as recorded, e.g. `LIMIT` |
 | `end` | lifelines | enum | `filled`, `cancel.owner`, `cancel.system`, `expired`, `open` (still resting when its run's records end) |
 | `lifetime` | lifelines | duration | Admission to end, with a unit: `ns`, `us`, `ms`, `s`, `m`, `h`. An order that never ended has none, and no bound admits it |
-| `phase` | lifelines | enum | The market phase it was admitted in: `PRE_OPEN`, `OPENING_AUCTION`, `CONTINUOUS`, `CLOSING_AUCTION`, `CLOSED` |
+| `phase` | lifelines, episodes | enum | The market phase it was admitted in: `PRE_OPEN`, `OPENING_AUCTION`, `CONTINUOUS`, `CLOSING_AUCTION`, `CLOSED` |
+| `kind` | episodes | enum | The episode kind, as for findings |
+| `outcome` | episodes | id | Its outcome as the replay states it, e.g. `FILLED` |
+| `id` | episodes | id | Its anchor (order, trade, quote, OCO, combo or command id), in full |
+| `chain` | episodes | id | Its causal chain (`correlation_id`) |
+| `code` | episodes | id | It carries this finding code |
+| `severity` | episodes | ordered | Its worst finding, as for findings |
+| `confidence` | episodes | ordered | Its weakest link: `NONE` < `HEURISTIC` < `STRONG` < `CERTAIN` < `RECORDED` |
+| `side`, `type`, `end`, `lifetime` | episodes | as lifelines | An order's (no other kind has them); `gateway`, `symbol` and `run` also apply |
 
 A route's own filter parameters (`symbol`, `lane`, `gateway`, ...) are
 clauses of the same filter: `?symbol=AAA` and `?q=symbol:AAA` are one filter
@@ -3598,7 +3610,7 @@ current and the previous generation are kept; a cursor into an older one is
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | paginated list envelope (`events`) + `snapshot_id`, `generation`, `filter`, `total`, `reproduce` | One page of records, from one read-model generation |
+| `200 OK` | paginated list envelope (`events`) + `snapshot_id`, `generation`, `filter`, `total`, `reproduce` | One page of records, from one read-model generation; each record's `flags` name what the replay could not (`UNKNOWN_TOPIC`, `UNKNOWN_ENUM`), highlighted, never dropped |
 
 **Errors**
 
@@ -3807,6 +3819,170 @@ have no lifeline. Times are on the receipt clock.
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
 | `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/episodes`
+
+Purpose: the replay's episodes in opening order, in its own kinds (`order`,
+`trade`, `quote`, `oco`, `combo`, `command`, `market_phase`, `session`,
+`gateway`, `index`, `recovery`, `orphan`), each with its `summary` (the
+replay's narration), `outcome`, `findings` (count) and `worst` severity, its
+`weakest_link`, what in its records the replay could not name (`unknown`),
+and for an order its lifeline's `side`, `type`, `end`, `lifetime_ns` and
+`phase` at admission (null for other kinds).
+
+With a window (`from`, `to`) the episodes overlapping it are listed, each as
+it was recorded over the whole snapshot. One the window cuts is
+`start_censored` (it began before) or `end_censored` (it continues after),
+never a lifecycle violation; one still open when the records end is always
+`end_censored`. `raw` is the `/audit/events` filter with the same scope
+(`gateway`, `symbol`, `run` and the window as receipt-time bounds) and the
+clauses no raw record has (`dropped`): the Explorer's Raw toggle.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `q` | `Str` | no | A typed filter (see Filters above) |
+| `from` | `Int` | no | Window start, epoch ns |
+| `to` | `Int` | no | Window end, exclusive |
+| `limit` | `Int` | no | Page size, 1-1000, default 100 |
+| `after` | `Cursor` | no | The previous page's `next_cursor`, with the same snapshot, filter and window |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | paginated list envelope (`episodes`, each `{ "id", "kind", "anchor", "actor", "symbol", "run", "opened", "closed", "opened_ns", "closed_ns", "outcome", "summary", "correlation_id", "findings", "worst", "weakest_link", "unknown", "side", "type", "end", "lifetime_ns", "phase", "start_censored", "end_censored" }`) + `snapshot_id`, `generation`, `filter`, `total`, `window`, `raw`, `reproduce` | One page of episodes |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed parameter or cursor, `from` not before `to` (`field: "to"`), or a filter that does not parse (`field: "q"`) |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/episodes/{episode_id}`
+
+Purpose: one episode as `/audit/episodes` lists it, its own `findings` (code,
+severity, lane, time, detail, source line) and its records in full (`events`,
+as `/audit/events` gives them, in episode order, each with its `role`).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `episode_id` | `Int` | yes (path) | The episode (`id` on `/audit/episodes`) |
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "episode", "findings", "events", "reproduce" }` | The episode |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No episode with this id in the snapshot |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/graph`
+
+Purpose: the causal neighbourhood of one episode: the episodes within
+`depth` links of `root`, breadth first and at most `node_cap` (200), and the
+links among them, each with `relation`, `confidence`, `evidence` and
+`recorded` (stated by the records: `RECORDED`) or not (inferred by the
+replay: `CERTAIN`, `STRONG`, `HEURISTIC`). `recorded_only` follows recorded
+links only. Each node is an episode row with its `level` and `more`: the
+neighbours left out, beyond the depth or the cap; `omitted` counts them all
+and `truncated` says the cap was reached. Expand a node by asking for its
+own graph.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `root` | `Int` | yes | The episode to start from |
+| `depth` | `Int` | no | Links to follow, 1-3, default 1 |
+| `recorded_only` | `Bool` | no | Follow only recorded links (default false) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "root", "depth", "recorded_only", "node_cap", "truncated", "omitted", "nodes", "edges", "reproduce" }` | The bounded graph |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | `depth` out of 1-3, or another malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No episode `root` in the snapshot |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `POST /api/v1/audit/analyze`
+
+Purpose: the Explorer's Pivot. One enumerated measure over the admitted
+orders (order episodes that reached the book) that pass `q` (the episodes
+grammar) in the window, grouped by up to two enumerated dimensions; no
+expression or column name is accepted. Measures: `orders`;
+`owner_cancel_rate` (orders cancelled by their own gateway over admitted
+orders, with `numerator` and `denominator`); `median_lifetime` (ns, over
+orders that ended). Dimensions: `gateway`, `symbol`, `phase` (at admission),
+`type`, `side`, `end`, `run`. Each cell has `keys`, `value`, `n` (the rows
+it is over) and `drill`: the `/audit/episodes` filter (`q`, with the window)
+whose rows the cell was computed over, null when a key is unknown. `measure`
+carries its definition and population; `total` is the population. `q` may
+not name `kind` (the population is orders) nor a field a dimension groups by
+with `:`.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `measure` | `Str` | yes | `orders`, `owner_cancel_rate` or `median_lifetime` |
+| `dimensions` | `List[Str]` | no | Up to two, different |
+| `q` | `Str` | no | An episodes filter |
+| `from_ns` | `Int` | no | Window start, epoch ns |
+| `to_ns` | `Int` | no | Window end, exclusive |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "measure", "dimensions", "filter", "total", "cells", "reproduce" }` | The pivot; `reproduce.api` is the `POST` and its body |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown measure (`field: "measure"`) or dimension (`dimensions.N`), too many or repeated dimensions or a dimension also filtered (`dimensions`), `kind` or an unparsable filter (`q`), an unknown field |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |

@@ -494,6 +494,15 @@ class MarketModel:
             "levels": _per_level(rows) if aggregated else [],
         }
 
+    def orders(self) -> dict[tuple[str, int], dict[str, Any]]:
+        """Every admitted order and quote leg of a built model, by ``(order
+        id, run)``: its symbol and attributes (:meth:`_attrs`)."""
+        return {
+            (life.order_id, life.run): {"symbol": symbol, **self._attrs(life)}
+            for symbol, lives in self._lives.items()
+            for life in lives
+        }
+
     def _attrs(self, life: _Life) -> dict[str, Any]:
         """An order's own attributes, as the lifelines filter names them:
         how it really ended and how long it lived, whatever the window."""

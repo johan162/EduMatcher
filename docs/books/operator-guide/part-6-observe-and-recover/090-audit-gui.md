@@ -26,10 +26,10 @@ reads the trail itself, read-only, from the directories its configuration
 names; the browser never sees a path. Nothing in the application can trade,
 change the exchange or edit the evidence.
 
-This release has the evidence banner and the **Market** and **Integrity &
-Coverage** workspaces (design `docs-design/EduMatcher-Audit-GUI.md`).
-Findings, Participants, Explorer and Investigations are listed and say "Not
-in this release".
+This release has the evidence banner and the **Market**, **Explorer** and
+**Integrity & Coverage** workspaces (design
+`docs-design/EduMatcher-Audit-GUI.md`). Findings, Participants and
+Investigations are listed and say "Not in this release".
 
 
 ## What must be running
@@ -188,6 +188,28 @@ the collection through `$AUDIT_COLLECTION`; set it to the collection's
 directory from `audit_collections` first.
 
 
+## Explorer
+
+The replay's **episodes** (an order's life, a trade, a quote, a phase, a
+gateway's session, orphan records) in opening order, each with its
+narration, outcome and findings, filtered with the episodes grammar
+(`kind:order gateway:TRADER02 end:cancel.owner phase:continuous`). **Open in
+Explorer** on Market carries the symbol and the brushed interval: the
+episodes overlapping it are listed, and one the window cuts is marked
+"began before the window" or "continues after the window" with its recorded
+outcome, never as a violation.
+
+- **Raw** lists the records with the same scope (gateway, symbol, run, the
+  window) and names the clauses raw records do not have.
+- **Pivot** computes a measure (owner-cancel rate, orders, median lifetime)
+  by up to two dimensions (gateway, symbol, phase at admission, type, side,
+  end, run) over admitted orders; every cell opens its rows.
+- The drawer has Story, **Causality** (the episodes within 1-3 links, at
+  most 200; recorded links distinct from inferred ones, and "Recorded links
+  only"), Market context, Checks and the episode's raw records. Something the
+  replay could not name (`UNKNOWN_TOPIC`, `UNKNOWN_ENUM`) is highlighted.
+
+
 ## Integrity & Coverage
 
 What can be trusted in a snapshot, as four kinds of confidence, each in its
@@ -247,7 +269,8 @@ Market opens.
 
 ## What it leaves out
 
-Not yet: the Findings, Participants, Explorer and Investigations workspaces;
+Not yet: the Findings, Participants and Investigations workspaces; Copy as
+API/CLI and the evidence basket;
 requesting a re-run or a queue from the GUI;
 replay mode and the teaching animations; the venue's timezone (times are
 UTC); a run selector (the canvas shows every run of the snapshot, and each

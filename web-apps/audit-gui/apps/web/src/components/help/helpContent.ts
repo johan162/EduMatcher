@@ -126,6 +126,28 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "explorer",
+    title: "Explorer",
+    blocks: [
+      {
+        paragraphs: [
+          "Episodes first: the replay's own units (an order's life, a trade, a quote, a phase, a gateway's session, and orphan records it could tie to nothing), each with its narration, outcome and findings. Raw shows the records with the same scope; Pivot answers a question across them.",
+        ],
+      },
+      {
+        heading: "Reading it",
+        bullets: [
+          "The filter bar takes the episodes grammar: kind:order gateway:TRADER02 end:cancel.owner phase:continuous, code:TERMINAL_MISSING, confidence<=HEURISTIC. Order fields (side, type, end, lifetime, phase) apply to orders only.",
+          "A window (from Market's Open in Explorer) lists the episodes overlapping it. One the window cuts says \"began before the window\" or \"continues after the window\" and keeps its recorded outcome: a cut is context, never a violation.",
+          "Raw keeps the scope it can (gateway, symbol, run, the window) and names the clauses raw records do not have.",
+          "A highlighted UNKNOWN_TOPIC or UNKNOWN_ENUM is something the replay could not name; it is shown, never dropped.",
+          "The drawer: Story, Causality (recorded links in bold, inferred ones in italics with their confidence; Recorded links only hides the inferred), Market context, Checks and Raw evidence.",
+          "Pivot: a measure (owner-cancel rate, orders, median lifetime) by up to two dimensions, over admitted orders. Every cell opens its rows in Episodes.",
+        ],
+      },
+    ],
+  },
+  {
     id: "integrity",
     title: "Integrity & Coverage",
     blocks: [

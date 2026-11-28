@@ -33,6 +33,10 @@ NO_EVENTS_CLI = (
     "by gateway id only; no command line selects this page"
 )
 NO_MARKET_CLI = "No command line computes this view"
+NO_EXPLORER_CLI = (
+    "pm-audit-replay episodes and story narrate these, but select by other rules; "
+    "no command line gives this page"
+)
 NO_COVERAGE_CLI = (
     "pm-audit-cli verify checks the manifest; no command line computes this view"
 )
@@ -112,6 +116,7 @@ __all__ = [
     "COLLECTION_ENV",
     "NO_EVENTS_CLI",
     "NO_COVERAGE_CLI",
+    "NO_EXPLORER_CLI",
     "NO_MARKET_CLI",
     "READS",
     "block",

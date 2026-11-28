@@ -3,9 +3,24 @@
  * never changes, so its reads are cached for the session (`staleTime:
  * Infinity`); only the collection list is re-asked for.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/api/apiFetch";
-import { Collections, Coverage, EventPage, FindingPage, Heatmap, Job, Lifelines, Snapshot, Story, type SnapshotT } from "@/api/schemas";
+import {
+  Analysis,
+  Collections,
+  Coverage,
+  EpisodeDetail,
+  EpisodePage,
+  EventPage,
+  FindingPage,
+  Graph,
+  Heatmap,
+  Job,
+  Lifelines,
+  Snapshot,
+  Story,
+  type SnapshotT,
+} from "@/api/schemas";
 import { toTrade, type Trade } from "@/lib/flow";
 import { useSnapshotStore } from "@/store/useSnapshotStore";
 
@@ -24,7 +39,114 @@ export const keys = {
   orderEvents: (id: string, order: string) => ["audit", "order-events", id, order] as const,
   job: (id: string) => ["audit", "job", id] as const,
   coverage: (id: string, generation: number | null) => ["audit", "coverage", id, generation] as const,
+  episodes: (id: string, q: string | null, from: string | null, to: string | null) =>
+    ["audit", "episodes", id, q, from, to] as const,
+  episode: (id: string, episode: number) => ["audit", "episode", id, episode] as const,
+  graph: (id: string, root: number, depth: number, recordedOnly: boolean) =>
+    ["audit", "graph", id, root, depth, recordedOnly] as const,
+  rawEvents: (id: string, q: string) => ["audit", "raw-events", id, q] as const,
+  analysis: (id: string, body: AnalyzeBody) => ["audit", "analysis", id, body] as const,
+  entityStory: (id: string, kind: string, entity: string, run: number | null) =>
+    ["audit", "entity-story", id, kind, entity, run] as const,
 };
+
+/** The Explorer's Pivot request (design §9.3). */
+export interface AnalyzeBody {
+  measure: string;
+  dimensions: string[];
+  q: string | null;
+  from_ns: string | null;
+  to_ns: string | null;
+}
+
+const PAGE = "200";
+
+/** Episodes in opening order, a page at a time (`next_cursor`). */
+export function useEpisodes(id: string, q: string | null, from: string | null, to: string | null) {
+  return useInfiniteQuery({
+    queryKey: keys.episodes(id, q, from, to),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ snapshot_id: id, limit: PAGE });
+      if (q) params.set("q", q);
+      if (from) params.set("from", from);
+      if (to) params.set("to", to);
+      if (pageParam) params.set("after", pageParam);
+      return apiFetch(`${V1}/episodes?${params}`, EpisodePage, { signal });
+    },
+    getNextPageParam: (last) => last.next_cursor,
+    staleTime: Infinity,
+  });
+}
+
+/** Raw records with the Explorer's scope (the `raw.q` an episodes page gives). */
+export function useRawEvents(id: string, q: string | null) {
+  return useInfiniteQuery({
+    queryKey: keys.rawEvents(id, q ?? ""),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) => {
+      const params = new URLSearchParams({ snapshot_id: id, limit: PAGE });
+      if (q) params.set("q", q);
+      if (pageParam) params.set("after", pageParam);
+      return apiFetch(`${V1}/events?${params}`, EventPage, { signal });
+    },
+    getNextPageParam: (last) => last.next_cursor,
+    staleTime: Infinity,
+    enabled: q !== null,
+  });
+}
+
+export function useEpisode(id: string, episode: number | null) {
+  return useQuery({
+    queryKey: keys.episode(id, episode ?? -1),
+    queryFn: ({ signal }) => apiFetch(`${V1}/episodes/${episode}?snapshot_id=${encodeURIComponent(id)}`, EpisodeDetail, { signal }),  // prettier-ignore
+    staleTime: Infinity,
+    enabled: episode !== null,
+  });
+}
+
+export function useGraph(id: string, root: number | null, depth: number, recordedOnly: boolean) {
+  return useQuery({
+    queryKey: keys.graph(id, root ?? -1, depth, recordedOnly),
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ snapshot_id: id, root: String(root), depth: String(depth) });
+      if (recordedOnly) params.set("recorded_only", "true");
+      return apiFetch(`${V1}/graph?${params}`, Graph, { signal });
+    },
+    staleTime: Infinity,
+    enabled: root !== null,
+  });
+}
+
+/** Any entity's story (an order's is `useOrderStory`). */
+export function useEntityStory(id: string, kind: string | null, entity: string, run: number | null) {
+  return useQuery({
+    queryKey: keys.entityStory(id, kind ?? "", entity, run),
+    queryFn: ({ signal }) => {
+      const params = new URLSearchParams({ snapshot_id: id, depth: "1" });
+      if (run !== null) params.set("run_id", String(run));
+      return apiFetch(`${V1}/stories/${kind}/${encodeURIComponent(entity)}?${params}`, Story, { signal });
+    },
+    staleTime: Infinity,
+    enabled: kind !== null,
+  });
+}
+
+/** The Pivot: one POST per measure, dimensions, filter and window. */
+export function useAnalysis(id: string, body: AnalyzeBody) {
+  return useQuery({
+    queryKey: keys.analysis(id, body),
+    queryFn: ({ signal }) => {
+      const post: Record<string, unknown> = { snapshot_id: id, measure: body.measure, dimensions: body.dimensions };
+      if (body.q) post["q"] = body.q;
+      // Nanoseconds exceed a JavaScript number: sent as the decimal strings they are.
+      if (body.from_ns) post["from_ns"] = body.from_ns;
+      if (body.to_ns) post["to_ns"] = body.to_ns;
+      return apiFetch(`${V1}/analyze`, Analysis, { post, signal });
+    },
+    staleTime: Infinity,
+  });
+}
 
 export function useCollections() {
   return useQuery({

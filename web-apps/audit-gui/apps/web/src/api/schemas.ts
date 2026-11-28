@@ -445,11 +445,120 @@ export const EventPage = z.object({
         z.object({ name: z.string(), raw: z.number(), display: z.number().nullable(), tick_decimals: int.nullable() }),
       ),
       source: Source,
+      flags: z.array(z.string()),
     }),
   ),
   count: int,
   has_more: z.boolean(),
   next_cursor: z.string().nullable(),
+});
+
+// ── Explorer (design §9.3, AG12) ──────────────────────────────────────────
+
+export const Episode = z.object({
+  id: int,
+  kind: z.string(),
+  anchor: z.string(),
+  actor: z.string().nullable(),
+  symbol: z.string().nullable(),
+  run: int,
+  opened: z.string(),
+  closed: z.string().nullable(),
+  opened_ns: ns,
+  closed_ns: ns.nullable(),
+  outcome: z.string(),
+  summary: z.string(),
+  correlation_id: z.string().nullable(),
+  findings: int,
+  worst: Severity.nullable(),
+  weakest_link: z.string().nullable(),
+  unknown: z.array(z.string()),
+  side: z.string().nullable(),
+  type: z.string().nullable(),
+  end: z.string().nullable(),
+  lifetime_ns: ns.nullable(),
+  phase: z.string().nullable(),
+  start_censored: z.boolean(),
+  end_censored: z.boolean(),
+});
+
+export const EpisodePage = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  filter: FilterBody,
+  total: Total,
+  window: z.object({ from_ns: ns.nullable(), to_ns: ns.nullable() }),
+  raw: z.object({ q: z.string(), dropped: z.array(z.string()) }),
+  episodes: z.array(Episode),
+  count: int,
+  has_more: z.boolean(),
+  next_cursor: z.string().nullable(),
+  reproduce: Reproduce,
+});
+
+export const EpisodeDetail = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  episode: Episode,
+  findings: z.array(
+    z.object({
+      code: z.string(),
+      severity: Severity,
+      lane: Lane,
+      receipt_ts: z.string(),
+      detail: z.string(),
+      source: Source,
+    }),
+  ),
+  events: z.array(EventPage.shape.events.element.extend({ role: z.string() })),
+  reproduce: Reproduce,
+});
+
+export const Graph = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  root: int,
+  depth: int,
+  recorded_only: z.boolean(),
+  node_cap: int,
+  truncated: z.boolean(),
+  omitted: int,
+  nodes: z.array(Episode.extend({ level: int, more: int })),
+  edges: z.array(
+    z.object({
+      from: int,
+      to: int,
+      relation: z.string(),
+      confidence: z.string(),
+      evidence: z.string(),
+      recorded: z.boolean(),
+    }),
+  ),
+  reproduce: Reproduce,
+});
+
+export const Analysis = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  measure: z.object({ id: z.string(), label: z.string(), unit: z.string(), definition: z.string(), population: z.string() }),
+  dimensions: z.array(z.object({ id: z.string(), label: z.string() })),
+  filter: FilterBody,
+  total: Total,
+  cells: z.array(
+    z.object({
+      keys: z.record(z.string(), z.union([z.string(), int]).nullable()),
+      value: z.number().nullable(),
+      numerator: int.nullable(),
+      denominator: int.nullable(),
+      n: int,
+      drill: z.object({ q: z.string(), from_ns: int.nullable(), to_ns: int.nullable() }).nullable(),
+    }),
+  ),
+  reproduce: z.object({
+    api: z.object({ method: z.literal("POST"), url: z.string(), body: z.record(z.string(), z.unknown()) }),
+    cli: z.unknown().nullable(),
+    cli_reason: z.string().nullable(),
+  }),
 });
 
 export const Story = z.object({
@@ -523,6 +632,10 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/audit/market/{symbol}/lifelines": Lifelines,
   "/api/v1/audit/jobs/{job_id}": Job,
   "/api/v1/audit/snapshots/{snapshot_id}/coverage": Coverage,
+  "/api/v1/audit/episodes": EpisodePage,
+  "/api/v1/audit/episodes/{episode_id}": EpisodeDetail,
+  "/api/v1/audit/graph": Graph,
+  "/api/v1/audit/analyze": Analysis,
 };
 
 export type SnapshotT = z.infer<typeof Snapshot>;
@@ -531,6 +644,11 @@ export type FilterBodyT = z.infer<typeof FilterBody>;
 export type CoverageT = z.infer<typeof Coverage>;
 export type EligibilityT = z.infer<typeof Eligibility>;
 export type GapT = z.infer<typeof Gap>;
+export type EpisodeT = z.infer<typeof Episode>;
+export type EpisodePageT = z.infer<typeof EpisodePage>;
+export type EpisodeDetailT = z.infer<typeof EpisodeDetail>;
+export type GraphT = z.infer<typeof Graph>;
+export type AnalysisT = z.infer<typeof Analysis>;
 export type HeatmapT = z.infer<typeof Heatmap>;
 export type LifelinesT = z.infer<typeof Lifelines>;
 export type LifelineT = LifelinesT["lifelines"][number];

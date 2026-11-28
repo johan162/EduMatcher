@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG11 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG12 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -70,7 +70,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 9 | AG9 | Worker process, job store and job API; `prepare`/`verify`/`forensics_import` | AU-2 | AG8 | 3 d | ☑ | 2026-11-27 |
 | 10 | AG10 | Typed filter grammar, cursors, counts, bounds and `reproduce` blocks | AU-2 | AG8 | 2 d | ☑ | 2026-11-28 |
 | 11 | AG11 | Integrity & Coverage workspace | AU-3 | AG9, AG10 | 2 d | ☑ | 2026-11-28 |
-| 12 | AG12 | Explorer: episodes/raw events, causal graph, Pivot (`/analyze`) | AU-3 | AG10 | 3 d | ☐ | |
+| 12 | AG12 | Explorer: episodes/raw events, causal graph, Pivot (`/analyze`) | AU-3 | AG10 | 3 d | ☑ | 2026-11-28 |
 | 13 | AG13 | Evidence basket, deep links and Findings workspace (existing lanes) | AU-3 | AG12 | 1.5 d | ☐ | |
 | 14 | AG14 | Descriptive aggregates: `/summary`, `/participants`, `/symbols` | AU-4 | AG10 | 3 d | ☐ | |
 | 15 | AG15 | Market-quality read model: `/market/{symbol}/quality` | AU-4 | AG3, AG14 | 2 d | ☐ | |
@@ -995,6 +995,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF45 | AG11 | P3 | The descriptor gained `gaps` and `eligibility`. Snapshots pinned before AG11 under `data/audit-gui/` do not load (no compatibility code, by the plan's rule). | Delete `data/audit-gui/` after upgrading: it is derivative, and the next pin rebuilds it. Said in the done note; nothing is released yet. |
 | AGF46 | AG11 | P3 | AG10's filter-bar Vitest submitted the input, not its form: jsdom threw an unhandled `FormData` error in every run (all tests still passed, Vitest reported 1 error). | Fixed: the test submits the form. Found during AG11. |
 | AGF47 | AG11 | P3 | Integrity & Coverage's coverage query changed key when the URL gained its generation; the page unmounted for a moment and lost the job it was following (a flaky test showed it). | The query keeps the same snapshot's previous answer while the next loads (never another snapshot's). `useJob` no longer asks for a job before there is one. |
+| AGF48 | AG12 | P3 | `UNKNOWN_ENUM` is raised only while pm-audit-replay narrates a line, never stored in its index, so the Explorer could not see it. The lexicon also reports a value of any field it does not gloss as unknown. | Records carry `flags` built at build time (`rows.flags`). `UNKNOWN_TOPIC` comes from the replay's finding; `UNKNOWN_ENUM` comes from the narration's own lexicon check, applied only to fields the lexicon glosses. Episodes carry their records' flags. A test injects both. |
+| AGF49 | AG12 | P3 | Design §9.3: "recorded links only hides heuristics". The base world has no HEURISTIC link, but 30 CERTAIN ones, which the replay infers (same order id); no record states them. | "Recorded links only" follows `RECORDED` links alone, hiding every inferred confidence. Inferred links are labelled with their confidence and drawn in italics, not bold. |
+| AGF50 | AG12 | P3 | The Pivot needs a population every cell can drill into. | Admitted orders: order episodes with a lifeline. That includes MM01's quote legs (every one has an order episode, 46 of 46) and excludes orders that never reached the book; it is stated in `measure.population`. The design's time-bucket dimension is not in the stub registry: AG14. |
+| AGF51 | AG12 | P3 | No command line selects what `/episodes`, `/episodes/{id}`, `/graph` and `/analyze` return: `pm-audit-replay episodes` and `story` select by other rules. | `cli` is null with `cli_reason`. `/analyze`'s `reproduce.api` is the POST with its body. |
+| AGF52 | AG12 | P3 | Design §9.3's drawer has Story, Causality, Market context, Checks and Raw evidence. Its actions (Follow counterparty, Show cause, Pin to basket, Copy as API/CLI, Export selection) are not in AG12. | The Explorer drawer has all five tabs; Story only for the six entity kinds the stories route tells. Market's order drawer gains Causality; its canvas is its market context. The actions: basket AG13, Copy as API/CLI AGF39, export AG23. |
+| AGF53 | AG12 | P3 | The unfiltered episode list is mostly `orphan` episodes (168 of 252 in the base world: book observations and other records the replay ties to no entity). | Listed as the replay states them, never hidden; `kind:` narrows. Revisit a default at AG25 with a real session. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1501,3 +1507,67 @@ AGF26.
 - After upgrading, delete `data/audit-gui/` (AGF45).
 - Also fixed: AG10's form-submit test (AGF46), and the flicker that lost a
   followed job (AGF47).
+
+### 8.13 AG12 done note (2026-11-28)
+
+- Build: `explorer.db` holds one row per episode of the index, in opening
+  order.
+  - Each row has the replay's summary, its findings (count, worst, codes),
+    its weakest link, its records' unknown flags, and for an order its
+    lifeline's side, type, end, lifetime and phase at admission
+    (`MarketModel.orders`).
+  - `events.db` gains each record's sort key, so an episode's records can be
+    found.
+- `GET /episodes`: the episodes filter grammar, the window, censoring and
+  `raw`.
+  - The new `EPISODES` field set: kind, outcome, gateway, symbol, id, chain,
+    code, severity, confidence, run, plus the order fields.
+  - The filter compiles to bound SQL; ordered fields compare by rank.
+  - `from`/`to` list the episodes overlapping the window, marking
+    `start_censored` and `end_censored`; the outcome and findings stay the
+    whole snapshot's (scenario 3).
+  - `raw` is the `/events` scope: gateway, symbol, run and the window kept,
+    the rest dropped.
+  - `total` and cursors work as on the other lists.
+- `GET /episodes/{id}`: the episode, its own findings with lanes, and its
+  records in full with their roles.
+- `GET /graph`: breadth first, depth 1 by default and at most 3, at most 200
+  nodes.
+  - Each link is marked `recorded`; each node has `level` and `more`, and
+    the response has `omitted` and `truncated`.
+  - `recorded_only` is the option of AGF49.
+- `POST /analyze`: the metric registry (`audit/service/metrics.py`, stubs
+  for AG14).
+  - Measures: `orders`, `owner_cancel_rate`, `median_lifetime`.
+  - Dimensions: gateway, symbol, phase, type, side, end, run.
+  - Each cell has `drill.q`, the `/episodes` filter of its rows.
+  - Measures and dimensions are validated in the route: `measure`,
+    `dimensions`, `dimensions.N`. `q` may not name `kind` or a grouped
+    field. Window nanoseconds are accepted as decimal strings.
+- GUI Explorer workspace:
+  - Tabs: Episodes, Raw, Pivot. The filter bar is shared with Market
+    (generalised). Censoring markers and unknown badges on rows.
+  - The Raw scope notes what was dropped. Pivot cells open their rows.
+  - The episode drawer has Story, Causality (`CausalityPanel`), Market
+    context, Checks and Raw evidence.
+  - Market: Open in Explorer (symbol and interval), and a Causality tab in
+    the order drawer.
+  - A help topic and the operator guide section.
+- Tests were written before the code:
+  - API: 22, including:
+    - the list equals the replay index's episodes and kinds;
+    - grammar cases from `LIVES`;
+    - scenario 3 on layer_1;
+    - the Raw scope's events;
+    - injected unknown topic and enum;
+    - graph bounds, labels and the cap (patched);
+    - owner-cancel rate by gateway × phase against the script's
+      phases and `OWNER_CANCELS`;
+    - every cell of three measures drills to its rows;
+    - validation fields;
+    - reproduce;
+    - a window sent as strings.
+  - GUI: 9 Vitest tests.
+  - The browser journey adds scenario 3 (a window read from the gateway),
+    a Pivot cell drilled to exactly its rows, and Causality.
+- The contract test reads a route's POST when it has no GET (`/analyze`).

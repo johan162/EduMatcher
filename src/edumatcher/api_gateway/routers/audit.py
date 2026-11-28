@@ -37,8 +37,13 @@ from fastapi import (
 
 from edumatcher.api_gateway import openapi_docs as docs
 from edumatcher.api_gateway.responses import (
+    AuditAnalysis,
+    AuditAnalyzeRequest,
     AuditCollections,
     AuditCoverage,
+    AuditEpisodeDetail,
+    AuditEpisodePage,
+    AuditGraph,
     AuditEventPage,
     AuditFindingPage,
     AuditHeatmap,
@@ -54,7 +59,9 @@ from edumatcher.api_gateway.routing import ContractRoute
 from edumatcher.api_gateway.sessions import Session, auth, require_admin
 from edumatcher.audit.service import reproduce
 from edumatcher.audit.service.capabilities import Capability, Reason
+from edumatcher.audit.service import metrics
 from edumatcher.audit.service.filters import (
+    EPISODES,
     EVENTS,
     FINDINGS,
     LIFELINES,
@@ -65,6 +72,11 @@ from edumatcher.audit.service.filters import (
 from edumatcher.audit.service.filters import parse as parse_filter
 from edumatcher.audit.service.findings import BEHAVIOUR, LANES
 from edumatcher.audit.service.market import MAX_BINS
+from edumatcher.audit.service.session import (
+    GRAPH_DEPTH,
+    GRAPH_MAX_DEPTH,
+    raw_scope,
+)
 from edumatcher.audit.service.session import (
     AmbiguousId,
     AmbiguousRun,
@@ -100,6 +112,7 @@ def _q_param(target: str) -> Any:
 
 
 _Q_EXAMPLES = {
+    EPISODES: "`kind:order gateway:TRADER02 end:cancel.owner phase:continuous`",
     EVENTS: "`gateway:TRADER01 topic:trade. time>=2026-06-15T07:00:00Z`",
     FINDINGS: "`lane:evidence severity>=warn`",
     LIFELINES: "`gateway:GW3 end:cancel.owner lifetime<500ms phase:continuous`",
@@ -1068,6 +1081,281 @@ async def audit_lifelines(
             ],
             reason=reproduce.NO_MARKET_CLI,
         ),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Explorer (design §9.3): episodes, their records, the causal graph, Pivot
+# ---------------------------------------------------------------------------
+
+_EPISODE_ERRORS = (
+    *docs.TRADING_KEY,
+    "ROLE_DENIED",
+    "VALIDATION",
+    "UNKNOWN_SNAPSHOT",
+    "NOT_PREPARED",
+    "GENERATION_EXPIRED",
+    "AUDIT_SOURCE_UNAVAILABLE",
+)
+
+
+def _window(start: int | None, to: int | None) -> tuple[int | None, int | None]:
+    if start is not None and to is not None and start >= to:
+        _invalid("to", "`from` must be before `to`")
+    return start, to
+
+
+@router.get(
+    "/episodes",
+    response_model=AuditEpisodePage,
+    summary="Episodes",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_EPISODES, "One page of episodes, in opening order."),
+        docs.errors(*_EPISODE_ERRORS),
+    ),
+)
+async def audit_episodes(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+    q: Annotated[str | None, _q_param(EPISODES)] = None,
+    start: _From = None,
+    to: _To = None,
+    limit: _Limit = _DEFAULT_LIMIT,
+    after: _After = None,
+) -> dict[str, Any]:
+    """The replay's episodes in opening order, in its own kinds (order,
+    trade, quote, OCO, combo, command, market phase, session, gateway,
+    index, recovery, orphan): each with the replay's summary, outcome, its
+    findings (count, worst), its weakest link, what in it the replay could
+    not name (`unknown`), and for an order its lifeline's side, type, end,
+    lifetime and phase at admission.
+
+    With a window (`from`, `to`) the episodes overlapping it are listed,
+    each as it was recorded: one the window cuts is `start_censored` or
+    `end_censored` (one still open when the records end is always
+    `end_censored`), never a lifecycle violation. `raw` is the
+    `/audit/events` filter with the same scope, and the clauses raw
+    records cannot have (`dropped`).
+    """
+    await require_admin(request, session)
+    service = _service(request)
+    flt = _filter(EPISODES, q, [])
+    window = _window(start, to)
+    digest = f"{flt.digest()}|{start}|{to}"
+    pos, generation = _decode_cursor(after, snapshot_id, digest) if after else (0, None)
+
+    def work() -> tuple[list[dict[str, Any]], int | None, dict[str, Any], int]:
+        view = service.view(snapshot_id, generation)
+        rows, resume, total = view.episodes(flt, pos, limit, window)
+        return rows, resume, total, view.generation
+
+    rows, resume, total, used = await _in_snapshot(work)
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "filter": flt.body(),
+        "total": total,
+        "window": {"from_ns": None if start is None else str(start), "to_ns": None if to is None else str(to)},  # fmt: skip
+        "raw": raw_scope(flt, window),
+        "episodes": rows,
+        "count": len(rows),
+        "has_more": resume is not None,
+        "next_cursor": _encode_cursor(snapshot_id, digest, resume, used) if resume is not None else None,  # fmt: skip
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("q", flt.text), ("from", start), ("to", to), ("limit", limit), ("after", after)],  # fmt: skip
+            reason=reproduce.NO_EXPLORER_CLI,
+        ),
+    }
+
+
+@router.get(
+    "/episodes/{episode_id}",
+    response_model=AuditEpisodeDetail,
+    summary="One episode and its records",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_EPISODE, "The episode, its findings and its records."),
+        docs.errors(*_EPISODE_ERRORS, "UNKNOWN_ENTITY"),
+    ),
+)
+async def audit_episode(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    episode_id: Annotated[int, Path(ge=0, description="The episode (`id` on `/episodes`).")],  # fmt: skip
+    snapshot_id: _SnapshotId,
+) -> dict[str, Any]:
+    """One episode as `/episodes` lists it, its own findings (each in its
+    lane, with its source line) and its records in full, in episode order,
+    each with its role in the episode."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.episode(episode_id), view.generation
+
+    try:
+        body, used = await _in_snapshot(work)
+    except UnknownEntity as exc:
+        raise _error(404, {"code": "UNKNOWN_ENTITY", "message": str(exc)}) from exc
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        **body,
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id)],
+            reason=reproduce.NO_EXPLORER_CLI,
+        ),
+    }
+
+
+@router.get(
+    "/graph",
+    response_model=AuditGraph,
+    summary="Causal graph",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_GRAPH, "The bounded neighbourhood of one episode."),
+        docs.errors(*_EPISODE_ERRORS, "UNKNOWN_ENTITY"),
+    ),
+)
+async def audit_graph(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+    root: Annotated[int, Query(ge=0, description="The episode to start from (`id` on `/episodes`).")],  # fmt: skip
+    depth: Annotated[
+        int,
+        Query(ge=1, le=GRAPH_MAX_DEPTH, description=f"Links to follow (1-{GRAPH_MAX_DEPTH})."),  # fmt: skip
+    ] = GRAPH_DEPTH,
+    recorded_only: Annotated[
+        bool,
+        Query(description="Follow only links the records state (`RECORDED`), none the replay inferred."),  # fmt: skip
+    ] = False,
+) -> dict[str, Any]:
+    """The episodes within `depth` links of `root`, breadth first and at most
+    `node_cap` (200) of them, and the links among them: each with its
+    relation, confidence, the evidence for it, and `recorded` (stated by the
+    records) or not (inferred by the replay: `CERTAIN`, `STRONG`,
+    `HEURISTIC`). Each node says how many neighbours were left out (`more`:
+    beyond the depth or the cap); `omitted` counts them all. Expand a node
+    by asking for its own graph."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.graph(root, depth, recorded_only), view.generation
+
+    try:
+        body, used = await _in_snapshot(work)
+    except UnknownEntity as exc:
+        raise _error(404, {"code": "UNKNOWN_ENTITY", "message": str(exc)}) from exc
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        **body,
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("root", root), ("depth", depth), ("recorded_only", str(recorded_only).lower())],  # fmt: skip
+            reason=reproduce.NO_EXPLORER_CLI,
+        ),
+    }
+
+
+@router.post(
+    "/analyze",
+    response_model=AuditAnalysis,
+    summary="Pivot",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_ANALYSIS, "The measure per cell, each with its drill filter."),  # fmt: skip
+        docs.errors(*_EPISODE_ERRORS),
+    ),
+)
+async def audit_analyze(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    body: Annotated[AuditAnalyzeRequest, Body()],
+) -> dict[str, Any]:
+    """A bounded pivot (design §9.3): one enumerated measure over the
+    admitted orders that pass `q` (the episodes grammar) in the window,
+    grouped by up to two enumerated dimensions. Measures: `orders`,
+    `owner_cancel_rate`, `median_lifetime`; dimensions: `gateway`, `symbol`,
+    `phase` (at admission), `type`, `side`, `end`, `run`. Each cell carries
+    `drill.q`: the `/audit/episodes` filter whose rows it was computed over
+    (null when a key is unknown). The population is orders: `q` cannot name
+    a kind, nor a field a dimension groups by."""
+    await require_admin(request, session)
+    service = _service(request)
+    measure = metrics.MEASURES.get(body.measure)
+    if measure is None:
+        _invalid("measure", f"Measures are {', '.join(metrics.MEASURES)}")
+    if len(body.dimensions) > metrics.MAX_DIMENSIONS or len(set(body.dimensions)) != len(body.dimensions):  # fmt: skip
+        _invalid("dimensions", f"At most {metrics.MAX_DIMENSIONS} different dimensions")
+    for i, name in enumerate(body.dimensions):
+        if name not in metrics.DIMENSIONS:
+            _invalid(
+                f"dimensions.{i}", f"Dimensions are {', '.join(metrics.DIMENSIONS)}"
+            )
+    flt = _filter(EPISODES, body.q, [])
+    if any(c.field == "kind" for c in flt.clauses):
+        _invalid("q", "The pivot's population is admitted orders: leave out `kind`")
+    if any(c.field in body.dimensions and c.op == ":" for c in flt.clauses):
+        _invalid("dimensions", "A dimension cannot also be filtered with `:`")
+    window = _window(body.from_ns, body.to_ns)
+
+    def work() -> tuple[list[dict[str, Any]], int]:
+        view = service.view(body.snapshot_id)
+        return view.orders(flt, window), view.generation
+
+    rows, used = await _in_snapshot(work)
+    dims = [metrics.DIMENSIONS[d] for d in body.dimensions]
+    groups: dict[tuple[Any, ...], list[dict[str, Any]]] = {}
+    for r in rows:
+        groups.setdefault(tuple(r[d.column] for d in dims), []).append(r)
+    cells = []
+    for key in sorted(
+        groups, key=lambda k: tuple("" if v is None else str(v) for v in k)
+    ):
+        cell = measure.compute(groups[key])
+        drill = None
+        if all(v is not None for v in key):
+            extra = [("kind", ":", "order")] + [(d.id, ":", str(v)) for d, v in zip(dims, key, strict=True)]  # fmt: skip
+            drill = {"q": parse_filter(EPISODES, flt.text, extra).text, "from_ns": body.from_ns, "to_ns": body.to_ns}  # fmt: skip
+        cells.append(
+            {
+                "keys": {d.id: v for d, v in zip(dims, key, strict=True)},
+                "value": cell.value,
+                "numerator": cell.numerator,
+                "denominator": cell.denominator,
+                "n": cell.n,
+                "drill": drill,
+            }
+        )
+    return {
+        "snapshot_id": body.snapshot_id,
+        "generation": used,
+        "measure": {
+            "id": measure.id,
+            "label": measure.label,
+            "unit": measure.unit,
+            "definition": measure.definition,
+            "population": metrics.POPULATION,
+        },
+        "dimensions": [{"id": d.id, "label": d.label} for d in dims],
+        "filter": flt.body(),
+        "total": {"value": len(rows), "qualifier": "exact"},
+        "cells": cells,
+        "reproduce": {
+            "api": {
+                "method": "POST",
+                "url": request.url.path,
+                "body": body.model_dump(),
+            },
+            "cli": None,
+            "cli_reason": reproduce.NO_EXPLORER_CLI,
+        },
     }
 
 

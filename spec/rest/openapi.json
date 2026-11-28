@@ -22118,7 +22118,8 @@
                       "source": {
                         "file": "audit.log",
                         "line": 413
-                      }
+                      },
+                      "flags": []
                     }
                   ],
                   "count": 1,
@@ -24075,6 +24076,1458 @@
         }
       }
     },
+    "/api/v1/audit/episodes": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Episodes",
+        "description": "The replay's episodes in opening order, in its own kinds (order,\ntrade, quote, OCO, combo, command, market phase, session, gateway,\nindex, recovery, orphan): each with the replay's summary, outcome, its\nfindings (count, worst), its weakest link, what in it the replay could\nnot name (`unknown`), and for an order its lifeline's side, type, end,\nlifetime and phase at admission.\n\nWith a window (`from`, `to`) the episodes overlapping it are listed,\neach as it was recorded: one the window cuts is `start_censored` or\n`end_censored` (one still open when the records end is always\n`end_censored`), never a lifecycle violation. `raw` is the\n`/audit/events` filter with the same scope, and the clauses raw\nrecords cannot have (`dropped`).",
+        "operationId": "audit_episodes",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A typed filter (the filter grammar of the REST chapter), e.g. `kind:order gateway:TRADER02 end:cancel.owner phase:continuous`; this route's own filter parameters join it.",
+              "title": "Q"
+            },
+            "description": "A typed filter (the filter grammar of the REST chapter), e.g. `kind:order gateway:TRADER02 end:cancel.owner phase:continuous`; this route's own filter parameters join it."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record).",
+              "title": "From"
+            },
+            "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window end, exclusive (default: just after the snapshot's last record).",
+              "title": "To"
+            },
+            "description": "Window end, exclusive (default: just after the snapshot's last record)."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Rows per page (1-1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (1-1000)."
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The previous page's `next_cursor`, with the same snapshot and filters.",
+              "title": "After"
+            },
+            "description": "The previous page's `next_cursor`, with the same snapshot and filters."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of episodes, in opening order.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEpisodePage"
+                },
+                "example": {
+                  "count": 1,
+                  "has_more": true,
+                  "next_cursor": "WyJzLWYyYzAyYmQzMzdlZDM2NTYwNDk0IiwgImJkOGRlOTE5OWU1NnxOb25lfE5vbmUiLCAyNiwgMV0",
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "filter": {
+                    "text": "gateway:TRADER01 kind:order",
+                    "clauses": [
+                      {
+                        "field": "gateway",
+                        "op": ":",
+                        "values": [
+                          "TRADER01"
+                        ],
+                        "text": "gateway:TRADER01"
+                      },
+                      {
+                        "field": "kind",
+                        "op": ":",
+                        "values": [
+                          "order"
+                        ],
+                        "text": "kind:order"
+                      }
+                    ]
+                  },
+                  "total": {
+                    "value": 10,
+                    "qualifier": "exact"
+                  },
+                  "window": {
+                    "from_ns": null,
+                    "to_ns": null
+                  },
+                  "raw": {
+                    "q": "gateway:TRADER01",
+                    "dropped": [
+                      "kind:order"
+                    ]
+                  },
+                  "episodes": [
+                    {
+                      "id": 18,
+                      "kind": "order",
+                      "anchor": "5e7e51cc806c3d91879545bb52629087",
+                      "actor": "TRADER01",
+                      "symbol": "AAA",
+                      "run": 0,
+                      "opened": "2026-06-15T07:00:07.001000+00:00",
+                      "closed": "2026-06-15T07:00:12.001000+00:00",
+                      "opened_ns": "1781506807001000000",
+                      "closed_ns": "1781506812001000000",
+                      "outcome": "FILLED",
+                      "summary": "order 5e7e51cc806c3d91879545bb52… filled — 100 of 100 filled",
+                      "correlation_id": "01M8GJNA06XDRNFJENBWH1ABP3",
+                      "findings": 0,
+                      "worst": null,
+                      "weakest_link": "CERTAIN",
+                      "unknown": [
+                        "UNKNOWN_ENUM"
+                      ],
+                      "side": "BUY",
+                      "type": "LIMIT",
+                      "end": "filled",
+                      "lifetime_ns": "5000000000",
+                      "phase": "OPENING_AUCTION",
+                      "start_censored": false,
+                      "end_censored": false
+                    }
+                  ],
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/episodes?snapshot_id=s-3f1c9a07be52d4e6a810&q=gateway%3ATRADER01%20kind%3Aorder&limit=1"
+                    },
+                    "cli": null,
+                    "cli_reason": "pm-audit-replay episodes and story narrate these, but select by other rules; no command line gives this page"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/episodes/{episode_id}": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "One episode and its records",
+        "description": "One episode as `/episodes` lists it, its own findings (each in its\nlane, with its source line) and its records in full, in episode order,\neach with its role in the episode.",
+        "operationId": "audit_episode",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "episode_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The episode (`id` on `/episodes`).",
+              "title": "Episode Id"
+            },
+            "description": "The episode (`id` on `/episodes`)."
+          },
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The episode, its findings and its records.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEpisodeDetail"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "episode": {
+                    "id": 114,
+                    "kind": "order",
+                    "anchor": "500b2b7a836f4f0073fee06bd1c30d56",
+                    "actor": "TRADER01",
+                    "symbol": "AAA",
+                    "run": 0,
+                    "opened": "2026-06-15T07:00:33.001000+00:00",
+                    "closed": null,
+                    "opened_ns": "1781506833001000000",
+                    "closed_ns": null,
+                    "outcome": "OPEN",
+                    "summary": "order 500b2b7a836f4f0073fee06bd1… was still open at the end of the window",
+                    "correlation_id": "01M8GJNA0WMT6AGHYDNEJJ39ED",
+                    "findings": 1,
+                    "worst": "info",
+                    "weakest_link": "RECORDED",
+                    "unknown": [
+                      "UNKNOWN_ENUM"
+                    ],
+                    "side": "BUY",
+                    "type": "LIMIT",
+                    "end": "open",
+                    "lifetime_ns": null,
+                    "phase": "CONTINUOUS",
+                    "start_censored": false,
+                    "end_censored": true
+                  },
+                  "findings": [
+                    {
+                      "code": "TERMINAL_MISSING",
+                      "severity": "info",
+                      "lane": "consistency",
+                      "receipt_ts": "2026-06-15T07:00:33.001+00:00",
+                      "detail": "order 500b2b7a836f4f0073fee06bd1c30d56 is still open at the end of this window",
+                      "source": {
+                        "file": "audit.log",
+                        "line": 180
+                      }
+                    }
+                  ],
+                  "events": [
+                    {
+                      "key": "000000000000|0|00000000000000000178|2026-06-15T07:00:33.001000+00:00|000000000177",
+                      "run": 0,
+                      "eseq": 178,
+                      "topic_seq": 14,
+                      "receipt_ts": "2026-06-15T07:00:33.001+00:00",
+                      "receipt_ns": "1781506833001000000",
+                      "topic": "order.new",
+                      "kind": "order.new",
+                      "symbol": "AAA",
+                      "actor": null,
+                      "msg_id": "01M8GJNA0WMT6AGHYDNEJJ39ED",
+                      "causation_id": null,
+                      "correlation_id": "01M8GJNA0WMT6AGHYDNEJJ39ED",
+                      "late": false,
+                      "fields": {
+                        "id": "500b2b7a836f4f0073fee06bd1c30d56",
+                        "symbol": "AAA",
+                        "side": "BUY",
+                        "order_type": "LIMIT",
+                        "tif": "GTC",
+                        "quantity": 10,
+                        "remaining_qty": 10,
+                        "gateway_id": "TRADER01",
+                        "tick_decimals": 2,
+                        "trail_offset_ticks": null,
+                        "oco_group_id": null,
+                        "ts_ns": "1781506833000000000",
+                        "status": "NEW",
+                        "price_ticks": 9900,
+                        "stop_price_ticks": null,
+                        "visible_qty": null,
+                        "displayed_qty": null,
+                        "smp_action": null,
+                        "combo_parent_id": null,
+                        "leg_index": null,
+                        "origin": "ORDER",
+                        "is_seed": false,
+                        "quote_id": null,
+                        "client_tag": null,
+                        "arrival_seq": 0
+                      },
+                      "prices": [
+                        {
+                          "name": "price_ticks",
+                          "raw": 9900.0,
+                          "display": 99.0,
+                          "tick_decimals": 2
+                        }
+                      ],
+                      "source": {
+                        "file": "audit.log",
+                        "line": 179
+                      },
+                      "flags": [],
+                      "role": "open"
+                    }
+                  ],
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/episodes/114?snapshot_id=s-3f1c9a07be52d4e6a810"
+                    },
+                    "cli": null,
+                    "cli_reason": "pm-audit-replay episodes and story narrate these, but select by other rules; no command line gives this page"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/graph": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Causal graph",
+        "description": "The episodes within `depth` links of `root`, breadth first and at most\n`node_cap` (200) of them, and the links among them: each with its\nrelation, confidence, the evidence for it, and `recorded` (stated by the\nrecords) or not (inferred by the replay: `CERTAIN`, `STRONG`,\n`HEURISTIC`). Each node says how many neighbours were left out (`more`:\nbeyond the depth or the cap); `omitted` counts them all. Expand a node\nby asking for its own graph.",
+        "operationId": "audit_graph",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "root",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "The episode to start from (`id` on `/episodes`).",
+              "title": "Root"
+            },
+            "description": "The episode to start from (`id` on `/episodes`)."
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "description": "Links to follow (1-3).",
+              "default": 1,
+              "title": "Depth"
+            },
+            "description": "Links to follow (1-3)."
+          },
+          {
+            "name": "recorded_only",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Follow only links the records state (`RECORDED`), none the replay inferred.",
+              "default": false,
+              "title": "Recorded Only"
+            },
+            "description": "Follow only links the records state (`RECORDED`), none the replay inferred."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bounded neighbourhood of one episode.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditGraph"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "root": 35,
+                  "depth": 1,
+                  "recorded_only": false,
+                  "node_cap": 200,
+                  "truncated": false,
+                  "omitted": 13,
+                  "nodes": [
+                    {
+                      "id": 18,
+                      "kind": "order",
+                      "anchor": "5e7e51cc806c3d91879545bb52629087",
+                      "actor": "TRADER01",
+                      "symbol": "AAA",
+                      "run": 0,
+                      "opened": "2026-06-15T07:00:07.001000+00:00",
+                      "closed": "2026-06-15T07:00:12.001000+00:00",
+                      "opened_ns": "1781506807001000000",
+                      "closed_ns": "1781506812001000000",
+                      "outcome": "FILLED",
+                      "summary": "order 5e7e51cc806c3d91879545bb52… filled — 100 of 100 filled",
+                      "correlation_id": "01M8GJNA06XDRNFJENBWH1ABP3",
+                      "findings": 0,
+                      "worst": null,
+                      "weakest_link": "CERTAIN",
+                      "unknown": [
+                        "UNKNOWN_ENUM"
+                      ],
+                      "side": "BUY",
+                      "type": "LIMIT",
+                      "end": "filled",
+                      "lifetime_ns": "5000000000",
+                      "phase": "OPENING_AUCTION",
+                      "start_censored": false,
+                      "end_censored": false,
+                      "level": 1,
+                      "more": 2
+                    },
+                    {
+                      "id": 21,
+                      "kind": "order",
+                      "anchor": "e4c8380e0aba276bf81f7fc324e6dd1d",
+                      "actor": "TRADER02",
+                      "symbol": "AAA",
+                      "run": 0,
+                      "opened": "2026-06-15T07:00:08.001000+00:00",
+                      "closed": "2026-06-15T07:00:12.001000+00:00",
+                      "opened_ns": "1781506808001000000",
+                      "closed_ns": "1781506812001000000",
+                      "outcome": "FILLED",
+                      "summary": "order e4c8380e0aba276bf81f7fc324… filled — 60 of 60 filled",
+                      "correlation_id": "01M8GJNA082ATH22V9869X7S6P",
+                      "findings": 0,
+                      "worst": null,
+                      "weakest_link": "CERTAIN",
+                      "unknown": [
+                        "UNKNOWN_ENUM"
+                      ],
+                      "side": "SELL",
+                      "type": "LIMIT",
+                      "end": "filled",
+                      "lifetime_ns": "4000000000",
+                      "phase": "OPENING_AUCTION",
+                      "start_censored": false,
+                      "end_censored": false,
+                      "level": 1,
+                      "more": 1
+                    }
+                  ],
+                  "edges": [],
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/graph?snapshot_id=s-3f1c9a07be52d4e6a810&root=35&depth=1&recorded_only=false"
+                    },
+                    "cli": null,
+                    "cli_reason": "pm-audit-replay episodes and story narrate these, but select by other rules; no command line gives this page"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/analyze": {
+      "post": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Pivot",
+        "description": "A bounded pivot (design §9.3): one enumerated measure over the\nadmitted orders that pass `q` (the episodes grammar) in the window,\ngrouped by up to two enumerated dimensions. Measures: `orders`,\n`owner_cancel_rate`, `median_lifetime`; dimensions: `gateway`, `symbol`,\n`phase` (at admission), `type`, `side`, `end`, `run`. Each cell carries\n`drill.q`: the `/audit/episodes` filter whose rows it was computed over\n(null when a key is unknown). The population is orders: `q` cannot name\na kind, nor a field a dimension groups by.",
+        "operationId": "audit_analyze",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditAnalyzeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The measure per cell, each with its drill filter.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditAnalysis"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "measure": {
+                    "id": "owner_cancel_rate",
+                    "label": "Owner-cancel rate",
+                    "unit": "share",
+                    "definition": "Orders cancelled by their own gateway (cancel.owner: its cancel, a quote cancel or an OCO cancel) over admitted orders",
+                    "population": "Admitted orders and quote legs (order episodes that reached the book), in the snapshot or window, that pass the filter"
+                  },
+                  "dimensions": [
+                    {
+                      "id": "gateway",
+                      "label": "Gateway"
+                    },
+                    {
+                      "id": "phase",
+                      "label": "Phase at admission"
+                    }
+                  ],
+                  "filter": {
+                    "text": "",
+                    "clauses": []
+                  },
+                  "total": {
+                    "value": 46,
+                    "qualifier": "exact"
+                  },
+                  "cells": [
+                    {
+                      "keys": {
+                        "gateway": "MM01",
+                        "phase": "CONTINUOUS"
+                      },
+                      "value": 0.0,
+                      "numerator": 0,
+                      "denominator": 10,
+                      "n": 10,
+                      "drill": {
+                        "q": "gateway:MM01 kind:order phase:CONTINUOUS",
+                        "from_ns": null,
+                        "to_ns": null
+                      }
+                    },
+                    {
+                      "keys": {
+                        "gateway": "TRADER01",
+                        "phase": "CONTINUOUS"
+                      },
+                      "value": 0.125,
+                      "numerator": 1,
+                      "denominator": 8,
+                      "n": 8,
+                      "drill": {
+                        "q": "gateway:TRADER01 kind:order phase:CONTINUOUS",
+                        "from_ns": null,
+                        "to_ns": null
+                      }
+                    }
+                  ],
+                  "reproduce": {
+                    "api": {
+                      "method": "POST",
+                      "url": "/api/v1/audit/analyze",
+                      "body": {
+                        "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                        "measure": "owner_cancel_rate",
+                        "dimensions": [
+                          "gateway",
+                          "phase"
+                        ],
+                        "q": null,
+                        "from_ns": null,
+                        "to_ns": null
+                      }
+                    },
+                    "cli": null,
+                    "cli_reason": "pm-audit-replay episodes and story narrate these, but select by other rules; no command line gives this page"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/audit/jobs": {
       "post": {
         "tags": [
@@ -25287,6 +26740,159 @@
           }
         ]
       },
+      "AuditAnalysis": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "measure": {
+            "$ref": "#/components/schemas/AuditMeasure"
+          },
+          "dimensions": {
+            "items": {
+              "$ref": "#/components/schemas/AuditDimension"
+            },
+            "type": "array",
+            "title": "Dimensions"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/AuditFilter"
+          },
+          "total": {
+            "$ref": "#/components/schemas/AuditTotal",
+            "description": "The population."
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/AuditCell"
+            },
+            "type": "array",
+            "title": "Cells"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditAnalysisReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "generation",
+          "measure",
+          "dimensions",
+          "filter",
+          "total",
+          "cells",
+          "reproduce"
+        ],
+        "title": "AuditAnalysis"
+      },
+      "AuditAnalysisReproduce": {
+        "properties": {
+          "api": {
+            "$ref": "#/components/schemas/AuditPostReproduce"
+          },
+          "cli": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditReproduceCli"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cli_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cli Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "api",
+          "cli",
+          "cli_reason"
+        ],
+        "title": "AuditAnalysisReproduce"
+      },
+      "AuditAnalyzeRequest": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Snapshot Id"
+          },
+          "measure": {
+            "type": "string",
+            "title": "Measure",
+            "description": "`orders`, `owner_cancel_rate` or `median_lifetime`."
+          },
+          "dimensions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dimensions",
+            "description": "Up to two of `gateway`, `symbol`, `phase`, `type`, `side`, `end`, `run`."
+          },
+          "q": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q",
+            "description": "An episodes filter."
+          },
+          "from_ns": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Ns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "measure"
+        ],
+        "title": "AuditAnalyzeRequest"
+      },
       "AuditCadence": {
         "properties": {
           "observations": {
@@ -25370,6 +26976,89 @@
           "detail"
         ],
         "title": "AuditCapability"
+      },
+      "AuditCell": {
+        "properties": {
+          "keys": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Keys"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value",
+            "description": "Null when there is nothing to measure."
+          },
+          "numerator": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Numerator"
+          },
+          "denominator": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Denominator"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "description": "The rows the value is over."
+          },
+          "drill": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditDrill"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "keys",
+          "value",
+          "numerator",
+          "denominator",
+          "n",
+          "drill"
+        ],
+        "title": "AuditCell"
       },
       "AuditCollectionRow": {
         "properties": {
@@ -25625,6 +27314,62 @@
         ],
         "title": "AuditDay"
       },
+      "AuditDimension": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "AuditDimension"
+      },
+      "AuditDrill": {
+        "properties": {
+          "q": {
+            "type": "string",
+            "title": "Q",
+            "description": "The `/audit/episodes` filter of the cell's rows."
+          },
+          "from_ns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Ns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "q",
+          "from_ns",
+          "to_ns"
+        ],
+        "title": "AuditDrill"
+      },
       "AuditEligibility": {
         "properties": {
           "eligible": {
@@ -25659,6 +27404,601 @@
           "prerequisites"
         ],
         "title": "AuditEligibility"
+      },
+      "AuditEpisode": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "The episode, local to the snapshot's index."
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "The replay's episode kind."
+          },
+          "anchor": {
+            "type": "string",
+            "title": "Anchor",
+            "description": "Its order, trade, quote, OCO, combo or command id."
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "run": {
+            "type": "integer",
+            "title": "Run"
+          },
+          "opened": {
+            "type": "string",
+            "title": "Opened"
+          },
+          "closed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed"
+          },
+          "opened_ns": {
+            "type": "string",
+            "title": "Opened Ns"
+          },
+          "closed_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Ns"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "pm-audit-replay's one-line narration."
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "findings": {
+            "type": "integer",
+            "title": "Findings"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "warn",
+                  "error"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst"
+          },
+          "weakest_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weakest Link",
+            "description": "Its weakest link's confidence."
+          },
+          "unknown": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown",
+            "description": "`UNKNOWN_TOPIC`, `UNKNOWN_ENUM` in its records."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side",
+            "description": "An order's; null for other kinds."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "lifetime_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifetime Ns"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase",
+            "description": "The phase an order was admitted in."
+          },
+          "start_censored": {
+            "type": "boolean",
+            "title": "Start Censored",
+            "description": "It began before the window."
+          },
+          "end_censored": {
+            "type": "boolean",
+            "title": "End Censored",
+            "description": "It continues after the window, or is still open when the records end."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "anchor",
+          "actor",
+          "symbol",
+          "run",
+          "opened",
+          "closed",
+          "opened_ns",
+          "closed_ns",
+          "outcome",
+          "summary",
+          "correlation_id",
+          "findings",
+          "worst",
+          "weakest_link",
+          "unknown",
+          "side",
+          "type",
+          "end",
+          "lifetime_ns",
+          "phase",
+          "start_censored",
+          "end_censored"
+        ],
+        "title": "AuditEpisode"
+      },
+      "AuditEpisodeDetail": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "episode": {
+            "$ref": "#/components/schemas/AuditEpisode"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEpisodeFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEpisodeRecord"
+            },
+            "type": "array",
+            "title": "Events",
+            "description": "In episode order."
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "generation",
+          "episode",
+          "findings",
+          "events",
+          "reproduce"
+        ],
+        "title": "AuditEpisodeDetail"
+      },
+      "AuditEpisodeFinding": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warn",
+              "error"
+            ],
+            "title": "Severity"
+          },
+          "lane": {
+            "type": "string",
+            "enum": [
+              "evidence",
+              "consistency",
+              "operations",
+              "behaviour"
+            ],
+            "title": "Lane"
+          },
+          "receipt_ts": {
+            "type": "string",
+            "title": "Receipt Ts"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AuditSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "severity",
+          "lane",
+          "receipt_ts",
+          "detail",
+          "source"
+        ],
+        "title": "AuditEpisodeFinding"
+      },
+      "AuditEpisodePage": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count",
+            "description": "Number of items in the list."
+          },
+          "has_more": {
+            "type": "boolean",
+            "title": "Has More",
+            "description": "Whether another page follows."
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor",
+            "description": "Pass back as `after` for the next page; null on the last page."
+          },
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/AuditFilter"
+          },
+          "total": {
+            "$ref": "#/components/schemas/AuditTotal"
+          },
+          "window": {
+            "$ref": "#/components/schemas/AuditEpisodeWindow"
+          },
+          "raw": {
+            "$ref": "#/components/schemas/AuditRawScope"
+          },
+          "episodes": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEpisode"
+            },
+            "type": "array",
+            "title": "Episodes",
+            "description": "In opening order."
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "has_more",
+          "next_cursor",
+          "snapshot_id",
+          "generation",
+          "filter",
+          "total",
+          "window",
+          "raw",
+          "episodes",
+          "reproduce"
+        ],
+        "title": "AuditEpisodePage"
+      },
+      "AuditEpisodeRecord": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "Canonical order key: run, sequence, receipt, read position."
+          },
+          "run": {
+            "type": "integer",
+            "title": "Run",
+            "description": "Engine restart epoch within the snapshot: 0 for the first run, +1 at each later `system.startup`."
+          },
+          "eseq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Eseq",
+            "description": "Engine socket-wide sequence."
+          },
+          "topic_seq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic Seq",
+            "description": "Per-topic sequence."
+          },
+          "receipt_ts": {
+            "type": "string",
+            "title": "Receipt Ts",
+            "description": "pm-audit's receipt stamp, as recorded."
+          },
+          "receipt_ns": {
+            "type": "string",
+            "title": "Receipt Ns",
+            "description": "The same, in epoch nanoseconds, as a string."
+          },
+          "topic": {
+            "type": "string",
+            "title": "Topic"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "The topic with its gateway/symbol part removed."
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "msg_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Msg Id"
+          },
+          "causation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Causation Id"
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "description": "Arrived after its reorder window closed."
+          },
+          "fields": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Fields",
+            "description": "The recorded payload; every `*_ns` integer as a string."
+          },
+          "prices": {
+            "items": {
+              "$ref": "#/components/schemas/AuditPrice"
+            },
+            "type": "array",
+            "title": "Prices"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AuditSource"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags",
+            "description": "What the replay could not name: `UNKNOWN_TOPIC`, `UNKNOWN_ENUM` (highlighted, never dropped)."
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "description": "Its role in the episode."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "run",
+          "eseq",
+          "topic_seq",
+          "receipt_ts",
+          "receipt_ns",
+          "topic",
+          "kind",
+          "symbol",
+          "actor",
+          "msg_id",
+          "causation_id",
+          "correlation_id",
+          "late",
+          "fields",
+          "prices",
+          "source",
+          "flags",
+          "role"
+        ],
+        "title": "AuditEpisodeRecord"
+      },
+      "AuditEpisodeWindow": {
+        "properties": {
+          "from_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Ns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_ns",
+          "to_ns"
+        ],
+        "title": "AuditEpisodeWindow"
       },
       "AuditEvent": {
         "properties": {
@@ -26461,6 +28801,357 @@
           "affects"
         ],
         "title": "AuditGap"
+      },
+      "AuditGraph": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "root": {
+            "type": "integer",
+            "title": "Root"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "recorded_only": {
+            "type": "boolean",
+            "title": "Recorded Only"
+          },
+          "node_cap": {
+            "type": "integer",
+            "title": "Node Cap"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "description": "The node cap left nodes out."
+          },
+          "omitted": {
+            "type": "integer",
+            "title": "Omitted",
+            "description": "Neighbours of the shown nodes left out."
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/AuditGraphNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/AuditGraphEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "generation",
+          "root",
+          "depth",
+          "recorded_only",
+          "node_cap",
+          "truncated",
+          "omitted",
+          "nodes",
+          "edges",
+          "reproduce"
+        ],
+        "title": "AuditGraph"
+      },
+      "AuditGraphEdge": {
+        "properties": {
+          "from": {
+            "type": "integer",
+            "title": "From"
+          },
+          "to": {
+            "type": "integer",
+            "title": "To"
+          },
+          "relation": {
+            "type": "string",
+            "title": "Relation"
+          },
+          "confidence": {
+            "type": "string",
+            "title": "Confidence"
+          },
+          "evidence": {
+            "type": "string",
+            "title": "Evidence"
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded",
+            "description": "Stated by the records, not inferred by the replay."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from",
+          "to",
+          "relation",
+          "confidence",
+          "evidence",
+          "recorded"
+        ],
+        "title": "AuditGraphEdge"
+      },
+      "AuditGraphNode": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id",
+            "description": "The episode, local to the snapshot's index."
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "The replay's episode kind."
+          },
+          "anchor": {
+            "type": "string",
+            "title": "Anchor",
+            "description": "Its order, trade, quote, OCO, combo or command id."
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "run": {
+            "type": "integer",
+            "title": "Run"
+          },
+          "opened": {
+            "type": "string",
+            "title": "Opened"
+          },
+          "closed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed"
+          },
+          "opened_ns": {
+            "type": "string",
+            "title": "Opened Ns"
+          },
+          "closed_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Ns"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary",
+            "description": "pm-audit-replay's one-line narration."
+          },
+          "correlation_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correlation Id"
+          },
+          "findings": {
+            "type": "integer",
+            "title": "Findings"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "info",
+                  "warn",
+                  "error"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst"
+          },
+          "weakest_link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weakest Link",
+            "description": "Its weakest link's confidence."
+          },
+          "unknown": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unknown",
+            "description": "`UNKNOWN_TOPIC`, `UNKNOWN_ENUM` in its records."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side",
+            "description": "An order's; null for other kinds."
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End"
+          },
+          "lifetime_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lifetime Ns"
+          },
+          "phase": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phase",
+            "description": "The phase an order was admitted in."
+          },
+          "start_censored": {
+            "type": "boolean",
+            "title": "Start Censored",
+            "description": "It began before the window."
+          },
+          "end_censored": {
+            "type": "boolean",
+            "title": "End Censored",
+            "description": "It continues after the window, or is still open when the records end."
+          },
+          "level": {
+            "type": "integer",
+            "title": "Level",
+            "description": "Links from the root."
+          },
+          "more": {
+            "type": "integer",
+            "title": "More",
+            "description": "Neighbours left out (beyond the depth or the cap)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "anchor",
+          "actor",
+          "symbol",
+          "run",
+          "opened",
+          "closed",
+          "opened_ns",
+          "closed_ns",
+          "outcome",
+          "summary",
+          "correlation_id",
+          "findings",
+          "worst",
+          "weakest_link",
+          "unknown",
+          "side",
+          "type",
+          "end",
+          "lifetime_ns",
+          "phase",
+          "start_censored",
+          "end_censored",
+          "level",
+          "more"
+        ],
+        "title": "AuditGraphNode"
       },
       "AuditHeatmap": {
         "properties": {
@@ -27658,6 +30349,39 @@
         ],
         "title": "AuditMask"
       },
+      "AuditMeasure": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "unit": {
+            "type": "string",
+            "title": "Unit"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
+          "population": {
+            "type": "string",
+            "title": "Population"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "definition",
+          "population"
+        ],
+        "title": "AuditMeasure"
+      },
       "AuditPhase": {
         "properties": {
           "phase": {
@@ -27688,6 +30412,31 @@
           "to_ns"
         ],
         "title": "AuditPhase"
+      },
+      "AuditPostReproduce": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "const": "POST",
+            "title": "Method"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "body": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "url",
+          "body"
+        ],
+        "title": "AuditPostReproduce"
       },
       "AuditPrerequisite": {
         "properties": {
@@ -27830,6 +30579,29 @@
         ],
         "title": "AuditPriceLevel"
       },
+      "AuditRawScope": {
+        "properties": {
+          "q": {
+            "type": "string",
+            "title": "Q",
+            "description": "The `/audit/events` filter with the same scope."
+          },
+          "dropped": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dropped",
+            "description": "Clauses no raw record has."
+          }
+        },
+        "type": "object",
+        "required": [
+          "q",
+          "dropped"
+        ],
+        "title": "AuditRawScope"
+      },
       "AuditRecord": {
         "properties": {
           "key": {
@@ -27960,6 +30732,14 @@
           },
           "source": {
             "$ref": "#/components/schemas/AuditSource"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags",
+            "description": "What the replay could not name: `UNKNOWN_TOPIC`, `UNKNOWN_ENUM` (highlighted, never dropped)."
           }
         },
         "type": "object",
@@ -27980,7 +30760,8 @@
           "late",
           "fields",
           "prices",
-          "source"
+          "source",
+          "flags"
         ],
         "title": "AuditRecord"
       },
