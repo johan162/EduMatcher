@@ -15,14 +15,13 @@ The one worker process is started and watched from here
 
 Nothing here knows HTTP. Failures are typed exceptions the router maps to
 statuses: :class:`SnapshotUnavailable`, :class:`UnknownCollection`,
-:class:`UnknownEntity`, :class:`AmbiguousRun`,
+:class:`UnknownEntity`, :class:`AmbiguousRun`, :class:`AmbiguousId`,
 :class:`CapabilityUnavailable`, :class:`EmptyWindow`, :class:`NotPrepared`,
 :class:`GenerationExpired`, :class:`UnknownJob`.
 """
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import shutil
@@ -51,6 +50,7 @@ from edumatcher.audit.service.errors import (
     EmptyWindow,
     UnknownEntity,
 )
+from edumatcher.audit.service.filters import Filter
 from edumatcher.audit.service.findings import BEHAVIOUR, lane_of
 from edumatcher.audit.service.jobs import (
     PREPARE,
@@ -83,6 +83,11 @@ ENTITY_KINDS: Mapping[str, str] = {
 STALE_AFTER = 10.0
 #: Generation views kept open: the current one and one a cursor still pages.
 _VIEWS = 4
+#: ``/events`` counts its matches exactly up to here, and says "at least"
+#: beyond (design §8.1: never one page's length as the total).
+COUNT_CAP = 10_000
+#: Ids an ambiguous prefix lists.
+MAX_MATCHES = 20
 _JOBS_DB = "jobs.db"
 _SCRATCH = "scratch"
 
@@ -129,44 +134,44 @@ class GenerationExpired(Exception):
         self.current = current
 
 
-class EventFilter:
-    """``/events`` filters; all optional, combined with AND."""
+class AmbiguousId(Exception):
+    """An id prefix matches several entities: ``matches`` lists them (at most
+    :data:`MAX_MATCHES`, ``more`` when there are others), never the first."""
 
-    def __init__(
-        self,
-        topic: str | None = None,
-        symbol: str | None = None,
-        gateway: str | None = None,
-        order_id: str | None = None,
-    ) -> None:
-        self.topic = topic
-        self.symbol = symbol
-        self.gateway = gateway
-        self.order_id = order_id
+    def __init__(self, matches: list[str], more: bool) -> None:
+        super().__init__(
+            f"the prefix matches {len(matches)}{'+' if more else ''} ids: "
+            "pass more of it"
+        )
+        self.matches = matches
+        self.more = more
 
-    def digest(self) -> str:
-        """Identifies the filter in a cursor, so a cursor cannot be reused
-        under different filters."""
-        raw = json.dumps([self.topic, self.symbol, self.gateway, self.order_id])
-        return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
-    def where(self, start: int) -> tuple[str, list[Any]]:
-        """The SQL condition over ``events`` (build.py's columns)."""
-        clauses: list[str] = ["pos >= ?"]
-        args: list[Any] = [start]
-        if self.topic:
-            clauses.append("substr(topic, 1, ?) = ?")
-            args += [len(self.topic), self.topic]
-        if self.symbol:
-            clauses.append("symbol = ?")
-            args.append(self.symbol)
-        if self.gateway:
-            clauses.append("(actor = ? OR gateway = ?)")
-            args += [self.gateway, self.gateway]
-        if self.order_id:
-            clauses.append("pos IN (SELECT pos FROM event_orders WHERE order_id = ?)")
-            args.append(self.order_id)
-        return " AND ".join(clauses), args
+def _event_where(flt: Filter, start: int) -> tuple[str, list[Any]]:
+    """*flt* over ``events`` (build.py's columns) from position *start*: every
+    value a bound parameter, never part of the SQL text."""
+    clauses: list[str] = ["pos >= ?"]
+    args: list[Any] = [start]
+    for c in flt.clauses:
+        marks = ", ".join("?" * len(c.values))
+        values = list(c.values)
+        if c.field == "topic":
+            clauses.append("(" + " OR ".join(["substr(topic, 1, ?) = ?"] * len(values)) + ")")  # fmt: skip
+            for v in values:
+                args += [len(str(v)), v]
+            continue
+        if c.field == "symbol":
+            clauses.append(f"symbol IN ({marks})")
+        elif c.field == "gateway":
+            clauses.append(f"pos IN (SELECT pos FROM event_gateways WHERE gateway IN ({marks}))")  # fmt: skip
+        elif c.field == "order":
+            clauses.append(f"pos IN (SELECT pos FROM event_orders WHERE order_id IN ({marks}))")  # fmt: skip
+        else:  # time, run: ordered columns
+            column = "ts" if c.field == "time" else "run"
+            op = "IN" if c.op == ":" else c.op
+            clauses.append(f"{column} {op} ({marks})" if op == "IN" else f"{column} {op} ?")  # fmt: skip
+        args += values
+    return " AND ".join(clauses), args
 
 
 class GenerationView:
@@ -186,11 +191,11 @@ class GenerationView:
     # -- events ---------------------------------------------------------
 
     def events(
-        self, flt: EventFilter, start: int, limit: int
+        self, flt: Filter, start: int, limit: int
     ) -> tuple[list[dict[str, Any]], int | None]:
         """Up to *limit* matching rows from position *start*, and the
         position to continue from (None when none follow)."""
-        where, args = flt.where(start)
+        where, args = _event_where(flt, start)
         with closing(_readonly(self._dir / "events.db")) as conn:
             rows = conn.execute(
                 f"SELECT pos, row FROM events WHERE {where} ORDER BY pos LIMIT ?",
@@ -199,18 +204,38 @@ class GenerationView:
         resume = rows[limit][0] if len(rows) > limit else None
         return [json.loads(zlib.decompress(r)) for _, r in rows[:limit]], resume
 
+    def count(self, flt: Filter) -> dict[str, Any]:
+        """How many records *flt* matches in all: exact up to
+        :data:`COUNT_CAP`, a lower bound beyond."""
+        where, args = _event_where(flt, 0)
+        with closing(_readonly(self._dir / "events.db")) as conn:
+            (n,) = conn.execute(
+                f"SELECT count(*) FROM (SELECT 1 FROM events WHERE {where} LIMIT ?)",
+                [*args, COUNT_CAP + 1],
+            ).fetchone()
+        if n > COUNT_CAP:
+            return {"value": COUNT_CAP, "qualifier": "lower_bound"}
+        return {"value": int(n), "qualifier": "exact"}
+
     # -- stories --------------------------------------------------------
 
     def story(
         self, entity_kind: str, entity_id: str, run_id: int | None, depth: int
-    ) -> dict[str, list[dict[str, Any]]]:
-        """The entity's episodes and everything within *depth* links, as the
-        replay's JSON objects, never crossing into another engine run."""
+    ) -> tuple[str, dict[str, list[dict[str, Any]]]]:
+        """The id *entity_id* (a prefix will do) resolves to, and its episodes
+        and everything within *depth* links, as the replay's JSON objects,
+        never crossing into another engine run. A prefix of several ids is
+        :class:`AmbiguousId`."""
         self._require(Capability.STORIES)
+        kind = ENTITY_KINDS[entity_kind]
         with closing(episode_index.open_readonly(self._dir / "replay.db")) as conn:
-            seeds = reader.episodes_by_anchor(
-                conn, ENTITY_KINDS[entity_kind], entity_id
-            )
+            matches = reader.anchors_with_prefix(conn, kind, entity_id, MAX_MATCHES + 1)
+            if len(matches) > 1 and matches[0] != entity_id:
+                raise AmbiguousId(matches[:MAX_MATCHES], len(matches) > MAX_MATCHES)
+            if not matches:
+                raise UnknownEntity(f"no {entity_kind} {entity_id!r} in this snapshot")
+            anchor = matches[0]
+            seeds = reader.episodes_by_anchor(conn, kind, anchor)
             runs = sorted({_run_of(e) for e in seeds})
             if run_id is not None:
                 seeds = [e for e in seeds if _run_of(e) == run_id]
@@ -239,7 +264,7 @@ class GenerationView:
             episode["run"] = runs_by_id[episode["id"]]
         for anomaly in out["anomalies"]:
             anomaly["lane"] = lane_of(anomaly["code"])
-        return out
+        return anchor, out
 
     # -- findings -------------------------------------------------------
 
@@ -280,12 +305,12 @@ class GenerationView:
         )
 
     def lifelines(
-        self, symbol: str, start: int | None, end: int | None, gateway: str | None
+        self, symbol: str, start: int | None, end: int | None, flt: Filter
     ) -> dict[str, Any]:
-        """*symbol*'s order lifelines (:meth:`MarketModel.lifelines`)."""
-        return dict(
-            ns_as_strings(self._market_model().lifelines(symbol, start, end, gateway))
-        )
+        """*symbol*'s order lifelines (:meth:`MarketModel.lifelines`) of the
+        orders *flt* passes."""
+        model = self._market_model()
+        return dict(ns_as_strings(model.lifelines(symbol, start, end, flt.test)))
 
     # -- internals ------------------------------------------------------
 
@@ -503,12 +528,14 @@ def _run_of(episode: replay_episodes.Episode) -> int:
 
 
 __all__ = [
+    "AmbiguousId",
     "AmbiguousRun",
     "AuditService",
+    "COUNT_CAP",
     "CapabilityUnavailable",
     "ENTITY_KINDS",
     "EmptyWindow",
-    "EventFilter",
+    "MAX_MATCHES",
     "GenerationExpired",
     "GenerationView",
     "NotPrepared",

@@ -352,6 +352,44 @@ def test_au0_market_journey(page: Page, gui: str, world: World) -> None:
     assert abs((got[0] - lo) / (hi - lo) - 0.3) < 0.01, (got, lo, hi)
     assert abs((got[1] - lo) / (hi - lo) - 0.5) < 0.01, (got, lo, hi)
 
+    # The filter bar, parsed by the real server (AG10): a misspelled field is
+    # refused with a suggestion; taking it filters to TRADER02's owner cancels.
+    page.js(
+        "history.pushState({}, '', '/market?symbol=AAA'); dispatchEvent(new PopStateEvent('popstate'))"
+    )
+    page.wait("!new URLSearchParams(location.search).has('from')", "the whole session")
+    page.wait(
+        """(() => { const el = document.getElementById('lifeline-filter');
+          if (!el) return false;
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          set.call(el, 'gatway:TRADER02 end:cancel.owner');
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.form.requestSubmit(); return true; })()""",
+        "the filter bar",
+    )
+    _contains(page, "No field `gatway` here", "the refused filter")
+    page.wait(
+        """(() => { const a = document.querySelector('[role=alert]');
+          const b = a && [...a.querySelectorAll('button')].find((x) => x.textContent === 'gateway');
+          if (!b) return false; b.click(); return true; })()""",
+        "the suggestion",
+    )
+    page.wait(
+        "new URLSearchParams(location.search).get('q') === 'gateway:TRADER02 end:cancel.owner'",
+        "the corrected filter in the URL",
+    )
+    _contains(page, "3 orders match", "the filter's total")
+    layers = {world.orders[f"layer_{i}"][:8] for i in (1, 2, 3)}
+    page.wait(
+        f"""(() => {{ const l = document.querySelector('[role=listbox][aria-label="Order lifelines"]');
+          const o = l ? [...l.querySelectorAll('[role=option]')].map((x) => x.textContent) : [];
+          const want = {json.dumps(sorted(layers))};
+          return o.length === 3 && want.every((id) => o.some((t) => t.includes(id)))
+            && o.every((t) => t.includes('owner cancel') && t.includes('TRADER02'));
+        }})()""",
+        "exactly TRADER02's three layering offers",
+    )
+
     urls = page.js(
         "performance.getEntriesByType('resource').map((e) => e.name)"
         ".concat([location.href])"

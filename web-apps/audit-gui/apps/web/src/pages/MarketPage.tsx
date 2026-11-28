@@ -10,10 +10,12 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "react-router-dom";
+import { filterRefusal } from "@/api/errors";
 import { useHeatmap, useLifelines, useSnapshot, useTrades } from "@/api/queries";
 import type { LifelineT, LifelinesT } from "@/api/schemas";
 import { buildOption, maskText, pickLifeline, type CanvasInput } from "@/components/market/chartOption";
 import { EChart } from "@/components/market/EChart";
+import { FilterBar } from "@/components/market/FilterBar";
 import { OrderDrawer, type DrawerTab } from "@/components/market/OrderDrawer";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ExplainLine } from "@/components/shared/Explain";
@@ -120,7 +122,9 @@ const NO_LIFELINES: LifelinesT = {
   tick_decimals: null,
   from_ns: "0",
   to_ns: "0",
-  gateway: null,
+  filter: { text: "", clauses: [] },
+  total: { value: 0, qualifier: "exact" },
+  reproduce: { api: { method: "GET", url: "" }, cli: null, cli_reason: null },
   aggregated: false,
   segment_cap: 0,
   segments: 0,
@@ -140,7 +144,9 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
   const window = useDebounced(`${params.get("from") ?? ""} ${params.get("to") ?? ""}`, DEBOUNCE_MS);
   const [from, to] = window.split(" ").map((v) => v || null) as [string | null, string | null];
   const heatmap = useHeatmap(snapshotId, symbol, from, to);
-  const lifelines = useLifelines(snapshotId, symbol, from, to);
+  const q = params.get("q");
+  const lifelines = useLifelines(snapshotId, symbol, from, to, q);
+  const refused = filterRefusal(lifelines.error) !== null;
   const trades = useTrades(snapshotId, symbol);
   const selected = params.get("order");
 
@@ -196,6 +202,13 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
         lost records or the engine stopping; nothing is interpolated. Brush the chart to zoom; click a lifeline for its
         story.
       </ExplainLine>
+      <FilterBar
+        q={q}
+        parsed={lifelines.data?.filter ?? null}
+        total={lifelines.data?.total.value ?? null}
+        error={lifelines.error}
+        onFilter={(next) => update({ q: next })}
+      />
 
       {heatmap.isError ? (
         <ErrorPanel error={heatmap.error} onRetry={() => void heatmap.refetch()} />
@@ -228,7 +241,7 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
         </ul>
       )}
 
-      {lifelines.isError ? (
+      {refused ? null : lifelines.isError ? (
         <ErrorPanel error={lifelines.error} onRetry={() => void lifelines.refetch()} />
       ) : lifelines.data ? (
         <Lifelines body={lifelines.data} decimals={lifelines.data.tick_decimals ?? decimals} selected={selected} onOpen={open} />

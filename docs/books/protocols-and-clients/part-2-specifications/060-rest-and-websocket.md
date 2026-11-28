@@ -251,6 +251,7 @@ the OpenAPI document lists all of them per operation.
 | `GENERATION_EXPIRED` | `409` | `UNKNOWN` | A cursor's read-model generation was replaced and removed; `generation` names it. Start the listing again |
 | `UNKNOWN_JOB` | `404` | `UNKNOWN` | No audit job has this id |
 | `JOB_NOT_SUCCEEDED` | `409` | `UNKNOWN` | The job has no result: it has not finished or did not succeed; `state` and `reason` say how |
+| `AMBIGUOUS_ID` | `409` | `UNKNOWN` | An id prefix matches more than one entity; `matches` lists them (at most 20, `more` when there are others), repeat with more of the id |
 | `AMBIGUOUS_RUN` | `409` | `UNKNOWN` | An audit id appears in more than one engine run of the snapshot; `runs` lists them, repeat with `run_id` |
 | `CAPABILITY_UNAVAILABLE` | `409` | `UNKNOWN` | The snapshot's evidence cannot support the analysis; `reason` is a stable code. Never an empty result |
 | `RATE_LIMIT` | `429` | `RATE_LIMITED` | Per-key write limit exceeded |
@@ -3295,9 +3296,69 @@ it pinned even while `audit.log` grows. Nanosecond times are decimal
 strings. Missing evidence and analyses the evidence cannot support are
 errors with a stable `reason`, never empty results.
 
-R0 limits: a snapshot's reconstruction runs in the gateway on first use and
-is kept for the most recent snapshot only; pinning parses every record
-(about 90,000 records/s).
+Pinning is synchronous and parses every record (about 90,000 records/s);
+the reconstruction every other read needs runs in the audit worker process
+(`prepare`, see `POST /audit/jobs`), never in a request.
+
+**Filters.** `/audit/events`, `/audit/findings` and
+`/audit/market/{symbol}/lifelines` take a typed filter in `q`, the grammar of
+the Audit GUI's filter bar. It is not an expression language:
+
+```text
+gateway:GW3 end:cancel.owner lifetime<500ms phase:continuous
+```
+
+A filter is clauses separated by spaces, all of which must hold. A clause is
+a field, an operator and a value: `:` is *equals* (for `topic`, *starts
+with*), and `<`, `<=`, `>`, `>=` compare an ordered field. After `:` a comma
+list is a set of alternatives (`gateway:GW1,GW2`); a value in double quotes
+keeps its spaces and commas. A field appears twice only to bound a range
+(`lifetime>1s lifetime<5s`). At most 500 characters, 12 clauses and 20 values
+in a list. Field names are lower case; enum values are accepted in any case.
+
+| Field | Routes | Type | Values |
+|---|---|---|---|
+| `topic` | events | prefix | Topic prefix, e.g. `order.` |
+| `symbol` | events | id | A symbol |
+| `gateway` | events, lifelines | id | Events: the record's actor, `gateway_id`, or a trade's buyer or seller. Lifelines: the order's gateway |
+| `order` | events | id | An order id, in full |
+| `time` | events | time | Receipt time: ISO-8601 (UTC without an offset) or epoch ns |
+| `run` | events, lifelines | int | The engine restart epoch |
+| `lane` | findings | enum | `evidence`, `consistency`, `operations`, `behaviour` |
+| `severity` | findings | ordered | `info` < `warn` < `error`; `severity>=warn` is warn and error |
+| `code` | findings | id | A finding code, e.g. `ESEQ_GAP` |
+| `origin` | findings | enum | `replay`, `forensics` |
+| `kind` | findings | enum | The episode kind: `order`, `trade`, `quote`, `oco`, `combo`, `command`, `market_phase`, `session`, `gateway`, `index`, `recovery`, `orphan` |
+| `side` | lifelines | enum | `BUY`, `SELL` |
+| `type` | lifelines | id | The order type as recorded, e.g. `LIMIT` |
+| `end` | lifelines | enum | `filled`, `cancel.owner`, `cancel.system`, `expired`, `open` (still resting when its run's records end) |
+| `lifetime` | lifelines | duration | Admission to end, with a unit: `ns`, `us`, `ms`, `s`, `m`, `h`. An order that never ended has none, and no bound admits it |
+| `phase` | lifelines | enum | The market phase it was admitted in: `PRE_OPEN`, `OPENING_AUCTION`, `CONTINUOUS`, `CLOSING_AUCTION`, `CLOSED` |
+
+A route's own filter parameters (`symbol`, `lane`, `gateway`, ...) are
+clauses of the same filter: `?symbol=AAA` and `?q=symbol:AAA` are one filter
+and share cursors; a parameter and a clause on the same field are `400`. A
+lifelines filter tests each order as it really was, whatever the window
+cuts. An unknown field or value, a malformed clause or a broken bound is
+`400 VALIDATION` with `field: "q"`, the `clause`, and `suggestions` for
+`term` (the field name or value in the clause they would replace); it is
+never ignored. Values reach the read models only as bound parameters.
+
+Every filtered list returns `filter` (`{ "text", "clauses" }`, the canonical
+form, its clauses sorted and every value as the server read it: durations
+and times in ns) and `total` (`{ "value", "qualifier" }`: every match, not the
+page; `exact`, or `lower_bound` when counting stopped, at 10,000 for events).
+
+**Reproduce.** Every snapshot read returns `reproduce`: `api` (`method`,
+`url`), the request that returns the same response again, with the filter in
+canonical form and the cursor; and `cli`, the `pm-audit-replay` command line
+that selects the same entities (`{ "command", "collection_id", "env", "note" }`),
+or null with `cli_reason`. A command line never holds a path: it reads the
+collection through `$AUDIT_COLLECTION`, which you set to that collection's
+directory, and it reads the files as they are now, so it agrees with the
+snapshot while nothing has been written since the pin. Stories have one
+(without `run_id`), and findings when the filter is a severity floor and
+episode kinds over the replay's findings only.
 
 ### `GET /api/v1/audit/collections`
 
@@ -3443,8 +3504,9 @@ current and the previous generation are kept; a cursor into an older one is
 | `snapshot_id` | `Str` | yes | The snapshot |
 | `topic` | `Str` | no | Topic prefix, e.g. `trade.executed` |
 | `symbol` | `Symbol` | no | Records of this symbol |
-| `gateway` | `GatewayId` | no | Records of this gateway |
+| `gateway` | `GatewayId` | no | Records of this gateway: its actor, gateway id, or a trade's buyer or seller |
 | `order_id` | `Str` | no | Records naming this order |
+| `q` | `Str` | no | A typed filter (see Filters above) |
 | `limit` | `Int` | no | Page size, 1-1000, default 100 |
 | `after` | `Cursor` | no | The previous page's `next_cursor`, with the same snapshot and filters |
 
@@ -3452,13 +3514,13 @@ current and the previous generation are kept; a cursor into an older one is
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | paginated list envelope (`events`) + `snapshot_id`, `generation` | One page of records, from one read-model generation |
+| `200 OK` | paginated list envelope (`events`) + `snapshot_id`, `generation`, `filter`, `total`, `reproduce` | One page of records, from one read-model generation |
 
 **Errors**
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION` | `400` | A query parameter, path value or body field is malformed (`limit` out of 1-1000, a cursor from another snapshot or filter, an unknown field); `field` names it |
+| `VALIDATION` | `400` | A malformed parameter or cursor (`field` names it), or a filter that does not parse (`field: "q"`, with `clause` and `suggestions`) |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
@@ -3479,7 +3541,7 @@ run.
 | Name | Type | Req | Description |
 |---|---|---|---|
 | `entity_kind` | `Str` | yes (path) | `order`, `trade`, `quote`, `oco`, `combo` or `command` |
-| `entity_id` | `Str` | yes (path) | The id; an unambiguous prefix is accepted |
+| `entity_id` | `Str` | yes (path) | The id; an unambiguous prefix is accepted (the reply names it in full) |
 | `snapshot_id` | `Str` | yes | The snapshot |
 | `run_id` | `Int` | no | The engine restart epoch (`run` on `/audit/events`), required when the id appears in several |
 | `depth` | `Int` | no | Links to follow, 0-3, default 2 |
@@ -3488,7 +3550,7 @@ run.
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | `{ "snapshot_id", "entity_kind", "entity_id", "run_id", "depth", "episodes", "beats", "links", "anomalies" }` | The story, in `pm-audit-replay --format json`'s vocabulary |
+| `200 OK` | `{ "snapshot_id", "entity_kind", "entity_id", "run_id", "depth", "episodes", "beats", "links", "anomalies", "reproduce" }` | The story, in `pm-audit-replay --format json`'s vocabulary |
 
 **Errors**
 
@@ -3498,7 +3560,8 @@ run.
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
-| `UNKNOWN_ENTITY` | `404` | No episode for this id in the snapshot (or an ambiguous prefix) |
+| `UNKNOWN_ENTITY` | `404` | No episode for this id in the snapshot |
+| `AMBIGUOUS_ID` | `409` | The prefix matches several ids; `matches` lists them, `more` when there are others |
 | `AMBIGUOUS_RUN` | `409` | The id appears in several runs; `runs` lists them |
 | `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
@@ -3533,8 +3596,9 @@ DIFFERENT_INPUTS`).
 |---|---|---|---|
 | `snapshot_id` | `Str` | yes | The snapshot |
 | `lane` | `Str` | no | `evidence`, `consistency`, `operations` or `behaviour` |
-| `severity` | `Str` | no | `info` (default), `warn` or `error`: that severity or worse |
+| `severity` | `Str` | no | `info`, `warn` or `error`: that severity or worse (`severity>=`) |
 | `code` | `Str` | no | Only this finding code |
+| `q` | `Str` | no | A typed filter (see Filters above) |
 | `limit` | `Int` | no | Page size, 1-1000, default 100 |
 | `after` | `Cursor` | no | The previous page's `next_cursor`, with the same snapshot and filters |
 
@@ -3542,13 +3606,13 @@ DIFFERENT_INPUTS`).
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | paginated list envelope (`findings`) + `snapshot_id`, `generation`, `lanes`, `forensics` (`{ "available", "reason", "detail", "statuses" }`) | One page of findings, from one read-model generation |
+| `200 OK` | paginated list envelope (`findings`) + `snapshot_id`, `generation`, `filter`, `total`, `lanes` (every finding, whatever the filter), `forensics` (`{ "available", "reason", "detail", "statuses" }`), `reproduce` | One page of findings, from one read-model generation |
 
 **Errors**
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION` | `400` | A query parameter, path value or body field is malformed (`limit` out of 1-1000, a cursor from another snapshot or filter, an unknown field); `field` names it |
+| `VALIDATION` | `400` | A malformed parameter or cursor (`field` names it), or a filter that does not parse (`field: "q"`, with `clause` and `suggestions`) |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
@@ -3596,7 +3660,7 @@ nanoseconds (strings) on the receipt clock (`clock: "receipt"`).
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | `{ "snapshot_id", "symbol", "clock", "tick_decimals", "from_ns", "to_ns", "bin_ns", "bins", "requested_bins", "cadence", "levels", "columns", "masks", "phases" }` | The heatmap; each column `{ "start_ns", "end_ns", "covered_ns", "observations", "age_ns", "masks", "bids", "asks" }` with cells as `[price_ticks, qty]` |
+| `200 OK` | `{ "snapshot_id", "symbol", "clock", "tick_decimals", "from_ns", "to_ns", "bin_ns", "bins", "requested_bins", "cadence", "levels", "columns", "masks", "phases", "reproduce" }` | The heatmap; each column `{ "start_ns", "end_ns", "covered_ns", "observations", "age_ns", "masks", "bids", "asks" }` with cells as `[price_ticks, qty]` |
 
 **Errors**
 
@@ -3642,18 +3706,19 @@ have no lifeline. Times are on the receipt clock.
 | `from` | `Int` | no | Window start, epoch ns (default: the snapshot's first record) |
 | `to` | `Int` | no | Window end, exclusive (default: just after the last record) |
 | `gateway` | `GatewayId` | no | Only this gateway's orders |
+| `q` | `Str` | no | A typed filter (see Filters above) |
 
 **Reply**
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | `{ "snapshot_id", "symbol", "clock", "tick_decimals", "from_ns", "to_ns", "gateway", "aggregated", "segment_cap", "segments", "without_admission", "lifelines", "levels" }` | The lifelines, or their per-level aggregates |
+| `200 OK` | `{ "snapshot_id", "symbol", "clock", "tick_decimals", "from_ns", "to_ns", "filter", "total", "aggregated", "segment_cap", "segments", "without_admission", "lifelines", "levels", "reproduce" }` | The lifelines, or their per-level aggregates |
 
 **Errors**
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION` | `400` | A negative time, or `from` not before `to` (`field: "to"`) |
+| `VALIDATION` | `400` | A negative time, or `from` not before `to` (`field: "to"`); a filter that does not parse (`field: "q"`, with `clause` and `suggestions`) |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import App from "./App";
-import { ContractError, isForbidden } from "./api/errors";
+import { ContractError, filterRefusal, isForbidden } from "./api/errors";
 import { applyFontSizeToDocument, useFontSizeStore } from "./store/useFontSizeStore";
 import "./index.css";
 
@@ -15,7 +15,8 @@ import "./index.css";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: (failures, error) => failures < 1 && !isForbidden(error) && !(error instanceof ContractError),
+      retry: (failures, error) =>
+        failures < 1 && !isForbidden(error) && !(error instanceof ContractError) && filterRefusal(error) === null,
     },
   },
 });

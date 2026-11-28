@@ -1458,10 +1458,61 @@ class AuditRecord(BaseModel):
     source: AuditSource
 
 
+class AuditFilterClause(BaseModel):
+    field: str
+    op: Literal[":", "<", "<=", ">", ">="]
+    values: list[str | int] = Field(
+        description="Typed: strings, or nanoseconds (times, durations); after `:`, "
+        "the alternatives."
+    )
+    text: str = Field(description="The clause as the server reads it.")
+
+
+class AuditFilter(BaseModel):
+    text: str = Field(
+        description="The canonical filter: clauses sorted, values as read. Pass it "
+        "back as `q`."
+    )
+    clauses: list[AuditFilterClause]
+
+
+class AuditTotal(BaseModel):
+    value: int
+    qualifier: Literal["exact", "lower_bound"] = Field(
+        description="`lower_bound`: at least this many (counting stopped)."
+    )
+
+
+class AuditReproduceApi(BaseModel):
+    method: Literal["GET"]
+    url: str = Field(description="The request that returns this response again.")
+
+
+class AuditReproduceCli(BaseModel):
+    command: str = Field(
+        description="A `pm-audit-replay` command line selecting the same entities."
+    )
+    collection_id: str
+    env: str = Field(
+        description="The variable to set to the collection's directory "
+        "(`audit_collections`); no path is ever sent."
+    )
+    note: str
+
+
+class AuditReproduce(BaseModel):
+    api: AuditReproduceApi
+    cli: AuditReproduceCli | None
+    cli_reason: str | None = Field(description="Why there is no command line.")
+
+
 class AuditEventPage(_Page):
     snapshot_id: str
     generation: int = Field(description="The read-model generation this page is from.")
+    filter: AuditFilter
+    total: AuditTotal = Field(description="Every match of the filter, not this page.")
     events: list[AuditRecord] = Field(description="In canonical order.")
+    reproduce: AuditReproduce
 
 
 class AuditStoryEpisode(BaseModel):
@@ -1554,13 +1605,14 @@ class AuditFinding(BaseModel):
 class AuditStory(BaseModel):
     snapshot_id: str
     entity_kind: str
-    entity_id: str
+    entity_id: str = Field(description="The id in full (a prefix was accepted).")
     run_id: int | None
     depth: int
     episodes: list[AuditStoryEpisode]
     beats: list[AuditStoryBeat] = Field(description="In canonical order.")
     links: list[AuditStoryLink]
     anomalies: list[AuditFinding]
+    reproduce: AuditReproduce
 
 
 class AuditLane(BaseModel):
@@ -1586,9 +1638,12 @@ class AuditForensicsSummary(BaseModel):
 class AuditFindingPage(_Page):
     snapshot_id: str
     generation: int = Field(description="The read-model generation this page is from.")
-    lanes: dict[str, AuditLane]
+    filter: AuditFilter
+    total: AuditTotal = Field(description="Every match of the filter, not this page.")
+    lanes: dict[str, AuditLane] = Field(description="Every finding, whatever the filter.")  # fmt: skip
     forensics: AuditForensicsSummary
     findings: list[AuditFinding] = Field(description="Worst first, then by time.")
+    reproduce: AuditReproduce
 
 
 class AuditCadence(BaseModel):
@@ -1656,6 +1711,7 @@ class AuditHeatmap(BaseModel):
     columns: list[AuditHeatmapColumn]
     masks: list[AuditMask]
     phases: list[AuditPhase]
+    reproduce: AuditReproduce
 
 
 class AuditLifelineSegment(BaseModel):
@@ -1718,7 +1774,8 @@ class AuditLifelines(BaseModel):
     tick_decimals: int | None
     from_ns: str
     to_ns: str
-    gateway: str | None
+    filter: AuditFilter
+    total: AuditTotal = Field(description="The orders the filter passes.")
     aggregated: bool = Field(
         description="True when `segments` exceeds `segment_cap`: `lifelines` is "
         "empty and `levels` holds per-level aggregates."
@@ -1731,3 +1788,4 @@ class AuditLifelines(BaseModel):
     )
     lifelines: list[AuditLifeline]
     levels: list[AuditLifelineLevel]
+    reproduce: AuditReproduce

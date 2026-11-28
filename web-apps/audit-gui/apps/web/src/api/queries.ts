@@ -17,8 +17,8 @@ export const keys = {
   gaps: (id: string) => ["audit", "gaps", id] as const,
   heatmap: (id: string, symbol: string, from: string | null, to: string | null) =>
     ["audit", "heatmap", id, symbol, from, to] as const,
-  lifelines: (id: string, symbol: string, from: string | null, to: string | null) =>
-    ["audit", "lifelines", id, symbol, from, to] as const,
+  lifelines: (id: string, symbol: string, from: string | null, to: string | null, q: string | null) =>
+    ["audit", "lifelines", id, symbol, from, to, q] as const,
   trades: (id: string, symbol: string) => ["audit", "trades", id, symbol] as const,
   story: (id: string, order: string, run: number | null) => ["audit", "story", id, order, run] as const,
   orderEvents: (id: string, order: string) => ["audit", "order-events", id, order] as const,
@@ -140,11 +140,16 @@ export function useHeatmap(id: string, symbol: string, from: string | null, to: 
   });
 }
 
-export function useLifelines(id: string, symbol: string, from: string | null, to: string | null) {
+/** A symbol's lifelines in a window, of the orders filter `q` passes. */
+export function useLifelines(id: string, symbol: string, from: string | null, to: string | null, q: string | null) {
   return useQuery({
-    queryKey: keys.lifelines(id, symbol, from, to),
+    queryKey: keys.lifelines(id, symbol, from, to, q),
     queryFn: ({ signal }) =>
-      apiFetch(`${V1}/market/${encodeURIComponent(symbol)}/lifelines?${windowQuery(id, from, to)}`, Lifelines, { signal }),
+      apiFetch(
+        `${V1}/market/${encodeURIComponent(symbol)}/lifelines?${windowQuery(id, from, to, q ? { q } : {})}`,
+        Lifelines,
+        { signal },
+      ),
     staleTime: Infinity,
     placeholderData: sameSymbol(symbol),
   });

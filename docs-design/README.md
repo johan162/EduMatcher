@@ -29,6 +29,7 @@ This directory is a lightweight workspace for design ideas across **EduMatcher**
 - `EduMatcher-auth.md`
 - `EduMatcher-Audit-Replay.md`
 - `EduMatcher-EOD-Settlement.md`
+- [IPO allocation and capital-constrained simulation economy](./EduMatcher-IPO-Simulation-Economy.md)
 
 ### Build PDF Documents
 

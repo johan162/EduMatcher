@@ -2566,6 +2566,14 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
 AUDIT_EVENTS: dict[str, Any] = {
     "snapshot_id": "s-3f1c9a07be52d4e6a810",
     "generation": 1,
+    "filter": {
+        "text": "symbol:AAA topic:order.",
+        "clauses": [
+            {"field": "symbol", "op": ":", "values": ["AAA"], "text": "symbol:AAA"},
+            {"field": "topic", "op": ":", "values": ["order."], "text": "topic:order."},
+        ],
+    },
+    "total": {"value": 182, "qualifier": "exact"},
     "events": [
         {
             "key": "00000001|0|0000000000000000412|2026-06-15T07:01:12.001000+00:00|000000000412",
@@ -2602,6 +2610,14 @@ AUDIT_EVENTS: dict[str, Any] = {
     "count": 1,
     "has_more": True,
     "next_cursor": "WyJzLTNmMWM5YTA3YmU1MmQ0ZTZhODEwIiwgImUzYjBjNDQyOThmYyIsIDQxM10",
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/events?snapshot_id=s-3f1c9a07be52d4e6a810&q=symbol%3AAAA%20topic%3Aorder.&limit=1",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-cli events lists records in receipt order and matches gateways by gateway id only; no command line selects this page",
+    },
 }
 
 AUDIT_STORY: dict[str, Any] = {
@@ -2660,11 +2676,26 @@ AUDIT_STORY: dict[str, Any] = {
         }
     ],
     "anomalies": [],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/stories/order/4f2c9a1e6d8b47c3a5f09e21b7d4c6a8?snapshot_id=s-3f1c9a07be52d4e6a810&depth=2",
+        },
+        "cli": {
+            "command": 'pm-audit-replay --log-file "$AUDIT_COLLECTION/audit.log" --db "${TMPDIR:-/tmp}/audit-replay-s-3f1c9a07be52d4e6a810.db" story --rebuild --order 4f2c9a1e6d8b47c3a5f09e21b7d4c6a8 --depth 2 --format json',
+            "collection_id": "default",
+            "env": "AUDIT_COLLECTION",
+            "note": "$AUDIT_COLLECTION is the collection's directory (audit_collections). The command reads its files as they are now: the same as the snapshot while nothing has been written since the pin.",
+        },
+        "cli_reason": None,
+    },
 }
 
 AUDIT_FINDINGS: dict[str, Any] = {
     "snapshot_id": "s-3f1c9a07be52d4e6a810",
     "generation": 1,
+    "filter": {"text": "", "clauses": []},
+    "total": {"value": 3, "qualifier": "exact"},
     "lanes": {
         "evidence": {"available": True, "reason": None, "count": 1},
         "consistency": {"available": True, "reason": None, "count": 2},
@@ -2734,6 +2765,14 @@ AUDIT_FINDINGS: dict[str, Any] = {
     "count": 3,
     "has_more": False,
     "next_cursor": None,
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/findings?snapshot_id=s-3f1c9a07be52d4e6a810&limit=100",
+        },
+        "cli": None,
+        "cli_reason": "The findings include pm-sim-forensics checks, which pm-audit-replay does not list; add origin:replay",
+    },
 }
 
 AUDIT_HEATMAP: dict[str, Any] = {
@@ -2794,6 +2833,14 @@ AUDIT_HEATMAP: dict[str, Any] = {
             "to_ns": "1781506857001000000",
         }
     ],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/market/AAA/heatmap?snapshot_id=s-3f1c9a07be52d4e6a810&bins=300",
+        },
+        "cli": None,
+        "cli_reason": "No command line computes this view",
+    },
 }
 
 AUDIT_LIFELINES: dict[str, Any] = {
@@ -2803,7 +2850,18 @@ AUDIT_LIFELINES: dict[str, Any] = {
     "tick_decimals": 4,
     "from_ns": "1781506800001000000",
     "to_ns": "1781506893001000001",
-    "gateway": "TRADER01",
+    "filter": {
+        "text": "gateway:TRADER01",
+        "clauses": [
+            {
+                "field": "gateway",
+                "op": ":",
+                "values": ["TRADER01"],
+                "text": "gateway:TRADER01",
+            }
+        ],
+    },
+    "total": {"value": 1, "qualifier": "exact"},
     "aggregated": False,
     "segment_cap": 5000,
     "segments": 3,
@@ -2851,4 +2909,12 @@ AUDIT_LIFELINES: dict[str, Any] = {
         }
     ],
     "levels": [],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/market/BBB/lifelines?snapshot_id=s-3f1c9a07be52d4e6a810&q=gateway%3ATRADER01",
+        },
+        "cli": None,
+        "cli_reason": "No command line computes this view",
+    },
 }

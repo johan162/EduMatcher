@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG9 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG10 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -68,7 +68,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 |---|---|---|---|---|---|---|---|
 | 8 | AG8 | Full source catalogue: legacy, rotation, zstd, retired, torn, run resets, mutation | AU-1 | AG7 | 2.5 d | ☑ | 2026-11-27 |
 | 9 | AG9 | Worker process, job store and job API; `prepare`/`verify`/`forensics_import` | AU-2 | AG8 | 3 d | ☑ | 2026-11-27 |
-| 10 | AG10 | Typed filter grammar, cursors, counts, bounds and `reproduce` blocks | AU-2 | AG8 | 2 d | ☐ | |
+| 10 | AG10 | Typed filter grammar, cursors, counts, bounds and `reproduce` blocks | AU-2 | AG8 | 2 d | ☑ | 2026-11-28 |
 | 11 | AG11 | Integrity & Coverage workspace | AU-3 | AG9, AG10 | 2 d | ☐ | |
 | 12 | AG12 | Explorer: episodes/raw events, causal graph, Pivot (`/analyze`) | AU-3 | AG10 | 3 d | ☐ | |
 | 13 | AG13 | Evidence basket, deep links and Findings workspace (existing lanes) | AU-3 | AG12 | 1.5 d | ☐ | |
@@ -972,14 +972,21 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF22 | AG7 | P3 | A hand-edited `run=abc` in the URL became `run_id=NaN`, which the API refuses. | Fixed: only a number is sent (tested). |
 | AGF23 | AG7 | P3 | Design §9.1 asks the top bar for indexed-through *and snapshot time*; it showed only how far the records reach. | Fixed: "pinned <time>" beside it (tested). |
 | AGF24 | AG7 | P3 | Seventeen documentation pages that list the web GUIs did not name the Audit GUI (8097); the reference manual's ports table also lacked the Clearing GUI. | Fixed: every list names both; `tests/test_docs_gui_lists.py` now fails a GUI list or port range that stops before 8097. New operator guide chapter `090-audit-gui.md`. |
-| AGF25 | AG7 | P3 | Design §8.1's response metadata is not in R0: no `reproduce` block, no index generation or `as_of`, no exact/lower-bound count qualifier beyond `has_more`. | Open, planned: AG9 (generations, `as_of`), AG10 (`reproduce`, counts). Recorded as accepted for R0. |
-| AGF26 | AG7 | P3 | Design §9.1's top bar also has a run selector, the venue timezone and filter chips; R0 shows every run (each lifeline names its run) and UTC. | Open, planned: AG10 (time controls, timezone), AG18 (scope chips, run selection). |
+| AGF25 | AG7 | P3 | Design §8.1's response metadata is not in R0: no `reproduce` block, no index generation or `as_of`, no exact/lower-bound count qualifier beyond `has_more`. | Mostly resolved: AG9 added `generation`, AG10 `reproduce`, `filter` and `total` (`exact`/`lower_bound`). Still open: `as_of` and the effective/context scope of design §8.1, for AG18 with the scope chips. |
+| AGF26 | AG7 | P3 | Design §9.1's top bar also has a run selector, the venue timezone and filter chips; R0 shows every run (each lifeline names its run) and UTC. | Filter chips done in AG10 (Market lifelines). Time controls and the venue timezone are not in AG10's definition (this row said they were): open for AG18 with scope chips and run selection. |
 | AGF27 | AG8 | P3 | `audit.manifest.verify` reported every problem as a message only; chain and content results could be told apart only by parsing its English. | `Problem` gained `kind` (`chain`, `content`), set where `verify` knows which check failed (additive; `pm-audit-cli verify` prints the message as before; tested). The descriptor reports `chain_ok` and `content_ok` from it. |
 | AGF28 | AG8 | P3 | AG1's descriptor listed a run only at a `system.startup`, so a trail beginning mid-run had no run, while the replay (and `/events`) numbers that run 0. | Runs follow the replay's rule: a run begins at the first record and at each later startup with `seq` 1, with `started_ts` null when there is no startup; a test holds the catalogue's per-run record counts to `/events`' `run` values. |
 | AGF29 | AG9 | P2 | Pinning stays synchronous: `POST /snapshots` hashes every file, copies the active file and verifies the manifest (archives decompressed) in the request, O(retained bytes): about 1 s per 50 MB. Design §7.3 says not to verify archives in a request handler. | Open for AG25: measured against §11.1 on the reference session; if over target, pinning becomes the first stage of `prepare` (the GUI already follows a job after pinning). |
 | AGF30 | AG9 | P3 | `forensics_import` cannot attach a report to an existing snapshot without changing what the snapshot is: the report's hash is part of the snapshot id (AG4). | `forensics_import` checks a report now beside the collection against the snapshot (match, statuses, the snapshot's own pinned hash) as a typed result; a report is attached by pinning the collection again. Recorded in the REST chapter. |
 | AGF31 | AG9 | P3 | Reads come from the generation, not the sources, so a retained file changed after the pin would no longer be noticed by a read. | Every read checks the retained files by `stat`; a file whose size or mtime changed since it was last hashed is hashed again (`SOURCE_MISSING`/`SOURCE_CHANGED` as before). The full re-hash of everything is the `verify` job. |
 | AGF32 | AG9 | P3 | A generation takes about five times the trail on disk (replay index about 3.5x, events 1.3x after zlib), and two are kept per snapshot; snapshots themselves are never expired. | Event rows are zlib-compressed (halved them). Snapshot and generation retention (design §7.2: explicit expiry, unavailable afterwards) is open for AG25. |
+| AGF33 | AG10 | P2 | `/events?gateway=` never matched a trade: a `trade.executed` names its gateways as `buy_gateway_id`/`sell_gateway_id`, with `actor` and `gateway_id` empty, and the filter read only those two. A gateway's trades were missing from every R0 events query. | Fixed: `events.db` gains `event_gateways` (actor, `gateway_id`, buyer, seller), and `gateway:` matches any of them. A test checks every trading gateway's trade count against the world's `EXECUTIONS`. |
+| AGF34 | AG10 | P3 | An ambiguous story prefix was `404 UNKNOWN_ENTITY`: the replay reader returns nothing for an ambiguous prefix, so it looked like an unknown id. | `409 AMBIGUOUS_ID` with `matches` (sorted, at most 20) and `more`, through a new bounded `reader.anchors_with_prefix`. `entity_id` in a story is now the id in full. |
+| AGF35 | AG10 | P3 | No command line selects `/events`' page: `pm-audit-cli events` matches gateways by gateway id (no actor), and lists records in receipt order, not canonical order. Heatmap and lifelines have no CLI at all. `anomalies` can express a severity floor and episode kinds, but not lanes or codes, and it never lists forensics rows. | `cli` is null with `cli_reason` wherever the command would select something else. Stories have one (without `run_id`); findings have one for a severity floor and kinds over replay findings only. Both are proven by running the command. |
+| AGF36 | AG10 | P3 | Design §8.1 says every response carries `reproduce`; AG10 puts it on the five snapshot reads (events, story, findings, heatmap, lifelines), not on collections, the descriptor or jobs. | Accepted: the descriptor's own URL is its reproduction, and jobs are not reads. Revisit if AG23's exports need it. |
+| AGF37 | AG10 | P3 | A `reproduce` command line reads the collection as it is now, not the pinned copy: it agrees with the snapshot only while nothing has been appended since the pin. No `pm-audit-replay` option reads a snapshot. | Said in every block (`note`) and in both guides. A `--snapshot` reader for the CLIs would close it; not planned. |
+| AGF38 | AG10 | P3 | A lifelines filter could test either the window-clipped lifeline (`end: censored` at a zoom edge) or the order itself. | It tests the order as it really was: its true end, lifetime and phase at admission. A zoom never changes which orders `end:filled` selects. Documented in the REST chapter, help and operator guide. |
+| AGF39 | AG10 | P3 | The filter bar exists on Market's lifelines only. The design's "Copy as API/CLI" (§8.1) has no button yet. | Open, planned: AG12 (Explorer's filter bar over events and episodes, with Copy as API/CLI from `reproduce`). |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1378,3 +1385,61 @@ AGF26.
   3 s). Generation 1.1 MB for a 216 kB trail (AGF32).
 - Not in AG9: pinning as a job (AGF29), snapshot expiry (AGF32), per-job
   configuration of the limits (constants and worker flags for now).
+
+### 8.11 AG10 done note (2026-11-28)
+
+- `audit/service/filters.py`: the typed grammar.
+  - Clauses are `field op value`: `:` is equals (prefix for `topic`), and
+    `< <= > >=` compare.
+  - After `:`, a comma list gives alternatives; a quoted value keeps spaces
+    and commas; a field may appear twice only to bound a range.
+  - Field types: id, prefix, enum (any case), ordered enum (`severity`),
+    int, duration (unit required), time (ISO-8601, UTC without an offset,
+    or epoch ns).
+  - Bounds: 500 characters, 12 clauses, 20 values.
+  - One registry per route: events, findings, lifelines. `/analyze` (AG12)
+    will reuse it.
+  - A parsed `Filter` is canonical: clauses sorted, values as read, one
+    `text` and one `digest`.
+  - Unknown fields and values raise `FilterError`, carrying the clause, the
+    `term` it refers to and suggestions (difflib).
+- Routes:
+  - `q` on `/events`, `/findings` and `/market/{symbol}/lifelines`. The
+    routes' own parameters are clauses of the same filter, so `?symbol=AAA`
+    and `q=symbol:AAA` share cursors; naming one field in both is 400.
+  - Every filtered list returns `filter` (the chips) and `total`. Events
+    count exactly up to 10,000 and say `lower_bound` beyond; findings and
+    lifelines are always exact.
+  - `/events` filters compile to bound SQL only. New columns `ts` and
+    `run`, and the `event_gateways` table (AGF33).
+  - Lifelines are filtered on the order's own attributes (AGF38).
+  - Stories: `AMBIGUOUS_ID` with matches (AGF34).
+  - `audit/service/reproduce.py` builds the `reproduce` block on the five
+    snapshot reads (AGF35-AGF37).
+- GUI:
+  - A filter bar on Market's lifelines, with `q` in the address bar.
+  - The server's clauses appear as removable chips, with the match count.
+  - A refused filter shows its reason, and each suggestion is a button that
+    replaces the refused term. A refused filter is never retried.
+  - Help: a Filters topic. A Python test holds its field and value list to
+    the server's registry.
+  - Schemas: `filter`, `total` and `reproduce`; lifelines lost `gateway`.
+- Tests were written before the code:
+  - grammar: 29;
+  - routes: 26, including:
+    - injection attempts in four fields (0 rows, table intact);
+    - `%` and `_` as literal prefixes;
+    - cursor stability and binding;
+    - totals with a patched cap;
+    - lifelines against `LIVES`, phase against the heatmap's spans;
+    - prefix matches with a patched cap;
+    - every route's `reproduce.api.url` re-issued gives the identical body;
+    - the story and findings command lines run in a shell, yielding the
+      same episodes and findings;
+  - GUI: 3 Vitest tests;
+  - the browser journey now refuses a misspelled field, takes the
+    suggestion, and lists exactly TRADER02's three layering offers.
+- Also fixed: the REST chapter's audit intro still said reconstruction runs
+  in the gateway (stale since AG9).
+- Not in AG10: Copy as API/CLI and filter bars elsewhere (AGF39), `as_of`
+  and scope (AGF25), time controls and timezone (AGF26).

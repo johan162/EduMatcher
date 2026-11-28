@@ -87,6 +87,7 @@ async function toApiError(res: Response): Promise<ApiError> {
       typeof e["message"] === "string" ? e["message"] : res.statusText,
       typeof e["field"] === "string" ? e["field"] : undefined,
       typeof e["reason"] === "string" ? e["reason"] : undefined,
+      e,
     );
   }
   return new ApiError(res.status, "UNKNOWN", res.statusText || `HTTP ${res.status}`);

@@ -169,9 +169,23 @@ Enter), to open the **order drawer**:
 - **Raw evidence**: every record naming the order, with its payload and
   `file:line`.
 
-The symbol, the interval and the open drawer are in the address bar: Back and
-Forward step through them, and a copied link reopens the same view of the
-same snapshot. The **Help** button explains every mark.
+The **filter bar** above the lifelines narrows them to the orders that pass
+a typed filter, e.g. `gateway:TRADER01 end:cancel.owner lifetime<500ms
+phase:continuous`. The gateway parses it and shows what it understood as
+chips; a field or value it does not know is refused with what you may have
+meant. A filter tests each order as it really was (how it ended, how long it
+lived, the phase it was admitted in), whatever the zoom cuts. Help → Filters
+lists the fields; the REST chapter has the whole grammar.
+
+The symbol, the interval, the filter and the open drawer are in the address
+bar: Back and Forward step through them, and a copied link reopens the same
+view of the same snapshot. The **Help** button explains every mark.
+
+Every read of a snapshot also returns a `reproduce` block: the API request
+that returns the same answer, and for a story or a list of findings the
+`pm-audit-replay` command line that selects the same thing. The command reads
+the collection through `$AUDIT_COLLECTION`; set it to the collection's
+directory from `audit_collections` first.
 
 
 ## Diagnosing what it shows

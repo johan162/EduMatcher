@@ -201,6 +201,13 @@ ERROR_CODES: dict[str, ErrorCode] = {
         "by succeeding; `state` and `reason` say how.",
         "Job j-0123456789abcdef is running",
     ),
+    "AMBIGUOUS_ID": ErrorCode(
+        409,
+        "UNKNOWN",
+        "The id prefix matches more than one entity; `matches` lists them (at "
+        "most 20, `more` when there are others). Repeat with more of the id.",
+        "The prefix matches 3 ids: pass more of it",
+    ),
     "AMBIGUOUS_RUN": ErrorCode(
         409,
         "UNKNOWN",

@@ -22,6 +22,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Annotated, Any, Literal, NoReturn, TypeVar
+from urllib.parse import quote
 
 from fastapi import (
     APIRouter,
@@ -50,15 +51,25 @@ from edumatcher.api_gateway.responses import (
 )
 from edumatcher.api_gateway.routing import ContractRoute
 from edumatcher.api_gateway.sessions import Session, auth, require_admin
+from edumatcher.audit.service import reproduce
 from edumatcher.audit.service.capabilities import Capability, Reason
+from edumatcher.audit.service.filters import (
+    EVENTS,
+    FINDINGS,
+    LIFELINES,
+    MAX_TEXT,
+    Filter,
+    FilterError,
+)
+from edumatcher.audit.service.filters import parse as parse_filter
 from edumatcher.audit.service.findings import BEHAVIOUR, LANES
 from edumatcher.audit.service.market import MAX_BINS
 from edumatcher.audit.service.session import (
+    AmbiguousId,
     AmbiguousRun,
     AuditService,
     CapabilityUnavailable,
     EmptyWindow,
-    EventFilter,
     GenerationExpired,
     NotPrepared,
     SnapshotUnavailable,
@@ -69,7 +80,6 @@ from edumatcher.audit.service.session import (
 )
 from edumatcher.audit.service.jobs import PREPARE, SUCCEEDED, Job
 from edumatcher.audit.service.snapshot import SnapshotDescriptor
-from edumatcher.audit.replay.views import at_least
 
 router = APIRouter(prefix="/api/v1/audit", tags=["audit"], route_class=ContractRoute)
 
@@ -78,6 +88,21 @@ _T = TypeVar("_T")
 #: Page sizes (design §8.1).
 _DEFAULT_LIMIT = 100
 _MAX_LIMIT = 1000
+
+
+def _q_param(target: str) -> Any:
+    return Query(
+        max_length=MAX_TEXT,
+        description="A typed filter (the filter grammar of the REST chapter), "
+        f"e.g. {_Q_EXAMPLES[target]}; this route's own filter parameters join it.",
+    )
+
+
+_Q_EXAMPLES = {
+    EVENTS: "`gateway:TRADER01 topic:trade. time>=2026-06-15T07:00:00Z`",
+    FINDINGS: "`lane:evidence severity>=warn`",
+    LIFELINES: "`gateway:GW3 end:cancel.owner lifetime<500ms phase:continuous`",
+}
 
 _SnapshotId = Annotated[
     str,
@@ -201,6 +226,29 @@ def _invalid(field: str, message: str) -> NoReturn:
         status.HTTP_400_BAD_REQUEST,
         {"code": "VALIDATION", "message": message, "field": field},
     )
+
+
+def _filter(
+    target: str, text: str | None, params: list[tuple[str, str, str | None]]
+) -> Filter:
+    """*text* and the route's own filter parameters as one canonical filter;
+    ``400 VALIDATION`` (``field: "q"``, the clause, suggestions) when it does
+    not parse."""
+    extra = [(field, op, value) for field, op, value in params if value is not None]
+    try:
+        return parse_filter(target, text, extra)
+    except FilterError as exc:
+        raise _error(
+            status.HTTP_400_BAD_REQUEST,
+            {
+                "code": "VALIDATION",
+                "message": str(exc),
+                "field": "q",
+                "clause": exc.clause,
+                "suggestions": exc.suggestions,
+                "term": exc.term,
+            },
+        ) from exc
 
 
 def _encode_cursor(
@@ -463,6 +511,7 @@ async def audit_events(
         str | None,
         Query(min_length=1, max_length=64, description="Records naming this order."),
     ] = None,
+    q: Annotated[str | None, _q_param(EVENTS)] = None,
     limit: _Limit = _DEFAULT_LIMIT,
     after: _After = None,
 ) -> dict[str, Any]:
@@ -470,25 +519,40 @@ async def audit_events(
     sequence), each with both clocks' raw values, every price with its
     recorded scale, and the file and line it was read from.
 
-    Nanosecond times are decimal strings. Paging is by `next_cursor`, which
-    is valid only for the same snapshot and filters.
+    `topic`, `symbol`, `gateway` and `order_id` are clauses of the same
+    filter as `q`; `filter` returns it parsed. `gateway` matches a record's
+    actor, gateway id, and a trade's buyer and seller. `total` counts every
+    match (`exact`, or `lower_bound` beyond 10,000). Nanosecond times are
+    decimal strings. Paging is by `next_cursor`, which is valid only for the
+    same snapshot and filter.
     """
     await require_admin(request, session)
     service = _service(request)
-    flt = EventFilter(topic, symbol, gateway, order_id)
+    flt = _filter(
+        EVENTS,
+        q,
+        [
+            ("topic", ":", topic),
+            ("symbol", ":", symbol),
+            ("gateway", ":", gateway),
+            ("order", ":", order_id),
+        ],
+    )
     start, generation = (
         _decode_cursor(after, snapshot_id, flt.digest()) if after else (0, None)
     )
 
-    def work() -> tuple[list[dict[str, Any]], int | None, int]:
+    def work() -> tuple[list[dict[str, Any]], int | None, int, dict[str, Any]]:
         view = service.view(snapshot_id, generation)
         rows, resume = view.events(flt, start, limit)
-        return rows, resume, view.generation
+        return rows, resume, view.generation, view.count(flt)
 
-    rows, resume, used = await _in_snapshot(work)
+    rows, resume, used, total = await _in_snapshot(work)
     return {
         "snapshot_id": snapshot_id,
         "generation": used,
+        "filter": flt.body(),
+        "total": total,
         "events": rows,
         "count": len(rows),
         "has_more": resume is not None,
@@ -496,6 +560,11 @@ async def audit_events(
             _encode_cursor(snapshot_id, flt.digest(), resume, used)
             if resume is not None
             else None
+        ),
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("q", flt.text), ("limit", limit), ("after", after)],  # fmt: skip
+            reason=reproduce.NO_EVENTS_CLI,
         ),
     }
 
@@ -512,6 +581,7 @@ async def audit_events(
             "VALIDATION",
             "UNKNOWN_SNAPSHOT",
             "UNKNOWN_ENTITY",
+            "AMBIGUOUS_ID",
             "AMBIGUOUS_RUN",
             "CAPABILITY_UNAVAILABLE",
             "NOT_PREPARED",
@@ -554,30 +624,53 @@ async def audit_story(
     each link with its confidence (`RECORDED` ... `HEURISTIC`), and the
     findings on them in their lanes.
 
-    A story never crosses into another engine run: an id a restart reused is
+    A prefix of several ids is `409 AMBIGUOUS_ID` with the ids it matches
+    (`matches`, `more`), never the first; `entity_id` is the id in full. A
+    story never crosses into another engine run: an id a restart reused is
     `409 AMBIGUOUS_RUN` until `run_id` names one.
     """
     await require_admin(request, session)
     service = _service(request)
 
-    def work() -> dict[str, list[dict[str, Any]]]:
-        return service.view(snapshot_id).story(entity_kind, entity_id, run_id, depth)
+    def work() -> tuple[str, dict[str, list[dict[str, Any]]], str]:
+        view = service.view(snapshot_id)
+        anchor, story = view.story(entity_kind, entity_id, run_id, depth)
+        return anchor, story, view.descriptor.collection_id
 
     try:
-        story = await _analysing(work)
+        anchor, story, collection_id = await _analysing(work)
     except UnknownEntity as exc:
         raise _error(404, {"code": "UNKNOWN_ENTITY", "message": str(exc)}) from exc
+    except AmbiguousId as exc:
+        raise _error(
+            409,
+            {
+                "code": "AMBIGUOUS_ID",
+                "message": str(exc),
+                "matches": exc.matches,
+                "more": exc.more,
+            },
+        ) from exc
     except AmbiguousRun as exc:
         raise _error(
             409, {"code": "AMBIGUOUS_RUN", "message": str(exc), "runs": exc.runs}
         ) from exc
+    cli, reason = reproduce.story_cli(
+        collection_id, snapshot_id, entity_kind, anchor, depth, run_id
+    )
     return {
         "snapshot_id": snapshot_id,
         "entity_kind": entity_kind,
-        "entity_id": entity_id,
+        "entity_id": anchor,
         "run_id": run_id,
         "depth": depth,
         **story,
+        "reproduce": reproduce.block(
+            f"{router.prefix}/stories/{entity_kind}/{quote(anchor, safe='')}",
+            [("snapshot_id", snapshot_id), ("run_id", run_id), ("depth", depth)],
+            cli,
+            reason,
+        ),
     }
 
 
@@ -608,12 +701,13 @@ async def audit_findings(
         Query(description="Only this lane."),
     ] = None,
     severity: Annotated[
-        Literal["info", "warn", "error"],
-        Query(description="At this severity or worse."),
-    ] = "info",
+        Literal["info", "warn", "error"] | None,
+        Query(description="At this severity or worse (`severity>=`)."),
+    ] = None,
     code: Annotated[
         str | None, Query(min_length=1, max_length=64, description="Only this code.")
     ] = None,
+    q: Annotated[str | None, _q_param(FINDINGS)] = None,
     limit: _Limit = _DEFAULT_LIMIT,
     after: _After = None,
 ) -> dict[str, Any]:
@@ -630,18 +724,33 @@ async def audit_findings(
     check, its samples and data scope; PASS and INFO are only counted in
     `forensics.statuses`. A report on other inputs is not merged
     (`forensics.reason: DIFFERENT_INPUTS`).
+
+    `lane`, `severity` and `code` are clauses of the same filter as `q`;
+    `lanes` counts every finding whatever the filter, `total` the matches.
     """
     await require_admin(request, session)
     service = _service(request)
-    digest = json.dumps([lane, severity, code])
+    flt = _filter(
+        FINDINGS,
+        q,
+        [("lane", ":", lane), ("severity", ">=", severity), ("code", ":", code)],
+    )
+    digest = flt.digest()
     start, generation = (
         _decode_cursor(after, snapshot_id, digest) if after else (0, None)
     )
+    wants_behaviour = any(
+        c.field == "lane" and BEHAVIOUR in c.values for c in flt.clauses
+    )
 
-    def work() -> (
-        tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[str, Any], int]
-    ):
-        if lane == BEHAVIOUR:
+    def work() -> tuple[
+        list[dict[str, Any]],
+        dict[str, dict[str, Any]],
+        dict[str, Any],
+        int,
+        SnapshotDescriptor,
+    ]:
+        if wants_behaviour:
             require_behaviour_lane()
         replay = service.view(snapshot_id, generation)
         everything = replay.findings()
@@ -663,24 +772,31 @@ async def audit_findings(
             "reason": Reason.NOT_IN_RELEASE.value,
             "count": None,
         }
-        floor = at_least(severity)
         chosen = []
         for row in everything:
             lanes[row["lane"]]["count"] += 1
-            if (
-                (lane is None or row["lane"] == lane)
-                and (code is None or row["code"] == code)
-                and at_least(row["severity"]) <= floor
-            ):
+            attrs = {
+                "lane": row["lane"],
+                "severity": row["severity"],
+                "code": row["code"],
+                "origin": row["origin"],
+                "kind": row.get("episode_kind"),
+            }
+            if flt.test(attrs):
                 chosen.append(row)
-        return chosen, lanes, summary, replay.generation
+        return chosen, lanes, summary, replay.generation, replay.descriptor
 
-    chosen, lanes, summary, used = await _analysing(work)
+    chosen, lanes, summary, used, descriptor = await _analysing(work)
     page = chosen[start : start + limit]
     more = start + limit < len(chosen)
+    cli, reason = reproduce.findings_cli(
+        descriptor.collection_id, flt, bool(summary["available"])
+    )
     return {
         "snapshot_id": snapshot_id,
         "generation": used,
+        "filter": flt.body(),
+        "total": {"value": len(chosen), "qualifier": "exact"},
         "lanes": lanes,
         "forensics": summary,
         "findings": page,
@@ -688,6 +804,12 @@ async def audit_findings(
         "has_more": more,
         "next_cursor": (
             _encode_cursor(snapshot_id, digest, start + limit, used) if more else None
+        ),
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("q", flt.text), ("limit", limit), ("after", after)],  # fmt: skip
+            cli,
+            reason,
         ),
     }
 
@@ -756,7 +878,16 @@ async def audit_heatmap(
         raise _unknown_symbol(exc) from exc
     except EmptyWindow as exc:
         _invalid("to", str(exc))
-    return {"snapshot_id": snapshot_id, "symbol": symbol, **body}
+    return {
+        "snapshot_id": snapshot_id,
+        "symbol": symbol,
+        **body,
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("from", start), ("to", to), ("bins", bins)],
+            reason=reproduce.NO_MARKET_CLI,
+        ),
+    }
 
 
 @router.get(
@@ -788,6 +919,7 @@ async def audit_lifelines(
         str | None,
         Query(min_length=1, max_length=32, description="Only this gateway's orders."),
     ] = None,
+    q: Annotated[str | None, _q_param(LIFELINES)] = None,
 ) -> dict[str, Any]:
     """Every order and quote leg of the symbol, per engine run, from its
     admission to its end (`filled`, `cancel.owner`, `cancel.system` with
@@ -798,12 +930,18 @@ async def audit_lifelines(
     fill, iceberg refill or stop trigger starts a new one. Over
     `segment_cap` segments the response holds per-level aggregates instead
     (`aggregated: true`). Times are on the receipt clock.
+
+    `gateway` is a clause of the same filter as `q`. A filter tests each
+    order as it really was (how it ended, how long it lived, the phase it
+    was admitted in), whatever the window cuts; `total` counts the orders
+    it passes.
     """
     await require_admin(request, session)
     service = _service(request)
+    flt = _filter(LIFELINES, q, [("gateway", ":", gateway)])
 
     def work() -> dict[str, Any]:
-        return service.view(snapshot_id).lifelines(symbol, start, to, gateway)
+        return service.view(snapshot_id).lifelines(symbol, start, to, flt)
 
     try:
         body = await _in_snapshot(work)
@@ -811,7 +949,22 @@ async def audit_lifelines(
         raise _unknown_symbol(exc) from exc
     except EmptyWindow as exc:
         _invalid("to", str(exc))
-    return {"snapshot_id": snapshot_id, "symbol": symbol, **body}
+    return {
+        "snapshot_id": snapshot_id,
+        "symbol": symbol,
+        "filter": flt.body(),
+        **body,
+        "reproduce": reproduce.block(
+            request.url.path,
+            [
+                ("snapshot_id", snapshot_id),
+                ("from", start),
+                ("to", to),
+                ("q", flt.text),
+            ],
+            reason=reproduce.NO_MARKET_CLI,
+        ),
+    }
 
 
 # ---------------------------------------------------------------------------

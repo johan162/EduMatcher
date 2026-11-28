@@ -51,7 +51,7 @@ import sqlite3
 import statistics
 from collections import Counter, defaultdict
 from bisect import bisect_right
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from contextlib import closing
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
@@ -420,10 +420,15 @@ class MarketModel:
         }
 
     def lifelines(
-        self, symbol: str, start: int | None, end: int | None, gateway: str | None
+        self,
+        symbol: str,
+        start: int | None,
+        end: int | None,
+        keep: Callable[[Mapping[str, Any]], bool] | None = None,
     ) -> dict[str, Any]:
-        """The lifelines of *symbol* in [*start*, *end*), clipped to it; per
-        level aggregates instead when they would exceed
+        """The lifelines of *symbol* in [*start*, *end*), clipped to it, of
+        the orders whose attributes (:meth:`_attrs`) *keep* passes; per level
+        aggregates instead when they would exceed
         :data:`LIFELINE_SEGMENT_CAP` segments."""
         self._known(symbol)
         self._ensure(symbol)
@@ -433,9 +438,9 @@ class MarketModel:
             if life.start >= end:
                 break  # admitted in order: the rest start later still
             stop = life.end if life.end is not None else life.run_end
-            if (gateway and life.gateway != gateway) or not (
-                life.start < end and stop >= start
-            ):
+            if not (life.start < end and stop >= start):
+                continue
+            if keep is not None and not keep(self._attrs(life)):
                 continue
             segments = [
                 {
@@ -480,7 +485,7 @@ class MarketModel:
             "tick_decimals": self._scales.get(symbol),
             "from_ns": start,
             "to_ns": end,
-            "gateway": gateway,
+            "total": {"value": len(rows), "qualifier": "exact"},
             "aggregated": aggregated,
             "segment_cap": LIFELINE_SEGMENT_CAP,
             "segments": total,
@@ -488,6 +493,27 @@ class MarketModel:
             "lifelines": [] if aggregated else rows,
             "levels": _per_level(rows) if aggregated else [],
         }
+
+    def _attrs(self, life: _Life) -> dict[str, Any]:
+        """An order's own attributes, as the lifelines filter names them:
+        how it really ended and how long it lived, whatever the window."""
+        return {
+            "gateway": life.gateway,
+            "side": life.side,
+            "type": life.order_type,
+            "end": life.end_kind if life.end is not None else END_OPEN,
+            "lifetime": life.end - life.start if life.end is not None else None,
+            "phase": self._phase_at(life.start),
+            "run": life.run,
+        }
+
+    def _phase_at(self, t: int) -> str | None:
+        """The market phase in force at *t* (a phase starting at *t* is)."""
+        i = bisect_right([p.start for p in self._phases], t) - 1
+        if i < 0:
+            return None
+        phase = self._phases[i]
+        return phase.kind if phase.open or t < phase.end else None
 
     # -- the pass -------------------------------------------------------
 

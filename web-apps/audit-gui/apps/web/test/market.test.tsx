@@ -298,3 +298,83 @@ describe("market canvas", () => {
     expect(screen.getByText("No snapshot pinned")).toBeTruthy();
   });
 });
+
+describe("Market filter bar (AG10)", () => {
+  beforeEach(() => {
+    useAuthStore.getState().logout();
+    signIn();
+    useSnapshotStore.getState().select("world", SID);
+    chart.props = null;
+  });
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  /** The lifelines route as the server answers a filter: parsed into clauses. */
+  function filtered(url: URL): LifelinesT {
+    const body = lifelines();
+    const q = url.searchParams.get("q") ?? "";
+    const texts = q.split(" ").filter(Boolean).sort();
+    body.filter = {
+      text: texts.join(" "),
+      clauses: texts.map((text) => {
+        const [field, value] = text.split(":") as [string, string];
+        return { field, op: ":", values: [value], text };
+      }),
+    };
+    body.lifelines = texts.length ? body.lifelines.slice(0, 1) : body.lifelines;
+    body.total = { value: body.lifelines.length, qualifier: "exact" };
+    return body;
+  }
+
+  it("sends the filter as q, keeps it in the address bar and shows the server's clauses as chips", async () => {
+    const stub = api({ "/api/v1/audit/market/AAA/lifelines": filtered });
+    await open("/market?symbol=AAA");
+    const input = screen.getByLabelText("Filter lifelines");
+    fireEvent.change(input, { target: { value: "gateway:TRADER01  end:cancel.owner" } });
+    fireEvent.submit(input);
+    await waitFor(() => expect(param("q")).toBe("gateway:TRADER01  end:cancel.owner"));
+    const chips = await screen.findByRole("list", { name: "Filter clauses" });
+    await waitFor(() =>
+      expect(within(chips).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+        "end:cancel.owner×",
+        "gateway:TRADER01×",
+      ]),
+    );
+    expect(screen.getByText("1 order matches")).toBeTruthy();
+    const asked = stub.calls("/api/v1/audit/market/AAA/lifelines").map((r) => new URL(r.url, "http://gui.test"));
+    expect(asked.at(-1)!.searchParams.get("q")).toBe("gateway:TRADER01  end:cancel.owner");
+  });
+
+  it("removing a chip drops only that clause", async () => {
+    api({ "/api/v1/audit/market/AAA/lifelines": filtered });
+    await open("/market?symbol=AAA&q=end:cancel.owner%20gateway:TRADER01");
+    expect((screen.getByLabelText("Filter lifelines") as HTMLInputElement).value).toBe("end:cancel.owner gateway:TRADER01");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove gateway:TRADER01" }));
+    await waitFor(() => expect(param("q")).toBe("end:cancel.owner"));
+    fireEvent.click(await screen.findByRole("button", { name: "Remove end:cancel.owner" }));
+    await waitFor(() => expect(param("q")).toBeNull());
+  });
+
+  it("a rejected filter shows the server's reason, and a suggestion fixes the clause", async () => {
+    api({
+      "/api/v1/audit/market/AAA/lifelines": (url: URL) =>
+        url.searchParams.get("q") === "gatway:TRADER01"
+          ? apiError(400, "VALIDATION", "No field `gatway` here; the fields are end, gateway", {
+              field: "q",
+              clause: "gatway:TRADER01",
+              suggestions: ["gateway"],
+              term: "gatway",
+            })
+          : filtered(url),
+    });
+    renderApp("/market?symbol=AAA&q=gatway:TRADER01");
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("No field `gatway` here");
+    expect(screen.queryByRole("listbox", { name: "Order lifelines" })).toBeNull();
+    fireEvent.click(within(alert).getByRole("button", { name: "gateway" }));
+    await waitFor(() => expect(param("q")).toBe("gateway:TRADER01"));
+    expect(await screen.findByRole("listbox", { name: "Order lifelines" })).toBeTruthy();
+  });
+});

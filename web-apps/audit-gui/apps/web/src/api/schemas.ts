@@ -134,6 +134,32 @@ export const Snapshot = z.object({
 
 // ── Findings ───────────────────────────────────────────────────────────────
 
+// ── Filters, counts and reproduce blocks (design §8.1, AG10) ─────────────
+
+/** A filter as the server parsed it: the chips, and the text to send back. */
+export const FilterBody = z.object({
+  text: z.string(),
+  clauses: z.array(
+    z.object({
+      field: z.string(),
+      op: z.enum([":", "<", "<=", ">", ">="]),
+      values: z.array(z.union([z.string(), int])),
+      text: z.string(),
+    }),
+  ),
+});
+
+/** Every match of a filter: `lower_bound` when counting stopped. */
+const Total = z.object({ value: int, qualifier: z.enum(["exact", "lower_bound"]) });
+
+const Reproduce = z.object({
+  api: z.object({ method: z.literal("GET"), url: z.string() }),
+  cli: z
+    .object({ command: z.string(), collection_id: z.string(), env: z.string(), note: z.string() })
+    .nullable(),
+  cli_reason: z.string().nullable(),
+});
+
 const Severity = z.enum(["info", "warn", "error"]);
 const Lane = z.enum(["evidence", "consistency", "operations", "behaviour"]);
 
@@ -166,6 +192,9 @@ export const Finding = z.object({
 export const FindingPage = z.object({
   snapshot_id: z.string(),
   generation: int,
+  filter: FilterBody,
+  total: Total,
+  reproduce: Reproduce,
   lanes: z.record(
     z.string(),
     z.object({ available: z.boolean(), reason: z.string().nullable().optional(), count: int.nullable() }),
@@ -220,6 +249,7 @@ export const Heatmap = z.object({
   ),
   masks: z.array(z.object({ kind: MaskKind, from_ns: ns, to_ns: ns, detail: z.string() })),
   phases: z.array(z.object({ phase: z.string().nullable(), from_ns: ns, to_ns: ns })),
+  reproduce: Reproduce,
 });
 
 const SegmentState = z.enum(["book", "stop", "market"]);
@@ -232,7 +262,9 @@ export const Lifelines = z.object({
   tick_decimals: int.nullable(),
   from_ns: ns,
   to_ns: ns,
-  gateway: z.string().nullable(),
+  filter: FilterBody,
+  total: Total,
+  reproduce: Reproduce,
   aggregated: z.boolean(),
   segment_cap: int,
   segments: int,
@@ -283,6 +315,9 @@ const Source = z.object({ file: z.string().nullable(), line: int });
 export const EventPage = z.object({
   snapshot_id: z.string(),
   generation: int,
+  filter: FilterBody,
+  total: Total,
+  reproduce: Reproduce,
   events: z.array(
     z.object({
       key: z.string(),
@@ -367,6 +402,7 @@ export const Story = z.object({
     }),
   ),
   anomalies: z.array(Finding),
+  reproduce: Reproduce,
 });
 
 /** Route -> the schema of its success body (the contract test's table). */
@@ -384,6 +420,7 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
 
 export type SnapshotT = z.infer<typeof Snapshot>;
 export type JobT = z.infer<typeof Job>;
+export type FilterBodyT = z.infer<typeof FilterBody>;
 export type HeatmapT = z.infer<typeof Heatmap>;
 export type LifelinesT = z.infer<typeof Lifelines>;
 export type LifelineT = LifelinesT["lifelines"][number];

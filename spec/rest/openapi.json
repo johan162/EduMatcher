@@ -21184,7 +21184,7 @@
           "audit"
         ],
         "summary": "Audit records, canonically ordered",
-        "description": "The snapshot's records in canonical order (engine run, then its\nsequence), each with both clocks' raw values, every price with its\nrecorded scale, and the file and line it was read from.\n\nNanosecond times are decimal strings. Paging is by `next_cursor`, which\nis valid only for the same snapshot and filters.",
+        "description": "The snapshot's records in canonical order (engine run, then its\nsequence), each with both clocks' raw values, every price with its\nrecorded scale, and the file and line it was read from.\n\n`topic`, `symbol`, `gateway` and `order_id` are clauses of the same\nfilter as `q`; `filter` returns it parsed. `gateway` matches a record's\nactor, gateway id, and a trade's buyer and seller. `total` counts every\nmatch (`exact`, or `lower_bound` beyond 10,000). Nanosecond times are\ndecimal strings. Paging is by `next_cursor`, which is valid only for the\nsame snapshot and filter.",
         "operationId": "audit_events",
         "security": [
           {
@@ -21286,6 +21286,25 @@
             "description": "Records naming this order."
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A typed filter (the filter grammar of the REST chapter), e.g. `gateway:TRADER01 topic:trade. time>=2026-06-15T07:00:00Z`; this route's own filter parameters join it.",
+              "title": "Q"
+            },
+            "description": "A typed filter (the filter grammar of the REST chapter), e.g. `gateway:TRADER01 topic:trade. time>=2026-06-15T07:00:00Z`; this route's own filter parameters join it."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -21330,6 +21349,31 @@
                 "example": {
                   "snapshot_id": "s-3f1c9a07be52d4e6a810",
                   "generation": 1,
+                  "filter": {
+                    "text": "symbol:AAA topic:order.",
+                    "clauses": [
+                      {
+                        "field": "symbol",
+                        "op": ":",
+                        "values": [
+                          "AAA"
+                        ],
+                        "text": "symbol:AAA"
+                      },
+                      {
+                        "field": "topic",
+                        "op": ":",
+                        "values": [
+                          "order."
+                        ],
+                        "text": "topic:order."
+                      }
+                    ]
+                  },
+                  "total": {
+                    "value": 182,
+                    "qualifier": "exact"
+                  },
                   "events": [
                     {
                       "key": "00000001|0|0000000000000000412|2026-06-15T07:01:12.001000+00:00|000000000412",
@@ -21373,7 +21417,15 @@
                   ],
                   "count": 1,
                   "has_more": true,
-                  "next_cursor": "WyJzLTNmMWM5YTA3YmU1MmQ0ZTZhODEwIiwgImUzYjBjNDQyOThmYyIsIDQxM10"
+                  "next_cursor": "WyJzLTNmMWM5YTA3YmU1MmQ0ZTZhODEwIiwgImUzYjBjNDQyOThmYyIsIDQxM10",
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/events?snapshot_id=s-3f1c9a07be52d4e6a810&q=symbol%3AAAA%20topic%3Aorder.&limit=1"
+                    },
+                    "cli": null,
+                    "cli_reason": "pm-audit-cli events lists records in receipt order and matches gateways by gateway id only; no command line selects this page"
+                  }
                 }
               }
             }
@@ -21581,7 +21633,7 @@
           "audit"
         ],
         "summary": "An entity's story",
-        "description": "pm-audit-replay's story of one order, trade, quote, OCO, combo or\ncommand: its episodes and those within `depth` links, each fact narrated,\neach link with its confidence (`RECORDED` ... `HEURISTIC`), and the\nfindings on them in their lanes.\n\nA story never crosses into another engine run: an id a restart reused is\n`409 AMBIGUOUS_RUN` until `run_id` names one.",
+        "description": "pm-audit-replay's story of one order, trade, quote, OCO, combo or\ncommand: its episodes and those within `depth` links, each fact narrated,\neach link with its confidence (`RECORDED` ... `HEURISTIC`), and the\nfindings on them in their lanes.\n\nA prefix of several ids is `409 AMBIGUOUS_ID` with the ids it matches\n(`matches`, `more`), never the first; `entity_id` is the id in full. A\nstory never crosses into another engine run: an id a restart reused is\n`409 AMBIGUOUS_RUN` until `run_id` names one.",
         "operationId": "audit_story",
         "security": [
           {
@@ -21741,7 +21793,20 @@
                       "evidence": "order.triggered in the trade's chain"
                     }
                   ],
-                  "anomalies": []
+                  "anomalies": [],
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/stories/order/4f2c9a1e6d8b47c3a5f09e21b7d4c6a8?snapshot_id=s-3f1c9a07be52d4e6a810&depth=2"
+                    },
+                    "cli": {
+                      "command": "pm-audit-replay --log-file \"$AUDIT_COLLECTION/audit.log\" --db \"${TMPDIR:-/tmp}/audit-replay-s-3f1c9a07be52d4e6a810.db\" story --rebuild --order 4f2c9a1e6d8b47c3a5f09e21b7d4c6a8 --depth 2 --format json",
+                      "collection_id": "default",
+                      "env": "AUDIT_COLLECTION",
+                      "note": "$AUDIT_COLLECTION is the collection's directory (audit_collections). The command reads its files as they are now: the same as the snapshot while nothing has been written since the pin."
+                    },
+                    "cli_reason": null
+                  }
                 }
               }
             }
@@ -21887,10 +21952,20 @@
             }
           },
           "409": {
-            "description": "`AMBIGUOUS_RUN`: The id appears in more than one engine run of the snapshot (a restart reused it); `runs` lists them. Repeat with `run_id`. `CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "description": "`AMBIGUOUS_ID`: The id prefix matches more than one entity; `matches` lists them (at most 20, `more` when there are others). Repeat with more of the id. `AMBIGUOUS_RUN`: The id appears in more than one engine run of the snapshot (a restart reused it); `runs` lists them. Repeat with `run_id`. `CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
             "content": {
               "application/json": {
                 "examples": {
+                  "AMBIGUOUS_ID": {
+                    "summary": "AMBIGUOUS_ID",
+                    "value": {
+                      "error": {
+                        "code": "AMBIGUOUS_ID",
+                        "message": "The prefix matches 3 ids: pass more of it",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
                   "AMBIGUOUS_RUN": {
                     "summary": "AMBIGUOUS_RUN",
                     "value": {
@@ -21979,7 +22054,7 @@
           "audit"
         ],
         "summary": "Findings by lane",
-        "description": "The replay's findings in separate lanes (design §4.1): `evidence`\n(the trail is incomplete here), `consistency` (recorded facts break an\nexchange invariant), `operations` (participants, configuration,\ninfrastructure). The `behaviour` lane is R2's and is reported as not\navailable, never as empty. Codes and severities are the replay's own;\nwindow-edge findings keep their `info` severity.\n\nAn attached `pm-sim-forensics` report whose audit inputs match the\nsnapshot adds its FAIL (`error`), ERROR (`warn`) and SKIPPED (`info`)\nchecks to the consistency lane as `code: SIM_FORENSICS` rows with the\ncheck, its samples and data scope; PASS and INFO are only counted in\n`forensics.statuses`. A report on other inputs is not merged\n(`forensics.reason: DIFFERENT_INPUTS`).",
+        "description": "The replay's findings in separate lanes (design §4.1): `evidence`\n(the trail is incomplete here), `consistency` (recorded facts break an\nexchange invariant), `operations` (participants, configuration,\ninfrastructure). The `behaviour` lane is R2's and is reported as not\navailable, never as empty. Codes and severities are the replay's own;\nwindow-edge findings keep their `info` severity.\n\nAn attached `pm-sim-forensics` report whose audit inputs match the\nsnapshot adds its FAIL (`error`), ERROR (`warn`) and SKIPPED (`info`)\nchecks to the consistency lane as `code: SIM_FORENSICS` rows with the\ncheck, its samples and data scope; PASS and INFO are only counted in\n`forensics.statuses`. A report on other inputs is not merged\n(`forensics.reason: DIFFERENT_INPUTS`).\n\n`lane`, `severity` and `code` are clauses of the same filter as `q`;\n`lanes` counts every finding whatever the filter, `total` the matches.",
         "operationId": "audit_findings",
         "security": [
           {
@@ -22029,17 +22104,23 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": [
-                "info",
-                "warn",
-                "error"
+              "anyOf": [
+                {
+                  "enum": [
+                    "info",
+                    "warn",
+                    "error"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
               ],
-              "type": "string",
-              "description": "At this severity or worse.",
-              "default": "info",
+              "description": "At this severity or worse (`severity>=`).",
               "title": "Severity"
             },
-            "description": "At this severity or worse."
+            "description": "At this severity or worse (`severity>=`)."
           },
           {
             "name": "code",
@@ -22060,6 +22141,25 @@
               "title": "Code"
             },
             "description": "Only this code."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A typed filter (the filter grammar of the REST chapter), e.g. `lane:evidence severity>=warn`; this route's own filter parameters join it.",
+              "title": "Q"
+            },
+            "description": "A typed filter (the filter grammar of the REST chapter), e.g. `lane:evidence severity>=warn`; this route's own filter parameters join it."
           },
           {
             "name": "limit",
@@ -22106,6 +22206,14 @@
                 "example": {
                   "snapshot_id": "s-3f1c9a07be52d4e6a810",
                   "generation": 1,
+                  "filter": {
+                    "text": "",
+                    "clauses": []
+                  },
+                  "total": {
+                    "value": 3,
+                    "qualifier": "exact"
+                  },
                   "lanes": {
                     "evidence": {
                       "available": true,
@@ -22203,7 +22311,15 @@
                   ],
                   "count": 3,
                   "has_more": false,
-                  "next_cursor": null
+                  "next_cursor": null,
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/findings?snapshot_id=s-3f1c9a07be52d4e6a810&limit=100"
+                    },
+                    "cli": null,
+                    "cli_reason": "The findings include pm-sim-forensics checks, which pm-audit-replay does not list; add origin:replay"
+                  }
                 }
               }
             }
@@ -22607,7 +22723,15 @@
                       "from_ns": "1781506855001000000",
                       "to_ns": "1781506857001000000"
                     }
-                  ]
+                  ],
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/market/AAA/heatmap?snapshot_id=s-3f1c9a07be52d4e6a810&bins=300"
+                    },
+                    "cli": null,
+                    "cli_reason": "No command line computes this view"
+                  }
                 }
               }
             }
@@ -22835,7 +22959,7 @@
           "audit"
         ],
         "summary": "Order lifelines",
-        "description": "Every order and quote leg of the symbol, per engine run, from its\nadmission to its end (`filled`, `cancel.owner`, `cancel.system` with\nthe engine's reason, `expired`, `open`, or `censored` where the window\nends first), clipped to the window.\n\nEach segment is one price, displayed quantity and state; an amendment,\nfill, iceberg refill or stop trigger starts a new one. Over\n`segment_cap` segments the response holds per-level aggregates instead\n(`aggregated: true`). Times are on the receipt clock.",
+        "description": "Every order and quote leg of the symbol, per engine run, from its\nadmission to its end (`filled`, `cancel.owner`, `cancel.system` with\nthe engine's reason, `expired`, `open`, or `censored` where the window\nends first), clipped to the window.\n\nEach segment is one price, displayed quantity and state; an amendment,\nfill, iceberg refill or stop trigger starts a new one. Over\n`segment_cap` segments the response holds per-level aggregates instead\n(`aggregated: true`). Times are on the receipt clock.\n\n`gateway` is a clause of the same filter as `q`. A filter tests each\norder as it really was (how it ended, how long it lived, the phase it\nwas admitted in), whatever the window cuts; `total` counts the orders\nit passes.",
         "operationId": "audit_lifelines",
         "security": [
           {
@@ -22926,6 +23050,25 @@
               "title": "Gateway"
             },
             "description": "Only this gateway's orders."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A typed filter (the filter grammar of the REST chapter), e.g. `gateway:GW3 end:cancel.owner lifetime<500ms phase:continuous`; this route's own filter parameters join it.",
+              "title": "Q"
+            },
+            "description": "A typed filter (the filter grammar of the REST chapter), e.g. `gateway:GW3 end:cancel.owner lifetime<500ms phase:continuous`; this route's own filter parameters join it."
           }
         ],
         "responses": {
@@ -22943,7 +23086,23 @@
                   "tick_decimals": 4,
                   "from_ns": "1781506800001000000",
                   "to_ns": "1781506893001000001",
-                  "gateway": "TRADER01",
+                  "filter": {
+                    "text": "gateway:TRADER01",
+                    "clauses": [
+                      {
+                        "field": "gateway",
+                        "op": ":",
+                        "values": [
+                          "TRADER01"
+                        ],
+                        "text": "gateway:TRADER01"
+                      }
+                    ]
+                  },
+                  "total": {
+                    "value": 1,
+                    "qualifier": "exact"
+                  },
                   "aggregated": false,
                   "segment_cap": 5000,
                   "segments": 3,
@@ -22990,7 +23149,15 @@
                       ]
                     }
                   ],
-                  "levels": []
+                  "levels": [],
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/market/BBB/lifelines?snapshot_id=s-3f1c9a07be52d4e6a810&q=gateway%3ATRADER01"
+                    },
+                    "cli": null,
+                    "cli_reason": "No command line computes this view"
+                  }
                 }
               }
             }
@@ -24703,6 +24870,13 @@
             "title": "Generation",
             "description": "The read-model generation this page is from."
           },
+          "filter": {
+            "$ref": "#/components/schemas/AuditFilter"
+          },
+          "total": {
+            "$ref": "#/components/schemas/AuditTotal",
+            "description": "Every match of the filter, not this page."
+          },
           "events": {
             "items": {
               "$ref": "#/components/schemas/AuditRecord"
@@ -24710,6 +24884,9 @@
             "type": "array",
             "title": "Events",
             "description": "In canonical order."
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
           }
         },
         "type": "object",
@@ -24719,9 +24896,81 @@
           "next_cursor",
           "snapshot_id",
           "generation",
-          "events"
+          "filter",
+          "total",
+          "events",
+          "reproduce"
         ],
         "title": "AuditEventPage"
+      },
+      "AuditFilter": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The canonical filter: clauses sorted, values as read. Pass it back as `q`."
+          },
+          "clauses": {
+            "items": {
+              "$ref": "#/components/schemas/AuditFilterClause"
+            },
+            "type": "array",
+            "title": "Clauses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "clauses"
+        ],
+        "title": "AuditFilter"
+      },
+      "AuditFilterClause": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              ":",
+              "<",
+              "<=",
+              ">",
+              ">="
+            ],
+            "title": "Op"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Values",
+            "description": "Typed: strings, or nanoseconds (times, durations); after `:`, the alternatives."
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The clause as the server reads it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "op",
+          "values",
+          "text"
+        ],
+        "title": "AuditFilterClause"
       },
       "AuditFinding": {
         "properties": {
@@ -24878,12 +25127,20 @@
             "title": "Generation",
             "description": "The read-model generation this page is from."
           },
+          "filter": {
+            "$ref": "#/components/schemas/AuditFilter"
+          },
+          "total": {
+            "$ref": "#/components/schemas/AuditTotal",
+            "description": "Every match of the filter, not this page."
+          },
           "lanes": {
             "additionalProperties": {
               "$ref": "#/components/schemas/AuditLane"
             },
             "type": "object",
-            "title": "Lanes"
+            "title": "Lanes",
+            "description": "Every finding, whatever the filter."
           },
           "forensics": {
             "$ref": "#/components/schemas/AuditForensicsSummary"
@@ -24895,6 +25152,9 @@
             "type": "array",
             "title": "Findings",
             "description": "Worst first, then by time."
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
           }
         },
         "type": "object",
@@ -24904,9 +25164,12 @@
           "next_cursor",
           "snapshot_id",
           "generation",
+          "filter",
+          "total",
           "lanes",
           "forensics",
-          "findings"
+          "findings",
+          "reproduce"
         ],
         "title": "AuditFindingPage"
       },
@@ -25254,6 +25517,9 @@
             },
             "type": "array",
             "title": "Phases"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
           }
         },
         "type": "object",
@@ -25271,7 +25537,8 @@
           "levels",
           "columns",
           "masks",
-          "phases"
+          "phases",
+          "reproduce"
         ],
         "title": "AuditHeatmap"
       },
@@ -25924,16 +26191,12 @@
             "type": "string",
             "title": "To Ns"
           },
-          "gateway": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Gateway"
+          "filter": {
+            "$ref": "#/components/schemas/AuditFilter"
+          },
+          "total": {
+            "$ref": "#/components/schemas/AuditTotal",
+            "description": "The orders the filter passes."
           },
           "aggregated": {
             "type": "boolean",
@@ -25967,6 +26230,9 @@
             },
             "type": "array",
             "title": "Levels"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
           }
         },
         "type": "object",
@@ -25977,13 +26243,15 @@
           "tick_decimals",
           "from_ns",
           "to_ns",
-          "gateway",
+          "filter",
+          "total",
           "aggregated",
           "segment_cap",
           "segments",
           "without_admission",
           "lifelines",
-          "levels"
+          "levels",
+          "reproduce"
         ],
         "title": "AuditLifelines"
       },
@@ -26414,6 +26682,92 @@
         ],
         "title": "AuditRecord"
       },
+      "AuditReproduce": {
+        "properties": {
+          "api": {
+            "$ref": "#/components/schemas/AuditReproduceApi"
+          },
+          "cli": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditReproduceCli"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cli_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cli Reason",
+            "description": "Why there is no command line."
+          }
+        },
+        "type": "object",
+        "required": [
+          "api",
+          "cli",
+          "cli_reason"
+        ],
+        "title": "AuditReproduce"
+      },
+      "AuditReproduceApi": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "const": "GET",
+            "title": "Method"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "The request that returns this response again."
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "url"
+        ],
+        "title": "AuditReproduceApi"
+      },
+      "AuditReproduceCli": {
+        "properties": {
+          "command": {
+            "type": "string",
+            "title": "Command",
+            "description": "A `pm-audit-replay` command line selecting the same entities."
+          },
+          "collection_id": {
+            "type": "string",
+            "title": "Collection Id"
+          },
+          "env": {
+            "type": "string",
+            "title": "Env",
+            "description": "The variable to set to the collection's directory (`audit_collections`); no path is ever sent."
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "command",
+          "collection_id",
+          "env",
+          "note"
+        ],
+        "title": "AuditReproduceCli"
+      },
       "AuditResult": {
         "properties": {
           "job_id": {
@@ -26812,7 +27166,8 @@
           },
           "entity_id": {
             "type": "string",
-            "title": "Entity Id"
+            "title": "Entity Id",
+            "description": "The id in full (a prefix was accepted)."
           },
           "run_id": {
             "anyOf": [
@@ -26857,6 +27212,9 @@
             },
             "type": "array",
             "title": "Anomalies"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
           }
         },
         "type": "object",
@@ -26869,7 +27227,8 @@
           "episodes",
           "beats",
           "links",
-          "anomalies"
+          "anomalies",
+          "reproduce"
         ],
         "title": "AuditStory"
       },
@@ -27207,6 +27566,29 @@
           "tick_decimals"
         ],
         "title": "AuditSymbol"
+      },
+      "AuditTotal": {
+        "properties": {
+          "value": {
+            "type": "integer",
+            "title": "Value"
+          },
+          "qualifier": {
+            "type": "string",
+            "enum": [
+              "exact",
+              "lower_bound"
+            ],
+            "title": "Qualifier",
+            "description": "`lower_bound`: at least this many (counting stopped)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "qualifier"
+        ],
+        "title": "AuditTotal"
       },
       "BalanceRow": {
         "properties": {

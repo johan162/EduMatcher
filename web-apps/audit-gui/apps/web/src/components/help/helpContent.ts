@@ -126,6 +126,39 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "filters",
+    title: "Filters",
+    blocks: [
+      {
+        paragraphs: [
+          "The filter bar above the lifelines takes a small typed grammar, read by the server: clauses separated by spaces, all of which must hold. A clause is a field, an operator and a value, e.g. gateway:TRADER01 end:cancel.owner lifetime<500ms phase:continuous.",
+          "The server shows what it understood as chips; × removes one. A field or value it does not know is refused with its reason and what you may have meant, never ignored. The filter is in the address bar, so a copied link keeps it.",
+        ],
+      },
+      {
+        heading: "Writing a clause",
+        bullets: [
+          "field:value is equals. After : a comma list means any of them: gateway:TRADER01,TRADER02.",
+          "< <= > >= compare a number, a duration or a time. A field may appear twice only to bound a range: lifetime>1s lifetime<5s.",
+          'Durations need a unit: ns, us, ms, s, m, h (e.g. 500ms, 1.5s). Values with spaces or commas go in double quotes: type:"A B".',
+          "Field names are lower case; values such as phases and sides can be written in any case.",
+        ],
+      },
+      {
+        heading: "Lifeline fields",
+        bullets: [
+          "gateway:TRADER01 — the order's gateway.",
+          "side:buy or side:sell.",
+          "type:LIMIT — the order type as recorded.",
+          "end: how the order really ended, whatever the window cuts: end:filled, end:cancel.owner, end:cancel.system, end:expired, or end:open (still resting when its run's records end).",
+          "lifetime<500ms — admission to end. An order that never ended has no lifetime, so no bound matches it.",
+          "phase: the market phase it was admitted in: phase:pre_open, phase:opening_auction, phase:continuous, phase:closing_auction, phase:closed.",
+          "run:0 — the engine run.",
+        ],
+      },
+    ],
+  },
+  {
     id: "clocks",
     title: "Clocks & units",
     blocks: [

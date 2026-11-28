@@ -384,7 +384,7 @@ def test_a_window_that_cuts_an_order_censors_it(
 
 def test_lifelines_filter_by_gateway(app: Any, sid: str) -> None:
     body = _lifelines(app, sid, "AAA", f"&gateway={aw.T2}")
-    assert body["gateway"] == aw.T2
+    assert body["filter"]["text"] == f"gateway:{aw.T2}"
     expected = {n for n, life in aw.LIVES.items() if (life.gateway, life.symbol) == (aw.T2, "AAA")}  # fmt: skip
     assert len(body["lifelines"]) == len(expected)
     assert {lf["gateway"] for lf in body["lifelines"]} == {aw.T2}
@@ -545,6 +545,8 @@ def test_concurrent_first_reads_load_the_model_once(
     import threading
     import time
 
+    from edumatcher.audit.service.filters import LIFELINES
+    from edumatcher.audit.service.filters import parse as parse_filter
     from edumatcher.audit.service.session import AuditService
     from edumatcher.audit.service.snapshot import AuditCollection
     from edumatcher.audit.service.worker import run_pending
@@ -564,7 +566,9 @@ def test_concurrent_first_reads_load_the_model_once(
     view = service.view(sid)
     threads = [
         threading.Thread(target=view.heatmap, args=("AAA", None, None, 10)),
-        threading.Thread(target=view.lifelines, args=("AAA", None, None, None)),
+        threading.Thread(
+            target=view.lifelines, args=("AAA", None, None, parse_filter(LIFELINES, ""))
+        ),
     ]
     for t in threads:
         t.start()

@@ -9,7 +9,7 @@ writes, into a directory that is published only when complete:
 ``events.db``
     the canonical event rows of ``/events`` (zlib-compressed JSON: book
     records carry their recent trades, and rows are only read by position)
-    with the columns its filters use;
+    with the columns and id tables its filters use (:mod:`filters`);
 ``replay.db``
     pm-audit-replay's episode index (stories, findings);
 ``market.db``
@@ -40,7 +40,7 @@ from edumatcher.audit.replay.episodes import assemble
 from edumatcher.audit.replay.facts import Fact, normalise
 from edumatcher.audit.replay.ordering import ordered
 from edumatcher.audit.replay.pipeline import Reconstruction
-from edumatcher.audit.service.market import MarketModel
+from edumatcher.audit.service.market import MarketModel, epoch_ns
 from edumatcher.audit.service.rows import event_row
 from edumatcher.audit.service.snapshot import Snapshot
 from edumatcher.cli_version import package_version
@@ -99,25 +99,27 @@ def build_generation(snapshot: Snapshot, out: Path, report: Report) -> dict[str,
 
 
 def _write_events(path: Path, facts: list[Fact], report: Report) -> None:
-    """The canonical rows, with the columns ``EventFilter`` queries."""
+    """The canonical rows, with what the ``/events`` filters query: topic,
+    symbol, receipt time (ns) and run; the orders a record names; and its
+    gateways (its actor, ``gateway_id``, and a trade's buyer and seller)."""
     with closing(sqlite3.connect(path)) as conn:
         conn.executescript("""
             CREATE TABLE events (
                 pos INTEGER PRIMARY KEY, topic TEXT NOT NULL, symbol TEXT,
-                actor TEXT, gateway TEXT, row BLOB NOT NULL);
+                ts INTEGER NOT NULL, run INTEGER NOT NULL, row BLOB NOT NULL);
             CREATE TABLE event_orders (order_id TEXT NOT NULL, pos INTEGER NOT NULL);
+            CREATE TABLE event_gateways (gateway TEXT NOT NULL, pos INTEGER NOT NULL);
             """)
         for pos, f in enumerate(facts):
             p = f.payload
-            gateway = p.get("gateway_id")
             conn.execute(
                 "INSERT INTO events VALUES (?, ?, ?, ?, ?, ?)",
                 (
                     pos,
                     f.topic,
                     f.symbol,
-                    f.actor,
-                    gateway if isinstance(gateway, str) else None,
+                    epoch_ns(f.receipt_ts),
+                    f.publisher_run,
                     zlib.compress(json.dumps(event_row(f)).encode(), 1),
                 ),
             )
@@ -128,13 +130,23 @@ def _write_events(path: Path, facts: list[Fact], report: Report) -> None:
                 "INSERT INTO event_orders VALUES (?, ?)",
                 [(i, pos) for i in ids if isinstance(i, str)],
             )
+            gateways = {
+                f.actor,
+                p.get("gateway_id"),
+                p.get("buy_gateway_id"),
+                p.get("sell_gateway_id"),
+            }
+            conn.executemany(
+                "INSERT INTO event_gateways VALUES (?, ?)",
+                [(g, pos) for g in gateways if isinstance(g, str)],
+            )
             if (pos + 1) % _STEP == 0:
                 report("events", pos + 1, len(facts))
         conn.executescript("""
             CREATE INDEX events_symbol ON events (symbol, pos);
-            CREATE INDEX events_actor ON events (actor, pos);
-            CREATE INDEX events_gateway ON events (gateway, pos);
+            CREATE INDEX events_ts ON events (ts);
             CREATE INDEX event_orders_id ON event_orders (order_id, pos);
+            CREATE INDEX event_gateways_id ON event_gateways (gateway, pos);
             """)
         conn.commit()
     report("events", len(facts), len(facts))
