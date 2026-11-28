@@ -578,8 +578,8 @@ Do not advertise these proposals as the released API.
 REST chapter's "Audit (ADMIN)" section and `spec/rest/openapi.json`. Where
 R1 differs from this table: `/frames` buckets over its budget instead of a
 `cursor` and takes `gateway`, `order` or `job` per kind; `POST /jobs` kinds
-are `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export` and
-`debrief`; R2's `scan` and `threshold_sweep` are not accepted yet. The
+are `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export`,
+`debrief` and (R2, AG26) `scan`; `threshold_sweep` is not accepted yet. The
 workplan's section 8 records each such decision.
 
 ### 8.1 Response and query requirements

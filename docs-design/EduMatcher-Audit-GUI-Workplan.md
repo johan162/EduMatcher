@@ -89,7 +89,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 
 | # | WP | Content | Depends on | Est. | Status | Done on |
 |---|---|---|---|---|---|---|
-| 26 | AG26 | Detector framework: contract, profiles, result states, grouping, baselines, `scan` job | AG25 | 3 d | ☐ | |
+| 26 | AG26 | Detector framework: contract, profiles, result states, grouping, baselines, `scan` job | AG25 | 3 d | ☑ | 2026-11-29 |
 | 27 | AG27 | Scenario bots, labelled corpus and benign look-alikes | AG26, D7 | 3 d | ☐ | |
 | 28 | AG28 | Detectors A: layering, churn, paired round trips, circular ring, self-trade/SMP | AG26, AG27, D3 | 3 d | ☐ | |
 | 29 | AG29 | Detectors B: price run, momentum ignition, stop hunting, iceberg pinging, breaker gaming, auction steering, close window | AG26, AG27, D3 | 3 d | ☐ | |
@@ -1100,6 +1100,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF133 | AG25 | P3 | Design §9.9: help links to the Training Guide where a concept has a chapter. | Help topics carry "Further reading" (chapter title and source path, since the published site's chapter addresses are not fixed in this repository); a test checks each named file exists. |
 | AGF134 | AG25 | P3 | Design §11.2 scenarios 7 and 13 had only incidental tests. | `tests/test_api_gateway_audit_scenarios.py`: 7, the behaviour lane is unavailable with its reason on the summary, the lanes and a lane request, and no debrief says "suspicious"; 13, no scenario label exists (R1) and every frame kind is recorded or reproduced, never illustrative, nor any export. |
 | AGF135 | AG25 | P3 | Design §8's route table (a proposal) lacked `/activity`, `/market/{symbol}/book` and `/exports/{job_id}`, and did not say where R1 differs. | Rows added, and an "As built (R1)" paragraph pointing to the REST chapter and the OpenAPI as the released contract. |
+| AGF136 | AG26 | P2 | Design §4.3 leaves open what a detector computes over. | Decided (recommended, confirm): a detector is a keyed, windowed measurement tested against the same key's baseline. It names its keys, measures each eligible window (value, observations, inputs, evidence) and tests the value; the framework makes the windows, excludes gaps, builds baselines, counts comparisons and groups. A detector that does not fit (a cycle search) would measure per window and use `min_baseline` 1 with its own test; revisit in AG28 if one does not fit. |
+| AGF137 | AG26 | P2 | Profiles: where they live (D3 says only "explicit"). | Decided (recommended, confirm): inline in the `scan` job's `options.profile` (`id`, `version`, per-detector parameters), validated against the registry at submission, with no defaults and no file on the gateway host (no new config key). Every parameter is in the result. A named, stored profile can come with AG32's threshold workbench. |
+| AGF138 | AG26 | P2 | Baselines across sessions: what is "earlier". | `baselines.db` in the audit-GUI store, keyed by detector and profile (id and version) and the detector's key, so keys are never pooled. A window's baseline is its key's earlier windows in this scan plus other snapshots' windows ending before this session's first record. A later pin of the same session holds the same windows and would count them twice (found in review, tested). `require_earlier` refuses any later sample. Completed and insufficient scans record their measured windows; failed ones do not. |
+| AGF139 | AG26 | P3 | Phase and order-type eligibility. | Declared in the spec and stated in every result. The framework does not enforce them: a detector applies them in its measurement (the phase is per symbol, the windows are not). AG28 to confirm with the first real detectors. |
+| AGF140 | AG26 | P3 | Bounds on a scan's output. | At most 50,000 windows per detector (more is `unsupported`, `TOO_MANY_WINDOWS`, before anything is measured; found in review: a 1 ms window over a long trail) and 1,000 groups (`truncated`). |
+| AGF141 | AG26 | P3 | The behavioural lane and "not in this release". | The registry ships empty, so `/findings` and `/summary` keep the lane unavailable (`NOT_IN_RELEASE`) and every profile is refused (`known: none in this release`). AG28 registers the first detectors; AG32 shows scan states (`scan.states`) in the lane. `threshold_sweep` is AG32's. |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2192,4 +2198,40 @@ AGF26.
 - Not measured: re-run throughput (the reference trail begins with the
   scheduler, `NO_ENGINE_START`); browser event-stepping p95 (no browser
   timing harness); colour contrast (jsdom does not paint).
+
+### 8.27 AG26 done note (2026-11-29)
+
+- `src/edumatcher/audit/service/detectors/`:
+  - `contract.py`: `Spec` (id, version, rule, required records, phases,
+    order types, formulas, parameters, baseline, clock `receipt`, gap
+    policy `exclude_window`; refuses an empty rule, another clock, a
+    duplicate parameter); the framework's four parameters (`window_ns`,
+    `min_samples`, `min_baseline`, `group_gap_ns`); the six states;
+    `Measurement`, `Baseline`, `Verdict`, `ScanContext` and the `Detector`
+    base (`keys`, `measure`, `test`).
+  - `profiles.py`: `load` checks a profile against the registry. Every
+    parameter must be given, `*_ns` as decimal strings, counts as integers,
+    ratios as numbers, within bounds; `ProfileError.field` names the part.
+  - `baselines.py`: `BaselineStore` (`baselines.db`), `Ident`,
+    `require_earlier`.
+  - `grouping.py`: deterministic groups with their components.
+  - `scan.py`: `run_scan` (windows, `gap`/`partial` exclusions, the
+    unsupported checks, baselines, comparisons, groups, per-detector
+    failure) and `states(job, ids)` for `not_run`/`running`.
+  - `registry.py`: `REGISTRY`, empty in this release.
+- Job kind `scan` (`jobs.SCAN`, the worker, `AuditJobKind`,
+  `AuditScanProfile`, `options.profile` validated in the router;
+  `symbol`/`from_ns`/`to_ns` scope it). Results through `/results/{id}`.
+  REST chapter, design §8 and the OpenAPI updated; the GUI's job kind
+  enum gains `scan`.
+- Tests: `tests/test_audit_service_detectors.py` (24), with a trivial
+  detector whose values come from a table, so every window, baseline,
+  comparison and group is computed from the contract. It covers the
+  declaration, all six states, "no candidates" only when completed,
+  earlier-only baselines (this scan's, an earlier session's, never a later
+  one's or an overlapping snapshot's), the windows a gap touches excluded
+  and listed, a partial tail, a narrowed scope, deterministic grouping (a
+  shuffled input and a repeated scan), the comparison count, profile
+  validation, and the window bound.
+- Decisions AGF136-AGF141 taken as recommended; confirm.
 

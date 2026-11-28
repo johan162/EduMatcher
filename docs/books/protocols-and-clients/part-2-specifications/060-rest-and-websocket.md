@@ -4567,6 +4567,15 @@ time, started and watched by the gateway; it never runs in a request):
   blocks, at most 5,000 readings). `anonymise`
   relabels the other gateways `gateway A`, `B`, ... and drops their order
   ids.
+- `scan`: run a behavioural detector profile over the snapshot, or over
+  `options.symbol`, `from_ns` and `to_ns`. `options.profile` is required:
+  `{ "id", "version", "detectors": { "<detector id>": { ... } } }`, and
+  every detector named gives every one of its parameters (there are no
+  defaults): the framework's `window_ns`, `min_samples`, `min_baseline` and
+  `group_gap_ns`, then the detector's own. `*_ns` parameters are decimal
+  strings, counts integers, ratios numbers. No detector ships in this
+  release, so every profile is refused (`field:
+  "options.profile.detectors.<id>"`) until one does.
 
 A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
 `unavailable` with the earliest missing prerequisite's reason
@@ -4585,7 +4594,7 @@ worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 | Name | Type | Req | Description |
 |---|---|---|---|
-| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export` or `debrief` |
+| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export`, `debrief` or `scan` |
 | `snapshot_id` | `Str` | yes | The snapshot |
 | `options` | `Object` | no | `force` (`prepare` only); for `queue` either `order` (a full order id) or `symbol` and `price_ticks` with an optional `side` (`BUY`, `SELL`), and `anonymise`. No other field is accepted |
 
@@ -4599,7 +4608,7 @@ worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION` | `400` | An unknown kind or option, `force` on another kind (`field: "options.force"`), a queue option on another kind, a queue naming both or neither an order and a level, an unknown field |
+| `VALIDATION` | `400` | An unknown kind or option, `force` on another kind (`field: "options.force"`), a queue option on another kind, a queue naming both or neither an order and a level, a `scan` without a profile or with an unknown detector, a missing, unknown, mistyped or out-of-bounds parameter (`field` names it), `profile` on another kind, an unknown field |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
@@ -4714,7 +4723,21 @@ and `validity`. From the first divergence on the question's symbol (or an
 input the re-run cannot reproduce, for every symbol) every reading and the
 verdict are withheld: `validity.state` is `invalidated`, with
 `invalid_from` and the number `withheld`. A reproduced queue is the re-run's,
-never recorded truth past a divergence.
+never recorded truth past a divergence. For `scan`, the `profile` and one
+entry per detector: its full `detector` declaration (rule, required
+records, phases, order types, formulas, parameters with units, baseline,
+clock, gap policy), the `thresholds` it ran with, the `scope`, its `state`
+(`completed`, `insufficient_data`: `NO_COMPARABLE_WINDOW`; `unsupported`:
+`MISSING_EVENTS` or `TOO_MANY_WINDOWS`, over 50,000; `failed`:
+`DETECTOR_ERROR`) with `reason` and `detail`, the `windows` (`size_ns`, `total`, `eligible`, `evaluated`,
+`insufficient`, and `excluded` spans with their reason: `gap`, a recording
+gap touches it, or `partial`), the number of `comparisons`, the
+`baseline`'s sources and sample counts (the same key's earlier windows in
+this snapshot, and windows other snapshots' scans recorded that end before
+this session's first record), and the `candidates` grouped per
+key (each group's components with their inputs and evidence). Only a
+`completed` detector has a candidate list; `no_candidates` is true only
+when that list is empty.
 
 **Arguments**
 

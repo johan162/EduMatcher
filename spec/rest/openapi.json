@@ -30338,7 +30338,7 @@
           "audit"
         ],
         "summary": "Queue a derivative job",
-        "description": "Queue `prepare` (build the snapshot's read models as a new\ngeneration; `options.force` rebuilds a prepared snapshot), `verify`\n(check the pinned files and the manifest against the sources now) or\n`forensics_import` (check the `pm-sim-forensics` report now beside the\ncollection against the snapshot), `rerun` (re-execute the snapshot's\ncommands through a fresh engine and compare its outputs with the\nrecorded ones) or `queue` (over that re-run: `options.order`, one\norder's place in its level after every change; or `options.symbol` and\n`price_ticks`, optionally `side`, one level's orders in priority order;\n`anonymise` relabels the other gateways).\n\nA snapshot the re-run cannot reproduce makes a `rerun` or `queue` job\n`unavailable` with the earliest missing prerequisite's reason\n(`NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP`, ...); an\norder the trail does not hold, `UNKNOWN_ENTITY`.\n\nAn identical request while one is active returns that job. A `prepare`\nof a prepared snapshot without `force` returns the job that prepared it.\nThe work runs in the worker process, never in the API: poll\n`GET /jobs/{job_id}`.",
+        "description": "Queue `prepare` (build the snapshot's read models as a new\ngeneration; `options.force` rebuilds a prepared snapshot), `verify`\n(check the pinned files and the manifest against the sources now) or\n`forensics_import` (check the `pm-sim-forensics` report now beside the\ncollection against the snapshot), `rerun` (re-execute the snapshot's\ncommands through a fresh engine and compare its outputs with the\nrecorded ones) or `queue` (over that re-run: `options.order`, one\norder's place in its level after every change; or `options.symbol` and\n`price_ticks`, optionally `side`, one level's orders in priority order;\n`anonymise` relabels the other gateways), or `scan` (run\n`options.profile`'s behavioural detectors, every parameter given,\nover the snapshot or `symbol`/`from_ns`/`to_ns`; no detector ships in\nthis release, so every profile is refused until one does).\n\nA snapshot the re-run cannot reproduce makes a `rerun` or `queue` job\n`unavailable` with the earliest missing prerequisite's reason\n(`NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP`, ...); an\norder the trail does not hold, `UNKNOWN_ENTITY`.\n\nAn identical request while one is active returns that job. A `prepare`\nof a prepared snapshot without `force` returns the job that prepared it.\nThe work runs in the worker process, never in the API: poll\n`GET /jobs/{job_id}`.",
         "operationId": "create_audit_job",
         "requestBody": {
           "content": {
@@ -31199,7 +31199,7 @@
           "audit"
         ],
         "summary": "A job's result",
-        "description": "A succeeded job's result: for `prepare` the published `generation`\n(and whether an existing one was reused); for `verify` each pinned\nfile's state and the manifest now; for `forensics_import` the report's\nmatch against the snapshot; for `rerun` the verdict (`agree` or\n`differ`), each check's count and samples (E1 hidden inputs, E2\noutputs, E4 the final book), the first divergence, the versions and\nwhether the persisted book was compared; for `queue` the readings\n(`rows`: position, orders and shares ahead, or the level's orders in\npriority order) and the verdict, with `validity`: from the first\ndivergence on the question's symbol every reading and the verdict are\nwithheld (`invalidated`, `invalid_from`, `withheld`).\n`409 JOB_NOT_SUCCEEDED` otherwise.",
+        "description": "A succeeded job's result: for `prepare` the published `generation`\n(and whether an existing one was reused); for `verify` each pinned\nfile's state and the manifest now; for `forensics_import` the report's\nmatch against the snapshot; for `rerun` the verdict (`agree` or\n`differ`), each check's count and samples (E1 hidden inputs, E2\noutputs, E4 the final book), the first divergence, the versions and\nwhether the persisted book was compared; for `queue` the readings\n(`rows`: position, orders and shares ahead, or the level's orders in\npriority order) and the verdict, with `validity`: from the first\ndivergence on the question's symbol every reading and the verdict are\nwithheld (`invalidated`, `invalid_from`, `withheld`); for `scan` each\ndetector's declaration, thresholds, state (`completed`,\n`insufficient_data`, `unsupported`, `failed`), windows (with the\nexcluded ones and why), comparisons, baseline sources and grouped\ncandidates, `no_candidates` true only for a completed scan.\n`409 JOB_NOT_SUCCEEDED` otherwise.",
         "operationId": "audit_result",
         "security": [
           {
@@ -36127,7 +36127,8 @@
               "rerun",
               "queue",
               "export",
-              "debrief"
+              "debrief",
+              "scan"
             ],
             "title": "Kind"
           },
@@ -36448,6 +36449,17 @@
             "title": "Clips",
             "description": "`debrief`: add teaching clips (SVG frame strips) of the notable episodes.",
             "default": false
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditScanProfile"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`scan`: the detector profile to run (required; there is no default)."
           }
         },
         "additionalProperties": false,
@@ -36485,7 +36497,8 @@
               "rerun",
               "queue",
               "export",
-              "debrief"
+              "debrief",
+              "scan"
             ],
             "title": "Kind"
           },
@@ -38763,7 +38776,8 @@
               "rerun",
               "queue",
               "export",
-              "debrief"
+              "debrief",
+              "scan"
             ],
             "title": "Kind"
           },
@@ -38934,6 +38948,42 @@
           "ordering"
         ],
         "title": "AuditRun"
+      },
+      "AuditScanProfile": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Id"
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Version"
+          },
+          "detectors": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "maxProperties": 50,
+            "title": "Detectors",
+            "description": "Per detector id, every one of its parameters: `*_ns` as decimal strings, counts as integers, ratios as numbers."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "detectors"
+        ],
+        "title": "AuditScanProfile",
+        "description": "A detector profile (design §4.3; decision D3: no default)."
       },
       "AuditScope": {
         "properties": {

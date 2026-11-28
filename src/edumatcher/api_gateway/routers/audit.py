@@ -106,11 +106,15 @@ from edumatcher.audit.service.session import (
     UnknownEntity,
     require_behaviour_lane,
 )
+from edumatcher.audit.service.detectors import registry as detector_registry
+from edumatcher.audit.service.detectors.profiles import ProfileError
+from edumatcher.audit.service.detectors.profiles import load as load_profile
 from edumatcher.audit.service.jobs import (
     DEBRIEF,
     EXPORT,
     PREPARE,
     QUEUE,
+    SCAN,
     SUCCEEDED,
     Job,
 )
@@ -2207,7 +2211,10 @@ async def create_audit_job(
     recorded ones) or `queue` (over that re-run: `options.order`, one
     order's place in its level after every change; or `options.symbol` and
     `price_ticks`, optionally `side`, one level's orders in priority order;
-    `anonymise` relabels the other gateways).
+    `anonymise` relabels the other gateways), or `scan` (run
+    `options.profile`'s behavioural detectors, every parameter given,
+    over the snapshot or `symbol`/`from_ns`/`to_ns`; no detector ships in
+    this release, so every profile is refused until one does).
 
     A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
     `unavailable` with the earliest missing prerequisite's reason
@@ -2268,9 +2275,35 @@ def _export_options(o: Any) -> dict[str, Any]:
     return options
 
 
+def _scan_options(o: Any) -> dict[str, Any]:
+    """A scan's options: its profile (required, checked against the
+    registered detectors) and an optional scope."""
+    if o.profile is None:
+        _invalid("options.profile", "A scan names its detector `profile`: there is no default")  # fmt: skip
+    others = {"order": o.order, "price_ticks": o.price_ticks, "side": o.side, "format": o.format, "items": o.items, "generation": o.generation, "question": o.question, "gateway": o.gateway}  # fmt: skip
+    for name, value in others.items():
+        if value is not None:
+            _invalid(f"options.{name}", f"`{name}` does not apply to `scan`")
+    for name in ("anonymise", "true_value", "clips"):
+        if getattr(o, name):
+            _invalid(f"options.{name}", f"`{name}` does not apply to `scan`")
+    profile = o.profile.model_dump()
+    try:
+        load_profile(profile, detector_registry.REGISTRY, field="options.profile")
+    except ProfileError as exc:
+        _invalid(exc.field, str(exc))
+    _window(*(None if v is None else int(v) for v in (o.from_ns, o.to_ns)))
+    scope = {k: v for k, v in (("symbol", o.symbol), ("from_ns", o.from_ns), ("to_ns", o.to_ns)) if v is not None}  # fmt: skip
+    return {"profile": profile, **scope}
+
+
 def _job_options(body: AuditJobRequest) -> dict[str, Any]:
     """The options a job of *body*'s kind keeps; 400 for any other."""
     o = body.options
+    if body.kind == SCAN:
+        return _scan_options(o)
+    if o.profile is not None:
+        _invalid("options.profile", f"`profile` applies to `scan` only, not `{body.kind}`")  # fmt: skip
     export = {"format": o.format, "items": o.items, "from_ns": o.from_ns, "to_ns": o.to_ns, "generation": o.generation, "question": o.question}  # fmt: skip
     debriefing = {"gateway": o.gateway, "true_value": o.true_value or None, "clips": o.clips or None}  # fmt: skip
     if body.kind == DEBRIEF:
@@ -2422,7 +2455,11 @@ async def audit_result(
     (`rows`: position, orders and shares ahead, or the level's orders in
     priority order) and the verdict, with `validity`: from the first
     divergence on the question's symbol every reading and the verdict are
-    withheld (`invalidated`, `invalid_from`, `withheld`).
+    withheld (`invalidated`, `invalid_from`, `withheld`); for `scan` each
+    detector's declaration, thresholds, state (`completed`,
+    `insufficient_data`, `unsupported`, `failed`), windows (with the
+    excluded ones and why), comparisons, baseline sources and grouped
+    candidates, `no_candidates` true only for a completed scan.
     `409 JOB_NOT_SUCCEEDED` otherwise."""
     await require_admin(request, session)
     service = _service(request)

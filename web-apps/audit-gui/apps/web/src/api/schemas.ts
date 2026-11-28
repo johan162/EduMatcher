@@ -39,7 +39,7 @@ export const Collections = z.object({
   count: int,
 });
 
-const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue", "export", "debrief"]);
+const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue", "export", "debrief", "scan"]);
 
 export const Job = z.object({
   job_id: z.string(),

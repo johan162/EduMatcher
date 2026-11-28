@@ -1339,7 +1339,14 @@ class AuditJobProgress(BaseModel):
 
 
 AuditJobKind = Literal[
-    "prepare", "verify", "forensics_import", "rerun", "queue", "export", "debrief"
+    "prepare",
+    "verify",
+    "forensics_import",
+    "rerun",
+    "queue",
+    "export",
+    "debrief",
+    "scan",
 ]
 
 
@@ -1373,6 +1380,19 @@ class AuditExportItem(BaseModel):
 
     kind: Literal["order", "episode", "finding", "gap", "gateway"]
     ref: str = Field(min_length=1, max_length=80, description="As the basket names it: `<order id>:<run>`, an episode id, a finding's position, `<run>:<eseq>`, a gateway.")  # fmt: skip
+
+
+class AuditScanProfile(BaseModel):
+    """A detector profile (design §4.3; decision D3: no default)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=64, pattern="^[A-Za-z0-9._-]+$")
+    version: str = Field(min_length=1, max_length=32)
+    detectors: dict[str, dict[str, Any]] = Field(
+        max_length=50,
+        description="Per detector id, every one of its parameters: `*_ns` as decimal strings, counts as integers, ratios as numbers.",  # fmt: skip
+    )
 
 
 class AuditJobOptions(BaseModel):
@@ -1417,6 +1437,7 @@ class AuditJobOptions(BaseModel):
     gateway: str | None = Field(default=None, min_length=1, max_length=64, description="`debrief`: one gateway's own page only, every other gateway under an alias.")  # fmt: skip
     true_value: StrictBool = Field(default=False, description="`debrief`: include the simulator's true value (a finished session with simulator context only).")  # fmt: skip
     clips: StrictBool = Field(default=False, description="`debrief`: add teaching clips (SVG frame strips) of the notable episodes.")  # fmt: skip
+    profile: AuditScanProfile | None = Field(default=None, description="`scan`: the detector profile to run (required; there is no default).")  # fmt: skip
 
 
 class AuditJobRequest(BaseModel):

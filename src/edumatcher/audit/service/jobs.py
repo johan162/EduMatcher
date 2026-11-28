@@ -45,7 +45,10 @@ RERUN = "rerun"
 QUEUE = "queue"
 EXPORT = "export"
 DEBRIEF = "debrief"
-KINDS = frozenset({PREPARE, VERIFY, FORENSICS_IMPORT, RERUN, QUEUE, EXPORT, DEBRIEF})
+SCAN = "scan"
+KINDS = frozenset(
+    {PREPARE, VERIFY, FORENSICS_IMPORT, RERUN, QUEUE, EXPORT, DEBRIEF, SCAN}
+)
 
 #: Reasons a job ended other than by succeeding (stable codes).
 WORKER_LOST = "WORKER_LOST"
@@ -348,6 +351,7 @@ __all__ = [
     "QUEUED",
     "RERUN",
     "RUNNING",
+    "SCAN",
     "SUCCEEDED",
     "UNAVAILABLE",
     "VERIFY",
