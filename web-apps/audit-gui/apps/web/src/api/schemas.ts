@@ -165,6 +165,27 @@ export const Snapshot = z.object({
     .nullable(),
   gaps: z.array(Gap),
   eligibility: z.record(z.string(), Eligibility),
+  // The simulator's history, pinned as context (AG16): never audit evidence.
+  sim_context: z
+    .object({
+      source: z.string(),
+      sha256: z.string(),
+      news_events: int,
+      value_jumps: int,
+      // Epoch nanoseconds as decimal strings (design §3.2).
+      first_ns: z.string().nullable(),
+      last_ns: z.string().nullable(),
+      offset: z.object({
+        measured: z.boolean(),
+        offset_ns: z.string().nullable(),
+        uncertainty_ns: z.string().nullable(),
+        reason: z.string().nullable(),
+        detail: z.string(),
+      }),
+      clock: z.literal("simulator"),
+      evidence: z.boolean(),
+    })
+    .nullable(),
 });
 
 // ── Findings ───────────────────────────────────────────────────────────────

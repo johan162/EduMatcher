@@ -142,6 +142,7 @@ export function snapshotExample() {
 
 export interface SnapshotFixture {
   snapshot_id: string;
+  sim_context: { source: string; offset: { measured: boolean } } | null;
   collection_id: string;
   created_at: string;
   first_ts: string | null;

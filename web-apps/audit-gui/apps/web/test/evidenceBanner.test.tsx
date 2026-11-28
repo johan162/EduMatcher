@@ -107,6 +107,21 @@ describe("evidence banner", () => {
     expect(within(banner).getByTestId("manifest-state").textContent).toBe(text);
   });
 
+  it("says when simulator context is attached, that it is not evidence, and its clock offset", async () => {
+    const s = withManifest("verified");
+    expect(s.sim_context).toBeTruthy();
+    const { banner } = await show(s);
+    const line = within(banner).getByTestId("sim-context");
+    expect(line.textContent).toContain("Simulator context attached");
+    expect(line.textContent).toContain("not audit evidence");
+    expect(line.textContent).toContain("clock offset not measured");
+    cleanup();
+    const without = withManifest("verified");
+    without.sim_context = null;
+    const second = await show(without);
+    expect(within(second.banner).queryByTestId("sim-context")).toBeNull();
+  });
+
   it("a failed manifest names its problems", async () => {
     const { banner } = await show(withManifest("failed"));
     expect(banner.textContent).toContain("2026-06-15: archive content differs from the manifest entry");

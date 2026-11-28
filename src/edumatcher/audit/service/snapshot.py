@@ -81,6 +81,8 @@ from edumatcher.audit.service.coverage import (
     Prerequisite,
     queue_of,
 )
+from edumatcher.audit.service.simcontext import ClockOffset, SimContextPin
+from edumatcher.audit.service.simcontext import attach as attach_sim_context
 from edumatcher.audit.service.forensics import (
     Attachment,
     ForensicsInput,
@@ -238,6 +240,8 @@ class SnapshotDescriptor:
     gaps: tuple[GapInfo, ...] = ()
     #: ``rerun`` and ``queue``.
     eligibility: dict[str, Eligibility] | None = None
+    #: The simulator's history beside the trail, pinned as context (AG16).
+    sim_context: SimContextPin | None = None
 
 
 class SnapshotUnavailable(Exception):
@@ -319,6 +323,7 @@ def create_snapshot(collection: AuditCollection, store: Path) -> SnapshotDescrip
     try:
         files = tuple(_pin(path, root, work / _PINNED) for path in audit_files(root))
         report = attach(root, {f.name: (f.cutoff, f.sha256) for f in files}, work)
+        sim = attach_sim_context(root, work)
         manifest = _manifest(root / "audit")
         material = json.dumps(
             [
@@ -327,13 +332,16 @@ def create_snapshot(collection: AuditCollection, store: Path) -> SnapshotDescrip
                 [(f.name, f.kind, f.cutoff, f.sha256) for f in files],
                 report.sha256 if report else None,
                 manifest.head_sha256,
+                sim.sha256 if sim else None,
             ]
         )
         snapshot_id = "s-" + hashlib.sha256(material.encode()).hexdigest()[:20]
         final = snapshots / snapshot_id
         if (final / _DESCRIPTOR).is_file():
             return _load(final)
-        descriptor = _describe(snapshot_id, collection, files, work, report, manifest)
+        descriptor = _describe(
+            snapshot_id, collection, files, work, report, manifest, sim
+        )
         (work / _DESCRIPTOR).write_text(_dump(descriptor), encoding="utf-8")
         try:
             os.replace(work, final)
@@ -515,6 +523,7 @@ def _describe(
     work: Path,
     report: Attachment | None,
     manifest: ManifestState,
+    sim: SimContextPin | None,
 ) -> SnapshotDescriptor:
     """One pass over the pinned records."""
     root = collection.path
@@ -555,6 +564,7 @@ def _describe(
         unscaled_symbols=frozenset(priced - scales.keys()),
         rerun_blocker=rerun.blocker(),
         forensics=report.state if report else None,
+        sim_context=sim is not None,
     )
     return SnapshotDescriptor(
         snapshot_id=snapshot_id,
@@ -573,6 +583,7 @@ def _describe(
         days=_days(root / "audit", files, manifest),
         gaps=coverage.gaps(),
         eligibility={"rerun": rerun, "queue": queue_of(rerun)},
+        sim_context=sim,
     )
 
 
@@ -661,6 +672,24 @@ def _load(directory: Path) -> SnapshotDescriptor:
         ),
         gaps=tuple(_load_gap(g) for g in raw["gaps"]),
         eligibility={k: _load_eligibility(v) for k, v in raw["eligibility"].items()},
+        sim_context=_load_sim(raw["sim_context"]),
+    )
+
+
+def _load_sim(raw: dict[str, Any] | None) -> SimContextPin | None:
+    if raw is None:
+        return None
+    o = raw["offset"]
+    return SimContextPin(
+        source=raw["source"],
+        sha256=raw["sha256"],
+        news_events=raw["news_events"],
+        value_jumps=raw["value_jumps"],
+        first_ns=raw["first_ns"],
+        last_ns=raw["last_ns"],
+        offset=ClockOffset(o["measured"], o["offset_ns"], o["uncertainty_ns"], o["reason"], o["detail"]),  # fmt: skip
+        clock=raw["clock"],
+        evidence=raw["evidence"],
     )
 
 

@@ -90,6 +90,13 @@ function Details({ s }: { s: SnapshotT }) {
         </div>
       )}
       {torn > 0 && <div>Active file: a partial last line ({torn} bytes) left out.</div>}
+      {s.sim_context && (
+        <div data-testid="sim-context">
+          Simulator context attached ({s.sim_context.source}: {s.sim_context.news_events} news events,{" "}
+          {s.sim_context.value_jumps} value jumps), not audit evidence; its own clock, clock offset{" "}
+          {s.sim_context.offset.measured ? `${s.sim_context.offset.offset_ns} ns` : "not measured"}.
+        </div>
+      )}
       {restricted.length > 0 && (
         <div data-testid="restrictions">
           Not available:{" "}

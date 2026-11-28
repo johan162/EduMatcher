@@ -2664,6 +2664,88 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
             ],
         },
     },
+    "sim_context": {
+        "source": "market_sim_news.db",
+        "sha256": "b63fdb03bed2da1432aa80e55da46a0b27e4f5a98314efff5e12aee9820c2707",
+        "news_events": 4,
+        "value_jumps": 1,
+        "first_ns": "1781506817250000000",
+        "last_ns": "1781506855250000000",
+        "offset": {
+            "measured": False,
+            "offset_ns": None,
+            "uncertainty_ns": None,
+            "reason": "NO_CO_OBSERVED_EVENTS",
+            "detail": "no record is observed on both the simulator's and the "
+            "engine's clock (pm-market-sim publishes on its own "
+            "socket, which pm-audit does not record)",
+        },
+        "clock": "simulator",
+        "evidence": False,
+    },
+}
+
+AUDIT_CONTEXT: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "kind": "news",
+    "provenance": {
+        "source": "market_sim_news.db",
+        "sha256": "b63fdb03bed2da1432aa80e55da46a0b27e4f5a98314efff5e12aee9820c2707",
+        "clock": "simulator",
+        "evidence": False,
+        "offset": {
+            "measured": False,
+            "offset_ns": None,
+            "uncertainty_ns": None,
+            "reason": "NO_CO_OBSERVED_EVENTS",
+            "detail": "no record is observed on both the simulator's "
+            "and the engine's clock (pm-market-sim publishes "
+            "on its own socket, which pm-audit does not "
+            "record)",
+        },
+    },
+    "window": "5s",
+    "news": [
+        {
+            "id": "N-AAA-1",
+            "ts_ns": "1781506817250000000",
+            "engine_ts_ns": None,
+            "scope": "SYMBOL",
+            "targets": ["AAA"],
+            "kind": "MNA",
+            "status": "RUMOUR",
+            "headline": "AAA in bid talks",
+            "sentiment": 0.6,
+            "credibility": 0.5,
+            "related_id": "",
+            "resolution": "CONFIRMED",
+            "pre_publication": {"available": False, "reason": "CLOCK_OFFSET_UNKNOWN"},
+        },
+        {
+            "id": "N-AAA-2",
+            "ts_ns": "1781506834250000000",
+            "engine_ts_ns": None,
+            "scope": "SYMBOL",
+            "targets": ["AAA"],
+            "kind": "MNA",
+            "status": "CONFIRMED",
+            "headline": "AAA bid confirmed",
+            "sentiment": 0.8,
+            "related_id": "N-AAA-1",
+            "resolution": None,
+            "pre_publication": {"available": False, "reason": "CLOCK_OFFSET_UNKNOWN"},
+        },
+    ],
+    "value_jumps": [],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/context?snapshot_id=s-3f1c9a07be52d4e6a810&kind=news&symbol=AAA&window=5s",
+        },
+        "cli": None,
+        "cli_reason": "No command line computes this view",
+    },
 }
 
 AUDIT_QUALITY: dict[str, Any] = {

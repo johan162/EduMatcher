@@ -94,7 +94,7 @@ view **Historical snapshot** with its id, how far its records reach, and
 when it was pinned. Choosing the same unchanged collection again gives the
 same snapshot.
 
-A snapshot also pins two optional sources:
+A snapshot also pins three optional sources:
 
 - the evidence **manifest** (`audit/manifest.jsonl`), checked as
   `pm-audit-cli verify` checks it;
@@ -102,7 +102,12 @@ A snapshot also pins two optional sources:
   directory (the tool's default `--out` for the installed data directory;
   for another collection, pass `--out <collection>/../forensics`). Its
   `findings.json` lists the audit files it read, and the report is used only
-  if they are exactly the snapshot's.
+  if they are exactly the snapshot's;
+- the simulator's history, `market_sim_news.db` beside the trail (news events
+  and true-value jumps), as **context, not evidence**: copied and hashed with
+  the snapshot, on the simulator's own clock. Its offset to the engine's
+  clock is not measured (no record is seen by both), so nothing that needs
+  the two clocks aligned is computed; the banner says when it is attached.
 
 Pinning also queues the snapshot's **prepare** job. The gateway's audit
 worker, a separate process it starts on the first job, reconstructs the

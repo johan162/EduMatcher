@@ -40,6 +40,7 @@ from edumatcher.api_gateway.responses import (
     AuditAnalysis,
     AuditAnalyzeRequest,
     AuditCollections,
+    AuditContext,
     AuditCoverage,
     AuditParticipantDetail,
     AuditParticipants,
@@ -65,7 +66,7 @@ from edumatcher.api_gateway.routing import ContractRoute
 from edumatcher.api_gateway.sessions import Session, auth, require_admin
 from edumatcher.audit.service import reproduce
 from edumatcher.audit.service.capabilities import Capability, Reason
-from edumatcher.audit.service import metrics
+from edumatcher.audit.service import metrics, simcontext
 from edumatcher.audit.service.filters import (
     EPISODES,
     EVENTS,
@@ -98,6 +99,7 @@ from edumatcher.audit.service.session import (
     require_behaviour_lane,
 )
 from edumatcher.audit.service.jobs import PREPARE, SUCCEEDED, Job
+from edumatcher.audit.service.rows import ns_as_strings
 from edumatcher.audit.service.snapshot import SnapshotDescriptor
 
 router = APIRouter(prefix="/api/v1/audit", tags=["audit"], route_class=ContractRoute)
@@ -360,6 +362,7 @@ def _snapshot_body(
         "days": [asdict(day) for day in d.days],
         "gaps": [asdict(g) for g in d.gaps],
         "eligibility": {k: asdict(v) for k, v in (d.eligibility or {}).items()},
+        "sim_context": ns_as_strings(asdict(d.sim_context)) if d.sim_context else None,
         "forensics": (
             {
                 **asdict(d.forensics),
@@ -1757,6 +1760,104 @@ async def audit_quality(
             reason=reproduce.NO_MARKET_CLI,
         ),
     }
+
+
+_WINDOWS = {"1s": 1_000_000_000, "5s": 5_000_000_000, "30s": 30_000_000_000, "60s": 60_000_000_000}  # fmt: skip
+
+
+@router.get(
+    "/context",
+    response_model=AuditContext,
+    summary="Simulator context",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_CONTEXT, "Attached context with its provenance and clock offset."),  # fmt: skip
+        docs.errors(
+            *docs.TRADING_KEY,
+            "ROLE_DENIED",
+            "VALIDATION",
+            "UNKNOWN_SNAPSHOT",
+            "CAPABILITY_UNAVAILABLE",
+            "NOT_PREPARED",
+            "GENERATION_EXPIRED",
+            "AUDIT_SOURCE_UNAVAILABLE",
+        ),
+    ),
+)
+async def audit_context(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+    kind: Annotated[
+        Literal["news", "value", "preset", "scenario_label"],
+        Query(description="`news`, `value` (true-value jumps), `preset` or `scenario_label`."),  # fmt: skip
+    ],
+    symbol: _Symbol = None,
+    start: Annotated[int | None, Query(alias="from", ge=0, description="From, epoch ns on the simulator's clock.")] = None,  # fmt: skip
+    to: Annotated[int | None, Query(ge=0, description="To, exclusive, on the simulator's clock.")] = None,  # fmt: skip
+    window: Annotated[
+        str,
+        Query(max_length=8, description=f"Pre-publication window: one of {', '.join(_WINDOWS)}."),  # fmt: skip
+    ] = "5s",
+) -> dict[str, Any]:
+    """Context attached to the snapshot that is not audit evidence (design
+    §6): the simulator's news history and its true-value jumps, pinned from
+    `market_sim_news.db` beside the trail, with their provenance (source,
+    hash, the simulator's clock) and the clock offset to the engine.
+
+    The offset can only be measured from events both clocks observed; none
+    is recorded today, so it is `measured: false`, no engine-clock time is
+    given for a news event (`engine_ts_ns: null`), and the pre-publication
+    analysis of each event is disabled (`CLOCK_OFFSET_UNKNOWN`). Without the
+    database the route answers `409 CAPABILITY_UNAVAILABLE` (`NOT_ATTACHED`);
+    a preset mapping (`NO_PRESET_MAPPING`) and scenario labels
+    (`NOT_IN_RELEASE`) are not available. ADMIN only: the true value is
+    ground truth."""
+    await require_admin(request, session)
+    service = _service(request)
+    if window not in _WINDOWS:
+        _invalid("window", f"Windows are {', '.join(_WINDOWS)}")
+    window_ns = _WINDOWS[window]
+
+    def work() -> tuple[list[dict[str, Any]], SnapshotDescriptor, int]:
+        view = service.view(snapshot_id)
+        return view.context(kind, symbol, start, to), view.descriptor, view.generation
+
+    rows, d, used = await _analysing(work)
+    pin = d.sim_context
+    assert pin is not None  # the capability said so
+    body: dict[str, Any] = {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "kind": kind,
+        "provenance": {
+            "source": pin.source,
+            "sha256": pin.sha256,
+            "clock": pin.clock,
+            "evidence": pin.evidence,
+            "offset": ns_as_strings(asdict(pin.offset)),
+        },
+        "window": window,
+        "news": [],
+        "value_jumps": [],
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("kind", kind), ("symbol", symbol), ("from", start), ("to", to), ("window", window)],  # fmt: skip
+            reason=reproduce.NO_MARKET_CLI,
+        ),
+    }
+    if kind == "news":
+        body["news"] = [
+            {
+                **e,
+                "ts_ns": str(e["ts_ns"]),
+                "engine_ts_ns": (None if (t := simcontext.engine_time(pin, e["ts_ns"])) is None else str(t)),  # fmt: skip
+                "pre_publication": simcontext.pre_publication(pin, window_ns),
+            }
+            for e in rows
+        ]
+    else:
+        body["value_jumps"] = [{**j, "ts_ns": str(j["ts_ns"])} for j in rows]
+    return body
 
 
 # ---------------------------------------------------------------------------

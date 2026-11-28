@@ -198,6 +198,18 @@ def open_news_readonly(path: Path) -> sqlite3.Connection:
     return conn
 
 
+def read_value_jumps(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """Every true-value jump in time order, from an open (read-only)
+    connection: ``ts_ns``, ``symbol``, ``log_jump`` and ``value``."""
+    return [
+        {"ts_ns": ts, "symbol": symbol, "log_jump": log_jump, "value": value}
+        for ts, symbol, log_jump, value in conn.execute(
+            "SELECT ts_ns, symbol, log_jump, value FROM value_jumps "
+            "ORDER BY ts_ns, rowid"
+        )
+    ]
+
+
 def query_news(
     conn: sqlite3.Connection,
     *,

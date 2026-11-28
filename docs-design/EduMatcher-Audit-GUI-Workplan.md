@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG15 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG16 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -74,7 +74,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 13 | AG13 | Evidence basket, deep links and Findings workspace (existing lanes) | AU-3 | AG12 | 1.5 d | ☑ | 2026-11-28 |
 | 14 | AG14 | Descriptive aggregates: `/summary`, `/participants`, `/symbols` | AU-4 | AG10 | 3 d | ☑ | 2026-11-28 |
 | 15 | AG15 | Market-quality read model: `/market/{symbol}/quality` | AU-4 | AG3, AG14 | 2 d | ☑ | 2026-11-28 |
-| 16 | AG16 | Simulator context adapter: news, true value, presets, clock offset | AU-4 | AG8, D5 | 1.5 d | ☐ | |
+| 16 | AG16 | Simulator context adapter: news, true value, presets, clock offset | AU-4 | AG8, D5 | 1.5 d | ☑ | 2026-11-28 |
 | 17 | AG17 | Counterparty `/flows` and the `/frames` frame service | AU-4 | AG14 | 2 d | ☐ | |
 | 18 | AG18 | Overview, Participants, Market Analyse tabs and compare mode | AU-4 | AG13–AG16 | 3 d | ☐ | |
 | 19 | AG19 | Illustration player and first illustrations: flow ring, Sankey, news absorption | AU-4 | AG17, AG18 | 2 d | ☐ | |
@@ -1017,6 +1017,10 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF67 | AG15 | P3 | Halted time: the heatmap keeps the book observed while halted (it is evidence), but a halted book is not a continuous market. | Halted time is excluded from every quality measure and reported as `halt_ns`. A trade after the resume may still take `mid(t-)` from an observation that began during the halt and is still valid: the engine does not republish its book at a resume. |
 | AGF68 | AG15 | P3 | Design §3.3 also proposes a signed markout (buyer/taker or maker perspective) and an auction-specific benchmark. | Not in AG15: the three §3.1 measures are. Auction prints are counted (`auction_prints`) and never benchmarked against the continuous market. Markouts and auction benchmarks wait for a use: AG18's Market Analyse tab. |
 | AGF69 | AG15 | P3 | An average spread is not a whole number of ticks. | Ticks are given as the exact mean (float); money is that mean at the recorded scale, rounded at 6 tick decimals. Sums and per-trade values stay integers in ticks, because 2 * mid is bid + ask. |
+| AGF70 | AG16 | P2 | Decision D5's default measures the simulator-to-engine clock offset from co-observed events. None exists: pm-market-sim publishes news and values on its own socket, which pm-audit does not record, and nothing in `market_sim_news.db` names an engine record. The test world's 250 ms offset is known to the fixture only. | The offset is reported `measured: false` (`NO_CO_OBSERVED_EVENTS`). No news event is given an engine-clock time, and every pre-publication analysis is disabled (`CLOCK_OFFSET_UNKNOWN`): scenario 12 taken to its limit. The rule for a measured offset (allowed inside the window, `CLOCK_OFFSET_EXCEEDS_WINDOW` outside) is in place and unit-tested. **Open, for the user:** measuring it needs pm-market-sim to record co-observations, e.g. its own receipt time of each engine `session.state` in its database. |
+| AGF71 | AG16 | P3 | Decision D5: no gateway-to-ai_trader preset mapping is recorded by a simulation. | `kind=preset` answers `409 CAPABILITY_UNAVAILABLE` (`NO_PRESET_MAPPING`, a new reason); no label is ever guessed from a gateway's name. |
+| AGF72 | AG16 | P3 | The simulator database is live (WAL, appended to). A file hash would vary with page layout, and a copy taken mid-write would be torn. | Pinned with SQLite's backup API from a read-only connection (the live file is never written); hashed over its rows (news and jumps, canonical JSON), so an unchanged history gives the same snapshot id. Reads go to the copy. |
+| AGF73 | AG16 | P3 | The pin's simulator-clock extent went out as JSON integers, above JavaScript's exact range: the GUI's contract test rejected it. | Fixed before release: the pin's `first_ns`, `last_ns`, `offset_ns` and `uncertainty_ns` are decimal strings, as every `_ns` field (design §3.2). |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1691,3 +1695,36 @@ AGF26.
     - a narrower window.
 - After upgrading, rebuild prepared snapshots: market.db gained a `trades`
   column (as AGF65).
+
+### 8.17 AG16 done note (2026-11-28)
+
+- `audit/service/simcontext.py` pins `market_sim_news.db` from beside the
+  trail (AGF72) into `sim_context.db`, with its source, row hash, counts,
+  simulator-clock extent, `evidence: false` and the clock offset (AGF70).
+  The hash is part of the snapshot id, and the descriptor carries the pin.
+  The `sim_context` capability is on when it is pinned.
+- `market_sim.news_history.read_value_jumps`: a read-only helper beside
+  `query_news`, which is reused for news (resolutions included), so no SQL
+  is copied.
+- `GET /context?kind=news|value|preset|scenario_label`: symbol and
+  simulator-time filters and a pre-publication window (1s-60s); `preset`
+  and `scenario_label` answer 409 with stable reasons. New reason
+  `NO_PRESET_MAPPING`.
+- The evidence banner says when simulator context is attached, that it is
+  not evidence, and that its clock offset is not measured.
+- REST chapter, operator guide; OpenAPI examples from the `sim_context`
+  world.
+- Tests were written before the code:
+  - API: 10, including:
+    - the pin and its provenance;
+    - news on its own clock, stamped as the world wrote it, with
+      resolutions;
+    - pre-publication disabled at every window;
+    - the measured-offset rule (unit);
+    - value jumps;
+    - filters;
+    - the pinned copy read after the live one is emptied;
+    - no database: 409 `NOT_ATTACHED`;
+    - preset and scenario: 409;
+    - a trader key refused.
+  - GUI: 1 banner test (with and without context).

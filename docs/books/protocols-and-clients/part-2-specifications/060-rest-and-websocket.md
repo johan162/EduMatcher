@@ -155,6 +155,7 @@ optional parameters.
 | [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
 | [GET /api/v1/audit/market/{symbol}/quality](#get-apiv1auditmarketsymbolquality) | Admin role | Time-weighted spread, depth and presence; effective and realized spread, price impact |
 | [GET /api/v1/audit/findings/{pos}](#get-apiv1auditfindingspos) | Admin role | One finding's evidence card: claim, limits, counter-explanations, rule, sources |
+| [GET /api/v1/audit/context](#get-apiv1auditcontext) | Admin role | Simulator context: news and true-value jumps, with provenance and clock offset |
 | [GET /api/v1/audit/summary](#get-apiv1auditsummary) | Admin role | Scope, activity, findings per lane and evidence health |
 | [GET /api/v1/audit/participants](#get-apiv1auditparticipants) | Admin role | Descriptive metrics per gateway |
 | [GET /api/v1/audit/participants/{gateway}](#get-apiv1auditparticipantsgateway) | Admin role | One gateway, per symbol |
@@ -3480,6 +3481,14 @@ published). `earliest_missing` is the one that fails first in the trail. The
 `rerun` and `queue` capabilities give its reason: `NO_SEQUENCE`,
 `NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP` or `RECORDER_RESTART`.
 
+`sim_context` is the simulator's history (`market_sim_news.db` beside the
+trail) when there is one, pinned as context: copied, hashed by its rows (the
+hash is part of the snapshot id), with its counts, its extent on the
+simulator's clock, `evidence: false` and the clock `offset` to the engine
+(`measured: false`, `NO_CO_OBSERVED_EVENTS`: no record is observed on both
+clocks). It turns the `sim_context` capability on; without it the reason is
+`NOT_ATTACHED`.
+
 **Arguments**
 
 | Name | Type | Req | Description |
@@ -3490,7 +3499,7 @@ published). `earliest_missing` is the one that fails first in the trail. The
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `201 Created` | `{ "snapshot_id", "generation", "prepare", "collection_id", "created_at", "entries", "first_ts", "last_ts", "files", "runs", "days", "capabilities", "symbols", "manifest", "forensics", "gaps", "eligibility" }` | The snapshot's descriptor; each capability is `{ "available", "reason", "detail" }` |
+| `201 Created` | `{ "snapshot_id", "generation", "prepare", "collection_id", "created_at", "entries", "first_ts", "last_ts", "files", "runs", "days", "capabilities", "symbols", "manifest", "forensics", "gaps", "eligibility", "sim_context" }` | The snapshot's descriptor; each capability is `{ "available", "reason", "detail" }` |
 
 **Errors**
 
@@ -3876,6 +3885,51 @@ have no lifeline. Times are on the receipt clock.
 | `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/context`
+
+Purpose: context attached to the snapshot that is not audit evidence: the
+simulator's news events (`kind=news`) and true-value jumps (`kind=value`),
+read from the copy pinned with the snapshot, with their `provenance`
+(source, hash, the simulator's clock, `evidence: false`, the clock offset).
+Times are on the simulator's clock. The offset to the engine is measured only
+from events both clocks observed; none is recorded today, so it is not
+measured, no news event has an engine-clock time (`engine_ts_ns: null`) and
+each event's `pre_publication` analysis is unavailable
+(`CLOCK_OFFSET_UNKNOWN`; with a measured offset wider than the `window`,
+`CLOCK_OFFSET_EXCEEDS_WINDOW`). `kind=preset` (no gateway-to-preset mapping is
+recorded: `NO_PRESET_MAPPING`) and `kind=scenario_label` (`NOT_IN_RELEASE`)
+are not available. ADMIN only: the true value is ground truth.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `kind` | `Str` | yes | `news`, `value`, `preset` or `scenario_label` |
+| `symbol` | `Symbol` | no | News naming it (and market-wide news); its value jumps |
+| `from` | `Int` | no | From, epoch ns on the simulator's clock |
+| `to` | `Int` | no | To, exclusive |
+| `window` | `Str` | no | The pre-publication window: `1s`, `5s` (default), `30s`, `60s` |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "kind", "provenance", "window", "news", "value_jumps", "reproduce" }` | The context |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown kind or window, or another malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | No simulator context for this snapshot (`NOT_ATTACHED`), no preset mapping (`NO_PRESET_MAPPING`), scenario labels (`NOT_IN_RELEASE`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
 
 ### `GET /api/v1/audit/summary`

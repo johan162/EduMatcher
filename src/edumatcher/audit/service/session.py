@@ -58,7 +58,7 @@ from edumatcher.audit.service.filters import (
     Filter,
 )
 from edumatcher.audit.service.filters import parse as parse_filter
-from edumatcher.audit.service import claims
+from edumatcher.audit.service import claims, simcontext
 from edumatcher.audit.service.findings import BEHAVIOUR, CONSISTENCY, LANES, lane_of
 from edumatcher.audit.service.build import DETECTION
 from edumatcher.audit.service.jobs import (
@@ -782,6 +782,23 @@ class GenerationView:
         self._require(Capability.BOOK)
         model = self._market_model()
         return dict(ns_as_strings(model.quality(symbol, start, end, horizons, depth_ticks)))  # fmt: skip
+
+    # -- simulator context ----------------------------------------------
+
+    def context(
+        self, kind: str, symbol: str | None, start: int | None, end: int | None
+    ) -> list[dict[str, Any]]:
+        """The pinned simulator context (:mod:`simcontext`): ``news`` or
+        ``value`` jumps; a preset mapping and scenario labels are not
+        available (:class:`CapabilityUnavailable` with their reasons)."""
+        self._require(Capability.SIM_CONTEXT)
+        if kind == "preset":
+            raise CapabilityUnavailable(Reason.NO_PRESET_MAPPING, "no gateway -> preset mapping is recorded for this session")  # fmt: skip
+        if kind == "scenario_label":
+            raise CapabilityUnavailable(Reason.NOT_IN_RELEASE, "labelled scenarios are R2's")  # fmt: skip
+        if kind == "news":
+            return simcontext.news(self._snapshot_dir, symbol, start, end)
+        return simcontext.value_jumps(self._snapshot_dir, symbol, start, end)
 
     # -- internals ------------------------------------------------------
 

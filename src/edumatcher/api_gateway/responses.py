@@ -1429,6 +1429,26 @@ class AuditEligibility(BaseModel):
     prerequisites: list[AuditPrerequisite] = Field(description="In checking order.")
 
 
+class AuditClockOffset(BaseModel):
+    measured: bool = Field(description="Measured from events both clocks observed.")
+    offset_ns: str | None = Field(description="Simulator clock minus the engine's.")
+    uncertainty_ns: str | None
+    reason: str | None = Field(description="`NO_CO_OBSERVED_EVENTS` when not measured.")
+    detail: str
+
+
+class AuditSimContext(BaseModel):
+    source: str = Field(description="`market_sim_news.db` beside the trail.")
+    sha256: str = Field(description="Of its rows; part of the snapshot id.")
+    news_events: int
+    value_jumps: int
+    first_ns: str | None = Field(description="Its extent, on the simulator's clock.")
+    last_ns: str | None
+    offset: AuditClockOffset
+    clock: Literal["simulator"]
+    evidence: bool = Field(description="Always false: context, not audit evidence.")
+
+
 class AuditSnapshot(BaseModel):
     snapshot_id: str
     generation: int | None = Field(
@@ -1464,6 +1484,9 @@ class AuditSnapshot(BaseModel):
     )
     eligibility: dict[str, AuditEligibility] = Field(
         description="`rerun` and `queue`: each prerequisite, and the earliest missing."
+    )
+    sim_context: AuditSimContext | None = Field(
+        description="The simulator's history pinned as context; null when there is none."
     )
 
 
@@ -2408,4 +2431,55 @@ class AuditQuality(BaseModel):
     horizons: list[AuditQualityHorizon]
     metrics_version: int
     metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditContextProvenance(BaseModel):
+    source: str
+    sha256: str
+    clock: Literal["simulator"]
+    evidence: bool
+    offset: AuditClockOffset
+
+
+class AuditPrePublication(BaseModel):
+    available: bool
+    reason: str | None = Field(
+        description="`CLOCK_OFFSET_UNKNOWN`, or `CLOCK_OFFSET_EXCEEDS_WINDOW`."
+    )
+
+
+class AuditNewsEvent(BaseModel):
+    id: str
+    ts_ns: str = Field(description="On the simulator's clock.")
+    engine_ts_ns: str | None = Field(description="Null while the offset is unmeasured.")
+    scope: str
+    targets: list[str]
+    kind: str
+    status: str
+    headline: str
+    sentiment: float
+    credibility: float | None = Field(
+        default=None, description="A rumour's; absent otherwise."
+    )
+    related_id: str
+    resolution: str | None = Field(description="What became of a rumour.")
+    pre_publication: AuditPrePublication
+
+
+class AuditValueJump(BaseModel):
+    ts_ns: str = Field(description="On the simulator's clock.")
+    symbol: str
+    log_jump: float
+    value: float = Field(description="The true value after the jump (ground truth).")
+
+
+class AuditContext(BaseModel):
+    snapshot_id: str
+    generation: int
+    kind: str
+    provenance: AuditContextProvenance
+    window: str
+    news: list[AuditNewsEvent]
+    value_jumps: list[AuditValueJump]
     reproduce: AuditReproduce

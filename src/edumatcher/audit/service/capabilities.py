@@ -44,6 +44,9 @@ Reason codes (stable; new codes may be added, none is renamed):
 ``DIFFERENT_INPUTS``
     The attached ``pm-sim-forensics`` report read other audit files (or
     other bytes of them) than the snapshot pins: it is about another trail.
+``NO_PRESET_MAPPING``
+    No gateway -> ai_trader preset mapping is recorded for the session, so no
+    preset label is shown (decision D5).
 ``NOT_IN_RELEASE``
     The analysis belongs to a later release (the R2 behavioural lane).
 ``UNKNOWN_SNAPSHOT``
@@ -89,6 +92,7 @@ class Reason(str, Enum):
     NOT_ATTACHED = "NOT_ATTACHED"
     REPORT_UNREADABLE = "REPORT_UNREADABLE"
     DIFFERENT_INPUTS = "DIFFERENT_INPUTS"
+    NO_PRESET_MAPPING = "NO_PRESET_MAPPING"
     NOT_IN_RELEASE = "NOT_IN_RELEASE"
     UNKNOWN_SNAPSHOT = "UNKNOWN_SNAPSHOT"
     SOURCE_MISSING = "SOURCE_MISSING"
@@ -126,6 +130,8 @@ class Evidence:
     rerun_blocker: tuple[Reason, str] | None
     #: The attached pm-sim-forensics report's state; None when none is.
     forensics: CapabilityState | None = None
+    #: Whether the simulator's history was pinned beside the trail (AG16).
+    sim_context: bool = False
 
 
 def evaluate(ev: Evidence) -> dict[Capability, CapabilityState]:
@@ -150,8 +156,12 @@ def evaluate(ev: Evidence) -> dict[Capability, CapabilityState]:
                 + states[Capability.RERUN].detail,
             )
         )
-    states[Capability.SIM_CONTEXT] = unavailable(
-        Reason.NOT_ATTACHED, "no simulator context database is attached"
+    states[Capability.SIM_CONTEXT] = (
+        AVAILABLE
+        if ev.sim_context
+        else unavailable(
+            Reason.NOT_ATTACHED, "no simulator context database (market_sim_news.db) beside the trail"  # fmt: skip
+        )
     )
     states[Capability.FORENSICS] = ev.forensics or unavailable(
         Reason.NOT_ATTACHED, "no pm-sim-forensics report is attached"
