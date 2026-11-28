@@ -64,6 +64,8 @@ from edumatcher.audit.replay import kinds
 from edumatcher.audit.replay.anomalies import ESEQ_GAP
 from edumatcher.audit.replay.facts import Fact
 from edumatcher.audit.service.capabilities import Reason
+from edumatcher.audit.service.quality import Trade
+from edumatcher.audit.service.quality import compute as compute_quality
 from edumatcher.audit.service.errors import (
     CapabilityUnavailable,
     EmptyWindow,
@@ -159,6 +161,11 @@ class _Book:
             self.observations[-1].end = t
 
 
+#: Public names for the quality model (quality.py) and its tests.
+Observation = _Observation
+Span = _Span
+
+
 @dataclass
 class _Segment:
     start: int
@@ -223,6 +230,9 @@ class MarketModel:
         self._gaps: list[_Span] = []
         self._phases: list[_Span] = []
         self._lives: dict[str, list[_Life]] = defaultdict(list)
+        #: Each symbol's executions, once per trade id within its run (AG15).
+        self._trades: dict[str, list[Trade]] = defaultdict(list)
+        self._trade_ids: set[tuple[int, str]] = set()
         #: This run's lifelines by order id (an id may come back next run).
         self._orders: dict[str, _Life] = {}
         #: ``quote.new`` payloads by msg id, until their ``quote.ack``.
@@ -270,7 +280,7 @@ class MarketModel:
             )
             conn.execute(
                 "CREATE TABLE symbols (symbol TEXT PRIMARY KEY, book TEXT, lives TEXT, "
-                "unadmitted TEXT NOT NULL)"
+                "unadmitted TEXT NOT NULL, trades TEXT NOT NULL)"
             )
             meta = {
                 "first": self.first,
@@ -284,7 +294,7 @@ class MarketModel:
             for symbol in sorted(self._symbols):
                 book = self._books.get(symbol)
                 conn.execute(
-                    "INSERT INTO symbols VALUES (?, ?, ?, ?)",
+                    "INSERT INTO symbols VALUES (?, ?, ?, ?, ?)",
                     (
                         symbol,
                         json.dumps(_book_dict(book)) if book is not None else None,
@@ -292,6 +302,7 @@ class MarketModel:
                             [_life_dict(life) for life in self._lives.get(symbol, ())]
                         ),
                         json.dumps(sorted(self._unadmitted.get(symbol, ()))),
+                        json.dumps([asdict(t) for t in self._trades.get(symbol, ())]),
                     ),
                 )
             conn.commit()
@@ -302,6 +313,8 @@ class MarketModel:
         model = cls.__new__(cls)
         model._books = {}
         model._lives = defaultdict(list)
+        model._trades = defaultdict(list)
+        model._trade_ids = set()
         model._unadmitted = defaultdict(set)
         model._orders = {}
         model._quotes = {}
@@ -325,11 +338,12 @@ class MarketModel:
             return
         with closing(sqlite3.connect(f"file:{self._db}?mode=ro", uri=True)) as conn:
             row = conn.execute(
-                "SELECT book, lives, unadmitted FROM symbols WHERE symbol = ?",
+                "SELECT book, lives, unadmitted, trades FROM symbols WHERE symbol = ?",
                 (symbol,),
             ).fetchone()
         if row is not None:
-            book, lives, unadmitted = row
+            book, lives, unadmitted, trades = row
+            self._trades[symbol] = [Trade(**t) for t in json.loads(trades)]
             if book is not None:
                 self._books[symbol] = _book_from(json.loads(book))
             self._lives[symbol] = [_life_from(d) for d in json.loads(lives)]
@@ -542,6 +556,8 @@ class MarketModel:
             if decimals is not None:
                 self._scales.setdefault(symbol, decimals)
         kind = fact.kind
+        if kind == kinds.TRADE_EXECUTED and symbol:
+            self._trade(symbol, p, t, run)
         if kind == kinds.BOOK and symbol:
             self._observe(symbol, p, t, run)
         elif kind == kinds.SESSION_STATE:
@@ -604,6 +620,52 @@ class MarketModel:
             )
 
         book.observations.append(_Observation(run, t, levels("bids"), levels("asks")))
+
+    def _trade(self, symbol: str, p: Mapping[str, Any], t: int, run: int) -> None:
+        trade_id, price, qty = p.get("id"), _int(p, "price_ticks"), _int(p, "quantity")
+        if not isinstance(trade_id, str) or price is None or qty is None:
+            return
+        if (run, trade_id) in self._trade_ids:
+            return  # a repeated identity: one execution (AG14)
+        self._trade_ids.add((run, trade_id))
+        aggressor = p.get("aggressor_side")
+        self._trades[symbol].append(
+            Trade(run, t, price, qty, aggressor if isinstance(aggressor, str) else None, trade_id)  # fmt: skip
+        )
+
+    def quality(
+        self,
+        symbol: str,
+        start: int | None,
+        end: int | None,
+        horizons: tuple[int, ...],
+        depth_ticks: int,
+    ) -> dict[str, Any]:
+        """*symbol*'s market quality in [*start*, *end*) (:mod:`quality`)."""
+        self._known(symbol)
+        self._ensure(symbol)
+        start, end = self._window(start, end)
+        book = self._books.get(symbol, _Book())
+        body = compute_quality(
+            book.observations,
+            gaps=self._gaps,
+            halts=book.halts,
+            phases=[p for p in self._phases if p.kind is not None],
+            trades=self._trades.get(symbol, ()),
+            start=start,
+            end=end,
+            horizons=horizons,
+            depth_ticks=depth_ticks,
+            last=self.last,
+            decimals=self._scales.get(symbol, book.tick_decimals),
+        )
+        return {
+            "clock": CLOCK,
+            "tick_decimals": self._scales.get(symbol, book.tick_decimals),
+            "from_ns": start,
+            "to_ns": end,
+            **body,
+        }
 
     def _on_ack(self, fact: Fact, t: int, run: int) -> None:
         p = fact.payload

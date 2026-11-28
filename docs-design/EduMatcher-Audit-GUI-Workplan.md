@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG14 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG15 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -73,7 +73,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 12 | AG12 | Explorer: episodes/raw events, causal graph, Pivot (`/analyze`) | AU-3 | AG10 | 3 d | ☑ | 2026-11-28 |
 | 13 | AG13 | Evidence basket, deep links and Findings workspace (existing lanes) | AU-3 | AG12 | 1.5 d | ☑ | 2026-11-28 |
 | 14 | AG14 | Descriptive aggregates: `/summary`, `/participants`, `/symbols` | AU-4 | AG10 | 3 d | ☑ | 2026-11-28 |
-| 15 | AG15 | Market-quality read model: `/market/{symbol}/quality` | AU-4 | AG3, AG14 | 2 d | ☐ | |
+| 15 | AG15 | Market-quality read model: `/market/{symbol}/quality` | AU-4 | AG3, AG14 | 2 d | ☑ | 2026-11-28 |
 | 16 | AG16 | Simulator context adapter: news, true value, presets, clock offset | AU-4 | AG8, D5 | 1.5 d | ☐ | |
 | 17 | AG17 | Counterparty `/flows` and the `/frames` frame service | AU-4 | AG14 | 2 d | ☐ | |
 | 18 | AG18 | Overview, Participants, Market Analyse tabs and compare mode | AU-4 | AG13–AG16 | 3 d | ☐ | |
@@ -1013,6 +1013,10 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF63 | AG14 | P3 | Counting a command needs one definition of what a command is. | The re-run's own (the engine's command topics, less queries and heartbeats), made public as `rerun.command_topics`. The message-to-trade ratio counts the order-entry, amendment, cancel, OCO, combo and quote families of those. |
 | AGF64 | AG14 | P3 | Design §8: symbol detail adds phase, flow, price and liquidity series, and the summary adds eligible insights. | Not in AG14: liquidity is AG15 (`/market/{symbol}/quality`), flows AG17, insights and the series AG18. `/participants/{gateway}` has the per-symbol breakdown now. |
 | AGF65 | AG14 | P3 | Generations built before AG14 have no `aggregates.json`, and their lifelines no `quantity`. | Rebuild them (Integrity & Coverage: Rebuild, or `prepare` with `force`) or delete `data/audit-gui/`; there is no compatibility code (the plan's rule). A released upgrade changes the version, so Integrity marks them stale. |
+| AGF66 | AG15 | P3 | Design §3.3: `mid(t-)` is the last eligible observation before the event in canonical order. A book recorded at the same receipt instant as a trade may be the engine's book after it. | `mid(t-)` is the last observation that began strictly before the trade on the receipt clock and was still valid at it. That is conservative: a same-instant book is never taken for the pre-trade one. The integration test recomputes every effective spread from the raw records under this rule. |
+| AGF67 | AG15 | P3 | Halted time: the heatmap keeps the book observed while halted (it is evidence), but a halted book is not a continuous market. | Halted time is excluded from every quality measure and reported as `halt_ns`. A trade after the resume may still take `mid(t-)` from an observation that began during the halt and is still valid: the engine does not republish its book at a resume. |
+| AGF68 | AG15 | P3 | Design §3.3 also proposes a signed markout (buyer/taker or maker perspective) and an auction-specific benchmark. | Not in AG15: the three §3.1 measures are. Auction prints are counted (`auction_prints`) and never benchmarked against the continuous market. Markouts and auction benchmarks wait for a use: AG18's Market Analyse tab. |
+| AGF69 | AG15 | P3 | An average spread is not a whole number of ticks. | Ticks are given as the exact mean (float); money is that mean at the recorded scale, rounded at 6 tick decimals. Sums and per-trade values stay integers in ticks, because 2 * mid is bid + ask. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1656,3 +1660,34 @@ AGF26.
     scale stripped, ticks are kept and money is null with `NO_TICK_SCALE`.
   - Every metric has its definition.
 - No GUI in AG14: Overview and Participants (AG18) will read these routes.
+
+### 8.16 AG15 done note (2026-11-28)
+
+- `audit/service/quality.py`: the window is cut at every observation,
+  gap, halt and phase boundary, and each piece is counted once as gap,
+  halt, unobserved, other phase, one-sided or eligible.
+  - The time-weighted quoted spread, depth within N ticks and two-sided
+    presence are taken over eligible time, with a breakdown per phase.
+  - Taker-side benchmarks against `mid(t-)` (AGF66): effective spread, and
+    per horizon price impact and realized spread, each share- and
+    trade-weighted. Auction prints are counted, not benchmarked; trades
+    with no mid before or after, or not covered, are counted.
+- The market model keeps each symbol's executions (once per trade id
+  within its run) and gains `quality()`; `Observation` and `Span` are
+  public names.
+- `GET /market/{symbol}/quality`: window, enumerated horizons
+  (100ms-60s), depth 1-20. Six quality metrics are in the registry.
+  REST chapter; the OpenAPI example is from the gap world.
+- Tests were written before the code: 9.
+  - Unit: one long quote and nine short ones give 2.09 time-weighted, not
+    the event mean 9.2; the partition adds up; effective, impact and
+    realized follow the formulas; an uncovered horizon is excluded.
+  - Gap world:
+    - scenario 11: the excluded gap and halt durations equal the
+      heatmap's masks, and eligible plus excluded is the window;
+    - auction prints are counted and never benchmarked;
+    - every effective spread is recomputed from the raw records;
+    - horizons, depth, units and validation;
+    - a narrower window.
+- After upgrading, rebuild prepared snapshots: market.db gained a `trades`
+  column (as AGF65).

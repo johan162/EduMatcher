@@ -153,6 +153,7 @@ optional parameters.
 | [GET /api/v1/audit/findings](#get-apiv1auditfindings) | Admin role | The replay's findings, by lane |
 | [GET /api/v1/audit/market/{symbol}/heatmap](#get-apiv1auditmarketsymbolheatmap) | Admin role | Displayed depth per price level and time bin, from recorded book observations |
 | [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
+| [GET /api/v1/audit/market/{symbol}/quality](#get-apiv1auditmarketsymbolquality) | Admin role | Time-weighted spread, depth and presence; effective and realized spread, price impact |
 | [GET /api/v1/audit/findings/{pos}](#get-apiv1auditfindingspos) | Admin role | One finding's evidence card: claim, limits, counter-explanations, rule, sources |
 | [GET /api/v1/audit/summary](#get-apiv1auditsummary) | Admin role | Scope, activity, findings per lane and evidence health |
 | [GET /api/v1/audit/participants](#get-apiv1auditparticipants) | Admin role | Descriptive metrics per gateway |
@@ -4189,6 +4190,65 @@ with `:`.
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/market/{symbol}/quality`
+
+Purpose: the symbol's market quality in the window, from its recorded book
+observations (each valid until the next one, a phase change, an uncross,
+lost records or the end of its run).
+
+- `coverage` cuts the window once: `eligible_ns` (continuous trading,
+  two-sided, outside gaps and halts) and `excluded` (`gap_ns`, `halt_ns`,
+  `unobserved_ns`: no valid observation, `other_phase_ns`, `one_sided_ns`),
+  which add up to `window_ns`.
+- `quoted_spread` and `depth` (displayed shares within `within_ticks` of the
+  best on each side) are weighted by eligible time, never averaged per
+  event; `presence` is the two-sided share of the observed continuous time;
+  `phases` gives each phase's own observed time and spread.
+- Trades (`trades`) are benchmarked from the taker's side (`aggressor_side`,
+  BUY +1, SELL -1) against `mid(t-)`, the last eligible observation that
+  began strictly before the trade: `effective_spread`
+  `= 2 * side_sign * (price - mid(t-))`, and per horizon `price_impact`
+  `= 2 * side_sign * (mid(t + h) - mid(t-))` and `realized_spread`
+  `= 2 * side_sign * (price - mid(t + h))`, each per share, share-weighted
+  and trade-weighted, in ticks and money. Auction prints are counted
+  (`auction_prints`) and never benchmarked against the continuous market;
+  a trade with no eligible mid before (`no_mid_before`) or after
+  (`no_mid_after`), or whose horizon runs past the evidence
+  (`not_covered`), is excluded and counted.
+
+Times are on the receipt clock; `metrics` defines every measure.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `symbol` | `Symbol` | yes (path) | The symbol |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `from` | `Int` | no | Window start, epoch ns (default: the snapshot's first record) |
+| `to` | `Int` | no | Window end, exclusive (default: just after the last record) |
+| `horizons` | `Str` | no | Comma list of `100ms`, `1s`, `5s`, `30s`, `60s` (default `1s,5s`) |
+| `depth` | `Int` | no | Depth within this many ticks of the best, 1-20 (default 5) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "symbol", "generation", "clock", "tick_decimals", "from_ns", "to_ns", "coverage", "quoted_spread", "depth", "presence", "phases", "trades", "effective_spread", "horizons", "metrics_version", "metrics", "reproduce" }` | The measures and their coverage |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown or repeated horizon (`field: "horizons"`), `depth` out of 1-20, a negative time, or `from` not before `to` (`field: "to"`) |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | No book observation was retained (`reason: NO_BOOK_OBSERVATIONS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
 
 ### `POST /api/v1/audit/jobs`

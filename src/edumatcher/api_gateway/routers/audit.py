@@ -56,6 +56,7 @@ from edumatcher.api_gateway.responses import (
     AuditJobRequest,
     AuditResult,
     AuditLifelines,
+    AuditQuality,
     AuditSnapshot,
     AuditSnapshotRequest,
     AuditStory,
@@ -1665,6 +1666,96 @@ async def audit_symbols(
         "count": len(rows),
         **_metadata(*_SYMBOL_METRICS),
         "reproduce": _no_cli(request, [("snapshot_id", snapshot_id)]),
+    }
+
+
+#: The enumerated horizons of the forward-looking quality measures.
+_HORIZONS = {"100ms": 100_000_000, "1s": 1_000_000_000, "5s": 5_000_000_000, "30s": 30_000_000_000, "60s": 60_000_000_000}  # fmt: skip
+_QUALITY_METRICS = ("quoted_spread", "depth", "presence", "effective_spread", "price_impact", "realized_spread")  # fmt: skip
+
+
+@router.get(
+    "/market/{symbol}/quality",
+    response_model=AuditQuality,
+    summary="Market quality",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_QUALITY, "Time-weighted quotes and trade benchmarks, with coverage."),  # fmt: skip
+        docs.errors(
+            *docs.TRADING_KEY,
+            "ROLE_DENIED",
+            "VALIDATION",
+            "UNKNOWN_SNAPSHOT",
+            "UNKNOWN_ENTITY",
+            "CAPABILITY_UNAVAILABLE",
+            "NOT_PREPARED",
+            "GENERATION_EXPIRED",
+            "AUDIT_SOURCE_UNAVAILABLE",
+        ),
+    ),
+)
+async def audit_quality(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    symbol: _MarketSymbol,
+    snapshot_id: _SnapshotId,
+    start: _From = None,
+    to: _To = None,
+    horizons: Annotated[
+        str,
+        Query(max_length=64, description=f"Comma list of {', '.join(_HORIZONS)}."),
+    ] = "1s,5s",
+    depth: Annotated[
+        int, Query(ge=1, le=20, description="Depth within this many ticks of the best (1-20).")  # fmt: skip
+    ] = 5,
+) -> dict[str, Any]:
+    """The symbol's market quality in the window (design §3.1-§3.3), from
+    the recorded book observations, each valid until the next one, a phase
+    change, an uncross, lost records or the end of its run.
+
+    `coverage` cuts the window once into eligible time (continuous trading,
+    two-sided, outside gaps and halts) and excluded time (`gap_ns`,
+    `halt_ns`, `unobserved_ns`, `other_phase_ns`, `one_sided_ns`); they add
+    up to the window. The quoted spread and depth are weighted by eligible
+    time, never per event; `phases` gives each phase's own observed time and
+    spread. Trades are benchmarked from the taker's side against `mid(t-)`,
+    the last eligible observation that began strictly before them:
+    effective spread, and per horizon price impact and realized spread, each
+    share- and trade-weighted, per share, in ticks and money. Auction prints
+    are counted and not benchmarked; a trade with no eligible mid, or a
+    horizon past the evidence, is excluded and counted."""
+    await require_admin(request, session)
+    service = _service(request)
+    names = [h for h in horizons.split(",") if h]
+    for i, name in enumerate(names):
+        if name not in _HORIZONS:
+            _invalid("horizons", f"Horizon {name!r} at {i}: horizons are {', '.join(_HORIZONS)}")  # fmt: skip
+    if len(set(names)) != len(names):
+        _invalid("horizons", "A horizon is listed twice")
+    chosen = tuple(_HORIZONS[n] for n in names)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.quality(symbol, start, to, chosen, depth), view.generation
+
+    try:
+        body, used = await _analysing(work)
+    except UnknownEntity as exc:
+        raise _unknown_symbol(exc) from exc
+    except EmptyWindow as exc:
+        _invalid("to", str(exc))
+    for name, h in zip(names, body["horizons"], strict=True):
+        h["horizon"] = name
+    return {
+        "snapshot_id": snapshot_id,
+        "symbol": symbol,
+        "generation": used,
+        **body,
+        **_metadata(*_QUALITY_METRICS),
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("from", start), ("to", to), ("horizons", ",".join(names)), ("depth", depth)],  # fmt: skip
+            reason=reproduce.NO_MARKET_CLI,
+        ),
     }
 
 

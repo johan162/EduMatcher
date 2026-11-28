@@ -2666,6 +2666,189 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
     },
 }
 
+AUDIT_QUALITY: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "symbol": "AAA",
+    "generation": 1,
+    "clock": "receipt",
+    "tick_decimals": 2,
+    "from_ns": "1781506800001000000",
+    "to_ns": "1781506897001000001",
+    "coverage": {
+        "window_ns": "97000000001",
+        "eligible_ns": "47000000000",
+        "excluded": {
+            "gap_ns": "1000000000",
+            "halt_ns": "31000000000",
+            "unobserved_ns": "9000000001",
+            "other_phase_ns": "8000000000",
+            "one_sided_ns": "1000000000",
+        },
+    },
+    "quoted_spread": {
+        "ticks": 22.4468085106383,
+        "money": "0.22446809",
+        "weighting": "time",
+        "reason": None,
+    },
+    "depth": {
+        "within_ticks": 5,
+        "bid": 126.59574468085107,
+        "ask": 157.4468085106383,
+        "weighting": "time",
+    },
+    "presence": {
+        "two_sided_ns": "47000000000",
+        "one_sided_ns": "1000000000",
+        "two_sided_share": 0.9791666666666666,
+    },
+    "phases": [
+        {
+            "phase": "CLOSED",
+            "observed_ns": "1000000000",
+            "two_sided_ns": "0",
+            "quoted_spread": None,
+        },
+        {
+            "phase": "CLOSING_AUCTION",
+            "observed_ns": "2000000000",
+            "two_sided_ns": "2000000000",
+            "quoted_spread": {"ticks": 0.0, "money": "0"},
+        },
+        {
+            "phase": "CONTINUOUS",
+            "observed_ns": "48000000000",
+            "two_sided_ns": "47000000000",
+            "quoted_spread": {"ticks": 22.4468085106383, "money": "0.22446809"},
+        },
+        {
+            "phase": "OPENING_AUCTION",
+            "observed_ns": "5000000000",
+            "two_sided_ns": "4000000000",
+            "quoted_spread": {"ticks": 0.0, "money": "0"},
+        },
+    ],
+    "trades": {
+        "total": 8,
+        "auction_prints": 4,
+        "outside_continuous": 0,
+        "no_mid_before": 0,
+        "benchmarked": 4,
+    },
+    "effective_spread": {
+        "share_weighted": {"ticks": 21.666666666666668, "money": "0.21666667"},
+        "trade_weighted": {"ticks": 25.0, "money": "0.25"},
+        "n": 4,
+    },
+    "horizons": [
+        {
+            "horizon": "1s",
+            "horizon_ns": "1000000000",
+            "n": 4,
+            "price_impact": {
+                "share_weighted": {"ticks": 4.166666666666667, "money": "0.04166667"},
+                "trade_weighted": {"ticks": 3.75, "money": "0.0375"},
+            },
+            "realized_spread": {
+                "share_weighted": {"ticks": 17.5, "money": "0.175"},
+                "trade_weighted": {"ticks": 21.25, "money": "0.2125"},
+            },
+            "excluded": {"no_mid_after": 0, "not_covered": 0},
+        },
+        {
+            "horizon": "5s",
+            "horizon_ns": "5000000000",
+            "n": 4,
+            "price_impact": {
+                "share_weighted": {"ticks": 4.166666666666667, "money": "0.04166667"},
+                "trade_weighted": {"ticks": 3.75, "money": "0.0375"},
+            },
+            "realized_spread": {
+                "share_weighted": {"ticks": 17.5, "money": "0.175"},
+                "trade_weighted": {"ticks": 21.25, "money": "0.2125"},
+            },
+            "excluded": {"no_mid_after": 0, "not_covered": 0},
+        },
+    ],
+    "metrics_version": 1,
+    "metrics": {
+        "quoted_spread": {
+            "label": "Quoted spread",
+            "unit": "the symbol's price unit",
+            "definition": "Best ask minus best bid, weighted by the "
+            "time each recorded book observation was "
+            "valid, over eligible time: continuous "
+            "trading, two-sided, outside gaps and "
+            "halts. Never averaged per event.",
+            "formula": "sum((ask - bid) * valid time) / eligible " "time",
+            "denominator": "eligible time",
+            "policy": None,
+        },
+        "depth": {
+            "label": "Depth",
+            "unit": "shares",
+            "definition": "Displayed shares within N ticks of the best "
+            "price on each side, weighted by time over "
+            "eligible time.",
+            "formula": "sum(shares within N ticks * valid time) / eligible " "time",
+            "denominator": "eligible time",
+            "policy": None,
+        },
+        "presence": {
+            "label": "Two-sided presence",
+            "unit": "share",
+            "definition": "The two-sided share of the observed "
+            "continuous time outside gaps and halts.",
+            "formula": "two-sided time / (two-sided + one-sided time)",
+            "denominator": "observed continuous time",
+            "policy": None,
+        },
+        "effective_spread": {
+            "label": "Effective spread",
+            "unit": "the symbol's price unit",
+            "definition": "Per share, from the taker's side: 2 * "
+            "side_sign * (price - mid(t-)), "
+            "mid(t-) the last eligible observation "
+            "that began strictly before the trade. "
+            "Auction prints and trades with no "
+            "eligible mid are excluded and "
+            "counted.",
+            "formula": "2 * side_sign * (price - mid(t-))",
+            "denominator": "benchmarked continuous trades "
+            "(share- and trade-weighted)",
+            "policy": None,
+        },
+        "price_impact": {
+            "label": "Price impact",
+            "unit": "the symbol's price unit",
+            "definition": "Per share, from the taker's side, at a "
+            "declared horizon: 2 * side_sign * (mid(t "
+            "+ horizon) - mid(t-)).",
+            "formula": "2 * side_sign * (mid(t + h) - mid(t-))",
+            "denominator": "trades with an eligible mid at both ends",
+            "policy": None,
+        },
+        "realized_spread": {
+            "label": "Realized spread",
+            "unit": "the symbol's price unit",
+            "definition": "Effective spread less price impact: 2 "
+            "* side_sign * (price - mid(t + "
+            "horizon)).",
+            "formula": "2 * side_sign * (price - mid(t + h))",
+            "denominator": "trades with an eligible mid at both " "ends",
+            "policy": None,
+        },
+    },
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/market/AAA/quality?snapshot_id=s-3f1c9a07be52d4e6a810&horizons=1s%2C5s&depth=5",
+        },
+        "cli": None,
+        "cli_reason": "No command line computes this view",
+    },
+}
+
 AUDIT_SUMMARY: dict[str, Any] = {
     "snapshot_id": "s-3f1c9a07be52d4e6a810",
     "generation": 1,

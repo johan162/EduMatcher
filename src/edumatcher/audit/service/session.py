@@ -770,6 +770,19 @@ class GenerationView:
         model = self._market_model()
         return dict(ns_as_strings(model.lifelines(symbol, start, end, flt.test)))
 
+    def quality(
+        self,
+        symbol: str,
+        start: int | None,
+        end: int | None,
+        horizons: tuple[int, ...],
+        depth_ticks: int,
+    ) -> dict[str, Any]:
+        """*symbol*'s market quality (:meth:`MarketModel.quality`)."""
+        self._require(Capability.BOOK)
+        model = self._market_model()
+        return dict(ns_as_strings(model.quality(symbol, start, end, horizons, depth_ticks)))  # fmt: skip
+
     # -- internals ------------------------------------------------------
 
     def _market_model(self) -> MarketModel:

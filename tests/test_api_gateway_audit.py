@@ -93,6 +93,7 @@ _ROUTES = {
     ("GET", "/findings/{pos}"): "/findings/0?snapshot_id={sid}",
     ("GET", "/market/{symbol}/heatmap"): "/market/AAA/heatmap?snapshot_id={sid}",
     ("GET", "/market/{symbol}/lifelines"): "/market/AAA/lifelines?snapshot_id={sid}",
+    ("GET", "/market/{symbol}/quality"): "/market/AAA/quality?snapshot_id={sid}",
     ("GET", "/episodes"): "/episodes?snapshot_id={sid}",
     ("GET", "/summary"): "/summary?snapshot_id={sid}",
     ("GET", "/participants"): "/participants?snapshot_id={sid}",

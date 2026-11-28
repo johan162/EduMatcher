@@ -27555,6 +27555,549 @@
         }
       }
     },
+    "/api/v1/audit/market/{symbol}/quality": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Market quality",
+        "description": "The symbol's market quality in the window (design §3.1-§3.3), from\nthe recorded book observations, each valid until the next one, a phase\nchange, an uncross, lost records or the end of its run.\n\n`coverage` cuts the window once into eligible time (continuous trading,\ntwo-sided, outside gaps and halts) and excluded time (`gap_ns`,\n`halt_ns`, `unobserved_ns`, `other_phase_ns`, `one_sided_ns`); they add\nup to the window. The quoted spread and depth are weighted by eligible\ntime, never per event; `phases` gives each phase's own observed time and\nspread. Trades are benchmarked from the taker's side against `mid(t-)`,\nthe last eligible observation that began strictly before them:\neffective spread, and per horizon price impact and realized spread, each\nshare- and trade-weighted, per share, in ticks and money. Auction prints\nare counted and not benchmarked; a trade with no eligible mid, or a\nhorizon past the evidence, is excluded and counted.",
+        "operationId": "audit_quality",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "symbol",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The symbol.",
+              "title": "Symbol"
+            },
+            "description": "The symbol."
+          },
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record).",
+              "title": "From"
+            },
+            "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window end, exclusive (default: just after the snapshot's last record).",
+              "title": "To"
+            },
+            "description": "Window end, exclusive (default: just after the snapshot's last record)."
+          },
+          {
+            "name": "horizons",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "Comma list of 100ms, 1s, 5s, 30s, 60s.",
+              "default": "1s,5s",
+              "title": "Horizons"
+            },
+            "description": "Comma list of 100ms, 1s, 5s, 30s, 60s."
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20,
+              "minimum": 1,
+              "description": "Depth within this many ticks of the best (1-20).",
+              "default": 5,
+              "title": "Depth"
+            },
+            "description": "Depth within this many ticks of the best (1-20)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Time-weighted quotes and trade benchmarks, with coverage.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditQuality"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "symbol": "AAA",
+                  "generation": 1,
+                  "clock": "receipt",
+                  "tick_decimals": 2,
+                  "from_ns": "1781506800001000000",
+                  "to_ns": "1781506897001000001",
+                  "coverage": {
+                    "window_ns": "97000000001",
+                    "eligible_ns": "47000000000",
+                    "excluded": {
+                      "gap_ns": "1000000000",
+                      "halt_ns": "31000000000",
+                      "unobserved_ns": "9000000001",
+                      "other_phase_ns": "8000000000",
+                      "one_sided_ns": "1000000000"
+                    }
+                  },
+                  "quoted_spread": {
+                    "ticks": 22.4468085106383,
+                    "money": "0.22446809",
+                    "weighting": "time",
+                    "reason": null
+                  },
+                  "depth": {
+                    "within_ticks": 5,
+                    "bid": 126.59574468085107,
+                    "ask": 157.4468085106383,
+                    "weighting": "time"
+                  },
+                  "presence": {
+                    "two_sided_ns": "47000000000",
+                    "one_sided_ns": "1000000000",
+                    "two_sided_share": 0.9791666666666666
+                  },
+                  "phases": [
+                    {
+                      "phase": "CLOSED",
+                      "observed_ns": "1000000000",
+                      "two_sided_ns": "0",
+                      "quoted_spread": null
+                    },
+                    {
+                      "phase": "CLOSING_AUCTION",
+                      "observed_ns": "2000000000",
+                      "two_sided_ns": "2000000000",
+                      "quoted_spread": {
+                        "ticks": 0.0,
+                        "money": "0"
+                      }
+                    },
+                    {
+                      "phase": "CONTINUOUS",
+                      "observed_ns": "48000000000",
+                      "two_sided_ns": "47000000000",
+                      "quoted_spread": {
+                        "ticks": 22.4468085106383,
+                        "money": "0.22446809"
+                      }
+                    },
+                    {
+                      "phase": "OPENING_AUCTION",
+                      "observed_ns": "5000000000",
+                      "two_sided_ns": "4000000000",
+                      "quoted_spread": {
+                        "ticks": 0.0,
+                        "money": "0"
+                      }
+                    }
+                  ],
+                  "trades": {
+                    "total": 8,
+                    "auction_prints": 4,
+                    "outside_continuous": 0,
+                    "no_mid_before": 0,
+                    "benchmarked": 4
+                  },
+                  "effective_spread": {
+                    "share_weighted": {
+                      "ticks": 21.666666666666668,
+                      "money": "0.21666667"
+                    },
+                    "trade_weighted": {
+                      "ticks": 25.0,
+                      "money": "0.25"
+                    },
+                    "n": 4
+                  },
+                  "horizons": [
+                    {
+                      "horizon": "1s",
+                      "horizon_ns": "1000000000",
+                      "n": 4,
+                      "price_impact": {
+                        "share_weighted": {
+                          "ticks": 4.166666666666667,
+                          "money": "0.04166667"
+                        },
+                        "trade_weighted": {
+                          "ticks": 3.75,
+                          "money": "0.0375"
+                        }
+                      },
+                      "realized_spread": {
+                        "share_weighted": {
+                          "ticks": 17.5,
+                          "money": "0.175"
+                        },
+                        "trade_weighted": {
+                          "ticks": 21.25,
+                          "money": "0.2125"
+                        }
+                      },
+                      "excluded": {
+                        "no_mid_after": 0,
+                        "not_covered": 0
+                      }
+                    },
+                    {
+                      "horizon": "5s",
+                      "horizon_ns": "5000000000",
+                      "n": 4,
+                      "price_impact": {
+                        "share_weighted": {
+                          "ticks": 4.166666666666667,
+                          "money": "0.04166667"
+                        },
+                        "trade_weighted": {
+                          "ticks": 3.75,
+                          "money": "0.0375"
+                        }
+                      },
+                      "realized_spread": {
+                        "share_weighted": {
+                          "ticks": 17.5,
+                          "money": "0.175"
+                        },
+                        "trade_weighted": {
+                          "ticks": 21.25,
+                          "money": "0.2125"
+                        }
+                      },
+                      "excluded": {
+                        "no_mid_after": 0,
+                        "not_covered": 0
+                      }
+                    }
+                  ],
+                  "metrics_version": 1,
+                  "metrics": {
+                    "quoted_spread": {
+                      "label": "Quoted spread",
+                      "unit": "the symbol's price unit",
+                      "definition": "Best ask minus best bid, weighted by the time each recorded book observation was valid, over eligible time: continuous trading, two-sided, outside gaps and halts. Never averaged per event.",
+                      "formula": "sum((ask - bid) * valid time) / eligible time",
+                      "denominator": "eligible time",
+                      "policy": null
+                    },
+                    "depth": {
+                      "label": "Depth",
+                      "unit": "shares",
+                      "definition": "Displayed shares within N ticks of the best price on each side, weighted by time over eligible time.",
+                      "formula": "sum(shares within N ticks * valid time) / eligible time",
+                      "denominator": "eligible time",
+                      "policy": null
+                    },
+                    "presence": {
+                      "label": "Two-sided presence",
+                      "unit": "share",
+                      "definition": "The two-sided share of the observed continuous time outside gaps and halts.",
+                      "formula": "two-sided time / (two-sided + one-sided time)",
+                      "denominator": "observed continuous time",
+                      "policy": null
+                    },
+                    "effective_spread": {
+                      "label": "Effective spread",
+                      "unit": "the symbol's price unit",
+                      "definition": "Per share, from the taker's side: 2 * side_sign * (price - mid(t-)), mid(t-) the last eligible observation that began strictly before the trade. Auction prints and trades with no eligible mid are excluded and counted.",
+                      "formula": "2 * side_sign * (price - mid(t-))",
+                      "denominator": "benchmarked continuous trades (share- and trade-weighted)",
+                      "policy": null
+                    },
+                    "price_impact": {
+                      "label": "Price impact",
+                      "unit": "the symbol's price unit",
+                      "definition": "Per share, from the taker's side, at a declared horizon: 2 * side_sign * (mid(t + horizon) - mid(t-)).",
+                      "formula": "2 * side_sign * (mid(t + h) - mid(t-))",
+                      "denominator": "trades with an eligible mid at both ends",
+                      "policy": null
+                    },
+                    "realized_spread": {
+                      "label": "Realized spread",
+                      "unit": "the symbol's price unit",
+                      "definition": "Effective spread less price impact: 2 * side_sign * (price - mid(t + horizon)).",
+                      "formula": "2 * side_sign * (price - mid(t + h))",
+                      "denominator": "trades with an eligible mid at both ends",
+                      "policy": null
+                    }
+                  },
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/market/AAA/quality?snapshot_id=s-3f1c9a07be52d4e6a810&horizons=1s%2C5s&depth=5"
+                    },
+                    "cli": null,
+                    "cli_reason": "No command line computes this view"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CAPABILITY_UNAVAILABLE": {
+                    "summary": "CAPABILITY_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "CAPABILITY_UNAVAILABLE",
+                        "message": "The snapshot holds no audit record",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit/jobs": {
       "post": {
         "tags": [
@@ -33323,6 +33866,507 @@
           "price"
         ],
         "title": "AuditPriceLevel"
+      },
+      "AuditQuality": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "clock": {
+            "type": "string",
+            "const": "receipt",
+            "title": "Clock"
+          },
+          "tick_decimals": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tick Decimals"
+          },
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/AuditQualityCoverage"
+          },
+          "quoted_spread": {
+            "$ref": "#/components/schemas/AuditQualitySpread"
+          },
+          "depth": {
+            "$ref": "#/components/schemas/AuditQualityDepth"
+          },
+          "presence": {
+            "$ref": "#/components/schemas/AuditQualityPresence"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/AuditQualityPhase"
+            },
+            "type": "array",
+            "title": "Phases"
+          },
+          "trades": {
+            "$ref": "#/components/schemas/AuditQualityTrades"
+          },
+          "effective_spread": {
+            "$ref": "#/components/schemas/AuditQualityEffective"
+          },
+          "horizons": {
+            "items": {
+              "$ref": "#/components/schemas/AuditQualityHorizon"
+            },
+            "type": "array",
+            "title": "Horizons"
+          },
+          "metrics_version": {
+            "type": "integer",
+            "title": "Metrics Version"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AuditMetric"
+            },
+            "type": "object",
+            "title": "Metrics"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "symbol",
+          "generation",
+          "clock",
+          "tick_decimals",
+          "from_ns",
+          "to_ns",
+          "coverage",
+          "quoted_spread",
+          "depth",
+          "presence",
+          "phases",
+          "trades",
+          "effective_spread",
+          "horizons",
+          "metrics_version",
+          "metrics",
+          "reproduce"
+        ],
+        "title": "AuditQuality"
+      },
+      "AuditQualityAverages": {
+        "properties": {
+          "share_weighted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditQualityPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trade_weighted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditQualityPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "share_weighted",
+          "trade_weighted"
+        ],
+        "title": "AuditQualityAverages"
+      },
+      "AuditQualityCoverage": {
+        "properties": {
+          "window_ns": {
+            "type": "string",
+            "title": "Window Ns"
+          },
+          "eligible_ns": {
+            "type": "string",
+            "title": "Eligible Ns"
+          },
+          "excluded": {
+            "$ref": "#/components/schemas/AuditQualityExcluded",
+            "description": "With eligible_ns, adds up to the window."
+          }
+        },
+        "type": "object",
+        "required": [
+          "window_ns",
+          "eligible_ns",
+          "excluded"
+        ],
+        "title": "AuditQualityCoverage"
+      },
+      "AuditQualityDepth": {
+        "properties": {
+          "within_ticks": {
+            "type": "integer",
+            "title": "Within Ticks"
+          },
+          "bid": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bid",
+            "description": "Time-weighted displayed shares."
+          },
+          "ask": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ask"
+          },
+          "weighting": {
+            "type": "string",
+            "const": "time",
+            "title": "Weighting"
+          }
+        },
+        "type": "object",
+        "required": [
+          "within_ticks",
+          "bid",
+          "ask",
+          "weighting"
+        ],
+        "title": "AuditQualityDepth"
+      },
+      "AuditQualityEffective": {
+        "properties": {
+          "share_weighted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditQualityPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trade_weighted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditQualityPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "share_weighted",
+          "trade_weighted",
+          "n"
+        ],
+        "title": "AuditQualityEffective"
+      },
+      "AuditQualityExcluded": {
+        "properties": {
+          "gap_ns": {
+            "type": "string",
+            "title": "Gap Ns"
+          },
+          "halt_ns": {
+            "type": "string",
+            "title": "Halt Ns"
+          },
+          "unobserved_ns": {
+            "type": "string",
+            "title": "Unobserved Ns"
+          },
+          "other_phase_ns": {
+            "type": "string",
+            "title": "Other Phase Ns"
+          },
+          "one_sided_ns": {
+            "type": "string",
+            "title": "One Sided Ns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "gap_ns",
+          "halt_ns",
+          "unobserved_ns",
+          "other_phase_ns",
+          "one_sided_ns"
+        ],
+        "title": "AuditQualityExcluded"
+      },
+      "AuditQualityHorizon": {
+        "properties": {
+          "horizon": {
+            "type": "string",
+            "title": "Horizon"
+          },
+          "horizon_ns": {
+            "type": "string",
+            "title": "Horizon Ns"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "price_impact": {
+            "$ref": "#/components/schemas/AuditQualityAverages"
+          },
+          "realized_spread": {
+            "$ref": "#/components/schemas/AuditQualityAverages"
+          },
+          "excluded": {
+            "$ref": "#/components/schemas/AuditQualityHorizonExcluded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "horizon",
+          "horizon_ns",
+          "n",
+          "price_impact",
+          "realized_spread",
+          "excluded"
+        ],
+        "title": "AuditQualityHorizon"
+      },
+      "AuditQualityHorizonExcluded": {
+        "properties": {
+          "no_mid_after": {
+            "type": "integer",
+            "title": "No Mid After"
+          },
+          "not_covered": {
+            "type": "integer",
+            "title": "Not Covered",
+            "description": "The horizon runs past the evidence."
+          }
+        },
+        "type": "object",
+        "required": [
+          "no_mid_after",
+          "not_covered"
+        ],
+        "title": "AuditQualityHorizonExcluded"
+      },
+      "AuditQualityPhase": {
+        "properties": {
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "observed_ns": {
+            "type": "string",
+            "title": "Observed Ns"
+          },
+          "two_sided_ns": {
+            "type": "string",
+            "title": "Two Sided Ns"
+          },
+          "quoted_spread": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditQualityPrice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "phase",
+          "observed_ns",
+          "two_sided_ns",
+          "quoted_spread"
+        ],
+        "title": "AuditQualityPhase"
+      },
+      "AuditQualityPresence": {
+        "properties": {
+          "two_sided_ns": {
+            "type": "string",
+            "title": "Two Sided Ns"
+          },
+          "one_sided_ns": {
+            "type": "string",
+            "title": "One Sided Ns"
+          },
+          "two_sided_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Two Sided Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "two_sided_ns",
+          "one_sided_ns",
+          "two_sided_share"
+        ],
+        "title": "AuditQualityPresence"
+      },
+      "AuditQualityPrice": {
+        "properties": {
+          "ticks": {
+            "type": "number",
+            "title": "Ticks"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Money"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticks",
+          "money"
+        ],
+        "title": "AuditQualityPrice"
+      },
+      "AuditQualitySpread": {
+        "properties": {
+          "ticks": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticks"
+          },
+          "money": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Money"
+          },
+          "weighting": {
+            "type": "string",
+            "const": "time",
+            "title": "Weighting"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ticks",
+          "money",
+          "weighting",
+          "reason"
+        ],
+        "title": "AuditQualitySpread"
+      },
+      "AuditQualityTrades": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "auction_prints": {
+            "type": "integer",
+            "title": "Auction Prints",
+            "description": "Counted, never benchmarked."
+          },
+          "outside_continuous": {
+            "type": "integer",
+            "title": "Outside Continuous"
+          },
+          "no_mid_before": {
+            "type": "integer",
+            "title": "No Mid Before",
+            "description": "Excluded: no eligible mid(t-)."
+          },
+          "benchmarked": {
+            "type": "integer",
+            "title": "Benchmarked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "auction_prints",
+          "outside_continuous",
+          "no_mid_before",
+          "benchmarked"
+        ],
+        "title": "AuditQualityTrades"
       },
       "AuditRatio": {
         "properties": {

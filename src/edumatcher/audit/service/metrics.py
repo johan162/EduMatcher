@@ -249,6 +249,61 @@ METRICS: dict[str, Metric] = {
 }
 
 
+#: Market quality (AG15, design §3.3), per share in the symbol's price units.
+METRICS.update(
+    {
+        "quoted_spread": Metric(
+            "Quoted spread",
+            "the symbol's price unit",
+            "Best ask minus best bid, weighted by the time each recorded book observation "
+            "was valid, over eligible time: continuous trading, two-sided, outside gaps "
+            "and halts. Never averaged per event.",
+            "sum((ask - bid) * valid time) / eligible time",
+            "eligible time",
+        ),
+        "depth": Metric(
+            "Depth",
+            "shares",
+            "Displayed shares within N ticks of the best price on each side, weighted by "
+            "time over eligible time.",
+            "sum(shares within N ticks * valid time) / eligible time",
+            "eligible time",
+        ),
+        "presence": Metric(
+            "Two-sided presence",
+            "share",
+            "The two-sided share of the observed continuous time outside gaps and halts.",  # fmt: skip
+            "two-sided time / (two-sided + one-sided time)",
+            "observed continuous time",
+        ),
+        "effective_spread": Metric(
+            "Effective spread",
+            "the symbol's price unit",
+            "Per share, from the taker's side: 2 * side_sign * (price - mid(t-)), mid(t-) "
+            "the last eligible observation that began strictly before the trade. Auction "
+            "prints and trades with no eligible mid are excluded and counted.",
+            "2 * side_sign * (price - mid(t-))",
+            "benchmarked continuous trades (share- and trade-weighted)",
+        ),
+        "price_impact": Metric(
+            "Price impact",
+            "the symbol's price unit",
+            "Per share, from the taker's side, at a declared horizon: "
+            "2 * side_sign * (mid(t + horizon) - mid(t-)).",
+            "2 * side_sign * (mid(t + h) - mid(t-))",
+            "trades with an eligible mid at both ends",
+        ),
+        "realized_spread": Metric(
+            "Realized spread",
+            "the symbol's price unit",
+            "Effective spread less price impact: 2 * side_sign * (price - mid(t + horizon)).",  # fmt: skip
+            "2 * side_sign * (price - mid(t + h))",
+            "trades with an eligible mid at both ends",
+        ),
+    }
+)
+
+
 def definitions(*ids: str) -> dict[str, dict[str, Any]]:
     """The registry entries *ids*, as API metadata."""
     return {i: {k: v for k, v in asdict(METRICS[i]).items()} for i in ids}

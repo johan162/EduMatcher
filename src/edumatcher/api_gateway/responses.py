@@ -2311,3 +2311,101 @@ class AuditSymbols(_Counted):
     metrics_version: int
     metrics: dict[str, AuditMetric]
     reproduce: AuditReproduce
+
+
+class AuditQualityPrice(BaseModel):
+    ticks: float
+    money: str | None
+
+
+class AuditQualitySpread(BaseModel):
+    ticks: float | None
+    money: str | None
+    weighting: Literal["time"]
+    reason: str | None
+
+
+class AuditQualityAverages(BaseModel):
+    share_weighted: AuditQualityPrice | None
+    trade_weighted: AuditQualityPrice | None
+
+
+class AuditQualityEffective(AuditQualityAverages):
+    n: int
+
+
+class AuditQualityExcluded(BaseModel):
+    gap_ns: str
+    halt_ns: str
+    unobserved_ns: str
+    other_phase_ns: str
+    one_sided_ns: str
+
+
+class AuditQualityCoverage(BaseModel):
+    window_ns: str
+    eligible_ns: str
+    excluded: AuditQualityExcluded = Field(description="With eligible_ns, adds up to the window.")  # fmt: skip
+
+
+class AuditQualityDepth(BaseModel):
+    within_ticks: int
+    bid: float | None = Field(description="Time-weighted displayed shares.")
+    ask: float | None
+    weighting: Literal["time"]
+
+
+class AuditQualityPresence(BaseModel):
+    two_sided_ns: str
+    one_sided_ns: str
+    two_sided_share: float | None
+
+
+class AuditQualityPhase(BaseModel):
+    phase: str
+    observed_ns: str
+    two_sided_ns: str
+    quoted_spread: AuditQualityPrice | None
+
+
+class AuditQualityTrades(BaseModel):
+    total: int
+    auction_prints: int = Field(description="Counted, never benchmarked.")
+    outside_continuous: int
+    no_mid_before: int = Field(description="Excluded: no eligible mid(t-).")
+    benchmarked: int
+
+
+class AuditQualityHorizonExcluded(BaseModel):
+    no_mid_after: int
+    not_covered: int = Field(description="The horizon runs past the evidence.")
+
+
+class AuditQualityHorizon(BaseModel):
+    horizon: str
+    horizon_ns: str
+    n: int
+    price_impact: AuditQualityAverages
+    realized_spread: AuditQualityAverages
+    excluded: AuditQualityHorizonExcluded
+
+
+class AuditQuality(BaseModel):
+    snapshot_id: str
+    symbol: str
+    generation: int
+    clock: Literal["receipt"]
+    tick_decimals: int | None
+    from_ns: str
+    to_ns: str
+    coverage: AuditQualityCoverage
+    quoted_spread: AuditQualitySpread
+    depth: AuditQualityDepth
+    presence: AuditQualityPresence
+    phases: list[AuditQualityPhase]
+    trades: AuditQualityTrades
+    effective_spread: AuditQualityEffective
+    horizons: list[AuditQualityHorizon]
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
