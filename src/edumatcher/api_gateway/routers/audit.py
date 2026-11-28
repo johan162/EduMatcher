@@ -51,6 +51,7 @@ from edumatcher.api_gateway.responses import (
     AuditGraph,
     AuditEventPage,
     AuditActivityStrip,
+    AuditBookAt,
     AuditFindingCard,
     AuditFlows,
     AuditFrames,
@@ -1765,6 +1766,63 @@ async def audit_quality(
             request.url.path,
             [("snapshot_id", snapshot_id), ("from", start), ("to", to), ("horizons", ",".join(names)), ("depth", depth)],  # fmt: skip
             reason=reproduce.NO_MARKET_CLI,
+        ),
+    }
+
+
+@router.get(
+    "/market/{symbol}/book",
+    response_model=AuditBookAt,
+    summary="Book at the cursor",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_BOOK_AT, "The recorded book valid at the cursor, or why none is."),  # fmt: skip
+        docs.errors(
+            *docs.TRADING_KEY,
+            "ROLE_DENIED",
+            "VALIDATION",
+            "UNKNOWN_SNAPSHOT",
+            "UNKNOWN_ENTITY",
+            "CAPABILITY_UNAVAILABLE",
+            "NOT_PREPARED",
+            "GENERATION_EXPIRED",
+            "AUDIT_SOURCE_UNAVAILABLE",
+        ),
+    ),
+)
+async def audit_book_at(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    symbol: _MarketSymbol,
+    snapshot_id: _SnapshotId,
+    at: Annotated[int, Query(ge=0, description="The cursor, epoch ns on the receipt clock.")],  # fmt: skip
+) -> dict[str, Any]:
+    """The book at the Replay cursor (design §9.4.2, Recorded mode): the
+    recorded observation valid at `at`, best price first on each side, with
+    its age; an observation is valid until the next one, a phase change,
+    an uncross, lost records or the end of its engine run, and is never
+    carried past that. When none is valid, `ended` names the last one and
+    what ended it (`gap`, `phase_change`, `run_end`, `uncross`); before the
+    first, `state` is `none`. `masks` are the gap or halt at `at` (a halt
+    keeps the observed book). The displayed quantity per level only: no
+    queue is implied."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.book(symbol, at), view.generation
+
+    try:
+        body, used = await _analysing(work)
+    except UnknownEntity as exc:
+        raise _unknown_symbol(exc) from exc
+    return {
+        "snapshot_id": snapshot_id,
+        "symbol": symbol,
+        "generation": used,
+        **body,
+        "reproduce": reproduce.block(
+            request.url.path, [("snapshot_id", snapshot_id), ("at", at)], reason=reproduce.NO_MARKET_CLI  # fmt: skip
         ),
     }
 

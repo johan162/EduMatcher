@@ -2685,6 +2685,36 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
     },
 }
 
+AUDIT_BOOK_AT: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "symbol": "AAA",
+    "generation": 1,
+    "clock": "receipt",
+    "source": "recorded",
+    "tick_decimals": 2,
+    "at_ns": "1781506818000000000",
+    "state": "observed",
+    "observation": {
+        "observed_ns": "1781506816001000000",
+        "valid_until_ns": "1781506818001000000",
+        "age_ns": "1999000000",
+        "run": 0,
+        "bids": [{"price_ticks": 9990, "price": "99.90", "qty": 200}],
+        "asks": [{"price_ticks": 10010, "price": "100.10", "qty": 200}],
+    },
+    "ended": None,
+    "phase": "CONTINUOUS",
+    "masks": [],
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/market/AAA/book?snapshot_id=s-3f1c9a07be52d4e6a810&at=1781506818000000000",
+        },
+        "cli": None,
+        "cli_reason": "No command line computes this view",
+    },
+}
+
 AUDIT_ACTIVITY: dict[str, Any] = {
     "snapshot_id": "s-3f1c9a07be52d4e6a810",
     "generation": 1,

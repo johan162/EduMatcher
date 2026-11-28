@@ -9,6 +9,7 @@ import { apiFetch } from "@/api/apiFetch";
 import {
   Activity,
   Analysis,
+  BookAt,
   Collections,
   Coverage,
   EpisodeDetail,
@@ -484,4 +485,46 @@ export function useNetFrames(id: string, symbol: string | null) {
 /** A succeeded job's result; none is asked for before it succeeded. */
 export function useResult(jobId: string | null) {
   return read(["audit", "result", jobId], `${V1}/results/${encodeURIComponent(jobId ?? "")}`, Result, jobId !== null);
+}
+
+// ── Market Replay (AG21) ──────────────────────────────────────────────────
+
+/** The recorded book at the cursor; the same symbol's last book stays while the next loads. */
+export function useBook(id: string, symbol: string, at: string | null) {
+  return useQuery({
+    queryKey: ["audit", "book", id, symbol, at] as const,
+    queryFn: ({ signal }) =>
+      apiFetch(`${V1}/market/${encodeURIComponent(symbol)}/book?${query({ snapshot_id: id, at })}`, BookAt, { signal }),  // prettier-ignore
+    staleTime: Infinity,
+    enabled: at !== null,
+    placeholderData: sameSymbol(symbol),
+  });
+}
+
+/** Records per page of the Replay timeline. */
+export const TIMELINE_PAGE = 1000;
+
+/** The symbol's records in the window, in canonical order (one bounded page). */
+export function useWindowEvents(id: string, symbol: string, from: string | null, to: string | null) {
+  const q = [from ? `time>=${from}` : "", to ? `time<${to}` : ""].filter(Boolean).join(" ");
+  return read(
+    ["audit", "window-events", id, symbol, from, to],
+    `${V1}/events?${query({ snapshot_id: id, symbol, q: q || null, limit: String(TIMELINE_PAGE) })}`,
+    EventPage,
+  );
+}
+
+/** The first record naming an order (seek by id). */
+export async function firstRecordOf(id: string, order: string) {
+  const page = await apiFetch(`${V1}/events?${query({ snapshot_id: id, order_id: order, limit: "1" })}`, EventPage);
+  return page.events[0] ?? null;
+}
+
+/** Ask a running job to stop (derivative work only). */
+export function useCancelJob() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (jobId: string) => apiFetch(`${V1}/jobs/${encodeURIComponent(jobId)}/cancel`, Job, { post: {} }),
+    onSuccess: (job) => client.setQueryData(keys.job(job.job_id), job),
+  });
 }

@@ -67,6 +67,26 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "replay",
+    title: "Market Replay",
+    blocks: [
+      {
+        paragraphs: [
+          "Replay puts a cursor on the canvas: a receipt time, and the record under it. Step by event, trade, phase, episode or finding (the arrow keys too), seek by order id, trade id, record key or time, or click the canvas. A step across more than 5 s says how much idle time it skipped.",
+        ],
+      },
+      {
+        heading: "The three modes",
+        bullets: [
+          "Recorded: the book at the cursor is the last valid recorded observation, with its age; one that ended (a phase change, an uncross, lost records, the engine stopping) is not carried past that.",
+          "Reproduced: a re-run in the worker, its verdict and first divergence placed against the cursor. A divergence is a banner, never an agreement.",
+          "Queue explanation: the order under the cursor, its place in its level after every change, read from the re-run. Past the first divergence, or without a reproducible trail, the queue is not determinable and says why.",
+          "The jobs answer for the whole trail: seeking anywhere, backwards too, reads that answer without re-running.",
+        ],
+      },
+    ],
+  },
+  {
     id: "market",
     title: "Market canvas",
     blocks: [

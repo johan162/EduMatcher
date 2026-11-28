@@ -247,6 +247,38 @@ side by side, the funnels on one scale and the inventory paths of a common
 symbol on shared axes.
 
 
+## Market Replay
+
+**Replay** (beside the symbol) keeps the canvas and adds a cursor, a red
+line, below which the panes follow it. It has three parts:
+
+- **Transport.** Step by event, trade, phase, episode or finding (the arrow
+  keys too), seek by order id (anywhere in the snapshot), trade id, record
+  key or time, or click the canvas. A step across more than 5 s says how
+  much idle time it skipped.
+- **Book at the cursor.** The last valid recorded observation, best price
+  first, with its age, or why none is valid (a phase change, an uncross,
+  lost records, the engine stopping). Only the displayed quantity is
+  shown: no queue is implied.
+- **Records.** The symbol's records in the window, at most 1,000 (narrow
+  the window for more), with the one under the cursor marked and a
+  **Story** link for an order's.
+
+Three modes keep their labels:
+
+- **Recorded:** the above alone.
+- **Reproduced:** a `rerun` job, with its verdict and first divergence
+  placed against the cursor.
+- **Queue explanation:** a `queue` job for the order under the cursor: its
+  place in its level after every change, shares ahead and by whom.
+
+A divergence is a banner. Past it the queue reads "not determinable", and
+readings stop there. A trail that cannot be re-run disables both jobs with
+the reason. Both jobs answer for the whole trail, so seeking anywhere,
+backwards included, reads that answer without re-running. Each job shows
+its progress and can be cancelled.
+
+
 ## Findings and the evidence basket
 
 **Findings** lists the replay's findings and any imported
@@ -351,9 +383,9 @@ Market opens.
 ## What it leaves out
 
 Not yet: the Investigations workspace; exports and Copy as API/CLI;
-asking a queue question from the GUI (the API's `queue` job answers it;
-Market's Replay mode will ask it); replay mode and the replay-attached animations (queue ladder, domino
-chain and the rest); the venue's timezone (times are
+a level's queue from the GUI (the API's `queue` job answers it);
+Replay's play, interval loop and bookmarks (the address is the bookmark);
+the replay-attached animations (queue ladder, domino chain and the rest); the venue's timezone (times are
 UTC); a run selector (the canvas shows every run of the snapshot, and each
 lifeline names its run); expiry of old snapshots in `data/audit-gui/`;
 exports.

@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG20 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG21 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -79,7 +79,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 18 | AG18 | Overview, Participants, Market Analyse tabs and compare mode | AU-4 | AG13–AG16 | 3 d | ☑ | 2026-11-28 |
 | 19 | AG19 | Illustration player and first illustrations: flow ring, Sankey, news absorption | AU-4 | AG17, AG18 | 2 d | ☑ | 2026-11-28 |
 | 20 | AG20 | Re-run and queue jobs in the worker, with divergence tracking | AU-5 | AG9 | 3 d | ☑ | 2026-11-28 |
-| 21 | AG21 | Market Replay mode: transport, book at cursor, Recorded/Reproduced/Queue | AU-5 | AG6, AG13, AG20 | 3 d | ☐ | |
+| 21 | AG21 | Market Replay mode: transport, book at cursor, Recorded/Reproduced/Queue | AU-5 | AG6, AG13, AG20 | 3 d | ☑ | 2026-11-28 |
 | 22 | AG22 | Replay illustrations: queue ladder, layering, domino, momentum, corridor, auction, SMP, swimlane | AU-5 | AG19, AG21 | 3 d | ☐ | |
 | 23 | AG23 | Evidence bundle, CSV and Parquet notebook exports with redaction | AU-6 | AG9, AG13, D8 | 2.5 d | ☐ | |
 | 24 | AG24 | Debrief reports, teaching clips, saved views | AU-6 | AG18, AG19, AG23, D4 | 2.5 d | ☐ | |
@@ -1047,6 +1047,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF97 | AG20 | P3 | Design §9.4.2 asks for a queue explanation at the Replay cursor, interactively. | R1 answers whole-trail questions (one order, or one level, from the trail's start) as bounded result pages. Placing them at the cursor, and reverse seeking, belong to AG21. A queue order is named by its full id. The CLI's prefix match stays in the CLI. |
 | AGF98 | AG20 | P3 | "Anonymised queue labels for extracts": extracts (exports) are AG23. | `options.anonymise` relabels the other gateways `gateway A`, `B`, ... (the queue module's own `Labels`), keeps the asked order's own gateway, and drops the others' order ids. AG23's extracts will use it. |
 | AGF99 | AG20 | P3 | Isolation, design §7.3: no production socket or state path. | The re-run reads links to the snapshot's pinned files in the job's scratch. Its temporary state goes into the scratch too (`tempfile.tempdir` is patched for the run), and the engine's sockets and persistence files are the re-run's own sinks. Tests run it with a refusing `zmq.Context.socket`, a sentinel `DATA_DIR`, an empty working directory and a sentinel temp dir: all stay empty. It also runs in the real worker process, with `Rerun.run` poisoned in the API process. |
+| AGF100 | AG21 | P3 | Book at cursor: no route served the recorded book at a time. | New `GET /market/{symbol}/book?at=`: the observation valid at `at` with its age, best price first, or `ended` with what ended it, or `none`; with the phase and masks. The market model does not keep why an observation ended, so it is inferred: a gap, then a phase change, then a run end begin at that instant; otherwise an uncross. In the world every uncross falls at a phase change. |
+| AGF101 | AG21 | P3 | Reverse seek "uses cached checkpoints or replays from a valid point, with progress and cancel". | R1 keeps no interactive engine. The `rerun` and `queue` jobs replay from the trail's start, which is its one valid point, with the worker's progress and a Cancel. Their whole-trail results are in the URL (`rjob`, `qjob`), so any seek, backwards included, is a lookup into them. The recorded book is read per seek from the market model. Nothing undoes matching. |
+| AGF102 | AG21 | P3 | Design §9.4.2's canonical event timeline. | The Records pane lists the symbol's records in the window (one page of 1,000, and it says so). Market-wide records without a symbol (`session.state`) are not listed; phase starts are a step unit instead. Seek by trade id or record key works within the window; by order id, anywhere in the snapshot (the window follows). |
+| AGF103 | AG21 | P3 | Design §9.4.2 controls also list an interval loop, speed and bookmarks. | Not in AG21: Replay steps, it does not play. The address (cursor, mode, jobs) is the bookmark, and a deep link restores it. Play with speed is the illustration player's (AG19); Replay mode's illustrations (AG22) will share the cursor. |
+| AGF104 | AG21 | P3 | The queue capability says `RERUN_UNAVAILABLE`, with the cause in its detail; the queue job's reason is the cause itself (`SEQUENCE_GAP`, AG20). | Both are true and name the same hole: the capability (AG11) says what is missing, a re-run, and the job says why. The Queue explanation pane shows the capability's reason and detail ("the engine-wide sequence jumps from 165 to 168 ..."). Unifying the two codes is open. |
+| AGF105 | AG21 | P3 | Queue explanation for a price level. | The pane asks about the order under the cursor, or the one whose story is open. The API's level question (`symbol`, `price_ticks`, `side`) is not offered from the ladder yet: AG22's queue ladder will. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1935,3 +1941,44 @@ AGF26.
 - **Upgrade:** snapshots pinned before AG20 lack the engine book.
   Re-pinning gives a new snapshot id, because the book is part of the
   identity.
+
+### 8.22 AG21 done note (2026-11-28)
+
+- **Backend:** `GET /market/{symbol}/book?at=` (AGF100) via
+  `MarketModel.book_at`. REST chapter section, example, route lists.
+- **GUI, Market's Analyse | Replay toggle (`mode=replay`):**
+  - the cursor (`at`, `key`) drawn on the canvas, which a click moves;
+  - the transport bar: step by event, trade, phase, episode or finding;
+    the arrow keys; seek by order id, trade id, record key or time; a
+    labelled idle skip;
+  - the book at the cursor (ladder, age, ended-by, no implied queue);
+  - the Records pane (cursor row, Enter moves it, Story);
+  - the Recorded, Reproduced and Queue explanation tabs (`rmode`), each
+    with a persistent label. Reproduced runs a `rerun` job (`rjob`) and
+    shows its verdict, with a divergence as a banner placed against the
+    cursor.
+  - Queue explanation runs a `queue` job (`qjob`, `qorder`) for the order
+    under the cursor and gives the reading at the cursor. Past the first
+    divergence it shows a "not determinable" banner, no reading and no
+    verdict; a failed job shows its reason; an ineligible snapshot shows
+    "not determinable" with its reason.
+  - Job progress and Cancel; reverse seeks read the cached result
+    (AGF101).
+  - ECharts registers the mark line.
+- **Tests, written before the code:**
+  - Python, 6: the observation and its age equal the last `book.AAA`
+    record; no observation is carried past a phase change; a halt keeps
+    the book; a gap ends it; none before the first; validation.
+  - Vitest, 14: stepping by each unit; seek by order id with its story;
+    seek by time and a refused seek; keyboard-only stepping and the
+    Records pane; the idle skip; the book's age and source; an ended book
+    without a stale ladder; the mode labels; a diverged re-run as a
+    banner; the queue at the cursor and a reverse seek with no second job;
+    not determinable past the divergence; a failed job; progress and
+    cancel; an ineligible snapshot.
+  - **Exit criterion, journey 10.1, in the browser:** a second, gap-free
+    collection. The GTC bid is sought by id; its story, the book at the
+    cursor and the queue explanation come from the real worker ("still
+    resting at the end of the trail", the reading "in its level"). In the
+    gapped collection the same question is not determinable, with the
+    sequence jump named.

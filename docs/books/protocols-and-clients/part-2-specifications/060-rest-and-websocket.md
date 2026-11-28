@@ -155,6 +155,7 @@ optional parameters.
 | [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
 | [GET /api/v1/audit/market/{symbol}/quality](#get-apiv1auditmarketsymbolquality) | Admin role | Time-weighted spread, depth and presence; effective and realized spread, price impact |
 | [GET /api/v1/audit/findings/{pos}](#get-apiv1auditfindingspos) | Admin role | One finding's evidence card: claim, limits, counter-explanations, rule, sources |
+| [GET /api/v1/audit/market/{symbol}/book](#get-apiv1auditmarketsymbolbook) | Admin role | The recorded book at a cursor time |
 | [GET /api/v1/audit/activity](#get-apiv1auditactivity) | Admin role | Orders, executions, cancellations and refused entries per time bin |
 | [GET /api/v1/audit/flows](#get-apiv1auditflows) | Admin role | Seller -> buyer flows per gateway pair and symbol, per bucket |
 | [GET /api/v1/audit/frames](#get-apiv1auditframes) | Admin role | Playback frames of one illustration |
@@ -3888,6 +3889,48 @@ have no lifeline. Times are on the receipt clock.
 | `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/market/{symbol}/book`
+
+Purpose: the book at the Replay cursor. It is the recorded observation of
+`book.<symbol>` valid at `at`, with `age_ns` since it was observed and each
+side best first (`bids` high to low, `asks` low to high). Each level gives
+its price in ticks and at the recorded scale, and its displayed shares. An
+observation is valid until the next one, a phase change, an uncross, lost
+records or the end of its engine run, and is never carried past that. When
+none is valid, `state` is `ended` and `ended` names the last observation
+and what ended it (`gap`, `phase_change`, `run_end`, `uncross`). Before
+the first observation, `state` is `none`. `phase` is the phase at `at`.
+`masks` holds the gap or halt at `at`; a halt keeps the observed book. No
+queue is implied: that is a `queue` job's (`POST /api/v1/audit/jobs`).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `symbol` | `Str` | yes | The symbol (path) |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `at` | `Int` | yes | The cursor, epoch ns on the receipt clock |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "symbol", "generation", "clock", "source", "tick_decimals", "at_ns", "state", "observation", "ended", "phase", "masks", "reproduce" }` | The book at the cursor |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | No `at`, or a negative one |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | No book observation in the snapshot (`NO_BOOK_OBSERVATIONS`), or no audit record (`NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
 
 ### `GET /api/v1/audit/activity`

@@ -30,6 +30,8 @@ export interface CanvasInput {
   endMs: number;
   /** The order whose drawer is open, drawn thicker. */
   selected: string | null;
+  /** Replay mode's cursor (ms), a vertical line on the main grid. */
+  cursorMs?: number | null;
 }
 
 interface Api {
@@ -396,6 +398,24 @@ export function buildOption(input: CanvasInput): EChartsOption {
           };
         }) as never,
       },
+      ...(input.cursorMs !== undefined && input.cursorMs !== null
+        ? [
+            {
+              id: "cursor",
+              type: "line" as const,
+              xAxisIndex: 1,
+              yAxisIndex: 1,
+              data: [],
+              markLine: {
+                silent: true,
+                symbol: "none",
+                label: { show: false },
+                lineStyle: { color: "rgb(244 63 94)", width: 1.5, type: "solid" as const },
+                data: [{ xAxis: input.cursorMs }],
+              },
+            },
+          ]
+        : []),
     ],
   } as EChartsOption;
 }

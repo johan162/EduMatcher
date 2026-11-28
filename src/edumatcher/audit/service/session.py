@@ -768,6 +768,11 @@ class GenerationView:
             ns_as_strings(self._market_model().heatmap(symbol, start, end, bins))
         )
 
+    def book(self, symbol: str, at: int) -> dict[str, Any]:
+        """*symbol*'s recorded book at the cursor (:meth:`MarketModel.book_at`)."""
+        self._require(Capability.BOOK)
+        return dict(ns_as_strings(self._market_model().book_at(symbol, at)))
+
     def lifelines(
         self, symbol: str, start: int | None, end: int | None, flt: Filter
     ) -> dict[str, Any]:

@@ -976,6 +976,64 @@ export const RerunContent = z.object({
   note: z.string(),
 });
 
+const BookLevel = z.object({ price_ticks: int, price: z.string().nullable(), qty: int });
+
+/** The recorded book at the Replay cursor (AG21). */
+export const BookAt = z.object({
+  snapshot_id: z.string(),
+  symbol: z.string(),
+  generation: int,
+  clock: z.literal("receipt"),
+  source: z.literal("recorded"),
+  tick_decimals: int.nullable(),
+  at_ns: ns,
+  state: z.enum(["observed", "ended", "none"]),
+  observation: z
+    .object({
+      observed_ns: ns,
+      valid_until_ns: ns.nullable(),
+      age_ns: ns,
+      run: int,
+      bids: z.array(BookLevel),
+      asks: z.array(BookLevel),
+    })
+    .nullable(),
+  ended: z
+    .object({ at_ns: ns, by: z.enum(["gap", "phase_change", "run_end", "uncross"]), last_observed_ns: ns })
+    .nullable(),
+  phase: z.string().nullable(),
+  masks: z.array(z.object({ kind: z.string(), from_ns: ns, to_ns: ns, detail: z.string() })),
+  reproduce: Reproduce,
+});
+
+/** A `queue` result's content (AG20), parsed apart like the re-run's. */
+export const QueueContent = z.object({
+  target: z.record(z.string(), z.unknown()),
+  rows: z.array(
+    z.object({
+      step: int,
+      ts: z.string(),
+      text: z.string(),
+      position: int.nullable().optional(),
+      of: int.nullable().optional(),
+      ahead_qty: int.nullable().optional(),
+      ahead: z
+        .array(z.object({ order_id: z.string().nullable(), gateway: z.string(), qty: int, better_price: z.boolean() }))
+        .optional(),
+      orders: z
+        .array(z.object({ order_id: z.string().nullable(), gateway: z.string(), side: z.string(), qty: int }))
+        .optional(),
+    }),
+  ),
+  verdict: z.string().nullable(),
+  validity: z.object({
+    state: z.enum(["exact", "invalidated"]),
+    invalid_from: Break.nullable(),
+    withheld: int,
+  }),
+  rerun: RerunContent,
+});
+
 export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/status": Status,
   "/api/v1/audit/collections": Collections,
@@ -1001,6 +1059,7 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/audit/frames": Frames,
   "/api/v1/audit/activity": Activity,
   "/api/v1/audit/results/{job_id}": Result,
+  "/api/v1/audit/market/{symbol}/book": BookAt,
 };
 
 export type SnapshotT = z.infer<typeof Snapshot>;
@@ -1036,3 +1095,5 @@ export type FramesT = z.infer<typeof Frames>;
 export type ActivityT = z.infer<typeof Activity>;
 export type ResultT = z.infer<typeof Result>;
 export type RerunContentT = z.infer<typeof RerunContent>;
+export type BookAtT = z.infer<typeof BookAt>;
+export type QueueContentT = z.infer<typeof QueueContent>;

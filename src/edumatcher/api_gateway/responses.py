@@ -2676,3 +2676,40 @@ class AuditActivityStrip(BaseModel):
     metrics_version: int
     metrics: dict[str, AuditMetric]
     reproduce: AuditReproduce
+
+
+class AuditBookLevel(BaseModel):
+    price_ticks: int
+    price: str | None = Field(description="At the recorded scale; null without one.")
+    qty: int = Field(description="Displayed shares at the level.")
+
+
+class AuditBookObservation(BaseModel):
+    observed_ns: str
+    valid_until_ns: str | None = Field(description="Null: valid to the trail's end.")
+    age_ns: str = Field(description="The cursor less `observed_ns`.")
+    run: int
+    bids: list[AuditBookLevel] = Field(description="Best (highest) first.")
+    asks: list[AuditBookLevel] = Field(description="Best (lowest) first.")
+
+
+class AuditBookEnded(BaseModel):
+    at_ns: str
+    by: Literal["gap", "phase_change", "run_end", "uncross"]
+    last_observed_ns: str
+
+
+class AuditBookAt(BaseModel):
+    snapshot_id: str
+    symbol: str
+    generation: int
+    clock: Literal["receipt"]
+    source: Literal["recorded"]
+    tick_decimals: int | None
+    at_ns: str
+    state: Literal["observed", "ended", "none"]
+    observation: AuditBookObservation | None
+    ended: AuditBookEnded | None
+    phase: str | None
+    masks: list[AuditActivityMask]
+    reproduce: AuditReproduce

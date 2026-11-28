@@ -35,6 +35,7 @@ import uvicorn
 
 from edumatcher.audit.rawlines import iso_ns
 from edumatcher.audit.service.session import AuditService, WorkerLauncher
+from edumatcher.audit.service.snapshot import AuditCollection
 from tests import audit_gui_world as aw
 from tests.audit_gui_world import World, build, make_audit_app
 from tests.conftest import free_ports
@@ -64,14 +65,22 @@ def world(
 
 
 @pytest.fixture(scope="module")
-def gateway(world: World) -> Iterator[str]:
-    """The real API app over the recorded world, on a free port, with the
-    real worker process preparing snapshots (AG9)."""
+def clean(world: World, tmp_path_factory: pytest.TempPathFactory) -> World:
+    """A second collection without the gap: a trail the re-run reproduces."""
+    return build(tmp_path_factory.mktemp("clean-world"))
+
+
+@pytest.fixture(scope="module")
+def gateway(world: World, clean: World) -> Iterator[str]:
+    """The real API app over the recorded worlds (`world`, with its gap, and
+    `clean`), on a free port, with the real worker process (AG9, AG20)."""
     app = make_audit_app(world)
     service = app.state.audit
     launcher = WorkerLauncher(service.store)
     app.state.audit = AuditService(
-        service.collections.values(), service.store, launcher
+        [*service.collections.values(), AuditCollection("clean", clean.data)],
+        service.store,
+        launcher,
     )
     (port,) = free_ports(1)
     # lifespan off: the app's state is the fixture's; its lifespan would
@@ -666,3 +675,75 @@ def test_au0_market_journey(page: Page, gui: str, gateway: str, world: World) ->
         ".concat([location.href])"
     )
     assert urls and all(u.startswith(gui + "/") for u in urls), urls
+
+
+def _pick(page: Page, collection: str) -> None:
+    """Pin *collection* with the top bar's picker; wait for its snapshot."""
+    label = "document.querySelector('[data-testid=snapshot-label] .font-mono')?.textContent || ''"
+    before = page.js(label)
+    page.wait(
+        f"""(() => {{ const s = document.getElementById('collection');
+          if (!s || ![...s.options].some((o) => o.value === {json.dumps(collection)})) return false;
+          const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+          set.call(s, {json.dumps(collection)}); s.dispatchEvent(new Event('change', {{ bubbles: true }})); return true; }})()""",
+        f"the collection picker ({collection})",
+    )
+    page.wait(f"({label}) !== {json.dumps(before)} && ({label}) !== ''", f"the {collection} snapshot", 60)  # fmt: skip
+
+
+def _click(page: Page, text: str, scope: str = "document") -> None:
+    page.wait(
+        f"""(() => {{ const b = [...{scope}.querySelectorAll('button, [role=tab]')].find((x) => x.textContent.trim().startsWith({json.dumps(text)}));
+          if (!b || b.disabled) return false; b.click(); return true; }})()""",
+        text,
+    )
+
+
+def test_journey_10_1_my_order_should_have_filled(
+    page: Page, gui: str, clean: World, world: World
+) -> None:
+    """Design journey 10.1 in Replay mode: seek the order by id, read its
+    story and the book at that moment, then the queue explanation from the
+    real worker's re-run. In a trail with a hole the queue is not
+    determinable, and says why, with the recorded answer still shown."""
+
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    _pick(page, "clean")
+    _contains(page, "Historical snapshot", "the pinned clean snapshot")
+    go("/market?symbol=AAA&mode=replay")
+    page.wait("!!document.querySelector('[role=toolbar][aria-label=\"Replay transport\"]')", "the transport bar")  # fmt: skip
+    order = clean.orders["gtc_bid"]
+    page.wait(
+        f"""(() => {{ const i = document.getElementById('replay-seek'); if (!i) return false;
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          set.call(i, {json.dumps(order)}); i.dispatchEvent(new Event('input', {{ bubbles: true }}));
+          i.form.requestSubmit(); return true; }})()""",
+        "seek by order id",
+    )
+    page.wait(f"new URLSearchParams(location.search).get('order') === {json.dumps(order)}", "the order under the cursor")  # fmt: skip
+    _contains(page, "before the cursor", "the book at the cursor with its age")
+    _click(page, "Queue explanation")
+    _click(page, f"Explain the queue of {order[:8]}")
+    verdict = page.wait(
+        """(() => { const p = [...document.querySelectorAll('p')].find((x) => x.textContent.startsWith('verdict:'));
+          return p ? p.textContent : null; })()""",
+        "the queue verdict from the worker",
+        90,
+    )
+    assert "still resting at the end of the trail" in verdict, verdict
+    reading = page.wait("document.querySelector('[data-testid=queue-at-cursor]')?.textContent || null", "the reading at the cursor")  # fmt: skip
+    assert "in its level" in reading, reading
+
+    # The trail with a hole: the same question is not determinable.
+    _pick(page, "world")
+    go(f"/market?symbol=AAA&mode=replay&rmode=queue&order={world.orders['gtc_bid']}")
+    _contains(page, "Queue not determinable: RERUN_UNAVAILABLE", "the hole named")
+    _contains(page, "the engine-wide sequence jumps", "the hole's place")
+    held = page.js(
+        """(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Explain the queue'));
+          return b ? b.disabled : null; })()"""
+    )
+    assert held is True
+    _contains(page, "Book at the cursor", "the recorded answer kept")

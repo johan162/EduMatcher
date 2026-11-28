@@ -13,9 +13,10 @@ import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent }
 import { Link, useSearchParams } from "react-router-dom";
 import { filterRefusal } from "@/api/errors";
 import { useHeatmap, useLifelines, useSnapshot, useTrades } from "@/api/queries";
-import type { LifelineT, LifelinesT } from "@/api/schemas";
+import type { LifelineT, LifelinesT, SnapshotT } from "@/api/schemas";
 import { NewsAbsorption } from "@/components/illustrations/NewsAbsorption";
 import { AnalyseTabs } from "@/components/market/AnalyseTabs";
+import { ReplayPanel } from "@/components/replay/ReplayPanel";
 import { buildOption, maskText, pickLifeline, type CanvasInput } from "@/components/market/chartOption";
 import { EChart } from "@/components/market/EChart";
 import { FilterBar } from "@/components/market/FilterBar";
@@ -100,9 +101,22 @@ function Market({ snapshotId }: { snapshotId: string }) {
               </option>
             ))}
           </select>
+          <div role="group" aria-label="Market mode" className="flex gap-1 text-xs">
+            {(["analyse", "replay"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={(params.get("mode") === "replay" ? "replay" : "analyse") === m}
+                onClick={() => update({ mode: m === "replay" ? "replay" : null })}
+                className="rounded bg-raised px-2 py-0.5 hover:bg-elevated aria-pressed:text-fg aria-[pressed=false]:text-fg-dim"
+              >
+                {m === "analyse" ? "Analyse" : "Replay"}
+              </button>
+            ))}
+          </div>
           {snapshot.isError && <ErrorPanel error={snapshot.error} />}
         </div>
-        {symbol && <Canvas snapshotId={snapshotId} symbol={symbol} params={params} update={update} />}
+        {symbol && <Canvas snapshotId={snapshotId} snapshot={snapshot.data} symbol={symbol} params={params} update={update} />}
         {symbol && snapshot.data?.sim_context && <NewsAbsorption snapshotId={snapshotId} symbol={symbol} />}
       </div>
       {symbol && params.get("order") && (
@@ -139,12 +153,15 @@ const NO_LIFELINES: LifelinesT = {
 
 interface CanvasProps {
   snapshotId: string;
+  snapshot: SnapshotT | undefined;
   symbol: string;
   params: URLSearchParams;
   update: (changes: Record<string, string | null>, replace?: boolean) => void;
 }
 
-function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
+function Canvas({ snapshotId, snapshot, symbol, params, update }: CanvasProps) {
+  const replay = params.get("mode") === "replay";
+  const cursorAt = replay ? params.get("at") : null;
   const window = useDebounced(`${params.get("from") ?? ""} ${params.get("to") ?? ""}`, DEBOUNCE_MS);
   const [from, to] = window.split(" ").map((v) => v || null) as [string | null, string | null];
   const heatmap = useHeatmap(snapshotId, symbol, from, to);
@@ -168,8 +185,9 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
       startMs: nsToMs(heatmap.data.from_ns),
       endMs: nsToMs(heatmap.data.to_ns),
       selected,
+      cursorMs: cursorAt ? nsToMs(cursorAt) : null,
     };
-  }, [heatmap.data, lifelines.data, trades.data, selected]);
+  }, [heatmap.data, lifelines.data, trades.data, selected, cursorAt]);
   const option = useMemo(() => (input ? buildOption(input) : null), [input]);
 
   const decimals = heatmap.data?.tick_decimals ?? lifelines.data?.tick_decimals ?? null;
@@ -232,6 +250,8 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
           height={420}
           ariaLabel={`${symbol} depth heatmap, order lifelines and trades`}
           onPlotClick={(ms, price, tolMs, tolPrice) => {
+            // Replay: a click moves the shared cursor there.
+            if (replay) return update({ at: msToNs(ms), key: null });
             const life = pickLifeline(input, ms, price, tolMs, tolPrice);
             if (life) open(life);
           }}
@@ -262,6 +282,9 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
       ) : (
         <TableSkeleton rows={4} columns={3} />
       )}
+      {replay ? (
+        <ReplayPanel snapshotId={snapshotId} snapshot={snapshot} symbol={symbol} heatmap={heatmap.data} params={params} update={update} />
+      ) : (
       <AnalyseTabs
         snapshotId={snapshotId}
         symbol={symbol}
@@ -272,6 +295,7 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
         heatmap={heatmap.data}
         lifelines={lifelines.data}
       />
+      )}
     </>
   );
 }

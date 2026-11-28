@@ -685,6 +685,58 @@ class MarketModel:
             key=lambda m: m.start,
         )
 
+    def book_at(self, symbol: str, t: int) -> dict[str, Any]:
+        """*symbol*'s recorded book at *t* (the Replay cursor): the
+        observation valid then and its age, or, when none is, the last one
+        and what ended it (``gap``, ``phase_change``, ``run_end``,
+        ``uncross``); with the phase and the masks at *t*."""
+        self._known(symbol)
+        self._ensure(symbol)
+        book = self._books.get(symbol, _Book())
+        decimals = self._scales.get(symbol, book.tick_decimals)
+        i = bisect_right(book.starts, t) - 1
+        obs = book.observations[i] if i >= 0 else None
+        valid = obs is not None and (obs.end < 0 or t < obs.end)
+
+        def side(levels: tuple[tuple[int, int], ...], best_high: bool) -> list[dict[str, Any]]:  # fmt: skip
+            return [
+                {"price_ticks": p, "price": price_text(p, decimals) if decimals is not None else None, "qty": q}  # fmt: skip
+                for p, q in sorted(levels, reverse=best_high)
+            ]
+
+        ended = None
+        if obs is not None and not valid:
+            if any(g.start == obs.end for g in self._gaps):
+                by = "gap"
+            elif any(p.start == obs.end for p in self._phases):
+                by = "phase_change"
+            elif any(p.end == obs.end for p in self._phases):
+                by = "run_end"
+            else:
+                by = "uncross"
+            ended = {"at_ns": obs.end, "by": by, "last_observed_ns": obs.start}
+        masks = [m for m in self.masks(symbol, t, t + 1)]
+        return {
+            "clock": CLOCK,
+            "source": "recorded",
+            "tick_decimals": decimals,
+            "at_ns": t,
+            "state": "observed" if valid else ("ended" if obs is not None else "none"),
+            "observation": None
+            if not valid or obs is None
+            else {
+                "observed_ns": obs.start,
+                "valid_until_ns": obs.end if obs.end >= 0 else None,
+                "age_ns": t - obs.start,
+                "run": obs.run,
+                "bids": side(obs.bids, True),
+                "asks": side(obs.asks, False),
+            },
+            "ended": ended,
+            "phase": self._phase_at(t),
+            "masks": [{"kind": m.kind, "from_ns": m.start, "to_ns": m.end, "detail": m.detail} for m in masks],  # fmt: skip
+        }
+
     def rejects(self) -> list[dict[str, Any]]:
         """Every refused order entry: time, gateway, symbol (None when its
         ``order.new`` was not seen) and the engine's reject code."""
