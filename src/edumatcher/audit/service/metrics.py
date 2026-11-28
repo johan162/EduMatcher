@@ -304,6 +304,41 @@ METRICS.update(
 )
 
 
+#: The Overview's strip and the Participants funnel (AG18).
+METRICS.update(
+    {
+        "activity": Metric(
+            "Activity",
+            "events per bin",
+            "Per time bin on the receipt clock: orders and quote legs admitted (at "
+            "admission), executions (once per trade), owner and system cancellations "
+            "(at the order's end) and order entries the engine refused.",
+            "count per bin and layer",
+        ),
+        "outcomes": Metric(
+            "Order outcomes",
+            "orders",
+            "The gateway's order entries (quote legs apart): refused by the engine "
+            "(per reject code) or admitted; each admitted order ends once, filled, "
+            "owner-cancelled, system-cancelled (per reason), expired, or is still "
+            "open. Partially filled orders are counted within their end.",
+            "submitted = rejected + admitted = rejected + sum(ends)",
+            "order entries the engine answered",
+        ),
+        "roles": Metric(
+            "Role",
+            "shares of the symbol",
+            "A gateway's executed shares in the symbol as maker (its resting order "
+            "was hit), taker (it was the aggressor) or in an auction uncross (no "
+            "aggressor); volume_share is its bought plus sold over twice the "
+            "symbol's volume (each share has two sides).",
+            "sum(quantity) per side and role",
+            "twice the symbol's volume",
+        ),
+    }
+)
+
+
 #: Counterparty flows (AG17).
 METRICS.update(
     {
@@ -382,6 +417,7 @@ def participant(name: str, g: Mapping[str, Any]) -> dict[str, Any]:
             "censored": life["censored"],
         },
         "symbols": sorted(g["symbols"]),
+        "outcomes": g["outcomes"],
     }
 
 

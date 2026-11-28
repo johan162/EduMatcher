@@ -46,7 +46,7 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
         built: true,
         Icon: LineChart,
       },
-      { path: "/participants", name: "Participants", question: "How did this gateway behave?", built: false, Icon: Users },
+      { path: "/participants", name: "Participants", question: "How did this gateway behave?", built: true, Icon: Users },
       { path: "/explorer", name: "Explorer", question: "Which records match, and what is their story?", built: true, Icon: Compass },
     ],
   },

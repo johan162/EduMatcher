@@ -1,8 +1,8 @@
 /**
  * ECharts on a canvas, loaded on first use (a separate chunk: the shell and
- * the login carry none of it), with only the parts the Market canvas draws.
- * It reports item clicks and a horizontal brush; the option is built
- * elsewhere (chartOption.ts) and tested there.
+ * the login carry none of it), with only the parts the GUI draws. It
+ * reports clicks on the Market canvas's main grid and a horizontal brush,
+ * each only when asked for; the option is built elsewhere and tested there.
  */
 import { useEffect, useRef } from "react";
 import type { EChartsOption, EChartsType } from "echarts";
@@ -14,9 +14,9 @@ export interface EChartProps {
    * A click on the main grid, in data units: time (ms) and price, with how
    * much of each a few pixels are (the hit tolerance).
    */
-  onPlotClick: (ms: number, price: number, tolMs: number, tolPrice: number) => void;
-  /** A brushed interval on the main grid's time axis, in milliseconds. */
-  onBrush: (startMs: number, endMs: number) => void;
+  onPlotClick?: (ms: number, price: number, tolMs: number, tolPrice: number) => void;
+  /** A brushed interval on the time axis, in milliseconds; no brush without it. */
+  onBrush?: (startMs: number, endMs: number) => void;
   ariaLabel: string;
   height: number;
 }
@@ -37,6 +37,8 @@ export function EChart({ option, onPlotClick, onBrush, ariaLabel, height }: ECha
   const chart = useRef<EChartsType | null>(null);
   const handlers = useRef({ onPlotClick, onBrush });
   handlers.current = { onPlotClick, onBrush };
+  const brushes = onBrush !== undefined;
+  const clicks = onPlotClick !== undefined;
   const latest = useRef(option);
   latest.current = option;
 
@@ -50,7 +52,7 @@ export function EChart({ option, onPlotClick, onBrush, ariaLabel, height }: ECha
       const c = echarts.init(el.current, undefined, { renderer: "canvas" }) as unknown as EChartsType;
       chart.current = c;
       c.setOption(latest.current, true);
-      c.dispatchAction({ type: "takeGlobalCursor", key: "brush", brushOption: { brushType: "lineX", brushMode: "single" } });
+      if (brushes) c.dispatchAction({ type: "takeGlobalCursor", key: "brush", brushOption: { brushType: "lineX", brushMode: "single" } });  // prettier-ignore
       // The brush holds the cursor, so neither series nor canvas (zrender)
       // click events fire (checked in Chrome): listen for the DOM click on
       // the container and convert it to data units on the main grid.
@@ -65,14 +67,14 @@ export function EChart({ option, onPlotClick, onBrush, ariaLabel, height }: ECha
         const [ms, price] = c.convertFromPixel({ gridIndex: 1 }, at) as number[];
         const [ms2, price2] = c.convertFromPixel({ gridIndex: 1 }, [at[0]! + HIT_PX, at[1]! + HIT_PX]) as number[];
         if (ms === undefined || price === undefined || ms2 === undefined || price2 === undefined) return;
-        handlers.current.onPlotClick(ms, price, Math.abs(ms2 - ms), Math.abs(price2 - price));
+        handlers.current.onPlotClick?.(ms, price, Math.abs(ms2 - ms), Math.abs(price2 - price));
       };
-      host.addEventListener("click", onClick);
+      if (clicks) host.addEventListener("click", onClick);
       c.on("brushEnd", (p) => {
         const area = (p as { areas?: { coordRange?: [number, number] }[] }).areas?.[0];
         const range = area?.coordRange;
         c.dispatchAction({ type: "brush", areas: [] });
-        if (range && range[1] > range[0]) handlers.current.onBrush(range[0], range[1]);
+        if (range && range[1] > range[0]) handlers.current.onBrush?.(range[0], range[1]);
       });
       if (typeof ResizeObserver !== "undefined") {
         observer = new ResizeObserver(() => c.resize());
@@ -92,8 +94,8 @@ export function EChart({ option, onPlotClick, onBrush, ariaLabel, height }: ECha
     const c = chart.current;
     if (!c) return;
     c.setOption(option, true);
-    c.dispatchAction({ type: "takeGlobalCursor", key: "brush", brushOption: { brushType: "lineX", brushMode: "single" } });
-  }, [option]);
+    if (brushes) c.dispatchAction({ type: "takeGlobalCursor", key: "brush", brushOption: { brushType: "lineX", brushMode: "single" } });  // prettier-ignore
+  }, [option, brushes]);
 
   // The label sits on a wrapper: ECharts rewrites attributes of the element it
   // draws in. Its canvas is hidden from assistive tech; the page's lists and

@@ -155,6 +155,7 @@ optional parameters.
 | [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
 | [GET /api/v1/audit/market/{symbol}/quality](#get-apiv1auditmarketsymbolquality) | Admin role | Time-weighted spread, depth and presence; effective and realized spread, price impact |
 | [GET /api/v1/audit/findings/{pos}](#get-apiv1auditfindingspos) | Admin role | One finding's evidence card: claim, limits, counter-explanations, rule, sources |
+| [GET /api/v1/audit/activity](#get-apiv1auditactivity) | Admin role | Orders, executions, cancellations and refused entries per time bin |
 | [GET /api/v1/audit/flows](#get-apiv1auditflows) | Admin role | Seller -> buyer flows per gateway pair and symbol, per bucket |
 | [GET /api/v1/audit/frames](#get-apiv1auditframes) | Admin role | Playback frames of one illustration |
 | [GET /api/v1/audit/context](#get-apiv1auditcontext) | Admin role | Simulator context: news and true-value jumps, with provenance and clock offset |
@@ -3889,6 +3890,48 @@ have no lifeline. Times are on the receipt clock.
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
 
+### `GET /api/v1/audit/activity`
+
+Purpose: the Overview's activity strip. Per time bin of the window, on the
+receipt clock: `orders` (orders and quote legs admitted, at admission),
+`executions` (once per trade), `owner_cancels` and `system_cancels` (at the
+order's end) and `rejects` (order entries the engine refused), for one
+symbol or every symbol. `phases` and `masks` (gaps; with a symbol, its
+halts) shade it. `news` says whether simulator news can be marked on it:
+news carries the simulator's clock, so only with a measured clock offset
+(`reason: CLOCK_OFFSET_UNKNOWN` otherwise, `NOT_ATTACHED` without the
+simulator database).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `symbol` | `Symbol` | no | One symbol (default: every symbol) |
+| `from` | `Int` | no | Window start, epoch ns |
+| `to` | `Int` | no | Window end, exclusive |
+| `bins` | `Int` | no | Time bins, 10 to 600 (default 120) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "symbol", "clock", "from_ns", "to_ns", "bin_ns", "bins", "phases", "masks", "news", "metrics_version", "metrics", "reproduce" }` | The strip |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | `bins` out of range, a negative time, or `from` not before `to` |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
 ### `GET /api/v1/audit/flows`
 
 Purpose: directed flows, seller -> buyer, per gateway pair and symbol: each
@@ -3897,6 +3940,10 @@ the recorded scale) and its share of all its seller sold (`seller_share`) and
 all its buyer bought (`buyer_share`) in that symbol and window. Each
 execution counts once (a self-trade once, from a gateway to itself), as in
 `/audit/frames`'s flow ring and Sankey. Nothing is summed across symbols.
+`gateways` gives each gateway's `bought` and `sold` shares per symbol, as
+`maker` (its resting order was hit), `taker` (the aggressor) or `auction`
+(an uncross, no aggressor), and its `volume_share`: bought plus sold over
+twice the symbol's volume.
 With `bucket`, `buckets` holds the window's non-empty buckets, each with its
 pairs' trades and volume.
 
@@ -3914,7 +3961,7 @@ pairs' trades and volume.
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `200 OK` | `{ "snapshot_id", "generation", "symbol", "bucket", "from_ns", "to_ns", "pairs", "buckets", "metrics_version", "metrics", "reproduce" }` | The flows |
+| `200 OK` | `{ "snapshot_id", "generation", "symbol", "bucket", "from_ns", "to_ns", "pairs", "gateways", "buckets", "metrics_version", "metrics", "reproduce" }` | The flows |
 
 **Errors**
 
@@ -4075,8 +4122,13 @@ cancellations over the entry cohort, every order and leg admitted in the
 snapshot; `censored` open orders shown), `message_to_trade` (counted
 commands: order entry, amendment, cancel, OCO, combo, quote and quote
 cancel, over the executions it took part in; null with its numerator
-without one), `lifetime` (median over ended orders, right-censored), and its
-`symbols`. No quantity: those are per symbol.
+without one), `lifetime` (median over ended orders, right-censored), its
+`symbols`, and `outcomes`: the order outcome funnel of its order entries
+(quote legs apart), `submitted` = `rejected` (per the engine's reject code)
+\+ `admitted`, and each admitted order's end once in `ends` (`filled`,
+`cancel.owner`, `cancel.system` per reason, `expired`, `open`), with the
+partially filled ones counted within their end. No quantity: those are per
+symbol.
 
 **Arguments**
 

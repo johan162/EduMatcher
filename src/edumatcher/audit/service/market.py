@@ -240,6 +240,11 @@ class MarketModel:
         self._quotes: dict[str, Mapping[str, Any]] = {}
         #: symbol -> (run, order id) of orders with events but no admission.
         self._unadmitted: dict[str, set[tuple[int, str]]] = defaultdict(set)
+        #: ``order.new`` symbols by msg id, until their ``order.ack`` (whose
+        #: payload names no symbol).
+        self._entries: dict[str, str] = {}
+        #: Order entries the engine refused (AG18), in time order.
+        self._rejects: list[dict[str, Any]] = []
         self.first = 0
         self.last = 0
         #: A model loaded from a generation reads each symbol on first use.
@@ -290,6 +295,7 @@ class MarketModel:
                 "scales": self._scales,
                 "gaps": [asdict(g) for g in self._gaps],
                 "phases": [asdict(p) for p in self._phases],
+                "rejects": self._rejects,
             }
             conn.executemany("INSERT INTO meta VALUES (?, ?)", [(k, json.dumps(v)) for k, v in meta.items()])  # fmt: skip
             for symbol in sorted(self._symbols):
@@ -331,6 +337,8 @@ class MarketModel:
         model._scales = {str(k): int(v) for k, v in meta["scales"].items()}
         model._gaps = [_Span(**g) for g in meta["gaps"]]
         model._phases = [_Span(**p) for p in meta["phases"]]
+        model._rejects = list(meta["rejects"])
+        model._entries = {}
         return model
 
     def _ensure(self, symbol: str) -> None:
@@ -582,6 +590,8 @@ class MarketModel:
             halts = self._book(symbol).halts
             if halts and halts[-1].open:
                 halts[-1].end = t
+        elif kind == kinds.ORDER_NEW and fact.msg_id and symbol:
+            self._entries[fact.msg_id] = symbol
         elif kind == kinds.ORDER_ACK:
             self._on_ack(fact, t, run)
         elif kind == kinds.QUOTE_NEW and fact.msg_id:
@@ -675,6 +685,71 @@ class MarketModel:
             key=lambda m: m.start,
         )
 
+    def rejects(self) -> list[dict[str, Any]]:
+        """Every refused order entry: time, gateway, symbol (None when its
+        ``order.new`` was not seen) and the engine's reject code."""
+        return list(self._rejects)
+
+    def activity(
+        self, symbol: str | None, start: int | None, end: int | None, bins: int
+    ) -> dict[str, Any]:
+        """Per time bin of the window, for *symbol* or every symbol: orders
+        and quote legs admitted, executions, owner and system cancellations
+        (at the order's end) and refused entries, with the phases and the
+        masks (gaps; a symbol's halts with a symbol)."""
+        if symbol is not None:
+            self._known(symbol)
+        start, end = self._window(start, end)
+        width = -(-(end - start) // bins)
+        layers = ("orders", "executions", "owner_cancels", "system_cancels", "rejects")
+        rows = [
+            {"from_ns": lo, "to_ns": min(lo + width, end), **dict.fromkeys(layers, 0)}
+            for lo in range(start, end, width)
+        ]
+
+        def add(t: int, layer: str) -> None:
+            if start <= t < end:
+                rows[(t - start) // width][layer] += 1
+
+        for name in [symbol] if symbol else sorted(self._symbols):
+            self._ensure(name)
+            for life in self._lives.get(name, ()):
+                add(life.start, "orders")
+                if life.end is not None and life.end_kind == END_OWNER:
+                    add(life.end, "owner_cancels")
+                elif life.end is not None and life.end_kind == END_SYSTEM:
+                    add(life.end, "system_cancels")
+            for trade in self._trades.get(name, ()):
+                add(trade.t, "executions")
+        for r in self._rejects:
+            if symbol is None or r["symbol"] == symbol:
+                add(r["t"], "rejects")
+        spans = (
+            self.masks(symbol, start, end)
+            if symbol
+            else [
+                _Span(g.kind, max(g.start, start), min(g.end, end), g.detail)
+                for g in self._gaps
+                if _overlaps(g, start, end)
+            ]
+        )
+        return {
+            "clock": CLOCK,
+            "from_ns": start,
+            "to_ns": end,
+            "bin_ns": width,
+            "bins": rows,
+            "phases": [
+                {"phase": p.kind, "from_ns": max(p.start, start), "to_ns": min(p.end, end)}  # fmt: skip
+                for p in self._phases
+                if p.kind is not None and _overlaps(p, start, end)
+            ],
+            "masks": [
+                {"kind": m.kind, "from_ns": m.start, "to_ns": m.end, "detail": m.detail}
+                for m in spans
+            ],
+        }
+
     def symbol_names(self) -> list[str]:
         return sorted(self._symbols)
 
@@ -718,7 +793,18 @@ class MarketModel:
     def _on_ack(self, fact: Fact, t: int, run: int) -> None:
         p = fact.payload
         order_id = p.get("order_id")
-        symbol = p.get("symbol") or fact.symbol
+        entry = self._entries.pop(fact.causation_id or "", None)
+        symbol = p.get("symbol") or fact.symbol or entry
+        if p.get("accepted") is False and p.get("request", "NEW") == "NEW":
+            self._rejects.append(
+                {
+                    "t": t,
+                    "gateway": fact.actor,
+                    "symbol": symbol if isinstance(symbol, str) else None,
+                    "code": p.get("reject_code") or p.get("reason") or "UNSTATED",
+                }
+            )
+            return
         if (
             not isinstance(order_id, str)
             or not isinstance(symbol, str)
@@ -897,6 +983,7 @@ class MarketModel:
                 life.segments[-1].end = t
         self._orders = {}
         self._quotes = {}
+        self._entries = {}
 
     def _known(self, symbol: str) -> None:
         if symbol not in self._symbols:

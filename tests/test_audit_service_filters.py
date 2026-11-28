@@ -159,6 +159,8 @@ def test_each_target_has_its_own_fields() -> None:
         "code",
         "origin",
         "kind",
+        "symbol",
+        "gateway",
     }
 
 

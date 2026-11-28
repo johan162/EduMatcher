@@ -81,6 +81,33 @@ def pairs(
     ]
 
 
+def roles(trades: Iterable[Trade], symbol: str) -> list[dict[str, Any]]:
+    """Each gateway's bought and sold shares in *symbol*, as maker, taker or
+    in an auction (no aggressor), and its share of the symbol's two sides."""
+    rows: dict[str, Counter[str]] = {}
+    total = 0
+    for t in trades:
+        if t.seller is None or t.buyer is None:
+            continue
+        total += t.qty
+        for gateway, side in ((t.buyer, "BUY"), (t.seller, "SELL")):
+            c = rows.setdefault(gateway, Counter())
+            c["bought" if side == "BUY" else "sold"] += t.qty
+            if t.aggressor not in ("BUY", "SELL"):
+                c["auction"] += t.qty
+            else:
+                c["taker" if t.aggressor == side else "maker"] += t.qty
+    return [
+        {
+            "gateway": gateway,
+            "symbol": symbol,
+            **{k: c[k] for k in ("bought", "sold", "maker", "taker", "auction")},
+            "volume_share": (c["bought"] + c["sold"]) / (2 * total),
+        }
+        for gateway, c in sorted(rows.items())
+    ]
+
+
 def buckets(
     trades: Sequence[Trade], start: int, end: int, bucket_ns: int
 ) -> list[dict[str, Any]]:
@@ -226,4 +253,5 @@ __all__ = [
     "buckets",
     "frames",
     "pairs",
+    "roles",
 ]

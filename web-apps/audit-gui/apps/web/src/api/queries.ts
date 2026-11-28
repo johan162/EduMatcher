@@ -4,8 +4,10 @@
  * Infinity`); only the collection list is re-asked for.
  */
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { z } from "zod";
 import { apiFetch } from "@/api/apiFetch";
 import {
+  Activity,
   Analysis,
   Collections,
   Coverage,
@@ -14,12 +16,19 @@ import {
   EventPage,
   FindingCard,
   FindingPage,
+  Flows,
+  Frames,
   Graph,
   Heatmap,
   Job,
   Lifelines,
+  ParticipantDetail,
+  Participants,
+  Quality,
   Snapshot,
   Story,
+  Summary,
+  Symbols,
   type SnapshotT,
 } from "@/api/schemas";
 import { toTrade, type Trade } from "@/lib/flow";
@@ -393,4 +402,74 @@ export function useOrderEvents(id: string, order: string, enabled: boolean) {
     staleTime: Infinity,
     enabled,
   });
+}
+
+// ── Overview, Participants and Market Analyse (AG18) ──────────────────────
+
+function read<S extends z.ZodType>(key: readonly unknown[], path: string, schema: S, enabled = true) {
+  return useQuery({
+    queryKey: key,
+    queryFn: ({ signal }) => apiFetch(path, schema, { signal }),
+    staleTime: Infinity,
+    enabled,
+  });
+}
+
+function query(params: Record<string, string | null | undefined>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined) q.set(k, v);
+  return q.toString();
+}
+
+export function useSummary(id: string) {
+  return read(["audit", "summary", id], `${V1}/summary?${query({ snapshot_id: id })}`, Summary);
+}
+
+export function useSymbols(id: string) {
+  return read(["audit", "symbols", id], `${V1}/symbols?${query({ snapshot_id: id })}`, Symbols);
+}
+
+export function useParticipants(id: string) {
+  return read(["audit", "participants", id], `${V1}/participants?${query({ snapshot_id: id })}`, Participants);
+}
+
+export function useParticipant(id: string, gateway: string) {
+  return read(
+    ["audit", "participant", id, gateway],
+    `${V1}/participants/${encodeURIComponent(gateway)}?${query({ snapshot_id: id })}`,
+    ParticipantDetail,
+  );
+}
+
+/** Bins of the Overview's strip: about one per 8 px of a wide page. */
+export const ACTIVITY_BINS = 120;
+
+export function useActivity(id: string, symbol: string | null) {
+  return read(
+    ["audit", "activity", id, symbol],
+    `${V1}/activity?${query({ snapshot_id: id, symbol, bins: String(ACTIVITY_BINS) })}`,
+    Activity,
+  );
+}
+
+export function useQuality(id: string, symbol: string, from: string | null, to: string | null) {
+  return read(
+    ["audit", "quality", id, symbol, from, to],
+    `${V1}/market/${encodeURIComponent(symbol)}/quality?${query({ snapshot_id: id, from, to })}`,
+    Quality,
+  );
+}
+
+export function useFlows(id: string, symbol: string | null, from: string | null = null, to: string | null = null) {
+  return read(["audit", "flows", id, symbol, from, to], `${V1}/flows?${query({ snapshot_id: id, symbol, from, to })}`, Flows);
+}
+
+/** A symbol's flow-ring frames: each gateway's net traded after every trade. */
+export function useNetFrames(id: string, symbol: string | null) {
+  return read(
+    ["audit", "frames", id, "flow_ring", symbol],
+    `${V1}/frames?${query({ snapshot_id: id, kind: "flow_ring", symbol })}`,
+    Frames,
+    symbol !== null,
+  );
 }

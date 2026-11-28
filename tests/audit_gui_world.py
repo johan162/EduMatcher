@@ -98,6 +98,7 @@ VARIANTS = frozenset(
         "rotated",
         "retired",
         "missing",
+        "reject",
     }
 )
 
@@ -476,6 +477,7 @@ class _Script:
         self.marks = marks
         self.orders: dict[str, str] = {}
         self.session: _Session
+        self.reject = False
 
     def mark(self, name: str) -> None:
         self.marks[name] = self.session.clock.ns
@@ -643,6 +645,11 @@ class _Script:
         self.order("close_buy_1", T3, "AAA", buy, 10, 10010)
         self.order("close_buy_2", T2, "AAA", buy, 20, 10010)
         self.phase("CLOSED")
+        if self.reject:
+            # Variant reject: an order after the close, which the engine
+            # refuses (REJECTED_ENTRY).
+            self.mark("late_order")
+            self.order("late_buy", T2, "AAA", buy, 10, 10000)
 
     def run_2(self) -> None:
         """Variant ``run_reset``: the next run, with an order id reused."""
@@ -687,6 +694,7 @@ def build(tmp_path: Path, **variants: bool) -> World:
     clock = _Clock()
     marks: dict[str, int] = {}
     script = _Script(marks)
+    script.reject = "reject" in on
     with _engine_world(clock):
         # Variant rotated: pm-audit closes the active file into day parts
         # (audit/audit-<day>.<n>.log) every ~64 KiB, as at its size limit.

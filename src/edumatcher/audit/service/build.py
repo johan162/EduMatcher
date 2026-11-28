@@ -109,7 +109,7 @@ def build_generation(snapshot: Snapshot, out: Path, report: Report) -> dict[str,
     _write_explorer(out / EXPLORER, out / INDEX, facts, orders)
 
     report("aggregates", None, None)
-    (out / AGGREGATES).write_text(json.dumps(aggregates.compute(facts, orders)), encoding="utf-8")  # fmt: skip
+    (out / AGGREGATES).write_text(json.dumps(aggregates.compute(facts, orders, model.rejects())), encoding="utf-8")  # fmt: skip
 
     meta = {
         "built_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),

@@ -1,6 +1,7 @@
 /**
- * The Market workspace (design §9.4, Analyse mode of R0): one symbol × time
- * canvas, with a table equivalent for every mark and the order drawer.
+ * The Market workspace (design §9.4, Analyse mode): one symbol × time
+ * canvas, with a table equivalent for every mark, the order drawer, and the
+ * Analyse tabs under it (AG18, `analyse`).
  *
  * The URL is the state: `symbol`, the interval (`from`, `to`: epoch ns on
  * the receipt clock) and the drawer (`order`, `run`, `tab`). A brush or a
@@ -13,6 +14,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { filterRefusal } from "@/api/errors";
 import { useHeatmap, useLifelines, useSnapshot, useTrades } from "@/api/queries";
 import type { LifelineT, LifelinesT } from "@/api/schemas";
+import { AnalyseTabs } from "@/components/market/AnalyseTabs";
 import { buildOption, maskText, pickLifeline, type CanvasInput } from "@/components/market/chartOption";
 import { EChart } from "@/components/market/EChart";
 import { FilterBar } from "@/components/market/FilterBar";
@@ -258,6 +260,16 @@ function Canvas({ snapshotId, symbol, params, update }: CanvasProps) {
       ) : (
         <TableSkeleton rows={4} columns={3} />
       )}
+      <AnalyseTabs
+        snapshotId={snapshotId}
+        symbol={symbol}
+        from={from}
+        to={to}
+        tab={params.get("analyse")}
+        onTab={(analyse) => update({ analyse })}
+        heatmap={heatmap.data}
+        lifelines={lifelines.data}
+      />
     </>
   );
 }

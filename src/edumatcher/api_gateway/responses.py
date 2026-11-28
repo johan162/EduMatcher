@@ -2224,6 +2224,23 @@ class AuditValue(BaseModel):
     reason: str | None = Field(description="`NO_TICK_SCALE` when money is null.")
 
 
+class AuditOutcomeEnd(BaseModel):
+    end: str = Field(description="filled, cancel.owner, cancel.system, expired or open.")  # fmt: skip
+    reason: str | None = Field(description="A system cancellation's reason.")
+    orders: int
+    partially_filled: int = Field(description="Of these, orders with some but not all shares filled.")  # fmt: skip
+
+
+class AuditOutcomes(BaseModel):
+    """The order outcome funnel: entries, quote legs apart."""
+
+    submitted: int = Field(description="rejected + admitted.")
+    rejected: int
+    reject_reasons: dict[str, int] = Field(description="Per the engine's reject code.")
+    admitted: int = Field(description="The sum of `ends`.")
+    ends: list[AuditOutcomeEnd]
+
+
 class AuditParticipant(BaseModel):
     gateway: str
     commands: dict[str, int] = Field(description="Submitted commands per family.")
@@ -2239,6 +2256,7 @@ class AuditParticipant(BaseModel):
     message_to_trade: AuditRatio
     lifetime: AuditLifetime
     symbols: list[str] = Field(description="Symbols it traded or had orders in.")
+    outcomes: AuditOutcomes
 
 
 class AuditParticipantSymbol(BaseModel):
@@ -2510,6 +2528,17 @@ class AuditFlowBucket(BaseModel):
     pairs: list[AuditBucketPair]
 
 
+class AuditFlowRole(BaseModel):
+    gateway: str
+    symbol: str
+    bought: int
+    sold: int
+    maker: int = Field(description="Shares its resting orders traded.")
+    taker: int = Field(description="Shares it traded as aggressor.")
+    auction: int = Field(description="Shares it traded in an uncross.")
+    volume_share: float = Field(description="(bought + sold) / (2 * the symbol's volume).")  # fmt: skip
+
+
 class AuditFlows(BaseModel):
     snapshot_id: str
     generation: int
@@ -2518,6 +2547,7 @@ class AuditFlows(BaseModel):
     from_ns: str
     to_ns: str
     pairs: list[AuditFlowPair]
+    gateways: list[AuditFlowRole] = Field(description="Each gateway's role per symbol.")  # fmt: skip
     buckets: list[AuditFlowBucket] = Field(
         description="Non-empty buckets, with `bucket`."
     )
@@ -2574,4 +2604,49 @@ class AuditFrames(BaseModel):
     frames: list[AuditFrame]
     skipped: list[AuditSkippedSpan] = Field(description="Idle spans a player skips.")
     skipped_ns: str
+    reproduce: AuditReproduce
+
+
+class AuditActivityBin(BaseModel):
+    from_ns: str
+    to_ns: str
+    orders: int = Field(description="Orders and quote legs admitted.")
+    executions: int
+    owner_cancels: int
+    system_cancels: int
+    rejects: int = Field(description="Order entries the engine refused.")
+
+
+class AuditActivityPhase(BaseModel):
+    phase: str
+    from_ns: str
+    to_ns: str
+
+
+class AuditActivityMask(BaseModel):
+    kind: str = Field(description="`gap` or `halt`.")
+    from_ns: str
+    to_ns: str
+    detail: str
+
+
+class AuditActivityNews(BaseModel):
+    available: bool
+    reason: str | None
+
+
+class AuditActivityStrip(BaseModel):
+    snapshot_id: str
+    generation: int
+    symbol: str | None
+    clock: str
+    from_ns: str
+    to_ns: str
+    bin_ns: str
+    bins: list[AuditActivityBin]
+    phases: list[AuditActivityPhase]
+    masks: list[AuditActivityMask]
+    news: AuditActivityNews
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
     reproduce: AuditReproduce

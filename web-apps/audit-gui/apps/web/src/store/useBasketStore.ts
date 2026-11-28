@@ -1,6 +1,6 @@
 /**
- * The evidence basket (design §9.1): orders, episodes, findings and gaps
- * pinned from any workspace, each with the snapshot and read-model
+ * The evidence basket (design §9.1): orders, episodes, findings, gaps and
+ * gateways pinned from any workspace, each with the snapshot and read-model
  * generation it was seen in and a link back to it. In R1 it lives in browser
  * storage and in deep links (lib/deeplink); an item from another snapshot is
  * kept, and the rail flags it.
@@ -11,7 +11,7 @@ import { create } from "zustand";
 import { z } from "zod";
 
 export const BasketItemSchema = z.object({
-  kind: z.enum(["order", "episode", "finding", "gap"]),
+  kind: z.enum(["order", "episode", "finding", "gap", "gateway"]),
   ref: z.string(),
   label: z.string(),
   snapshotId: z.string(),

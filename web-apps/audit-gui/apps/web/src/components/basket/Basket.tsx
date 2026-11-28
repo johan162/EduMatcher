@@ -136,6 +136,7 @@ export function BasketRail() {
           </button>
         )}
       </div>
+      <CompareGatewaysLink />
     </aside>
   );
 }
@@ -187,4 +188,22 @@ export function usePinShortcut() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+}
+
+/**
+ * Compare mode's entry (design §9.1): two to four gateways pinned from this
+ * snapshot open side by side. Nothing when fewer are pinned.
+ */
+export function CompareGatewaysLink() {
+  const snapshotId = useSnapshotStore((s) => s.snapshotId);
+  const refs = useBasketStore((s) => s.items)
+    .filter((i) => i.kind === "gateway" && i.snapshotId === snapshotId)
+    .map((i) => i.ref)
+    .slice(0, 4);
+  if (refs.length < 2) return null;
+  return (
+    <Link to={`/participants?${new URLSearchParams({ compare: refs.join(",") })}`} className="underline">
+      Compare pinned gateways ({refs.join(", ")})
+    </Link>
+  );
 }

@@ -1,13 +1,31 @@
 /**
- * The ECharts pieces the Market canvas draws, registered once. Static named
+ * The ECharts pieces the audit GUI draws (the Market canvas, the Overview's
+ * strip, inventory paths), registered once. Static named
  * imports, so the bundler keeps only these; EChart.tsx loads this module on
  * demand, which puts it in its own chunk.
  */
-import { CustomChart, ScatterChart } from "echarts/charts";
-import { BrushComponent, GridComponent, TooltipComponent } from "echarts/components";
+import { BarChart, CustomChart, LineChart, ScatterChart } from "echarts/charts";
+import {
+  BrushComponent,
+  GridComponent,
+  LegendComponent,
+  MarkAreaComponent,
+  TooltipComponent,
+} from "echarts/components";
 import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
 
-echarts.use([CustomChart, ScatterChart, GridComponent, TooltipComponent, BrushComponent, CanvasRenderer]);
+echarts.use([
+  BarChart,
+  CustomChart,
+  LineChart,
+  ScatterChart,
+  GridComponent,
+  LegendComponent,
+  MarkAreaComponent,
+  TooltipComponent,
+  BrushComponent,
+  CanvasRenderer,
+]);
 
 export { echarts };

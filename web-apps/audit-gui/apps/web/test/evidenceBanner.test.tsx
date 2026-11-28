@@ -27,7 +27,8 @@ async function show(snapshot: SnapshotFixture, findings: unknown = findingsPage(
   const api = stubApi({
     "/api/v1/audit/collections": example("/api/v1/audit/collections"),
     [`/api/v1/audit/snapshots/${snapshot.snapshot_id}`]: snapshot,
-    "/api/v1/audit/findings": findings,
+    // A Response's body reads once: the Overview under the banner asks too.
+    "/api/v1/audit/findings": findings instanceof Response ? () => findings.clone() : findings,
   });
   useSnapshotStore.getState().select("world", snapshot.snapshot_id);
   renderApp("/overview");
@@ -85,7 +86,8 @@ describe("evidence banner", () => {
   it("counts recorder gaps with the replay's own ESEQ_GAP findings", async () => {
     const { api, banner } = await show(withManifest("verified"));
     expect(await within(banner).findByText("2 recorder gaps")).toBeTruthy();
-    const asked = new URL(api.calls("/api/v1/audit/findings")[0]!.url, "http://gui.test");
+    const calls = api.calls("/api/v1/audit/findings").map((r) => new URL(r.url, "http://gui.test"));
+    const asked = calls.find((u) => u.searchParams.has("code"))!;
     expect(asked.searchParams.get("code")).toBe("ESEQ_GAP");
     expect(asked.searchParams.get("snapshot_id")).toBe("s-3f1c9a07be52d4e6a810");
   });

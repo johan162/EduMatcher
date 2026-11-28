@@ -675,6 +675,275 @@ export const Story = z.object({
 });
 
 /** Route -> the schema of its success body (the contract test's table). */
+// ── Aggregates, quality, flows and frames (AG14-AG18) ─────────────────────
+
+/** A metric's definition (metrics.py): every figure carries its own. */
+const Metric = z.object({
+  label: z.string(),
+  unit: z.string(),
+  definition: z.string(),
+  formula: z.string(),
+  denominator: z.string().nullable(),
+  policy: z.string().nullable(),
+});
+const Metrics = { metrics_version: int, metrics: z.record(z.string(), Metric) };
+const Ratio = z.object({ value: z.number().nullable(), numerator: int, denominator: int, reason: z.string().nullable() });
+const Value = z.object({ ticks: int, money: z.string().nullable(), reason: z.string().nullable() });
+const Price = z.object({ ticks: int.nullable(), money: z.string().nullable() });
+const Ticks = z.object({ ticks: z.number(), money: z.string().nullable() });
+
+export const Summary = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  scope: z.object({
+    records: int,
+    runs: int,
+    first_ts: z.string().nullable(),
+    last_ts: z.string().nullable(),
+    gateways: z.array(z.string()),
+    symbols: z.array(z.string()),
+  }),
+  activity: z.object({
+    executions: int,
+    duplicate_trades: int,
+    orders_admitted: int,
+    quote_legs: int,
+    owner_cancels: int,
+    system_cancels: z.record(z.string(), int),
+    commands: z.record(z.string(), int),
+  }),
+  findings: z.record(
+    z.string(),
+    z.object({ available: z.boolean(), reason: z.string().nullable().optional(), count: int.nullable() }),
+  ),
+  evidence: z.object({ gaps: int, manifest: z.string(), unavailable: z.record(z.string(), z.string()) }),
+  ...Metrics,
+  reproduce: Reproduce,
+});
+
+const Outcomes = z.object({
+  submitted: int,
+  rejected: int,
+  reject_reasons: z.record(z.string(), int),
+  admitted: int,
+  ends: z.array(z.object({ end: z.string(), reason: z.string().nullable(), orders: int, partially_filled: int })),
+});
+
+const Participant = z.object({
+  gateway: z.string(),
+  commands: z.record(z.string(), int),
+  executions: int,
+  orders_admitted: int,
+  quote_legs: int,
+  owner_cancels: int,
+  system_cancels: z.record(z.string(), int),
+  open: int,
+  cancelled_order_rate: Ratio.extend({ censored: int }),
+  message_to_trade: Ratio,
+  lifetime: z.object({ median_ns: z.string().nullable(), n: int, censored: int }),
+  symbols: z.array(z.string()),
+  outcomes: Outcomes,
+});
+
+export const Participants = z.object({
+  count: int,
+  snapshot_id: z.string(),
+  generation: int,
+  participants: z.array(Participant),
+  ...Metrics,
+  reproduce: Reproduce,
+});
+
+export const ParticipantDetail = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  participant: Participant,
+  symbols: z.array(
+    z.object({
+      symbol: z.string(),
+      tick_decimals: int.nullable(),
+      orders: int,
+      bought_qty: int,
+      sold_qty: int,
+      bought_value: Value,
+      sold_value: Value,
+      admitted_qty: int,
+      executed_qty: int,
+      fill_ratio: Ratio.extend({ policy: z.string() }),
+    }),
+  ),
+  ...Metrics,
+  reproduce: Reproduce,
+});
+
+export const Symbols = z.object({
+  count: int,
+  snapshot_id: z.string(),
+  generation: int,
+  symbols: z.array(
+    z.object({
+      symbol: z.string(),
+      tick_decimals: int.nullable(),
+      executions: int,
+      volume: int,
+      value: Value,
+      low: Price,
+      high: Price,
+      first: Price,
+      last: Price,
+      orders_admitted: int,
+      quote_legs: int,
+      owner_cancels: int,
+      system_cancels: z.record(z.string(), int),
+      gateways: z.array(z.string()),
+    }),
+  ),
+  ...Metrics,
+  reproduce: Reproduce,
+});
+
+const Averages = z.object({ share_weighted: Ticks.nullable(), trade_weighted: Ticks.nullable() });
+
+export const Quality = z.object({
+  snapshot_id: z.string(),
+  symbol: z.string(),
+  generation: int,
+  clock: z.literal("receipt"),
+  tick_decimals: int.nullable(),
+  from_ns: ns,
+  to_ns: ns,
+  coverage: z.object({
+    window_ns: ns,
+    eligible_ns: ns,
+    excluded: z.object({ gap_ns: ns, halt_ns: ns, unobserved_ns: ns, other_phase_ns: ns, one_sided_ns: ns }),
+  }),
+  quoted_spread: z.object({
+    ticks: z.number().nullable(),
+    money: z.string().nullable(),
+    weighting: z.literal("time"),
+    reason: z.string().nullable(),
+  }),
+  depth: z.object({ within_ticks: int, bid: z.number().nullable(), ask: z.number().nullable(), weighting: z.literal("time") }),
+  presence: z.object({ two_sided_ns: ns, one_sided_ns: ns, two_sided_share: z.number().nullable() }),
+  phases: z.array(z.object({ phase: z.string(), observed_ns: ns, two_sided_ns: ns, quoted_spread: Ticks.nullable() })),
+  trades: z.object({ total: int, auction_prints: int, outside_continuous: int, no_mid_before: int, benchmarked: int }),
+  effective_spread: Averages.extend({ n: int }),
+  horizons: z.array(
+    z.object({
+      horizon: z.string(),
+      horizon_ns: ns,
+      n: int,
+      price_impact: Averages,
+      realized_spread: Averages,
+      excluded: z.object({ no_mid_after: int, not_covered: int }),
+    }),
+  ),
+  ...Metrics,
+  reproduce: Reproduce,
+});
+
+const BucketPair = z.object({ seller: z.string(), buyer: z.string(), trades: int, volume: int });
+
+export const Flows = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  symbol: z.string().nullable(),
+  bucket: z.string().nullable(),
+  from_ns: ns,
+  to_ns: ns,
+  pairs: z.array(
+    z.object({
+      seller: z.string(),
+      buyer: z.string(),
+      symbol: z.string(),
+      trades: int,
+      volume: int,
+      value: Value,
+      seller_share: z.number(),
+      buyer_share: z.number(),
+    }),
+  ),
+  gateways: z.array(
+    z.object({
+      gateway: z.string(),
+      symbol: z.string(),
+      bought: int,
+      sold: int,
+      maker: int,
+      taker: int,
+      auction: int,
+      volume_share: z.number(),
+    }),
+  ),
+  buckets: z.array(z.object({ symbol: z.string(), from_ns: ns, to_ns: ns, pairs: z.array(BucketPair) })),
+  ...Metrics,
+  reproduce: Reproduce,
+});
+
+export const Frames = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  kind: z.string(),
+  symbol: z.string(),
+  source: z.literal("recorded"),
+  from_ns: ns,
+  to_ns: ns,
+  budget: int,
+  bucketed: z.boolean(),
+  frames: z.array(
+    z.object({
+      seq: int,
+      event: z.enum(["trade", "gap", "halt", "bucket"]),
+      key: z.string().nullable().optional(),
+      t_ns: ns.nullable().optional(),
+      seller: z.string().nullable().optional(),
+      buyer: z.string().nullable().optional(),
+      qty: int.nullable().optional(),
+      price: Price.nullable().optional(),
+      from_ns: ns.nullable().optional(),
+      to_ns: ns.nullable().optional(),
+      freeze: z.boolean().nullable().optional(),
+      detail: z.string().nullable().optional(),
+      trades: int.nullable().optional(),
+      volume: int.nullable().optional(),
+      first_key: z.string().nullable().optional(),
+      last_key: z.string().nullable().optional(),
+      masks: z.array(z.string()).nullable().optional(),
+      net: z.record(z.string(), int).nullable().optional(),
+      pairs: z.array(BucketPair).nullable().optional(),
+    }),
+  ),
+  skipped: z.array(z.object({ from_ns: ns, to_ns: ns, duration_ns: ns })),
+  skipped_ns: ns,
+  reproduce: Reproduce,
+});
+
+export const Activity = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  symbol: z.string().nullable(),
+  clock: z.string(),
+  from_ns: ns,
+  to_ns: ns,
+  bin_ns: ns,
+  bins: z.array(
+    z.object({
+      from_ns: ns,
+      to_ns: ns,
+      orders: int,
+      executions: int,
+      owner_cancels: int,
+      system_cancels: int,
+      rejects: int,
+    }),
+  ),
+  phases: z.array(z.object({ phase: z.string(), from_ns: ns, to_ns: ns })),
+  masks: z.array(z.object({ kind: z.string(), from_ns: ns, to_ns: ns, detail: z.string() })),
+  news: z.object({ available: z.boolean(), reason: z.string().nullable() }),
+  ...Metrics,
+  reproduce: Reproduce,
+});
+
 export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/status": Status,
   "/api/v1/audit/collections": Collections,
@@ -691,6 +960,14 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/audit/graph": Graph,
   "/api/v1/audit/analyze": Analysis,
   "/api/v1/audit/findings/{pos}": FindingCard,
+  "/api/v1/audit/summary": Summary,
+  "/api/v1/audit/participants": Participants,
+  "/api/v1/audit/participants/{gateway}": ParticipantDetail,
+  "/api/v1/audit/symbols": Symbols,
+  "/api/v1/audit/market/{symbol}/quality": Quality,
+  "/api/v1/audit/flows": Flows,
+  "/api/v1/audit/frames": Frames,
+  "/api/v1/audit/activity": Activity,
 };
 
 export type SnapshotT = z.infer<typeof Snapshot>;
@@ -713,3 +990,14 @@ export type LifelineT = LifelinesT["lifelines"][number];
 export type EventT = z.infer<typeof EventPage>["events"][number];
 export type StoryT = z.infer<typeof Story>;
 export type CollectionsT = z.infer<typeof Collections>;
+export type SummaryT = z.infer<typeof Summary>;
+export type ParticipantsT = z.infer<typeof Participants>;
+export type ParticipantT = z.infer<typeof Participant>;
+export type ParticipantDetailT = z.infer<typeof ParticipantDetail>;
+export type OutcomesT = z.infer<typeof Outcomes>;
+export type MetricT = z.infer<typeof Metric>;
+export type SymbolsT = z.infer<typeof Symbols>;
+export type QualityT = z.infer<typeof Quality>;
+export type FlowsT = z.infer<typeof Flows>;
+export type FramesT = z.infer<typeof Frames>;
+export type ActivityT = z.infer<typeof Activity>;

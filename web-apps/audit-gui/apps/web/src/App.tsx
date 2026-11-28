@@ -8,7 +8,9 @@ import { FindingsPage } from "@/pages/FindingsPage";
 import { IntegrityPage } from "@/pages/IntegrityPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MarketPage } from "@/pages/MarketPage";
-import { NotInRelease, OverviewPage } from "@/pages/WorkspacePage";
+import { OverviewPage } from "@/pages/OverviewPage";
+import { ParticipantsPage } from "@/pages/ParticipantsPage";
+import { NotInRelease } from "@/pages/WorkspacePage";
 import { useAuthStore } from "@/store/useAuthStore";
 
 /** On logout (the button, or a 401), drop every cached response. */
@@ -32,6 +34,8 @@ export default function App() {
         <Route path="/integrity" element={<IntegrityPage />} />
         <Route path="/explorer" element={<ExplorerPage />} />
         <Route path="/findings" element={<FindingsPage />} />
+        <Route path="/participants" element={<ParticipantsPage />} />
+        <Route path="/participants/:gateway" element={<ParticipantsPage />} />
         {WORKSPACES.filter((w) => !w.built).map((w) => (
           <Route key={w.path} path={w.path} element={<NotInRelease workspace={w} />} />
         ))}

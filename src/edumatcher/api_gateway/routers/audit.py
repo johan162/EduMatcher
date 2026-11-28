@@ -50,6 +50,7 @@ from edumatcher.api_gateway.responses import (
     AuditEpisodePage,
     AuditGraph,
     AuditEventPage,
+    AuditActivityStrip,
     AuditFindingCard,
     AuditFlows,
     AuditFrames,
@@ -911,6 +912,8 @@ async def audit_findings(
                 "code": row["code"],
                 "origin": row["origin"],
                 "kind": row.get("episode_kind"),
+                "symbol": row.get("symbol"),
+                "gateway": row.get("gateway"),
             }
             if flt.test(attrs):
                 chosen.append(row)
@@ -1465,6 +1468,7 @@ _PARTICIPANT_METRICS = (
     "cancelled_order_rate",
     "message_to_trade",
     "lifetime",
+    "outcomes",
 )
 _SYMBOL_METRICS = (
     "executions",
@@ -1863,6 +1867,69 @@ async def audit_context(
     return body
 
 
+#: Bins of the activity strip.
+_MIN_ACTIVITY_BINS, _MAX_ACTIVITY_BINS = 10, 600
+
+
+@router.get(
+    "/activity",
+    response_model=AuditActivityStrip,
+    summary="Activity strip",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_ACTIVITY, "Orders, executions, cancellations and refused entries per time bin."),  # fmt: skip
+        docs.errors(*_AGGREGATE_ERRORS, "UNKNOWN_ENTITY"),
+    ),
+)
+async def audit_activity(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+    symbol: _Symbol = None,
+    start: _From = None,
+    to: _To = None,
+    bins: Annotated[
+        int,
+        Query(
+            ge=_MIN_ACTIVITY_BINS,
+            le=_MAX_ACTIVITY_BINS,
+            description=f"Time bins ({_MIN_ACTIVITY_BINS}-{_MAX_ACTIVITY_BINS}).",
+        ),
+    ] = 120,
+) -> dict[str, Any]:
+    """The Overview's activity strip (design §9.2): per time bin of the
+    window on the receipt clock, orders and quote legs admitted (at
+    admission), executions (once per trade), owner and system cancellations
+    (at the order's end) and order entries the engine refused, for one
+    symbol or every symbol; the phases; the gaps, and with a symbol its
+    halts. `news` says whether simulator news can be marked on it: only
+    with a measured clock offset (`CLOCK_OFFSET_UNKNOWN` otherwise)."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.activity(symbol, start, to, bins), view.generation
+
+    try:
+        body, used = await _analysing(work)
+    except UnknownEntity as exc:
+        raise _unknown_symbol(exc) from exc
+    except EmptyWindow as exc:
+        _invalid("to", str(exc))
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "symbol": symbol,
+        **body,
+        **_metadata("activity"),
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("symbol", symbol), ("from", start), ("to", to), ("bins", bins)],  # fmt: skip
+            reason=reproduce.NO_MARKET_CLI,
+        ),
+    }
+
+
 #: Flow buckets (design §8 `/flows`).
 _BUCKETS = {"1s": 1_000_000_000, "10s": 10_000_000_000, "1m": 60_000_000_000, "5m": 300_000_000_000, "15m": 900_000_000_000, "1h": 3_600_000_000_000}  # fmt: skip
 #: At most this many buckets per symbol and window.
@@ -1922,7 +1989,7 @@ async def audit_flows(
         "symbol": symbol,
         "bucket": bucket,
         **ns_as_strings(body),
-        **_metadata("flow_volume", "flow_share"),
+        **_metadata("flow_volume", "flow_share", "roles"),
         "reproduce": reproduce.block(
             request.url.path,
             [("snapshot_id", snapshot_id), ("symbol", symbol), ("from", start), ("to", to), ("bucket", bucket)],  # fmt: skip

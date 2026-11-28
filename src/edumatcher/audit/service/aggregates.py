@@ -15,7 +15,12 @@ The counting rules are design §3.2's:
   and integer ticks; money is only ever a symbol's ticks at its recorded
   ``tick_decimals`` (:func:`metrics.money`), never summed across symbols;
 * lifetimes are the lifelines' (admission to end, receipt clock); an order
-  still open is right-censored, counted and left out of the median.
+  still open is right-censored, counted and left out of the median;
+* the outcome funnel follows a gateway's order entries (never quote legs):
+  each is refused (by the engine's reject code) or admitted, and each
+  admitted order ends once (filled, owner-cancelled, system-cancelled by
+  reason, expired) or is still open; partially filled orders are counted
+  within their end.
 
 The ratios (:mod:`metrics`) are computed from these counts when read.
 """
@@ -30,7 +35,13 @@ from typing import Any
 from edumatcher.audit.replay import kinds
 from edumatcher.audit.replay.facts import Fact
 from edumatcher.audit.replay.rerun import command_topics
-from edumatcher.audit.service.market import END_OPEN, END_OWNER, END_SYSTEM
+from edumatcher.audit.service.market import (
+    END_EXPIRED,
+    END_FILLED,
+    END_OPEN,
+    END_OWNER,
+    END_SYSTEM,
+)
 
 AGGREGATES = "aggregates.json"
 
@@ -50,6 +61,31 @@ def _gateway() -> dict[str, Any]:
         "open": 0,
         "lifetimes": [],
         "symbols": {},
+        "rejects": Counter(),
+        "ends": Counter(),
+        "partial": Counter(),
+    }
+
+
+#: The funnel's ends, in the order it shows them (system cancels per reason).
+_ENDS = (END_FILLED, END_OWNER, END_SYSTEM, END_EXPIRED, END_OPEN)
+
+
+def _outcomes(g: Mapping[str, Any]) -> dict[str, Any]:
+    ends: Counter[tuple[str, str | None]] = g["ends"]
+    rank = {end: i for i, end in enumerate(_ENDS)}
+    keys = set(ends) | {(e, None) for e in _ENDS if e != END_SYSTEM}
+    rejected = sum(g["rejects"].values())
+    admitted = sum(ends.values())
+    return {
+        "submitted": admitted + rejected,
+        "rejected": rejected,
+        "reject_reasons": dict(sorted(g["rejects"].items())),
+        "admitted": admitted,
+        "ends": [
+            {"end": end, "reason": reason, "orders": ends[(end, reason)], "partially_filled": g["partial"][(end, reason)]}  # fmt: skip
+            for end, reason in sorted(keys, key=lambda k: (rank.get(k[0], len(_ENDS)), k[0], k[1] or ""))  # fmt: skip
+        ],
     }
 
 
@@ -83,10 +119,13 @@ def _symbol() -> dict[str, Any]:
 
 
 def compute(
-    facts: Iterable[Fact], orders: Mapping[tuple[str, int], Mapping[str, Any]]
+    facts: Iterable[Fact],
+    orders: Mapping[tuple[str, int], Mapping[str, Any]],
+    rejects: Iterable[Mapping[str, Any]] = (),
 ) -> dict[str, Any]:
-    """The aggregates of *facts* (canonical order) and the admitted *orders*
-    (``MarketModel.orders``), as plain JSON."""
+    """The aggregates of *facts* (canonical order), the admitted *orders*
+    (``MarketModel.orders``) and the refused entries (``MarketModel.rejects``),
+    as plain JSON."""
     commands = command_topics()
     gateways: dict[str, dict[str, Any]] = {}
     symbols: dict[str, dict[str, Any]] = {}
@@ -165,12 +204,24 @@ def compute(
             g["open"] += 1
         elif a["lifetime"] is not None:
             g["lifetimes"].append(a["lifetime"])
+        if not a["quote"]:
+            end = (a["end"], (a.get("reason") or "UNSTATED") if a["end"] == END_SYSTEM else None)  # fmt: skip
+            g["ends"][end] += 1
+            g["partial"][end] += 0 < a["filled"] < a["quantity"]
+
+    for r in rejects:
+        if isinstance(r.get("gateway"), str):
+            gw(r["gateway"])["rejects"][str(r["code"])] += 1
 
     out_gateways = {}
     for name, g in sorted(gateways.items()):
         lifetimes = g.pop("lifetimes")
+        outcomes = _outcomes(g)
+        for key in ("rejects", "ends", "partial"):
+            del g[key]
         out_gateways[name] = {
             **g,
+            "outcomes": outcomes,
             "commands": dict(sorted(g["commands"].items())),
             "system_cancels": dict(sorted(g["system_cancels"].items())),
             "lifetime": {

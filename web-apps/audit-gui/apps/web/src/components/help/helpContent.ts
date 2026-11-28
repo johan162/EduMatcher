@@ -40,7 +40,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         heading: "This release",
         paragraphs: [
-          "Overview (the banner) and Market are built. Findings, Participants, Explorer, Integrity & Coverage and Investigations say \"Not in this release\".",
+          "Overview, Findings, Market, Participants, Explorer and Integrity & Coverage are built. Investigations says \"Not in this release\".",
         ],
       },
     ],
@@ -148,6 +148,44 @@ export const HELP_TOPICS: HelpTopic[] = [
         bullets: [
           "Pin to basket (or press b) on an open card, episode or order, or on a gap row. Each item keeps its snapshot and read-model generation; one from another snapshot is flagged.",
           "The basket is kept in this browser. Its deep link carries this view (filter, page, open card), the snapshot and the basket, never the key: opened elsewhere it asks for the key, then restores them.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "overview",
+    title: "Overview",
+    blocks: [
+      {
+        paragraphs: [
+          "Where to look first. Every tile says its scope and how it counts: executions once per trade, admitted orders apart from quote legs, and executions and shares per symbol (never summed across symbols). Behavioural candidates appear only after a completed scan.",
+        ],
+      },
+      {
+        heading: "Reading it",
+        bullets: [
+          "The strip counts orders admitted, executions, owner and system cancellations and rejected entries per time bin, with the phases and gaps shaded. Brush it to open the interval in Market. Simulator news is not marked: its clock offset to the engine is not measured.",
+          "Needs review lists each lane's first findings, each opening its evidence card. What changed? needs comparison analytics, which are not in this release.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "participants",
+    title: "Participants",
+    blocks: [
+      {
+        paragraphs: [
+          "How did this gateway behave? The list ranks gateways by a metric you choose, each figure with its denominator. A profile's tabs show each metric's definition and sample counts; no strategy label is inferred.",
+        ],
+      },
+      {
+        heading: "Reading it",
+        bullets: [
+          "Counterparties: each trade once, seller to buyer, in the symbol's shares; a pair's share is of all its seller sold and of all its buyer bought.",
+          "Inventory & outcomes: the outcome funnel (submitted, rejected or admitted, then each order's end, partially filled ones counted within their end) and the path of net traded in window, which is not a position.",
+          "Pin two gateways and open Compare pinned gateways: coverage differences come first, then the metrics side by side, the funnels on one scale and the inventory paths on shared axes.",
+          "Open in clearing opens the gateway's clearing trades with the symbol and the snapshot's days.",
         ],
       },
     ],

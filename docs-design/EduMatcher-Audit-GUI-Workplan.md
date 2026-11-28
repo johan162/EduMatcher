@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG17 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG18 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -76,7 +76,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 15 | AG15 | Market-quality read model: `/market/{symbol}/quality` | AU-4 | AG3, AG14 | 2 d | ☑ | 2026-11-28 |
 | 16 | AG16 | Simulator context adapter: news, true value, presets, clock offset | AU-4 | AG8, D5 | 1.5 d | ☑ | 2026-11-28 |
 | 17 | AG17 | Counterparty `/flows` and the `/frames` frame service | AU-4 | AG14 | 2 d | ☑ | 2026-11-28 |
-| 18 | AG18 | Overview, Participants, Market Analyse tabs and compare mode | AU-4 | AG13–AG16 | 3 d | ☐ | |
+| 18 | AG18 | Overview, Participants, Market Analyse tabs and compare mode | AU-4 | AG13–AG16 | 3 d | ☑ | 2026-11-28 |
 | 19 | AG19 | Illustration player and first illustrations: flow ring, Sankey, news absorption | AU-4 | AG17, AG18 | 2 d | ☐ | |
 | 20 | AG20 | Re-run and queue jobs in the worker, with divergence tracking | AU-5 | AG9 | 3 d | ☐ | |
 | 21 | AG21 | Market Replay mode: transport, book at cursor, Recorded/Reproduced/Queue | AU-5 | AG6, AG13, AG20 | 3 d | ☐ | |
@@ -1025,6 +1025,16 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF75 | AG17 | P3 | Design §8 pages `/frames` by `cursor` and buckets denser spans; bucketing alone keeps every response within the budget. | No cursor: over the budget the window is cut into equal buckets, one frame each, flagged `bucketed`. A player narrows the window to see single frames. The `anchor` parameter belongs to the replay-attached kinds (AG22). |
 | AGF76 | AG17 | P3 | Design §9.11.2: a time-windowed Sankey animates a sliding window. | `sankey` frames carry the cumulative pair flows since the window start. A sliding window is the player's: the difference of two frames' totals, or a request per window. AG19 decides when it builds the player. |
 | AGF77 | AG17 | P3 | `news_absorption` places news on the engine's timeline, which needs the clock offset AGF70 cannot measure. | The kind is listed and answers `409 CAPABILITY_UNAVAILABLE` (`CLOCK_OFFSET_UNKNOWN`, a new reason; `NOT_ATTACHED` without the database), never drawn on a guessed alignment. It follows AGF70. |
+| AGF78 | AG18 | P3 | Design §9.2 asks for an activity/phase strip; no route served a time series of orders, trades, cancels and rejects. | New `GET /activity` (per bin: orders and quote legs admitted, executions, owner and system cancels at the order's end, refused entries; phases; gaps, and a symbol's halts), from the market model. The market model now records refused entries (an `order.ack` NEW not accepted, its symbol from the causing `order.new`), so market.db changed: rebuild prepared snapshots. |
+| AGF79 | AG18 | P3 | Design §9.2 and §9.4 show simulator news markers (N) on the strip and the canvas. | Not drawn: news carries the simulator's clock and the offset is not measured (AGF70). `/activity` says why (`news.reason`: `CLOCK_OFFSET_UNKNOWN`, or `NOT_ATTACHED`) and the Overview prints it. Follows AGF70. |
+| AGF80 | AG18 | P3 | Design §9.5's outcome funnel: submitted -> rejected / admitted -> ends. What counts as submitted? | `/participants` `outcomes`: the gateway's order entries the engine answered (`submitted` = `rejected` + `admitted`), quote legs apart. Each admitted order ends once; partially filled orders are counted within their end. `gateway.reject` refusals (never reaching the engine) and OCO or combo entries refused as a whole are not counted: the funnel is the engine's view. The command counts stay in `commands`. |
+| AGF81 | AG18 | P3 | Design §9.5: link to clearing with gateway, symbol and date. The audit GUI has no setting for the clearing GUI's address. | The link goes to the same host at the clearing GUI's default port (8096): `/participants/{gateway}/trades?symbol=&from=&to=`, the dates being the snapshot's first and last days. The clearing GUI's trades view now takes `symbol`, `from` and `to` from its URL. A non-default `CLEARING_GUI_PORT` or a proxy in front breaks the link; and the clearing trade date is the venue's session day while the snapshot's days are its retained files' days: they agree for the shipped stack. |
+| AGF82 | AG18 | P3 | Design §9.10: market quality as time-weighted spread and depth lines with excluded-time hatching. | The Quality tab shows `/market/{symbol}/quality`'s summaries (overall, per phase, per horizon, covered and excluded time) as tables; the route has no series yet. Lines need a binned quality series: open. |
+| AGF83 | AG18 | P3 | Design §9.5 profile tabs list more than R1 reads: a rate/phase heatmap, order type/TIF, size and lifetime distributions and baseline changes (Activity), markouts and queue examples (Execution), and §9.10's small multiples in compare mode. | Not in AG18: no route serves per-gateway distributions or markouts. The tabs show what the aggregates hold, each with its definition and sample counts, and say what is missing. The flow ring and Sankey are AG19, queue examples AG21. |
+| AGF84 | AG18 | P3 | Design §9.4.1 Participants tab: activity concentration, eligible liquidity dependence, top contributors by metric. | AG18 shows each gateway's bought and sold shares as maker, taker or in an auction and its share of the symbol's two sides (`/flows` `gateways`). Concentration and liquidity dependence need definitions first: open. |
+| AGF85 | AG18 | P3 | Market Levels: per price level lifetimes and withdrawals. No route serves them. | Computed in the GUI from the window's lifelines (the canvas's own read, with its filter): orders per (side, price) of their book segments, time at the level, the end counted at the order's last level. Over the lifeline cap the server's per-level table already shows. Queue entry points need the queue re-run (AG21). |
+| AGF86 | AG18 | P3 | Events & checks and a profile's Findings tab need findings by symbol and gateway; `/findings` could not filter by either. | The findings filter gained `symbol:` and `gateway:`, the episode's (a finding without one is in no symbol's scope). The CLI reproduction declines them with its reason, as for any clause `anomalies` cannot express. |
+| AGF87 | AG18 | P3 | Bundle size: the main chunk was already over Vite's 500 kB warning (539 kB) and is now 592 kB (178 kB gzip). | ECharts stays in its own lazy chunk. Splitting the workspaces into route chunks would bring the shell under the warning: not done, not needed for the LAN deployment. Open. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1767,3 +1777,52 @@ AGF26.
     - validation.
 - After upgrading, rebuild prepared snapshots: market.db trades gained
   their key and gateways.
+
+### 8.19 AG18 done note (2026-11-28)
+
+- **Backend:**
+  - `GET /activity` (AGF78), with refused entries recorded by the market
+    model;
+  - an `outcomes` funnel per gateway in `/participants` (AGF80), from the
+    lifelines and the refused entries;
+  - per-gateway maker, taker and auction roles in `/flows` (`gateways`);
+  - `symbol:` and `gateway:` in the findings filter (AGF86);
+  - three metric definitions (`activity`, `outcomes`, `roles`);
+  - REST chapter sections and OpenAPI examples.
+  - World variant `reject`: an order after the close, refused
+    `MARKET_CLOSED`.
+- **GUI:**
+  - Overview: tiles with scope and counting basis; the strip, whose
+    brush opens Market; Needs review; evidence limitations; symbol
+    activity; What changed? unavailable.
+  - Participants: a ranked list; a profile with six tabs (definitions and
+    sample counts, the funnel, net traded in window, the pair table and
+    directed matrix, VWAP and fill ratio); Pin; Open in clearing (AGF81).
+  - Compare mode from two to four pinned gateways: coverage differences
+    first, metrics side by side, funnels on one scale, inventory paths on
+    shared axes.
+  - Market's Analyse tabs: Quality, Participants, Levels, Patterns (R2)
+    and Events & checks.
+  - The clearing GUI's trades view reads `symbol`, `from` and `to` from
+    its URL.
+  - `EChart` takes optional click and brush handlers; ECharts registers
+    bar, line, legend and mark-area parts.
+- **Tests, written before the code:**
+  - Python, 11: the strip's layers equal the world's tables (orders,
+    executions, cancellations, refusals), with phases, the halt, the
+    gap, news reasons and validation; the funnel equals `LIVES` per
+    gateway with its partial fills, and the refused entry with its code;
+    roles equal the `/events` aggressor sides; findings scoped by symbol
+    and gateway.
+  - Vitest, 21 new: Overview 6, Participants 9 (list, tabs, funnel,
+    inventory, counterparties, clearing link, pin, compare twice), Market
+    Analyse 6; one clearing GUI test. The browser journey adds the
+    Overview's tiles and a real brush on the strip, journey 10.2 (Analyse
+    Participants, Levels, Events & checks to the Explorer) and journey
+    10.3 (the BBB matrix against `EXECUTIONS`, the inventory path's last
+    net, the funnel, compare mode).
+- **Found by the browser:** the strip's brush needs `toolbox: []` like the
+  canvas's, and a chart below the fold must be scrolled into view before
+  it can be dragged.
+- After upgrading, rebuild prepared snapshots: market.db and
+  aggregates.json changed.

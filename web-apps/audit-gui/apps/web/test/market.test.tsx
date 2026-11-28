@@ -52,6 +52,7 @@ function api(overrides: Record<string, unknown> = {}): ApiStub {
     "/api/v1/audit/market/AAA/heatmap": example<HeatmapT>(HEATMAP),
     "/api/v1/audit/market/AAA/lifelines": lifelines(),
     "/api/v1/audit/events": example("/api/v1/audit/events"),
+    "/api/v1/audit/market/AAA/quality": example("/api/v1/audit/market/{symbol}/quality"),
     ...Object.fromEntries(lifelines().lifelines.map((l) => [`/api/v1/audit/stories/order/${l.order_id}`, story])),
     ...overrides,
   });
@@ -61,7 +62,7 @@ function api(overrides: Record<string, unknown> = {}): ApiStub {
 function clickLifeline(index: number) {
   const seg = lifelines().lifelines[index]!.segments[0]!;
   const mid = (nsToMs(seg.start_ns) + nsToMs(seg.end_ns)) / 2;
-  chart.props!.onPlotClick(mid, seg.price_ticks!, 1, 0.5);
+  chart.props!.onPlotClick!(mid, seg.price_ticks!, 1, 0.5);
 }
 
 async function open(path = "/market"): Promise<HTMLElement> {
@@ -145,7 +146,7 @@ describe("market canvas", () => {
     const heatmap = example<HeatmapT>(HEATMAP);
     const a = nsToMs(heatmap.from_ns) + 100;
     const b = nsToMs(heatmap.to_ns) - 100;
-    chart.props!.onBrush(a, b);
+    chart.props!.onBrush!(a, b);
     await waitFor(() => expect(param("from")).toBe(msToNs(a)));
     expect(param("to")).toBe(msToNs(b));
     await waitFor(() => expect(stub.calls("/api/v1/audit/market/AAA/heatmap")).toHaveLength(2));
@@ -181,7 +182,7 @@ describe("market canvas", () => {
     clickLifeline(0);
     await screen.findByRole("dialog");
     const heatmap = example<HeatmapT>(HEATMAP);
-    chart.props!.onBrush(nsToMs(heatmap.from_ns) + 1, nsToMs(heatmap.to_ns) - 1);
+    chart.props!.onBrush!(nsToMs(heatmap.from_ns) + 1, nsToMs(heatmap.to_ns) - 1);
     await waitFor(() => expect(param("from")).not.toBeNull());
 
     history(-1);
@@ -266,7 +267,7 @@ describe("market canvas", () => {
     within(list).getAllByRole("option")[0]!.focus();
     fireEvent.keyDown(list, { key: "End" });
     const heatmap = example<HeatmapT>(HEATMAP);
-    chart.props!.onBrush(nsToMs(heatmap.from_ns) + 1, nsToMs(heatmap.to_ns) - 1);
+    chart.props!.onBrush!(nsToMs(heatmap.from_ns) + 1, nsToMs(heatmap.to_ns) - 1);
     await waitFor(() => expect(within(list).getAllByRole("option")).toHaveLength(1));
     expect(within(list).getByRole("option").getAttribute("tabindex")).toBe("0");
   });

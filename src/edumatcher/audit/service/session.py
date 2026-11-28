@@ -799,17 +799,31 @@ class GenerationView:
         model = self._market_model()
         names = [symbol] if symbol else model.symbol_names()
         rows: list[dict[str, Any]] = []
+        roles: list[dict[str, Any]] = []
         windows = []
         per_bucket: list[dict[str, Any]] = []
         for name in names:
             trades, lo, hi = model.symbol_trades(name, start, end)
             windows.append((lo, hi))
             rows += flows_model.pairs(trades, name, model.scale(name))
+            roles += flows_model.roles(trades, name)
             if bucket_ns is not None:
                 per_bucket += [{**b, "symbol": name} for b in flows_model.buckets(trades, lo, hi, bucket_ns)]  # fmt: skip
         lo = min((w[0] for w in windows), default=0)
         hi = max((w[1] for w in windows), default=0)
-        return {"from_ns": lo, "to_ns": hi, "pairs": rows, "buckets": per_bucket}
+        return {"from_ns": lo, "to_ns": hi, "pairs": rows, "gateways": roles, "buckets": per_bucket}  # fmt: skip
+
+    def activity(
+        self, symbol: str | None, start: int | None, end: int | None, bins: int
+    ) -> dict[str, Any]:
+        """The activity strip (:meth:`MarketModel.activity`), and whether news
+        markers can be placed on it."""
+        body = self._market_model().activity(symbol, start, end, bins)
+        state = self.descriptor.capabilities[Capability.SIM_CONTEXT]
+        # News carries the simulator's clock: a marker on the engine's strip
+        # needs the measured offset, which no recording provides (AGF70).
+        reason = state.reason if not state.available else Reason.CLOCK_OFFSET_UNKNOWN
+        return dict(ns_as_strings({**body, "news": {"available": False, "reason": reason}}))  # fmt: skip
 
     def frames(
         self, kind: str, symbol: str, start: int | None, end: int | None

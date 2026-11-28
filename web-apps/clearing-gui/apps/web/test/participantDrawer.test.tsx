@@ -166,6 +166,16 @@ describe("gateway ids open the drawer", () => {
     expect(within(table).queryByRole("link", { name: /EXCHANGE/ })).toBeNull();
   });
 
+  it("a link from the audit GUI opens the trades with its symbol and dates", async () => {
+    const stub = api();
+    renderApp("/participants/TRADER01/trades?symbol=AAA&from=2026-06-13&to=2026-06-14");
+    await screen.findByRole("table", { name: "TRADER01 retained trades" });
+    const asked = stub.calls(`${C}/trades`).map((u) => u.searchParams);
+    expect(asked.some((q) => q.get("symbol") === "AAA" && q.get("from") === "2026-06-13" && q.get("to") === "2026-06-14")).toBe(true);
+    expect((screen.getByLabelText("From") as HTMLInputElement).value).toBe("2026-06-13");
+    expect((screen.getByLabelText("Symbol") as HTMLInputElement).value).toBe("AAA");
+  });
+
   it("from a trade's buyer or seller in the drill-down", async () => {
     api();
     renderApp("/participants/TRADER01/trades");

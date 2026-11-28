@@ -26,10 +26,11 @@ reads the trail itself, read-only, from the directories its configuration
 names; the browser never sees a path. Nothing in the application can trade,
 change the exchange or edit the evidence.
 
-This release has the evidence banner, the **Findings**, **Market**,
+This release has the evidence banner, the **Overview**, **Findings**,
+**Market** (with its Analyse tabs), **Participants** (with compare mode),
 **Explorer** and **Integrity & Coverage** workspaces and the **evidence
-basket** (design `docs-design/EduMatcher-Audit-GUI.md`). Participants and
-Investigations are listed and say "Not in this release".
+basket** (design `docs-design/EduMatcher-Audit-GUI.md`). Investigations is
+listed and says "Not in this release".
 
 
 ## What must be running
@@ -193,6 +194,46 @@ the collection through `$AUDIT_COLLECTION`; set it to the collection's
 directory from `audit_collections` first.
 
 
+## The Overview
+
+Tiles first, each with its scope and counting basis: executions (once per
+trade), admitted orders (quote legs apart), active gateways, consistency
+and evidence findings, and executions and traded shares of the symbol you
+pick (never summed across symbols). A behavioural tile appears only after a
+completed scan. The activity strip counts orders admitted, executions,
+owner and system cancellations and rejected entries per time bin, shaded by
+phase and gap; brush it to open the same interval in Market. Simulator news
+is not marked on it: news carries the simulator's clock, and its offset to
+the engine's is not measured. **Needs review** lists each lane's first
+findings; **What changed?** says it is unavailable.
+
+Under the Market canvas, the **Analyse** tabs read the same window:
+Quality (time-weighted spread, depth and presence, effective and realized
+spread and price impact per horizon, per phase, with covered and excluded
+time), Participants (each gateway as maker, taker and in auctions), Levels
+(the orders at each price level, how long they rested and how they ended),
+Patterns (R2) and Events & checks (the symbol's findings, gaps and halts,
+and links to its episodes).
+
+
+## Participants
+
+The list ranks gateways by a metric you choose, each figure with its
+denominator. A gateway's profile has six tabs: Activity (each metric with
+its definition and sample counts), Symbols, Execution (VWAP and fill ratio
+per symbol), Counterparties (the pair table and the directed seller × buyer
+matrix, with each pair's share of both sides), Inventory & outcomes (the
+order outcome funnel and the path of net traded in window, which is not a
+position) and Findings & stories. **Open in clearing** opens the gateway's
+trades in the clearing GUI on the same host at port 8096, with the symbol
+and the snapshot's days.
+
+Pin two to four gateways and use **Compare pinned gateways**: coverage
+differences (symbols only one gateway traded) come first, then the metrics
+side by side, the funnels on one scale and the inventory paths of a common
+symbol on shared axes.
+
+
 ## Findings and the evidence basket
 
 **Findings** lists the replay's findings and any imported
@@ -295,8 +336,7 @@ Market opens.
 
 ## What it leaves out
 
-Not yet: the Participants and Investigations workspaces; compare mode,
-exports and Copy as API/CLI;
+Not yet: the Investigations workspace; exports and Copy as API/CLI;
 requesting a re-run or a queue from the GUI;
 replay mode and the teaching animations; the venue's timezone (times are
 UTC); a run selector (the canvas shows every run of the snapshot, and each

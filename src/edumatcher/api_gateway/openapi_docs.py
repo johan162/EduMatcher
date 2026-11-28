@@ -2685,13 +2685,107 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
     },
 }
 
+AUDIT_ACTIVITY: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "symbol": "AAA",
+    "clock": "receipt",
+    "from_ns": "1781506800001000000",
+    "to_ns": "1781506898001000001",
+    "bin_ns": "9800000001",
+    "bins": [
+        {
+            "from_ns": "1781506800001000000",
+            "to_ns": "1781506809801000001",
+            "orders": 3,
+            "executions": 0,
+            "owner_cancels": 0,
+            "system_cancels": 0,
+            "rejects": 0,
+        },
+        {
+            "from_ns": "1781506809801000001",
+            "to_ns": "1781506819601000002",
+            "orders": 10,
+            "executions": 2,
+            "owner_cancels": 0,
+            "system_cancels": 6,
+            "rejects": 0,
+        },
+    ],
+    "phases": [
+        {
+            "phase": "CLOSED",
+            "from_ns": "1781506800001000000",
+            "to_ns": "1781506805001000000",
+        },
+        {
+            "phase": "PRE_OPEN",
+            "from_ns": "1781506805001000000",
+            "to_ns": "1781506806001000000",
+        },
+        {
+            "phase": "OPENING_AUCTION",
+            "from_ns": "1781506806001000000",
+            "to_ns": "1781506812001000000",
+        },
+        {
+            "phase": "CONTINUOUS",
+            "from_ns": "1781506812001000000",
+            "to_ns": "1781506893001000000",
+        },
+        {
+            "phase": "CLOSING_AUCTION",
+            "from_ns": "1781506893001000000",
+            "to_ns": "1781506896001000000",
+        },
+        {
+            "phase": "CLOSED",
+            "from_ns": "1781506896001000000",
+            "to_ns": "1781506898001000000",
+        },
+    ],
+    "masks": [
+        {
+            "kind": "halt",
+            "from_ns": "1781506860001000000",
+            "to_ns": "1781506891001000000",
+            "detail": "ADMIN_SYMBOL",
+        }
+    ],
+    "news": {"available": False, "reason": "NOT_ATTACHED"},
+    "metrics_version": 1,
+    "metrics": {
+        "activity": {
+            "label": "Activity",
+            "unit": "events per bin",
+            "definition": "Per time bin on the receipt clock: orders and "
+            "quote legs admitted (at admission), "
+            "executions (once per trade), owner and system "
+            "cancellations (at the order's end) and order "
+            "entries the engine refused.",
+            "formula": "count per bin and layer",
+            "denominator": None,
+            "policy": None,
+        }
+    },
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/activity?snapshot_id=s-3f1c9a07be52d4e6a810&symbol=AAA&bins=10",
+        },
+        "cli": None,
+        "cli_reason": "No command line computes this view",
+    },
+}
+
 AUDIT_FLOWS: dict[str, Any] = {
     "snapshot_id": "s-3f1c9a07be52d4e6a810",
     "generation": 1,
     "symbol": "BBB",
     "bucket": "1m",
     "from_ns": "1781506800001000000",
-    "to_ns": "1781506897001000001",
+    "to_ns": "1781506898001000001",
     "pairs": [
         {
             "seller": "TRADER01",
@@ -2712,6 +2806,28 @@ AUDIT_FLOWS: dict[str, Any] = {
             "value": {"ticks": 5060000, "money": "506.0000", "reason": None},
             "seller_share": 0.2857142857142857,
             "buyer_share": 0.2857142857142857,
+        },
+    ],
+    "gateways": [
+        {
+            "gateway": "TRADER01",
+            "symbol": "BBB",
+            "bought": 1700,
+            "sold": 700,
+            "maker": 700,
+            "taker": 700,
+            "auction": 1000,
+            "volume_share": 0.2033898305084746,
+        },
+        {
+            "gateway": "TRADER02",
+            "symbol": "BBB",
+            "bought": 3500,
+            "sold": 500,
+            "maker": 500,
+            "taker": 3500,
+            "auction": 0,
+            "volume_share": 0.3389830508474576,
         },
     ],
     "buckets": [
@@ -2759,6 +2875,19 @@ AUDIT_FLOWS: dict[str, Any] = {
             "window.",
             "formula": "pair volume / side's volume",
             "denominator": "the seller's or the buyer's volume in the " "symbol",
+            "policy": None,
+        },
+        "roles": {
+            "label": "Role",
+            "unit": "shares of the symbol",
+            "definition": "A gateway's executed shares in the symbol as "
+            "maker (its resting order was hit), taker (it was "
+            "the aggressor) or in an auction uncross (no "
+            "aggressor); volume_share is its bought plus sold "
+            "over twice the symbol's volume (each share has "
+            "two sides).",
+            "formula": "sum(quantity) per side and role",
+            "denominator": "twice the symbol's volume",
             "policy": None,
         },
     },
@@ -3222,6 +3351,33 @@ AUDIT_PARTICIPANTS: dict[str, Any] = {
             },
             "lifetime": {"median_ns": None, "n": 0, "censored": 0},
             "symbols": [],
+            "outcomes": {
+                "submitted": 0,
+                "rejected": 0,
+                "reject_reasons": {},
+                "admitted": 0,
+                "ends": [
+                    {
+                        "end": "filled",
+                        "reason": None,
+                        "orders": 0,
+                        "partially_filled": 0,
+                    },
+                    {
+                        "end": "cancel.owner",
+                        "reason": None,
+                        "orders": 0,
+                        "partially_filled": 0,
+                    },
+                    {
+                        "end": "expired",
+                        "reason": None,
+                        "orders": 0,
+                        "partially_filled": 0,
+                    },
+                    {"end": "open", "reason": None, "orders": 0, "partially_filled": 0},
+                ],
+            },
         },
         {
             "gateway": "TRADER02",
@@ -3251,6 +3407,39 @@ AUDIT_PARTICIPANTS: dict[str, Any] = {
             },
             "lifetime": {"median_ns": "1000000000", "n": 13, "censored": 0},
             "symbols": ["AAA", "BBB"],
+            "outcomes": {
+                "submitted": 13,
+                "rejected": 0,
+                "reject_reasons": {},
+                "admitted": 13,
+                "ends": [
+                    {
+                        "end": "filled",
+                        "reason": None,
+                        "orders": 9,
+                        "partially_filled": 0,
+                    },
+                    {
+                        "end": "cancel.owner",
+                        "reason": None,
+                        "orders": 3,
+                        "partially_filled": 0,
+                    },
+                    {
+                        "end": "cancel.system",
+                        "reason": "INSUFFICIENT_LIQUIDITY",
+                        "orders": 1,
+                        "partially_filled": 1,
+                    },
+                    {
+                        "end": "expired",
+                        "reason": None,
+                        "orders": 0,
+                        "partially_filled": 0,
+                    },
+                    {"end": "open", "reason": None, "orders": 0, "partially_filled": 0},
+                ],
+            },
         },
     ],
     "metrics_version": 1,
@@ -3400,6 +3589,29 @@ AUDIT_PARTICIPANT: dict[str, Any] = {
         },
         "lifetime": {"median_ns": "1000000000", "n": 9, "censored": 1},
         "symbols": ["AAA", "BBB"],
+        "outcomes": {
+            "submitted": 13,
+            "rejected": 0,
+            "reject_reasons": {},
+            "admitted": 13,
+            "ends": [
+                {"end": "filled", "reason": None, "orders": 9, "partially_filled": 0},
+                {
+                    "end": "cancel.owner",
+                    "reason": None,
+                    "orders": 3,
+                    "partially_filled": 0,
+                },
+                {
+                    "end": "cancel.system",
+                    "reason": "INSUFFICIENT_LIQUIDITY",
+                    "orders": 1,
+                    "partially_filled": 1,
+                },
+                {"end": "expired", "reason": None, "orders": 0, "partially_filled": 0},
+                {"end": "open", "reason": None, "orders": 0, "partially_filled": 0},
+            ],
+        },
     },
     "symbols": [
         {

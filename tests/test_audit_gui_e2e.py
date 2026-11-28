@@ -250,6 +250,32 @@ def _brush_canvas(page: Page, start: float, end: float) -> None:
     mouse("mouseReleased", x(end))
 
 
+#: The Overview strip's grid (stripOption.ts): left, right, top margins and
+#: plot height in px inside its 180 px chart.
+STRIP_GRID = (40, 12, 28, 180 - 28 - 28)
+
+
+def _drag(page: Page, host: str, grid: tuple[int, int, int, int], start: float, end: float) -> None:  # fmt: skip
+    """Drag across the plot of the chart *host* from fraction *start* to *end*."""
+    left, right, top, height = grid
+    geo = page.js(
+        f"""(() => {{ const h = document.querySelector({json.dumps(host)});
+          h.scrollIntoView({{block: 'center'}});
+          const r = h.getBoundingClientRect();
+          return {{left: r.left, top: r.top, width: r.width, zoom: r.width / h.clientWidth}}; }})()"""
+    )
+    zoom = geo["zoom"]
+    plot = geo["width"] / zoom - left - right
+    y = geo["top"] + (top + height / 2) * zoom
+    points = [geo["left"] + (left + (start + (end - start) * i / 10) * plot) * zoom for i in range(11)]  # fmt: skip
+    for kind, x in [("mousePressed", points[0]), *(("mouseMoved", x) for x in points[1:]), ("mouseReleased", points[-1])]:  # fmt: skip
+        page._call(
+            "Input.dispatchMouseEvent",
+            {"type": kind, "x": x, "y": y, "button": "left", "clickCount": 1},
+            page.session,
+        )
+
+
 def iso_ms(world: World) -> tuple[float, float]:
     """The whole window the Market opens on: first record to just after the
     last, in ms (receipt clock), read naively from the trail."""
@@ -520,6 +546,88 @@ def test_au0_market_journey(page: Page, gui: str, gateway: str, world: World) ->
     _contains(page, "Does not establish", "the restored evidence card")
     _contains(page, "Basket (1)", "the restored basket")
     _contains(page, "Historical snapshot", "the restored snapshot")
+
+    # Overview (AG18): tiles with their counting basis, and a real brush on
+    # the activity strip opens the same interval in Market.
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    go("/overview")
+    tile = page.wait(
+        """(() => { const t = document.querySelector('section[aria-label="Executions"]');
+          return t ? t.textContent : null; })()""",
+        "the executions tile",
+    )
+    assert str(len(aw.EXECUTIONS)) in tile and "Scope: whole snapshot" in tile, tile
+    page.wait("!!document.querySelector('[role=img][aria-label^=\"Activity per time bin\"] canvas')", "the strip's canvas")  # fmt: skip
+    _drag(page, '[role=img][aria-label^="Activity per time bin"]', STRIP_GRID, 0.2, 0.6)
+    page.wait(
+        """(() => { const q = new URLSearchParams(location.search);
+          return location.pathname === '/market' && q.get('symbol') === 'AAA' && !!q.get('from') && !!q.get('to'); })()""",
+        "Market at the brushed interval",
+    )
+
+    # Journey 10.2 without Replay: the symbol's gateway contributions, its
+    # levels, and its findings and episodes, under the canvas.
+    go("/market?symbol=AAA&analyse=participants")
+    roles = {r["gateway"]: r for r in api(f"/flows?snapshot_id={sid}&symbol=AAA")["gateways"]}  # fmt: skip
+    t2 = roles[aw.T2]
+    want = [f"{t2[k]:,}" for k in ("bought", "sold", "maker", "taker", "auction")]
+    # The window settles after a debounce: wait for the whole session's row.
+    page.wait(
+        f"""(() => {{ const t = document.querySelector('table[aria-label="Contributions, AAA"]');
+          const r = t && [...t.querySelectorAll('tbody tr')].find((x) => x.querySelector('th').textContent === 'TRADER02');
+          return !!r && JSON.stringify([...r.querySelectorAll('td')].slice(0, 5).map((c) => c.textContent)) === {json.dumps(json.dumps(want, separators=(",", ":")))}; }})()""",
+        "TRADER02's contribution to AAA over the whole session",
+    )
+    go("/market?symbol=AAA&analyse=levels")
+    _contains(page, "Median time at level", "the price levels")
+    go("/market?symbol=AAA&analyse=checks")
+    page.wait(
+        """(() => { const a = [...document.querySelectorAll('a')].find((x) => x.textContent.startsWith('Episodes of AAA'));
+          if (!a) return false; a.click(); return true; })()""",
+        "the symbol's episodes",
+    )
+    page.wait("location.pathname === '/explorer' && new URLSearchParams(location.search).get('q') === 'symbol:AAA'", "the Explorer scoped to AAA")  # fmt: skip
+
+    # Journey 10.3 without R2: the directed matrix, each pair's share of
+    # both sides, the inventory path, then the two gateways compared.
+    go("/participants/TRADER01?tab=counterparties&symbol=BBB")
+    cells = page.wait(
+        """(() => { const t = document.querySelector('table[aria-label="Seller × buyer, BBB"]');
+          if (!t) return null; const head = [...t.querySelectorAll('thead th')].map((x) => x.textContent);
+          const r = [...t.querySelectorAll('tbody tr')].find((x) => x.querySelector('th').textContent === 'TRADER01');
+          return r ? Object.fromEntries([...r.querySelectorAll('td')].map((c, i) => [head[i + 1], c.textContent])) : null; })()""",
+        "TRADER01's row of the BBB matrix",
+    )
+    for buyer in (aw.T2, aw.T3):
+        volume = sum(e.qty for e in aw.EXECUTIONS if (e.symbol, e.seller, e.buyer) == ("BBB", aw.T1, buyer))  # fmt: skip
+        assert cells[buyer] == f"{volume:,}", cells
+    _contains(page, "Seller's share", "the pair shares")
+    go("/participants/TRADER01?tab=inventory&symbol=BBB")
+    net = sum(e.qty if e.buyer == aw.T1 else -e.qty for e in aw.EXECUTIONS if e.symbol == "BBB" and aw.T1 in (e.buyer, e.seller))  # fmt: skip
+    last = page.wait(
+        """(() => { const t = document.querySelector('table[aria-label="Net traded in window, BBB"]');
+          const rows = t ? [...t.querySelectorAll('tbody tr')] : [];
+          return rows.length ? rows.at(-1).lastElementChild.textContent : null; })()""",
+        "TRADER01's net traded in BBB",
+    )
+    assert last == str(net), (last, net)
+    funnel = page.wait(
+        """(() => { const s = document.querySelector('section[aria-label="Order outcomes"]');
+          return s ? s.textContent : null; })()""",
+        "TRADER01's outcome funnel",
+    )
+    assert "Still open" in funnel and "Expired" in funnel, funnel
+    go("/participants?compare=TRADER01,TRADER03")
+    order = page.wait(
+        """(() => { const c = document.querySelector('section[aria-label="Coverage differences"]');
+          const m = document.querySelector('section[aria-label="Metrics side by side"]');
+          return c && m ? !!(c.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING) : null; })()""",
+        "compare mode",
+    )
+    assert order is True
+    page.wait("!!document.querySelector('[role=img][aria-label^=\"TRADER01 and TRADER03 net traded\"] canvas')", "both paths on one chart")  # fmt: skip
 
     urls = page.js(
         "performance.getEntriesByType('resource').map((e) => e.name)"

@@ -6,6 +6,7 @@
  * side of each trade only: the server sends the counterparty as null.
  */
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { DataTable, type Column } from "@/components/shared/DataTable";
 import { FilterForm, filterDate, filterText, type FilterField, type FilterValues } from "@/components/shared/Filters";
 import { QueryState } from "@/components/shared/QueryState";
@@ -36,8 +37,14 @@ const DATE_FIELDS: FilterField[] = [
   { name: "to", label: "To", type: "date" },
 ];
 
+/** Filters a link may carry (the audit GUI's "Open in clearing": symbol and dates). */
+const LINKED = ["symbol", "from", "to"] as const;
+
 export function TradesView({ gateway, label }: { gateway?: string; label: string }) {
-  const [filters, setFilters] = useState<FilterValues>({});
+  const [params] = useSearchParams();
+  const [filters, setFilters] = useState<FilterValues>(() =>
+    Object.fromEntries(LINKED.flatMap((k) => (params.get(k) ? [[k, params.get(k)!]] : []))),
+  );
   const symbols = useSymbolOptions();
   const fields: FilterField[] = [{ name: "symbol", label: "Symbol", type: "combobox", suggestions: symbols }, ...DATE_FIELDS];
   const trades = useTrades({
@@ -50,7 +57,7 @@ export function TradesView({ gateway, label }: { gateway?: string; label: string
   const explain = useExplain();
   return (
     <>
-      <FilterForm fields={fields} onApply={setFilters} />
+      <FilterForm fields={fields} initial={filters} onApply={setFilters} />
       {trades.data && (
         <p className="mb-2 text-xs text-fg-dim">
           {retained

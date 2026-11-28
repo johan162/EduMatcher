@@ -226,6 +226,8 @@ _REGISTRY: dict[str, dict[str, Field]] = {
                 "The kind of episode it is on",
                 EPISODE_KINDS,
             ),
+            Field("symbol", ID, "The symbol of the episode it is on"),
+            Field("gateway", ID, "The gateway of the episode it is on"),
         )
     },
     LIFELINES: {

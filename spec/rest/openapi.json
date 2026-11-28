@@ -26400,7 +26400,39 @@
                         "n": 0,
                         "censored": 0
                       },
-                      "symbols": []
+                      "symbols": [],
+                      "outcomes": {
+                        "submitted": 0,
+                        "rejected": 0,
+                        "reject_reasons": {},
+                        "admitted": 0,
+                        "ends": [
+                          {
+                            "end": "filled",
+                            "reason": null,
+                            "orders": 0,
+                            "partially_filled": 0
+                          },
+                          {
+                            "end": "cancel.owner",
+                            "reason": null,
+                            "orders": 0,
+                            "partially_filled": 0
+                          },
+                          {
+                            "end": "expired",
+                            "reason": null,
+                            "orders": 0,
+                            "partially_filled": 0
+                          },
+                          {
+                            "end": "open",
+                            "reason": null,
+                            "orders": 0,
+                            "partially_filled": 0
+                          }
+                        ]
+                      }
                     },
                     {
                       "gateway": "TRADER02",
@@ -26438,7 +26470,45 @@
                       "symbols": [
                         "AAA",
                         "BBB"
-                      ]
+                      ],
+                      "outcomes": {
+                        "submitted": 13,
+                        "rejected": 0,
+                        "reject_reasons": {},
+                        "admitted": 13,
+                        "ends": [
+                          {
+                            "end": "filled",
+                            "reason": null,
+                            "orders": 9,
+                            "partially_filled": 0
+                          },
+                          {
+                            "end": "cancel.owner",
+                            "reason": null,
+                            "orders": 3,
+                            "partially_filled": 0
+                          },
+                          {
+                            "end": "cancel.system",
+                            "reason": "INSUFFICIENT_LIQUIDITY",
+                            "orders": 1,
+                            "partially_filled": 1
+                          },
+                          {
+                            "end": "expired",
+                            "reason": null,
+                            "orders": 0,
+                            "partially_filled": 0
+                          },
+                          {
+                            "end": "open",
+                            "reason": null,
+                            "orders": 0,
+                            "partially_filled": 0
+                          }
+                        ]
+                      }
                     }
                   ],
                   "metrics_version": 1,
@@ -26824,7 +26894,45 @@
                     "symbols": [
                       "AAA",
                       "BBB"
-                    ]
+                    ],
+                    "outcomes": {
+                      "submitted": 13,
+                      "rejected": 0,
+                      "reject_reasons": {},
+                      "admitted": 13,
+                      "ends": [
+                        {
+                          "end": "filled",
+                          "reason": null,
+                          "orders": 9,
+                          "partially_filled": 0
+                        },
+                        {
+                          "end": "cancel.owner",
+                          "reason": null,
+                          "orders": 3,
+                          "partially_filled": 0
+                        },
+                        {
+                          "end": "cancel.system",
+                          "reason": "INSUFFICIENT_LIQUIDITY",
+                          "orders": 1,
+                          "partially_filled": 1
+                        },
+                        {
+                          "end": "expired",
+                          "reason": null,
+                          "orders": 0,
+                          "partially_filled": 0
+                        },
+                        {
+                          "end": "open",
+                          "reason": null,
+                          "orders": 0,
+                          "partially_filled": 0
+                        }
+                      ]
+                    }
                   },
                   "symbols": [
                     {
@@ -28535,6 +28643,426 @@
         }
       }
     },
+    "/api/v1/audit/activity": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Activity strip",
+        "description": "The Overview's activity strip (design §9.2): per time bin of the\nwindow on the receipt clock, orders and quote legs admitted (at\nadmission), executions (once per trade), owner and system cancellations\n(at the order's end) and order entries the engine refused, for one\nsymbol or every symbol; the phases; the gaps, and with a symbol its\nhalts. `news` says whether simulator news can be marked on it: only\nwith a measured clock offset (`CLOCK_OFFSET_UNKNOWN` otherwise).",
+        "operationId": "audit_activity",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Records of this symbol.",
+              "title": "Symbol"
+            },
+            "description": "Records of this symbol."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record).",
+              "title": "From"
+            },
+            "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window end, exclusive (default: just after the snapshot's last record).",
+              "title": "To"
+            },
+            "description": "Window end, exclusive (default: just after the snapshot's last record)."
+          },
+          {
+            "name": "bins",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 600,
+              "minimum": 10,
+              "description": "Time bins (10-600).",
+              "default": 120,
+              "title": "Bins"
+            },
+            "description": "Time bins (10-600)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Orders, executions, cancellations and refused entries per time bin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditActivityStrip"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "symbol": "AAA",
+                  "clock": "receipt",
+                  "from_ns": "1781506800001000000",
+                  "to_ns": "1781506898001000001",
+                  "bin_ns": "9800000001",
+                  "bins": [
+                    {
+                      "from_ns": "1781506800001000000",
+                      "to_ns": "1781506809801000001",
+                      "orders": 3,
+                      "executions": 0,
+                      "owner_cancels": 0,
+                      "system_cancels": 0,
+                      "rejects": 0
+                    },
+                    {
+                      "from_ns": "1781506809801000001",
+                      "to_ns": "1781506819601000002",
+                      "orders": 10,
+                      "executions": 2,
+                      "owner_cancels": 0,
+                      "system_cancels": 6,
+                      "rejects": 0
+                    }
+                  ],
+                  "phases": [
+                    {
+                      "phase": "CLOSED",
+                      "from_ns": "1781506800001000000",
+                      "to_ns": "1781506805001000000"
+                    },
+                    {
+                      "phase": "PRE_OPEN",
+                      "from_ns": "1781506805001000000",
+                      "to_ns": "1781506806001000000"
+                    },
+                    {
+                      "phase": "OPENING_AUCTION",
+                      "from_ns": "1781506806001000000",
+                      "to_ns": "1781506812001000000"
+                    },
+                    {
+                      "phase": "CONTINUOUS",
+                      "from_ns": "1781506812001000000",
+                      "to_ns": "1781506893001000000"
+                    },
+                    {
+                      "phase": "CLOSING_AUCTION",
+                      "from_ns": "1781506893001000000",
+                      "to_ns": "1781506896001000000"
+                    },
+                    {
+                      "phase": "CLOSED",
+                      "from_ns": "1781506896001000000",
+                      "to_ns": "1781506898001000000"
+                    }
+                  ],
+                  "masks": [
+                    {
+                      "kind": "halt",
+                      "from_ns": "1781506860001000000",
+                      "to_ns": "1781506891001000000",
+                      "detail": "ADMIN_SYMBOL"
+                    }
+                  ],
+                  "news": {
+                    "available": false,
+                    "reason": "NOT_ATTACHED"
+                  },
+                  "metrics_version": 1,
+                  "metrics": {
+                    "activity": {
+                      "label": "Activity",
+                      "unit": "events per bin",
+                      "definition": "Per time bin on the receipt clock: orders and quote legs admitted (at admission), executions (once per trade), owner and system cancellations (at the order's end) and order entries the engine refused.",
+                      "formula": "count per bin and layer",
+                      "denominator": null,
+                      "policy": null
+                    }
+                  },
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/activity?snapshot_id=s-3f1c9a07be52d4e6a810&symbol=AAA&bins=10"
+                    },
+                    "cli": null,
+                    "cli_reason": "No command line computes this view"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CAPABILITY_UNAVAILABLE": {
+                    "summary": "CAPABILITY_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "CAPABILITY_UNAVAILABLE",
+                        "message": "The snapshot holds no audit record",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit/flows": {
       "get": {
         "tags": [
@@ -28654,7 +29182,7 @@
                   "symbol": "BBB",
                   "bucket": "1m",
                   "from_ns": "1781506800001000000",
-                  "to_ns": "1781506897001000001",
+                  "to_ns": "1781506898001000001",
                   "pairs": [
                     {
                       "seller": "TRADER01",
@@ -28683,6 +29211,28 @@
                       },
                       "seller_share": 0.2857142857142857,
                       "buyer_share": 0.2857142857142857
+                    }
+                  ],
+                  "gateways": [
+                    {
+                      "gateway": "TRADER01",
+                      "symbol": "BBB",
+                      "bought": 1700,
+                      "sold": 700,
+                      "maker": 700,
+                      "taker": 700,
+                      "auction": 1000,
+                      "volume_share": 0.2033898305084746
+                    },
+                    {
+                      "gateway": "TRADER02",
+                      "symbol": "BBB",
+                      "bought": 3500,
+                      "sold": 500,
+                      "maker": 500,
+                      "taker": 3500,
+                      "auction": 0,
+                      "volume_share": 0.3389830508474576
                     }
                   ],
                   "buckets": [
@@ -28740,6 +29290,14 @@
                       "definition": "A pair's volume over all its seller sold (seller_share), and over all its buyer bought (buyer_share), in the symbol and window.",
                       "formula": "pair volume / side's volume",
                       "denominator": "the seller's or the buyer's volume in the symbol",
+                      "policy": null
+                    },
+                    "roles": {
+                      "label": "Role",
+                      "unit": "shares of the symbol",
+                      "definition": "A gateway's executed shares in the symbol as maker (its resting order was hit), taker (it was the aggressor) or in an auction uncross (no aggressor); volume_share is its bought plus sold over twice the symbol's volume (each share has two sides).",
+                      "formula": "sum(quantity) per side and role",
+                      "denominator": "twice the symbol's volume",
                       "policy": null
                     }
                   },
@@ -30610,6 +31168,223 @@
           "commands"
         ],
         "title": "AuditActivity"
+      },
+      "AuditActivityBin": {
+        "properties": {
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders",
+            "description": "Orders and quote legs admitted."
+          },
+          "executions": {
+            "type": "integer",
+            "title": "Executions"
+          },
+          "owner_cancels": {
+            "type": "integer",
+            "title": "Owner Cancels"
+          },
+          "system_cancels": {
+            "type": "integer",
+            "title": "System Cancels"
+          },
+          "rejects": {
+            "type": "integer",
+            "title": "Rejects",
+            "description": "Order entries the engine refused."
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_ns",
+          "to_ns",
+          "orders",
+          "executions",
+          "owner_cancels",
+          "system_cancels",
+          "rejects"
+        ],
+        "title": "AuditActivityBin"
+      },
+      "AuditActivityMask": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "`gap` or `halt`."
+          },
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "from_ns",
+          "to_ns",
+          "detail"
+        ],
+        "title": "AuditActivityMask"
+      },
+      "AuditActivityNews": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "reason"
+        ],
+        "title": "AuditActivityNews"
+      },
+      "AuditActivityPhase": {
+        "properties": {
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phase",
+          "from_ns",
+          "to_ns"
+        ],
+        "title": "AuditActivityPhase"
+      },
+      "AuditActivityStrip": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "clock": {
+            "type": "string",
+            "title": "Clock"
+          },
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "bin_ns": {
+            "type": "string",
+            "title": "Bin Ns"
+          },
+          "bins": {
+            "items": {
+              "$ref": "#/components/schemas/AuditActivityBin"
+            },
+            "type": "array",
+            "title": "Bins"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/AuditActivityPhase"
+            },
+            "type": "array",
+            "title": "Phases"
+          },
+          "masks": {
+            "items": {
+              "$ref": "#/components/schemas/AuditActivityMask"
+            },
+            "type": "array",
+            "title": "Masks"
+          },
+          "news": {
+            "$ref": "#/components/schemas/AuditActivityNews"
+          },
+          "metrics_version": {
+            "type": "integer",
+            "title": "Metrics Version"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AuditMetric"
+            },
+            "type": "object",
+            "title": "Metrics"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "generation",
+          "symbol",
+          "clock",
+          "from_ns",
+          "to_ns",
+          "bin_ns",
+          "bins",
+          "phases",
+          "masks",
+          "news",
+          "metrics_version",
+          "metrics",
+          "reproduce"
+        ],
+        "title": "AuditActivityStrip"
       },
       "AuditAnalysis": {
         "properties": {
@@ -32866,6 +33641,58 @@
         ],
         "title": "AuditFlowPair"
       },
+      "AuditFlowRole": {
+        "properties": {
+          "gateway": {
+            "type": "string",
+            "title": "Gateway"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "bought": {
+            "type": "integer",
+            "title": "Bought"
+          },
+          "sold": {
+            "type": "integer",
+            "title": "Sold"
+          },
+          "maker": {
+            "type": "integer",
+            "title": "Maker",
+            "description": "Shares its resting orders traded."
+          },
+          "taker": {
+            "type": "integer",
+            "title": "Taker",
+            "description": "Shares it traded as aggressor."
+          },
+          "auction": {
+            "type": "integer",
+            "title": "Auction",
+            "description": "Shares it traded in an uncross."
+          },
+          "volume_share": {
+            "type": "number",
+            "title": "Volume Share",
+            "description": "(bought + sold) / (2 * the symbol's volume)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "gateway",
+          "symbol",
+          "bought",
+          "sold",
+          "maker",
+          "taker",
+          "auction",
+          "volume_share"
+        ],
+        "title": "AuditFlowRole"
+      },
       "AuditFlows": {
         "properties": {
           "snapshot_id": {
@@ -32913,6 +33740,14 @@
             "type": "array",
             "title": "Pairs"
           },
+          "gateways": {
+            "items": {
+              "$ref": "#/components/schemas/AuditFlowRole"
+            },
+            "type": "array",
+            "title": "Gateways",
+            "description": "Each gateway's role per symbol."
+          },
           "buckets": {
             "items": {
               "$ref": "#/components/schemas/AuditFlowBucket"
@@ -32945,6 +33780,7 @@
           "from_ns",
           "to_ns",
           "pairs",
+          "gateways",
           "buckets",
           "metrics_version",
           "metrics",
@@ -35375,6 +36211,87 @@
         ],
         "title": "AuditNewsEvent"
       },
+      "AuditOutcomeEnd": {
+        "properties": {
+          "end": {
+            "type": "string",
+            "title": "End",
+            "description": "filled, cancel.owner, cancel.system, expired or open."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "A system cancellation's reason."
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "partially_filled": {
+            "type": "integer",
+            "title": "Partially Filled",
+            "description": "Of these, orders with some but not all shares filled."
+          }
+        },
+        "type": "object",
+        "required": [
+          "end",
+          "reason",
+          "orders",
+          "partially_filled"
+        ],
+        "title": "AuditOutcomeEnd"
+      },
+      "AuditOutcomes": {
+        "properties": {
+          "submitted": {
+            "type": "integer",
+            "title": "Submitted",
+            "description": "rejected + admitted."
+          },
+          "rejected": {
+            "type": "integer",
+            "title": "Rejected"
+          },
+          "reject_reasons": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Reject Reasons",
+            "description": "Per the engine's reject code."
+          },
+          "admitted": {
+            "type": "integer",
+            "title": "Admitted",
+            "description": "The sum of `ends`."
+          },
+          "ends": {
+            "items": {
+              "$ref": "#/components/schemas/AuditOutcomeEnd"
+            },
+            "type": "array",
+            "title": "Ends"
+          }
+        },
+        "type": "object",
+        "required": [
+          "submitted",
+          "rejected",
+          "reject_reasons",
+          "admitted",
+          "ends"
+        ],
+        "title": "AuditOutcomes",
+        "description": "The order outcome funnel: entries, quote legs apart."
+      },
       "AuditParticipant": {
         "properties": {
           "gateway": {
@@ -35434,6 +36351,9 @@
             "type": "array",
             "title": "Symbols",
             "description": "Symbols it traded or had orders in."
+          },
+          "outcomes": {
+            "$ref": "#/components/schemas/AuditOutcomes"
           }
         },
         "type": "object",
@@ -35449,7 +36369,8 @@
           "cancelled_order_rate",
           "message_to_trade",
           "lifetime",
-          "symbols"
+          "symbols",
+          "outcomes"
         ],
         "title": "AuditParticipant"
       },

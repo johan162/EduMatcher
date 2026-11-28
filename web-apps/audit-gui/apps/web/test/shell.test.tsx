@@ -33,10 +33,7 @@ describe("shell", () => {
     ]);
   });
 
-  it.each([
-    ["/participants", "Participants"],
-    ["/investigations", "Investigations"],
-  ])("%s is not in this release, and says so", (path, name) => {
+  it.each([["/investigations", "Investigations"]])("%s is not in this release, and says so", (path, name) => {
     renderApp(path);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(name);
     expect(screen.getByText("Not in this release.")).toBeTruthy();
