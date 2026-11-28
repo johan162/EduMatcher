@@ -2021,8 +2021,8 @@ async def audit_frames(
 ) -> dict[str, Any]:
     """Playback frames for one illustration (design §9.11): one frame per
     recorded execution in canonical order (`key` as `/audit/events` names
-    it), each with the state it leaves (`flow_ring`: each gateway's net
-    traded in the window; `sankey`: cumulative pair volumes), a freeze frame
+    it), each with the state it leaves (`pairs`: the cumulative pair flows;
+    `flow_ring` adds `net`, each gateway's net traded in the window), a freeze frame
     for every gap and halt in the window (never tweened across), and the
     idle spans a player skips (`skipped`, `skipped_ns`). `source` is
     `recorded`. Over `budget` (2,000) frames the window is cut into equal

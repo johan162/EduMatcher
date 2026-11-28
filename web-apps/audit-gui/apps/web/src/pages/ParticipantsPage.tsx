@@ -18,6 +18,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useFlows, useParticipant, useParticipants, useSnapshot } from "@/api/queries";
 import type { MetricT, ParticipantDetailT, ParticipantT, ParticipantsT } from "@/api/schemas";
 import { CompareGatewaysLink, PinButton } from "@/components/basket/Basket";
+import { FlowIllustrations } from "@/components/illustrations/FlowIllustrations";
 import { FlowMatrix, PairTable } from "@/components/participants/Counterparties";
 import { Funnel } from "@/components/participants/Funnel";
 import { InventoryPath } from "@/components/participants/InventoryPath";
@@ -225,7 +226,7 @@ function Profile({ snapshotId, gateway }: { snapshotId: string; gateway: string 
             {tab === "activity" && <ActivityTab d={d} />}
             {tab === "symbols" && <SymbolsTab d={d} />}
             {tab === "execution" && <ExecutionTab d={d} />}
-            {tab === "counterparties" && symbol && <CounterpartiesTab snapshotId={snapshotId} gateway={gateway} symbol={symbol} />}
+            {tab === "counterparties" && symbol && <CounterpartiesTab snapshotId={snapshotId} gateway={gateway} symbol={symbol} decimals={d.symbols.find((s) => s.symbol === symbol)?.tick_decimals ?? null} />}
             {tab === "inventory" && (
               <div className="space-y-4">
                 <Funnel outcomes={d.participant.outcomes} />
@@ -369,7 +370,7 @@ function ExecutionTab({ d }: { d: ParticipantDetailT }) {
   );
 }
 
-function CounterpartiesTab({ snapshotId, gateway, symbol }: { snapshotId: string; gateway: string; symbol: string }) {
+function CounterpartiesTab({ snapshotId, gateway, symbol, decimals }: { snapshotId: string; gateway: string; symbol: string; decimals: number | null }) {  // prettier-ignore
   const flows = useFlows(snapshotId, symbol);
   return (
     <QueryState query={flows} isEmpty={(f) => f.pairs.length === 0} emptyTitle={`No execution in ${symbol}`}>
@@ -381,7 +382,7 @@ function CounterpartiesTab({ snapshotId, gateway, symbol }: { snapshotId: string
           </p>
           <PairTable flows={f} gateway={gateway} />
           <FlowMatrix flows={f} gateway={gateway} />
-          <p className="text-fg-faint">The flow ring and the time-windowed Sankey play these flows; not in this release.</p>
+          <FlowIllustrations snapshotId={snapshotId} symbol={symbol} decimals={decimals} />
         </div>
       )}
     </QueryState>

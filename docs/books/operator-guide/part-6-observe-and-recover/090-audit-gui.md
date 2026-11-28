@@ -228,6 +228,19 @@ position) and Findings & stories. **Open in clearing** opens the gateway's
 trades in the clearing GUI on the same host at port 8096, with the symbol
 and the snapshot's days.
 
+The Counterparties tab plays the symbol's trades as a **flow ring** (each
+trade a particle from seller to buyer, edges the pair flows so far, bars
+the net traded in window) or a **Sankey** of a sliding window (10 s to the
+whole window). Every frame is a recorded event, badged **Recorded**: play,
+pause, step, next trade and speed move one cursor (the URL's `frame`),
+shared with the frame table. A gap holds the last recorded state under a
+"no data" overlay; idle periods are skipped, and the label lists them. With
+reduced motion set in the browser or system, or when only the keyboard has
+been used, the static final state and the table come first. Over 2,000
+trades the frames are buckets, and the player says so. With simulator
+context, Market shows the **news absorption** panel, which says it cannot
+be drawn while the simulator's clock offset is not measured.
+
 Pin two to four gateways and use **Compare pinned gateways**: coverage
 differences (symbols only one gateway traded) come first, then the metrics
 side by side, the funnels on one scale and the inventory paths of a common
@@ -338,7 +351,8 @@ Market opens.
 
 Not yet: the Investigations workspace; exports and Copy as API/CLI;
 requesting a re-run or a queue from the GUI;
-replay mode and the teaching animations; the venue's timezone (times are
+replay mode and the replay-attached animations (queue ladder, domino
+chain and the rest); the venue's timezone (times are
 UTC); a run selector (the canvas shows every run of the snapshot, and each
 lifeline names its run); expiry of old snapshots in `data/audit-gui/`;
 exports.

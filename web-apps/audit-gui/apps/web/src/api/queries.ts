@@ -464,12 +464,17 @@ export function useFlows(id: string, symbol: string | null, from: string | null 
   return read(["audit", "flows", id, symbol, from, to], `${V1}/flows?${query({ snapshot_id: id, symbol, from, to })}`, Flows);
 }
 
-/** A symbol's flow-ring frames: each gateway's net traded after every trade. */
-export function useNetFrames(id: string, symbol: string | null) {
+/** An illustration's frames of one symbol (`flow_ring`, `sankey`, `news_absorption`). */
+export function useFrames(id: string, kind: string, symbol: string | null) {
   return read(
-    ["audit", "frames", id, "flow_ring", symbol],
-    `${V1}/frames?${query({ snapshot_id: id, kind: "flow_ring", symbol })}`,
+    ["audit", "frames", id, kind, symbol],
+    `${V1}/frames?${query({ snapshot_id: id, kind, symbol })}`,
     Frames,
     symbol !== null,
   );
+}
+
+/** A symbol's flow-ring frames: each gateway's net traded after every trade. */
+export function useNetFrames(id: string, symbol: string | null) {
+  return useFrames(id, "flow_ring", symbol);
 }

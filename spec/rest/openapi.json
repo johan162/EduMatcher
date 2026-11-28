@@ -29536,7 +29536,7 @@
           "audit"
         ],
         "summary": "Illustration frames",
-        "description": "Playback frames for one illustration (design §9.11): one frame per\nrecorded execution in canonical order (`key` as `/audit/events` names\nit), each with the state it leaves (`flow_ring`: each gateway's net\ntraded in the window; `sankey`: cumulative pair volumes), a freeze frame\nfor every gap and halt in the window (never tweened across), and the\nidle spans a player skips (`skipped`, `skipped_ns`). `source` is\n`recorded`. Over `budget` (2,000) frames the window is cut into equal\nbuckets, one frame each, and `bucketed` is true. `news_absorption`\nneeds news on the engine's clock: unavailable while the simulator's\nclock offset is not measured (`CLOCK_OFFSET_UNKNOWN`).",
+        "description": "Playback frames for one illustration (design §9.11): one frame per\nrecorded execution in canonical order (`key` as `/audit/events` names\nit), each with the state it leaves (`pairs`: the cumulative pair flows;\n`flow_ring` adds `net`, each gateway's net traded in the window), a freeze frame\nfor every gap and halt in the window (never tweened across), and the\nidle spans a player skips (`skipped`, `skipped_ns`). `source` is\n`recorded`. Over `budget` (2,000) frames the window is cut into equal\nbuckets, one frame each, and `bucketed` is true. `news_absorption`\nneeds news on the engine's clock: unavailable while the simulator's\nclock offset is not measured (`CLOCK_OFFSET_UNKNOWN`).",
         "operationId": "audit_frames",
         "security": [
           {
@@ -29659,7 +29659,15 @@
                       "net": {
                         "TRADER01": 60,
                         "TRADER02": -60
-                      }
+                      },
+                      "pairs": [
+                        {
+                          "seller": "TRADER02",
+                          "buyer": "TRADER01",
+                          "trades": 1,
+                          "volume": 60
+                        }
+                      ]
                     },
                     {
                       "seq": 3,
@@ -34269,7 +34277,7 @@
               }
             ],
             "title": "Pairs",
-            "description": "sankey: cumulative flows."
+            "description": "Cumulative pair flows since the window start."
           }
         },
         "type": "object",

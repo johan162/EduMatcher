@@ -3982,8 +3982,8 @@ pairs' trades and volume.
 Purpose: playback frames for one illustration of one symbol. Every frame is
 a recorded event, never an invented state: one `trade` frame per execution in
 canonical order (`key` as `/audit/events` names it, its time, seller, buyer,
-quantity and price) with the state it leaves (`flow_ring`: each gateway's
-`net` traded in the window; `sankey`: cumulative `pairs`), and a freeze frame
+quantity and price) with the state it leaves (`pairs`: the cumulative pair
+flows; `flow_ring` adds each gateway's `net` traded in the window), and a freeze frame
 (`gap`, `halt`, `freeze: true`) for every gap and halt in the window, which a
 player never tweens across. `skipped` lists the idle spans (over 5 s) a
 player skips, `skipped_ns` their total. `source` is `recorded`. Over `budget`

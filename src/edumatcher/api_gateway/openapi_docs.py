@@ -2921,6 +2921,9 @@ AUDIT_FRAMES: dict[str, Any] = {
             "qty": 60,
             "price": {"ticks": 10000, "money": "100.00"},
             "net": {"TRADER01": 60, "TRADER02": -60},
+            "pairs": [
+                {"seller": "TRADER02", "buyer": "TRADER01", "trades": 1, "volume": 60}
+            ],
         },
         {
             "seq": 3,

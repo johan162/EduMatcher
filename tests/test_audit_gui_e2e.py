@@ -629,6 +629,38 @@ def test_au0_market_journey(page: Page, gui: str, gateway: str, world: World) ->
     assert order is True
     page.wait("!!document.querySelector('[role=img][aria-label^=\"TRADER01 and TRADER03 net traded\"] canvas')", "both paths on one chart")  # fmt: skip
 
+    # The illustration player (AG19): the flow ring and the Sankey draw in a
+    # real ECharts (the lines and sankey series), the ring's frame table has
+    # one row per BBB execution, and Play moves the shared cursor.
+    page.js(
+        "window.__errors = []; addEventListener('error', (e) => __errors.push(String(e.message)));"
+        "addEventListener('unhandledrejection', (e) => __errors.push(String(e.reason)))"
+    )
+    go("/participants/TRADER01?tab=counterparties&symbol=BBB")
+    page.wait("!!document.querySelector('[role=img][aria-label^=\"Flow ring, BBB\"] canvas')", "the flow ring")  # fmt: skip
+    rows = page.wait(
+        """(() => { const t = document.querySelector('table[aria-label="Flow ring, BBB: frames"]');
+          return t ? [...t.querySelectorAll('tbody tr')].map((r) => r.lastElementChild.textContent) : null; })()""",
+        "the ring's frames",
+    )
+    # One frame per execution, and the recorder gap (market-wide) as a freeze.
+    assert sum(" sold " in r for r in rows) == sum(e.symbol == "BBB" for e in aw.EXECUTIONS), rows  # fmt: skip
+    assert sum(r.startswith("No data (gap)") for r in rows) == (1 if world.gap_eseq else 0), rows  # fmt: skip
+    for name in ("Animated", "First frame", "Play"):
+        page.wait(
+            f"""(() => {{ const b = [...document.querySelectorAll('button')].find((x) => x.textContent === {json.dumps(name)} || x.getAttribute('aria-label') === {json.dumps(name)});
+              if (!b) return false; b.click(); return true; }})()""",
+            name,
+        )
+    page.wait("Number(new URLSearchParams(location.search).get('frame')) >= 2", "the cursor playing forward")  # fmt: skip
+    page.wait(
+        """(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Sankey');
+          if (!b) return false; b.click(); return true; })()""",
+        "the Sankey",
+    )
+    page.wait("!!document.querySelector('[role=img][aria-label^=\"Flow Sankey, BBB\"] canvas')", "the Sankey's chart")  # fmt: skip
+    assert page.js("window.__errors") == []
+
     urls = page.js(
         "performance.getEntriesByType('resource').map((e) => e.name)"
         ".concat([location.href])"

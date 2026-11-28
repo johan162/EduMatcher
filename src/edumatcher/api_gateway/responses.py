@@ -2588,7 +2588,7 @@ class AuditFrame(BaseModel):
     last_key: str | None = None
     masks: list[str] | None = None
     net: dict[str, int] | None = Field(default=None, description="flow_ring: net traded in window.")  # fmt: skip
-    pairs: list[AuditBucketPair] | None = Field(default=None, description="sankey: cumulative flows.")  # fmt: skip
+    pairs: list[AuditBucketPair] | None = Field(default=None, description="Cumulative pair flows since the window start.")  # fmt: skip
 
 
 class AuditFrames(BaseModel):

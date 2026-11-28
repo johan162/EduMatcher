@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG18 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG19 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -77,7 +77,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 16 | AG16 | Simulator context adapter: news, true value, presets, clock offset | AU-4 | AG8, D5 | 1.5 d | ☑ | 2026-11-28 |
 | 17 | AG17 | Counterparty `/flows` and the `/frames` frame service | AU-4 | AG14 | 2 d | ☑ | 2026-11-28 |
 | 18 | AG18 | Overview, Participants, Market Analyse tabs and compare mode | AU-4 | AG13–AG16 | 3 d | ☑ | 2026-11-28 |
-| 19 | AG19 | Illustration player and first illustrations: flow ring, Sankey, news absorption | AU-4 | AG17, AG18 | 2 d | ☐ | |
+| 19 | AG19 | Illustration player and first illustrations: flow ring, Sankey, news absorption | AU-4 | AG17, AG18 | 2 d | ☑ | 2026-11-28 |
 | 20 | AG20 | Re-run and queue jobs in the worker, with divergence tracking | AU-5 | AG9 | 3 d | ☐ | |
 | 21 | AG21 | Market Replay mode: transport, book at cursor, Recorded/Reproduced/Queue | AU-5 | AG6, AG13, AG20 | 3 d | ☐ | |
 | 22 | AG22 | Replay illustrations: queue ladder, layering, domino, momentum, corridor, auction, SMP, swimlane | AU-5 | AG19, AG21 | 3 d | ☐ | |
@@ -1035,6 +1035,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF85 | AG18 | P3 | Market Levels: per price level lifetimes and withdrawals. No route serves them. | Computed in the GUI from the window's lifelines (the canvas's own read, with its filter): orders per (side, price) of their book segments, time at the level, the end counted at the order's last level. Over the lifeline cap the server's per-level table already shows. Queue entry points need the queue re-run (AG21). |
 | AGF86 | AG18 | P3 | Events & checks and a profile's Findings tab need findings by symbol and gateway; `/findings` could not filter by either. | The findings filter gained `symbol:` and `gateway:`, the episode's (a finding without one is in no symbol's scope). The CLI reproduction declines them with its reason, as for any clause `anomalies` cannot express. |
 | AGF87 | AG18 | P3 | Bundle size: the main chunk was already over Vite's 500 kB warning (539 kB) and is now 592 kB (178 kB gzip). | ECharts stays in its own lazy chunk. Splitting the workspaces into route chunks would bring the shell under the warning: not done, not needed for the LAN deployment. Open. |
+| AGF88 | AG19 | P3 | The ring draws pair flows as edges, but `flow_ring` frames carried only each gateway's net (AG17); over the budget the GUI could not rebuild the edges. | `flow_ring` frames now carry the cumulative `pairs` too (the Sankey's state), per trade and per bucket. The test holds the last frame to `/flows`, bucketed or not. |
+| AGF89 | AG19 | P3 | Design §9.11.1 ties the player to Replay mode's cursor and offers "jump to next finding". | Replay mode is AG22. Until then the cursor is the URL's `frame`, shared by the player and its frame table. "Next trade" steps over freeze frames. "Next finding" needs findings placed on frames: AG22, with the cursor. |
+| AGF90 | AG19 | P3 | "Keyboard-only users get the static view by default": a browser does not say who is a keyboard-only user. | Approximation: Tab pressed before any pointer, touch or mouse input in the session. Reduced motion (`prefers-reduced-motion`) is read from the browser, and also turns easing off in the animated view. The static view (final state and frame table) is one click away for everyone, and so is the animation. |
+| AGF91 | AG19 | P3 | AGF76 left the Sankey's sliding window to the player. | The GUI takes the cumulative pairs at the cursor's state less those of the last state before its time minus the window (10 s, 1 min, 5 min or the whole window). With buckets, the window snaps to bucket ends. |
+| AGF92 | AG19 | P3 | Player timing is not specified beyond "×N speed". | Each frame is held for the time to the next frame over the speed, clamped to between 60 ms and 1.5 s. A skipped idle span plays in 400 ms and a freeze frame is held for 800 ms. Easing lasts 150 ms and is off on freeze frames. |
+| AGF93 | AG19 | P3 | Design §9.11.3 also places illustrations on evidence cards and in debrief clips. | Not in AG19: cards name their illustration with the R2 detectors, and clips are AG24. The news absorption panel shows only with simulator context, as unavailable while the clock offset is unmeasured (AGF70, AGF77). |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1826,3 +1832,45 @@ AGF26.
   it can be dragged.
 - After upgrading, rebuild prepared snapshots: market.db and
   aggregates.json changed.
+
+### 8.20 AG19 done note (2026-11-28)
+
+- **Backend:** `flow_ring` frames carry the cumulative pair flows as well
+  as the net (AGF88). REST chapter and example updated.
+- **`IllustrationPlayer`:**
+  - controls: first, step back, play/pause, step forward, next trade and
+    speed;
+  - the cursor in the URL (`frame`), shared with the frame table;
+  - the caption under the cursor and a running clock;
+  - the "Recorded" source badge in both views;
+  - the "×N speed, idle periods skipped (…)" label and the skipped spans;
+  - freeze frames hold the last state under a hatched "no data" overlay,
+    with no easing;
+  - easing of at most 150 ms;
+  - the static final state and the table by default for reduced motion
+    and keyboard-only users (AGF90);
+  - a bucketed notice;
+  - the timing in AGF92.
+- **Illustrations:**
+  - the flow ring: ECharts `lines` edges with a particle effect for the
+    trade under the cursor, gateways on a circle, net-in-window bars, no
+    cycle highlighting;
+  - the sliding-window Sankey (AGF91). Both are in Participants ›
+    Counterparties (`illustration=`).
+  - The news absorption panel in Market, with simulator context, says why
+    it is unavailable.
+  - ECharts registers `lines` and `sankey`.
+- **Tests, written before the code:**
+  - Python, 1: the ring's pairs equal `/flows`, bucketed or not.
+  - Vitest, 11: the controls move the shared cursor; a gap freezes
+    without easing; the compression label and spans; static by default
+    for reduced motion and keyboard-only users; the source badge in both
+    views; the bucketed notice; the sliding window; the ring's pair
+    totals equal the matrix's, with no cycle series; the Sankey; news
+    absorption unavailable.
+  - The browser journey: the ring and the Sankey draw in real ECharts;
+    the frame table has one row per BBB execution plus the world's gap;
+    Play advances the cursor; no page error.
+- The bundle grew: main chunk 607 kB, ECharts chunk 621 kB (AGF87).
+- No stored format changed (frames are computed per request): prepared
+  snapshots need no rebuild.

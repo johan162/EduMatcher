@@ -14,6 +14,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { filterRefusal } from "@/api/errors";
 import { useHeatmap, useLifelines, useSnapshot, useTrades } from "@/api/queries";
 import type { LifelineT, LifelinesT } from "@/api/schemas";
+import { NewsAbsorption } from "@/components/illustrations/NewsAbsorption";
 import { AnalyseTabs } from "@/components/market/AnalyseTabs";
 import { buildOption, maskText, pickLifeline, type CanvasInput } from "@/components/market/chartOption";
 import { EChart } from "@/components/market/EChart";
@@ -102,6 +103,7 @@ function Market({ snapshotId }: { snapshotId: string }) {
           {snapshot.isError && <ErrorPanel error={snapshot.error} />}
         </div>
         {symbol && <Canvas snapshotId={snapshotId} symbol={symbol} params={params} update={update} />}
+        {symbol && snapshot.data?.sim_context && <NewsAbsorption snapshotId={snapshotId} symbol={symbol} />}
       </div>
       {symbol && params.get("order") && (
         <OrderDrawer

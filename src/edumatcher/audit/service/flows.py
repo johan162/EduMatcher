@@ -11,6 +11,9 @@ ticks, never summed across symbols. A pair's share of each side is its
 volume over all its seller sold, and over all its buyer bought, in that
 symbol and window.
 
+A frame carries the state it leaves: the cumulative pair flows since the
+window start, and for the ring each gateway's net traded in window too.
+
 Frames are a playback, not a simulation (design §9.11.1): one frame per
 recorded execution in canonical order, a freeze frame for every gap or halt
 in the window (never tweened across), and the idle spans a player skips
@@ -150,14 +153,16 @@ def frames(
     flow_n: Counter[tuple[str, str]] = Counter()
 
     def state() -> dict[str, Any]:
-        if kind == FLOW_RING:
-            return {"net": dict(sorted(net.items()))}
-        return {
+        pairs = {
             "pairs": [
                 {"seller": s, "buyer": b, "trades": flow_n[(s, b)], "volume": v}
                 for (s, b), v in sorted(flow.items())
             ]
         }
+        # The ring draws the pair flows as edges and the net as node bars.
+        return (
+            {"net": dict(sorted(net.items())), **pairs} if kind == FLOW_RING else pairs
+        )
 
     def apply(t: Trade) -> None:
         if t.seller is None or t.buyer is None:

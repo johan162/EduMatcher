@@ -183,6 +183,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         heading: "Reading it",
         bullets: [
           "Counterparties: each trade once, seller to buyer, in the symbol's shares; a pair's share is of all its seller sold and of all its buyer bought.",
+          "The flow ring and the Sankey play the recorded trades: play, pause, step, next trade and speed move one cursor, shared with the frame table. A gap holds the last recorded state under a hatched no-data overlay; idle periods are skipped and listed. With reduced motion, or using only the keyboard, the static final state and the table come first; Animated is one click away. Cycle highlighting is R2.",
           "Inventory & outcomes: the outcome funnel (submitted, rejected or admitted, then each order's end, partially filled ones counted within their end) and the path of net traded in window, which is not a position.",
           "Pin two gateways and open Compare pinned gateways: coverage differences come first, then the metrics side by side, the funnels on one scale and the inventory paths on shared axes.",
           "Open in clearing opens the gateway's clearing trades with the symbol and the snapshot's days.",

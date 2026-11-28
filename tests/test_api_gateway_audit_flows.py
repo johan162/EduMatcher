@@ -202,3 +202,16 @@ def test_frames_validate_their_arguments(app: Any, sid: str) -> None:
     )
     assert _get(app, f"/frames?snapshot_id={sid}&kind=flow_ring")[0] == 400
     assert _get(app, f"/frames?snapshot_id={sid}&kind=flow_ring&symbol=ZZZ")[1]["error"]["code"] == "UNKNOWN_ENTITY"  # fmt: skip
+
+
+def test_the_ring_carries_the_pair_flows_it_draws(
+    app: Any, sid: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The ring's edges are the cumulative pair flows (AG19): its last frame
+    equals /flows, per trade and per bucket alike."""
+    flows = {(p["seller"], p["buyer"]): (p["trades"], p["volume"]) for p in _read(app, f"/flows?snapshot_id={sid}&symbol=BBB")["pairs"]}  # fmt: skip
+    for budget in (audit_session.FRAME_BUDGET, 3):
+        monkeypatch.setattr(audit_session, "FRAME_BUDGET", budget)
+        last = _frames(app, sid, "&kind=flow_ring&symbol=BBB")["frames"][-1]
+        assert {(p["seller"], p["buyer"]): (p["trades"], p["volume"]) for p in last["pairs"]} == flows  # fmt: skip
+        assert last["net"]
