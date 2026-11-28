@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG23 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG24 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -82,7 +82,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 21 | AG21 | Market Replay mode: transport, book at cursor, Recorded/Reproduced/Queue | AU-5 | AG6, AG13, AG20 | 3 d | ☑ | 2026-11-28 |
 | 22 | AG22 | Replay illustrations: queue ladder, layering, domino, momentum, corridor, auction, SMP, swimlane | AU-5 | AG19, AG21 | 3 d | ☑ | 2026-11-28 |
 | 23 | AG23 | Evidence bundle, CSV and Parquet notebook exports with redaction | AU-6 | AG9, AG13, D8 | 2.5 d | ☑ | 2026-11-28 |
-| 24 | AG24 | Debrief reports, teaching clips, saved views | AU-6 | AG18, AG19, AG23, D4 | 2.5 d | ☐ | |
+| 24 | AG24 | Debrief reports, teaching clips, saved views | AU-6 | AG18, AG19, AG23, D4 | 2.5 d | ☑ | 2026-11-28 |
 | 25 | AG25 | R1 hardening: benchmark, accessibility, deployment, docs, holistic review | AU-6 | AG11, AG22, AG24, D2 | 3 d | ☐ | |
 
 ### R2 — behavioural surveillance (design AU-7)
@@ -1067,6 +1067,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF117 | AG23 | P3 | Snapshot expiry: "an expired snapshot gives an explicit unavailable result". | Snapshots do not expire yet (AGF32). An export names the generation its items were seen in; a generation no longer kept makes the job `unavailable` (`GENERATION_EXPIRED`), never an export of another one. A changed or missing retained file is `SOURCE_CHANGED` or `SOURCE_MISSING`. Exports themselves are kept under `data/audit-gui/exports/` with no expiry: open. |
 | AGF118 | AG23 | P3 | Design §9.8 R1: list authorized exports and jobs. | Not in AG23: the basket rail follows the export it started; a list of exports belongs to the Investigations workspace. The archive downloads through `GET /exports/{job_id}` (ADMIN, the key in a header, never in the URL), the first binary route of the gateway. The OpenAPI test now allows a binary success with no JSON example. |
 | AGF119 | AG23 | P3 | Test harness: a streamed response. | The gateway test harness answered a request's second `receive` with a disconnect, which a streamed `FileResponse` takes as the client leaving (an empty body). It now waits, as a client does; it also returns raw bytes on request (`raw=True`). |
+| AGF120 | AG24 | P3 | Notable episodes "picked by documented rules (largest move, longest halt, deepest stop cascade)". | The rules, as the report states them: the largest relative price change between two consecutive executions of a symbol; the longest halt from its halt to its resumption; the most stops fired by one command's chain (one correlation id). Ties go to the first. Each links into Market Replay with 10 s either side. The rules live in `debrief.RULES`, and `notable.json` holds the results. |
+| AGF121 | AG24 | P3 | Per-gateway page redaction (design §9.8, D4). | The page names its own gateway. Every other gateway is `Counterparty N`, numbered in sorted order, stable within the report, in the page and its clips alike. The page is built from aggregates, flows and trades only: no raw records, no iceberg reserve or refill. The test checks that no other gateway id appears anywhere in the archive. Per D4 the page is an instructor-reviewed extract: running it needs an ADMIN key. |
+| AGF122 | AG24 | P3 | "Includes the simulator true value only when the instructor enables it for a finished session". | `true_value` is refused (`unavailable`) without simulator context (`NOT_ATTACHED`) or when the trail's last run did not end with its shutdown, an `EOD` book checkpoint after the last start (`SESSION_NOT_FINISHED`). The jumps are listed on the simulator's clock, never placed among the trades (AGF70). |
+| AGF123 | AG24 | P3 | Clips: "WebM or an animated SVG frame strip". | A static SVG frame strip per notable episode (up to 8 sampled frames and each gap or halt as a hatched "no data" panel), with the snapshot id, the Recorded badge and "Teaching clip: not evidence". No script, no WebM: an animated SVG or a video can come later. Clips are made by the debrief job, not from the GUI's player. |
+| AGF124 | AG24 | P3 | Saved views (design §9.1): starter views for the journeys of section 10. | Saved in browser storage (`audit-gui.views`), validated on read (an address in this application only; anything else is dropped). A view drops the snapshot and the basket from the address, so it opens in the pinned snapshot. The six starters open each journey's first workspace. Layout beyond the address (an open drawer, a scroll position) is not saved. |
+| AGF125 | AG24 | P3 | The debrief archive. | Written like an export's (the same `Archive`, `inventory.json` and download route) and under the same redaction rules. The session report includes the simulator's news headlines on their own clock when context is attached. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -2089,3 +2095,40 @@ AGF26.
     redactions, cuts and a header-only download; CSV; Parquet unavailable.
   - The browser journey exports the basket through the real worker and
     saves the archive, with no key in any URL.
+
+### 8.25 AG24 done note (2026-11-28)
+
+- **Backend:**
+  - `audit/service/debrief.py`:
+    - a document model rendered to Markdown and escaped HTML;
+    - the notable-episode rules (AGF120);
+    - the session report, and one gateway's page under aliases (AGF121);
+    - the true value only for a finished session with context (AGF122);
+    - SVG clips (AGF123);
+    - `run_debrief`.
+  - Job kind `debrief`, with strict options `gateway`, `true_value` and
+    `clips`; `/exports/{job_id}` serves its archive. Export's `Archive`
+    and `records` are public.
+- **GUI:**
+  - the Overview's **Debrief** panel: whole session or one gateway,
+    clips, true value (only with simulator context), then the archive;
+  - the shared `JobArchive` component, also under the basket's Export;
+  - the top bar's **Views**: starter views and views saved in this
+    browser, with save, open and delete.
+- **Tests, written before the code:**
+  - Python, 9:
+    - the report's sections;
+    - the notable episodes against the world's tables and records;
+    - a gateway page with no other gateway id anywhere, stable aliases
+      and no reserve data;
+    - the page's figures;
+    - the true value enabled, disabled and refused;
+    - finished or not;
+    - clips with the snapshot id and the badge;
+    - an unknown gateway;
+    - validation.
+  - Vitest, 4: one gateway's page with clips, requested and downloaded;
+    the true value disabled without context; saved views round-trip,
+    starters, reopen and delete; untrusted stored views dropped.
+  - **Journey 10.5 in the browser with the real worker:** the Overview's
+    strip, a student's page with clips, its download, then compare mode.

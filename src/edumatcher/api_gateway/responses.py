@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, create_model
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, create_model
 
 from edumatcher.compdb import store as compdb
 from edumatcher.models.generated.rest import book as rest_book
@@ -1339,7 +1339,7 @@ class AuditJobProgress(BaseModel):
 
 
 AuditJobKind = Literal[
-    "prepare", "verify", "forensics_import", "rerun", "queue", "export"
+    "prepare", "verify", "forensics_import", "rerun", "queue", "export", "debrief"
 ]
 
 
@@ -1414,6 +1414,9 @@ class AuditJobOptions(BaseModel):
     to_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="`export` tables: window end, epoch ns.")  # fmt: skip
     generation: int | None = Field(default=None, ge=1, description="`export`: the read-model generation the items were seen in (default the current).")  # fmt: skip
     question: str | None = Field(default=None, max_length=500, description="`export` `bundle`: the investigation question, for the summary.")  # fmt: skip
+    gateway: str | None = Field(default=None, min_length=1, max_length=64, description="`debrief`: one gateway's own page only, every other gateway under an alias.")  # fmt: skip
+    true_value: StrictBool = Field(default=False, description="`debrief`: include the simulator's true value (a finished session with simulator context only).")  # fmt: skip
+    clips: StrictBool = Field(default=False, description="`debrief`: add teaching clips (SVG frame strips) of the notable episodes.")  # fmt: skip
 
 
 class AuditJobRequest(BaseModel):

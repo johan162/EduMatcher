@@ -106,7 +106,14 @@ from edumatcher.audit.service.session import (
     UnknownEntity,
     require_behaviour_lane,
 )
-from edumatcher.audit.service.jobs import EXPORT, PREPARE, QUEUE, SUCCEEDED, Job
+from edumatcher.audit.service.jobs import (
+    DEBRIEF,
+    EXPORT,
+    PREPARE,
+    QUEUE,
+    SUCCEEDED,
+    Job,
+)
 from edumatcher.audit.service.rows import ns_as_strings
 from edumatcher.audit.service.snapshot import SnapshotDescriptor
 
@@ -2265,6 +2272,18 @@ def _job_options(body: AuditJobRequest) -> dict[str, Any]:
     """The options a job of *body*'s kind keeps; 400 for any other."""
     o = body.options
     export = {"format": o.format, "items": o.items, "from_ns": o.from_ns, "to_ns": o.to_ns, "generation": o.generation, "question": o.question}  # fmt: skip
+    debriefing = {"gateway": o.gateway, "true_value": o.true_value or None, "clips": o.clips or None}  # fmt: skip
+    if body.kind == DEBRIEF:
+        others = {"order": o.order, "symbol": o.symbol, "price_ticks": o.price_ticks, "side": o.side, **{k: v for k, v in export.items() if v is not None}}  # fmt: skip
+        for name, value in others.items():
+            if value is not None or (name == "force" and o.force):
+                _invalid(f"options.{name}", f"`{name}` does not apply to `debrief`")
+        if o.force or o.anonymise:
+            _invalid("options.force" if o.force else "options.anonymise", "Not a `debrief` option")  # fmt: skip
+        return {k: v for k, v in debriefing.items() if v is not None}
+    if any(v is not None for v in debriefing.values()):
+        name = next(k for k, v in debriefing.items() if v is not None)
+        _invalid(f"options.{name}", f"`{name}` applies to `debrief` only, not `{body.kind}`")  # fmt: skip
     if body.kind == EXPORT:
         return _export_options(o)
     if any(v is not None for v in export.values()):
@@ -2354,7 +2373,7 @@ async def cancel_audit_job(
 async def audit_export_download(
     request: Request, session: Annotated[Session, Depends(auth)], job_id: _JobId
 ) -> FileResponse:
-    """A succeeded `export` job's archive (`application/zip`): its members,
+    """A succeeded `export` or `debrief` job's archive (`application/zip`): its members,
     and `inventory.json` with each member's SHA-256, the redactions and the
     truncations. The archive's own SHA-256 is in the job's result. ADMIN
     only, like every audit route; the key is a header, never in the URL."""
@@ -2365,7 +2384,11 @@ async def audit_export_download(
     except UnknownJob as exc:
         raise _unknown_job(exc) from exc
     path = exports.archive_path(FsPath(service.store), job_id)
-    if job.kind != EXPORT or job.state != SUCCEEDED or not path.is_file():
+    if (
+        job.kind not in (EXPORT, DEBRIEF)
+        or job.state != SUCCEEDED
+        or not path.is_file()
+    ):
         raise _error(409, {"code": "JOB_NOT_SUCCEEDED", "message": f"job {job_id} has no export to download ({job.kind}, {job.state})"})  # fmt: skip
     name = f"{job.snapshot_id}-{job_id}-{job.options.get('format')}.zip"
     return FileResponse(path, media_type="application/zip", filename=name)

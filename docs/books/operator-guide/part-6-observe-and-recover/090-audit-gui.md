@@ -207,6 +207,28 @@ is not marked on it: news carries the simulator's clock, and its offset to
 the engine's is not measured. **Needs review** lists each lane's first
 findings; **What changed?** says it is unavailable.
 
+**Debrief** on the Overview runs a `debrief` job, downloaded like an export:
+
+- **The whole session's report** (Markdown and HTML): the timeline, market
+  quality per symbol, every gateway's page (outcome funnel, maker and taker
+  mix, net traded in window, VWAP against the session's, findings by
+  lane) and the notable episodes. Each episode states its rule (largest
+  move, longest halt, deepest stop cascade) and links into Market Replay.
+- **One gateway's own page**, to hand to that student: every other gateway
+  under a stable alias for the report, with no reserve or refill data and
+  no other gateway's records. It is a reviewed extract: only an ADMIN key
+  can run it.
+- **Teaching clips:** SVG frame strips of the notable episodes, each with
+  the snapshot id and the Recorded badge. They are teaching material, not
+  evidence.
+- **The simulator's true value:** only with simulator context and for a
+  finished session (one that ended with the engine's shutdown), on the
+  simulator's clock.
+
+**Views** in the top bar lists starter views for the reviewer journeys, and
+your own views saved by name in this browser. A view keeps the workspace,
+its filter and its layout, never the snapshot or the key.
+
 Under the Market canvas, the **Analyse** tabs read the same window:
 Quality (time-weighted spread, depth and presence, effective and realized
 spread and price impact per horizon, per phase, with covered and excluded

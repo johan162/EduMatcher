@@ -7,9 +7,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
-import { apiDownload, apiFetch } from "@/api/apiFetch";
-import { ExportContent, Snapshot } from "@/api/schemas";
-import { useJob, useResult, useSnapshot, useSubmitJob } from "@/api/queries";
+import { apiFetch } from "@/api/apiFetch";
+import { Snapshot } from "@/api/schemas";
+import { useJob, useSnapshot, useSubmitJob } from "@/api/queries";
+import { JobArchive } from "@/components/shared/JobArchive";
 import { BASKET_PARAM, SNAPSHOT_PARAM, decodeBasket, deepLink } from "@/lib/deeplink";
 import { useBasketStore, type BasketItem } from "@/store/useBasketStore";
 import { useSnapshotStore } from "@/store/useSnapshotStore";
@@ -218,12 +219,8 @@ function ExportPanel({ snapshotId, items, others }: { snapshotId: string; items:
   const submit = useSubmitJob();
   const [jobId, setJobId] = useState<string | null>(null);
   const job = useJob(jobId);
-  const result = useResult(job.data?.state === "succeeded" ? jobId : null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const run = (options: Record<string, unknown>) => {
-    setFailed(null);
+  const run = (options: Record<string, unknown>) =>
     submit.mutate({ kind: "export", snapshot_id: snapshotId, options }, { onSuccess: (j) => setJobId(j.job_id) });
-  };
   const generations = [...new Set(items.map((i) => i.generation))];
   const bundle = () =>
     run({
@@ -232,24 +229,7 @@ function ExportPanel({ snapshotId, items, others }: { snapshotId: string; items:
       ...(generations.length === 1 && generations[0] !== null ? { generation: generations[0] } : {}),
     });
   const busy = submit.isPending || job.data?.state === "queued" || job.data?.state === "running";
-  const parsed = result.data ? ExportContent.safeParse(result.data.content) : null;
-  const done = parsed?.success ? parsed.data : null;
-  const download = async () => {
-    if (!jobId || !done) return;
-    try {
-      const blob = await apiDownload(`/api/v1/audit/exports/${encodeURIComponent(jobId)}`);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${done.snapshot_id}-${jobId}-${done.format}.zip`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setFailed(err instanceof Error ? err.message : String(err));
-    }
-  };
   const button = "rounded bg-raised px-2 py-0.5 hover:bg-elevated disabled:opacity-60";
-  const d = job.data;
   return (
     <section aria-label="Export" className="space-y-1 border-t border-line pt-2">
       <h3 className="font-semibold">Export</h3>
@@ -269,41 +249,7 @@ function ExportPanel({ snapshotId, items, others }: { snapshotId: string; items:
           {others} item{others === 1 ? "" : "s"} of another snapshot {others === 1 ? "is" : "are"} not exported.
         </p>
       )}
-      {d && (d.state === "queued" || d.state === "running") && (
-        <p className="text-fg-dim">
-          export {d.state}
-          {d.stage ? `: ${d.stage}` : ""}
-        </p>
-      )}
-      {d && (d.state === "failed" || d.state === "unavailable" || d.state === "cancelled") && (
-        <p role="alert" className="text-ask">
-          The export is {d.state}
-          {d.reason ? ` (${d.reason})` : ""}
-          {d.detail ? `: ${d.detail}` : ""}.
-        </p>
-      )}
-      {done && (
-        <div data-testid="export-done" className="space-y-0.5">
-          <p>
-            {done.format} of generation {done.generation}: {done.members.length} files, {done.archive.bytes.toLocaleString("en-US")} bytes,
-            SHA-256 <span className="font-mono">{done.archive.sha256.slice(0, 12)}…</span>
-          </p>
-          <p className="text-fg-dim">
-            Redacted: {done.redactions.length ? done.redactions.map((r) => `${r.rule} ${r.count}`).join(", ") : "nothing"}.
-          </p>
-          {done.truncations.length > 0 && (
-            <p className="text-halt">Cut: {done.truncations.map((t) => `${t.what}, ${t.kept} of ${t.total}`).join("; ")}.</p>
-          )}
-          <button type="button" onClick={() => void download()} className={button}>
-            Download
-          </button>
-        </div>
-      )}
-      {failed && (
-        <p role="alert" className="text-ask">
-          {failed}
-        </p>
-      )}
+      <JobArchive jobId={jobId} />
       <p className="text-fg-faint">Every archive holds inventory.json: each file's hash, the redactions and the cuts.</p>
     </section>
   );

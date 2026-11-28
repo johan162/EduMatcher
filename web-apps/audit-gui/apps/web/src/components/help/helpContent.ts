@@ -188,6 +188,8 @@ export const HELP_TOPICS: HelpTopic[] = [
         bullets: [
           "The strip counts orders admitted, executions, owner and system cancellations and rejected entries per time bin, with the phases and gaps shaded. Brush it to open the interval in Market. Simulator news is not marked: its clock offset to the engine is not measured.",
           "Needs review lists each lane's first findings, each opening its evidence card. What changed? needs comparison analytics, which are not in this release.",
+          "Debrief runs the session report (timeline, market quality, every gateway's page, notable episodes by their rules), or one gateway's own page for a student: every other gateway under an alias, no reserve data, no other gateway's records. Teaching clips are SVG frame strips, marked as not evidence. The simulator's true value is added only for a finished session with simulator context.",
+          "Views, in the top bar: the starter views of the reviewer journeys, and your own, saved by name in this browser (the workspace, its filter and layout; never the snapshot or the key).",
         ],
       },
     ],

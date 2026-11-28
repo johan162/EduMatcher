@@ -827,3 +827,44 @@ def test_the_basket_exports_an_evidence_bundle(page: Page, gui: str) -> None:
     assert saved.endswith("-bundle.zip"), saved
     urls = page.js("performance.getEntriesByType('resource').map((e) => e.name)")
     assert all(aw.ADMIN_KEY not in u for u in urls)
+
+
+def test_journey_10_5_debrief_the_class_session(page: Page, gui: str) -> None:
+    """Design journey 10.5 with the real worker: the Overview's phases, the
+    debrief of one student's page with clips, compare mode, and that page
+    saved."""
+
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    go("/overview")
+    page.wait("!!document.querySelector('table[aria-label=\"Activity per bin\"]')", "the Overview's strip")  # fmt: skip
+    page.wait(
+        f"""(() => {{ const s = document.getElementById('debrief-for');
+          if (!s || ![...s.options].some((o) => o.value === {json.dumps(aw.T2)})) return false;
+          const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+          set.call(s, {json.dumps(aw.T2)}); s.dispatchEvent(new Event('change', {{ bubbles: true }}));
+          const clips = [...document.querySelectorAll('section[aria-label="Debrief"] label')].find((l) => l.textContent.includes('Teaching clips')).querySelector('input');
+          if (!clips.checked) clips.click(); return true; }})()""",
+        "the student's page with clips",
+    )
+    page.wait(
+        """(() => { const b = [...document.querySelectorAll('section[aria-label="Debrief"] button')].find((x) => x.textContent === 'Run the debrief');
+          if (!b || b.disabled) return false; b.click(); return true; })()""",
+        "Run the debrief",
+    )
+    done = page.wait(
+        """(() => { const d = document.querySelector('section[aria-label="Debrief"] [data-testid=export-done]');
+          return d ? d.textContent : null; })()""",
+        "the debrief archive",
+        90,
+    )
+    assert "debrief of generation" in done, done
+    page.js(
+        """(() => { window.__saved = null; HTMLAnchorElement.prototype.click = function () { window.__saved = this.download; };
+          [...document.querySelectorAll('section[aria-label="Debrief"] [data-testid=export-done] button')].find((x) => x.textContent === 'Download').click(); })()"""
+    )
+    saved = page.wait("window.__saved || null", "the student's page saved")
+    assert saved.endswith("-debrief.zip"), saved
+    go(f"/participants?compare={aw.T1},{aw.T2}")
+    _contains(page, "Coverage differences", "compare mode for two students")

@@ -30982,7 +30982,7 @@
           "audit"
         ],
         "summary": "Download an export",
-        "description": "A succeeded `export` job's archive (`application/zip`): its members,\nand `inventory.json` with each member's SHA-256, the redactions and the\ntruncations. The archive's own SHA-256 is in the job's result. ADMIN\nonly, like every audit route; the key is a header, never in the URL.",
+        "description": "A succeeded `export` or `debrief` job's archive (`application/zip`): its members,\nand `inventory.json` with each member's SHA-256, the redactions and the\ntruncations. The archive's own SHA-256 is in the job's result. ADMIN\nonly, like every audit route; the key is a header, never in the URL.",
         "operationId": "audit_export_download",
         "security": [
           {
@@ -36124,7 +36124,8 @@
               "forensics_import",
               "rerun",
               "queue",
-              "export"
+              "export",
+              "debrief"
             ],
             "title": "Kind"
           },
@@ -36419,6 +36420,32 @@
             ],
             "title": "Question",
             "description": "`export` `bundle`: the investigation question, for the summary."
+          },
+          "gateway": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gateway",
+            "description": "`debrief`: one gateway's own page only, every other gateway under an alias."
+          },
+          "true_value": {
+            "type": "boolean",
+            "title": "True Value",
+            "description": "`debrief`: include the simulator's true value (a finished session with simulator context only).",
+            "default": false
+          },
+          "clips": {
+            "type": "boolean",
+            "title": "Clips",
+            "description": "`debrief`: add teaching clips (SVG frame strips) of the notable episodes.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -36455,7 +36482,8 @@
               "forensics_import",
               "rerun",
               "queue",
-              "export"
+              "export",
+              "debrief"
             ],
             "title": "Kind"
           },
@@ -38732,7 +38760,8 @@
               "forensics_import",
               "rerun",
               "queue",
-              "export"
+              "export",
+              "debrief"
             ],
             "title": "Kind"
           },

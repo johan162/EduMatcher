@@ -9,6 +9,7 @@ import { SnapshotPicker } from "@/components/snapshot/SnapshotPicker";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useConnectionStore } from "@/store/useConnectionStore";
 import { AboutButton } from "./AboutButton";
+import { ViewsMenu } from "./ViewsMenu";
 import appVersion from "../../version.json";
 
 /** Brand, the evidence selector, Explain, settings, help, the gateway's state and log out (clearing-gui's layout). */
@@ -33,6 +34,7 @@ export function TopBar() {
       </div>
 
       <div className="flex items-center justify-end gap-3 text-xs">
+        <ViewsMenu />
         <BasketToggle />
         <ExplainToggle />
         <SettingsPopover />

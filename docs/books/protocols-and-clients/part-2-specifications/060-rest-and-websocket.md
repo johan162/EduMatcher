@@ -4544,6 +4544,19 @@ time, started and watched by the gateway; it never runs in a request):
   Credentials, the recorded configuration text and host paths are
   redacted, CSV cells that would start a formula are escaped, and every
   archive carries `inventory.json`.
+- `debrief`: the session debrief, an archive like an export's, downloaded
+  the same way. It holds `report.md` and `report.html`: the timeline, market
+  quality per symbol, every gateway's page, and the notable episodes, each
+  by its stated rule and linking into Market Replay. With
+  `options.gateway` it holds that gateway's own page alone
+  (`gateway-<id>`), every other gateway under a stable alias
+  (`Counterparty 1`, ...), with no reserve or refill data and no other
+  gateway's records. `clips` adds SVG frame strips of the notable episodes
+  under the same rules, each with the snapshot id and the source badge,
+  marked as teaching material, not evidence. `true_value` adds the
+  simulator's true value on its own clock: `unavailable` without
+  simulator context (`NOT_ATTACHED`) or for a session that did not end
+  with its shutdown (`SESSION_NOT_FINISHED`).
 - `rerun`: re-execute the snapshot's recorded commands through a fresh
   engine, in a private data directory in the job's scratch (no socket, no
   production state), and compare what it publishes with what was recorded.
@@ -4572,7 +4585,7 @@ worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 | Name | Type | Req | Description |
 |---|---|---|---|
-| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun`, `queue` or `export` |
+| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export` or `debrief` |
 | `snapshot_id` | `Str` | yes | The snapshot |
 | `options` | `Object` | no | `force` (`prepare` only); for `queue` either `order` (a full order id) or `symbol` and `price_ticks` with an optional `side` (`BUY`, `SELL`), and `anonymise`. No other field is accepted |
 
@@ -4653,7 +4666,7 @@ returned unchanged.
 
 ### `GET /api/v1/audit/exports/{job_id}`
 
-Purpose: a succeeded `export` job's archive, as `application/zip`. It holds
+Purpose: a succeeded `export` or `debrief` job's archive, as `application/zip`. It holds
 the job's members and `inventory.json`, which lists each member's SHA-256
 and size, the redactions (`credential`, `configuration_text`, `host_path`,
 with counts) and the truncations (what was cut, how much was kept of how
@@ -4681,7 +4694,7 @@ never in the URL.
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_JOB` | `404` | No job with this id |
-| `JOB_NOT_SUCCEEDED` | `409` | The job is not a succeeded `export` |
+| `JOB_NOT_SUCCEEDED` | `409` | The job is not a succeeded `export` or `debrief` |
 
 ### `GET /api/v1/audit/results/{job_id}`
 

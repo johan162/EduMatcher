@@ -39,7 +39,7 @@ export const Collections = z.object({
   count: int,
 });
 
-const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue", "export"]);
+const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue", "export", "debrief"]);
 
 export const Job = z.object({
   job_id: z.string(),
@@ -1041,7 +1041,7 @@ export const QueueContent = z.object({
 export const ExportContent = z.object({
   snapshot_id: z.string(),
   generation: int,
-  format: z.enum(["bundle", "csv", "parquet"]),
+  format: z.enum(["bundle", "csv", "parquet", "debrief"]),
   created_at: z.string(),
   archive: z.object({ name: z.string(), bytes: int, sha256: z.string() }),
   members: z.array(z.object({ name: z.string(), sha256: z.string(), bytes: int })),

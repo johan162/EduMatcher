@@ -133,7 +133,7 @@ def safe_cell(value: Any) -> str:
 # -- the archive -------------------------------------------------------------
 
 
-class _Archive:
+class Archive:
     def __init__(self) -> None:
         self.members: dict[str, bytes] = {}
         self.redactions: Counter[str] = Counter()
@@ -173,7 +173,7 @@ class _Archive:
         }
 
 
-def _records(view: Any, text: str, limit: int) -> tuple[list[dict[str, Any]], int]:
+def records(view: Any, text: str, limit: int) -> tuple[list[dict[str, Any]], int]:
     """Up to *limit* records the events filter *text* matches, and how many match."""
     flt = parse_filter(EVENTS, text)
     rows: list[dict[str, Any]] = []
@@ -189,13 +189,13 @@ def _records(view: Any, text: str, limit: int) -> tuple[list[dict[str, Any]], in
 # -- the bundle --------------------------------------------------------------
 
 
-def _item(view: Any, snapshot_id: str, kind: str, ref: str, archive: _Archive) -> dict[str, Any]:  # fmt: skip
+def _item(view: Any, snapshot_id: str, kind: str, ref: str, archive: Archive) -> dict[str, Any]:  # fmt: skip
     g = view.generation
     q = f"snapshot_id={snapshot_id}"
     if kind == "order":
         order, _, run = ref.partition(":")
         text = f"order:{order}" + (f" run:{run}" if run.isdigit() else "")
-        rows, total = _records(view, text, ITEM_RECORDS)
+        rows, total = records(view, text, ITEM_RECORDS)
         archive.cut(f"records of order {order}", len(rows), total)
         events = []
         for r in rows:
@@ -229,7 +229,7 @@ def _item(view: Any, snapshot_id: str, kind: str, ref: str, archive: _Archive) -
     return {"content": content, "reproduce": {"api": f"{V1}/participants/{ref}?{q}", "compare": ["participant", "symbols"]}}  # fmt: skip
 
 
-def _bundle(view: Any, snapshot_id: str, items: Iterable[dict[str, Any]], question: str | None, archive: _Archive) -> None:  # fmt: skip
+def _bundle(view: Any, snapshot_id: str, items: Iterable[dict[str, Any]], question: str | None, archive: Archive) -> None:  # fmt: skip
     lines = [f"# Evidence bundle, snapshot {snapshot_id}", ""]
     if question:
         lines += [f"Question: {question}", ""]
@@ -314,11 +314,11 @@ TABLES: dict[str, list[Column]] = {
 }
 
 
-def _tables(view: Any, symbol: str | None, start: int | None, end: int | None, archive: _Archive) -> dict[str, list[dict[str, Any]]]:  # fmt: skip
+def _tables(view: Any, symbol: str | None, start: int | None, end: int | None, archive: Archive) -> dict[str, list[dict[str, Any]]]:  # fmt: skip
     model = view.market_model()
     names = [symbol] if symbol else model.symbol_names()
     clauses = [f"symbol:{symbol}" if symbol else "", f"time>={start}" if start is not None else "", f"time<{end}" if end is not None else ""]  # fmt: skip
-    rows, total = _records(view, " ".join(c for c in clauses if c), TABLE_ROWS)
+    rows, total = records(view, " ".join(c for c in clauses if c), TABLE_ROWS)
     archive.cut("records of the scope", len(rows), total)
     events = []
     for r in rows:
@@ -438,7 +438,7 @@ def run_export(store: Path, snapshot: Snapshot, job_id: str, options: dict[str, 
         raise JobUnavailable(GENERATION_EXPIRED, f"generation {wanted} of {snapshot.descriptor.snapshot_id} is no longer kept (current {current})")  # fmt: skip
     view = GenerationView(snapshot.descriptor, snapshot.directory, int(wanted))
     sid = snapshot.descriptor.snapshot_id
-    archive = _Archive()
+    archive = Archive()
     raw = json.loads(
         (snapshot.directory / "descriptor.json").read_text(encoding="utf-8")
     )
@@ -501,6 +501,7 @@ def archive_path(store: Path, job_id: str) -> Path:
 
 __all__ = [
     "ARCHIVE",
+    "Archive",
     "BUNDLE",
     "CSV",
     "FORMATS",
@@ -513,6 +514,7 @@ __all__ = [
     "archive_path",
     "parquet_available",
     "redact_descriptor",
+    "records",
     "redact_record",
     "run_export",
     "safe_cell",

@@ -8,9 +8,10 @@
  * No raw event totals, process error counts, "clean market" score or
  * ranking without its denominator.
  */
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useActivity, useFindingsPage, useSummary, useSymbols } from "@/api/queries";
+import { useActivity, useFindingsPage, useJob, useParticipants, useSnapshot, useSubmitJob, useSummary, useSymbols } from "@/api/queries";
+import { JobArchive } from "@/components/shared/JobArchive";
 import type { ActivityT, SummaryT, SymbolsT } from "@/api/schemas";
 import { LAYERS, stripOption } from "@/components/overview/stripOption";
 import { EChart } from "@/components/market/EChart";
@@ -75,6 +76,7 @@ function Overview({ snapshotId }: { snapshotId: string }) {
         {summary.data && <Limitations summary={summary.data} />}
       </div>
       {symbols.data && <SymbolActivity symbols={symbols.data} />}
+      <DebriefPanel snapshotId={snapshotId} />
       <section aria-label="What changed?" className="rounded border border-line p-3 text-xs">
         <h2 className="text-sm font-semibold">What changed?</h2>
         <p className="text-fg-dim">
@@ -360,6 +362,70 @@ function SymbolActivity({ symbols }: { symbols: SymbolsT }) {
           ))}
         </tbody>
       </table>
+    </section>
+  );
+}
+
+/**
+ * The session debrief (design §9.8; journey 10.5): the whole session's
+ * report, or one gateway's own page for a student (every other gateway
+ * under an alias); teaching clips; the simulator's true value only with
+ * simulator context, and the server refuses it for an unfinished session.
+ */
+function DebriefPanel({ snapshotId }: { snapshotId: string }) {
+  const participants = useParticipants(snapshotId);
+  const snapshot = useSnapshot(snapshotId);
+  const submit = useSubmitJob();
+  const [gateway, setGateway] = useState("");
+  const [clips, setClips] = useState(false);
+  const [trueValue, setTrueValue] = useState(false);
+  const [jobId, setJobId] = useState<string | null>(null);
+  const job = useJob(jobId);
+  const sim = !!snapshot.data?.sim_context;
+  const busy = submit.isPending || job.data?.state === "queued" || job.data?.state === "running";
+  const run = () =>
+    submit.mutate(
+      {
+        kind: "debrief",
+        snapshot_id: snapshotId,
+        options: { ...(gateway ? { gateway } : {}), ...(clips ? { clips: true } : {}), ...(trueValue && sim ? { true_value: true } : {}) },  // prettier-ignore
+      },
+      { onSuccess: (j) => setJobId(j.job_id) },
+    );
+  return (
+    <section aria-label="Debrief" className="space-y-1 rounded border border-line p-3 text-xs">
+      <h2 className="text-sm font-semibold">Debrief</h2>
+      <div className="flex flex-wrap items-center gap-3">
+        <label htmlFor="debrief-for" className="text-fg-dim">
+          For
+        </label>
+        <select id="debrief-for" value={gateway} onChange={(e) => setGateway(e.target.value)} className="rounded border border-line bg-raised px-1 font-mono">
+          <option value="">the whole session</option>
+          {(participants.data?.participants ?? []).map((p) => (
+            <option key={p.gateway} value={p.gateway}>
+              {p.gateway}
+            </option>
+          ))}
+        </select>
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={clips} onChange={(e) => setClips(e.target.checked)} />
+          Teaching clips
+        </label>
+        <label className="flex items-center gap-1">
+          <input type="checkbox" checked={trueValue && sim} disabled={!sim} onChange={(e) => setTrueValue(e.target.checked)} />
+          Include the simulator's true value
+        </label>
+        <button type="button" disabled={busy} onClick={run} className="rounded bg-raised px-2 py-0.5 hover:bg-elevated disabled:opacity-60">
+          Run the debrief
+        </button>
+      </div>
+      <p className="text-fg-dim">
+        {gateway
+          ? `${gateway}'s own page only: every other gateway under an alias, no reserve data and no other gateway's records. A reviewed extract to hand to that student.`
+          : "The session report: timeline, market quality per symbol, every gateway's page, and the notable episodes by their rules."}{" "}
+        {sim ? "The true value is shown only for a finished session." : "The true value needs simulator context: there is no simulator context for this snapshot."}
+      </p>
+      <JobArchive jobId={jobId} />
     </section>
   );
 }
