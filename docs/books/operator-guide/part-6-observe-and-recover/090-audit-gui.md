@@ -308,8 +308,9 @@ own section and never one badge:
 
 Below them: clock warnings, **re-run and queue eligibility** (each
 prerequisite of `pm-audit-replay rerun` with the earliest missing one;
-requesting a re-run is not in this release, run `pm-audit-replay rerun` on
-the collection), and the **read model** the view reads (its generation, what
+**Request re-run** runs it in the worker when every prerequisite is met,
+and shows whether the fresh engine agreed with the recording, its first
+divergence and both versions), and the **read model** the view reads (its generation, what
 built it, whether it is stale; **Rebuild** publishes a new one). The view
 keeps its generation in the address bar: a rebuild is offered, never
 switched to.
@@ -350,8 +351,8 @@ Market opens.
 ## What it leaves out
 
 Not yet: the Investigations workspace; exports and Copy as API/CLI;
-requesting a re-run or a queue from the GUI;
-replay mode and the replay-attached animations (queue ladder, domino
+asking a queue question from the GUI (the API's `queue` job answers it;
+Market's Replay mode will ask it); replay mode and the replay-attached animations (queue ladder, domino
 chain and the rest); the venue's timezone (times are
 UTC); a run selector (the canvas shows every run of the snapshot, and each
 lifeline names its run); expiry of old snapshots in `data/audit-gui/`;

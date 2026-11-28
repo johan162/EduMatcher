@@ -39,9 +39,11 @@ export const Collections = z.object({
   count: int,
 });
 
+const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue"]);
+
 export const Job = z.object({
   job_id: z.string(),
-  kind: z.enum(["prepare", "verify", "forensics_import"]),
+  kind: JobKind,
   snapshot_id: z.string(),
   options: z.record(z.string(), z.unknown()),
   state: z.enum(["queued", "running", "succeeded", "failed", "cancelled", "unavailable"]),
@@ -944,6 +946,36 @@ export const Activity = z.object({
   reproduce: Reproduce,
 });
 
+/** A succeeded job's result (`GET /results/{job_id}`): `content` is the kind's own. */
+export const Result = z.object({
+  job_id: z.string(),
+  kind: JobKind,
+  snapshot_id: z.string(),
+  finished_at: z.string().nullable(),
+  content: z.record(z.string(), z.unknown()),
+});
+
+const Break = z.object({
+  step: int,
+  ts: z.string(),
+  check: z.string(),
+  symbols: z.array(z.string()).nullable(),
+  sample: z.record(z.string(), z.unknown()),
+});
+
+/** A `rerun` result's content (AG20); parsed apart, since `content` differs per kind. */
+export const RerunContent = z.object({
+  verdict: z.enum(["agree", "differ"]),
+  checks: z.record(z.string(), z.object({ count: int, samples: z.array(z.unknown()) })),
+  commands: int,
+  first_divergence: Break.nullable(),
+  diverged_at_end: z.array(z.string()),
+  book: z.object({ checked: z.boolean(), reason: z.string().nullable() }),
+  versions: z.object({ run: z.string(), rerun: z.string() }),
+  restarts: int,
+  note: z.string(),
+});
+
 export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/status": Status,
   "/api/v1/audit/collections": Collections,
@@ -968,6 +1000,7 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/audit/flows": Flows,
   "/api/v1/audit/frames": Frames,
   "/api/v1/audit/activity": Activity,
+  "/api/v1/audit/results/{job_id}": Result,
 };
 
 export type SnapshotT = z.infer<typeof Snapshot>;
@@ -1001,3 +1034,5 @@ export type QualityT = z.infer<typeof Quality>;
 export type FlowsT = z.infer<typeof Flows>;
 export type FramesT = z.infer<typeof Frames>;
 export type ActivityT = z.infer<typeof Activity>;
+export type ResultT = z.infer<typeof Result>;
+export type RerunContentT = z.infer<typeof RerunContent>;

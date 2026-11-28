@@ -11,7 +11,10 @@ job at a time from the job store in ``STORE/jobs.db``:
     check the pinned files and the manifest against the sources now;
 ``forensics_import``
     check the ``pm-sim-forensics`` report now beside the collection against
-    the snapshot (a report is attached by pinning it, AG4).
+    the snapshot (a report is attached by pinning it, AG4);
+``rerun``, ``queue``
+    re-execute the snapshot's commands through a fresh engine, and answer
+    a queue question over that re-run (:mod:`rerunjob`, AG20).
 
 Limits: a time limit per job, an address-space limit for the process, and
 a free-disk floor before a build. A job stops at its next progress report
@@ -32,7 +35,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from edumatcher.audit.service import forensics, generations
+from edumatcher.audit.service import forensics, generations, rerunjob
 from edumatcher.audit.service.build import build_generation
 from edumatcher.audit.service.jobs import (
     CANCELLED,
@@ -42,6 +45,8 @@ from edumatcher.audit.service.jobs import (
     FORENSICS_IMPORT,
     JOB_ERROR,
     PREPARE,
+    QUEUE,
+    RERUN,
     SUCCEEDED,
     TIMEOUT,
     UNAVAILABLE,
@@ -126,6 +131,16 @@ def run_job(
                 )
                 return
             result = outcome
+        elif job.kind in (RERUN, QUEUE):
+            snapshot = open_snapshot(store, job.snapshot_id)
+
+            def report() -> None:
+                ctx.report("re-running", None, None)
+
+            if job.kind == RERUN:
+                result = rerunjob.rerun_job(snapshot, scratch, report)
+            else:
+                result = rerunjob.queue_job(snapshot, scratch, report, job.options)
         else:  # the store refuses unknown kinds; a newer store's kind
             jobs.finish(job.job_id, FAILED, reason=JOB_ERROR, detail=f"unknown kind {job.kind!r}")  # fmt: skip
             return
@@ -134,6 +149,8 @@ def run_job(
         jobs.finish(job.job_id, stop.state, reason=stop.reason)
     except SnapshotUnavailable as exc:
         jobs.finish(job.job_id, UNAVAILABLE, reason=exc.reason.value, detail=str(exc))
+    except rerunjob.JobUnavailable as exc:
+        jobs.finish(job.job_id, UNAVAILABLE, reason=exc.reason, detail=exc.detail)
     except Exception as exc:  # a failed build is a job outcome, not a crash
         jobs.finish(job.job_id, FAILED, reason=JOB_ERROR, detail=f"{type(exc).__name__}: {exc}")  # fmt: skip
     finally:

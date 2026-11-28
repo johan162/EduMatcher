@@ -120,6 +120,78 @@ describe("Integrity & Coverage", () => {
     expect(request.title).toContain("engine-wide sequence");
   });
 
+  describe("requesting a re-run (AG20)", () => {
+    function eligible(c: CoverageT) {
+      const e = c.eligibility["rerun"]!;
+      c.eligibility["rerun"] = { ...e, eligible: true, earliest_missing: null, prerequisites: e.prerequisites.map((p) => ({ ...p, state: "met" })) };  // prettier-ignore
+    }
+    const job = (state: JobT["state"], extra: Partial<JobT> = {}): JobT => ({
+      ...example<JobT>("/api/v1/audit/jobs/{job_id}"),
+      job_id: "j-rerun",
+      kind: "rerun",
+      state,
+      result_id: state === "succeeded" ? "j-rerun" : null,
+      ...extra,
+    });
+    function rerunApi(final: JobT, content: Record<string, unknown> | null) {
+      return api(coverage(eligible), {
+        "POST /api/v1/audit/jobs": job("queued"),
+        "/api/v1/audit/jobs/j-rerun": final,
+        ...(content
+          ? { "/api/v1/audit/results/j-rerun": { job_id: "j-rerun", kind: "rerun", snapshot_id: SID, finished_at: null, content } }  // prettier-ignore
+          : {}),
+      });
+    }
+    const agree = {
+      verdict: "agree",
+      checks: { E1: { count: 0, samples: [] }, E2: { count: 0, samples: [] }, E4: { count: 0, samples: [] } },
+      commands: 63,
+      first_divergence: null,
+      diverged_at_end: [],
+      book: { checked: true, reason: null },
+      versions: { run: "0.84.2", rerun: "0.85.2 (abc123)" },
+      restarts: 0,
+      note: "",
+    };
+
+    it("an eligible snapshot's re-run is requested, followed and its verdict shown", async () => {
+      const stub = rerunApi(job("succeeded"), agree);
+      const rerun = within(await open()).getByRole("region", { name: "Re-run and queue" });
+      const request = within(rerun).getByRole("button", { name: "Request re-run" }) as HTMLButtonElement;
+      expect(request.disabled).toBe(false);
+      fireEvent.click(request);
+      const verdict = await within(rerun).findByTestId("rerun-verdict");
+      expect(verdict.textContent).toContain("agrees with the recording");
+      expect(verdict.textContent).toContain("63 commands");
+      expect(verdict.textContent).toContain("0.84.2");
+      expect(verdict.textContent).toContain("persisted book compared");
+      expect(stub.calls("/api/v1/audit/jobs").map((r) => r.body)).toEqual([{ kind: "rerun", snapshot_id: SID }]);
+    });
+
+    it("a re-run that differs names its first divergence", async () => {
+      rerunApi(job("succeeded"), {
+        ...agree,
+        verdict: "differ",
+        checks: { ...agree.checks, E2: { count: 1, samples: [] } },
+        first_divergence: { step: 40, ts: "2026-06-15T07:00:31.001+00:00", check: "E2", symbols: ["AAA"], sample: {} },
+      });
+      const rerun = within(await open()).getByRole("region", { name: "Re-run and queue" });
+      fireEvent.click(within(rerun).getByRole("button", { name: "Request re-run" }));
+      const verdict = await within(rerun).findByTestId("rerun-verdict");
+      expect(verdict.textContent).toContain("differs");
+      expect(verdict.textContent).toContain("07:00:31.001");
+      expect(verdict.textContent).toContain("AAA");
+    });
+
+    it("an unavailable re-run says why, with no verdict", async () => {
+      rerunApi(job("unavailable", { reason: "SEQUENCE_GAP", detail: "eseq 165 -> 168" }), null);
+      const rerun = within(await open()).getByRole("region", { name: "Re-run and queue" });
+      fireEvent.click(within(rerun).getByRole("button", { name: "Request re-run" }));
+      await within(rerun).findByText(/SEQUENCE_GAP/);
+      expect(within(rerun).queryByTestId("rerun-verdict")).toBeNull();
+    });
+  });
+
   it("a newer read model never moves the open view: it is offered", async () => {
     let current = 1;
     const stub = api((url: URL) => {

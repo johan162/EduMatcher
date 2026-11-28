@@ -4460,6 +4460,20 @@ time, started and watched by the gateway; it never runs in a request):
   collection against the snapshot (`inputs_match`, statuses). A report is
   attached to a snapshot by pinning it; this job does not change the
   snapshot. No report: `unavailable` (`NOT_ATTACHED`).
+- `rerun`: re-execute the snapshot's recorded commands through a fresh
+  engine, in a private data directory in the job's scratch (no socket, no
+  production state), and compare what it publishes with what was recorded.
+- `queue`: over that re-run, one order's place in its level after every
+  change (`options.order`), or one price level's orders in priority order
+  (`options.symbol` and `price_ticks`, optionally `side`). `anonymise`
+  relabels the other gateways `gateway A`, `B`, ... and drops their order
+  ids.
+
+A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
+`unavailable` with the earliest missing prerequisite's reason
+(`NO_SEQUENCE`, `NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP`,
+`RECORDER_RESTART`; `RERUN_UNAVAILABLE` for the re-run's own refusal), and a
+`queue` about an order the trail does not hold, `UNKNOWN_ENTITY`.
 
 An identical request while one is active returns that job. A job ends
 `succeeded`, `failed`, `cancelled` or `unavailable`; a job ending other than
@@ -4472,9 +4486,9 @@ worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 | Name | Type | Req | Description |
 |---|---|---|---|
-| `kind` | `Str` | yes | `prepare`, `verify` or `forensics_import` |
+| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun` or `queue` |
 | `snapshot_id` | `Str` | yes | The snapshot |
-| `options` | `Object` | no | `{ "force": bool }`, `prepare` only. No other field is accepted |
+| `options` | `Object` | no | `force` (`prepare` only); for `queue` either `order` (a full order id) or `symbol` and `price_ticks` with an optional `side` (`BUY`, `SELL`), and `anonymise`. No other field is accepted |
 
 **Reply**
 
@@ -4486,10 +4500,11 @@ worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION` | `400` | An unknown kind or option, `force` on another kind (`field: "options.force"`), an unknown field |
+| `VALIDATION` | `400` | An unknown kind or option, `force` on another kind (`field: "options.force"`), a queue option on another kind, a queue naming both or neither an order and a level, an unknown field |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | A level's symbol the snapshot holds no record of |
 
 ### `GET /api/v1/audit/jobs/{job_id}`
 
@@ -4557,7 +4572,18 @@ Purpose: a succeeded job's typed result: for `prepare`, the published
 (`records`, `built_at`, `detection`, `version`); for `verify`, `checked_at`,
 each pinned file's `state`, the `manifest` and `days` now; for
 `forensics_import`, the report's `sha256`, `inputs_match`, `differing`,
-`statuses` and the snapshot's own `pinned_sha256`.
+`statuses` and the snapshot's own `pinned_sha256`; for `rerun`, the
+`verdict` (`agree`, `differ`), each check's `count` and `samples` (`E1`
+outputs with no recorded input, `E2` differing outputs, `E4` the final
+book), the `first_divergence`, `commands`, `book` (compared or why not:
+the engine book pinned with the snapshot), `versions` and `note`; for
+`queue`, the `target`, the `rows` (position, orders and shares ahead with
+their gateways; or the level's orders in priority order), the `verdict`
+and `validity`. From the first divergence on the question's symbol (or an
+input the re-run cannot reproduce, for every symbol) every reading and the
+verdict are withheld: `validity.state` is `invalidated`, with
+`invalid_from` and the number `withheld`. A reproduced queue is the re-run's,
+never recorded truth past a divergence.
 
 **Arguments**
 

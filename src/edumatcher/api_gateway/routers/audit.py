@@ -102,7 +102,7 @@ from edumatcher.audit.service.session import (
     UnknownEntity,
     require_behaviour_lane,
 )
-from edumatcher.audit.service.jobs import PREPARE, SUCCEEDED, Job
+from edumatcher.audit.service.jobs import PREPARE, QUEUE, SUCCEEDED, Job
 from edumatcher.audit.service.rows import ns_as_strings
 from edumatcher.audit.service.snapshot import SnapshotDescriptor
 
@@ -2081,7 +2081,7 @@ def _unknown_job(exc: UnknownJob) -> HTTPException:
         docs.ok(
             docs.AUDIT_JOB, "The job (an identical active one when it exists).", 202
         ),
-        docs.errors(*docs.TRADING_KEY, "ROLE_DENIED", "VALIDATION", "UNKNOWN_SNAPSHOT"),
+        docs.errors(*docs.TRADING_KEY, "ROLE_DENIED", "VALIDATION", "UNKNOWN_SNAPSHOT", "UNKNOWN_ENTITY"),  # fmt: skip
     ),
 )
 async def create_audit_job(
@@ -2093,7 +2093,17 @@ async def create_audit_job(
     generation; `options.force` rebuilds a prepared snapshot), `verify`
     (check the pinned files and the manifest against the sources now) or
     `forensics_import` (check the `pm-sim-forensics` report now beside the
-    collection against the snapshot).
+    collection against the snapshot), `rerun` (re-execute the snapshot's
+    commands through a fresh engine and compare its outputs with the
+    recorded ones) or `queue` (over that re-run: `options.order`, one
+    order's place in its level after every change; or `options.symbol` and
+    `price_ticks`, optionally `side`, one level's orders in priority order;
+    `anonymise` relabels the other gateways).
+
+    A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
+    `unavailable` with the earliest missing prerequisite's reason
+    (`NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP`, ...); an
+    order the trail does not hold, `UNKNOWN_ENTITY`.
 
     An identical request while one is active returns that job. A `prepare`
     of a prepared snapshot without `force` returns the job that prepared it.
@@ -2106,9 +2116,13 @@ async def create_audit_job(
             "options.force", f"`force` applies to `prepare` only, not `{body.kind}`"
         )
     service = _service(request)
-    options = {"force": True} if body.options.force else {}
+    options = _job_options(body)
 
     def work() -> Job:
+        if "symbol" in options:
+            known = {s.symbol for s in service.descriptor(body.snapshot_id).symbols}
+            if options["symbol"] not in known:
+                raise UnknownEntity(f"no record of symbol {options['symbol']!r} in this snapshot")  # fmt: skip
         job, _ = service.submit(body.kind, body.snapshot_id, options)
         return job
 
@@ -2116,7 +2130,32 @@ async def create_audit_job(
         job = await asyncio.to_thread(work)
     except SnapshotUnavailable as exc:
         raise _error(404, {"code": "UNKNOWN_SNAPSHOT", "message": str(exc)}) from exc
+    except UnknownEntity as exc:
+        raise _unknown_symbol(exc) from exc
     return _job_body(job)
+
+
+def _job_options(body: AuditJobRequest) -> dict[str, Any]:
+    """The options a job of *body*'s kind keeps; 400 for any other."""
+    o = body.options
+    level = {"symbol": o.symbol, "price_ticks": o.price_ticks, "side": o.side}
+    given = [k for k, v in {"order": o.order, **level}.items() if v is not None]
+    if body.kind != QUEUE:
+        if given or o.anonymise:
+            name = given[0] if given else "anonymise"
+            _invalid(f"options.{name}", f"`{name}` applies to `queue` only, not `{body.kind}`")  # fmt: skip
+        return {"force": True} if o.force else {}
+    if o.order is not None:
+        if len(given) > 1:
+            _invalid(f"options.{given[1]}", "A queue asks about one order or one level, not both")  # fmt: skip
+        options: dict[str, Any] = {"order": o.order}
+    elif o.symbol is not None and o.price_ticks is not None:
+        options = {k: v for k, v in level.items() if v is not None}
+    else:
+        _invalid("options", "A queue names `order`, or a level's `symbol` and `price_ticks`")  # fmt: skip
+    if o.anonymise:
+        options["anonymise"] = True
+    return options
 
 
 @router.get(
@@ -2191,7 +2230,15 @@ async def audit_result(
     """A succeeded job's result: for `prepare` the published `generation`
     (and whether an existing one was reused); for `verify` each pinned
     file's state and the manifest now; for `forensics_import` the report's
-    match against the snapshot. `409 JOB_NOT_SUCCEEDED` otherwise."""
+    match against the snapshot; for `rerun` the verdict (`agree` or
+    `differ`), each check's count and samples (E1 hidden inputs, E2
+    outputs, E4 the final book), the first divergence, the versions and
+    whether the persisted book was compared; for `queue` the readings
+    (`rows`: position, orders and shares ahead, or the level's orders in
+    priority order) and the verdict, with `validity`: from the first
+    divergence on the question's symbol every reading and the verdict are
+    withheld (`invalidated`, `invalid_from`, `withheld`).
+    `409 JOB_NOT_SUCCEEDED` otherwise."""
     await require_admin(request, session)
     service = _service(request)
     try:

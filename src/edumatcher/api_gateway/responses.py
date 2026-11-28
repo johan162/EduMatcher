@@ -1338,9 +1338,12 @@ class AuditJobProgress(BaseModel):
     total: int = Field(ge=0)
 
 
+AuditJobKind = Literal["prepare", "verify", "forensics_import", "rerun", "queue"]
+
+
 class AuditJob(BaseModel):
     job_id: str
-    kind: Literal["prepare", "verify", "forensics_import"]
+    kind: AuditJobKind
     snapshot_id: str
     options: dict[str, Any]
     state: Literal[
@@ -1369,19 +1372,42 @@ class AuditJobOptions(BaseModel):
     force: bool = Field(
         default=False, description="`prepare` only: rebuild a prepared snapshot."
     )
+    order: str | None = Field(
+        default=None,
+        pattern="^[0-9a-f]{32}$",
+        description="`queue`: the order (its full id) whose place in its level to follow.",
+    )
+    symbol: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description="`queue`: the level's symbol.",
+    )
+    price_ticks: int | None = Field(
+        default=None,
+        ge=0,
+        description="`queue`: the level's price, in the symbol's ticks.",
+    )
+    side: Literal["BUY", "SELL"] | None = Field(
+        default=None, description="`queue`: one side of the level (default both)."
+    )
+    anonymise: bool = Field(
+        default=False,
+        description="`queue`: other gateways as `gateway A`, `B`, ..., and no order ids but the asked one.",
+    )
 
 
 class AuditJobRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["prepare", "verify", "forensics_import"]
+    kind: AuditJobKind
     snapshot_id: str = Field(min_length=1, max_length=64)
     options: AuditJobOptions = Field(default_factory=AuditJobOptions)
 
 
 class AuditResult(BaseModel):
     job_id: str
-    kind: Literal["prepare", "verify", "forensics_import"]
+    kind: AuditJobKind
     snapshot_id: str
     finished_at: str | None
     content: dict[str, Any] = Field(description="The kind's typed result.")

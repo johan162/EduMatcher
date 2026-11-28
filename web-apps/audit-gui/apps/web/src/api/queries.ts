@@ -26,9 +26,11 @@ import {
   Participants,
   Quality,
   Snapshot,
+  Result,
   Story,
   Summary,
   Symbols,
+  type JobT,
   type SnapshotT,
 } from "@/api/schemas";
 import { toTrade, type Trade } from "@/lib/flow";
@@ -254,7 +256,7 @@ export function useCoverage(id: string, generation: number | null) {
 export function useSubmitJob() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { kind: "prepare" | "verify" | "forensics_import"; snapshot_id: string; options?: { force: boolean } }) =>
+    mutationFn: (body: { kind: JobT["kind"]; snapshot_id: string; options?: Record<string, unknown> }) =>
       apiFetch(`${V1}/jobs`, Job, { post: body }),
     onSuccess: (job) => client.setQueryData(keys.job(job.job_id), job),
   });
@@ -477,4 +479,9 @@ export function useFrames(id: string, kind: string, symbol: string | null) {
 /** A symbol's flow-ring frames: each gateway's net traded after every trade. */
 export function useNetFrames(id: string, symbol: string | null) {
   return useFrames(id, "flow_ring", symbol);
+}
+
+/** A succeeded job's result; none is asked for before it succeeded. */
+export function useResult(jobId: string | null) {
+  return read(["audit", "result", jobId], `${V1}/results/${encodeURIComponent(jobId ?? "")}`, Result, jobId !== null);
 }

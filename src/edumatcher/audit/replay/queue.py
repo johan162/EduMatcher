@@ -197,6 +197,20 @@ class OrderQueue:
         self._filled = 0
         self._better: set[str] = set()
 
+    # -- what it holds now (for structured results) --------------------------
+
+    @property
+    def place(self) -> tuple[int, int, int] | None:
+        """(position in the level, orders there, displayed shares ahead
+        there) after the last change while resting; None before."""
+        return self._place
+
+    @property
+    def ahead(self) -> list[tuple[str, str, int, bool]]:
+        """Every order ahead of it, in priority order: (re-run order id,
+        gateway, displayed shares, at a better price)."""
+        return [(rid, gw, qty, rid in self._better) for rid, (gw, qty) in self._ahead.items()]  # fmt: skip
+
     # -- the observer -------------------------------------------------------
 
     def __call__(self, step: Step) -> None:
@@ -582,6 +596,12 @@ class LevelQueue:
                 f"{_plural(len(now), 'order')}, {_num(total)} shares"
             )
         self._level = now
+
+    @property
+    def orders(self) -> list[tuple[str, str, str, int]]:
+        """The level now, in priority order: (re-run order id, gateway,
+        side, displayed shares)."""
+        return [(rid, gw, side, qty) for rid, (gw, side, qty) in self._level.items()]
 
     def _events(self, step: Step, now: dict[str, tuple[str, str, int]]) -> list[str]:
         events: list[str] = []

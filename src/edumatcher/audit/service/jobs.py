@@ -41,7 +41,9 @@ ACTIVE = frozenset({QUEUED, RUNNING})
 PREPARE = "prepare"
 VERIFY = "verify"
 FORENSICS_IMPORT = "forensics_import"
-KINDS = frozenset({PREPARE, VERIFY, FORENSICS_IMPORT})
+RERUN = "rerun"
+QUEUE = "queue"
+KINDS = frozenset({PREPARE, VERIFY, FORENSICS_IMPORT, RERUN, QUEUE})
 
 #: Reasons a job ended other than by succeeding (stable codes).
 WORKER_LOST = "WORKER_LOST"
@@ -338,7 +340,9 @@ __all__ = [
     "FORENSICS_IMPORT",
     "KINDS",
     "PREPARE",
+    "QUEUE",
     "QUEUED",
+    "RERUN",
     "RUNNING",
     "SUCCEEDED",
     "UNAVAILABLE",

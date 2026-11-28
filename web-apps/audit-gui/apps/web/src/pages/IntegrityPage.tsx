@@ -13,8 +13,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { useCoverage, useJob, useSubmitJob } from "@/api/queries";
-import type { CoverageT, EligibilityT, GapT } from "@/api/schemas";
+import { useCoverage, useJob, useResult, useSubmitJob } from "@/api/queries";
+import { RerunContent, type CoverageT, type EligibilityT, type GapT } from "@/api/schemas";
 import { PinButton } from "@/components/basket/Basket";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorPanel, describeError } from "@/components/shared/QueryState";
@@ -99,7 +99,7 @@ function Integrity({ snapshotId }: { snapshotId: string }) {
             </p>
           </Section>
           <ClocksSection data={data} />
-          <EligibilitySection data={data} />
+          <EligibilitySection snapshotId={snapshotId} data={data} />
           <ReadModelSection snapshotId={snapshotId} data={data} />
         </>
       )}
@@ -435,28 +435,68 @@ function Prerequisites({ name, e }: { name: string; e: EligibilityT }) {
   );
 }
 
-function EligibilitySection({ data }: { data: CoverageT }) {
+function EligibilitySection({ snapshotId, data }: { snapshotId: string; data: CoverageT }) {
   const rerun = data.eligibility["rerun"];
   const queue = data.eligibility["queue"];
   const earliest = rerun?.prerequisites.find((p) => p.id === rerun.earliest_missing);
+  const submit = useSubmitJob();
+  const followed = useFollowedJob(snapshotId);
   return (
     <Section title="Re-run and queue">
       {rerun && <Prerequisites name="Re-run" e={rerun} />}
       {queue && <Prerequisites name="Exact queue" e={queue} />}
-      <button
-        type="button"
-        disabled
-        title={rerun?.eligible ? "Re-run jobs are not in this release" : `Not eligible: ${earliest?.detail ?? "unknown"}`}
-        className="rounded bg-raised px-2 py-0.5 text-xs opacity-60"
-      >
-        Request re-run
-      </button>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        <button
+          type="button"
+          disabled={!rerun?.eligible || submit.isPending || (followed.job?.data ? ACTIVE.has(followed.job.data.state) : false)}
+          title={rerun?.eligible ? "Re-execute the snapshot's commands through a fresh engine, in the worker" : `Not eligible: ${earliest?.detail ?? "unknown"}`}  // prettier-ignore
+          onClick={() => submit.mutate({ kind: "rerun", snapshot_id: snapshotId }, { onSuccess: (job) => followed.setJobId(job.job_id) })}  // prettier-ignore
+          className="rounded bg-raised px-2 py-0.5 hover:bg-elevated disabled:opacity-60"
+        >
+          Request re-run
+        </button>
+        <JobLine job={followed.job} />
+        {followed.job?.data?.detail && followed.job.data.state !== "succeeded" && (
+          <span className="text-fg-dim">{followed.job.data.detail}</span>
+        )}
+      </div>
+      {followed.job?.data?.state === "succeeded" && <RerunVerdict jobId={followed.job.data.job_id} />}
       <p className="text-xs text-fg-dim">
         {rerun?.eligible
-          ? "The trail can be re-run; requesting one is not in this release (pm-audit-replay rerun does it now)."
+          ? "A re-run feeds every recorded command to a fresh engine and compares what it publishes with what was recorded. Agreement is with this engine build and the recorded inputs, not proof of no exchange bug."
           : "A re-run needs every prerequisite above; the first missing one is named."}
       </p>
     </Section>
+  );
+}
+
+/** A succeeded re-run's verdict, its first divergence, and its versions. */
+function RerunVerdict({ jobId }: { jobId: string }) {
+  const result = useResult(jobId);
+  if (result.isError) return <ErrorPanel error={result.error} />;
+  if (!result.data) return null;
+  const parsed = RerunContent.safeParse(result.data.content);
+  if (!parsed.success) return <p className="text-ask">The re-run's result does not match this version of the audit GUI.</p>;  // prettier-ignore
+  const r = parsed.data;
+  const first = r.first_divergence;
+  return (
+    <div data-testid="rerun-verdict" className={`space-y-0.5 text-xs ${r.verdict === "agree" ? "" : "text-ask"}`}>
+      <p>
+        {r.verdict === "agree"
+          ? `The re-run agrees with the recording: ${r.commands} commands, every output the same.`
+          : `The re-run differs from the recording (${Object.entries(r.checks).filter(([, c]) => c.count).map(([id, c]) => `${id} ${c.count}`).join(", ")}).`}
+      </p>
+      {first && (
+        <p>
+          First divergence: {first.check} at {receiptTime(first.ts)}
+          {first.symbols ? ` on ${first.symbols.join(", ")}` : " (every symbol)"}, input {first.step}.
+        </p>
+      )}
+      <p className="text-fg-dim">
+        {r.book.checked ? "The persisted book compared." : `The persisted book not compared: ${r.book.reason}.`} Run made with{" "}
+        {r.versions.run}, re-run with {r.versions.rerun}.
+      </p>
+    </div>
   );
 }
 

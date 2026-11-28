@@ -228,7 +228,7 @@ export const HELP_TOPICS: HelpTopic[] = [
           "Integrity says Failed when the manifest, a retained file or the latest verify failed. Checked, unanchored means everything matches, but no copy of the head hash is kept off this host, so a rewritten chain would not show. It never says verified.",
           "Verify now re-hashes every pinned file in the worker and shows what changed or went missing.",
           "The gap map lists each break of the engine-wide sequence. Its scope names the lost topics when every lost message is accounted for; unknown means a lost message's topic never spoke again, so every conclusion that needs the whole trail is affected.",
-          "Re-run and queue: each prerequisite of pm-audit-replay rerun, met, missing or unknown, and the earliest missing one. Requesting a re-run is not in this release.",
+          "Re-run and queue: each prerequisite of pm-audit-replay rerun, met, missing or unknown, and the earliest missing one. When all are met, Request re-run runs it in the worker: the fresh engine's outputs against the recording, the first divergence and both versions. Agreement is with this engine build and the recorded inputs.",
           "Read model: the generation this view reads. A rebuild publishes a new one, offered at the top; the view stays on its own until you choose.",
         ],
       },

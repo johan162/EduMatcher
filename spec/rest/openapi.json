@@ -29921,7 +29921,7 @@
           "audit"
         ],
         "summary": "Queue a derivative job",
-        "description": "Queue `prepare` (build the snapshot's read models as a new\ngeneration; `options.force` rebuilds a prepared snapshot), `verify`\n(check the pinned files and the manifest against the sources now) or\n`forensics_import` (check the `pm-sim-forensics` report now beside the\ncollection against the snapshot).\n\nAn identical request while one is active returns that job. A `prepare`\nof a prepared snapshot without `force` returns the job that prepared it.\nThe work runs in the worker process, never in the API: poll\n`GET /jobs/{job_id}`.",
+        "description": "Queue `prepare` (build the snapshot's read models as a new\ngeneration; `options.force` rebuilds a prepared snapshot), `verify`\n(check the pinned files and the manifest against the sources now) or\n`forensics_import` (check the `pm-sim-forensics` report now beside the\ncollection against the snapshot), `rerun` (re-execute the snapshot's\ncommands through a fresh engine and compare its outputs with the\nrecorded ones) or `queue` (over that re-run: `options.order`, one\norder's place in its level after every change; or `options.symbol` and\n`price_ticks`, optionally `side`, one level's orders in priority order;\n`anonymise` relabels the other gateways).\n\nA snapshot the re-run cannot reproduce makes a `rerun` or `queue` job\n`unavailable` with the earliest missing prerequisite's reason\n(`NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP`, ...); an\norder the trail does not hold, `UNKNOWN_ENTITY`.\n\nAn identical request while one is active returns that job. A `prepare`\nof a prepared snapshot without `force` returns the job that prepared it.\nThe work runs in the worker process, never in the API: poll\n`GET /jobs/{job_id}`.",
         "operationId": "create_audit_job",
         "requestBody": {
           "content": {
@@ -30072,13 +30072,23 @@
             }
           },
           "404": {
-            "description": "`UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
                 },
                 "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
                   "UNKNOWN_SNAPSHOT": {
                     "summary": "UNKNOWN_SNAPSHOT",
                     "value": {
@@ -30555,7 +30565,7 @@
           "audit"
         ],
         "summary": "A job's result",
-        "description": "A succeeded job's result: for `prepare` the published `generation`\n(and whether an existing one was reused); for `verify` each pinned\nfile's state and the manifest now; for `forensics_import` the report's\nmatch against the snapshot. `409 JOB_NOT_SUCCEEDED` otherwise.",
+        "description": "A succeeded job's result: for `prepare` the published `generation`\n(and whether an existing one was reused); for `verify` each pinned\nfile's state and the manifest now; for `forensics_import` the report's\nmatch against the snapshot; for `rerun` the verdict (`agree` or\n`differ`), each check's count and samples (E1 hidden inputs, E2\noutputs, E4 the final book), the first divergence, the versions and\nwhether the persisted book was compared; for `queue` the readings\n(`rows`: position, orders and shares ahead, or the level's orders in\npriority order) and the verdict, with `validity`: from the first\ndivergence on the question's symbol every reading and the verdict are\nwithheld (`invalidated`, `invalid_from`, `withheld`).\n`409 JOB_NOT_SUCCEEDED` otherwise.",
         "operationId": "audit_result",
         "security": [
           {
@@ -35188,7 +35198,9 @@
             "enum": [
               "prepare",
               "verify",
-              "forensics_import"
+              "forensics_import",
+              "rerun",
+              "queue"
             ],
             "title": "Kind"
           },
@@ -35336,6 +35348,68 @@
             "title": "Force",
             "description": "`prepare` only: rebuild a prepared snapshot.",
             "default": false
+          },
+          "order": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order",
+            "description": "`queue`: the order (its full id) whose place in its level to follow."
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol",
+            "description": "`queue`: the level's symbol."
+          },
+          "price_ticks": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Ticks",
+            "description": "`queue`: the level's price, in the symbol's ticks."
+          },
+          "side": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "BUY",
+                  "SELL"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Side",
+            "description": "`queue`: one side of the level (default both)."
+          },
+          "anonymise": {
+            "type": "boolean",
+            "title": "Anonymise",
+            "description": "`queue`: other gateways as `gateway A`, `B`, ..., and no order ids but the asked one.",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -35369,7 +35443,9 @@
             "enum": [
               "prepare",
               "verify",
-              "forensics_import"
+              "forensics_import",
+              "rerun",
+              "queue"
             ],
             "title": "Kind"
           },
@@ -37643,7 +37719,9 @@
             "enum": [
               "prepare",
               "verify",
-              "forensics_import"
+              "forensics_import",
+              "rerun",
+              "queue"
             ],
             "title": "Kind"
           },

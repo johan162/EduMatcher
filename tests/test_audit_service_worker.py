@@ -417,6 +417,34 @@ def test_the_api_process_never_reconstructs(
     assert status == 202 and time.monotonic() - t0 < 1.0
 
 
+def test_the_worker_process_reruns_and_answers_a_queue(
+    launched: Any, base: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AG20 in the real worker: the re-run patches clocks and persistence,
+    which is why it runs there and never in the API process."""
+    from edumatcher.audit.replay import rerun as replay_rerun
+
+    def poisoned(*args: Any, **kwargs: Any) -> Any:
+        raise AssertionError("the API process re-ran the trail")
+
+    monkeypatch.setattr(replay_rerun.Rerun, "run", poisoned)
+    body = _pin(launched)
+    sid = body["snapshot_id"]
+    _until(lambda: _job(launched, body["prepare"]["job_id"])["state"] == "succeeded", "prepare")  # fmt: skip
+    ids = []
+    for kind, options in (("rerun", {}), ("queue", {"order": base.orders["open_sell_2"]})):  # fmt: skip
+        status, job = _post(launched, "/jobs", {"kind": kind, "snapshot_id": sid, "options": options})  # fmt: skip
+        assert status == 202, job
+        ids.append(job["job_id"])
+    for job_id in ids:
+        done = _until(lambda: (j := _job(launched, job_id))["state"] not in ("queued", "running") and j, "the job")  # fmt: skip
+        assert done["state"] == "succeeded", done
+    assert _get(launched, f"/results/{ids[0]}")[1]["content"]["verdict"] == "agree"
+    queue = _get(launched, f"/results/{ids[1]}")[1]["content"]
+    assert (queue["rows"][0]["position"], queue["validity"]["state"]) == (2, "exact")
+    assert _scratch(launched) == []
+
+
 def test_a_job_never_carries_a_host_path(app: Any, base: World) -> None:
     sid = _pin(app)["snapshot_id"]
     run_jobs(app)

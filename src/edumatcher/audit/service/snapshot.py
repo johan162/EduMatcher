@@ -97,6 +97,9 @@ _SNAPSHOT_ID = re.compile(r"^s-[0-9a-f]{20}$")
 _CHUNK = 1 << 20
 #: The pinned copy of the active file, inside the snapshot's directory.
 _PINNED = "active.log"
+#: The engine's persisted book beside the trail, copied when pinned: a
+#: re-run compares its final book with it (rerun.final_book).
+ENGINE_BOOK = "gtc_orders.json"
 _DESCRIPTOR = "descriptor.json"
 #: Topics whose payload names a symbol's price, and so its tick scale.
 _PRICED = (
@@ -324,6 +327,11 @@ def create_snapshot(collection: AuditCollection, store: Path) -> SnapshotDescrip
         files = tuple(_pin(path, root, work / _PINNED) for path in audit_files(root))
         report = attach(root, {f.name: (f.cutoff, f.sha256) for f in files}, work)
         sim = attach_sim_context(root, work)
+        book = root / ENGINE_BOOK
+        book_sha = None
+        if book.is_file():
+            shutil.copyfile(book, work / ENGINE_BOOK)
+            book_sha = hashlib.sha256((work / ENGINE_BOOK).read_bytes()).hexdigest()
         manifest = _manifest(root / "audit")
         material = json.dumps(
             [
@@ -333,6 +341,7 @@ def create_snapshot(collection: AuditCollection, store: Path) -> SnapshotDescrip
                 report.sha256 if report else None,
                 manifest.head_sha256,
                 sim.sha256 if sim else None,
+                book_sha,
             ]
         )
         snapshot_id = "s-" + hashlib.sha256(material.encode()).hexdigest()[:20]

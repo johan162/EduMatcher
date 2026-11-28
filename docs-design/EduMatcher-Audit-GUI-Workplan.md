@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG19 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG20 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -78,7 +78,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 17 | AG17 | Counterparty `/flows` and the `/frames` frame service | AU-4 | AG14 | 2 d | ☑ | 2026-11-28 |
 | 18 | AG18 | Overview, Participants, Market Analyse tabs and compare mode | AU-4 | AG13–AG16 | 3 d | ☑ | 2026-11-28 |
 | 19 | AG19 | Illustration player and first illustrations: flow ring, Sankey, news absorption | AU-4 | AG17, AG18 | 2 d | ☑ | 2026-11-28 |
-| 20 | AG20 | Re-run and queue jobs in the worker, with divergence tracking | AU-5 | AG9 | 3 d | ☐ | |
+| 20 | AG20 | Re-run and queue jobs in the worker, with divergence tracking | AU-5 | AG9 | 3 d | ☑ | 2026-11-28 |
 | 21 | AG21 | Market Replay mode: transport, book at cursor, Recorded/Reproduced/Queue | AU-5 | AG6, AG13, AG20 | 3 d | ☐ | |
 | 22 | AG22 | Replay illustrations: queue ladder, layering, domino, momentum, corridor, auction, SMP, swimlane | AU-5 | AG19, AG21 | 3 d | ☐ | |
 | 23 | AG23 | Evidence bundle, CSV and Parquet notebook exports with redaction | AU-6 | AG9, AG13, D8 | 2.5 d | ☐ | |
@@ -1041,6 +1041,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF91 | AG19 | P3 | AGF76 left the Sankey's sliding window to the player. | The GUI takes the cumulative pairs at the cursor's state less those of the last state before its time minus the window (10 s, 1 min, 5 min or the whole window). With buckets, the window snaps to bucket ends. |
 | AGF92 | AG19 | P3 | Player timing is not specified beyond "×N speed". | Each frame is held for the time to the next frame over the speed, clamped to between 60 ms and 1.5 s. A skipped idle span plays in 400 ms and a freeze frame is held for 800 ms. Easing lasts 150 ms and is off on freeze frames. |
 | AGF93 | AG19 | P3 | Design §9.11.3 also places illustrations on evidence cards and in debrief clips. | Not in AG19: cards name their illustration with the R2 detectors, and clips are AG24. The news absorption panel shows only with simulator context, as unavailable while the clock offset is unmeasured (AGF70, AGF77). |
+| AGF94 | AG20 | P3 | The re-run's final-book check (E4) reads the engine's `gtc_orders.json` beside the trail; a snapshot pinned only the audit files. | A snapshot now copies `gtc_orders.json` when it is pinned (`ENGINE_BOOK`), and its hash is part of the snapshot's identity. A re-run compares its final book with that copy, never with the live file. Snapshots pinned before AG20 have none: their re-run says the book was not compared, and why. |
+| AGF95 | AG20 | P3 | A step's observers run before the re-run records that step's difference, so a queue reading taken at the diverging input would look valid. | The job subclasses `Rerun`: it numbers the inputs and records each break (E2 from the diverging input, for its symbols; E1, a hidden input, from the next input, for every symbol). Readings from the first break on the question's symbol are withheld, and so is the verdict. The command's symbols are conservative: the opening uncross is one command over AAA and BBB, so a difference there invalidates both. |
+| AGF96 | AG20 | P3 | Design §11.2 scenario 9: a diverged or failed queue cannot leave a success-shaped pane. | In the API: a failed or unavailable job has no result (`409 JOB_NOT_SUCCEEDED`); a diverged one succeeds with `validity.state: invalidated`, `invalid_from`, the number `withheld`, the readings before it, and no verdict. The pane is AG21's, which must show the banner from `validity`. |
+| AGF97 | AG20 | P3 | Design §9.4.2 asks for a queue explanation at the Replay cursor, interactively. | R1 answers whole-trail questions (one order, or one level, from the trail's start) as bounded result pages. Placing them at the cursor, and reverse seeking, belong to AG21. A queue order is named by its full id. The CLI's prefix match stays in the CLI. |
+| AGF98 | AG20 | P3 | "Anonymised queue labels for extracts": extracts (exports) are AG23. | `options.anonymise` relabels the other gateways `gateway A`, `B`, ... (the queue module's own `Labels`), keeps the asked order's own gateway, and drops the others' order ids. AG23's extracts will use it. |
+| AGF99 | AG20 | P3 | Isolation, design §7.3: no production socket or state path. | The re-run reads links to the snapshot's pinned files in the job's scratch. Its temporary state goes into the scratch too (`tempfile.tempdir` is patched for the run), and the engine's sockets and persistence files are the re-run's own sinks. Tests run it with a refusing `zmq.Context.socket`, a sentinel `DATA_DIR`, an empty working directory and a sentinel temp dir: all stay empty. It also runs in the real worker process, with `Rerun.run` poisoned in the API process. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1874,3 +1880,58 @@ AGF26.
 - The bundle grew: main chunk 607 kB, ECharts chunk 621 kB (AGF87).
 - No stored format changed (frames are computed per request): prepared
   snapshots need no rebuild.
+
+### 8.21 AG20 done note (2026-11-28)
+
+- **Job kinds `rerun` and `queue`:**
+  - `jobs.KINDS` has both. The worker runs them through the new module
+    `audit/service/rerunjob.py`.
+  - The private data directory links the pinned files, checked against
+    their hashes, and the pinned engine book (AGF94). The re-run's
+    temporary state stays in scratch (AGF99).
+  - The re-run eligibility's earliest missing prerequisite makes the job
+    `unavailable` with its reason. So does the re-run's own refusal, and
+    an unknown order (`UNKNOWN_ENTITY`).
+  - Progress is reported every 200 inputs, which also lets cancel and
+    timeout stop the job.
+- **Results:**
+  - `rerun`: the verdict, E1, E2 and E4 counts and samples, commands, the
+    first divergence, the symbols diverged at the end, the book check,
+    the versions and the note.
+  - `queue`: the target, the readings (position, of, shares ahead, the
+    orders ahead in priority order, at a better price or not; or a
+    level's orders), the verdict and `validity` (AGF95, AGF96).
+  - `anonymise` relabels the other gateways (AGF98).
+  - `OrderQueue` and `LevelQueue` expose read-only `place`, `ahead` and
+    `orders` for these structured results.
+- **API and docs:** `POST /jobs` validates the queue options (one order
+  or one level; `UNKNOWN_ENTITY` for a level's unknown symbol). The
+  `/results` docs and the REST chapter are updated.
+- **GUI:**
+  - Integrity's **Request re-run** runs the job when the snapshot is
+    eligible, follows it, and shows the verdict, the first divergence, the
+    book check and both versions.
+  - The job and result schemas now include the new kinds, and
+    `/results/{job_id}` is held to the contract.
+- **Tests, written before the code:**
+  - Python, 25:
+    - an eligible world re-runs with no difference, every recorded
+      command fed and the book compared;
+    - an order's queue follows price-time priority (`open_sell_2` second
+      of two, 60 shares ahead, behind `open_sell_1`);
+    - a level lists its orders in priority order;
+    - anonymised labels;
+    - refusals: a gap, no configuration and a headless trail, for both
+      kinds;
+    - an unknown order;
+    - a planted divergence on the stop cascade withholds `stop_bid`'s
+      later readings and its verdict, while a BBB question stays exact
+      (scenario 9);
+    - isolation;
+    - scratch removed on failure and on cancel;
+    - validation.
+  - Plus one real-worker test, and Vitest 3 (requested and agreeing, a
+    divergence named, unavailable with its reason).
+- **Upgrade:** snapshots pinned before AG20 lack the engine book.
+  Re-pinning gives a new snapshot id, because the book is part of the
+  identity.
