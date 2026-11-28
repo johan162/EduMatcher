@@ -19,6 +19,9 @@ writes, into a directory that is published only when complete:
     Explorer lists and filters (workplan AG12): the replay's summary, its
     findings (count, worst, codes), its weakest link, what in it the replay
     could not name, and for an order its lifeline's attributes;
+``aggregates.json``
+    the descriptive counts ``/summary``, ``/participants`` and ``/symbols``
+    read (:mod:`aggregates`; workplan AG14);
 ``meta.json``
     what was built, from how many records, by which version and settings.
 """
@@ -49,6 +52,8 @@ from edumatcher.audit.replay.ordering import ordered, pack_sort_key
 from edumatcher.audit.replay.pipeline import Reconstruction
 from edumatcher.audit.replay.render_text import Options, Renderer
 from edumatcher.audit.service.filters import CONFIDENCES, SEVERITIES
+from edumatcher.audit.service import aggregates
+from edumatcher.audit.service.aggregates import AGGREGATES
 from edumatcher.audit.service.market import MarketModel, epoch_ns
 from edumatcher.audit.service.rows import event_row, flags
 from edumatcher.audit.service.snapshot import Snapshot
@@ -100,7 +105,11 @@ def build_generation(snapshot: Snapshot, out: Path, report: Report) -> dict[str,
     model.dump(out / MARKET)
 
     report("explorer", None, None)
-    _write_explorer(out / EXPLORER, out / INDEX, facts, model.orders())
+    orders = model.orders()
+    _write_explorer(out / EXPLORER, out / INDEX, facts, orders)
+
+    report("aggregates", None, None)
+    (out / AGGREGATES).write_text(json.dumps(aggregates.compute(facts, orders)), encoding="utf-8")  # fmt: skip
 
     meta = {
         "built_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),

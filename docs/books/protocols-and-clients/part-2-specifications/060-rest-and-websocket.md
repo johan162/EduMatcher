@@ -154,6 +154,10 @@ optional parameters.
 | [GET /api/v1/audit/market/{symbol}/heatmap](#get-apiv1auditmarketsymbolheatmap) | Admin role | Displayed depth per price level and time bin, from recorded book observations |
 | [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
 | [GET /api/v1/audit/findings/{pos}](#get-apiv1auditfindingspos) | Admin role | One finding's evidence card: claim, limits, counter-explanations, rule, sources |
+| [GET /api/v1/audit/summary](#get-apiv1auditsummary) | Admin role | Scope, activity, findings per lane and evidence health |
+| [GET /api/v1/audit/participants](#get-apiv1auditparticipants) | Admin role | Descriptive metrics per gateway |
+| [GET /api/v1/audit/participants/{gateway}](#get-apiv1auditparticipantsgateway) | Admin role | One gateway, per symbol |
+| [GET /api/v1/audit/symbols](#get-apiv1auditsymbols) | Admin role | Descriptive metrics per symbol |
 | [GET /api/v1/audit/episodes](#get-apiv1auditepisodes) | Admin role | The replay's episodes, filtered, with censoring and the raw scope |
 | [GET /api/v1/audit/episodes/{episode_id}](#get-apiv1auditepisodesepisode_id) | Admin role | One episode, its findings and its records |
 | [GET /api/v1/audit/graph](#get-apiv1auditgraph) | Admin role | The bounded causal neighbourhood of one episode |
@@ -3871,6 +3875,156 @@ have no lifeline. Times are on the receipt clock.
 | `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/summary`
+
+Purpose: the snapshot at a glance. `scope`: records, runs, extent, the
+gateways and symbols active. `activity`: executions (one per
+`trade.executed` identity within its run, whatever fills and drop copies
+say; `duplicate_trades` counts repeated identities, never counted twice),
+admitted orders, quote legs (a quote is not an order), owner cancellations,
+system cancellations by the engine's reason (a quote replacement and a halt
+cancel stay apart), and commands per family. `findings` per lane (the
+behavioural lane is R2's: `available: false`). `evidence`: gaps, the
+manifest state and what the evidence cannot support.
+
+The descriptive routes (`summary`, `participants`, `symbols`) are built
+once per generation by `prepare` and carry `metrics` (each metric's label,
+unit, definition, formula, denominator and policy) and `metrics_version`.
+Quantities and values are per symbol, in its own shares and integer ticks,
+and in money only at its recorded `tick_decimals` (null with
+`NO_TICK_SCALE` without one); nothing is summed across symbols. A ratio
+with a zero denominator is null, with its numerator.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "scope", "activity", "findings", "evidence", "metrics_version", "metrics", "reproduce" }` | The summary |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/participants`
+
+Purpose: one row per gateway that submitted a command, traded or had an
+order admitted: `commands` per family, `executions` (a self-trade once),
+`orders_admitted`, `quote_legs`, `owner_cancels`, `system_cancels` by
+reason, `open` (still resting at the end), `cancelled_order_rate` (owner
+cancellations over the entry cohort, every order and leg admitted in the
+snapshot; `censored` open orders shown), `message_to_trade` (counted
+commands: order entry, amendment, cancel, OCO, combo, quote and quote
+cancel, over the executions it took part in; null with its numerator
+without one), `lifetime` (median over ended orders, right-censored), and its
+`symbols`. No quantity: those are per symbol.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | counted list envelope (`participants`) + `snapshot_id`, `generation`, `metrics_version`, `metrics`, `reproduce` | One row per gateway |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/participants/{gateway}`
+
+Purpose: one gateway's row and its activity per symbol, in that symbol's
+shares and ticks: `bought_qty`, `sold_qty` and their value, admitted and
+executed shares and `fill_ratio` under the amendment policy `max_quantity@1`
+(an order's admitted shares are the largest quantity it carried, admitted or
+amended up; a reduction does not shrink them).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `gateway` | `Str` | yes (path) | The gateway |
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "participant", "symbols", "metrics_version", "metrics", "reproduce" }` | The gateway |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No activity of this gateway in the snapshot |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/symbols`
+
+Purpose: one row per symbol, in its own shares and price scale:
+`executions`, `volume`, `value` and the price range (`low`, `high`, `first`,
+`last`) in integer ticks and money, admitted orders and legs,
+cancellations, and the gateways active in it.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | counted list envelope (`symbols`) + `snapshot_id`, `generation`, `metrics_version`, `metrics`, `reproduce` | One row per symbol |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
 
 ### `GET /api/v1/audit/episodes`

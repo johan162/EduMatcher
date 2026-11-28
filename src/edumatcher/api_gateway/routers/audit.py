@@ -41,6 +41,10 @@ from edumatcher.api_gateway.responses import (
     AuditAnalyzeRequest,
     AuditCollections,
     AuditCoverage,
+    AuditParticipantDetail,
+    AuditParticipants,
+    AuditSummary,
+    AuditSymbols,
     AuditEpisodeDetail,
     AuditEpisodePage,
     AuditGraph,
@@ -1427,6 +1431,240 @@ async def audit_analyze(
             "cli": None,
             "cli_reason": reproduce.NO_EXPLORER_CLI,
         },
+    }
+
+
+# ---------------------------------------------------------------------------
+# Descriptive aggregates (design §3.1-§3.2): built once per generation
+# ---------------------------------------------------------------------------
+
+_AGGREGATE_ERRORS = (
+    *docs.TRADING_KEY,
+    "ROLE_DENIED",
+    "VALIDATION",
+    "UNKNOWN_SNAPSHOT",
+    "CAPABILITY_UNAVAILABLE",
+    "NOT_PREPARED",
+    "GENERATION_EXPIRED",
+    "AUDIT_SOURCE_UNAVAILABLE",
+)
+_PARTICIPANT_METRICS = (
+    "commands",
+    "executions",
+    "orders_admitted",
+    "quote_legs",
+    "owner_cancels",
+    "system_cancels",
+    "cancelled_order_rate",
+    "message_to_trade",
+    "lifetime",
+)
+_SYMBOL_METRICS = (
+    "executions",
+    "volume",
+    "value",
+    "price_range",
+    "orders_admitted",
+    "quote_legs",
+    "owner_cancels",
+    "system_cancels",
+)
+
+
+def _metadata(*ids: str) -> dict[str, Any]:
+    return {"metrics_version": metrics.VERSION, "metrics": metrics.definitions(*ids)}
+
+
+def _no_cli(request: Request, params: list[tuple[str, str | int | None]]) -> dict[str, Any]:  # fmt: skip
+    return reproduce.block(request.url.path, params, reason=reproduce.NO_AGGREGATE_CLI)
+
+
+@router.get(
+    "/summary",
+    response_model=AuditSummary,
+    summary="Snapshot summary",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_SUMMARY, "Scope, activity, findings per lane and evidence health."),  # fmt: skip
+        docs.errors(*_AGGREGATE_ERRORS),
+    ),
+)
+async def audit_summary(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+) -> dict[str, Any]:
+    """The snapshot at a glance (design §3.2 counting rules): its scope
+    (records, runs, extent, the gateways and symbols active), activity
+    (executions once per trade, duplicates reported, admitted orders, quote
+    legs, owner and system cancellations by reason, commands per family),
+    findings per lane (the behavioural lane is R2's), and evidence health
+    (gaps, the manifest, what the evidence cannot support). Every metric's
+    definition is in `metrics`."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], dict[str, Any], SnapshotDescriptor, int]:
+        view = service.view(snapshot_id)
+        return view.aggregates(), view.lanes(), view.descriptor, view.generation
+
+    agg, lanes, d, used = await _analysing(work)
+    gateways = agg["gateways"].values()
+    system: dict[str, int] = {}
+    commands: dict[str, int] = {}
+    for g in gateways:
+        for reason, n in g["system_cancels"].items():
+            system[reason] = system.get(reason, 0) + n
+        for kind, n in g["commands"].items():
+            commands[kind] = commands.get(kind, 0) + n
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "scope": {
+            "records": d.entries,
+            "runs": len(d.runs),
+            "first_ts": d.first_ts,
+            "last_ts": d.last_ts,
+            "gateways": sorted(agg["gateways"]),
+            "symbols": sorted(agg["symbols"]),
+        },
+        "activity": {
+            "executions": agg["executions"],
+            "duplicate_trades": agg["duplicate_trades"],
+            "orders_admitted": sum(g["orders_admitted"] for g in gateways),
+            "quote_legs": sum(g["quote_legs"] for g in gateways),
+            "owner_cancels": sum(g["owner_cancels"] for g in gateways),
+            "system_cancels": dict(sorted(system.items())),
+            "commands": dict(sorted(commands.items())),
+        },
+        "findings": lanes,
+        "evidence": {
+            "gaps": sum(g.kind == "gap" for g in d.gaps),
+            "manifest": d.manifest.state,
+            "unavailable": {
+                cap.value: state.reason.value
+                for cap, state in d.capabilities.items()
+                if state.reason is not None
+            },
+        },
+        **_metadata("executions", "orders_admitted", "quote_legs", "owner_cancels", "system_cancels", "commands"),  # fmt: skip
+        "reproduce": _no_cli(request, [("snapshot_id", snapshot_id)]),
+    }
+
+
+@router.get(
+    "/participants",
+    response_model=AuditParticipants,
+    summary="Participants",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_PARTICIPANTS, "One row per gateway."),
+        docs.errors(*_AGGREGATE_ERRORS),
+    ),
+)
+async def audit_participants(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+) -> dict[str, Any]:
+    """One row per gateway that submitted a command, traded or had an order
+    admitted: commands per family, executions, admitted orders and quote
+    legs, owner and system cancellations (by reason), orders still open,
+    the cancelled-order rate (entry cohort, censored shown), the
+    message-to-trade ratio (null without an execution) and the lifetime
+    (right-censored). No quantity is summed across symbols: per-symbol
+    shares are on `/participants/{gateway}`."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.aggregates(), view.generation
+
+    agg, used = await _analysing(work)
+    rows = [metrics.participant(name, g) for name, g in agg["gateways"].items()]
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "participants": rows,
+        "count": len(rows),
+        **_metadata(*_PARTICIPANT_METRICS),
+        "reproduce": _no_cli(request, [("snapshot_id", snapshot_id)]),
+    }
+
+
+@router.get(
+    "/participants/{gateway}",
+    response_model=AuditParticipantDetail,
+    summary="One participant",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_PARTICIPANT, "The gateway's row and its activity per symbol."),  # fmt: skip
+        docs.errors(*_AGGREGATE_ERRORS, "UNKNOWN_ENTITY"),
+    ),
+)
+async def audit_participant(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    gateway: Annotated[str, Path(min_length=1, max_length=32, description="The gateway.")],  # fmt: skip
+    snapshot_id: _SnapshotId,
+) -> dict[str, Any]:
+    """A gateway's row and its activity per symbol, in that symbol's shares
+    and ticks: bought and sold shares and value, admitted and executed
+    shares and the fill ratio under the amendment policy."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.aggregates(), view.generation
+
+    agg, used = await _analysing(work)
+    g = agg["gateways"].get(gateway)
+    if g is None:
+        raise _error(404, {"code": "UNKNOWN_ENTITY", "message": f"no activity of gateway {gateway!r} in this snapshot"})  # fmt: skip
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "participant": metrics.participant(gateway, g),
+        "symbols": metrics.participant_symbols(g, agg["scales"]),
+        **_metadata(*_PARTICIPANT_METRICS, "volume", "value", "fill_ratio"),
+        "reproduce": _no_cli(request, [("snapshot_id", snapshot_id)]),
+    }
+
+
+@router.get(
+    "/symbols",
+    response_model=AuditSymbols,
+    summary="Symbols",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_SYMBOLS, "One row per symbol."),
+        docs.errors(*_AGGREGATE_ERRORS),
+    ),
+)
+async def audit_symbols(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+) -> dict[str, Any]:
+    """One row per symbol, in its own shares and price scale: executions,
+    volume, value and the price range in integer ticks and in money at the
+    recorded `tick_decimals` (null, `NO_TICK_SCALE`, without one: never a
+    guessed price), admitted orders and legs, cancellations, and the
+    gateways active in it."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.aggregates(), view.generation
+
+    agg, used = await _analysing(work)
+    rows = [metrics.symbol(name, s) for name, s in agg["symbols"].items()]
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "symbols": rows,
+        "count": len(rows),
+        **_metadata(*_SYMBOL_METRICS),
+        "reproduce": _no_cli(request, [("snapshot_id", snapshot_id)]),
     }
 
 

@@ -191,6 +191,9 @@ class _Life:
     end_reason: str | None = None
     #: The last record of the order's run, set when the run ends.
     run_end: int = -1
+    #: The largest quantity it carried: admitted, or amended up (the fill
+    #: ratio's amendment policy, metrics.FILL_POLICY).
+    quantity: int = 0
 
     def move(self, t: int, cause: str) -> None:
         price = self.segments[-1].price_ticks if self.state == STATE_STOP else None
@@ -514,6 +517,10 @@ class MarketModel:
             "lifetime": life.end - life.start if life.end is not None else None,
             "phase": self._phase_at(life.start),
             "run": life.run,
+            "reason": life.end_reason,
+            "quantity": life.quantity,
+            "filled": life.filled,
+            "quote": life.quote_id is not None,
         }
 
     def _phase_at(self, t: int) -> str | None:
@@ -690,6 +697,7 @@ class MarketModel:
             slice=piece,
             state=state,
             segments=[_Segment(t, price, shown, state, "admission")],
+            quantity=qty,
         )
         self._orders[order_id] = life
         self._lives[symbol].append(life)
@@ -726,6 +734,7 @@ class MarketModel:
                     cause = "refill"
             life.move(t, cause)
         elif kind == kinds.ORDER_AMENDED:
+            life.quantity = max(life.quantity, _int(p, "qty") or 0)
             life.limit = _int(p, "price_ticks") or life.limit
             remaining = _int(p, "remaining_qty")
             life.remaining = life.remaining if remaining is None else remaining

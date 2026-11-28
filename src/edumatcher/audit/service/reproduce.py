@@ -33,6 +33,10 @@ NO_EVENTS_CLI = (
     "by gateway id only; no command line selects this page"
 )
 NO_MARKET_CLI = "No command line computes this view"
+NO_AGGREGATE_CLI = (
+    "pm-audit-cli stats and gateways summarise the trail by other counting rules; "
+    "no command line gives these metrics"
+)
 NO_EXPLORER_CLI = (
     "pm-audit-replay episodes and story narrate these, but select by other rules; "
     "no command line gives this page"
@@ -115,6 +119,7 @@ def findings_cli(
 __all__ = [
     "COLLECTION_ENV",
     "NO_EVENTS_CLI",
+    "NO_AGGREGATE_CLI",
     "NO_COVERAGE_CLI",
     "NO_EXPLORER_CLI",
     "NO_MARKET_CLI",

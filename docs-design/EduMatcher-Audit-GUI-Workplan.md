@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG13 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG14 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -72,7 +72,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 11 | AG11 | Integrity & Coverage workspace | AU-3 | AG9, AG10 | 2 d | ☑ | 2026-11-28 |
 | 12 | AG12 | Explorer: episodes/raw events, causal graph, Pivot (`/analyze`) | AU-3 | AG10 | 3 d | ☑ | 2026-11-28 |
 | 13 | AG13 | Evidence basket, deep links and Findings workspace (existing lanes) | AU-3 | AG12 | 1.5 d | ☑ | 2026-11-28 |
-| 14 | AG14 | Descriptive aggregates: `/summary`, `/participants`, `/symbols` | AU-4 | AG10 | 3 d | ☐ | |
+| 14 | AG14 | Descriptive aggregates: `/summary`, `/participants`, `/symbols` | AU-4 | AG10 | 3 d | ☑ | 2026-11-28 |
 | 15 | AG15 | Market-quality read model: `/market/{symbol}/quality` | AU-4 | AG3, AG14 | 2 d | ☐ | |
 | 16 | AG16 | Simulator context adapter: news, true value, presets, clock offset | AU-4 | AG8, D5 | 1.5 d | ☐ | |
 | 17 | AG17 | Counterparty `/flows` and the `/frames` frame service | AU-4 | AG14 | 2 d | ☐ | |
@@ -1007,6 +1007,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF57 | AG13 | P3 | Design §9.1 pins any order, trade, episode, finding, gateway, interval or chart selection. | AG13 pins orders (Market), episodes (Explorer; trades are episodes), findings (the card) and gaps (Integrity). Gateway, interval and chart-selection pins come with AG18; compare mode with AG18; export with AG23. |
 | AGF58 | AG13 | P3 | A finding has no id: it is a place in the snapshot's ordered findings, stable only within a generation. | Rows carry `pos`, and a card link names its generation (`/findings/{pos}?generation=`). A link to a removed generation answers `GENERATION_EXPIRED`, never another finding. |
 | AGF59 | AG13 | P3 | A deep link's cursor restores a Findings page (paged by `after` in the URL), but Explorer's list loads page after page. | An Explorer link restores its filter, window, tab and drawer, and the list starts from its first page. Revisit if long Explorer lists are shared. |
+| AGF60 | AG14 | P3 | Design §8 calls the aggregates scope-qualified. AG14 materialises them once per generation, over the whole snapshot. | Snapshot scope only: the counts are built by `prepare` and read back, never recomputed per request. Window, gateway and run scopes come with AG18's scope chips, computed from the same rows. |
+| AGF61 | AG14 | P3 | Design §3.2: a self-gateway trade is one venue execution with two sides. The base world has none: its SMP policy cancels the aggressor. | The rule is implemented: a trade counts once for each distinct gateway it names, and both sides are kept. No fixture proves it; a self-trade variant of the world would. |
+| AGF62 | AG14 | P3 | Design §3.2 asks for a versioned amendment policy for the fill ratio, without fixing one. | `max_quantity@1`: an order's admitted shares are the largest quantity it carried, admitted or amended up. A reduction does not shrink them, and the final quantity is never used. Named in the metric's metadata; a new policy is a new version. |
+| AGF63 | AG14 | P3 | Counting a command needs one definition of what a command is. | The re-run's own (the engine's command topics, less queries and heartbeats), made public as `rerun.command_topics`. The message-to-trade ratio counts the order-entry, amendment, cancel, OCO, combo and quote families of those. |
+| AGF64 | AG14 | P3 | Design §8: symbol detail adds phase, flow, price and liquidity series, and the summary adds eligible insights. | Not in AG14: liquidity is AG15 (`/market/{symbol}/quality`), flows AG17, insights and the series AG18. `/participants/{gateway}` has the per-symbol breakdown now. |
+| AGF65 | AG14 | P3 | Generations built before AG14 have no `aggregates.json`, and their lifelines no `quantity`. | Rebuild them (Integrity & Coverage: Rebuild, or `prepare` with `force`) or delete `data/audit-gui/`; there is no compatibility code (the plan's rule). A released upgrade changes the version, so Integrity marks them stale. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1611,3 +1617,42 @@ AGF26.
     key in the link.
   - The browser journey adds a consistency card naming the gap, a pin,
     and the deep link opened with a full load and a new login.
+
+### 8.15 AG14 done note (2026-11-28)
+
+- `audit/service/aggregates.py` writes `aggregates.json` once per
+  generation, built by `prepare` from the canonical facts and the market
+  model's lifelines:
+  - executions once per (run, trade id), with duplicates reported;
+  - per gateway: commands per family, executions (a self-trade once),
+    admitted orders, quote legs, owner cancellations, system cancellations
+    by reason, open orders, the lifetime median with n and censored, and
+    per symbol the bought and sold shares and ticks, admitted shares under
+    the policy, executed shares and orders;
+  - per symbol: executions, volume, value in ticks, the price range,
+    orders, legs, cancellations, gateways and the recorded scale.
+- Lifelines gain `quantity` (the largest quantity carried); their
+  attributes gain `reason`, `quantity`, `filled` and `quote`.
+- `audit/service/metrics.py`: the versioned registry (`VERSION`, 12
+  metrics with label, unit, definition, formula, denominator and policy),
+  `money` (exact `Decimal` at the recorded scale) and the row builders.
+  Ratios with a zero denominator are null with their numerator.
+- Routes: `GET /summary`, `/participants`, `/participants/{gateway}` and
+  `/symbols`, each with `metrics` and `metrics_version`. OpenAPI examples
+  come from the base world (command keys via generated constants), and the
+  REST chapter documents them.
+- `rerun.command_topics` made public (AGF63).
+- Tests were written before the code: 13, against the world's tables.
+  - Scenario 1: execution counts, and each gateway's own side per symbol;
+    a replayed trade record is counted once and reported as a duplicate.
+  - Scenario 6: owner cancellations per gateway; system cancellations by
+    reason equal `SYSTEM_CANCELS`; MM01's quote replacements and halt
+    cancel apart; requests are not cancellations.
+  - Ratios: the cancelled-order rate's cohort and censored count;
+    message-to-trade null for OPS01 with numerator 0; the fill ratio counts
+    amend_bid at 100, not 60.
+  - Lifetimes are right-censored, and no quantity is summed across symbols.
+  - Scenario 2: AAA at 2 and BBB at 4 decimals, exact money; with BBB's
+    scale stripped, ticks are kept and money is null with `NO_TICK_SCALE`.
+  - Every metric has its definition.
+- No GUI in AG14: Overview and Participants (AG18) will read these routes.

@@ -59,7 +59,7 @@ from edumatcher.audit.service.filters import (
 )
 from edumatcher.audit.service.filters import parse as parse_filter
 from edumatcher.audit.service import claims
-from edumatcher.audit.service.findings import BEHAVIOUR, CONSISTENCY, lane_of
+from edumatcher.audit.service.findings import BEHAVIOUR, CONSISTENCY, LANES, lane_of
 from edumatcher.audit.service.build import DETECTION
 from edumatcher.audit.service.jobs import (
     PREPARE,
@@ -330,6 +330,7 @@ class GenerationView:
         self._findings: list[dict[str, Any]] | None = None
         self._market: MarketModel | None = None
         self._links: dict[int, list[tuple[int, dict[str, Any]]]] | None = None
+        self._aggregates: dict[str, Any] | None = None
         self._lock = threading.Lock()
 
     # -- events ---------------------------------------------------------
@@ -682,6 +683,28 @@ class GenerationView:
                         links.setdefault(b, []).append((a, link))
                 self._links = links
             return self._links
+
+    # -- aggregates -----------------------------------------------------
+
+    def aggregates(self) -> dict[str, Any]:
+        """The generation's descriptive counts (aggregates.json, AG14)."""
+        with self._lock:
+            loaded = self._aggregates
+            if loaded is None:
+                loaded = json.loads((self._dir / "aggregates.json").read_text(encoding="utf-8"))  # fmt: skip
+                self._aggregates = loaded
+            return loaded
+
+    def lanes(self) -> dict[str, dict[str, Any]]:
+        """Findings per lane; the behavioural lane is R2's, never a zero."""
+        counts = Counter(r["lane"] for r in self.findings())
+        out: dict[str, dict[str, Any]] = {
+            lane: {"available": True, "reason": None, "count": counts.get(lane, 0)}
+            for lane in LANES
+            if lane != BEHAVIOUR
+        }
+        out[BEHAVIOUR] = {"available": False, "reason": Reason.NOT_IN_RELEASE.value, "count": None}  # fmt: skip
+        return out
 
     # -- integrity & coverage -------------------------------------------
 

@@ -2156,3 +2156,158 @@ class AuditFindingCard(BaseModel):
     episode: AuditEpisode | None = Field(description="The episode it is on; null for a check.")  # fmt: skip
     sources: list[AuditSource] = Field(description="The source lines behind it.")
     reproduce: AuditReproduce
+
+
+class AuditMetric(BaseModel):
+    label: str
+    unit: str
+    definition: str
+    formula: str
+    denominator: str | None
+    policy: str | None
+
+
+class AuditRatio(BaseModel):
+    value: float | None = Field(description="Null when the denominator is zero.")
+    numerator: int
+    denominator: int
+    reason: str | None = Field(description="Why it is null.")
+
+
+class AuditCohortRatio(AuditRatio):
+    censored: int = Field(description="Orders still open at the end (in the cohort).")
+
+
+class AuditPolicyRatio(AuditRatio):
+    policy: str = Field(description="The amendment policy of the denominator.")
+
+
+class AuditLifetime(BaseModel):
+    median_ns: str | None = Field(
+        description="Over ended orders; null when none ended."
+    )
+    n: int = Field(description="Ended orders.")
+    censored: int = Field(description="Orders still open: left out of the median.")
+
+
+class AuditTicks(BaseModel):
+    ticks: int | None
+    money: str | None = Field(description="At the recorded tick scale; null without one.")  # fmt: skip
+
+
+class AuditValue(BaseModel):
+    ticks: int = Field(description="Sum of price ticks times quantity.")
+    money: str | None = Field(description="At the recorded tick scale, exactly.")
+    reason: str | None = Field(description="`NO_TICK_SCALE` when money is null.")
+
+
+class AuditParticipant(BaseModel):
+    gateway: str
+    commands: dict[str, int] = Field(description="Submitted commands per family.")
+    executions: int
+    orders_admitted: int
+    quote_legs: int
+    owner_cancels: int
+    system_cancels: dict[str, int] = Field(
+        description="Per the engine's cancel reason."
+    )
+    open: int = Field(description="Admitted orders and legs still open at the end.")
+    cancelled_order_rate: AuditCohortRatio
+    message_to_trade: AuditRatio
+    lifetime: AuditLifetime
+    symbols: list[str] = Field(description="Symbols it traded or had orders in.")
+
+
+class AuditParticipantSymbol(BaseModel):
+    symbol: str
+    tick_decimals: int | None
+    orders: int
+    bought_qty: int
+    sold_qty: int
+    bought_value: AuditValue
+    sold_value: AuditValue
+    admitted_qty: int = Field(description="Under the amendment policy.")
+    executed_qty: int
+    fill_ratio: AuditPolicyRatio
+
+
+class AuditSymbolRow(BaseModel):
+    symbol: str
+    tick_decimals: int | None
+    executions: int
+    volume: int = Field(description="Shares of this symbol.")
+    value: AuditValue
+    low: AuditTicks
+    high: AuditTicks
+    first: AuditTicks
+    last: AuditTicks
+    orders_admitted: int
+    quote_legs: int
+    owner_cancels: int
+    system_cancels: dict[str, int]
+    gateways: list[str]
+
+
+class AuditScope(BaseModel):
+    records: int
+    runs: int
+    first_ts: str | None
+    last_ts: str | None
+    gateways: list[str]
+    symbols: list[str]
+
+
+class AuditActivity(BaseModel):
+    executions: int
+    duplicate_trades: int = Field(description="Repeated trade identities, not counted.")
+    orders_admitted: int
+    quote_legs: int
+    owner_cancels: int
+    system_cancels: dict[str, int]
+    commands: dict[str, int]
+
+
+class AuditEvidenceHealth(BaseModel):
+    gaps: int = Field(description="Engine-wide sequence gaps.")
+    manifest: str
+    unavailable: dict[str, str] = Field(description="Capability -> reason.")
+
+
+class AuditSummary(BaseModel):
+    snapshot_id: str
+    generation: int
+    scope: AuditScope
+    activity: AuditActivity
+    findings: dict[str, AuditLane]
+    evidence: AuditEvidenceHealth
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditParticipants(_Counted):
+    snapshot_id: str
+    generation: int
+    participants: list[AuditParticipant]
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditParticipantDetail(BaseModel):
+    snapshot_id: str
+    generation: int
+    participant: AuditParticipant
+    symbols: list[AuditParticipantSymbol]
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditSymbols(_Counted):
+    snapshot_id: str
+    generation: int
+    symbols: list[AuditSymbolRow]
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce

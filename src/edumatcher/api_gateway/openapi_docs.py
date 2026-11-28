@@ -36,6 +36,12 @@ from edumatcher.models.generated.order import (
 )
 from edumatcher.models.generated.book import PREFIX_BOOK_SNAPSHOT
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
+from edumatcher.models.generated.order import TOPIC_ORDER_AMEND
+from edumatcher.models.generated.order import TOPIC_ORDER_CANCEL
+from edumatcher.models.generated.quote import TOPIC_QUOTE_NEW
+from edumatcher.models.generated.risk import TOPIC_SYMBOL_HALT
+from edumatcher.models.generated.risk import TOPIC_SYMBOL_RESUME
+from edumatcher.models.generated.system import TOPIC_GATEWAY_CONNECT
 
 API_DESCRIPTION = """\
 REST/JSON and WebSocket gateway for EduMatcher order entry and market data.
@@ -2657,6 +2663,649 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
                 }
             ],
         },
+    },
+}
+
+AUDIT_SUMMARY: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "scope": {
+        "records": 387,
+        "runs": 1,
+        "first_ts": "2026-06-15T07:00:00.001+00:00",
+        "last_ts": "2026-06-15T07:01:37.001+00:00",
+        "gateways": ["MM01", "OPS01", "TRADER01", "TRADER02", "TRADER03"],
+        "symbols": ["AAA", "BBB"],
+    },
+    "activity": {
+        "executions": 17,
+        "duplicate_trades": 0,
+        "orders_admitted": 36,
+        "quote_legs": 10,
+        "owner_cancels": 8,
+        "system_cancels": {
+            "CIRCUIT_BREAKER_HALT": 1,
+            "INSUFFICIENT_LIQUIDITY": 1,
+            "QUOTE_REPLACED": 6,
+            "SELF_MATCH_PREVENTED": 1,
+        },
+        "commands": {
+            TOPIC_ORDER_AMEND: 2,
+            TOPIC_ORDER_CANCEL: 8,
+            TOPIC_ORDER_NEW: 36,
+            TOPIC_QUOTE_NEW: 5,
+            TOPIC_SYMBOL_HALT: 1,
+            TOPIC_SYMBOL_RESUME: 1,
+            TOPIC_GATEWAY_CONNECT: 5,
+        },
+    },
+    "findings": {
+        "evidence": {"available": True, "reason": None, "count": 0},
+        "consistency": {"available": True, "reason": None, "count": 1},
+        "operations": {"available": True, "reason": None, "count": 0},
+        "behaviour": {"available": False, "reason": "NOT_IN_RELEASE", "count": None},
+    },
+    "evidence": {
+        "gaps": 0,
+        "manifest": "absent",
+        "unavailable": {"sim_context": "NOT_ATTACHED", "forensics": "NOT_ATTACHED"},
+    },
+    "metrics_version": 1,
+    "metrics": {
+        "executions": {
+            "label": "Executions",
+            "unit": "executions",
+            "definition": "Venue executions: one per trade.executed "
+            "identity within its run, whatever fills and "
+            "drop copies say; a repeated identity is a "
+            "duplicate, not counted. For a gateway, "
+            "those it was buyer or seller in (a "
+            "self-trade once).",
+            "formula": "count(distinct (run, trade id))",
+            "denominator": None,
+            "policy": None,
+        },
+        "orders_admitted": {
+            "label": "Admitted orders",
+            "unit": "orders",
+            "definition": "Orders the engine admitted to the book "
+            "(their lifelines); quote legs counted "
+            "apart.",
+            "formula": "count(admitted orders)",
+            "denominator": None,
+            "policy": None,
+        },
+        "quote_legs": {
+            "label": "Quote legs",
+            "unit": "legs",
+            "definition": "Legs of two-sided quotes the engine "
+            "admitted; a quote update is not an order.",
+            "formula": "count(admitted quote legs)",
+            "denominator": None,
+            "policy": None,
+        },
+        "owner_cancels": {
+            "label": "Owner cancellations",
+            "unit": "orders",
+            "definition": "Admitted orders and legs that ended by "
+            "their own gateway's cancel (an order, "
+            "quote or OCO cancel). Not cancel "
+            "requests.",
+            "formula": "count(end = cancel.owner)",
+            "denominator": None,
+            "policy": None,
+        },
+        "system_cancels": {
+            "label": "System cancellations",
+            "unit": "orders",
+            "definition": "Admitted orders and legs the engine "
+            "cancelled, per its reason (a quote "
+            "replacement, a halt, self-match "
+            "prevention, insufficient liquidity, "
+            "...).",
+            "formula": "count(end = cancel.system) per " "cancel_reason",
+            "denominator": None,
+            "policy": None,
+        },
+        "commands": {
+            "label": "Commands",
+            "unit": "commands",
+            "definition": "Commands the gateway submitted, per family "
+            "(the engine's command topics), accepted or "
+            "not.",
+            "formula": "count per command family",
+            "denominator": None,
+            "policy": None,
+        },
+    },
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/summary?snapshot_id=s-3f1c9a07be52d4e6a810",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-cli stats and gateways summarise the trail by "
+        "other counting rules; no command line gives these "
+        "metrics",
+    },
+}
+AUDIT_PARTICIPANTS: dict[str, Any] = {
+    "count": 2,
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "participants": [
+        {
+            "gateway": "OPS01",
+            "commands": {
+                TOPIC_SYMBOL_HALT: 1,
+                TOPIC_SYMBOL_RESUME: 1,
+                TOPIC_GATEWAY_CONNECT: 1,
+            },
+            "executions": 0,
+            "orders_admitted": 0,
+            "quote_legs": 0,
+            "owner_cancels": 0,
+            "system_cancels": {},
+            "open": 0,
+            "cancelled_order_rate": {
+                "value": None,
+                "numerator": 0,
+                "denominator": 0,
+                "reason": "no admitted order",
+                "censored": 0,
+            },
+            "message_to_trade": {
+                "value": None,
+                "numerator": 0,
+                "denominator": 0,
+                "reason": "no execution involving the gateway",
+            },
+            "lifetime": {"median_ns": None, "n": 0, "censored": 0},
+            "symbols": [],
+        },
+        {
+            "gateway": "TRADER02",
+            "commands": {
+                TOPIC_ORDER_CANCEL: 3,
+                TOPIC_ORDER_NEW: 13,
+                TOPIC_GATEWAY_CONNECT: 1,
+            },
+            "executions": 10,
+            "orders_admitted": 13,
+            "quote_legs": 0,
+            "owner_cancels": 3,
+            "system_cancels": {"INSUFFICIENT_LIQUIDITY": 1},
+            "open": 0,
+            "cancelled_order_rate": {
+                "value": 0.23076923076923078,
+                "numerator": 3,
+                "denominator": 13,
+                "reason": None,
+                "censored": 0,
+            },
+            "message_to_trade": {
+                "value": 1.6,
+                "numerator": 16,
+                "denominator": 10,
+                "reason": None,
+            },
+            "lifetime": {"median_ns": "1000000000", "n": 13, "censored": 0},
+            "symbols": ["AAA", "BBB"],
+        },
+    ],
+    "metrics_version": 1,
+    "metrics": {
+        "commands": {
+            "label": "Commands",
+            "unit": "commands",
+            "definition": "Commands the gateway submitted, per family "
+            "(the engine's command topics), accepted or "
+            "not.",
+            "formula": "count per command family",
+            "denominator": None,
+            "policy": None,
+        },
+        "executions": {
+            "label": "Executions",
+            "unit": "executions",
+            "definition": "Venue executions: one per trade.executed "
+            "identity within its run, whatever fills and "
+            "drop copies say; a repeated identity is a "
+            "duplicate, not counted. For a gateway, "
+            "those it was buyer or seller in (a "
+            "self-trade once).",
+            "formula": "count(distinct (run, trade id))",
+            "denominator": None,
+            "policy": None,
+        },
+        "orders_admitted": {
+            "label": "Admitted orders",
+            "unit": "orders",
+            "definition": "Orders the engine admitted to the book "
+            "(their lifelines); quote legs counted "
+            "apart.",
+            "formula": "count(admitted orders)",
+            "denominator": None,
+            "policy": None,
+        },
+        "quote_legs": {
+            "label": "Quote legs",
+            "unit": "legs",
+            "definition": "Legs of two-sided quotes the engine "
+            "admitted; a quote update is not an order.",
+            "formula": "count(admitted quote legs)",
+            "denominator": None,
+            "policy": None,
+        },
+        "owner_cancels": {
+            "label": "Owner cancellations",
+            "unit": "orders",
+            "definition": "Admitted orders and legs that ended by "
+            "their own gateway's cancel (an order, "
+            "quote or OCO cancel). Not cancel "
+            "requests.",
+            "formula": "count(end = cancel.owner)",
+            "denominator": None,
+            "policy": None,
+        },
+        "system_cancels": {
+            "label": "System cancellations",
+            "unit": "orders",
+            "definition": "Admitted orders and legs the engine "
+            "cancelled, per its reason (a quote "
+            "replacement, a halt, self-match "
+            "prevention, insufficient liquidity, "
+            "...).",
+            "formula": "count(end = cancel.system) per " "cancel_reason",
+            "denominator": None,
+            "policy": None,
+        },
+        "cancelled_order_rate": {
+            "label": "Cancelled-order rate",
+            "unit": "share",
+            "definition": "Owner cancellations over the "
+            "entry cohort: every order and leg "
+            "admitted in the snapshot. Orders "
+            "still open at its end are "
+            "censored, shown, and stay in the "
+            "cohort.",
+            "formula": "owner_cancels / (orders_admitted + " "quote_legs)",
+            "denominator": "orders and legs admitted in the " "snapshot",
+            "policy": None,
+        },
+        "message_to_trade": {
+            "label": "Message-to-trade ratio",
+            "unit": "messages per execution",
+            "definition": "Counted commands (order entry, "
+            "amendment, cancel, OCO, combo, quote, "
+            "quote cancel) over the executions the "
+            "gateway took part in. With no "
+            "execution the ratio is undefined: "
+            "null, with its numerator.",
+            "formula": "counted commands / executions",
+            "denominator": "executions involving the gateway",
+            "policy": None,
+        },
+        "lifetime": {
+            "label": "Order lifetime",
+            "unit": "ns",
+            "definition": "Admission to the order's end on the receipt "
+            "clock. Orders still open are right-censored: "
+            "counted, and left out of the median.",
+            "formula": "median(end - admission) over ended orders",
+            "denominator": "ended orders (n); censored apart",
+            "policy": None,
+        },
+    },
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/participants?snapshot_id=s-3f1c9a07be52d4e6a810",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-cli stats and gateways summarise the trail by "
+        "other counting rules; no command line gives these "
+        "metrics",
+    },
+}
+AUDIT_PARTICIPANT: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "participant": {
+        "gateway": "TRADER01",
+        "commands": {
+            TOPIC_ORDER_AMEND: 2,
+            TOPIC_ORDER_CANCEL: 1,
+            TOPIC_ORDER_NEW: 10,
+            TOPIC_GATEWAY_CONNECT: 1,
+        },
+        "executions": 9,
+        "orders_admitted": 10,
+        "quote_legs": 0,
+        "owner_cancels": 1,
+        "system_cancels": {"SELF_MATCH_PREVENTED": 1},
+        "open": 1,
+        "cancelled_order_rate": {
+            "value": 0.1,
+            "numerator": 1,
+            "denominator": 10,
+            "reason": None,
+            "censored": 1,
+        },
+        "message_to_trade": {
+            "value": 1.4444444444444444,
+            "numerator": 13,
+            "denominator": 9,
+            "reason": None,
+        },
+        "lifetime": {"median_ns": "1000000000", "n": 9, "censored": 1},
+        "symbols": ["AAA", "BBB"],
+    },
+    "symbols": [
+        {
+            "symbol": "BBB",
+            "tick_decimals": 4,
+            "orders": 6,
+            "bought_qty": 1700,
+            "sold_qty": 700,
+            "bought_value": {"ticks": 42660000, "money": "4266.0000", "reason": None},
+            "sold_value": {"ticks": 17660000, "money": "1766.0000", "reason": None},
+            "admitted_qty": 2500,
+            "executed_qty": 2400,
+            "fill_ratio": {
+                "value": 0.96,
+                "numerator": 2400,
+                "denominator": 2500,
+                "reason": None,
+                "policy": "max_quantity@1",
+            },
+        }
+    ],
+    "metrics_version": 1,
+    "metrics": {
+        "commands": {
+            "label": "Commands",
+            "unit": "commands",
+            "definition": "Commands the gateway submitted, per family "
+            "(the engine's command topics), accepted or "
+            "not.",
+            "formula": "count per command family",
+            "denominator": None,
+            "policy": None,
+        },
+        "executions": {
+            "label": "Executions",
+            "unit": "executions",
+            "definition": "Venue executions: one per trade.executed "
+            "identity within its run, whatever fills and "
+            "drop copies say; a repeated identity is a "
+            "duplicate, not counted. For a gateway, "
+            "those it was buyer or seller in (a "
+            "self-trade once).",
+            "formula": "count(distinct (run, trade id))",
+            "denominator": None,
+            "policy": None,
+        },
+        "orders_admitted": {
+            "label": "Admitted orders",
+            "unit": "orders",
+            "definition": "Orders the engine admitted to the book "
+            "(their lifelines); quote legs counted "
+            "apart.",
+            "formula": "count(admitted orders)",
+            "denominator": None,
+            "policy": None,
+        },
+        "quote_legs": {
+            "label": "Quote legs",
+            "unit": "legs",
+            "definition": "Legs of two-sided quotes the engine "
+            "admitted; a quote update is not an order.",
+            "formula": "count(admitted quote legs)",
+            "denominator": None,
+            "policy": None,
+        },
+        "owner_cancels": {
+            "label": "Owner cancellations",
+            "unit": "orders",
+            "definition": "Admitted orders and legs that ended by "
+            "their own gateway's cancel (an order, "
+            "quote or OCO cancel). Not cancel "
+            "requests.",
+            "formula": "count(end = cancel.owner)",
+            "denominator": None,
+            "policy": None,
+        },
+        "system_cancels": {
+            "label": "System cancellations",
+            "unit": "orders",
+            "definition": "Admitted orders and legs the engine "
+            "cancelled, per its reason (a quote "
+            "replacement, a halt, self-match "
+            "prevention, insufficient liquidity, "
+            "...).",
+            "formula": "count(end = cancel.system) per " "cancel_reason",
+            "denominator": None,
+            "policy": None,
+        },
+        "cancelled_order_rate": {
+            "label": "Cancelled-order rate",
+            "unit": "share",
+            "definition": "Owner cancellations over the "
+            "entry cohort: every order and leg "
+            "admitted in the snapshot. Orders "
+            "still open at its end are "
+            "censored, shown, and stay in the "
+            "cohort.",
+            "formula": "owner_cancels / (orders_admitted + " "quote_legs)",
+            "denominator": "orders and legs admitted in the " "snapshot",
+            "policy": None,
+        },
+        "message_to_trade": {
+            "label": "Message-to-trade ratio",
+            "unit": "messages per execution",
+            "definition": "Counted commands (order entry, "
+            "amendment, cancel, OCO, combo, quote, "
+            "quote cancel) over the executions the "
+            "gateway took part in. With no "
+            "execution the ratio is undefined: "
+            "null, with its numerator.",
+            "formula": "counted commands / executions",
+            "denominator": "executions involving the gateway",
+            "policy": None,
+        },
+        "lifetime": {
+            "label": "Order lifetime",
+            "unit": "ns",
+            "definition": "Admission to the order's end on the receipt "
+            "clock. Orders still open are right-censored: "
+            "counted, and left out of the median.",
+            "formula": "median(end - admission) over ended orders",
+            "denominator": "ended orders (n); censored apart",
+            "policy": None,
+        },
+        "volume": {
+            "label": "Volume",
+            "unit": "shares of the symbol",
+            "definition": "Shares executed in the symbol, once per "
+            "execution. Never summed across symbols.",
+            "formula": "sum(quantity)",
+            "denominator": None,
+            "policy": None,
+        },
+        "value": {
+            "label": "Traded value",
+            "unit": "the symbol's price unit",
+            "definition": "Price times quantity per execution, in integer "
+            "ticks, and in money only at the symbol's "
+            "recorded tick scale (null, NO_TICK_SCALE, "
+            "without one).",
+            "formula": "sum(price_ticks * quantity) / 10^tick_decimals",
+            "denominator": None,
+            "policy": None,
+        },
+        "fill_ratio": {
+            "label": "Fill ratio",
+            "unit": "share",
+            "definition": "Shares executed over shares admitted, per "
+            "symbol, under the amendment policy: an "
+            "order's admitted shares are the largest "
+            "quantity it carried.",
+            "formula": "executed shares / admitted shares",
+            "denominator": "admitted shares (max_quantity@1)",
+            "policy": "max_quantity@1",
+        },
+    },
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/participants/TRADER01?snapshot_id=s-3f1c9a07be52d4e6a810",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-cli stats and gateways summarise the trail by "
+        "other counting rules; no command line gives these "
+        "metrics",
+    },
+}
+AUDIT_SYMBOLS: dict[str, Any] = {
+    "count": 2,
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "symbols": [
+        {
+            "symbol": "AAA",
+            "tick_decimals": 2,
+            "executions": 8,
+            "volume": 430,
+            "value": {"ticks": 4298050, "money": "42980.50", "reason": None},
+            "low": {"ticks": 9985, "money": "99.85"},
+            "high": {"ticks": 10010, "money": "100.10"},
+            "first": {"ticks": 10000, "money": "100.00"},
+            "last": {"ticks": 10010, "money": "100.10"},
+            "orders_admitted": 19,
+            "quote_legs": 10,
+            "owner_cancels": 7,
+            "system_cancels": {
+                "CIRCUIT_BREAKER_HALT": 1,
+                "QUOTE_REPLACED": 6,
+                "SELF_MATCH_PREVENTED": 1,
+            },
+            "gateways": ["MM01", "TRADER01", "TRADER02", "TRADER03"],
+        },
+        {
+            "symbol": "BBB",
+            "tick_decimals": 4,
+            "executions": 9,
+            "volume": 5900,
+            "value": {"ticks": 148220000, "money": "14822.0000", "reason": None},
+            "low": {"ticks": 25000, "money": "2.5000"},
+            "high": {"ticks": 25300, "money": "2.5300"},
+            "first": {"ticks": 25000, "money": "2.5000"},
+            "last": {"ticks": 25300, "money": "2.5300"},
+            "orders_admitted": 17,
+            "quote_legs": 0,
+            "owner_cancels": 1,
+            "system_cancels": {"INSUFFICIENT_LIQUIDITY": 1},
+            "gateways": ["TRADER01", "TRADER02", "TRADER03"],
+        },
+    ],
+    "metrics_version": 1,
+    "metrics": {
+        "executions": {
+            "label": "Executions",
+            "unit": "executions",
+            "definition": "Venue executions: one per trade.executed "
+            "identity within its run, whatever fills and "
+            "drop copies say; a repeated identity is a "
+            "duplicate, not counted. For a gateway, "
+            "those it was buyer or seller in (a "
+            "self-trade once).",
+            "formula": "count(distinct (run, trade id))",
+            "denominator": None,
+            "policy": None,
+        },
+        "volume": {
+            "label": "Volume",
+            "unit": "shares of the symbol",
+            "definition": "Shares executed in the symbol, once per "
+            "execution. Never summed across symbols.",
+            "formula": "sum(quantity)",
+            "denominator": None,
+            "policy": None,
+        },
+        "value": {
+            "label": "Traded value",
+            "unit": "the symbol's price unit",
+            "definition": "Price times quantity per execution, in integer "
+            "ticks, and in money only at the symbol's "
+            "recorded tick scale (null, NO_TICK_SCALE, "
+            "without one).",
+            "formula": "sum(price_ticks * quantity) / 10^tick_decimals",
+            "denominator": None,
+            "policy": None,
+        },
+        "price_range": {
+            "label": "Price range",
+            "unit": "the symbol's price unit",
+            "definition": "The lowest, highest, first and last "
+            "execution price, in ticks and at the "
+            "recorded scale.",
+            "formula": "min, max, first, last of price_ticks",
+            "denominator": None,
+            "policy": None,
+        },
+        "orders_admitted": {
+            "label": "Admitted orders",
+            "unit": "orders",
+            "definition": "Orders the engine admitted to the book "
+            "(their lifelines); quote legs counted "
+            "apart.",
+            "formula": "count(admitted orders)",
+            "denominator": None,
+            "policy": None,
+        },
+        "quote_legs": {
+            "label": "Quote legs",
+            "unit": "legs",
+            "definition": "Legs of two-sided quotes the engine "
+            "admitted; a quote update is not an order.",
+            "formula": "count(admitted quote legs)",
+            "denominator": None,
+            "policy": None,
+        },
+        "owner_cancels": {
+            "label": "Owner cancellations",
+            "unit": "orders",
+            "definition": "Admitted orders and legs that ended by "
+            "their own gateway's cancel (an order, "
+            "quote or OCO cancel). Not cancel "
+            "requests.",
+            "formula": "count(end = cancel.owner)",
+            "denominator": None,
+            "policy": None,
+        },
+        "system_cancels": {
+            "label": "System cancellations",
+            "unit": "orders",
+            "definition": "Admitted orders and legs the engine "
+            "cancelled, per its reason (a quote "
+            "replacement, a halt, self-match "
+            "prevention, insufficient liquidity, "
+            "...).",
+            "formula": "count(end = cancel.system) per " "cancel_reason",
+            "denominator": None,
+            "policy": None,
+        },
+    },
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/symbols?snapshot_id=s-3f1c9a07be52d4e6a810",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-cli stats and gateways summarise the trail by "
+        "other counting rules; no command line gives these "
+        "metrics",
     },
 }
 
