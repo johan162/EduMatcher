@@ -50,6 +50,10 @@ class Trade:
     qty: int
     aggressor: str | None
     trade_id: str
+    #: Its canonical key (as ``/events`` names the record), and its gateways.
+    key: str = ""
+    buyer: str | None = None
+    seller: str | None = None
 
 
 @dataclass

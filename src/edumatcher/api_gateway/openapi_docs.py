@@ -2685,6 +2685,141 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
     },
 }
 
+AUDIT_FLOWS: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "symbol": "BBB",
+    "bucket": "1m",
+    "from_ns": "1781506800001000000",
+    "to_ns": "1781506897001000001",
+    "pairs": [
+        {
+            "seller": "TRADER01",
+            "buyer": "TRADER02",
+            "symbol": "BBB",
+            "trades": 1,
+            "volume": 500,
+            "value": {"ticks": 12600000, "money": "1260.0000", "reason": None},
+            "seller_share": 0.7142857142857143,
+            "buyer_share": 0.14285714285714285,
+        },
+        {
+            "seller": "TRADER01",
+            "buyer": "TRADER03",
+            "symbol": "BBB",
+            "trades": 1,
+            "volume": 200,
+            "value": {"ticks": 5060000, "money": "506.0000", "reason": None},
+            "seller_share": 0.2857142857142857,
+            "buyer_share": 0.2857142857142857,
+        },
+    ],
+    "buckets": [
+        {
+            "symbol": "BBB",
+            "from_ns": "1781506800001000000",
+            "to_ns": "1781506860001000000",
+            "pairs": [
+                {"seller": "TRADER01", "buyer": "TRADER02", "trades": 1, "volume": 500},
+                {"seller": "TRADER01", "buyer": "TRADER03", "trades": 1, "volume": 200},
+                {"seller": "TRADER02", "buyer": "TRADER03", "trades": 1, "volume": 500},
+                {
+                    "seller": "TRADER03",
+                    "buyer": "TRADER01",
+                    "trades": 3,
+                    "volume": 1700,
+                },
+                {
+                    "seller": "TRADER03",
+                    "buyer": "TRADER02",
+                    "trades": 3,
+                    "volume": 3000,
+                },
+            ],
+        }
+    ],
+    "metrics_version": 1,
+    "metrics": {
+        "flow_volume": {
+            "label": "Flow",
+            "unit": "shares of the symbol",
+            "definition": "Shares the seller sold to the buyer in the "
+            "symbol, once per execution (a self-trade "
+            "once, from a gateway to itself).",
+            "formula": "sum(quantity) per (seller, buyer, symbol)",
+            "denominator": None,
+            "policy": None,
+        },
+        "flow_share": {
+            "label": "Pair share",
+            "unit": "share",
+            "definition": "A pair's volume over all its seller sold "
+            "(seller_share), and over all its buyer "
+            "bought (buyer_share), in the symbol and "
+            "window.",
+            "formula": "pair volume / side's volume",
+            "denominator": "the seller's or the buyer's volume in the " "symbol",
+            "policy": None,
+        },
+    },
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/flows?snapshot_id=s-3f1c9a07be52d4e6a810&symbol=BBB&bucket=1m",
+        },
+        "cli": None,
+        "cli_reason": "No command line computes this view",
+    },
+}
+AUDIT_FRAMES: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "kind": "flow_ring",
+    "symbol": "AAA",
+    "source": "recorded",
+    "from_ns": "1781506800001000000",
+    "to_ns": "1781506897001000001",
+    "budget": 2000,
+    "bucketed": False,
+    "frames": [
+        {
+            "seq": 0,
+            "event": "trade",
+            "key": "000000000000|0|00000000000000000060|2026-06-15T07:00:12.001000+00:00|000000000059",
+            "t_ns": "1781506812001000000",
+            "seller": "TRADER02",
+            "buyer": "TRADER01",
+            "qty": 60,
+            "price": {"ticks": 10000, "money": "100.00"},
+            "net": {"TRADER01": 60, "TRADER02": -60},
+        },
+        {
+            "seq": 3,
+            "event": "gap",
+            "from_ns": "1781506829001000000",
+            "to_ns": "1781506830001000000",
+            "freeze": True,
+            "detail": "engine eseq 165->168 - 2 message(s) missing",
+        },
+    ],
+    "skipped": [
+        {
+            "from_ns": "1781506812001000000",
+            "to_ns": "1781506821001000000",
+            "duration_ns": "9000000000",
+        }
+    ],
+    "skipped_ns": "84000000000",
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/frames?snapshot_id=s-3f1c9a07be52d4e6a810&kind=flow_ring&symbol=AAA",
+        },
+        "cli": None,
+        "cli_reason": "No command line computes this view",
+    },
+}
+
 AUDIT_CONTEXT: dict[str, Any] = {
     "snapshot_id": "s-3f1c9a07be52d4e6a810",
     "generation": 1,

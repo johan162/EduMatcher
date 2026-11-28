@@ -51,6 +51,8 @@ from edumatcher.api_gateway.responses import (
     AuditGraph,
     AuditEventPage,
     AuditFindingCard,
+    AuditFlows,
+    AuditFrames,
     AuditFindingPage,
     AuditHeatmap,
     AuditJob,
@@ -66,6 +68,7 @@ from edumatcher.api_gateway.routing import ContractRoute
 from edumatcher.api_gateway.sessions import Session, auth, require_admin
 from edumatcher.audit.service import reproduce
 from edumatcher.audit.service.capabilities import Capability, Reason
+from edumatcher.audit.service import flows as flows_model
 from edumatcher.audit.service import metrics, simcontext
 from edumatcher.audit.service.filters import (
     EPISODES,
@@ -1858,6 +1861,132 @@ async def audit_context(
     else:
         body["value_jumps"] = [{**j, "ts_ns": str(j["ts_ns"])} for j in rows]
     return body
+
+
+#: Flow buckets (design §8 `/flows`).
+_BUCKETS = {"1s": 1_000_000_000, "10s": 10_000_000_000, "1m": 60_000_000_000, "5m": 300_000_000_000, "15m": 900_000_000_000, "1h": 3_600_000_000_000}  # fmt: skip
+#: At most this many buckets per symbol and window.
+_MAX_BUCKETS = 2000
+
+
+@router.get(
+    "/flows",
+    response_model=AuditFlows,
+    summary="Counterparty flows",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_FLOWS, "Seller -> buyer per gateway pair and symbol."),
+        docs.errors(*_AGGREGATE_ERRORS, "UNKNOWN_ENTITY"),
+    ),
+)
+async def audit_flows(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+    symbol: _Symbol = None,
+    start: _From = None,
+    to: _To = None,
+    bucket: Annotated[
+        str | None,
+        Query(max_length=8, description=f"Per bucket: one of {', '.join(_BUCKETS)}."),
+    ] = None,
+) -> dict[str, Any]:
+    """Directed flows, seller -> buyer, per gateway pair and symbol (design
+    §8): trades, volume and value in the symbol's own shares and ticks, and
+    the pair's share of all its seller sold and all its buyer bought there.
+    Each execution counts once (a self-trade once, from a gateway to
+    itself), as in the flow ring and the Sankey frames. With `bucket`, the
+    non-empty buckets of the window carry each pair's trades and volume."""
+    await require_admin(request, session)
+    service = _service(request)
+    bucket_ns = None
+    if bucket is not None:
+        if bucket not in _BUCKETS:
+            _invalid("bucket", f"Buckets are {', '.join(_BUCKETS)}")
+        bucket_ns = _BUCKETS[bucket]
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.flows(symbol, start, to, bucket_ns), view.generation
+
+    try:
+        body, used = await _analysing(work)
+    except UnknownEntity as exc:
+        raise _unknown_symbol(exc) from exc
+    except EmptyWindow as exc:
+        _invalid("to", str(exc))
+    if bucket_ns is not None and flows_model.bucket_count(body["from_ns"], body["to_ns"], bucket_ns) > _MAX_BUCKETS:  # fmt: skip
+        _invalid("bucket", f"More than {_MAX_BUCKETS} buckets: choose a longer bucket or a narrower window")  # fmt: skip
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "symbol": symbol,
+        "bucket": bucket,
+        **ns_as_strings(body),
+        **_metadata("flow_volume", "flow_share"),
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("symbol", symbol), ("from", start), ("to", to), ("bucket", bucket)],  # fmt: skip
+            reason=reproduce.NO_MARKET_CLI,
+        ),
+    }
+
+
+@router.get(
+    "/frames",
+    response_model=AuditFrames,
+    summary="Illustration frames",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_FRAMES, "One frame per recorded event, or per bucket over the budget."),  # fmt: skip
+        docs.errors(*_AGGREGATE_ERRORS, "UNKNOWN_ENTITY"),
+    ),
+)
+async def audit_frames(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+    kind: Annotated[
+        Literal["flow_ring", "sankey", "news_absorption"],
+        Query(description="The illustration: `flow_ring`, `sankey` or `news_absorption`."),  # fmt: skip
+    ],
+    symbol: Annotated[str, Query(min_length=1, max_length=64, description="The symbol.")],  # fmt: skip
+    start: _From = None,
+    to: _To = None,
+) -> dict[str, Any]:
+    """Playback frames for one illustration (design §9.11): one frame per
+    recorded execution in canonical order (`key` as `/audit/events` names
+    it), each with the state it leaves (`flow_ring`: each gateway's net
+    traded in the window; `sankey`: cumulative pair volumes), a freeze frame
+    for every gap and halt in the window (never tweened across), and the
+    idle spans a player skips (`skipped`, `skipped_ns`). `source` is
+    `recorded`. Over `budget` (2,000) frames the window is cut into equal
+    buckets, one frame each, and `bucketed` is true. `news_absorption`
+    needs news on the engine's clock: unavailable while the simulator's
+    clock offset is not measured (`CLOCK_OFFSET_UNKNOWN`)."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> tuple[dict[str, Any], int]:
+        view = service.view(snapshot_id)
+        return view.frames(kind, symbol, start, to), view.generation
+
+    try:
+        body, used = await _analysing(work)
+    except UnknownEntity as exc:
+        raise _unknown_symbol(exc) from exc
+    except EmptyWindow as exc:
+        _invalid("to", str(exc))
+    return {
+        "snapshot_id": snapshot_id,
+        "generation": used,
+        "kind": kind,
+        "symbol": symbol,
+        **body,
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("snapshot_id", snapshot_id), ("kind", kind), ("symbol", symbol), ("from", start), ("to", to)],  # fmt: skip
+            reason=reproduce.NO_MARKET_CLI,
+        ),
+    }
 
 
 # ---------------------------------------------------------------------------

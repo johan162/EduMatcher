@@ -155,6 +155,8 @@ optional parameters.
 | [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
 | [GET /api/v1/audit/market/{symbol}/quality](#get-apiv1auditmarketsymbolquality) | Admin role | Time-weighted spread, depth and presence; effective and realized spread, price impact |
 | [GET /api/v1/audit/findings/{pos}](#get-apiv1auditfindingspos) | Admin role | One finding's evidence card: claim, limits, counter-explanations, rule, sources |
+| [GET /api/v1/audit/flows](#get-apiv1auditflows) | Admin role | Seller -> buyer flows per gateway pair and symbol, per bucket |
+| [GET /api/v1/audit/frames](#get-apiv1auditframes) | Admin role | Playback frames of one illustration |
 | [GET /api/v1/audit/context](#get-apiv1auditcontext) | Admin role | Simulator context: news and true-value jumps, with provenance and clock offset |
 | [GET /api/v1/audit/summary](#get-apiv1auditsummary) | Admin role | Scope, activity, findings per lane and evidence health |
 | [GET /api/v1/audit/participants](#get-apiv1auditparticipants) | Admin role | Descriptive metrics per gateway |
@@ -3885,6 +3887,92 @@ have no lifeline. Times are on the receipt clock.
 | `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/flows`
+
+Purpose: directed flows, seller -> buyer, per gateway pair and symbol: each
+pair's `trades`, `volume` (the symbol's shares), `value` (ticks, and money at
+the recorded scale) and its share of all its seller sold (`seller_share`) and
+all its buyer bought (`buyer_share`) in that symbol and window. Each
+execution counts once (a self-trade once, from a gateway to itself), as in
+`/audit/frames`'s flow ring and Sankey. Nothing is summed across symbols.
+With `bucket`, `buckets` holds the window's non-empty buckets, each with its
+pairs' trades and volume.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `symbol` | `Symbol` | no | One symbol (default: every symbol) |
+| `from` | `Int` | no | Window start, epoch ns |
+| `to` | `Int` | no | Window end, exclusive |
+| `bucket` | `Str` | no | `1s`, `10s`, `1m`, `5m`, `15m` or `1h`; at most 2,000 buckets |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "symbol", "bucket", "from_ns", "to_ns", "pairs", "buckets", "metrics_version", "metrics", "reproduce" }` | The flows |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown bucket, more than 2,000 buckets (`field: "bucket"`), a negative time, or `from` not before `to` |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/frames`
+
+Purpose: playback frames for one illustration of one symbol. Every frame is
+a recorded event, never an invented state: one `trade` frame per execution in
+canonical order (`key` as `/audit/events` names it, its time, seller, buyer,
+quantity and price) with the state it leaves (`flow_ring`: each gateway's
+`net` traded in the window; `sankey`: cumulative `pairs`), and a freeze frame
+(`gap`, `halt`, `freeze: true`) for every gap and halt in the window, which a
+player never tweens across. `skipped` lists the idle spans (over 5 s) a
+player skips, `skipped_ns` their total. `source` is `recorded`. Over `budget`
+(2,000) frames the window is cut into equal buckets, one `bucket` frame each
+(its trades, volume, first and last key, masks, state), and `bucketed` is
+true. `news_absorption` places news on the engine's clock: unavailable while
+the simulator's clock offset is not measured.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `kind` | `Str` | yes | `flow_ring`, `sankey` or `news_absorption` |
+| `symbol` | `Str` | yes | The symbol |
+| `from` | `Int` | no | Window start, epoch ns |
+| `to` | `Int` | no | Window end, exclusive |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "kind", "symbol", "source", "from_ns", "to_ns", "budget", "bucketed", "frames", "skipped", "skipped_ns", "reproduce" }` | The frames |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown kind, no symbol, a negative time, or `from` not before `to` |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | `news_absorption` without simulator context (`NOT_ATTACHED`) or a measured clock offset (`CLOCK_OFFSET_UNKNOWN`); no audit record (`NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
 
 ### `GET /api/v1/audit/context`

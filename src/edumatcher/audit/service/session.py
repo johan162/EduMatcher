@@ -59,6 +59,7 @@ from edumatcher.audit.service.filters import (
 )
 from edumatcher.audit.service.filters import parse as parse_filter
 from edumatcher.audit.service import claims, simcontext
+from edumatcher.audit.service import flows as flows_model
 from edumatcher.audit.service.findings import BEHAVIOUR, CONSISTENCY, LANES, lane_of
 from edumatcher.audit.service.build import DETECTION
 from edumatcher.audit.service.jobs import (
@@ -105,6 +106,11 @@ MAX_MATCHES = 20
 GRAPH_DEPTH = 1
 GRAPH_MAX_DEPTH = 3
 GRAPH_NODE_CAP = 200
+#: Frames per ``/frames`` response before they are bucketed (design §8.1).
+FRAME_BUDGET = 2000
+#: A pause between two frames longer than this is skipped by a player and
+#: listed (design §9.11.1 rule 4).
+FRAME_IDLE_NS = 5_000_000_000
 #: Episode filter fields -> their column in explorer.db (build.py).
 _EPISODE_COLUMNS = {
     "kind": "kind",
@@ -782,6 +788,55 @@ class GenerationView:
         self._require(Capability.BOOK)
         model = self._market_model()
         return dict(ns_as_strings(model.quality(symbol, start, end, horizons, depth_ticks)))  # fmt: skip
+
+    # -- flows and frames (AG17) ----------------------------------------
+
+    def flows(
+        self, symbol: str | None, start: int | None, end: int | None, bucket_ns: int | None  # fmt: skip
+    ) -> dict[str, Any]:
+        """Seller -> buyer flows per symbol (all symbols, or *symbol*), and per
+        bucket of *bucket_ns* for one symbol's window."""
+        model = self._market_model()
+        names = [symbol] if symbol else model.symbol_names()
+        rows: list[dict[str, Any]] = []
+        windows = []
+        per_bucket: list[dict[str, Any]] = []
+        for name in names:
+            trades, lo, hi = model.symbol_trades(name, start, end)
+            windows.append((lo, hi))
+            rows += flows_model.pairs(trades, name, model.scale(name))
+            if bucket_ns is not None:
+                per_bucket += [{**b, "symbol": name} for b in flows_model.buckets(trades, lo, hi, bucket_ns)]  # fmt: skip
+        lo = min((w[0] for w in windows), default=0)
+        hi = max((w[1] for w in windows), default=0)
+        return {"from_ns": lo, "to_ns": hi, "pairs": rows, "buckets": per_bucket}
+
+    def frames(
+        self, kind: str, symbol: str, start: int | None, end: int | None
+    ) -> dict[str, Any]:
+        """The illustration frames of *kind* for *symbol*'s window."""
+        if kind == flows_model.NEWS_ABSORPTION:
+            self._require(Capability.SIM_CONTEXT)
+            # News must be placed on the engine's timeline, which needs the
+            # measured clock offset: no recording provides one (AGF70).
+            raise CapabilityUnavailable(
+                Reason.CLOCK_OFFSET_UNKNOWN,
+                "news absorption places news on the engine's clock: the simulator's "
+                "clock offset is not measured",
+            )
+        model = self._market_model()
+        trades, lo, hi = model.symbol_trades(symbol, start, end)
+        body = flows_model.frames(
+            kind,
+            trades,
+            model.masks(symbol, lo, hi),
+            lo,
+            hi,
+            model.scale(symbol),
+            budget=FRAME_BUDGET,
+            idle_ns=FRAME_IDLE_NS,
+        )
+        return dict(ns_as_strings({"from_ns": lo, "to_ns": hi, **body}))
 
     # -- simulator context ----------------------------------------------
 

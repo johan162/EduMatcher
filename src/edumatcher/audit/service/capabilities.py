@@ -44,6 +44,9 @@ Reason codes (stable; new codes may be added, none is renamed):
 ``DIFFERENT_INPUTS``
     The attached ``pm-sim-forensics`` report read other audit files (or
     other bytes of them) than the snapshot pins: it is about another trail.
+``CLOCK_OFFSET_UNKNOWN``
+    The analysis places simulator context on the engine's clock, and the
+    offset between the two clocks is not measured.
 ``NO_PRESET_MAPPING``
     No gateway -> ai_trader preset mapping is recorded for the session, so no
     preset label is shown (decision D5).
@@ -92,6 +95,7 @@ class Reason(str, Enum):
     NOT_ATTACHED = "NOT_ATTACHED"
     REPORT_UNREADABLE = "REPORT_UNREADABLE"
     DIFFERENT_INPUTS = "DIFFERENT_INPUTS"
+    CLOCK_OFFSET_UNKNOWN = "CLOCK_OFFSET_UNKNOWN"
     NO_PRESET_MAPPING = "NO_PRESET_MAPPING"
     NOT_IN_RELEASE = "NOT_IN_RELEASE"
     UNKNOWN_SNAPSHOT = "UNKNOWN_SNAPSHOT"

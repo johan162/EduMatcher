@@ -28535,6 +28535,820 @@
         }
       }
     },
+    "/api/v1/audit/flows": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Counterparty flows",
+        "description": "Directed flows, seller -> buyer, per gateway pair and symbol (design\n§8): trades, volume and value in the symbol's own shares and ticks, and\nthe pair's share of all its seller sold and all its buyer bought there.\nEach execution counts once (a self-trade once, from a gateway to\nitself), as in the flow ring and the Sankey frames. With `bucket`, the\nnon-empty buckets of the window carry each pair's trades and volume.",
+        "operationId": "audit_flows",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Records of this symbol.",
+              "title": "Symbol"
+            },
+            "description": "Records of this symbol."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record).",
+              "title": "From"
+            },
+            "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window end, exclusive (default: just after the snapshot's last record).",
+              "title": "To"
+            },
+            "description": "Window end, exclusive (default: just after the snapshot's last record)."
+          },
+          {
+            "name": "bucket",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 8
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Per bucket: one of 1s, 10s, 1m, 5m, 15m, 1h.",
+              "title": "Bucket"
+            },
+            "description": "Per bucket: one of 1s, 10s, 1m, 5m, 15m, 1h."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Seller -> buyer per gateway pair and symbol.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditFlows"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "symbol": "BBB",
+                  "bucket": "1m",
+                  "from_ns": "1781506800001000000",
+                  "to_ns": "1781506897001000001",
+                  "pairs": [
+                    {
+                      "seller": "TRADER01",
+                      "buyer": "TRADER02",
+                      "symbol": "BBB",
+                      "trades": 1,
+                      "volume": 500,
+                      "value": {
+                        "ticks": 12600000,
+                        "money": "1260.0000",
+                        "reason": null
+                      },
+                      "seller_share": 0.7142857142857143,
+                      "buyer_share": 0.14285714285714285
+                    },
+                    {
+                      "seller": "TRADER01",
+                      "buyer": "TRADER03",
+                      "symbol": "BBB",
+                      "trades": 1,
+                      "volume": 200,
+                      "value": {
+                        "ticks": 5060000,
+                        "money": "506.0000",
+                        "reason": null
+                      },
+                      "seller_share": 0.2857142857142857,
+                      "buyer_share": 0.2857142857142857
+                    }
+                  ],
+                  "buckets": [
+                    {
+                      "symbol": "BBB",
+                      "from_ns": "1781506800001000000",
+                      "to_ns": "1781506860001000000",
+                      "pairs": [
+                        {
+                          "seller": "TRADER01",
+                          "buyer": "TRADER02",
+                          "trades": 1,
+                          "volume": 500
+                        },
+                        {
+                          "seller": "TRADER01",
+                          "buyer": "TRADER03",
+                          "trades": 1,
+                          "volume": 200
+                        },
+                        {
+                          "seller": "TRADER02",
+                          "buyer": "TRADER03",
+                          "trades": 1,
+                          "volume": 500
+                        },
+                        {
+                          "seller": "TRADER03",
+                          "buyer": "TRADER01",
+                          "trades": 3,
+                          "volume": 1700
+                        },
+                        {
+                          "seller": "TRADER03",
+                          "buyer": "TRADER02",
+                          "trades": 3,
+                          "volume": 3000
+                        }
+                      ]
+                    }
+                  ],
+                  "metrics_version": 1,
+                  "metrics": {
+                    "flow_volume": {
+                      "label": "Flow",
+                      "unit": "shares of the symbol",
+                      "definition": "Shares the seller sold to the buyer in the symbol, once per execution (a self-trade once, from a gateway to itself).",
+                      "formula": "sum(quantity) per (seller, buyer, symbol)",
+                      "denominator": null,
+                      "policy": null
+                    },
+                    "flow_share": {
+                      "label": "Pair share",
+                      "unit": "share",
+                      "definition": "A pair's volume over all its seller sold (seller_share), and over all its buyer bought (buyer_share), in the symbol and window.",
+                      "formula": "pair volume / side's volume",
+                      "denominator": "the seller's or the buyer's volume in the symbol",
+                      "policy": null
+                    }
+                  },
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/flows?snapshot_id=s-3f1c9a07be52d4e6a810&symbol=BBB&bucket=1m"
+                    },
+                    "cli": null,
+                    "cli_reason": "No command line computes this view"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CAPABILITY_UNAVAILABLE": {
+                    "summary": "CAPABILITY_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "CAPABILITY_UNAVAILABLE",
+                        "message": "The snapshot holds no audit record",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/frames": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Illustration frames",
+        "description": "Playback frames for one illustration (design §9.11): one frame per\nrecorded execution in canonical order (`key` as `/audit/events` names\nit), each with the state it leaves (`flow_ring`: each gateway's net\ntraded in the window; `sankey`: cumulative pair volumes), a freeze frame\nfor every gap and halt in the window (never tweened across), and the\nidle spans a player skips (`skipped`, `skipped_ns`). `source` is\n`recorded`. Over `budget` (2,000) frames the window is cut into equal\nbuckets, one frame each, and `bucketed` is true. `news_absorption`\nneeds news on the engine's clock: unavailable while the simulator's\nclock offset is not measured (`CLOCK_OFFSET_UNKNOWN`).",
+        "operationId": "audit_frames",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "flow_ring",
+                "sankey",
+                "news_absorption"
+              ],
+              "type": "string",
+              "description": "The illustration: `flow_ring`, `sankey` or `news_absorption`.",
+              "title": "Kind"
+            },
+            "description": "The illustration: `flow_ring`, `sankey` or `news_absorption`."
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The symbol.",
+              "title": "Symbol"
+            },
+            "description": "The symbol."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record).",
+              "title": "From"
+            },
+            "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window end, exclusive (default: just after the snapshot's last record).",
+              "title": "To"
+            },
+            "description": "Window end, exclusive (default: just after the snapshot's last record)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One frame per recorded event, or per bucket over the budget.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditFrames"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "kind": "flow_ring",
+                  "symbol": "AAA",
+                  "source": "recorded",
+                  "from_ns": "1781506800001000000",
+                  "to_ns": "1781506897001000001",
+                  "budget": 2000,
+                  "bucketed": false,
+                  "frames": [
+                    {
+                      "seq": 0,
+                      "event": "trade",
+                      "key": "000000000000|0|00000000000000000060|2026-06-15T07:00:12.001000+00:00|000000000059",
+                      "t_ns": "1781506812001000000",
+                      "seller": "TRADER02",
+                      "buyer": "TRADER01",
+                      "qty": 60,
+                      "price": {
+                        "ticks": 10000,
+                        "money": "100.00"
+                      },
+                      "net": {
+                        "TRADER01": 60,
+                        "TRADER02": -60
+                      }
+                    },
+                    {
+                      "seq": 3,
+                      "event": "gap",
+                      "from_ns": "1781506829001000000",
+                      "to_ns": "1781506830001000000",
+                      "freeze": true,
+                      "detail": "engine eseq 165->168 - 2 message(s) missing"
+                    }
+                  ],
+                  "skipped": [
+                    {
+                      "from_ns": "1781506812001000000",
+                      "to_ns": "1781506821001000000",
+                      "duration_ns": "9000000000"
+                    }
+                  ],
+                  "skipped_ns": "84000000000",
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/frames?snapshot_id=s-3f1c9a07be52d4e6a810&kind=flow_ring&symbol=AAA"
+                    },
+                    "cli": null,
+                    "cli_reason": "No command line computes this view"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CAPABILITY_UNAVAILABLE`: The snapshot's evidence cannot support this analysis; `reason` is a stable code (for example `NO_EVENTS`, `NOT_IN_RELEASE`). Not an empty result. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CAPABILITY_UNAVAILABLE": {
+                    "summary": "CAPABILITY_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "CAPABILITY_UNAVAILABLE",
+                        "message": "The snapshot holds no audit record",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/audit/jobs": {
       "post": {
         "tags": [
@@ -29949,6 +30763,34 @@
           "measure"
         ],
         "title": "AuditAnalyzeRequest"
+      },
+      "AuditBucketPair": {
+        "properties": {
+          "seller": {
+            "type": "string",
+            "title": "Seller"
+          },
+          "buyer": {
+            "type": "string",
+            "title": "Buyer"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "volume": {
+            "type": "integer",
+            "title": "Volume"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller",
+          "buyer",
+          "trades",
+          "volume"
+        ],
+        "title": "AuditBucketPair"
       },
       "AuditCadence": {
         "properties": {
@@ -31943,6 +32785,173 @@
         ],
         "title": "AuditFindingPage"
       },
+      "AuditFlowBucket": {
+        "properties": {
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/AuditBucketPair"
+            },
+            "type": "array",
+            "title": "Pairs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "symbol",
+          "from_ns",
+          "to_ns",
+          "pairs"
+        ],
+        "title": "AuditFlowBucket"
+      },
+      "AuditFlowPair": {
+        "properties": {
+          "seller": {
+            "type": "string",
+            "title": "Seller"
+          },
+          "buyer": {
+            "type": "string",
+            "title": "Buyer"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "trades": {
+            "type": "integer",
+            "title": "Trades"
+          },
+          "volume": {
+            "type": "integer",
+            "title": "Volume",
+            "description": "Shares of the symbol."
+          },
+          "value": {
+            "$ref": "#/components/schemas/AuditValue"
+          },
+          "seller_share": {
+            "type": "number",
+            "title": "Seller Share",
+            "description": "Of all the seller sold in the symbol."
+          },
+          "buyer_share": {
+            "type": "number",
+            "title": "Buyer Share",
+            "description": "Of all the buyer bought in the symbol."
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller",
+          "buyer",
+          "symbol",
+          "trades",
+          "volume",
+          "value",
+          "seller_share",
+          "buyer_share"
+        ],
+        "title": "AuditFlowPair"
+      },
+      "AuditFlows": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "bucket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket"
+          },
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "pairs": {
+            "items": {
+              "$ref": "#/components/schemas/AuditFlowPair"
+            },
+            "type": "array",
+            "title": "Pairs"
+          },
+          "buckets": {
+            "items": {
+              "$ref": "#/components/schemas/AuditFlowBucket"
+            },
+            "type": "array",
+            "title": "Buckets",
+            "description": "Non-empty buckets, with `bucket`."
+          },
+          "metrics_version": {
+            "type": "integer",
+            "title": "Metrics Version"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AuditMetric"
+            },
+            "type": "object",
+            "title": "Metrics"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "generation",
+          "symbol",
+          "bucket",
+          "from_ns",
+          "to_ns",
+          "pairs",
+          "buckets",
+          "metrics_version",
+          "metrics",
+          "reproduce"
+        ],
+        "title": "AuditFlows"
+      },
       "AuditForensicsCheck": {
         "properties": {
           "id": {
@@ -32208,6 +33217,312 @@
           "statuses"
         ],
         "title": "AuditForensicsSummary"
+      },
+      "AuditFrame": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "trade",
+              "gap",
+              "halt",
+              "bucket"
+            ],
+            "title": "Event"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key",
+            "description": "A trade's `/events` key."
+          },
+          "t_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "T Ns"
+          },
+          "seller": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller"
+          },
+          "buyer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buyer"
+          },
+          "qty": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qty"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditTicks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Ns",
+            "description": "A freeze's or a bucket's span."
+          },
+          "to_ns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Ns"
+          },
+          "freeze": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freeze",
+            "description": "No data: never tweened across."
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "trades": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trades",
+            "description": "A bucket's executions."
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Volume"
+          },
+          "first_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Key"
+          },
+          "last_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Key"
+          },
+          "masks": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Masks"
+          },
+          "net": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net",
+            "description": "flow_ring: net traded in window."
+          },
+          "pairs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AuditBucketPair"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pairs",
+            "description": "sankey: cumulative flows."
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "event"
+        ],
+        "title": "AuditFrame",
+        "description": "One frame: a recorded execution (`trade`), a freeze (`gap`, `halt`),\nor, over the budget, a `bucket` of executions."
+      },
+      "AuditFrames": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "source": {
+            "type": "string",
+            "const": "recorded",
+            "title": "Source"
+          },
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "budget": {
+            "type": "integer",
+            "title": "Budget"
+          },
+          "bucketed": {
+            "type": "boolean",
+            "title": "Bucketed"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/AuditFrame"
+            },
+            "type": "array",
+            "title": "Frames"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/AuditSkippedSpan"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "description": "Idle spans a player skips."
+          },
+          "skipped_ns": {
+            "type": "string",
+            "title": "Skipped Ns"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "generation",
+          "kind",
+          "symbol",
+          "source",
+          "from_ns",
+          "to_ns",
+          "budget",
+          "bucketed",
+          "frames",
+          "skipped",
+          "skipped_ns",
+          "reproduce"
+        ],
+        "title": "AuditFrames"
       },
       "AuditGap": {
         "properties": {
@@ -35699,6 +37014,29 @@
           "evidence"
         ],
         "title": "AuditSimContext"
+      },
+      "AuditSkippedSpan": {
+        "properties": {
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "duration_ns": {
+            "type": "string",
+            "title": "Duration Ns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_ns",
+          "to_ns",
+          "duration_ns"
+        ],
+        "title": "AuditSkippedSpan"
       },
       "AuditSnapshot": {
         "properties": {

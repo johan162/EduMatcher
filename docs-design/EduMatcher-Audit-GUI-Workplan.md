@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG16 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG17 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -75,7 +75,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 14 | AG14 | Descriptive aggregates: `/summary`, `/participants`, `/symbols` | AU-4 | AG10 | 3 d | ☑ | 2026-11-28 |
 | 15 | AG15 | Market-quality read model: `/market/{symbol}/quality` | AU-4 | AG3, AG14 | 2 d | ☑ | 2026-11-28 |
 | 16 | AG16 | Simulator context adapter: news, true value, presets, clock offset | AU-4 | AG8, D5 | 1.5 d | ☑ | 2026-11-28 |
-| 17 | AG17 | Counterparty `/flows` and the `/frames` frame service | AU-4 | AG14 | 2 d | ☐ | |
+| 17 | AG17 | Counterparty `/flows` and the `/frames` frame service | AU-4 | AG14 | 2 d | ☑ | 2026-11-28 |
 | 18 | AG18 | Overview, Participants, Market Analyse tabs and compare mode | AU-4 | AG13–AG16 | 3 d | ☐ | |
 | 19 | AG19 | Illustration player and first illustrations: flow ring, Sankey, news absorption | AU-4 | AG17, AG18 | 2 d | ☐ | |
 | 20 | AG20 | Re-run and queue jobs in the worker, with divergence tracking | AU-5 | AG9 | 3 d | ☐ | |
@@ -1021,6 +1021,10 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF71 | AG16 | P3 | Decision D5: no gateway-to-ai_trader preset mapping is recorded by a simulation. | `kind=preset` answers `409 CAPABILITY_UNAVAILABLE` (`NO_PRESET_MAPPING`, a new reason); no label is ever guessed from a gateway's name. |
 | AGF72 | AG16 | P3 | The simulator database is live (WAL, appended to). A file hash would vary with page layout, and a copy taken mid-write would be torn. | Pinned with SQLite's backup API from a read-only connection (the live file is never written); hashed over its rows (news and jumps, canonical JSON), so an unchanged history gives the same snapshot id. Reads go to the copy. |
 | AGF73 | AG16 | P3 | The pin's simulator-clock extent went out as JSON integers, above JavaScript's exact range: the GUI's contract test rejected it. | Fixed before release: the pin's `first_ns`, `last_ns`, `offset_ns` and `uncertainty_ns` are decimal strings, as every `_ns` field (design §3.2). |
+| AGF74 | AG17 | P3 | Scenario 14: a trade counts once, seller -> buyer, in `/flows`, the counterparty matrix and the flow ring. | `/flows` and `/frames` read the same executions: the market model's, once per trade identity within its run, each with its key and both gateways. The tests hold the flows to `EXECUTIONS` and the ring to the flows. The matrix (AG18) reads `/flows`, so it cannot differ. |
+| AGF75 | AG17 | P3 | Design §8 pages `/frames` by `cursor` and buckets denser spans; bucketing alone keeps every response within the budget. | No cursor: over the budget the window is cut into equal buckets, one frame each, flagged `bucketed`. A player narrows the window to see single frames. The `anchor` parameter belongs to the replay-attached kinds (AG22). |
+| AGF76 | AG17 | P3 | Design §9.11.2: a time-windowed Sankey animates a sliding window. | `sankey` frames carry the cumulative pair flows since the window start. A sliding window is the player's: the difference of two frames' totals, or a request per window. AG19 decides when it builds the player. |
+| AGF77 | AG17 | P3 | `news_absorption` places news on the engine's timeline, which needs the clock offset AGF70 cannot measure. | The kind is listed and answers `409 CAPABILITY_UNAVAILABLE` (`CLOCK_OFFSET_UNKNOWN`, a new reason; `NOT_ATTACHED` without the database), never drawn on a guessed alignment. It follows AGF70. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1728,3 +1732,38 @@ AGF26.
     - preset and scenario: 409;
     - a trader key refused.
   - GUI: 1 banner test (with and without context).
+
+### 8.18 AG17 done note (2026-11-28)
+
+- The market model's executions carry their canonical key and both
+  gateways; it gains `symbol_trades`, `masks` (gaps and halts, clipped as
+  the heatmap shows them), `symbol_names` and `scale`.
+- `audit/service/flows.py`:
+  - pairs (trades, volume, value, seller and buyer shares) per symbol;
+  - non-empty buckets;
+  - frames: trade frames in canonical order with `net` (`flow_ring`) or
+    cumulative `pairs` (`sankey`), freeze frames for gaps and halts,
+    skipped idle spans (over 5 s), and over the budget equal buckets
+    flagged `bucketed` (AGF75).
+- `GET /flows` (symbol optional, buckets 1s-1h, at most 2,000) and
+  `GET /frames` (`flow_ring`, `sankey`, `news_absorption`, AGF77). Two
+  flow metrics in the registry; REST chapter; OpenAPI examples from the gap
+  world.
+- Tests were written before the code: 12.
+  - Flows equal `EXECUTIONS` per (seller, buyer, symbol), each trade once
+    (scenario 14); shares of both sides; value at the scale; buckets add up
+    to the window; validation.
+  - Frames:
+    - one per `/events` trade record, same keys and order;
+    - the ring agrees with the flows on every pair, and its final net
+      with the table;
+    - the Sankey ends at the flows;
+    - idle spans listed;
+    - the gap world's gap freezes the playback at the heatmap's mask,
+      with trades either side;
+    - over a patched budget, bucketed with the same totals and net;
+    - news absorption unavailable (`NOT_ATTACHED`, then
+      `CLOCK_OFFSET_UNKNOWN`);
+    - validation.
+- After upgrading, rebuild prepared snapshots: market.db trades gained
+  their key and gateways.

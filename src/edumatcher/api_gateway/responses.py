@@ -2483,3 +2483,95 @@ class AuditContext(BaseModel):
     news: list[AuditNewsEvent]
     value_jumps: list[AuditValueJump]
     reproduce: AuditReproduce
+
+
+class AuditFlowPair(BaseModel):
+    seller: str
+    buyer: str
+    symbol: str
+    trades: int
+    volume: int = Field(description="Shares of the symbol.")
+    value: AuditValue
+    seller_share: float = Field(description="Of all the seller sold in the symbol.")
+    buyer_share: float = Field(description="Of all the buyer bought in the symbol.")
+
+
+class AuditBucketPair(BaseModel):
+    seller: str
+    buyer: str
+    trades: int
+    volume: int
+
+
+class AuditFlowBucket(BaseModel):
+    symbol: str
+    from_ns: str
+    to_ns: str
+    pairs: list[AuditBucketPair]
+
+
+class AuditFlows(BaseModel):
+    snapshot_id: str
+    generation: int
+    symbol: str | None
+    bucket: str | None
+    from_ns: str
+    to_ns: str
+    pairs: list[AuditFlowPair]
+    buckets: list[AuditFlowBucket] = Field(
+        description="Non-empty buckets, with `bucket`."
+    )
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditSkippedSpan(BaseModel):
+    from_ns: str
+    to_ns: str
+    duration_ns: str
+
+
+class AuditFrame(BaseModel):
+    """One frame: a recorded execution (`trade`), a freeze (`gap`, `halt`),
+    or, over the budget, a `bucket` of executions."""
+
+    seq: int
+    event: Literal["trade", "gap", "halt", "bucket"]
+    key: str | None = Field(default=None, description="A trade's `/events` key.")
+    t_ns: str | None = None
+    seller: str | None = None
+    buyer: str | None = None
+    qty: int | None = None
+    price: AuditTicks | None = None
+    from_ns: str | None = Field(
+        default=None, description="A freeze's or a bucket's span."
+    )
+    to_ns: str | None = None
+    freeze: bool | None = Field(
+        default=None, description="No data: never tweened across."
+    )
+    detail: str | None = None
+    trades: int | None = Field(default=None, description="A bucket's executions.")
+    volume: int | None = None
+    first_key: str | None = None
+    last_key: str | None = None
+    masks: list[str] | None = None
+    net: dict[str, int] | None = Field(default=None, description="flow_ring: net traded in window.")  # fmt: skip
+    pairs: list[AuditBucketPair] | None = Field(default=None, description="sankey: cumulative flows.")  # fmt: skip
+
+
+class AuditFrames(BaseModel):
+    snapshot_id: str
+    generation: int
+    kind: str
+    symbol: str
+    source: Literal["recorded"]
+    from_ns: str
+    to_ns: str
+    budget: int
+    bucketed: bool
+    frames: list[AuditFrame]
+    skipped: list[AuditSkippedSpan] = Field(description="Idle spans a player skips.")
+    skipped_ns: str
+    reproduce: AuditReproduce

@@ -63,6 +63,7 @@ from typing import Any
 from edumatcher.audit.replay import kinds
 from edumatcher.audit.replay.anomalies import ESEQ_GAP
 from edumatcher.audit.replay.facts import Fact
+from edumatcher.audit.replay.ordering import pack_sort_key
 from edumatcher.audit.service.capabilities import Reason
 from edumatcher.audit.service.quality import Trade
 from edumatcher.audit.service.quality import compute as compute_quality
@@ -557,7 +558,7 @@ class MarketModel:
                 self._scales.setdefault(symbol, decimals)
         kind = fact.kind
         if kind == kinds.TRADE_EXECUTED and symbol:
-            self._trade(symbol, p, t, run)
+            self._trade(fact, symbol, t, run)
         if kind == kinds.BOOK and symbol:
             self._observe(symbol, p, t, run)
         elif kind == kinds.SESSION_STATE:
@@ -621,17 +622,64 @@ class MarketModel:
 
         book.observations.append(_Observation(run, t, levels("bids"), levels("asks")))
 
-    def _trade(self, symbol: str, p: Mapping[str, Any], t: int, run: int) -> None:
+    def _trade(self, fact: Fact, symbol: str, t: int, run: int) -> None:
+        p = fact.payload
         trade_id, price, qty = p.get("id"), _int(p, "price_ticks"), _int(p, "quantity")
         if not isinstance(trade_id, str) or price is None or qty is None:
             return
         if (run, trade_id) in self._trade_ids:
             return  # a repeated identity: one execution (AG14)
         self._trade_ids.add((run, trade_id))
-        aggressor = p.get("aggressor_side")
+        aggressor, buyer, seller = (p.get(k) for k in ("aggressor_side", "buy_gateway_id", "sell_gateway_id"))  # fmt: skip
         self._trades[symbol].append(
-            Trade(run, t, price, qty, aggressor if isinstance(aggressor, str) else None, trade_id)  # fmt: skip
+            Trade(
+                run,
+                t,
+                price,
+                qty,
+                aggressor if isinstance(aggressor, str) else None,
+                trade_id,
+                key=pack_sort_key(fact).replace("\x1f", "|"),
+                buyer=buyer if isinstance(buyer, str) else None,
+                seller=seller if isinstance(seller, str) else None,
+            )
         )
+
+    # -- reads for flows and frames (AG17) ------------------------------
+
+    def symbol_trades(
+        self, symbol: str, start: int | None, end: int | None
+    ) -> tuple[list[Trade], int, int]:
+        """*symbol*'s executions in [*start*, *end*), and the window."""
+        self._known(symbol)
+        self._ensure(symbol)
+        start, end = self._window(start, end)
+        return (
+            [t for t in self._trades.get(symbol, ()) if start <= t.t < end],
+            start,
+            end,
+        )
+
+    def masks(self, symbol: str, start: int, end: int) -> list[Span]:
+        """The gaps and *symbol*'s halts overlapping the window, clipped to
+        it, in time order (as the heatmap shows them)."""
+        self._ensure(symbol)
+        book = self._books.get(symbol)
+        spans = [*self._gaps, *(book.halts if book else ())]
+        return sorted(
+            (
+                _Span(m.kind, max(m.start, start), min(m.end if m.end >= 0 else end, end), m.detail)  # fmt: skip
+                for m in spans
+                if _overlaps(m, start, end)
+            ),
+            key=lambda m: m.start,
+        )
+
+    def symbol_names(self) -> list[str]:
+        return sorted(self._symbols)
+
+    def scale(self, symbol: str) -> int | None:
+        return self._scales.get(symbol)
 
     def quality(
         self,

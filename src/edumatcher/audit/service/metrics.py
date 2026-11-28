@@ -304,6 +304,28 @@ METRICS.update(
 )
 
 
+#: Counterparty flows (AG17).
+METRICS.update(
+    {
+        "flow_volume": Metric(
+            "Flow",
+            "shares of the symbol",
+            "Shares the seller sold to the buyer in the symbol, once per execution "
+            "(a self-trade once, from a gateway to itself).",
+            "sum(quantity) per (seller, buyer, symbol)",
+        ),
+        "flow_share": Metric(
+            "Pair share",
+            "share",
+            "A pair's volume over all its seller sold (seller_share), and over all "
+            "its buyer bought (buyer_share), in the symbol and window.",
+            "pair volume / side's volume",
+            "the seller's or the buyer's volume in the symbol",
+        ),
+    }
+)
+
+
 def definitions(*ids: str) -> dict[str, dict[str, Any]]:
     """The registry entries *ids*, as API metadata."""
     return {i: {k: v for k, v in asdict(METRICS[i]).items()} for i in ids}
