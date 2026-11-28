@@ -147,6 +147,7 @@ optional parameters.
 | [GET /api/v1/audit/collections](#get-apiv1auditcollections) | Admin role | The configured audit evidence collections, by id |
 | [POST /api/v1/audit/snapshots](#post-apiv1auditsnapshots) | Admin role | Pin a collection as an evidence snapshot |
 | [GET /api/v1/audit/snapshots/{snapshot_id}](#get-apiv1auditsnapshotssnapshot_id) | Admin role | A snapshot's descriptor and capabilities |
+| [GET /api/v1/audit/snapshots/{snapshot_id}/coverage](#get-apiv1auditsnapshotssnapshot_idcoverage) | Admin role | Integrity & Coverage: the four kinds of confidence, separately |
 | [GET /api/v1/audit/events](#get-apiv1auditevents) | Admin role | A snapshot's records in canonical order |
 | [GET /api/v1/audit/stories/{entity_kind}/{entity_id}](#get-apiv1auditstoriesentity_kindentity_id) | Admin role | The replay story of one order, trade, quote, OCO, combo or command |
 | [GET /api/v1/audit/findings](#get-apiv1auditfindings) | Admin role | The replay's findings, by lane |
@@ -3437,6 +3438,30 @@ capability is available only for a matching report; otherwise its reason is
 `NOT_ATTACHED`, `REPORT_UNREADABLE` (`forensics: null`) or
 `DIFFERENT_INPUTS`.
 
+`gaps` is the gap map: each break of the engine-wide sequence (`eseq`)
+within a run, as `gap` (values skipped: `missing` messages lost) or
+`discontinuity` (repeated or decreasing), with `after_eseq`, `next_eseq`,
+the receipt times either side and the `file`/`line` of the record after it.
+`topics` counts the lost messages per topic when every one is accounted for
+by a later message on its topic whose own `seq` jumped across that gap and
+no other; otherwise it is null, the scope is unknown, and `affects` lists
+every capability that depends on a whole trail (`stories`, `causality`,
+`book`, `rerun`, `queue`, `forensics`). A known scope still affects a
+re-run and an exact queue.
+
+`eligibility` says whether the trail can be re-run (`rerun`) and an exact
+queue computed (`queue`, which needs the re-run), by `pm-audit-replay
+rerun`'s own rules. Each of `prerequisites`, in checking order, is `met`,
+`missing` or `unknown` (the records cannot show it), with `detail` and where
+it first fails (`at`, `file`, `line`): `sequenced` (every record carries the
+engine's sequence section), `engine_start` (the trail begins at an engine
+start), `run_config` (every run's `system.startup` carries its
+configuration), `whole_sequence` (the engine-wide sequence never jumps within
+a run) and `recorder_continuous` (pm-audit never restarted while the engine
+published). `earliest_missing` is the one that fails first in the trail. The
+`rerun` and `queue` capabilities give its reason: `NO_SEQUENCE`,
+`NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP` or `RECORDER_RESTART`.
+
 **Arguments**
 
 | Name | Type | Req | Description |
@@ -3447,7 +3472,7 @@ capability is available only for a matching report; otherwise its reason is
 
 | Status | Shape | Meaning |
 |---|---|---|
-| `201 Created` | `{ "snapshot_id", "generation", "prepare", "collection_id", "created_at", "entries", "first_ts", "last_ts", "files", "runs", "days", "capabilities", "symbols", "manifest", "forensics" }` | The snapshot's descriptor; each capability is `{ "available", "reason", "detail" }` |
+| `201 Created` | `{ "snapshot_id", "generation", "prepare", "collection_id", "created_at", "entries", "first_ts", "last_ts", "files", "runs", "days", "capabilities", "symbols", "manifest", "forensics", "gaps", "eligibility" }` | The snapshot's descriptor; each capability is `{ "available", "reason", "detail" }` |
 
 **Errors**
 
@@ -3483,6 +3508,65 @@ Purpose: a snapshot's descriptor, as `POST /audit/snapshots` returned it.
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+
+### `GET /api/v1/audit/snapshots/{snapshot_id}/coverage`
+
+Purpose: what can be trusted in a snapshot, as the four kinds of confidence
+of the Audit GUI's Integrity & Coverage workspace, each its own block and
+never folded into one verdict:
+
+- `integrity`: the `manifest` as pinned, the pinned `files` and `days`, the
+  retained files now (`sources`: `ok`, or `failed` with `SOURCE_MISSING` or
+  `SOURCE_CHANGED`) and the latest `verify` job (`verify`: what it found
+  `changed` or `missing`; null when none ran). `state` is `failed` when the
+  manifest, a retained file or that verify failed; `checked_unanchored` when
+  they pass (no copy of the head is kept off this host, so a rewritten chain
+  would not show); `absent` without a manifest. It is never "verified". A
+  changed or missing retained file is reported here, not raised: every other
+  read answers `503` then.
+- `coverage`: extent, `runs`, the gap map (`gaps`, as on the descriptor),
+  `torn_bytes`, and `evidence`: per evidence code of the replay (`ESEQ_GAP`,
+  `ESEQ_DISCONTINUITY`, `SEQ_GAP`, `RECORDER_RESTART`, `RUN_SEQ_CHANGE`,
+  `CONFIG_NOT_RECORDED`, `ENVELOPE_MISSING`, `LATE_ARRIVAL`, `PARSE_FAILURE`,
+  `UNKNOWN_TOPIC`, `UNKNOWN_ENUM`, `TICK_SCALE_UNKNOWN`) its `count` (zero is
+  a measured zero) and `first` occurrence.
+- `links`: link confidence as the replay states it (`by_confidence`:
+  `RECORDED`, `CERTAIN`, `STRONG`, `HEURISTIC`, `NONE`), and how many records
+  carry a causal envelope.
+- `behaviour`: behavioural strength, R2's: `available: false`,
+  `reason: NOT_IN_RELEASE`.
+
+Also `clocks` (`CLOCK_SKEW`, `CLIENT_CLOCK_ABSURD`, counted as `evidence`
+is), `eligibility` (as on the descriptor) and `index`: the read model that
+answered, what built it (`built_at`, `records`, `detection`, `version`,
+`rules_version`) beside this gateway's (`current_*`), `stale` with
+`stale_reason` when they differ (rebuild with `prepare` and `force`), and
+the latest `prepare` job. A view names the `generation` it opened on: a
+rebuild never moves it, and `current_generation` says a newer one exists.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes (path) | The snapshot |
+| `generation` | `Int` | no | The read-model generation a view opened on (default: the current one) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "current_generation", "integrity", "coverage", "links", "behaviour", "clocks", "eligibility", "index", "reproduce" }` | The four kinds of confidence, eligibility and the read model |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | `generation` below 1, or another malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | That generation was replaced and removed |
 
 ### `GET /api/v1/audit/events`
 

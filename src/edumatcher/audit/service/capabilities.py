@@ -24,6 +24,15 @@ Reason codes (stable; new codes may be added, none is renamed):
 ``NO_RECORDED_CONFIG``
     A run's ``system.startup`` carries no configuration (the engine ran on a
     YAML file).
+``NO_SEQUENCE``
+    Records carry no engine sequence section (``seq=``/``eseq=``): the
+    re-run reads none of them, and a lost message cannot be seen.
+``SEQUENCE_GAP``
+    The engine-wide sequence (``eseq``) jumps or goes back within a run:
+    the trail is not the engine's whole output.
+``RECORDER_RESTART``
+    ``pm-audit`` restarted while the engine published: what it published
+    meanwhile is not in the trail.
 ``RERUN_UNAVAILABLE``
     Needs an engine re-run, which is itself unavailable.
 ``NOT_ATTACHED``
@@ -50,8 +59,6 @@ from __future__ import annotations
 from dataclasses import dataclass
 from enum import Enum
 
-from edumatcher.models.generated.system import TOPIC_STARTUP
-
 
 class Capability(str, Enum):
     """An analysis the GUI may offer for a snapshot."""
@@ -75,6 +82,9 @@ class Reason(str, Enum):
     NO_BOOK_OBSERVATIONS = "NO_BOOK_OBSERVATIONS"
     NO_ENGINE_START = "NO_ENGINE_START"
     NO_RECORDED_CONFIG = "NO_RECORDED_CONFIG"
+    NO_SEQUENCE = "NO_SEQUENCE"
+    SEQUENCE_GAP = "SEQUENCE_GAP"
+    RECORDER_RESTART = "RECORDER_RESTART"
     RERUN_UNAVAILABLE = "RERUN_UNAVAILABLE"
     NOT_ATTACHED = "NOT_ATTACHED"
     REPORT_UNREADABLE = "REPORT_UNREADABLE"
@@ -106,14 +116,14 @@ class Evidence:
     """What one pass over a snapshot's records found, as capabilities need it."""
 
     entries: int
-    first_topic: str | None
     with_envelope: int
     book_observations: int
     #: Symbols named by priced records, and those that never said their scale.
     priced_symbols: frozenset[str]
     unscaled_symbols: frozenset[str]
-    #: ``(run_seq, startup ts)`` of each run whose startup has no config.
-    runs_without_config: tuple[tuple[int | None, str], ...]
+    #: Why the trail cannot be re-run (the earliest missing prerequisite,
+    #: :mod:`edumatcher.audit.service.coverage`); None when it can.
+    rerun_blocker: tuple[Reason, str] | None
     #: The attached pm-sim-forensics report's state; None when none is.
     forensics: CapabilityState | None = None
 
@@ -176,16 +186,6 @@ def _book(ev: Evidence) -> CapabilityState:
 
 
 def _rerun(ev: Evidence) -> CapabilityState:
-    if ev.first_topic != TOPIC_STARTUP:
-        return unavailable(
-            Reason.NO_ENGINE_START,
-            f"the trail begins with {ev.first_topic}, not the engine's "
-            f"{TOPIC_STARTUP}",
-        )
-    if ev.runs_without_config:
-        runs = ", ".join(f"run {'?' if seq is None else seq} (started {ts})" for seq, ts in ev.runs_without_config)  # fmt: skip
-        return unavailable(
-            Reason.NO_RECORDED_CONFIG,
-            f"system.startup carries no configuration for {runs}",
-        )
-    return AVAILABLE
+    if ev.rerun_blocker is None:
+        return AVAILABLE
+    return unavailable(*ev.rerun_blocker)

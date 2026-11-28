@@ -62,6 +62,78 @@ const Capability = z.object({
   detail: z.string(),
 });
 
+const SourceFile = z.object({
+  name: z.string(),
+  kind: z.enum(["active", "part", "archive"]),
+  size: int,
+  cutoff: int,
+  torn_bytes: int,
+  sha256: z.string(),
+  day: z.string().nullable(),
+});
+
+const Run = z.object({
+  run: int,
+  run_seq: int.nullable(),
+  started_ts: z.string().nullable(),
+  config_sha256: z.string().nullable(),
+  first_ts: z.string(),
+  last_ts: z.string(),
+  records: int,
+  with_envelope: int,
+  ordering: z.enum(["eseq", "legacy", "mixed"]),
+});
+
+const Day = z.object({
+  day: z.string(),
+  state: z.enum(["retained", "unmanifested", "unsealed", "retired", "missing"]),
+  files: z.array(z.string()),
+  content_ok: z.boolean().nullable(),
+});
+
+const Manifest = z.object({
+  state: z.enum(["absent", "verified", "failed"]),
+  entries: int,
+  head_sha256: z.string().nullable(),
+  anchored: z.boolean(),
+  problems: z.array(z.object({ day: z.string().nullable(), message: z.string(), kind: z.enum(["chain", "content"]) })),
+  chain_ok: z.boolean().nullable(),
+  content_ok: z.boolean().nullable(),
+  anchor: z.string().nullable(),
+  checked_at: z.string().nullable(),
+});
+
+/** A break of the engine-wide sequence: `topics` null = scope unknown (AG11). */
+const Gap = z.object({
+  kind: z.enum(["gap", "discontinuity"]),
+  run: int,
+  after_eseq: int,
+  next_eseq: int,
+  missing: int,
+  before_ts: z.string(),
+  after_ts: z.string(),
+  file: z.string(),
+  line: int,
+  topics: z.record(z.string(), int).nullable(),
+  affects: z.array(z.string()),
+});
+
+const Eligibility = z.object({
+  eligible: z.boolean(),
+  earliest_missing: z.string().nullable(),
+  prerequisites: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      state: z.enum(["met", "missing", "unknown"]),
+      detail: z.string(),
+      at: z.string().nullable(),
+      file: z.string().nullable(),
+      line: int.nullable(),
+    }),
+  ),
+});
+
 export const Snapshot = z.object({
   snapshot_id: z.string(),
   generation: int.nullable(),
@@ -71,51 +143,12 @@ export const Snapshot = z.object({
   entries: int,
   first_ts: z.string().nullable(),
   last_ts: z.string().nullable(),
-  files: z.array(
-    z.object({
-      name: z.string(),
-      kind: z.enum(["active", "part", "archive"]),
-      size: int,
-      cutoff: int,
-      torn_bytes: int,
-      sha256: z.string(),
-      day: z.string().nullable(),
-    }),
-  ),
-  runs: z.array(
-    z.object({
-      run: int,
-      run_seq: int.nullable(),
-      started_ts: z.string().nullable(),
-      config_sha256: z.string().nullable(),
-      first_ts: z.string(),
-      last_ts: z.string(),
-      records: int,
-      with_envelope: int,
-      ordering: z.enum(["eseq", "legacy", "mixed"]),
-    }),
-  ),
-  days: z.array(
-    z.object({
-      day: z.string(),
-      state: z.enum(["retained", "unmanifested", "unsealed", "retired", "missing"]),
-      files: z.array(z.string()),
-      content_ok: z.boolean().nullable(),
-    }),
-  ),
+  files: z.array(SourceFile),
+  runs: z.array(Run),
+  days: z.array(Day),
   capabilities: z.record(z.string(), Capability),
   symbols: z.array(z.object({ symbol: z.string(), tick_decimals: int.nullable() })),
-  manifest: z.object({
-    state: z.enum(["absent", "verified", "failed"]),
-    entries: int,
-    head_sha256: z.string().nullable(),
-    anchored: z.boolean(),
-    problems: z.array(z.object({ day: z.string().nullable(), message: z.string(), kind: z.enum(["chain", "content"]) })),
-    chain_ok: z.boolean().nullable(),
-    content_ok: z.boolean().nullable(),
-    anchor: z.string().nullable(),
-    checked_at: z.string().nullable(),
-  }),
+  manifest: Manifest,
   forensics: z
     .object({
       sha256: z.string(),
@@ -130,6 +163,8 @@ export const Snapshot = z.object({
       differing: z.array(z.string()),
     })
     .nullable(),
+  gaps: z.array(Gap),
+  eligibility: z.record(z.string(), Eligibility),
 });
 
 // ── Findings ───────────────────────────────────────────────────────────────
@@ -158,6 +193,77 @@ const Reproduce = z.object({
     .object({ command: z.string(), collection_id: z.string(), env: z.string(), note: z.string() })
     .nullable(),
   cli_reason: z.string().nullable(),
+});
+
+// ── Integrity & Coverage (design §9.7, §2.2, AG11) ────────────────────────
+
+const EvidenceCount = z.object({
+  count: int,
+  first: z
+    .object({
+      receipt_ts: z.string(),
+      severity: z.string(),
+      detail: z.string(),
+      source: z.object({ file: z.string().nullable(), line: int }),
+    })
+    .nullable(),
+});
+
+export const Coverage = z.object({
+  snapshot_id: z.string(),
+  generation: int,
+  current_generation: int.nullable(),
+  integrity: z.object({
+    state: z.enum(["absent", "checked_unanchored", "checked_anchored", "failed"]),
+    manifest: Manifest,
+    files: z.array(SourceFile),
+    days: z.array(Day),
+    sources: z.object({ state: z.enum(["ok", "failed"]), reason: z.string().nullable(), detail: z.string() }),
+    verify: z
+      .object({
+        job_id: z.string(),
+        state: z.string(),
+        reason: z.string().nullable(),
+        finished_at: z.string().nullable(),
+        checked_at: z.string().nullable(),
+        changed: z.array(z.string()),
+        missing: z.array(z.string()),
+      })
+      .nullable(),
+  }),
+  coverage: z.object({
+    entries: int,
+    first_ts: z.string().nullable(),
+    last_ts: z.string().nullable(),
+    runs: z.array(Run),
+    gaps: z.array(Gap),
+    torn_bytes: int,
+    evidence: z.record(z.string(), EvidenceCount),
+  }),
+  links: z.object({
+    total: int,
+    by_confidence: z.record(z.string(), int),
+    records: int,
+    with_envelope: int,
+  }),
+  behaviour: Capability,
+  clocks: z.record(z.string(), EvidenceCount),
+  eligibility: z.record(z.string(), Eligibility),
+  index: z.object({
+    generation: int,
+    built_at: z.string().nullable(),
+    records: int.nullable(),
+    detection: z.string().nullable(),
+    version: z.string().nullable(),
+    rules_version: int.nullable(),
+    current_version: z.string(),
+    current_rules_version: int,
+    current_detection: z.string(),
+    stale: z.boolean(),
+    stale_reason: z.string().nullable(),
+    prepare: Job.nullable(),
+  }),
+  reproduce: Reproduce,
 });
 
 const Severity = z.enum(["info", "warn", "error"]);
@@ -416,11 +522,15 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/audit/market/{symbol}/heatmap": Heatmap,
   "/api/v1/audit/market/{symbol}/lifelines": Lifelines,
   "/api/v1/audit/jobs/{job_id}": Job,
+  "/api/v1/audit/snapshots/{snapshot_id}/coverage": Coverage,
 };
 
 export type SnapshotT = z.infer<typeof Snapshot>;
 export type JobT = z.infer<typeof Job>;
 export type FilterBodyT = z.infer<typeof FilterBody>;
+export type CoverageT = z.infer<typeof Coverage>;
+export type EligibilityT = z.infer<typeof Eligibility>;
+export type GapT = z.infer<typeof Gap>;
 export type HeatmapT = z.infer<typeof Heatmap>;
 export type LifelinesT = z.infer<typeof Lifelines>;
 export type LifelineT = LifelinesT["lifelines"][number];

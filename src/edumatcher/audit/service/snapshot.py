@@ -25,6 +25,8 @@ browser names it by id, never by path (design §7.2).
 * each engine run's extent, records and ordering mode (``eseq``, or
   ``legacy`` lines ordered without sequences), numbered as the replay
   numbers them (``run`` on ``/events``);
+* the gap map and re-run and queue eligibility
+  (:mod:`edumatcher.audit.service.coverage`, workplan AG11);
 * the ``pm-sim-forensics`` report beside the collection, when there is one:
   copied, hashed and compared with the pinned audit files
   (:mod:`edumatcher.audit.service.forensics`).
@@ -71,6 +73,13 @@ from edumatcher.audit.service.capabilities import (
     Evidence,
     Reason,
     evaluate,
+)
+from edumatcher.audit.service.coverage import (
+    CoverageTally,
+    Eligibility,
+    GapInfo,
+    Prerequisite,
+    queue_of,
 )
 from edumatcher.audit.service.forensics import (
     Attachment,
@@ -225,6 +234,10 @@ class SnapshotDescriptor:
     symbols: tuple[SymbolInfo, ...] = ()
     #: Every day the files or the manifest know of, oldest first.
     days: tuple[DayInfo, ...] = ()
+    #: Every break of the engine-wide sequence, in order.
+    gaps: tuple[GapInfo, ...] = ()
+    #: ``rerun`` and ``queue``.
+    eligibility: dict[str, Eligibility] | None = None
 
 
 class SnapshotUnavailable(Exception):
@@ -506,15 +519,19 @@ def _describe(
     """One pass over the pinned records."""
     root = collection.path
     paths = [work / _PINNED if f.kind == "active" else root / f.name for f in files]
+    names = {str(path): f.name for f, path in zip(files, paths, strict=True)}
     count = with_envelope = books = 0
-    first_ts = last_ts = first_topic = None
+    first_ts = last_ts = None
     runs: list[_RunTally] = []
+    coverage = CoverageTally()
     priced: set[str] = set()
     scales: dict[str, int] = {}
     for e in iter_entries(paths):
         count += 1
+        # Relative to the collection: no host path leaves the gateway.
+        e.file = names.get(e.file or "", e.file)
         if first_ts is None:
-            first_ts, first_topic = e.timestamp, e.topic
+            first_ts = e.timestamp
         last_ts = e.timestamp
         with_envelope += e.msg_id is not None
         books += e.topic.startswith(_BOOK)
@@ -523,23 +540,20 @@ def _describe(
         if not runs or (e.topic == STARTUP and e.seq == 1):
             runs.append(_RunTally(len(runs), e.timestamp))
         runs[-1].add(e)
+        coverage.add(e, runs[-1].run)
         if e.topic.startswith(_PRICED) and isinstance(e.payload.get("symbol"), str):
             priced.add(e.payload["symbol"])
             if isinstance(e.payload.get("tick_decimals"), int):
                 scales.setdefault(e.payload["symbol"], e.payload["tick_decimals"])
     described = tuple(r.info() for r in runs)
+    rerun = coverage.rerun()
     evidence = Evidence(
         entries=count,
-        first_topic=first_topic,
         with_envelope=with_envelope,
         book_observations=books,
         priced_symbols=frozenset(priced),
         unscaled_symbols=frozenset(priced - scales.keys()),
-        runs_without_config=tuple(
-            (r.run_seq, r.started_ts)
-            for r in described
-            if r.started_ts is not None and r.config_sha256 is None
-        ),
+        rerun_blocker=rerun.blocker(),
         forensics=report.state if report else None,
     )
     return SnapshotDescriptor(
@@ -557,6 +571,8 @@ def _describe(
         manifest=manifest,
         symbols=tuple(SymbolInfo(s, scales.get(s)) for s in sorted(priced)),
         days=_days(root / "audit", files, manifest),
+        gaps=coverage.gaps(),
+        eligibility={"rerun": rerun, "queue": queue_of(rerun)},
     )
 
 
@@ -642,6 +658,43 @@ def _load(directory: Path) -> SnapshotDescriptor:
         days=tuple(
             DayInfo(d["day"], d["state"], tuple(d["files"]), d["content_ok"])
             for d in raw["days"]
+        ),
+        gaps=tuple(_load_gap(g) for g in raw["gaps"]),
+        eligibility={k: _load_eligibility(v) for k, v in raw["eligibility"].items()},
+    )
+
+
+def _load_gap(g: dict[str, Any]) -> GapInfo:
+    return GapInfo(
+        kind=g["kind"],
+        run=g["run"],
+        after_eseq=g["after_eseq"],
+        next_eseq=g["next_eseq"],
+        missing=g["missing"],
+        before_ts=g["before_ts"],
+        after_ts=g["after_ts"],
+        file=g["file"],
+        line=g["line"],
+        topics=g["topics"],
+        affects=tuple(g["affects"]),
+    )
+
+
+def _load_eligibility(e: dict[str, Any]) -> Eligibility:
+    return Eligibility(
+        eligible=e["eligible"],
+        earliest_missing=e["earliest_missing"],
+        prerequisites=tuple(
+            Prerequisite(
+                id=p["id"],
+                label=p["label"],
+                state=p["state"],
+                detail=p["detail"],
+                at=p["at"],
+                file=p["file"],
+                line=p["line"],
+            )
+            for p in e["prerequisites"]
         ),
     )
 

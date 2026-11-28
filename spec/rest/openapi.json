@@ -20645,6 +20645,98 @@
                     ],
                     "inputs_match": true,
                     "differing": []
+                  },
+                  "gaps": [
+                    {
+                      "kind": "gap",
+                      "run": 0,
+                      "after_eseq": 165,
+                      "next_eseq": 168,
+                      "missing": 2,
+                      "before_ts": "2026-06-15T07:00:29.001+00:00",
+                      "after_ts": "2026-06-15T07:00:30.001+00:00",
+                      "file": "audit.log",
+                      "line": 167,
+                      "topics": {
+                        "order.cancel": 1,
+                        "order.cancelled.TRADER03": 1
+                      },
+                      "affects": [
+                        "causality",
+                        "forensics",
+                        "queue",
+                        "rerun",
+                        "stories"
+                      ]
+                    }
+                  ],
+                  "eligibility": {
+                    "rerun": {
+                      "eligible": false,
+                      "earliest_missing": "whole_sequence",
+                      "prerequisites": [
+                        {
+                          "id": "sequenced",
+                          "label": "Every record carries the engine's sequence section (the re-run reads no other)",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "engine_start",
+                          "label": "The trail begins at an engine start",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "run_config",
+                          "label": "Every run's system.startup carries its configuration",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "whole_sequence",
+                          "label": "The engine-wide sequence never jumps within a run",
+                          "state": "missing",
+                          "detail": "the engine-wide sequence jumps from 165 to 168 before book.AAA at 2026-06-15T07:00:30.001+00:00: the trail is not the engine's whole output",
+                          "at": "2026-06-15T07:00:30.001+00:00",
+                          "file": "audit.log",
+                          "line": 167
+                        },
+                        {
+                          "id": "recorder_continuous",
+                          "label": "pm-audit never restarted while the engine published",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        }
+                      ]
+                    },
+                    "queue": {
+                      "eligible": false,
+                      "earliest_missing": "rerun",
+                      "prerequisites": [
+                        {
+                          "id": "rerun",
+                          "label": "A re-run of the trail",
+                          "state": "missing",
+                          "detail": "the engine-wide sequence jumps from 165 to 168 before book.AAA at 2026-06-15T07:00:30.001+00:00: the trail is not the engine's whole output",
+                          "at": "2026-06-15T07:00:30.001+00:00",
+                          "file": "audit.log",
+                          "line": 167
+                        }
+                      ]
+                    }
                   }
                 }
               }
@@ -21018,6 +21110,98 @@
                     ],
                     "inputs_match": true,
                     "differing": []
+                  },
+                  "gaps": [
+                    {
+                      "kind": "gap",
+                      "run": 0,
+                      "after_eseq": 165,
+                      "next_eseq": 168,
+                      "missing": 2,
+                      "before_ts": "2026-06-15T07:00:29.001+00:00",
+                      "after_ts": "2026-06-15T07:00:30.001+00:00",
+                      "file": "audit.log",
+                      "line": 167,
+                      "topics": {
+                        "order.cancel": 1,
+                        "order.cancelled.TRADER03": 1
+                      },
+                      "affects": [
+                        "causality",
+                        "forensics",
+                        "queue",
+                        "rerun",
+                        "stories"
+                      ]
+                    }
+                  ],
+                  "eligibility": {
+                    "rerun": {
+                      "eligible": false,
+                      "earliest_missing": "whole_sequence",
+                      "prerequisites": [
+                        {
+                          "id": "sequenced",
+                          "label": "Every record carries the engine's sequence section (the re-run reads no other)",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "engine_start",
+                          "label": "The trail begins at an engine start",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "run_config",
+                          "label": "Every run's system.startup carries its configuration",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "whole_sequence",
+                          "label": "The engine-wide sequence never jumps within a run",
+                          "state": "missing",
+                          "detail": "the engine-wide sequence jumps from 165 to 168 before book.AAA at 2026-06-15T07:00:30.001+00:00: the trail is not the engine's whole output",
+                          "at": "2026-06-15T07:00:30.001+00:00",
+                          "file": "audit.log",
+                          "line": 167
+                        },
+                        {
+                          "id": "recorder_continuous",
+                          "label": "pm-audit never restarted while the engine published",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        }
+                      ]
+                    },
+                    "queue": {
+                      "eligible": false,
+                      "earliest_missing": "rerun",
+                      "prerequisites": [
+                        {
+                          "id": "rerun",
+                          "label": "A re-run of the trail",
+                          "state": "missing",
+                          "detail": "the engine-wide sequence jumps from 165 to 168 before book.AAA at 2026-06-15T07:00:30.001+00:00: the trail is not the engine's whole output",
+                          "at": "2026-06-15T07:00:30.001+00:00",
+                          "file": "audit.log",
+                          "line": 167
+                        }
+                      ]
+                    }
                   }
                 }
               }
@@ -21142,6 +21326,528 @@
                       "error": {
                         "code": "UNKNOWN_SNAPSHOT",
                         "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/snapshots/{snapshot_id}/coverage": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Integrity & Coverage",
+        "description": "What can be trusted in a snapshot, as four separate kinds of\nconfidence (design §2.2) that no single verdict stands in for:\n\n- `integrity`: the manifest's chain and content, whether its head is\n  anchored (it never is yet: `checked_unanchored`, not verified), the\n  pinned files, the days, the retained files now (`sources`) and the\n  latest `verify` job; `failed` when any of them failed;\n- `coverage`: extent, runs, the gap map (with each gap's scope, unknown\n  when a lost message's topic never spoke again), a torn tail, and the\n  replay's evidence findings per code;\n- `links`: link confidence, as the replay states it;\n- `behaviour`: R2's, not available.\n\nAlso: clock warnings, re-run and queue eligibility (each prerequisite,\nand the earliest missing), and the read model that answered (`index`:\nwhat built it, whether it is stale). A changed or missing retained file\nis reported in `integrity.sources`, never raised: this is the view that\nhas to show it.",
+        "operationId": "audit_coverage",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The snapshot, as `POST` returned it.",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot, as `POST` returned it."
+          },
+          {
+            "name": "generation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The read-model generation a view opened on (default: the current one); a rebuild never moves a view that names its own.",
+              "title": "Generation"
+            },
+            "description": "The read-model generation a view opened on (default: the current one); a rebuild never moves a view that names its own."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The four kinds of confidence, separately.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCoverage"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "generation": 1,
+                  "current_generation": 1,
+                  "integrity": {
+                    "state": "absent",
+                    "manifest": {
+                      "state": "absent",
+                      "entries": 0,
+                      "head_sha256": null,
+                      "anchored": false,
+                      "problems": [],
+                      "chain_ok": null,
+                      "content_ok": null,
+                      "anchor": null,
+                      "checked_at": "2026-11-28T07:26:32.515+00:00"
+                    },
+                    "files": [
+                      {
+                        "name": "audit.log",
+                        "kind": "active",
+                        "size": 221123,
+                        "cutoff": 221123,
+                        "torn_bytes": 0,
+                        "sha256": "6c8840ea5edd38215501a6015b297383b2a5d5f52c469abfe8004bba09f38ad8",
+                        "day": null
+                      }
+                    ],
+                    "days": [],
+                    "sources": {
+                      "state": "ok",
+                      "reason": null,
+                      "detail": ""
+                    },
+                    "verify": null
+                  },
+                  "coverage": {
+                    "entries": 385,
+                    "first_ts": "2026-06-15T07:00:00.001+00:00",
+                    "last_ts": "2026-06-15T07:01:37.001+00:00",
+                    "runs": [
+                      {
+                        "run": 0,
+                        "run_seq": 1,
+                        "started_ts": "2026-06-15T07:00:00.001+00:00",
+                        "config_sha256": "8cd559a25e120e0e47be9b7d414ffdc82cf5537e0010ad212c74671be57fe784",
+                        "first_ts": "2026-06-15T07:00:00.001+00:00",
+                        "last_ts": "2026-06-15T07:01:37.001+00:00",
+                        "records": 385,
+                        "with_envelope": 385,
+                        "ordering": "eseq"
+                      }
+                    ],
+                    "gaps": [
+                      {
+                        "kind": "gap",
+                        "run": 0,
+                        "after_eseq": 165,
+                        "next_eseq": 168,
+                        "missing": 2,
+                        "before_ts": "2026-06-15T07:00:29.001+00:00",
+                        "after_ts": "2026-06-15T07:00:30.001+00:00",
+                        "file": "audit.log",
+                        "line": 167,
+                        "topics": {
+                          "order.cancel": 1,
+                          "order.cancelled.TRADER03": 1
+                        },
+                        "affects": [
+                          "causality",
+                          "forensics",
+                          "queue",
+                          "rerun",
+                          "stories"
+                        ]
+                      }
+                    ],
+                    "torn_bytes": 0,
+                    "evidence": {
+                      "ESEQ_GAP": {
+                        "count": 1,
+                        "first": {
+                          "receipt_ts": "2026-06-15T07:00:30.001+00:00",
+                          "severity": "error",
+                          "detail": "engine eseq 165->168 - 2 message(s) missing",
+                          "source": {
+                            "file": "audit.log",
+                            "line": 167
+                          }
+                        }
+                      },
+                      "ESEQ_DISCONTINUITY": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "SEQ_GAP": {
+                        "count": 2,
+                        "first": {
+                          "receipt_ts": "2026-06-15T07:00:31.001+00:00",
+                          "severity": "error",
+                          "detail": "order.cancel seq 4->6 - 1 message(s) missing",
+                          "source": {
+                            "file": "audit.log",
+                            "line": 169
+                          }
+                        }
+                      },
+                      "RECORDER_RESTART": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "RUN_SEQ_CHANGE": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "CONFIG_NOT_RECORDED": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "ENVELOPE_MISSING": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "LATE_ARRIVAL": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "PARSE_FAILURE": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "UNKNOWN_TOPIC": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "UNKNOWN_ENUM": {
+                        "count": 0,
+                        "first": null
+                      },
+                      "TICK_SCALE_UNKNOWN": {
+                        "count": 0,
+                        "first": null
+                      }
+                    }
+                  },
+                  "links": {
+                    "total": 234,
+                    "by_confidence": {
+                      "RECORDED": 195,
+                      "CERTAIN": 39,
+                      "STRONG": 0,
+                      "HEURISTIC": 0,
+                      "NONE": 0
+                    },
+                    "records": 385,
+                    "with_envelope": 385
+                  },
+                  "behaviour": {
+                    "available": false,
+                    "reason": "NOT_IN_RELEASE",
+                    "detail": "behavioural strength (detector rules) is R2's"
+                  },
+                  "clocks": {
+                    "CLOCK_SKEW": {
+                      "count": 0,
+                      "first": null
+                    },
+                    "CLIENT_CLOCK_ABSURD": {
+                      "count": 0,
+                      "first": null
+                    }
+                  },
+                  "eligibility": {
+                    "rerun": {
+                      "eligible": false,
+                      "earliest_missing": "whole_sequence",
+                      "prerequisites": [
+                        {
+                          "id": "sequenced",
+                          "label": "Every record carries the engine's sequence section (the re-run reads no other)",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "engine_start",
+                          "label": "The trail begins at an engine start",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "run_config",
+                          "label": "Every run's system.startup carries its configuration",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        },
+                        {
+                          "id": "whole_sequence",
+                          "label": "The engine-wide sequence never jumps within a run",
+                          "state": "missing",
+                          "detail": "the engine-wide sequence jumps from 165 to 168 before book.AAA at 2026-06-15T07:00:30.001+00:00: the trail is not the engine's whole output",
+                          "at": "2026-06-15T07:00:30.001+00:00",
+                          "file": "audit.log",
+                          "line": 167
+                        },
+                        {
+                          "id": "recorder_continuous",
+                          "label": "pm-audit never restarted while the engine published",
+                          "state": "met",
+                          "detail": "",
+                          "at": null,
+                          "file": null,
+                          "line": null
+                        }
+                      ]
+                    },
+                    "queue": {
+                      "eligible": false,
+                      "earliest_missing": "rerun",
+                      "prerequisites": [
+                        {
+                          "id": "rerun",
+                          "label": "A re-run of the trail",
+                          "state": "missing",
+                          "detail": "the engine-wide sequence jumps from 165 to 168 before book.AAA at 2026-06-15T07:00:30.001+00:00: the trail is not the engine's whole output",
+                          "at": "2026-06-15T07:00:30.001+00:00",
+                          "file": "audit.log",
+                          "line": 167
+                        }
+                      ]
+                    }
+                  },
+                  "index": {
+                    "generation": 1,
+                    "built_at": "2026-11-28T07:26:32.605+00:00",
+                    "records": 385,
+                    "detection": "strict=0 clock_skew=0.1",
+                    "version": "0.84.2",
+                    "rules_version": 5,
+                    "current_version": "0.84.2",
+                    "current_rules_version": 5,
+                    "current_detection": "strict=0 clock_skew=0.1",
+                    "stale": false,
+                    "stale_reason": null,
+                    "prepare": {
+                      "job_id": "j-31bd4a425f565731",
+                      "kind": "prepare",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "options": {},
+                      "state": "succeeded",
+                      "stage": "publishing",
+                      "progress": null,
+                      "heartbeat_at": "2026-11-28T07:26:32.606+00:00",
+                      "created_at": "2026-11-28T07:26:32.520+00:00",
+                      "started_at": "2026-11-28T07:26:32.525+00:00",
+                      "finished_at": "2026-11-28T07:26:32.606+00:00",
+                      "reason": null,
+                      "detail": null,
+                      "result_id": "j-31bd4a425f565731"
+                    }
+                  },
+                  "reproduce": {
+                    "api": {
+                      "method": "GET",
+                      "url": "/api/v1/audit/snapshots/s-3f1c9a07be52d4e6a810/coverage?generation=1"
+                    },
+                    "cli": null,
+                    "cli_reason": "pm-audit-cli verify checks the manifest; no command line computes this view"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
                         "reject_code": "UNKNOWN"
                       }
                     }
@@ -24728,6 +25434,149 @@
         ],
         "title": "AuditCollections"
       },
+      "AuditCoverage": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation",
+            "description": "The read-model generation this answer is from."
+          },
+          "current_generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Generation",
+            "description": "The newest; a view keeps its own until it chooses to move."
+          },
+          "integrity": {
+            "$ref": "#/components/schemas/AuditIntegrity"
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/AuditCoverageBlock"
+          },
+          "links": {
+            "$ref": "#/components/schemas/AuditLinks",
+            "description": "Link confidence, as the replay states it."
+          },
+          "behaviour": {
+            "$ref": "#/components/schemas/AuditCapability",
+            "description": "Behavioural strength (R2)."
+          },
+          "clocks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AuditEvidenceCount"
+            },
+            "type": "object",
+            "title": "Clocks",
+            "description": "Engine, client and receipt clock warnings, per code."
+          },
+          "eligibility": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AuditEligibility"
+            },
+            "type": "object",
+            "title": "Eligibility"
+          },
+          "index": {
+            "$ref": "#/components/schemas/AuditIndex"
+          },
+          "reproduce": {
+            "$ref": "#/components/schemas/AuditReproduce"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "generation",
+          "current_generation",
+          "integrity",
+          "coverage",
+          "links",
+          "behaviour",
+          "clocks",
+          "eligibility",
+          "index",
+          "reproduce"
+        ],
+        "title": "AuditCoverage"
+      },
+      "AuditCoverageBlock": {
+        "properties": {
+          "entries": {
+            "type": "integer",
+            "title": "Entries"
+          },
+          "first_ts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Ts"
+          },
+          "last_ts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ts"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/AuditRun"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/AuditGap"
+            },
+            "type": "array",
+            "title": "Gaps"
+          },
+          "torn_bytes": {
+            "type": "integer",
+            "title": "Torn Bytes",
+            "description": "A partial last line left out of the snapshot."
+          },
+          "evidence": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AuditEvidenceCount"
+            },
+            "type": "object",
+            "title": "Evidence",
+            "description": "The replay's evidence findings, per code."
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries",
+          "first_ts",
+          "last_ts",
+          "runs",
+          "gaps",
+          "torn_bytes",
+          "evidence"
+        ],
+        "title": "AuditCoverageBlock"
+      },
       "AuditDay": {
         "properties": {
           "day": {
@@ -24775,6 +25624,41 @@
           "content_ok"
         ],
         "title": "AuditDay"
+      },
+      "AuditEligibility": {
+        "properties": {
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "earliest_missing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earliest Missing",
+            "description": "The prerequisite not met that fails first in the trail."
+          },
+          "prerequisites": {
+            "items": {
+              "$ref": "#/components/schemas/AuditPrerequisite"
+            },
+            "type": "array",
+            "title": "Prerequisites",
+            "description": "In checking order."
+          }
+        },
+        "type": "object",
+        "required": [
+          "eligible",
+          "earliest_missing",
+          "prerequisites"
+        ],
+        "title": "AuditEligibility"
       },
       "AuditEvent": {
         "properties": {
@@ -24902,6 +25786,58 @@
           "reproduce"
         ],
         "title": "AuditEventPage"
+      },
+      "AuditEvidenceCount": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "Zero is a measured zero."
+          },
+          "first": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditEvidenceFirst"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "count",
+          "first"
+        ],
+        "title": "AuditEvidenceCount"
+      },
+      "AuditEvidenceFirst": {
+        "properties": {
+          "receipt_ts": {
+            "type": "string",
+            "title": "Receipt Ts"
+          },
+          "severity": {
+            "type": "string",
+            "title": "Severity"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "source": {
+            "$ref": "#/components/schemas/AuditSource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "receipt_ts",
+          "severity",
+          "detail",
+          "source"
+        ],
+        "title": "AuditEvidenceFirst"
       },
       "AuditFilter": {
         "properties": {
@@ -25439,6 +26375,93 @@
         ],
         "title": "AuditForensicsSummary"
       },
+      "AuditGap": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "gap",
+              "discontinuity"
+            ],
+            "title": "Kind",
+            "description": "`gap`: values skipped; `discontinuity`: repeated or decreasing."
+          },
+          "run": {
+            "type": "integer",
+            "title": "Run"
+          },
+          "after_eseq": {
+            "type": "integer",
+            "title": "After Eseq"
+          },
+          "next_eseq": {
+            "type": "integer",
+            "title": "Next Eseq"
+          },
+          "missing": {
+            "type": "integer",
+            "title": "Missing",
+            "description": "Messages lost (0 for a discontinuity)."
+          },
+          "before_ts": {
+            "type": "string",
+            "title": "Before Ts",
+            "description": "Receipt time of the record before."
+          },
+          "after_ts": {
+            "type": "string",
+            "title": "After Ts",
+            "description": "Receipt time of the record after."
+          },
+          "file": {
+            "type": "string",
+            "title": "File",
+            "description": "Where the record after was read."
+          },
+          "line": {
+            "type": "integer",
+            "title": "Line"
+          },
+          "topics": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topics",
+            "description": "Lost messages per topic; null when the scope is unknown (a lost message's topic never spoke again)."
+          },
+          "affects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Affects",
+            "description": "The capabilities whose conclusions it may undermine: all that depend on completeness when the scope is unknown."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "run",
+          "after_eseq",
+          "next_eseq",
+          "missing",
+          "before_ts",
+          "after_ts",
+          "file",
+          "line",
+          "topics",
+          "affects"
+        ],
+        "title": "AuditGap"
+      },
       "AuditHeatmap": {
         "properties": {
           "snapshot_id": {
@@ -25634,6 +26657,181 @@
           "asks"
         ],
         "title": "AuditHeatmapColumn"
+      },
+      "AuditIndex": {
+        "properties": {
+          "generation": {
+            "type": "integer",
+            "title": "Generation"
+          },
+          "built_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built At"
+          },
+          "records": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Records"
+          },
+          "detection": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detection"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "The version that built it."
+          },
+          "rules_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rules Version"
+          },
+          "current_version": {
+            "type": "string",
+            "title": "Current Version"
+          },
+          "current_rules_version": {
+            "type": "integer",
+            "title": "Current Rules Version"
+          },
+          "current_detection": {
+            "type": "string",
+            "title": "Current Detection"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "description": "Built by another version, rules or detection than this gateway's: rebuild with `prepare` and `force`."
+          },
+          "stale_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Reason"
+          },
+          "prepare": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditJob"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest `prepare` job."
+          }
+        },
+        "type": "object",
+        "required": [
+          "generation",
+          "built_at",
+          "records",
+          "detection",
+          "version",
+          "rules_version",
+          "current_version",
+          "current_rules_version",
+          "current_detection",
+          "stale",
+          "stale_reason",
+          "prepare"
+        ],
+        "title": "AuditIndex"
+      },
+      "AuditIntegrity": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "absent",
+              "checked_unanchored",
+              "checked_anchored",
+              "failed"
+            ],
+            "title": "State",
+            "description": "`failed` when the manifest, a pinned file or the latest verify failed; `checked_unanchored` when they pass but no copy of the head is kept off this host; `absent`: no manifest. Never \"verified\"."
+          },
+          "manifest": {
+            "$ref": "#/components/schemas/AuditManifest"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/AuditSourceFile"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/AuditDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/AuditSources"
+          },
+          "verify": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditVerifySummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest `verify` job; null when none ran."
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "manifest",
+          "files",
+          "days",
+          "sources",
+          "verify"
+        ],
+        "title": "AuditIntegrity"
       },
       "AuditJob": {
         "properties": {
@@ -26255,6 +27453,39 @@
         ],
         "title": "AuditLifelines"
       },
+      "AuditLinks": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_confidence": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Confidence",
+            "description": "`RECORDED`, `CERTAIN`, `STRONG`, `HEURISTIC`, `NONE`."
+          },
+          "records": {
+            "type": "integer",
+            "title": "Records"
+          },
+          "with_envelope": {
+            "type": "integer",
+            "title": "With Envelope",
+            "description": "Records carrying a causal envelope."
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_confidence",
+          "records",
+          "with_envelope"
+        ],
+        "title": "AuditLinks"
+      },
       "AuditManifest": {
         "properties": {
           "state": {
@@ -26457,6 +27688,77 @@
           "to_ns"
         ],
         "title": "AuditPhase"
+      },
+      "AuditPrerequisite": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "met",
+              "missing",
+              "unknown"
+            ],
+            "title": "State",
+            "description": "`unknown`: the records cannot show it."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At",
+            "description": "Receipt time where it first fails."
+          },
+          "file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File"
+          },
+          "line": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "state",
+          "detail",
+          "at",
+          "file",
+          "line"
+        ],
+        "title": "AuditPrerequisite"
       },
       "AuditPrice": {
         "properties": {
@@ -27024,6 +28326,22 @@
               }
             ],
             "description": "The attached `pm-sim-forensics` report (`forensics/` beside the collection); null when none is attached or it cannot be read."
+          },
+          "gaps": {
+            "items": {
+              "$ref": "#/components/schemas/AuditGap"
+            },
+            "type": "array",
+            "title": "Gaps",
+            "description": "Every break of the engine-wide sequence within a run."
+          },
+          "eligibility": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AuditEligibility"
+            },
+            "type": "object",
+            "title": "Eligibility",
+            "description": "`rerun` and `queue`: each prerequisite, and the earliest missing."
           }
         },
         "type": "object",
@@ -27042,7 +28360,9 @@
           "manifest",
           "days",
           "symbols",
-          "forensics"
+          "forensics",
+          "gaps",
+          "eligibility"
         ],
         "title": "AuditSnapshot"
       },
@@ -27153,6 +28473,42 @@
           "day"
         ],
         "title": "AuditSourceFile"
+      },
+      "AuditSources": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failed"
+            ],
+            "title": "State",
+            "description": "The retained files now, by size and modification time."
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "`SOURCE_MISSING` or `SOURCE_CHANGED`."
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "reason",
+          "detail"
+        ],
+        "title": "AuditSources"
       },
       "AuditStory": {
         "properties": {
@@ -27589,6 +28945,77 @@
           "qualifier"
         ],
         "title": "AuditTotal"
+      },
+      "AuditVerifySummary": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "checked_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checked At"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changed",
+            "description": "Pinned files whose bytes differ now."
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "state",
+          "reason",
+          "finished_at",
+          "checked_at",
+          "changed",
+          "missing"
+        ],
+        "title": "AuditVerifySummary"
       },
       "BalanceRow": {
         "properties": {

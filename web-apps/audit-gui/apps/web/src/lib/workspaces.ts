@@ -53,7 +53,7 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
   {
     group: "Trust",
     items: [
-      { path: "/integrity", name: "Integrity & Coverage", question: "What can I trust or reproduce?", built: false, Icon: ShieldCheck },
+      { path: "/integrity", name: "Integrity & Coverage", question: "What can I trust or reproduce?", built: true, Icon: ShieldCheck },
     ],
   },
   {

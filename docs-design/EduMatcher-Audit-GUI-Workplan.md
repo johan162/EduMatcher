@@ -2,7 +2,7 @@
 
 Companion design: [EduMatcher-Audit-GUI.md](EduMatcher-Audit-GUI.md) (1.1.0-design)
 
-Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG10 done). This plan orders the work needed to deliver the
+Status: **In progress** (R0 complete: AG0-AG7 done; R1: AG8-AG11 done). This plan orders the work needed to deliver the
 whole design: the R0 thin slice, the R1 evidence workbench, and R2
 behavioural surveillance. Section numbers such as "design §9.4" refer to the
 companion design. Code takes precedence over both documents; a WP that finds
@@ -69,7 +69,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 8 | AG8 | Full source catalogue: legacy, rotation, zstd, retired, torn, run resets, mutation | AU-1 | AG7 | 2.5 d | ☑ | 2026-11-27 |
 | 9 | AG9 | Worker process, job store and job API; `prepare`/`verify`/`forensics_import` | AU-2 | AG8 | 3 d | ☑ | 2026-11-27 |
 | 10 | AG10 | Typed filter grammar, cursors, counts, bounds and `reproduce` blocks | AU-2 | AG8 | 2 d | ☑ | 2026-11-28 |
-| 11 | AG11 | Integrity & Coverage workspace | AU-3 | AG9, AG10 | 2 d | ☐ | |
+| 11 | AG11 | Integrity & Coverage workspace | AU-3 | AG9, AG10 | 2 d | ☑ | 2026-11-28 |
 | 12 | AG12 | Explorer: episodes/raw events, causal graph, Pivot (`/analyze`) | AU-3 | AG10 | 3 d | ☐ | |
 | 13 | AG13 | Evidence basket, deep links and Findings workspace (existing lanes) | AU-3 | AG12 | 1.5 d | ☐ | |
 | 14 | AG14 | Descriptive aggregates: `/summary`, `/participants`, `/symbols` | AU-4 | AG10 | 3 d | ☐ | |
@@ -987,6 +987,14 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF37 | AG10 | P3 | A `reproduce` command line reads the collection as it is now, not the pinned copy: it agrees with the snapshot only while nothing has been appended since the pin. No `pm-audit-replay` option reads a snapshot. | Said in every block (`note`) and in both guides. A `--snapshot` reader for the CLIs would close it; not planned. |
 | AGF38 | AG10 | P3 | A lifelines filter could test either the window-clipped lifeline (`end: censored` at a zoom edge) or the order itself. | It tests the order as it really was: its true end, lifetime and phase at admission. A zoom never changes which orders `end:filled` selects. Documented in the REST chapter, help and operator guide. |
 | AGF39 | AG10 | P3 | The filter bar exists on Market's lifelines only. The design's "Copy as API/CLI" (§8.1) has no button yet. | Open, planned: AG12 (Explorer's filter bar over events and episodes, with Copy as API/CLI from `reproduce`). |
+| AGF40 | AG11 | P2 | The `rerun` and `queue` capabilities said available for trails the re-run refuses. They checked only the engine start and the configuration. `pm-audit-replay rerun` also refuses an engine-wide sequence jump (the `gap` world), a recorder restart that lost messages, and a trail without sequence sections (`legacy`: "the audit is empty"). | Fixed: eligibility applies the re-run's own five prerequisites at pin time (`audit/service/coverage.py`), and the capabilities give the earliest missing one's reason (new `NO_SEQUENCE`, `SEQUENCE_GAP`, `RECORDER_RESTART`). A parity test runs the real re-run on eight world variants and checks both the verdict and the refusal's prerequisite. |
+| AGF41 | AG11 | P3 | `rawlines.lines` (the re-run's reader) silently skips records without a sequence section when others have one, so a mixed trail could be re-run with records missing. | Eligibility counts any such record as `sequenced: missing`, which is stricter than the re-run. The re-run itself is unchanged (outside this plan); worth a pm-audit-replay finding. |
+| AGF42 | AG11 | P3 | Design §9.7: an engine-wide gap's topics are often unknown. A topic whose lost message was its last never speaks again, so nothing shows what was lost. | A gap's scope is known only when every lost message is accounted for by a later message on its topic whose own `seq` jumped across that gap and no other. Otherwise `topics: null` and the gap affects every capability that needs a whole trail. A known scope spares only `book` (when no book topic was lost). |
+| AGF43 | AG11 | P3 | A changed or missing retained file made every read `503`, including the view that has to show it. | `/snapshots/{id}/coverage` reads only the descriptor and the generation, and reports the sources' state in `integrity.sources`. It answers `failed`, not `503`. |
+| AGF44 | AG11 | P3 | Exit criterion "journey 10.4 up to request re-run": the journey's first steps (Findings, the three-way print/fill comparison, drop copies) need the Findings workspace (AG13) and Explorer (AG12). Requesting a re-run is AG20. | AG11 delivers the integrity leg: gap map and scope, Verify now, eligibility with the earliest missing prerequisite, and the request held back with that reason. The browser journey drives it with the real worker. Re-check the whole journey at AG13 and AG20. |
+| AGF45 | AG11 | P3 | The descriptor gained `gaps` and `eligibility`. Snapshots pinned before AG11 under `data/audit-gui/` do not load (no compatibility code, by the plan's rule). | Delete `data/audit-gui/` after upgrading: it is derivative, and the next pin rebuilds it. Said in the done note; nothing is released yet. |
+| AGF46 | AG11 | P3 | AG10's filter-bar Vitest submitted the input, not its form: jsdom threw an unhandled `FormData` error in every run (all tests still passed, Vitest reported 1 error). | Fixed: the test submits the form. Found during AG11. |
+| AGF47 | AG11 | P3 | Integrity & Coverage's coverage query changed key when the URL gained its generation; the page unmounted for a moment and lost the job it was following (a flaky test showed it). | The query keeps the same snapshot's previous answer while the next loads (never another snapshot's). `useJob` no longer asks for a job before there is one. |
 | AGF2 | AG0 | P3 | Section 3 lists the gap, recorder restart and second run as part of "the base audit world"; AG0 step 2 lists them as variants. | Implemented as opt-in variants: `build(tmp, gap=True, ...)`. The base world is one gap-free run, so its tables stay exact. |
 
 ### 8.1 AG0 done note (2026-11-27)
@@ -1443,3 +1451,53 @@ AGF26.
   in the gateway (stale since AG9).
 - Not in AG10: Copy as API/CLI and filter bars elsewhere (AGF39), `as_of`
   and scope (AGF25), time controls and timezone (AGF26).
+
+### 8.12 AG11 done note (2026-11-28)
+
+- `audit/service/coverage.py`: a pin-time tally fed by the describing pass.
+  - **Gap map:** each `eseq` break within a run (`gap` or `discontinuity`),
+    with the records either side, `file:line`, and its scope and `affects`
+    (AGF42).
+  - **Re-run eligibility** by the re-run's own rules, in checking order:
+    `sequenced`, `engine_start`, `run_config`, `whole_sequence`,
+    `recorder_continuous`. Each is `met`, `missing` or `unknown`, with
+    detail and where it first fails. `earliest_missing` is the first to fail
+    in the trail. The queue needs the re-run.
+  - The capabilities take their reasons from it (AGF40).
+  - Records' files are relative names in the describing pass, so no host
+    path reaches a gap.
+- `GET /snapshots/{id}/coverage?generation=`: the four kinds of confidence
+  as separate blocks, with no top-level verdict.
+  - `integrity.state` is `failed`, `checked_unanchored`, `checked_anchored`
+    or `absent`, never "verified". It includes the retained files now
+    (AGF43) and the latest `verify` job's findings.
+  - `coverage` holds the runs, the gap map, `torn_bytes`, and the replay's
+    evidence codes with count and first occurrence, read from the index.
+  - `links` holds `stated_links` per confidence and envelope coverage.
+  - `behaviour` is `NOT_IN_RELEASE`.
+  - Also `clocks`, `eligibility`, and `index`: what built the generation
+    beside the gateway's version, rules and detection, `stale` with reason,
+    and the latest `prepare`.
+  - The generation is pinned by the parameter, and `reproduce` names it.
+- The descriptor (`/snapshots/{id}`) gains `gaps` and `eligibility`.
+  OpenAPI examples are taken from the `gap` world's real answer. REST
+  chapter, operator guide, help topic.
+- GUI: the Integrity & Coverage workspace.
+  - Sections in this order: Integrity, Coverage, Link confidence,
+    Behavioural strength, Clocks, Re-run and queue, Read model.
+  - Verify now and Rebuild run the real jobs and follow them.
+  - The page opens on the current generation and keeps it in the URL. A
+    newer one is offered ("Show generation N") and never switched to.
+  - Request re-run is disabled; its title names the earliest missing
+    prerequisite.
+- Tests were written before the code:
+  - API: 26, including parity with the real re-run on eight variants; an
+    unknown-scope gap made by deleting a once-only topic's message; a failed
+    manifest and a changed part never "verified"; a pinned generation
+    across a rebuild; stale by version.
+  - GUI: 9 Vitest tests.
+  - The browser journey adds the Integrity leg with the real worker
+    (AGF44).
+- After upgrading, delete `data/audit-gui/` (AGF45).
+- Also fixed: AG10's form-submit test (AGF46), and the flicker that lost a
+  followed job (AGF47).

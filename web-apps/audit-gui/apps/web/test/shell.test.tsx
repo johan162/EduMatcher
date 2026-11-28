@@ -37,7 +37,6 @@ describe("shell", () => {
     ["/findings", "Findings"],
     ["/participants", "Participants"],
     ["/explorer", "Explorer"],
-    ["/integrity", "Integrity & Coverage"],
     ["/investigations", "Investigations"],
   ])("%s is not in this release, and says so", (path, name) => {
     renderApp(path);

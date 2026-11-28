@@ -1387,6 +1387,48 @@ class AuditResult(BaseModel):
     content: dict[str, Any] = Field(description="The kind's typed result.")
 
 
+class AuditGap(BaseModel):
+    kind: Literal["gap", "discontinuity"] = Field(
+        description="`gap`: values skipped; `discontinuity`: repeated or decreasing."
+    )
+    run: int
+    after_eseq: int
+    next_eseq: int
+    missing: int = Field(description="Messages lost (0 for a discontinuity).")
+    before_ts: str = Field(description="Receipt time of the record before.")
+    after_ts: str = Field(description="Receipt time of the record after.")
+    file: str = Field(description="Where the record after was read.")
+    line: int
+    topics: dict[str, int] | None = Field(
+        description="Lost messages per topic; null when the scope is unknown (a "
+        "lost message's topic never spoke again)."
+    )
+    affects: list[str] = Field(
+        description="The capabilities whose conclusions it may undermine: all that "
+        "depend on completeness when the scope is unknown."
+    )
+
+
+class AuditPrerequisite(BaseModel):
+    id: str
+    label: str
+    state: Literal["met", "missing", "unknown"] = Field(
+        description="`unknown`: the records cannot show it."
+    )
+    detail: str
+    at: str | None = Field(description="Receipt time where it first fails.")
+    file: str | None
+    line: int | None
+
+
+class AuditEligibility(BaseModel):
+    eligible: bool
+    earliest_missing: str | None = Field(
+        description="The prerequisite not met that fails first in the trail."
+    )
+    prerequisites: list[AuditPrerequisite] = Field(description="In checking order.")
+
+
 class AuditSnapshot(BaseModel):
     snapshot_id: str
     generation: int | None = Field(
@@ -1416,6 +1458,12 @@ class AuditSnapshot(BaseModel):
     forensics: AuditForensicsReport | None = Field(
         description="The attached `pm-sim-forensics` report (`forensics/` beside "
         "the collection); null when none is attached or it cannot be read."
+    )
+    gaps: list[AuditGap] = Field(
+        description="Every break of the engine-wide sequence within a run."
+    )
+    eligibility: dict[str, AuditEligibility] = Field(
+        description="`rerun` and `queue`: each prerequisite, and the earliest missing."
     )
 
 
@@ -1788,4 +1836,108 @@ class AuditLifelines(BaseModel):
     )
     lifelines: list[AuditLifeline]
     levels: list[AuditLifelineLevel]
+    reproduce: AuditReproduce
+
+
+class AuditSources(BaseModel):
+    state: Literal["ok", "failed"] = Field(
+        description="The retained files now, by size and modification time."
+    )
+    reason: str | None = Field(description="`SOURCE_MISSING` or `SOURCE_CHANGED`.")
+    detail: str
+
+
+class AuditVerifySummary(BaseModel):
+    job_id: str
+    state: str
+    reason: str | None
+    finished_at: str | None
+    checked_at: str | None
+    changed: list[str] = Field(description="Pinned files whose bytes differ now.")
+    missing: list[str]
+
+
+class AuditIntegrity(BaseModel):
+    state: Literal["absent", "checked_unanchored", "checked_anchored", "failed"] = (
+        Field(
+            description="`failed` when the manifest, a pinned file or the latest verify "
+            "failed; `checked_unanchored` when they pass but no copy of the head is "
+            'kept off this host; `absent`: no manifest. Never "verified".'
+        )
+    )
+    manifest: AuditManifest
+    files: list[AuditSourceFile]
+    days: list[AuditDay]
+    sources: AuditSources
+    verify: AuditVerifySummary | None = Field(
+        description="The latest `verify` job; null when none ran."
+    )
+
+
+class AuditEvidenceFirst(BaseModel):
+    receipt_ts: str
+    severity: str
+    detail: str
+    source: AuditSource
+
+
+class AuditEvidenceCount(BaseModel):
+    count: int = Field(description="Zero is a measured zero.")
+    first: AuditEvidenceFirst | None
+
+
+class AuditCoverageBlock(BaseModel):
+    entries: int
+    first_ts: str | None
+    last_ts: str | None
+    runs: list[AuditRun]
+    gaps: list[AuditGap]
+    torn_bytes: int = Field(description="A partial last line left out of the snapshot.")
+    evidence: dict[str, AuditEvidenceCount] = Field(
+        description="The replay's evidence findings, per code."
+    )
+
+
+class AuditLinks(BaseModel):
+    total: int
+    by_confidence: dict[str, int] = Field(
+        description="`RECORDED`, `CERTAIN`, `STRONG`, `HEURISTIC`, `NONE`."
+    )
+    records: int
+    with_envelope: int = Field(description="Records carrying a causal envelope.")
+
+
+class AuditIndex(BaseModel):
+    generation: int
+    built_at: str | None
+    records: int | None
+    detection: str | None
+    version: str | None = Field(description="The version that built it.")
+    rules_version: int | None
+    current_version: str
+    current_rules_version: int
+    current_detection: str
+    stale: bool = Field(
+        description="Built by another version, rules or detection than this "
+        "gateway's: rebuild with `prepare` and `force`."
+    )
+    stale_reason: str | None
+    prepare: AuditJob | None = Field(description="The latest `prepare` job.")
+
+
+class AuditCoverage(BaseModel):
+    snapshot_id: str
+    generation: int = Field(description="The read-model generation this answer is from.")  # fmt: skip
+    current_generation: int | None = Field(
+        description="The newest; a view keeps its own until it chooses to move."
+    )
+    integrity: AuditIntegrity
+    coverage: AuditCoverageBlock
+    links: AuditLinks = Field(description="Link confidence, as the replay states it.")
+    behaviour: AuditCapability = Field(description="Behavioural strength (R2).")
+    clocks: dict[str, AuditEvidenceCount] = Field(
+        description="Engine, client and receipt clock warnings, per code."
+    )
+    eligibility: dict[str, AuditEligibility]
+    index: AuditIndex
     reproduce: AuditReproduce

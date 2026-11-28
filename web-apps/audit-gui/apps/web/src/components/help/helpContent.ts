@@ -126,6 +126,27 @@ export const HELP_TOPICS: HelpTopic[] = [
     ],
   },
   {
+    id: "integrity",
+    title: "Integrity & Coverage",
+    blocks: [
+      {
+        paragraphs: [
+          "Four kinds of confidence, each in its own section, because none stands in for another: integrity (do the retained bytes agree with the manifest?), coverage (what was recorded, and where are the gaps?), link confidence (how the replay tied facts together) and behavioural strength (detector rules, in a later release).",
+        ],
+      },
+      {
+        heading: "Reading it",
+        bullets: [
+          "Integrity says Failed when the manifest, a retained file or the latest verify failed. Checked, unanchored means everything matches, but no copy of the head hash is kept off this host, so a rewritten chain would not show. It never says verified.",
+          "Verify now re-hashes every pinned file in the worker and shows what changed or went missing.",
+          "The gap map lists each break of the engine-wide sequence. Its scope names the lost topics when every lost message is accounted for; unknown means a lost message's topic never spoke again, so every conclusion that needs the whole trail is affected.",
+          "Re-run and queue: each prerequisite of pm-audit-replay rerun, met, missing or unknown, and the earliest missing one. Requesting a re-run is not in this release.",
+          "Read model: the generation this view reads. A rebuild publishes a new one, offered at the top; the view stays on its own until you choose.",
+        ],
+      },
+    ],
+  },
+  {
     id: "filters",
     title: "Filters",
     blocks: [

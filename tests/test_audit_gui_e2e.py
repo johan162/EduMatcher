@@ -390,6 +390,36 @@ def test_au0_market_journey(page: Page, gui: str, world: World) -> None:
         "exactly TRADER02's three layering offers",
     )
 
+    # Integrity & Coverage (AG11), journey 10.4 up to "request re-run": the
+    # gap and its scope, sources verified by the real worker, and the re-run
+    # held back by its earliest missing prerequisite.
+    page.js(
+        "history.pushState({}, '', '/integrity'); dispatchEvent(new PopStateEvent('popstate'))"
+    )
+    page.wait("new URLSearchParams(location.search).get('generation') === '1'", "the opened generation")  # fmt: skip
+    _contains(page, "order.cancelled.TRADER03 1", "the gap's known scope")
+    _contains(
+        page,
+        "Earliest missing: The engine-wide sequence never jumps within a run",
+        "the re-run's earliest missing prerequisite",
+    )
+    page.wait(
+        """(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Verify now');
+          if (!b) return false; b.click(); return true; })()""",
+        "Verify now",
+    )
+    _contains(
+        page, "every pinned file matches its pinned hash", "the verify job's result", 60
+    )
+    held = page.js(
+        """(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent === 'Request re-run');
+          return b ? [b.disabled, b.title] : null; })()"""
+    )
+    assert (
+        held is not None and held[0] is True and "engine-wide sequence" in held[1]
+    ), held
+    assert not page.js(f"({BODY}).toLowerCase().includes('verified')")
+
     urls = page.js(
         "performance.getEntriesByType('resource').map((e) => e.name)"
         ".concat([location.href])"

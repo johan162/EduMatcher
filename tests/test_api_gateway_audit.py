@@ -86,6 +86,7 @@ _ROUTES = {
     ("GET", "/collections"): "/collections",
     ("POST", "/snapshots"): "/snapshots",
     ("GET", "/snapshots/{snapshot_id}"): "/snapshots/{sid}",
+    ("GET", "/snapshots/{snapshot_id}/coverage"): "/snapshots/{sid}/coverage",
     ("GET", "/events"): "/events?snapshot_id={sid}",
     ("GET", "/stories/{entity_kind}/{entity_id}"): "/stories/order/{oid}?snapshot_id={sid}",  # fmt: skip
     ("GET", "/findings"): "/findings?snapshot_id={sid}",

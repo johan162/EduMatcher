@@ -5,7 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "@/api/apiFetch";
-import { Collections, EventPage, FindingPage, Heatmap, Job, Lifelines, Snapshot, Story, type SnapshotT } from "@/api/schemas";
+import { Collections, Coverage, EventPage, FindingPage, Heatmap, Job, Lifelines, Snapshot, Story, type SnapshotT } from "@/api/schemas";
 import { toTrade, type Trade } from "@/lib/flow";
 import { useSnapshotStore } from "@/store/useSnapshotStore";
 
@@ -23,6 +23,7 @@ export const keys = {
   story: (id: string, order: string, run: number | null) => ["audit", "story", id, order, run] as const,
   orderEvents: (id: string, order: string) => ["audit", "order-events", id, order] as const,
   job: (id: string) => ["audit", "job", id] as const,
+  coverage: (id: string, generation: number | null) => ["audit", "coverage", id, generation] as const,
 };
 
 export function useCollections() {
@@ -55,15 +56,46 @@ export function usePinSnapshot() {
 /** How often an active job is polled (design §7.3: only while one runs). */
 export const JOB_POLL_MS = 1000;
 
-/** A job, polled while it is queued or running. */
-export function useJob(id: string) {
+/** A job, polled while it is queued or running; none is asked for without an id. */
+export function useJob(id: string | null) {
   return useQuery({
-    queryKey: keys.job(id),
-    queryFn: ({ signal }) => apiFetch(`${V1}/jobs/${encodeURIComponent(id)}`, Job, { signal }),
+    queryKey: keys.job(id ?? ""),
+    queryFn: ({ signal }) => apiFetch(`${V1}/jobs/${encodeURIComponent(id ?? "")}`, Job, { signal }),
+    enabled: id !== null,
     refetchInterval: (query) => {
       const state = query.state.data?.state;
       return state === "queued" || state === "running" ? JOB_POLL_MS : false;
     },
+  });
+}
+
+/**
+ * Integrity & Coverage of a snapshot, from one read-model generation: a view
+ * that names its generation stays on it however often it refetches (a
+ * newer one is `current_generation`, offered, never switched to).
+ */
+export function useCoverage(id: string, generation: number | null) {
+  return useQuery({
+    queryKey: keys.coverage(id, generation),
+    queryFn: ({ signal }) => {
+      const q = generation === null ? "" : `?generation=${generation}`;
+      return apiFetch(`${V1}/snapshots/${encodeURIComponent(id)}/coverage${q}`, Coverage, { signal });
+    },
+    // Naming the generation in the URL, or moving to a newer one, keeps the
+    // page (and any job it follows) mounted while the answer loads; another
+    // snapshot's answer is never shown under this one.
+    placeholderData: <T,>(previous: T | undefined, query: { queryKey: readonly unknown[] } | undefined) =>
+      query?.queryKey[2] === id ? previous : undefined,
+  });
+}
+
+/** Queue a job (`verify`, a forced `prepare`). */
+export function useSubmitJob() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { kind: "prepare" | "verify" | "forensics_import"; snapshot_id: string; options?: { force: boolean } }) =>
+      apiFetch(`${V1}/jobs`, Job, { post: body }),
+    onSuccess: (job) => client.setQueryData(keys.job(job.job_id), job),
   });
 }
 

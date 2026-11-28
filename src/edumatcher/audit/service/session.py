@@ -40,6 +40,7 @@ from edumatcher.audit.rawlines import audit_files
 from edumatcher.audit.replay import episodes as replay_episodes
 from edumatcher.audit.replay import index as episode_index
 from edumatcher.audit.replay import reader, render_json
+from edumatcher.audit.replay import anomalies as codes
 from edumatcher.audit.replay.anomalies import SEVERITY_INFO
 from edumatcher.audit.replay.render_text import Options
 from edumatcher.audit.replay.views import at_least
@@ -52,16 +53,20 @@ from edumatcher.audit.service.errors import (
 )
 from edumatcher.audit.service.filters import Filter
 from edumatcher.audit.service.findings import BEHAVIOUR, lane_of
+from edumatcher.audit.service.build import DETECTION
 from edumatcher.audit.service.jobs import (
     PREPARE,
     SUCCEEDED,
+    VERIFY,
     Job,
     JobStore,
 )
+from edumatcher.cli_version import package_version
 from edumatcher.audit.service.market import MarketModel
 from edumatcher.audit.service.rows import ns_as_strings
 from edumatcher.audit.service.snapshot import (
     AuditCollection,
+    Snapshot,
     SnapshotDescriptor,
     SnapshotUnavailable,
     create_snapshot,
@@ -88,6 +93,28 @@ _VIEWS = 4
 COUNT_CAP = 10_000
 #: Ids an ambiguous prefix lists.
 MAX_MATCHES = 20
+#: The replay's findings about the evidence itself, counted on Integrity &
+#: Coverage (design §9.7): lost or reordered records, recorder and engine
+#: restarts, missing configuration and envelopes, what the tool could not
+#: read or name.
+EVIDENCE_CODES = (
+    codes.ESEQ_GAP,
+    codes.ESEQ_DISCONTINUITY,
+    codes.SEQ_GAP,
+    codes.RECORDER_RESTART,
+    codes.RUN_SEQ_CHANGE,
+    codes.CONFIG_NOT_RECORDED,
+    codes.ENVELOPE_MISSING,
+    codes.LATE_ARRIVAL,
+    codes.PARSE_FAILURE,
+    codes.UNKNOWN_TOPIC,
+    codes.UNKNOWN_ENUM,
+    codes.TICK_SCALE_UNKNOWN,
+)
+#: Engine, client and receipt clocks that disagree.
+CLOCK_CODES = (codes.CLOCK_SKEW, codes.CLIENT_CLOCK_ABSURD)
+#: Link confidences, strongest first (the replay's labels).
+CONFIDENCES = ("RECORDED", "CERTAIN", "STRONG", "HEURISTIC", "NONE")
 _JOBS_DB = "jobs.db"
 _SCRATCH = "scratch"
 
@@ -293,6 +320,51 @@ class GenerationView:
                 self._findings = rows
             return self._findings
 
+    # -- integrity & coverage -------------------------------------------
+
+    def index_counts(self) -> dict[str, Any]:
+        """From the episode index, never the records: per evidence and clock
+        code its count and first occurrence (zero is a measured zero), links
+        per confidence, the rules version; and the build's metadata."""
+        wanted = (*EVIDENCE_CODES, *CLOCK_CODES)
+        found: dict[str, dict[str, Any]] = {
+            c: {"count": 0, "first": None} for c in wanted
+        }
+        with closing(episode_index.open_readonly(self._dir / "replay.db")) as conn:
+            marks = ", ".join("?" * len(wanted))
+            for code, n in conn.execute(
+                f"SELECT code, count(*) FROM anomalies WHERE code IN ({marks}) GROUP BY code",  # fmt: skip
+                wanted,
+            ):
+                row = conn.execute(
+                    "SELECT receipt_ts, detail, file, line_no, severity FROM anomalies "
+                    "WHERE code = ? ORDER BY sort_key LIMIT 1",
+                    (code,),
+                ).fetchone()
+                found[code] = {
+                    "count": int(n),
+                    "first": {
+                        "receipt_ts": row["receipt_ts"],
+                        "severity": row["severity"],
+                        "detail": row["detail"],
+                        "source": {"file": row["file"], "line": row["line_no"]},
+                    },
+                }
+            links: dict[str, int] = dict.fromkeys(CONFIDENCES, 0)
+            for confidence, n in conn.execute(
+                "SELECT confidence, count(*) FROM stated_links GROUP BY confidence"
+            ):
+                links[str(confidence)] = int(n)
+            rules = episode_index.read_meta(conn, episode_index.META_RULES_VERSION)
+        meta = json.loads((self._dir / "meta.json").read_text(encoding="utf-8"))
+        return {
+            "evidence": {c: found[c] for c in EVIDENCE_CODES},
+            "clocks": {c: found[c] for c in CLOCK_CODES},
+            "links": links,
+            "rules_version": int(rules) if rules is not None else None,
+            "meta": meta,
+        }
+
     # -- market ---------------------------------------------------------
 
     def heatmap(
@@ -436,6 +508,116 @@ class AuditService:
         # silently different (design §7.2).
         with self._lock:
             snapshot.check_sources(self._verified)
+        return self._view(snapshot, snapshot_id, generation)
+
+    def coverage(
+        self, snapshot_id: str, generation: int | None = None
+    ) -> dict[str, Any]:
+        """Integrity & Coverage of a snapshot (design §9.7, §2.2): the four
+        kinds of confidence as separate blocks, eligibility and the read
+        model, from the descriptor and one generation. A retained file that
+        changed is reported here (``integrity.sources``), not raised: this
+        is the view that has to say so."""
+        snapshot = open_snapshot(self.store, snapshot_id)
+        sources: dict[str, Any] = {"state": "ok", "reason": None, "detail": ""}
+        try:
+            with self._lock:
+                snapshot.check_sources(self._verified)
+        except SnapshotUnavailable as exc:
+            sources = {"state": "failed", "reason": exc.reason.value, "detail": str(exc)}  # fmt: skip
+        view = self._view(snapshot, snapshot_id, generation)
+        counts = view.index_counts()
+        d = snapshot.descriptor
+        verify = self._last_verify(snapshot_id)
+        manifest = d.manifest
+        failed = (
+            sources["state"] == "failed"
+            or manifest.state == "failed"
+            or bool(verify and (verify["changed"] or verify["missing"]))
+        )
+        if failed:
+            state = "failed"
+        elif manifest.state == "absent":
+            state = "absent"
+        else:
+            state = "checked_anchored" if manifest.anchored else "checked_unanchored"
+        meta = counts["meta"]
+        stale: list[str] = []
+        if meta.get("version") != package_version():
+            stale.append(f"built by {meta.get('version')}, this gateway is {package_version()}")  # fmt: skip
+        if counts["rules_version"] != episode_index.RULES_VERSION:
+            stale.append(f"index rules {counts['rules_version']}, now {episode_index.RULES_VERSION}")  # fmt: skip
+        if meta.get("detection") != DETECTION:
+            stale.append(f"detection {meta.get('detection')!r}, now {DETECTION!r}")
+        prepare = self.jobs.latest(PREPARE, snapshot_id)
+        return {
+            "generation": view.generation,
+            "current_generation": generations.current(snapshot.directory),
+            "integrity": {
+                "state": state,
+                "manifest": manifest,
+                "files": d.files,
+                "days": d.days,
+                "sources": sources,
+                "verify": verify,
+            },
+            "coverage": {
+                "entries": d.entries,
+                "first_ts": d.first_ts,
+                "last_ts": d.last_ts,
+                "runs": d.runs,
+                "gaps": d.gaps,
+                "torn_bytes": sum(f.torn_bytes for f in d.files),
+                "evidence": counts["evidence"],
+            },
+            "links": {
+                "total": sum(counts["links"].values()),
+                "by_confidence": counts["links"],
+                "records": d.entries,
+                "with_envelope": sum(r.with_envelope for r in d.runs),
+            },
+            "behaviour": {
+                "available": False,
+                "reason": Reason.NOT_IN_RELEASE.value,
+                "detail": "behavioural strength (detector rules) is R2's",
+            },
+            "clocks": counts["clocks"],
+            "eligibility": d.eligibility or {},
+            "index": {
+                "generation": view.generation,
+                "built_at": meta.get("built_at"),
+                "records": meta.get("records"),
+                "detection": meta.get("detection"),
+                "version": meta.get("version"),
+                "rules_version": counts["rules_version"],
+                "current_version": package_version(),
+                "current_rules_version": episode_index.RULES_VERSION,
+                "current_detection": DETECTION,
+                "stale": bool(stale),
+                "stale_reason": "; ".join(stale) or None,
+                "prepare": prepare,
+            },
+        }
+
+    def _last_verify(self, snapshot_id: str) -> dict[str, Any] | None:
+        job = self.jobs.latest(VERIFY, snapshot_id)
+        if job is None:
+            return None
+        content = job.result if job.state == SUCCEEDED and job.result else {}
+        files = content.get("files", [])
+        return {
+            "job_id": job.job_id,
+            "state": job.state,
+            "reason": job.reason,
+            "finished_at": job.finished_at,
+            "checked_at": content.get("checked_at"),
+            "changed": [f["name"] for f in files if f["state"] == "changed"],
+            "missing": [f["name"] for f in files if f["state"] == "missing"],
+        }
+
+    def _view(
+        self, snapshot: Snapshot, snapshot_id: str, generation: int | None
+    ) -> GenerationView:
         current = generations.current(snapshot.directory)
         if current is None:
             job = self.prepare_job(snapshot_id)

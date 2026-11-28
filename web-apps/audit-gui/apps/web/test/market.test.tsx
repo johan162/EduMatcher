@@ -333,7 +333,7 @@ describe("Market filter bar (AG10)", () => {
     await open("/market?symbol=AAA");
     const input = screen.getByLabelText("Filter lifelines");
     fireEvent.change(input, { target: { value: "gateway:TRADER01  end:cancel.owner" } });
-    fireEvent.submit(input);
+    fireEvent.submit(input.closest("form")!);
     await waitFor(() => expect(param("q")).toBe("gateway:TRADER01  end:cancel.owner"));
     const chips = await screen.findByRole("list", { name: "Filter clauses" });
     await waitFor(() =>

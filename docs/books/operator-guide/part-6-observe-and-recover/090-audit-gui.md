@@ -26,10 +26,10 @@ reads the trail itself, read-only, from the directories its configuration
 names; the browser never sees a path. Nothing in the application can trade,
 change the exchange or edit the evidence.
 
-This release (R0 of the design, `docs-design/EduMatcher-Audit-GUI.md`) has
-the evidence banner and the **Market** workspace. Findings, Participants,
-Explorer, Integrity & Coverage and Investigations are listed and say "Not in
-this release".
+This release has the evidence banner and the **Market** and **Integrity &
+Coverage** workspaces (design `docs-design/EduMatcher-Audit-GUI.md`).
+Findings, Participants, Explorer and Investigations are listed and say "Not
+in this release".
 
 
 ## What must be running
@@ -188,6 +188,34 @@ the collection through `$AUDIT_COLLECTION`; set it to the collection's
 directory from `audit_collections` first.
 
 
+## Integrity & Coverage
+
+What can be trusted in a snapshot, as four kinds of confidence, each in its
+own section and never one badge:
+
+- **Integrity**: the manifest's hash chain, each archive against its entry,
+  whether the head is anchored (it never is yet: "Checked, unanchored"), the
+  retained files now, and the latest verify. **Failed** when any of them
+  failed. **Verify now** re-hashes every pinned file in the worker.
+- **Coverage**: extent, engine runs, the **gap map** (each break of the
+  engine-wide sequence, the topics it lost when every lost message is
+  accounted for, or *unknown*, and what it affects), a torn tail, and the
+  replay's evidence findings per code (zero is a measured zero).
+- **Link confidence**: links per confidence, as the replay states them.
+- **Behavioural strength**: R2's, not in this release.
+
+Below them: clock warnings, **re-run and queue eligibility** (each
+prerequisite of `pm-audit-replay rerun` with the earliest missing one;
+requesting a re-run is not in this release, run `pm-audit-replay rerun` on
+the collection), and the **read model** the view reads (its generation, what
+built it, whether it is stale; **Rebuild** publishes a new one). The view
+keeps its generation in the address bar: a rebuild is offered, never
+switched to.
+
+A retained file changed or removed after the pin makes every other view
+answer `AUDIT_SOURCE_UNAVAILABLE`; this one still opens and says which file.
+
+
 ## Diagnosing what it shows
 
 | It says | Meaning | What to do |
@@ -197,6 +225,9 @@ directory from `audit_collections` first.
 | `AUDIT_SOURCE_UNAVAILABLE (SOURCE_CHANGED)` | A retained file changed after the snapshot was pinned | Pin the collection again; find out why an archived file changed |
 | `CAPABILITY_UNAVAILABLE (NO_BOOK_OBSERVATIONS)` on the canvas | No `book.<symbol>` record was retained | The lifelines and the drawer still work |
 | Forensics `DIFFERENT_INPUTS` | The report beside the collection read other audit files | Re-run `pm-sim-forensics` on the stopped run |
+| Re-run "not eligible", earliest missing `whole_sequence` | The engine-wide sequence jumps: records were lost (the gap map shows where) | A re-run cannot reproduce the engine; read the stories with the gap in mind |
+| Re-run "not eligible", earliest missing `recorder_continuous` | pm-audit restarted while the engine published, and something was lost | As above |
+| Read model "Stale" | The generation was built by another version, rules or detection | **Rebuild** |
 | "Preparing snapshot" for a long time | The worker is reconstructing a large session; the stage and count say how far | Wait |
 | "Preparing the snapshot failed: `WORKER_LOST`" | The worker process ended mid-job (killed, out of memory) | **Retry**; check the gateway's host for memory |
 | "Preparing the snapshot failed: `TIMEOUT`" / unavailable: `DISK_LOW` | The job ran over an hour, or the store has under 512 MiB free | Free space under `data/audit-gui/`; Retry |
@@ -216,8 +247,8 @@ Market opens.
 
 ## What it leaves out
 
-This release is the design's first slice (R0). Not yet: the Findings,
-Participants, Explorer, Integrity & Coverage and Investigations workspaces;
+Not yet: the Findings, Participants, Explorer and Investigations workspaces;
+requesting a re-run or a queue from the GUI;
 replay mode and the teaching animations; the venue's timezone (times are
 UTC); a run selector (the canvas shows every run of the snapshot, and each
 lifeline names its run); expiry of old snapshots in `data/audit-gui/`;

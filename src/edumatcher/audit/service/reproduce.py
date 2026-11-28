@@ -33,6 +33,9 @@ NO_EVENTS_CLI = (
     "by gateway id only; no command line selects this page"
 )
 NO_MARKET_CLI = "No command line computes this view"
+NO_COVERAGE_CLI = (
+    "pm-audit-cli verify checks the manifest; no command line computes this view"
+)
 _LOG = f'"${COLLECTION_ENV}/audit.log"'
 
 
@@ -108,6 +111,7 @@ def findings_cli(
 __all__ = [
     "COLLECTION_ENV",
     "NO_EVENTS_CLI",
+    "NO_COVERAGE_CLI",
     "NO_MARKET_CLI",
     "READS",
     "block",

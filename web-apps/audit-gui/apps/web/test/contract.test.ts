@@ -85,7 +85,7 @@ function okSchema(route: string): OpenApiSchema {
 describe("GUI schemas match the released REST contract", () => {
   const routes = Object.keys(ROUTE_SCHEMAS);
 
-  it("reads the routes R0 needs", () => {
+  it("reads the routes it needs", () => {
     expect(routes.sort()).toEqual([
       "/api/v1/audit/collections",
       "/api/v1/audit/events",
@@ -94,6 +94,7 @@ describe("GUI schemas match the released REST contract", () => {
       "/api/v1/audit/market/{symbol}/heatmap",
       "/api/v1/audit/market/{symbol}/lifelines",
       "/api/v1/audit/snapshots/{snapshot_id}",
+      "/api/v1/audit/snapshots/{snapshot_id}/coverage",
       "/api/v1/audit/stories/{entity_kind}/{entity_id}",
       "/api/v1/status",
     ]);

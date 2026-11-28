@@ -34,6 +34,7 @@ from edumatcher.models.generated.order import (
     topic_order_ack,
     topic_order_fill,
 )
+from edumatcher.models.generated.book import PREFIX_BOOK_SNAPSHOT
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
 
 API_DESCRIPTION = """\
@@ -2560,6 +2561,342 @@ AUDIT_SNAPSHOT: dict[str, Any] = {
         ],
         "inputs_match": True,
         "differing": [],
+    },
+    "gaps": [
+        {
+            "kind": "gap",
+            "run": 0,
+            "after_eseq": 165,
+            "next_eseq": 168,
+            "missing": 2,
+            "before_ts": "2026-06-15T07:00:29.001+00:00",
+            "after_ts": "2026-06-15T07:00:30.001+00:00",
+            "file": "audit.log",
+            "line": 167,
+            "topics": {
+                order_msgs.TOPIC_ORDER_CANCEL: 1,
+                order_msgs.PREFIX_ORDER_CANCELLED + "TRADER03": 1,
+            },
+            "affects": ["causality", "forensics", "queue", "rerun", "stories"],
+        }
+    ],
+    "eligibility": {
+        "rerun": {
+            "eligible": False,
+            "earliest_missing": "whole_sequence",
+            "prerequisites": [
+                {
+                    "id": "sequenced",
+                    "label": "Every record carries the engine's "
+                    "sequence section (the re-run reads no "
+                    "other)",
+                    "state": "met",
+                    "detail": "",
+                    "at": None,
+                    "file": None,
+                    "line": None,
+                },
+                {
+                    "id": "engine_start",
+                    "label": "The trail begins at an engine start",
+                    "state": "met",
+                    "detail": "",
+                    "at": None,
+                    "file": None,
+                    "line": None,
+                },
+                {
+                    "id": "run_config",
+                    "label": "Every run's system.startup carries its " "configuration",
+                    "state": "met",
+                    "detail": "",
+                    "at": None,
+                    "file": None,
+                    "line": None,
+                },
+                {
+                    "id": "whole_sequence",
+                    "label": "The engine-wide sequence never jumps " "within a run",
+                    "state": "missing",
+                    "detail": "the engine-wide sequence jumps from "
+                    "165 to 168 before book.AAA at "
+                    "2026-06-15T07:00:30.001+00:00: the "
+                    "trail is not the engine's whole "
+                    "output",
+                    "at": "2026-06-15T07:00:30.001+00:00",
+                    "file": "audit.log",
+                    "line": 167,
+                },
+                {
+                    "id": "recorder_continuous",
+                    "label": "pm-audit never restarted while the " "engine published",
+                    "state": "met",
+                    "detail": "",
+                    "at": None,
+                    "file": None,
+                    "line": None,
+                },
+            ],
+        },
+        "queue": {
+            "eligible": False,
+            "earliest_missing": "rerun",
+            "prerequisites": [
+                {
+                    "id": "rerun",
+                    "label": "A re-run of the trail",
+                    "state": "missing",
+                    "detail": "the engine-wide sequence jumps from "
+                    "165 to 168 before book.AAA at "
+                    "2026-06-15T07:00:30.001+00:00: the "
+                    "trail is not the engine's whole "
+                    "output",
+                    "at": "2026-06-15T07:00:30.001+00:00",
+                    "file": "audit.log",
+                    "line": 167,
+                }
+            ],
+        },
+    },
+}
+
+AUDIT_COVERAGE: dict[str, Any] = {
+    "snapshot_id": "s-3f1c9a07be52d4e6a810",
+    "generation": 1,
+    "current_generation": 1,
+    "integrity": {
+        "state": "absent",
+        "manifest": {
+            "state": "absent",
+            "entries": 0,
+            "head_sha256": None,
+            "anchored": False,
+            "problems": [],
+            "chain_ok": None,
+            "content_ok": None,
+            "anchor": None,
+            "checked_at": "2026-11-28T07:26:32.515+00:00",
+        },
+        "files": [
+            {
+                "name": "audit.log",
+                "kind": "active",
+                "size": 221123,
+                "cutoff": 221123,
+                "torn_bytes": 0,
+                "sha256": "6c8840ea5edd38215501a6015b297383b2a5d5f52c469abfe8004bba09f38ad8",
+                "day": None,
+            }
+        ],
+        "days": [],
+        "sources": {"state": "ok", "reason": None, "detail": ""},
+        "verify": None,
+    },
+    "coverage": {
+        "entries": 385,
+        "first_ts": "2026-06-15T07:00:00.001+00:00",
+        "last_ts": "2026-06-15T07:01:37.001+00:00",
+        "runs": [
+            {
+                "run": 0,
+                "run_seq": 1,
+                "started_ts": "2026-06-15T07:00:00.001+00:00",
+                "config_sha256": "8cd559a25e120e0e47be9b7d414ffdc82cf5537e0010ad212c74671be57fe784",
+                "first_ts": "2026-06-15T07:00:00.001+00:00",
+                "last_ts": "2026-06-15T07:01:37.001+00:00",
+                "records": 385,
+                "with_envelope": 385,
+                "ordering": "eseq",
+            }
+        ],
+        "gaps": [
+            {
+                "kind": "gap",
+                "run": 0,
+                "after_eseq": 165,
+                "next_eseq": 168,
+                "missing": 2,
+                "before_ts": "2026-06-15T07:00:29.001+00:00",
+                "after_ts": "2026-06-15T07:00:30.001+00:00",
+                "file": "audit.log",
+                "line": 167,
+                "topics": {
+                    order_msgs.TOPIC_ORDER_CANCEL: 1,
+                    order_msgs.PREFIX_ORDER_CANCELLED + "TRADER03": 1,
+                },
+                "affects": ["causality", "forensics", "queue", "rerun", "stories"],
+            }
+        ],
+        "torn_bytes": 0,
+        "evidence": {
+            "ESEQ_GAP": {
+                "count": 1,
+                "first": {
+                    "receipt_ts": "2026-06-15T07:00:30.001+00:00",
+                    "severity": "error",
+                    "detail": "engine eseq 165->168 - 2 " "message(s) missing",
+                    "source": {"file": "audit.log", "line": 167},
+                },
+            },
+            "ESEQ_DISCONTINUITY": {"count": 0, "first": None},
+            "SEQ_GAP": {
+                "count": 2,
+                "first": {
+                    "receipt_ts": "2026-06-15T07:00:31.001+00:00",
+                    "severity": "error",
+                    "detail": "order.cancel seq 4->6 - 1 " "message(s) missing",
+                    "source": {"file": "audit.log", "line": 169},
+                },
+            },
+            "RECORDER_RESTART": {"count": 0, "first": None},
+            "RUN_SEQ_CHANGE": {"count": 0, "first": None},
+            "CONFIG_NOT_RECORDED": {"count": 0, "first": None},
+            "ENVELOPE_MISSING": {"count": 0, "first": None},
+            "LATE_ARRIVAL": {"count": 0, "first": None},
+            "PARSE_FAILURE": {"count": 0, "first": None},
+            "UNKNOWN_TOPIC": {"count": 0, "first": None},
+            "UNKNOWN_ENUM": {"count": 0, "first": None},
+            "TICK_SCALE_UNKNOWN": {"count": 0, "first": None},
+        },
+    },
+    "links": {
+        "total": 234,
+        "by_confidence": {
+            "RECORDED": 195,
+            "CERTAIN": 39,
+            "STRONG": 0,
+            "HEURISTIC": 0,
+            "NONE": 0,
+        },
+        "records": 385,
+        "with_envelope": 385,
+    },
+    "behaviour": {
+        "available": False,
+        "reason": "NOT_IN_RELEASE",
+        "detail": "behavioural strength (detector rules) is R2's",
+    },
+    "clocks": {
+        "CLOCK_SKEW": {"count": 0, "first": None},
+        "CLIENT_CLOCK_ABSURD": {"count": 0, "first": None},
+    },
+    "eligibility": {
+        "rerun": {
+            "eligible": False,
+            "earliest_missing": "whole_sequence",
+            "prerequisites": [
+                {
+                    "id": "sequenced",
+                    "label": "Every record carries the "
+                    "engine's sequence section (the "
+                    "re-run reads no other)",
+                    "state": "met",
+                    "detail": "",
+                    "at": None,
+                    "file": None,
+                    "line": None,
+                },
+                {
+                    "id": "engine_start",
+                    "label": "The trail begins at an engine " "start",
+                    "state": "met",
+                    "detail": "",
+                    "at": None,
+                    "file": None,
+                    "line": None,
+                },
+                {
+                    "id": "run_config",
+                    "label": "Every run's system.startup " "carries its configuration",
+                    "state": "met",
+                    "detail": "",
+                    "at": None,
+                    "file": None,
+                    "line": None,
+                },
+                {
+                    "id": "whole_sequence",
+                    "label": "The engine-wide sequence never " "jumps within a run",
+                    "state": "missing",
+                    "detail": "the engine-wide sequence "
+                    "jumps from 165 to 168 before "
+                    f"{PREFIX_BOOK_SNAPSHOT}AAA at "
+                    "2026-06-15T07:00:30.001+00:00: "
+                    "the trail is not the engine's "
+                    "whole output",
+                    "at": "2026-06-15T07:00:30.001+00:00",
+                    "file": "audit.log",
+                    "line": 167,
+                },
+                {
+                    "id": "recorder_continuous",
+                    "label": "pm-audit never restarted while " "the engine published",
+                    "state": "met",
+                    "detail": "",
+                    "at": None,
+                    "file": None,
+                    "line": None,
+                },
+            ],
+        },
+        "queue": {
+            "eligible": False,
+            "earliest_missing": "rerun",
+            "prerequisites": [
+                {
+                    "id": "rerun",
+                    "label": "A re-run of the trail",
+                    "state": "missing",
+                    "detail": "the engine-wide sequence "
+                    "jumps from 165 to 168 before "
+                    f"{PREFIX_BOOK_SNAPSHOT}AAA at "
+                    "2026-06-15T07:00:30.001+00:00: "
+                    "the trail is not the engine's "
+                    "whole output",
+                    "at": "2026-06-15T07:00:30.001+00:00",
+                    "file": "audit.log",
+                    "line": 167,
+                }
+            ],
+        },
+    },
+    "index": {
+        "generation": 1,
+        "built_at": "2026-11-28T07:26:32.605+00:00",
+        "records": 385,
+        "detection": "strict=0 clock_skew=0.1",
+        "version": "0.84.2",
+        "rules_version": 5,
+        "current_version": "0.84.2",
+        "current_rules_version": 5,
+        "current_detection": "strict=0 clock_skew=0.1",
+        "stale": False,
+        "stale_reason": None,
+        "prepare": {
+            "job_id": "j-31bd4a425f565731",
+            "kind": "prepare",
+            "snapshot_id": "s-3f1c9a07be52d4e6a810",
+            "options": {},
+            "state": "succeeded",
+            "stage": "publishing",
+            "progress": None,
+            "heartbeat_at": "2026-11-28T07:26:32.606+00:00",
+            "created_at": "2026-11-28T07:26:32.520+00:00",
+            "started_at": "2026-11-28T07:26:32.525+00:00",
+            "finished_at": "2026-11-28T07:26:32.606+00:00",
+            "reason": None,
+            "detail": None,
+            "result_id": "j-31bd4a425f565731",
+        },
+    },
+    "reproduce": {
+        "api": {
+            "method": "GET",
+            "url": "/api/v1/audit/snapshots/s-3f1c9a07be52d4e6a810/coverage?generation=1",
+        },
+        "cli": None,
+        "cli_reason": "pm-audit-cli verify checks the manifest; no command line "
+        "computes this view",
     },
 }
 

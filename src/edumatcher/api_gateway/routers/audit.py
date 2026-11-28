@@ -38,6 +38,7 @@ from fastapi import (
 from edumatcher.api_gateway import openapi_docs as docs
 from edumatcher.api_gateway.responses import (
     AuditCollections,
+    AuditCoverage,
     AuditEventPage,
     AuditFindingPage,
     AuditHeatmap,
@@ -190,13 +191,20 @@ def _capability_error(exc: CapabilityUnavailable) -> HTTPException:
 
 async def _in_snapshot(work: Callable[[], _T]) -> _T:
     """*work*, which reads a snapshot's read models, on a worker thread: an
-    unknown snapshot is 404, missing or changed evidence 503, read models not
-    yet built 409 ``NOT_PREPARED`` (with the job), a cursor's removed
-    generation 409 ``GENERATION_EXPIRED``."""
+    unknown snapshot is 404, missing or changed evidence 503, and as
+    :func:`_in_generation`."""
     try:
-        return await asyncio.to_thread(work)
+        return await _in_generation(work)
     except SnapshotUnavailable as exc:
         raise _snapshot_error(exc) from exc
+
+
+async def _in_generation(work: Callable[[], _T]) -> _T:
+    """*work* on a worker thread: read models not yet built are 409
+    ``NOT_PREPARED`` (with the job), a removed generation 409
+    ``GENERATION_EXPIRED``."""
+    try:
+        return await asyncio.to_thread(work)
     except NotPrepared as exc:
         raise _error(
             409, {"code": "NOT_PREPARED", "message": str(exc), "job_id": exc.job.job_id}
@@ -331,6 +339,8 @@ def _snapshot_body(
         "manifest": asdict(d.manifest),
         "symbols": [asdict(s) for s in d.symbols],
         "days": [asdict(day) for day in d.days],
+        "gaps": [asdict(g) for g in d.gaps],
+        "eligibility": {k: asdict(v) for k, v in (d.eligibility or {}).items()},
         "forensics": (
             {
                 **asdict(d.forensics),
@@ -471,6 +481,100 @@ async def audit_snapshot(
     except SnapshotUnavailable as exc:
         raise _error(404, {"code": "UNKNOWN_SNAPSHOT", "message": str(exc)}) from exc
     return _snapshot_body(descriptor, generation, prepare)
+
+
+def _coverage_body(c: dict[str, Any]) -> dict[str, Any]:
+    integrity, coverage, index = c["integrity"], c["coverage"], c["index"]
+    return {
+        **c,
+        "integrity": {
+            **integrity,
+            "manifest": asdict(integrity["manifest"]),
+            "files": [{**asdict(f), "torn_bytes": f.torn_bytes} for f in integrity["files"]],  # fmt: skip
+            "days": [asdict(day) for day in integrity["days"]],
+        },
+        "coverage": {
+            **coverage,
+            "runs": [asdict(r) for r in coverage["runs"]],
+            "gaps": [asdict(g) for g in coverage["gaps"]],
+        },
+        "eligibility": {k: asdict(v) for k, v in c["eligibility"].items()},
+        "index": {
+            **index,
+            "prepare": _job_body(index["prepare"]) if index["prepare"] else None,
+        },
+    }
+
+
+@router.get(
+    "/snapshots/{snapshot_id}/coverage",
+    response_model=AuditCoverage,
+    summary="Integrity & Coverage",
+    responses=docs.merge(
+        docs.ok(docs.AUDIT_COVERAGE, "The four kinds of confidence, separately."),
+        docs.errors(
+            *docs.TRADING_KEY,
+            "ROLE_DENIED",
+            "VALIDATION",
+            "UNKNOWN_SNAPSHOT",
+            "NOT_PREPARED",
+            "GENERATION_EXPIRED",
+        ),
+    ),
+)
+async def audit_coverage(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: Annotated[
+        str, Path(max_length=64, description="The snapshot, as `POST` returned it.")
+    ],
+    generation: Annotated[
+        int | None,
+        Query(
+            ge=1,
+            description="The read-model generation a view opened on (default: the "
+            "current one); a rebuild never moves a view that names its own.",
+        ),
+    ] = None,
+) -> dict[str, Any]:
+    """What can be trusted in a snapshot, as four separate kinds of
+    confidence (design §2.2) that no single verdict stands in for:
+
+    - `integrity`: the manifest's chain and content, whether its head is
+      anchored (it never is yet: `checked_unanchored`, not verified), the
+      pinned files, the days, the retained files now (`sources`) and the
+      latest `verify` job; `failed` when any of them failed;
+    - `coverage`: extent, runs, the gap map (with each gap's scope, unknown
+      when a lost message's topic never spoke again), a torn tail, and the
+      replay's evidence findings per code;
+    - `links`: link confidence, as the replay states it;
+    - `behaviour`: R2's, not available.
+
+    Also: clock warnings, re-run and queue eligibility (each prerequisite,
+    and the earliest missing), and the read model that answered (`index`:
+    what built it, whether it is stale). A changed or missing retained file
+    is reported in `integrity.sources`, never raised: this is the view that
+    has to show it.
+    """
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> dict[str, Any]:
+        return service.coverage(snapshot_id, generation)
+
+    try:
+        body = _coverage_body(await _in_generation(work))
+    except SnapshotUnavailable as exc:  # only an unknown one: sources are reported
+        raise _error(404, {"code": "UNKNOWN_SNAPSHOT", "message": str(exc)}) from exc
+    return {
+        "snapshot_id": snapshot_id,
+        **body,
+        "reproduce": reproduce.block(
+            request.url.path,
+            [("generation", body["generation"])],
+            reason=reproduce.NO_COVERAGE_CLI,
+        ),
+    }
 
 
 @router.get(
