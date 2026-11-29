@@ -91,7 +91,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 |---|---|---|---|---|---|---|
 | 26 | AG26 | Detector framework: contract, profiles, result states, grouping, baselines, `scan` job | AG25 | 3 d | ☑ | 2026-11-29 |
 | 27 | AG27 | Scenario bots, labelled corpus and benign look-alikes | AG26, D7 | 3 d | ☑ | 2026-11-29 |
-| 28 | AG28 | Detectors A: layering, churn, paired round trips, circular ring, self-trade/SMP | AG26, AG27, D3 | 3 d | ☐ | |
+| 28 | AG28 | Detectors A: layering, churn, paired round trips, circular ring, self-trade/SMP | AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 29 | AG29 | Detectors B: price run, momentum ignition, stop hunting, iceberg pinging, breaker gaming, auction steering, close window | AG26, AG27, D3 | 3 d | ☐ | |
 | 30 | AG30 | Detectors C: liquidity withdrawal, concentration, adverse selection, pre-publication, lead/lag | AG16, AG26, AG27, D3 | 3 d | ☐ | |
 | 31 | AG31 | Review state: dispositions, notes, cases, change audit | AG25 | 2.5 d | ☐ | |
@@ -1112,6 +1112,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF145 | AG27 | P3 | A pattern must hold whatever the background book looks like. The first scripts aimed at fixed tick offsets and failed on 5 of 21 sessions at 10 minutes: adjacent levels, a single level to sweep, empty stop levels, and the ask side running dry. | The scripts read the live book (`levels`, `best`) and push toward an outcome (`Ctx.push`: level by level until the last trade has moved N ticks, with the market makers repricing when a side runs empty), with about twice the predicate's threshold as margin. Checked: all 21 scenarios at 10 minutes over four seeds (84 sessions) satisfy the tests' predicates. The reopening call's random end is seeded (`circuit_breaker_defaults.reopening.random_seed`) so the breaker scenario repeats. |
 | AGF146 | AG27 | P3 | Labels "stored with the snapshots only". | `scenario_labels.json` beside the collection's `audit.log` (never in it), pinned into the snapshot (`SnapshotDescriptor.scenario`: name, label count, sha256; part of the snapshot's identity, so changed labels are another snapshot). The API does not show it yet: the "labelled scenario" chip and `/context?kind=scenario_label` are AG32's. |
 | AGF147 | AG27 | P3 | The recorder duplicates about 150 lines of `tests/audit_gui_world.py` (clock, recorder, session). | Left as is: the world is test data that every Audit GUI WP relies on, and moving it onto the product recorder would change it under them. A later cleanup can make the world use `sim_scenarios.recorder`. |
+| AGF148 | AG28 | P2 | AG26's window-by-window measurement splits an episode that crosses a window boundary, and a scenario actor with no earlier activity has no baseline (its quiet windows were "not measured"). | Detectors A find their episodes once over the whole scope (`tape.py` reads the scope's order, quote, fill and trade records once per scan) and give each to the window it starts in. A window's observations are the market's order entries (the symbol's, or the venue's for a gateway-wide key), so a gateway's quiet windows count as zeros in its baseline. `keys(ctx, params)`: the contract now passes the profile to the episode search. |
+| AGF149 | AG28 | P2 | Design §4.3 asks for counter-explanations in every result and recurrence before escalation; AG26 had neither. | `Spec.inputs` (each candidate's evidence carries them) and `Spec.alternatives` (in the result as `counter_explanations`, followed by what the scope raises: recording gaps, halts). A fifth framework parameter, `escalate_after`: a key with that many groups in one scan has them escalated (`escalated` per group, a count per result). Test: `test_a_key_that_recurs_is_escalated`. |
+| AGF150 | AG28 | P2 | A ring search that finds nothing left the detector without keys, so a clean session read `insufficient_data` rather than "no candidates". | Each symbol searched is a key of its own (`*\|SYMBOL`), which never qualifies but counts the comparisons, so a completed search with no ring is `completed` with `no_candidates`. |
+| AGF151 | AG28 | P2 | Precision on the corpus is 1.00 for all five detectors, which says little about a real classroom. | Checked on the benchmark's 1.56-million-record real slice as well (96 AI traders, no manipulative preset): 14 groups in 9.5 hours, none escalated. The first SMP threshold (3 within 30 s) gave 80 groups and 4 escalations there (AI traders meet their own orders routinely), so the profile was tightened to 4 within 2 s; both runs and the sweep are in `EduMatcher-Audit-GUI-Detectors.md`. |
+| AGF152 | AG28 | P3 | The corpus background made AI-trader-like noise cross its own orders, which looked like SMP clusters on the look-alikes. | `sim_scenarios.background`: a noise trader crosses the spread only when it rests nothing on the other side. Four AG27 scripts that this re-randomised were made to read the live book (stop hunting: a print at the bid so its stops rest below the last trade; pre-publication buys deep enough to fill; the IOC sweep takes two levels; the close-window call has resting asks above it). All 21 scenarios pass their predicates at 10 minutes over seeds 0-7 (168 sessions). |
+| AGF153 | AG28 | P3 | The behaviour lane's unavailable detail said "needs the R2 detectors, not in this release". | Now "does not show scan results yet: run a `scan` job and read its result"; the lane itself is AG32's. The REST chapter and the `POST /jobs` description name the detectors and the example profile. |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2273,4 +2279,29 @@ AGF26.
   so it is validated as a gateway's would be (`test_msgen_adoption` forbids
   raw `encode`). The CLI has `build_parser`; the bash/zsh completions are
   regenerated (`make completion`).
+
+### 8.29 AG28 done note (2026-11-29)
+
+- `audit/service/detectors/catalogue_a.py`: `layering`, `churn`,
+  `paired_round_trips`, `circular_ring` (bounded depth-first cycle search,
+  3 to `max_length` legs) and `self_trade_smp`, each with its rule, formulas,
+  parameters, inputs and counter-explanations (design §4.2's caveats). They
+  are registered in `registry.py`. `tape.py` is the scan's shared read of the
+  scope.
+- Framework (AG26): `Spec.inputs` and `Spec.alternatives`, `escalate_after`,
+  `counter_explanations` and `escalated` in results, and `keys(ctx, params)`.
+- `docs/examples/detector-profiles/classroom-r2.json`: the calibrated example
+  profile (D3: passed explicitly, never a default).
+- `tools/detector_eval.py`: precision and recall over the corpus (record,
+  pin, prepare, scan, match groups to labels). Results:
+  `docs-design/EduMatcher-Audit-GUI-Detectors.md`. 84 sessions: recall and
+  precision 1.00 for every detector, and no false positive on look-alikes,
+  other patterns' sessions or the background. The real slice: 14 groups, 0
+  escalated.
+- Tests: `tests/test_audit_detectors_a.py`. Each detector fires on its
+  labelled scenario and not on the four look-alikes (the ring: nothing
+  escalated). Its evidence has the declared inputs and the result the
+  counter-explanations. The labelled ring is found and escalated, and an
+  MM-dominated session escalates no ring. Comparisons are reported. AG26's
+  tests follow the framework changes, plus the escalation test.
 

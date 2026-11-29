@@ -1,11 +1,11 @@
-"""The detectors a `scan` may run, by id (AG26).
+"""The detectors a `scan` may run, by id (AG26; detectors A, AG28).
 
-The release ships none: AG28-AG30 add them. Until then the behavioural
-lane is unavailable, and a profile naming a detector is refused.
+AG29-AG30 add the rest of design §4.2's catalogue.
 """
 
 from __future__ import annotations
 
+from edumatcher.audit.service.detectors.catalogue_a import DETECTORS as _A
 from edumatcher.audit.service.detectors.contract import Detector
 
-REGISTRY: dict[str, type[Detector]] = {}
+REGISTRY: dict[str, type[Detector]] = {d.spec.id: d for d in _A}

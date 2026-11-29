@@ -78,7 +78,7 @@ class Table(Detector):
     SEEN: ClassVar[list[tuple[str, int, tuple[float, ...]]]] = []
     MEASURED: ClassVar[list[tuple[str, int]]] = []
 
-    def keys(self, ctx: ScanContext) -> list[str]:
+    def keys(self, ctx: ScanContext, params: dict[str, Any]) -> list[str]:
         return list(self.KEYS)
 
     def measure(self, ctx: ScanContext, key: str, start: int, end: int) -> Measurement:
@@ -135,7 +135,7 @@ class Broken(Table):
 
 
 def _params(**over: Any) -> dict[str, Any]:
-    base = {"window_ns": str(WINDOW), "min_samples": 1, "min_baseline": 2, "group_gap_ns": "0", "ratio": 2.0, "floor": 0}  # fmt: skip
+    base = {"window_ns": str(WINDOW), "min_samples": 1, "min_baseline": 2, "group_gap_ns": "0", "escalate_after": 2, "ratio": 2.0, "floor": 0}  # fmt: skip
     return {**base, **over}
 
 
@@ -201,11 +201,11 @@ def _extent(app: Any, sid: str) -> tuple[int, int]:
 
 def test_a_detector_declares_its_contract() -> None:
     declared = Table.spec.declaration()
-    assert set(declared) == {"id", "version", "rule", "requires", "phases", "order_types", "formulas", "parameters", "baseline", "clock", "gap_policy"}  # fmt: skip
+    assert set(declared) == {"id", "version", "rule", "requires", "phases", "order_types", "formulas", "parameters", "baseline", "clock", "gap_policy", "inputs", "alternatives"}  # fmt: skip
     assert (declared["clock"], declared["gap_policy"]) == ("receipt", "exclude_window")
     names = [p["name"] for p in declared["parameters"]]
-    # Every detector has the framework's four, then its own thresholds.
-    assert names == ["window_ns", "min_samples", "min_baseline", "group_gap_ns", "ratio", "floor"]  # fmt: skip
+    # Every detector has the framework's five, then its own thresholds.
+    assert names == ["window_ns", "min_samples", "min_baseline", "group_gap_ns", "escalate_after", "ratio", "floor"]  # fmt: skip
     assert {p["name"]: p["unit"] for p in declared["parameters"]}["window_ns"] == "ns"
     with pytest.raises(ValueError, match="rule"):
         Spec(id="x", version="1", rule="", requires=(), phases=(), order_types=(), formulas=("f",), parameters=(), baseline="b")  # fmt: skip
@@ -420,11 +420,13 @@ def test_a_profile_belongs_to_scan_jobs_only(app: Any) -> None:
     assert (status, err["error"]["field"]) == (400, "options.profile"), err
 
 
-def test_the_release_ships_no_detector(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Until AG28 the registry is empty: the behaviour lane stays unavailable."""
+def test_the_test_detectors_are_not_shipped(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The registry holds the release's detectors (AG28); this file's are only
+    registered for its tests."""
     for cls in (Table, NeedsNews, Broken):
         monkeypatch.delitem(registry.REGISTRY, cls.spec.id)
-    assert registry.REGISTRY == {}
+    assert not {"test.table", "test.needs_news", "test.broken"} & set(registry.REGISTRY)
+    assert {"layering", "churn", "paired_round_trips", "circular_ring", "self_trade_smp"} <= set(registry.REGISTRY)  # fmt: skip
 
 
 def test_another_snapshot_of_the_same_session_is_not_a_baseline(app: Any) -> None:
@@ -449,3 +451,17 @@ def test_too_many_windows_are_refused_before_measuring(app: Any) -> None:
     assert (table["state"], table["reason"]) == (UNSUPPORTED, "TOO_MANY_WINDOWS")
     assert str(scan.MAX_WINDOWS) in table["detail"]
     assert Table.MEASURED == []
+
+
+def test_a_key_that_recurs_is_escalated(app: Any) -> None:
+    """Design §4.3: escalation needs recurrence. Two groups of key A with
+    escalate_after 2 are escalated; one group of B is not; with 3, none is."""
+    sid = _snapshot(app)
+    Table.VALUES.update({("A", 3): 9.0, ("A", 6): 9.0, ("B", 5): 9.0})
+    table = _by_id(_scan(app, sid, _profile()))["test.table"]
+    assert {(g["key"], g["escalated"]) for g in table["candidates"]} == {("A", True), ("B", False)}  # fmt: skip
+    assert table["escalated"] == 2
+    strict = _by_id(_scan(app, sid, _profile(**{"test.table": _params(escalate_after=3)})))["test.table"]  # fmt: skip
+    assert strict["escalated"] == 0 and not any(
+        g["escalated"] for g in strict["candidates"]
+    )

@@ -1372,7 +1372,7 @@ def require_behaviour_lane() -> None:
     """The behavioural lane is R2's; asking for it says so, never "none"."""
     raise CapabilityUnavailable(
         Reason.NOT_IN_RELEASE,
-        f"the {BEHAVIOUR} lane needs the R2 detectors, not in this release",
+        f"the {BEHAVIOUR} lane does not show scan results yet: run a `scan` job and read its result",
     )
 
 

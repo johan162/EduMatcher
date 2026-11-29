@@ -16,8 +16,11 @@ For each detector of the profile:
    the same session would count its windows twice), if there are at least
    ``min_baseline`` of them.
    Every comparison is counted.
-4. Qualifying windows are grouped (:mod:`.grouping`). No comparison at all
-   is ``insufficient_data``, never "no candidates".
+4. Qualifying windows are grouped (:mod:`.grouping`). A key with at least
+   ``escalate_after`` groups has them all escalated: a pattern that recurs
+   (design §4.3); one occurrence alone is never escalated unless the profile
+   says 1. No comparison at all is ``insufficient_data``, never "no
+   candidates".
 
 A detector that raises is ``failed`` with the error; the others still run.
 A completed (or insufficient) detector's measured windows go to the
@@ -169,6 +172,8 @@ def _run(det: Detector, ctx: ScanContext, profile: profiles.Profile, gaps: list[
         "candidates": None,
         "no_candidates": False,
         "truncated": False,
+        "escalated": 0,
+        "counter_explanations": list(spec.alternatives) + _context(ctx, gaps),
     }
     if total > MAX_WINDOWS:
         return {**result, "state": UNSUPPORTED, "reason": "TOO_MANY_WINDOWS", "detail": f"{total} windows of {params['window_ns']} ns; at most {MAX_WINDOWS} per detector"}  # fmt: skip
@@ -181,7 +186,7 @@ def _run(det: Detector, ctx: ScanContext, profile: profiles.Profile, gaps: list[
     sources: set[str] = set()
     sizes: list[int] = []
     try:
-        for key in det.keys(ctx):
+        for key in det.keys(ctx, params):
             earlier = store.earlier(ident, key, session_start, snapshot_id)
             own: list[tuple[int, float]] = []
             for s, e in eligible:
@@ -211,4 +216,32 @@ def _run(det: Detector, ctx: ScanContext, profile: profiles.Profile, gaps: list[
         detail = f"{result['windows']['eligible']} eligible window(s), {result['windows']['evaluated']} measured; a baseline needs {params['min_baseline']} earlier window(s)"  # fmt: skip
         return {**result, "state": INSUFFICIENT_DATA, "reason": "NO_COMPARABLE_WINDOW", "detail": detail}  # fmt: skip
     groups = grouping.group(spec.id, spec.version, candidates, params["group_gap_ns"])
-    return {**result, "candidates": groups[:MAX_GROUPS], "no_candidates": not groups, "truncated": len(groups) > MAX_GROUPS}  # fmt: skip
+    per_key: dict[str, int] = {}
+    for g in groups:
+        per_key[g["key"]] = per_key.get(g["key"], 0) + 1
+    for g in groups:
+        g["escalated"] = per_key[g["key"]] >= params["escalate_after"]
+    escalated = sum(1 for g in groups if g["escalated"])
+    return {**result, "candidates": groups[:MAX_GROUPS], "no_candidates": not groups, "truncated": len(groups) > MAX_GROUPS, "escalated": escalated}  # fmt: skip
+
+
+def _context(ctx: ScanContext, gaps: list[tuple[int, int, str]]) -> list[str]:
+    """Counter-explanations the scope itself raises, after the detector's own."""
+    out = []
+    inside = [g for g in gaps if g[0] < ctx.scope_end and g[1] > ctx.scope_start]
+    if inside:
+        out.append(f"{len(inside)} recording gap(s) in the scope: their windows are excluded, and records near them may be incomplete")  # fmt: skip
+    halts = ctx.view.events(_halt_filter(ctx), 0, 1)[0]
+    if halts:
+        out.append("The scope holds halts: cancellations and repricing around a halt are often its effect")  # fmt: skip
+    return out
+
+
+def _halt_filter(ctx: ScanContext) -> Any:
+    from edumatcher.audit.service.filters import EVENTS, parse
+    from edumatcher.models.generated.circuit_breaker import PREFIX_CIRCUIT_BREAKER_HALT
+
+    return parse(
+        EVENTS,
+        f"topic:{PREFIX_CIRCUIT_BREAKER_HALT} time>={ctx.scope_start} time<{ctx.scope_end}",
+    )

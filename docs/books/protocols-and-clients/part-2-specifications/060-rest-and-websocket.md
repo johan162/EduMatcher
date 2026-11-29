@@ -4571,11 +4571,14 @@ time, started and watched by the gateway; it never runs in a request):
   `options.symbol`, `from_ns` and `to_ns`. `options.profile` is required:
   `{ "id", "version", "detectors": { "<detector id>": { ... } } }`, and
   every detector named gives every one of its parameters (there are no
-  defaults): the framework's `window_ns`, `min_samples`, `min_baseline` and
-  `group_gap_ns`, then the detector's own. `*_ns` parameters are decimal
-  strings, counts integers, ratios numbers. No detector ships in this
-  release, so every profile is refused (`field:
-  "options.profile.detectors.<id>"`) until one does.
+  defaults): the framework's `window_ns`, `min_samples`, `min_baseline`,
+  `group_gap_ns` and `escalate_after` (a key's groups in one scan before
+  they are escalated), then the detector's own. `*_ns` parameters are
+  decimal strings, counts integers, ratios numbers. The detectors are
+  `layering`, `churn`, `paired_round_trips`, `circular_ring` and
+  `self_trade_smp`; another id is refused (`field:
+  "options.profile.detectors.<id>"`). A calibrated example profile is
+  `docs/examples/detector-profiles/classroom-r2.json`; there is no default.
 
 A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
 `unavailable` with the earliest missing prerequisite's reason
@@ -4735,7 +4738,7 @@ gap touches it, or `partial`), the number of `comparisons`, the
 `baseline`'s sources and sample counts (the same key's earlier windows in
 this snapshot, and windows other snapshots' scans recorded that end before
 this session's first record), and the `candidates` grouped per
-key (each group's components with their inputs and evidence). Only a
+key (each group's components with their inputs and evidence, and `escalated` when its key recurs `escalate_after` times), with the detector's `counter_explanations` (its own, then any the scope raises: recording gaps, halts). Only a
 `completed` detector has a candidate list; `no_candidates` is true only
 when that list is empty.
 

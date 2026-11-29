@@ -72,8 +72,10 @@ class Background:
         sign = 1 if side == Side.BUY else -1
         if call:
             price = self.fair[sym] + sign * self.rng.randint(-1, 1)
-        elif self.rng.random() < 0.15:
-            price = self.fair[sym] + sign * 3  # crosses the market makers' quote
+        elif self.rng.random() < 0.15 and not self.opposite(gw, sym, side):
+            # Crosses the market makers' quote; never the trader's own resting
+            # orders (people do not trade with themselves: SMP's job).
+            price = self.fair[sym] + sign * 3
         else:
             price = self.fair[sym] - sign * self.rng.randint(2, 7)
         order = self.s.order(gw, sym, side, qty, price)
@@ -91,3 +93,7 @@ class Background:
             else:
                 keep.append((order, gw, entered))
         self._resting = keep
+
+    def opposite(self, gateway: str, symbol: str, side: Side) -> bool:
+        """Whether *gateway* rests an order on the other side of *symbol*."""
+        return any(self.s.side_of(o) not in (None, side) for o in self.s.orders_of(gateway, symbol))  # fmt: skip

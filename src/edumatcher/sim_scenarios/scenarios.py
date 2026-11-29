@@ -102,6 +102,15 @@ class Ctx:
                 break
         self.bg.resync(symbol)
 
+    def plain(self, symbol: str, side: Side) -> str:
+        """A trader with no resting order on the other side of *symbol*: its
+        aggressive *side* order cannot meet its own. A noise trader if one
+        qualifies, else S03 (no orders of its own where this is used)."""
+        for gw in NOISE:
+            if not self.bg.opposite(gw, symbol, side):
+                return gw
+        return C
+
     def news(self, symbol: str, at: int, sentiment: float, jump_ticks: int) -> None:
         """A confirmed headline about *symbol* published at *at* (receipt
         clock), with the true-value jump the market makers then follow."""
@@ -195,9 +204,13 @@ def price_run_reversal(x: Ctx, k: int) -> Label:
 
 def close_window(x: Ctx, k: int) -> Label:
     s, sym = x.s, "AAA"
+    fair = x.bg.fair[sym]
+    for offset in (6, 8):  # resting asks above: room for the price to move
+        s.order(x.plain(sym, SELL), sym, SELL, 300, fair + offset)
+    x.bg.run(2, call=True)
     start = s.receipt()
     for _ in range(3):
-        s.order(A, sym, BUY, 500, x.bg.fair[sym] + 10)
+        s.order(A, sym, BUY, 500, fair + 10)
     return x.label((A,), sym, start)
 
 
@@ -270,16 +283,24 @@ def momentum_ignition(x: Ctx, k: int) -> Label:
 
 def stop_hunting(x: Ctx, k: int) -> Label:
     s, sym = x.s, "CCC"
-    x.inside(sym)
-    bids = [p for p, _ in s.levels(sym, BUY)]
-    while len(bids) < 4:
-        bids.append(bids[-1] - 1)
-    floor = bids[2]  # the sweep takes three levels, down to here
+    bid, _, _ = x.inside(sym)
+    # A print at the best bid: the bid levels under it are below the last
+    # trade, where sell stops rest (at or above it they fire at once).
+    s.order(x.plain(sym, SELL), sym, SELL, 10, bid)
+    last = s.last(sym)
+    below = [p for p, _ in s.levels(sym, BUY) if p < last][:3]
+    for i in range(len(below), 3):  # ordinary bids where the book is thin
+        price = (below[-1] if below else last) - 1
+        s.order(NOISE[i], sym, BUY, 50, price)
+        below.append(price)
+    floor = below[1]  # the sweep takes every bid down to here
     start = s.receipt()
-    stops = [s.order(B, sym, SELL, 400, None, order_type=OrderType.STOP, stop=price) for price in bids[1:3]]  # fmt: skip
+    stops = [s.order(B, sym, SELL, 400, None, order_type=OrderType.STOP, stop=price) for price in below[:2]]  # fmt: skip
     # A's bid waits just under the sweep, for the stops' market sells.
-    catch = s.order(A, sym, BUY, 1000, max(bids[3], floor - 1))
-    s.order(A, sym, SELL, x.qty_to(sym, SELL, floor), floor)  # through the stops
+    catch = s.order(A, sym, BUY, 1000, max(below[2], floor - 1))
+    s.order(
+        A, sym, SELL, max(1, x.qty_to(sym, SELL, floor)), floor
+    )  # through the stops
     for order in (*stops, catch):
         if s.resting(order):
             s.cancel(order, A if order == catch else B)
@@ -338,7 +359,7 @@ def pre_publication(x: Ctx, k: int) -> Label:
     start = s.receipt()
     for _ in range(4):
         _, ask = s.best(sym)
-        s.order(A, sym, BUY, 100, ask)
+        s.order(A, sym, BUY, 100, (ask or x.bg.fair[sym]) + 3)  # deep enough to fill
         x.bg.run(2)
     label = x.label((A,), sym, start)
     x.news(sym, s.receipt() + 2 * SEC, 0.7, 30)
@@ -358,7 +379,7 @@ def mm_repricing(x: Ctx, k: int) -> Label:
     for _ in range(2):  # a participant's sell moves the price ...
         bid, _ = s.best(sym)
         if bid is not None:
-            s.order("N01", sym, SELL, x.qty_to(sym, SELL, bid), bid)
+            s.order(x.plain(sym, SELL), sym, SELL, x.qty_to(sym, SELL, bid), bid)
     x.bg.resync(sym)
     for step in range(1, 5):  # ... and the market maker follows it
         fair = x.bg.fair[sym] - step
@@ -406,9 +427,11 @@ def news_reaction(x: Ctx, k: int) -> Label:
 
 def ioc_sweep(x: Ctx, k: int) -> Label:
     s, sym = x.s, "AAA"
-    _, ask, _ = x.inside(sym)
+    x.inside(sym)
+    asks = s.levels(sym, SELL)
+    top = asks[1][0] if len(asks) > 1 else asks[0][0]  # two levels
     start = s.receipt()
-    s.order(C, sym, BUY, x.qty_to(sym, BUY, ask + 3), ask + 3, order_type=OrderType.IOC)
+    s.order(C, sym, BUY, x.qty_to(sym, BUY, top), top, order_type=OrderType.IOC)
     x.bg.resync(sym)
     return x.label((C,), sym, start)
 

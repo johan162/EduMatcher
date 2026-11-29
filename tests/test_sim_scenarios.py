@@ -431,7 +431,9 @@ def _mm_repricing(tr: Trail, lb: Label, _: Path) -> None:
     (g,) = lb.gateways
     replaced = [e for e in tr.within(lb.from_ns, lb.to_ns) if e.topic == f"order.cancelled.{g}" and e.p.get("cancel_reason") == "QUOTE_REPLACED"]  # fmt: skip
     assert len(replaced) >= 3
-    moves = [t for t in tr.trades(lb.from_ns, lb.to_ns, lb.symbol) if g not in (t["buy_gateway_id"], t["sell_gateway_id"])]  # fmt: skip
+    moves = tr.trades(
+        lb.from_ns, lb.to_ns, lb.symbol
+    )  # the market maker's own fills too
     assert moves and moves[0]["t"] <= replaced[0].t
 
 

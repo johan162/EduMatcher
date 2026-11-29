@@ -56,6 +56,7 @@ STANDARD = (
     Parameter("min_samples", "count", "The fewest observations a window needs to be measured", minimum=1),  # fmt: skip
     Parameter("min_baseline", "count", "The fewest earlier windows a baseline needs", minimum=1),  # fmt: skip
     Parameter("group_gap_ns", "ns", "Qualifying windows of a key this close are one episode", minimum=0),  # fmt: skip
+    Parameter("escalate_after", "count", "A key's groups in one scan before its groups are escalated (recurrence, design §4.3)", minimum=1),  # fmt: skip
 )
 
 
@@ -81,6 +82,11 @@ class Spec:
     baseline: str
     clock: str = "receipt"
     gap_policy: str = "exclude_window"
+    #: The measured inputs every candidate's evidence carries, by name.
+    inputs: tuple[str, ...] = ()
+    #: Counter-explanations to rule out before reading a candidate as the
+    #: pattern (design §4.2's caveats), in every result.
+    alternatives: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("id", "version", "rule", "baseline"):
@@ -105,7 +111,14 @@ class Spec:
     def declaration(self) -> dict[str, Any]:
         out = asdict(self)
         out["parameters"] = [asdict(p) for p in self.all_parameters]
-        for name in ("requires", "phases", "order_types", "formulas"):
+        for name in (
+            "requires",
+            "phases",
+            "order_types",
+            "formulas",
+            "inputs",
+            "alternatives",
+        ):
             out[name] = list(out[name])
         return out
 
@@ -156,8 +169,9 @@ class Detector(ABC):
     spec: ClassVar[Spec]
 
     @abstractmethod
-    def keys(self, ctx: ScanContext) -> list[str]:
-        """The keys measured, in a stable order."""
+    def keys(self, ctx: ScanContext, params: dict[str, Any]) -> list[str]:
+        """The keys measured, in a stable order (a detector that finds its
+        episodes over the whole scope does it here, with *params*)."""
 
     @abstractmethod
     def measure(self, ctx: ScanContext, key: str, start: int, end: int) -> Measurement:

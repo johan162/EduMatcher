@@ -2213,8 +2213,8 @@ async def create_audit_job(
     `price_ticks`, optionally `side`, one level's orders in priority order;
     `anonymise` relabels the other gateways), or `scan` (run
     `options.profile`'s behavioural detectors, every parameter given,
-    over the snapshot or `symbol`/`from_ns`/`to_ns`; no detector ships in
-    this release, so every profile is refused until one does).
+    over the snapshot or `symbol`/`from_ns`/`to_ns`: `layering`, `churn`,
+    `paired_round_trips`, `circular_ring` and `self_trade_smp`).
 
     A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
     `unavailable` with the earliest missing prerequisite's reason
