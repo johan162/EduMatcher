@@ -200,6 +200,15 @@ class JobStore:
             row = conn.execute(query + " ORDER BY rowid DESC LIMIT 1", args).fetchone()
         return _job(row) if row is not None else None
 
+    def succeeded(self, kind: str, snapshot_id: str) -> list[Job]:
+        """Every succeeded job of `kind` for the snapshot, newest first."""
+        with self._tx() as conn:
+            rows = conn.execute(
+                "SELECT * FROM jobs WHERE kind = ? AND snapshot_id = ? AND state = ? ORDER BY rowid DESC",  # fmt: skip
+                (kind, snapshot_id, SUCCEEDED),
+            ).fetchall()
+        return [_job(r) for r in rows]
+
     def cancel(self, job_id: str) -> Job | None:
         """A queued job ends now; a running one is asked to stop."""
         with self._tx() as conn:

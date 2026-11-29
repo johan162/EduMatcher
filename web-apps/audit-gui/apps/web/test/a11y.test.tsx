@@ -45,6 +45,10 @@ function api() {
     "/api/v1/audit/market/AAA/lifelines": example("/api/v1/audit/market/{symbol}/lifelines"),
     "/api/v1/audit/market/AAA/quality": example("/api/v1/audit/market/{symbol}/quality"),
     "/api/v1/audit/market/AAA/book": example("/api/v1/audit/market/{symbol}/book"),
+    "/api/v1/audit/dispositions": example("/api/v1/audit/dispositions"),
+    "/api/v1/audit/cases": example("/api/v1/audit/cases"),
+    "/api/v1/audit/cases/c-6b3f1d9e2a7c0485": example("/api/v1/audit/cases/{case_id}"),
+    "/api/v1/audit/review-log": example("/api/v1/audit/review-log"),
   });
 }
 
@@ -77,6 +81,7 @@ const SCREENS: [string, () => string, { role: string; name: string | RegExp }][]
   ["compare", () => "/participants?compare=OPS01,TRADER02", { role: "region", name: "Coverage differences" }],
   ["explorer", () => `/explorer?episode=${ep()}`, { role: "table", name: "Episodes" }],
   ["integrity", () => "/integrity", { role: "region", name: "Integrity" }],
+  ["investigations", () => "/investigations?case=c-6b3f1d9e2a7c0485", { role: "table", name: "Case items" }],
 ];
 
 describe.each(SCREENS)("%s", (_name, path, ready) => {

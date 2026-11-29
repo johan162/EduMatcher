@@ -22,8 +22,11 @@ export interface FetchOptions {
   /** Use this key instead of the stored one (the login probe). */
   apiKey?: string;
   signal?: AbortSignal;
-  /** POST this JSON body (the only write: pinning a snapshot). */
+  /** POST this JSON body (pinning, jobs, review state). */
   post?: unknown;
+  /** Another write: a review case's PATCH (with `body`) or an item's DELETE. */
+  method?: "PATCH" | "DELETE";
+  body?: unknown;
 }
 
 export async function apiFetch<S extends z.ZodType>(
@@ -35,11 +38,13 @@ export async function apiFetch<S extends z.ZodType>(
   let res: Response;
   try {
     const headers: Record<string, string> = key ? { Authorization: `Bearer ${key}` } : {};
-    if (options.post !== undefined) headers["Content-Type"] = "application/json";
+    const sent = options.post !== undefined ? options.post : options.body;
+    if (sent !== undefined) headers["Content-Type"] = "application/json";
     res = await fetch(path, {
       headers,
       signal: options.signal,
       ...(options.post !== undefined ? { method: "POST", body: JSON.stringify(options.post) } : {}),
+      ...(options.method ? { method: options.method, ...(sent !== undefined ? { body: JSON.stringify(sent) } : {}) } : {}),
     });
   } catch (err) {
     // An abort is TanStack Query cancelling a stale request: not an outage.

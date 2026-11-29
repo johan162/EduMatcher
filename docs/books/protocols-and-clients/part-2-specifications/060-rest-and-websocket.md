@@ -173,6 +173,16 @@ optional parameters.
 | [POST /api/v1/audit/jobs/{job_id}/cancel](#post-apiv1auditjobsjob_idcancel) | Admin role | Cancel derivative work (never an order) |
 | [GET /api/v1/audit/exports/{job_id}](#get-apiv1auditexportsjob_id) | Admin role | Download an export's archive |
 | [GET /api/v1/audit/results/{job_id}](#get-apiv1auditresultsjob_id) | Admin role | A succeeded job's typed result |
+| [POST /api/v1/audit/dispositions](#post-apiv1auditdispositions) | Admin role | Set a review disposition |
+| [GET /api/v1/audit/dispositions](#get-apiv1auditdispositions) | Admin role | Review dispositions |
+| [POST /api/v1/audit/cases](#post-apiv1auditcases) | Admin role | Open a review case |
+| [GET /api/v1/audit/cases](#get-apiv1auditcases) | Admin role | Review cases |
+| [GET /api/v1/audit/cases/{case_id}](#get-apiv1auditcasescase_id) | Admin role | A review case |
+| [PATCH /api/v1/audit/cases/{case_id}](#patch-apiv1auditcasescase_id) | Admin role | Change a review case |
+| [POST /api/v1/audit/cases/{case_id}/items](#post-apiv1auditcasescase_iditems) | Admin role | Add an item to a case |
+| [DELETE /api/v1/audit/cases/{case_id}/items/{item_id}](#delete-apiv1auditcasescase_iditemsitem_id) | Admin role | Remove an item from a case |
+| [POST /api/v1/audit/cases/{case_id}/notes](#post-apiv1auditcasescase_idnotes) | Admin role | Add a note to a case |
+| [GET /api/v1/audit/review-log](#get-apiv1auditreview-log) | Admin role | The review change log |
 
 ### Auth and roles
 
@@ -268,6 +278,9 @@ the OpenAPI document lists all of them per operation.
 | `GENERATION_EXPIRED` | `409` | `UNKNOWN` | A cursor's read-model generation was replaced and removed; `generation` names it. Start the listing again |
 | `UNKNOWN_JOB` | `404` | `UNKNOWN` | No audit job has this id |
 | `JOB_NOT_SUCCEEDED` | `409` | `UNKNOWN` | The job has no result: it has not finished or did not succeed; `state` and `reason` say how |
+| `UNKNOWN_CASE` | `404` | `UNKNOWN` | No review case has this id |
+| `UNKNOWN_ITEM` | `404` | `UNKNOWN` | The case holds no item with this id (or it was already removed) |
+| `CASE_CLOSED` | `409` | `UNKNOWN` | The case is closed: reopen it (`PATCH` `status: open`) to change it |
 | `AMBIGUOUS_ID` | `409` | `UNKNOWN` | An id prefix matches more than one entity; `matches` lists them (at most 20, `more` when there are others), repeat with more of the id |
 | `AMBIGUOUS_RUN` | `409` | `UNKNOWN` | An audit id appears in more than one engine run of the snapshot; `runs` lists them, repeat with `run_id` |
 | `CAPABILITY_UNAVAILABLE` | `409` | `UNKNOWN` | The snapshot's evidence cannot support the analysis; `reason` is a stable code. Never an empty result |
@@ -4771,6 +4784,306 @@ when that list is empty.
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_JOB` | `404` | No job with this id |
 | `JOB_NOT_SUCCEEDED` | `409` | Not finished, or ended other than by succeeding; `state` and `reason` say how |
+
+### `POST /api/v1/audit/dispositions`
+
+Purpose: a reviewer's disposition (design §4.3) of a finding or a
+behavioural candidate: `unreviewed`, `in_review`, `explained`,
+`needs_follow_up` or `escalated`, with a reason. It supersedes the subject's
+current disposition, which is kept (`superseded_by`); nothing is deleted,
+and `explained` changes no detector threshold, profile or result. The
+reviewer is the calling ADMIN gateway. Review state is the Audit GUI's own
+(`review.db` in its store), never the audit files or read models.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `subject` | `Object` | yes | `{ "kind": "finding" or "candidate", "ref" }`: a finding's `ref` (`/findings`), or a candidate's `<detector>:<group id>` (`/results` of a `scan`) |
+| `state` | `Str` | yes | One of the five |
+| `reason` | `Str` | yes | Why (1-2,000 characters) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "id", "snapshot_id", "subject", "state", "reason", "reviewer", "at", "superseded_by" }` | The new, current disposition |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No such finding in the snapshot, or no such candidate in a succeeded `scan` of it |
+| `NOT_PREPARED` | `409` | A finding was named and the read models are not built yet |
+| `GENERATION_EXPIRED` | `409` | The read-model generation was replaced while reading |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file went or changed since the pin |
+
+### `GET /api/v1/audit/dispositions`
+
+Purpose: with `kind` and `ref`, one subject's current `state` (`unreviewed`
+without a disposition) and its `history`, newest first; without, each
+reviewed subject's current disposition in the snapshot (`subjects`).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `kind` | `Str` | no | `finding` or `candidate`, with `ref` |
+| `ref` | `Str` | no | The subject, with `kind` |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "subject", "state", "history" }` or `{ "snapshot_id", "subjects" }` | One subject, or every reviewed one |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | The snapshot's evidence went or changed |
+
+### `POST /api/v1/audit/cases`
+
+Purpose: open a review case (design §9.8) with its title and investigation
+question; the calling ADMIN gateway owns it. A case is not a legal hold:
+preserving its evidence needs a retention policy.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `title` | `Str` | yes | 1-200 characters |
+| `question` | `Str` | yes | The investigation question, 1-2,000 characters |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "case_id", "title", "question", "owner", "status", "created_at", "updated_at", "items", "snapshots", "notes" }` | The case, empty |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+
+### `GET /api/v1/audit/cases`
+
+Purpose: every case, newest first, with its title, question, owner, status
+and the number of items not removed.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| none | | | |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "cases" }` | The cases |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+
+### `GET /api/v1/audit/cases/{case_id}`
+
+Purpose: a case: its `items` (each with the snapshot it comes from, who
+added it, and for a finding or candidate its current `disposition`; a
+removed item stays, with `removed_by` and `removed_at`), the `snapshots` its
+items come from, and its `notes`.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "case_id", "title", "question", "owner", "status", "created_at", "updated_at", "items", "snapshots", "notes" }` | The case |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+
+### `PATCH /api/v1/audit/cases/{case_id}`
+
+Purpose: change a case's `title`, `question` or `status` (`open`,
+`closed`). A closed case takes no new items or notes until it is reopened.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+| `title` | `Str` | no | 1-200 characters |
+| `question` | `Str` | no | 1-2,000 characters |
+| `status` | `Str` | no | `open` or `closed` |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | The case, as `GET` | The case after the change |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+
+### `POST /api/v1/audit/cases/{case_id}/items`
+
+Purpose: add an evidence-basket item (`order`, `episode`, `finding`, `gap`,
+`gateway`, with the basket's `ref`) or a behavioural `candidate` to a case,
+with the snapshot it comes from, which is then linked to the case. A finding
+or candidate must exist in the snapshot; the other kinds are references, as
+the basket holds them.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+| `snapshot_id` | `Str` | yes | The snapshot the item comes from |
+| `kind` | `Str` | yes | One of the six |
+| `ref` | `Str` | yes | The item |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "item_id", "snapshot_id", "kind", "ref", "added_by", "added_at", "removed_by", "removed_at", "disposition" }` | The item |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No such finding in the snapshot, or no such candidate in a succeeded `scan` of it |
+| `NOT_PREPARED` | `409` | A finding was named and the read models are not built yet |
+| `GENERATION_EXPIRED` | `409` | The read-model generation was replaced while reading |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file went or changed since the pin |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+| `CASE_CLOSED` | `409` | The case is closed |
+
+### `DELETE /api/v1/audit/cases/{case_id}/items/{item_id}`
+
+Purpose: remove an item from a case. It is marked removed, by whom and
+when, and stays in the case's record: nothing is deleted.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+| `item_id` | `Str` | yes (path) | The item |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | The case, as `GET` | The case, the item marked removed |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+| `UNKNOWN_ITEM` | `404` | No such item, or it was already removed |
+| `CASE_CLOSED` | `409` | The case is closed |
+
+### `POST /api/v1/audit/cases/{case_id}/notes`
+
+Purpose: a reviewer's note on a case; the calling ADMIN gateway is its
+author.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+| `body` | `Str` | yes | 1-10,000 characters |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "note_id", "author", "body", "at" }` | The note |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+| `CASE_CLOSED` | `409` | The case is closed |
+
+### `GET /api/v1/audit/review-log`
+
+Purpose: every review change, newest first: who (`actor`), when, what
+(`disposition.set`, `case.create`, `case.update`, `case.item_add`,
+`case.item_remove`, `case.note`), its target, and the state `before` and
+`after`. Each change and its entry are written in one transaction.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | no | One case's changes |
+| `snapshot_id` | `Str` | no | One snapshot's changes |
+| `limit` | `Int` | no | Entries (1-1,000, default 100) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "entries" }` | The changes |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
 
 ## Operational notes
 

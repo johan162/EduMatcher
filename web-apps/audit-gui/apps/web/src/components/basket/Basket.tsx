@@ -8,8 +8,8 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { apiFetch } from "@/api/apiFetch";
-import { Snapshot } from "@/api/schemas";
-import { useJob, useSnapshot, useSubmitJob } from "@/api/queries";
+import { FindingCard, Snapshot } from "@/api/schemas";
+import { useAddCaseItem, useCases, useJob, useSnapshot, useSubmitJob } from "@/api/queries";
 import { JobArchive } from "@/components/shared/JobArchive";
 import { BASKET_PARAM, SNAPSHOT_PARAM, decodeBasket, deepLink } from "@/lib/deeplink";
 import { useBasketStore, type BasketItem } from "@/store/useBasketStore";
@@ -139,6 +139,7 @@ export function BasketRail() {
       </div>
       <CompareGatewaysLink />
       {snapshotId && <ExportPanel snapshotId={snapshotId} items={items.filter((i) => i.snapshotId === snapshotId)} others={items.filter((i) => i.snapshotId !== snapshotId).length} />}
+      {items.length > 0 && <AddToCase items={items} />}
     </aside>
   );
 }
@@ -254,3 +255,59 @@ function ExportPanel({ snapshotId, items, others }: { snapshotId: string; items:
     </section>
   );
 }
+
+/**
+ * Add the basket to an open review case (AG31). A case names a finding by
+ * its stable reference, the basket by its position: each finding's card
+ * gives the one for the other. Every item keeps the snapshot it came from.
+ */
+function AddToCase({ items }: { items: BasketItem[] }) {
+  const cases = useCases();
+  const add = useAddCaseItem();
+  const open = (cases.data?.cases ?? []).filter((c) => c.status === "open");
+  const [caseId, setCaseId] = useState("");
+  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (open.length === 0) return <p className="text-fg-dim">Open a case in Investigations to add the basket to it.</p>;
+  const chosen = caseId || open[0]!.case_id;
+  const run = async () => {
+    setBusy(true);
+    let added = 0;
+    try {
+      for (const i of items) {
+        let ref = i.ref;
+        if (i.kind === "finding") {
+          const card = await apiFetch(`/api/v1/audit/findings/${encodeURIComponent(i.ref)}?snapshot_id=${encodeURIComponent(i.snapshotId)}&generation=${i.generation ?? ""}`, FindingCard);  // prettier-ignore
+          ref = card.finding.ref ?? i.ref;
+        }
+        await add.mutateAsync({ caseId: chosen, item: { snapshot_id: i.snapshotId, kind: i.kind, ref } });
+        added += 1;
+      }
+      setDone(`${added} item(s) added to the case.`);
+    } catch (err) {
+      setDone(`${added} added; then: ${(err as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <section aria-label="Add to case" className="space-y-1 border-t border-line pt-2">
+      <h3 className="font-semibold">Add to a case</h3>
+      <label className="flex items-center gap-1">
+        <span className="text-fg-dim">Case</span>
+        <select value={chosen} onChange={(e) => setCaseId(e.target.value)} className="min-w-0 flex-1 rounded border border-line bg-raised px-1">
+          {open.map((c) => (
+            <option key={c.case_id} value={c.case_id}>
+              {c.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button type="button" disabled={busy} onClick={() => void run()} className="rounded bg-raised px-2 py-0.5 hover:bg-elevated disabled:opacity-60">
+        Add the basket ({items.length})
+      </button>
+      {done && <p role="status">{done}</p>}
+    </section>
+  );
+}
+

@@ -321,6 +321,8 @@ export const Finding = z.object({
   symbol: z.string().nullable().optional(),
   gateway: z.string().nullable().optional(),
   recurrence: int.nullable().optional(),
+  // Its stable reference (AG31): what a disposition names.
+  ref: z.string().nullable().optional(),
 });
 
 const Rules = z.object({
@@ -1049,9 +1051,113 @@ export const ExportContent = z.object({
   truncations: z.array(z.object({ what: z.string(), kept: int, total: int })),
 });
 
+// ── Review state (design §4.3 dispositions, §9.8 cases, AG31) ─────────────
+
+export const DISPOSITION_STATES = ["unreviewed", "in_review", "explained", "needs_follow_up", "escalated"] as const;
+const DispositionState = z.enum(DISPOSITION_STATES);
+const ReviewSubject = z.object({ kind: z.enum(["finding", "candidate"]), ref: z.string() });
+
+export const Disposition = z.object({
+  id: z.string(),
+  snapshot_id: z.string(),
+  subject: ReviewSubject,
+  state: DispositionState,
+  reason: z.string(),
+  reviewer: z.string(),
+  at: z.string(),
+  superseded_by: z.string().nullable(),
+});
+
+export const DispositionHistory = z.object({
+  snapshot_id: z.string(),
+  subject: ReviewSubject,
+  state: DispositionState,
+  history: z.array(Disposition),
+});
+
+const Dispositions = z.object({ snapshot_id: z.string(), subjects: z.array(Disposition) });
+
+const CaseItemKind = z.enum(["order", "episode", "finding", "gap", "gateway", "candidate"]);
+
+export const CaseItem = z.object({
+  item_id: z.string(),
+  snapshot_id: z.string(),
+  kind: CaseItemKind,
+  ref: z.string(),
+  added_by: z.string(),
+  added_at: z.string(),
+  removed_by: z.string().nullable(),
+  removed_at: z.string().nullable(),
+  disposition: z
+    .object({
+      state: DispositionState,
+      reason: z.string().nullable().optional(),
+      reviewer: z.string().nullable().optional(),
+      at: z.string().nullable().optional(),
+    })
+    .nullable(),
+});
+
+export const CaseNote = z.object({ note_id: z.string(), author: z.string(), body: z.string(), at: z.string() });
+
+const CaseStatus = z.enum(["open", "closed"]);
+
+export const Case = z.object({
+  case_id: z.string(),
+  title: z.string(),
+  question: z.string(),
+  owner: z.string(),
+  status: CaseStatus,
+  created_at: z.string(),
+  updated_at: z.string(),
+  items: z.array(CaseItem),
+  snapshots: z.array(z.string()),
+  notes: z.array(CaseNote),
+});
+
+export const Cases = z.object({
+  cases: z.array(
+    z.object({
+      case_id: z.string(),
+      title: z.string(),
+      question: z.string(),
+      owner: z.string(),
+      status: CaseStatus,
+      created_at: z.string(),
+      updated_at: z.string(),
+      items: int,
+    }),
+  ),
+});
+
+export const ReviewLog = z.object({
+  entries: z.array(
+    z.object({
+      seq: int,
+      at: z.string(),
+      actor: z.string(),
+      action: z.enum(["disposition.set", "case.create", "case.update", "case.item_add", "case.item_remove", "case.note"]),
+      target: z.string(),
+      case_id: z.string().nullable(),
+      snapshot_id: z.string().nullable(),
+      before: z.record(z.string(), z.unknown()).nullable(),
+      after: z.record(z.string(), z.unknown()).nullable(),
+    }),
+  ),
+});
+
+export type DispositionHistoryT = z.infer<typeof DispositionHistory>;
+export type CaseT = z.infer<typeof Case>;
+export type CasesT = z.infer<typeof Cases>;
+export type ReviewLogT = z.infer<typeof ReviewLog>;
+
 export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/status": Status,
   "/api/v1/audit/collections": Collections,
+  "/api/v1/audit/dispositions": z.union([DispositionHistory, Dispositions]),
+  "/api/v1/audit/cases": Cases,
+  "/api/v1/audit/cases/{case_id}": Case,
+  "/api/v1/audit/review-log": ReviewLog,
   "/api/v1/audit/snapshots/{snapshot_id}": Snapshot,
   "/api/v1/audit/findings": FindingPage,
   "/api/v1/audit/events": EventPage,

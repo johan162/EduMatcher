@@ -28,9 +28,9 @@ change the exchange or edit the evidence.
 
 This release has the evidence banner, the **Overview**, **Findings**,
 **Market** (with its Analyse tabs), **Participants** (with compare mode),
-**Explorer** and **Integrity & Coverage** workspaces and the **evidence
-basket** (design `docs-design/EduMatcher-Audit-GUI.md`). Investigations is
-listed and says "Not in this release".
+**Explorer**, **Integrity & Coverage** and **Investigations** workspaces,
+the **evidence basket** and review state (design
+`docs-design/EduMatcher-Audit-GUI.md`).
 
 
 ## What must be running
@@ -383,6 +383,31 @@ environment (`pip install 'edumatcher[audit]'`; `poetry install --extras
 audit` in a checkout). The shipped image does not install it, so a Parquet
 export there is "unavailable", with the reason, and CSV still works.
 
+## Review state and Investigations
+
+A finding's evidence card has a **Review** section: its **disposition**,
+one of *unreviewed*, *in review*, *explained*, *needs follow-up* or
+*escalated*, with who set it and when. **Set disposition** needs a reason.
+A new disposition supersedes the current one, which stays in the history
+below: nothing is deleted. *Explained* is a reviewer's statement only: it
+changes no detector threshold or profile and hides nothing. A behavioural
+candidate (a `scan` result's `<detector>:<group id>`) takes a disposition
+the same way, through the API.
+
+**Investigations** holds review **cases**. **Open case** takes a title and
+the investigation question; the logged-in ADMIN key's gateway owns it. In
+the evidence basket, **Add the basket** adds every item to an open case,
+each with the snapshot it came from (a finding by its stable reference, so
+a later page or filter does not change which one it names). A case shows
+its items with each finding's current disposition, the snapshots they come
+from, notes, and its **change log**: who changed what, when, before and
+after. **Remove** marks an item removed, by whom and when; it stays in the
+record. A closed case takes no items or notes until it is reopened.
+
+Review state lives in `data/audit-gui/review.db`, never in the audit files
+or the read models, and only ADMIN keys may read or change it. A case is not
+a legal hold: keeping its evidence needs a retention policy.
+
 
 ## Explorer
 
@@ -492,11 +517,12 @@ Market opens.
 
 ## What it leaves out
 
-Not yet: the Investigations workspace and its list of exports; expiry of
+Not yet: a list of exports in Investigations; expiry of
 old exports and of old snapshots in `data/audit-gui/`;
 a level's queue from the GUI (the API's `queue` job answers it);
 Replay's play, interval loop and bookmarks (the address is the bookmark);
 illustrations on evidence cards; the venue's timezone (times are UTC); a
 run selector (the canvas shows every run of the snapshot, and each
 lifeline names its run).
-There is no trading, no control and no editing, by design.
+There is no trading, no control and no editing of evidence, by design:
+review state is the only thing the GUI writes.

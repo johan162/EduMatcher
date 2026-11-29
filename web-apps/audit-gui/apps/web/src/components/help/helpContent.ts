@@ -44,7 +44,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         heading: "This release",
         paragraphs: [
-          "Overview, Findings, Market, Participants, Explorer and Integrity & Coverage are built. Investigations says \"Not in this release\".",
+          "Every workspace is built: Overview, Findings, Market, Participants, Explorer, Integrity & Coverage and Investigations.",
+          "Review state is the GUI's own: a disposition (unreviewed, in review, explained, needs follow-up, escalated) on a finding's evidence card, with a required reason, and review cases in Investigations. Nothing is deleted: a new disposition supersedes the old one, and a removed case item stays, marked. \"Explained\" changes no threshold and hides nothing. Every change is in the case's change log.",
         ],
       },
     ],
@@ -264,6 +265,34 @@ export const HELP_TOPICS: HelpTopic[] = [
           "The gap map lists each break of the engine-wide sequence. Its scope names the lost topics when every lost message is accounted for; unknown means a lost message's topic never spoke again, so every conclusion that needs the whole trail is affected.",
           "Re-run and queue: each prerequisite of pm-audit-replay rerun, met, missing or unknown, and the earliest missing one. When all are met, Request re-run runs it in the worker: the fresh engine's outputs against the recording, the first divergence and both versions. Agreement is with this engine build and the recorded inputs.",
           "Read model: the generation this view reads. A rebuild publishes a new one, offered at the top; the view stays on its own until you choose.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "investigations",
+    title: "Investigations and review state",
+    reading: [TG("180-exchange-observer-processes", "Exchange Observer Processes")],
+    blocks: [
+      {
+        paragraphs: [
+          "Review state is the GUI's own record of what reviewers decided. It never changes the audit files, the read models, a detector's thresholds or what a view shows.",
+        ],
+      },
+      {
+        heading: "Dispositions",
+        bullets: [
+          "A finding's evidence card has a Review section: unreviewed, in review, explained, needs follow-up or escalated, with who set it, when and why. A reason is required.",
+          "A new disposition supersedes the current one, which stays in the history, struck through. Explained means a reviewer found an explanation: the finding is still listed.",
+        ],
+      },
+      {
+        heading: "Cases",
+        bullets: [
+          "Open case takes a title and the question the investigation answers; your key's gateway owns it.",
+          "In the evidence basket, Add the basket adds every item to an open case with the snapshot it came from. A finding is added by its stable reference, not its position on a page.",
+          "A case lists its items with each finding's disposition, the snapshots, notes and the change log. Remove marks an item removed; it stays in the record. A closed case takes nothing new until it is reopened.",
+          "A case is not a legal hold: keeping its evidence needs a retention policy.",
         ],
       },
     ],

@@ -8,6 +8,13 @@ import type { z } from "zod";
 import { apiFetch } from "@/api/apiFetch";
 import {
   Activity,
+  Case,
+  CaseItem,
+  CaseNote,
+  Cases,
+  Disposition,
+  DispositionHistory,
+  ReviewLog,
   Analysis,
   BookAt,
   Collections,
@@ -533,3 +540,74 @@ export function useCancelJob() {
     onSuccess: (job) => client.setQueryData(keys.job(job.job_id), job),
   });
 }
+
+// ── Review state (AG31) ─────────────────────────────────────────────────────
+
+/** One subject's disposition and its history. */
+export function useDisposition(snapshotId: string, kind: "finding" | "candidate", ref: string | null) {
+  return useQuery({
+    queryKey: ["audit", "disposition", snapshotId, kind, ref] as const,
+    enabled: ref !== null,
+    queryFn: ({ signal }) =>
+      apiFetch(`${V1}/dispositions?${query({ snapshot_id: snapshotId, kind, ref })}`, DispositionHistory, { signal }),
+  });
+}
+
+export function useSetDisposition() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { snapshot_id: string; subject: { kind: "finding" | "candidate"; ref: string }; state: string; reason: string }) =>
+      apiFetch(`${V1}/dispositions`, Disposition, { post: body }),
+    onSuccess: () => void client.invalidateQueries({ queryKey: ["audit", "disposition"] }).then(() => client.invalidateQueries({ queryKey: ["audit", "case"] })),
+  });
+}
+
+export function useCases() {
+  return useQuery({ queryKey: ["audit", "cases"] as const, queryFn: ({ signal }) => apiFetch(`${V1}/cases`, Cases, { signal }) });
+}
+
+export function useCase(caseId: string | null) {
+  return useQuery({
+    queryKey: ["audit", "case", caseId] as const,
+    enabled: caseId !== null,
+    queryFn: ({ signal }) => apiFetch(`${V1}/cases/${encodeURIComponent(caseId ?? "")}`, Case, { signal }),
+  });
+}
+
+export function useReviewLog(caseId: string | null) {
+  return useQuery({
+    queryKey: ["audit", "review-log", caseId] as const,
+    queryFn: ({ signal }) => apiFetch(`${V1}/review-log?${query({ case_id: caseId, limit: "100" })}`, ReviewLog, { signal }),
+  });
+}
+
+/** Every review write: refresh cases, the open case and the change log. */
+function useReviewWrite<A, R>(fn: (args: A) => Promise<R>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: async () => {
+      for (const key of ["cases", "case", "review-log", "disposition"]) await client.invalidateQueries({ queryKey: ["audit", key] });
+    },
+  });
+}
+
+export const useCreateCase = () =>
+  useReviewWrite((body: { title: string; question: string }) => apiFetch(`${V1}/cases`, Case, { post: body }));
+export const useUpdateCase = () =>
+  useReviewWrite((a: { caseId: string; changes: { title?: string; question?: string; status?: "open" | "closed" } }) =>
+    apiFetch(`${V1}/cases/${encodeURIComponent(a.caseId)}`, Case, { method: "PATCH", body: a.changes }),
+  );
+export const useAddCaseItem = () =>
+  useReviewWrite((a: { caseId: string; item: { snapshot_id: string; kind: string; ref: string } }) =>
+    apiFetch(`${V1}/cases/${encodeURIComponent(a.caseId)}/items`, CaseItem, { post: a.item }),
+  );
+export const useRemoveCaseItem = () =>
+  useReviewWrite((a: { caseId: string; itemId: string }) =>
+    apiFetch(`${V1}/cases/${encodeURIComponent(a.caseId)}/items/${encodeURIComponent(a.itemId)}`, Case, { method: "DELETE" }),
+  );
+export const useAddCaseNote = () =>
+  useReviewWrite((a: { caseId: string; body: string }) =>
+    apiFetch(`${V1}/cases/${encodeURIComponent(a.caseId)}/notes`, CaseNote, { post: { body: a.body } }),
+  );
+

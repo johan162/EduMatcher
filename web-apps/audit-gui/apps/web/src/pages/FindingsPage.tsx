@@ -12,6 +12,7 @@ import { useEpisode, useFindingCard, useFindingsPage } from "@/api/queries";
 import type { FindingPageT } from "@/api/schemas";
 import { PinButton } from "@/components/basket/Basket";
 import { FilterBar } from "@/components/market/FilterBar";
+import { DispositionPanel } from "@/components/review/DispositionPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorPanel, QueryState } from "@/components/shared/QueryState";
 import { receiptTime } from "@/lib/time";
@@ -214,6 +215,11 @@ function EvidenceCard({ snapshotId, pos, generation, onClose }: { snapshotId: st
                   <p>{c.claim}</p>
                   <p className="text-fg-dim">{f.detail}</p>
                 </Section>
+                {f.ref && (
+                  <Section title="Review">
+                    <DispositionPanel snapshotId={snapshotId} kind="finding" subjectRef={f.ref} />
+                  </Section>
+                )}
                 <Section title="Does not establish">
                   <p>{c.not_established}</p>
                 </Section>

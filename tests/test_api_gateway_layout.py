@@ -150,6 +150,16 @@ REST_ROUTES = {
     ("GET", "/audit/jobs/{job_id}"),
     ("POST", "/audit/jobs/{job_id}/cancel"),
     ("GET", "/audit/results/{job_id}"),
+    ("POST", "/audit/dispositions"),
+    ("GET", "/audit/dispositions"),
+    ("POST", "/audit/cases"),
+    ("GET", "/audit/cases"),
+    ("GET", "/audit/cases/{case_id}"),
+    ("PATCH", "/audit/cases/{case_id}"),
+    ("POST", "/audit/cases/{case_id}/items"),
+    ("DELETE", "/audit/cases/{case_id}/items/{item_id}"),
+    ("POST", "/audit/cases/{case_id}/notes"),
+    ("GET", "/audit/review-log"),
 }
 
 WS_ROUTES = {"/ws/private", "/ws/market-data", "/ws/admin/monitor", "/ws/admin/sim"}

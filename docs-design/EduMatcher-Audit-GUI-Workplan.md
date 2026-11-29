@@ -94,7 +94,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 28 | AG28 | Detectors A: layering, churn, paired round trips, circular ring, self-trade/SMP | AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 29 | AG29 | Detectors B: price run, momentum ignition, stop hunting, iceberg pinging, breaker gaming, auction steering, close window | AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 30 | AG30 | Detectors C: liquidity withdrawal, concentration, adverse selection, pre-publication, lead/lag | AG16, AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
-| 31 | AG31 | Review state: dispositions, notes, cases, change audit | AG25 | 2.5 d | ☐ | |
+| 31 | AG31 | Review state: dispositions, notes, cases, change audit | AG25 | 2.5 d | ☑ | 2026-11-29 |
 | 32 | AG32 | Behavioural lane UI, evidence cards, threshold workbench, cycle overlay | AG28, AG31 | 2.5 d | ☐ | |
 | 33 | AG33 | R2 hardening, precision/recall report and holistic review | AG28–AG32 | 2 d | ☐ | |
 
@@ -1128,6 +1128,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF161 | AG30 | P2 | Adverse selection escalates 10 times on the real slice. | Not tuned away. They are the outcome the detector measures: AI traders picked off almost every time (one 18 of 18, median -84 bp). Design §4.2 says this is an outcome, not proof, and the counter-explanations lead with a stale quoting strategy. A reviewer should see them. |
 | AGF162 | AG30 | P3 | `Detector.unsupported(ctx, params)`: a detector may refuse with its own reason (pre-publication: `CLOCK_OFFSET_UNKNOWN`, `CLOCK_OFFSET_EXCEEDS_WINDOW`, `NOT_ATTACHED`) before the records check. Index and corporate-action events from the trail count as events without a direction (one-sided either way); no trail seen so far records them. | As designed; the tape reads `index.corp_action`, `index.constituent_change` and `index.rebalance` (per symbol updated). |
 | AGF163 | AG30 | P3 | Lead/lag's hits over the scope are one significance test; one episode for them all covered only the first labelled episode. | Significance is the triple's; its hits are reported in clusters (`span_ns`), so each is located where it happened and the triple escalates when they recur. |
+| AGF164 | AG31 | P2 | "Dispositions" names no subject. A finding's position (`pos`) changes with the filter and page, and a behavioural candidate has no finding row. | To confirm. The subjects are findings and candidates. A finding's stable `ref` (new on every finding row and card) is `forensics:<check id>`, `replay:<code>:<file>:<line>`, or `replay:<code>:episode:<id>` without a source line, with `#n` for the second and later duplicates. A candidate is `<detector>:<group id>` from a succeeded `scan` of the snapshot. A disposition is per snapshot: the same finding in another snapshot is a separate subject. |
+| AGF165 | AG31 | P2 | "Hold basket items" leaves removal open, and the plan says nothing is deleted. | To confirm. Removing a case item marks it (`removed_by`, `removed_at`), and it stays in the case. A superseded disposition is kept with `superseded_by`. Nothing in `review.db` is ever deleted. |
+| AGF166 | AG31 | P2 | Only "non-ADMIN writes are refused". | To confirm. Reads are ADMIN-only too, as every audit route is: a case's notes and dispositions are as sensitive as the evidence. TRADER and MM keys get `ROLE_DENIED`, a read-only key `READ_ONLY`. |
+| AGF167 | AG31 | P3 | What a closed case accepts. | To confirm. A closed case refuses new items, removals and notes (`409 CASE_CLOSED`) until `PATCH status: open`. Dispositions are the subject's, not the case's, so they still change. |
+| AGF168 | AG31 | P3 | "Review-state store in the application DB": the GUI has no application DB of its own. | `review.db` beside the snapshots in the audit service's store (`data/audit-gui/`). It is the only file the review routes write. A test checks the audit files and read models are byte-for-byte unchanged. Every change and its `review_log` row are one `BEGIN IMMEDIATE` transaction. |
+| AGF169 | AG31 | P3 | The basket names a finding by its position, a case by its stable reference. | "Add the basket" reads each finding's card for its `ref` before adding it. The basket itself is unchanged (its deep links still use positions). |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2365,3 +2371,41 @@ AGF26.
   precision 1.00 wherever anything escalated. Real slice: 200 groups, 10
   escalated (AGF161).
 
+### 8.32 AG31 done note (2026-11-29)
+
+- `audit/service/review.py`: `ReviewStore` over `review.db` (dispositions,
+  cases, case items, notes, review log). It supports set and supersede,
+  history, current state, cases, soft item removal, notes and the log. Every
+  change and its log row are written in one transaction. `UnknownCase`,
+  `UnknownItem` and `CaseClosed` are its errors.
+- `session.py`: `finding_ref` gives every finding row its stable `ref`
+  (AGF164). `AuditService.review` and `subject_exists` (findings, or the
+  candidates of a succeeded `scan`) are new; `JobStore.succeeded` is new.
+- Ten ADMIN routes: `POST`/`GET /dispositions`, `POST`/`GET /cases`,
+  `GET`/`PATCH /cases/{case_id}`, `POST /cases/{case_id}/items`,
+  `DELETE /cases/{case_id}/items/{item_id}`, `POST /cases/{case_id}/notes`,
+  `GET /review-log`. New codes `UNKNOWN_CASE`, `UNKNOWN_ITEM`, `CASE_CLOSED`.
+  The response models, OpenAPI examples, spec, REST chapter (index, error
+  table, a section per route) and design §8 rows are updated.
+- GUI: `apiFetch` sends PATCH and DELETE. New Zod schemas and the finding's
+  `ref`. The evidence card has a Review section (`DispositionPanel`: state in
+  words, history, reason required). Investigations is built (cases, new case,
+  items with dispositions, removed items struck through, snapshots, notes,
+  change log, close and reopen). The basket has "Add the basket" to an open
+  case. There is a help topic, and the "Not in this release" placeholder
+  (`WorkspacePage.tsx`) is gone.
+- Tests:
+  - `tests/test_api_gateway_audit_review.py` (14): the lifecycle, the five
+    states, a reason required, subjects must exist, a candidate, "explained"
+    changes nothing, case items, snapshots and notes, soft removal, a closed
+    case, the log, roles, and that only `review.db` changes.
+  - The role matrix in `tests/test_api_gateway_audit.py` covers the ten
+    routes.
+  - GUI: `test/investigations.test.tsx` (4), the contract, a11y (the
+    Investigations screen) and help.
+  - The browser journey
+    `test_a_review_case_holds_the_basket_and_logs_every_change` runs through
+    the real gateway (POST, DELETE, PATCH).
+- Operator guide (Audit GUI): a "Review state and Investigations" section;
+  "What it leaves out" now lists only a list of exports in Investigations.
+- To confirm: AGF164-AGF167.

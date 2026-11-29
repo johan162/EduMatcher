@@ -39,6 +39,19 @@ from fastapi.responses import FileResponse
 
 from edumatcher.api_gateway import openapi_docs as docs
 from edumatcher.api_gateway.responses import (
+    AuditCase,
+    AuditCaseItem,
+    AuditCaseItemRequest,
+    AuditCaseNote,
+    AuditCaseNoteRequest,
+    AuditCaseRequest,
+    AuditCases,
+    AuditCaseUpdate,
+    AuditDisposition,
+    AuditDispositionHistory,
+    AuditDispositionRequest,
+    AuditDispositions,
+    AuditReviewLog,
     AuditAnalysis,
     AuditAnalyzeRequest,
     AuditCollections,
@@ -106,6 +119,7 @@ from edumatcher.audit.service.session import (
     UnknownEntity,
     require_behaviour_lane,
 )
+from edumatcher.audit.service.review import CaseClosed, UnknownCase, UnknownItem
 from edumatcher.audit.service.detectors import registry as detector_registry
 from edumatcher.audit.service.detectors.profiles import ProfileError
 from edumatcher.audit.service.detectors.profiles import load as load_profile
@@ -2490,3 +2504,290 @@ async def audit_result(
         "finished_at": job.finished_at,
         "content": job.result,
     }
+
+
+# --- review state (AG31): dispositions, cases, notes, the change log ---------------
+
+_CaseId = Annotated[str, Path(min_length=1, max_length=40, description="The case, as `POST /cases` returned it.")]  # fmt: skip
+_ItemId = Annotated[str, Path(min_length=1, max_length=40, description="The case item, as `POST /cases/{case_id}/items` returned it.")]  # fmt: skip
+_REVIEW_KEY = (*docs.TRADING_KEY, "ROLE_DENIED", "VALIDATION")
+_SUBJECT_ERRORS = (*_EPISODE_ERRORS, "UNKNOWN_ENTITY")
+
+
+def _unknown_case(exc: UnknownCase) -> HTTPException:
+    return _error(404, {"code": "UNKNOWN_CASE", "message": f"No case {exc.args[0]!r}"})
+
+
+def _case_closed(exc: CaseClosed) -> HTTPException:
+    return _error(
+        409, {"code": "CASE_CLOSED", "message": f"Case {exc.args[0]} is closed"}
+    )
+
+
+def _require_subject(service: Any, snapshot_id: str, kind: str, ref: str) -> None:
+    if not service.subject_exists(snapshot_id, kind, ref):
+        raise UnknownEntity(f"no {kind} {ref!r} in snapshot {snapshot_id}")
+
+
+@router.post(
+    "/dispositions",
+    response_model=AuditDisposition,
+    status_code=status.HTTP_201_CREATED,
+    summary="Set a review disposition",
+    responses=docs.merge(docs.ok(docs.AUDIT_DISPOSITION, "The new disposition; the previous one is kept, superseded.", 201), docs.errors(*_SUBJECT_ERRORS)),  # fmt: skip
+)
+async def set_audit_disposition(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    body: Annotated[AuditDispositionRequest, Body()],
+) -> dict[str, Any]:
+    """A reviewer's disposition of a finding or a behavioural candidate:
+    `unreviewed`, `in_review`, `explained`, `needs_follow_up` or
+    `escalated`, with a reason. It supersedes the subject's current one,
+    which is kept; nothing is deleted, and `explained` changes no detector
+    threshold, profile or result. The reviewer is the calling ADMIN
+    gateway. `404 UNKNOWN_ENTITY` for a subject the snapshot does not hold
+    (a candidate must be in a succeeded `scan` of it)."""
+    reviewer = await require_admin(request, session)
+    service = _service(request)
+    s = body.subject
+
+    def work() -> dict[str, Any]:
+        _require_subject(service, body.snapshot_id, s.kind, s.ref)
+        return dict(service.review.set_disposition(body.snapshot_id, s.kind, s.ref, body.state, body.reason, reviewer))  # fmt: skip
+
+    try:
+        return await _in_snapshot(work)
+    except UnknownEntity as exc:
+        raise _error(404, {"code": "UNKNOWN_ENTITY", "message": str(exc)}) from exc
+
+
+@router.get(
+    "/dispositions",
+    response_model=AuditDispositionHistory | AuditDispositions,
+    summary="Review dispositions",
+    responses=docs.merge(docs.ok_named({"subject": ("One subject's state and history", docs.AUDIT_DISPOSITION_HISTORY), "snapshot": ("Every reviewed subject of a snapshot", docs.AUDIT_DISPOSITIONS)}), docs.errors(*_REVIEW_KEY, "UNKNOWN_SNAPSHOT", "AUDIT_SOURCE_UNAVAILABLE")),  # fmt: skip
+)
+async def audit_dispositions(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+    kind: Annotated[Literal["finding", "candidate"] | None, Query(description="With `ref`: one subject's state and history.")] = None,  # fmt: skip
+    ref: Annotated[str | None, Query(min_length=1, max_length=160, description="With `kind`: the finding's `ref` or the candidate's `<detector>:<group id>`.")] = None,  # fmt: skip
+) -> dict[str, Any]:
+    """With `kind` and `ref`: the subject's current state (`unreviewed`
+    without a disposition) and every disposition, newest first. Without:
+    each reviewed subject's current disposition in the snapshot."""
+    await require_admin(request, session)
+    service = _service(request)
+    if (kind is None) != (ref is None):
+        _invalid("ref" if ref is None else "kind", "`kind` and `ref` go together")
+
+    def work() -> dict[str, Any]:
+        service.descriptor(snapshot_id)
+        if kind is not None and ref is not None:
+            history = service.review.history(snapshot_id, kind, ref)
+            return {"snapshot_id": snapshot_id, "subject": {"kind": kind, "ref": ref}, "state": history[0]["state"] if history else "unreviewed", "history": history}  # fmt: skip
+        return {"snapshot_id": snapshot_id, "subjects": service.review.current(snapshot_id)}  # fmt: skip
+
+    try:
+        return await asyncio.to_thread(work)
+    except SnapshotUnavailable as exc:
+        raise _snapshot_error(exc) from exc
+
+
+@router.post(
+    "/cases",
+    response_model=AuditCase,
+    status_code=status.HTTP_201_CREATED,
+    summary="Open a review case",
+    responses=docs.merge(docs.ok(docs.AUDIT_CASE, "The case, empty.", 201), docs.errors(*_REVIEW_KEY)),  # fmt: skip
+)
+async def create_audit_case(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    body: Annotated[AuditCaseRequest, Body()],
+) -> dict[str, Any]:
+    """A case with its title and investigation question; the calling ADMIN
+    gateway owns it. Preserving its evidence needs a retention policy: a
+    case is not a legal hold (design §9.8)."""
+    owner = await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> dict[str, Any]:
+        return service.review.case(service.review.create_case(body.title, body.question, owner))  # fmt: skip
+
+    return await asyncio.to_thread(work)
+
+
+@router.get(
+    "/cases",
+    response_model=AuditCases,
+    summary="Review cases",
+    responses=docs.merge(docs.ok(docs.AUDIT_CASES, "Every case, newest first."), docs.errors(*docs.TRADING_KEY, "ROLE_DENIED")),  # fmt: skip
+)
+async def audit_cases(request: Request, session: Annotated[Session, Depends(auth)]) -> dict[str, Any]:  # fmt: skip
+    """Every case: title, question, owner, status and its item count."""
+    await require_admin(request, session)
+    service = _service(request)
+    return {"cases": await asyncio.to_thread(service.review.cases)}
+
+
+@router.get(
+    "/cases/{case_id}",
+    response_model=AuditCase,
+    summary="A review case",
+    responses=docs.merge(docs.ok(docs.AUDIT_CASE, "The case."), docs.errors(*_REVIEW_KEY, "UNKNOWN_CASE")),  # fmt: skip
+)
+async def audit_case(request: Request, session: Annotated[Session, Depends(auth)], case_id: _CaseId) -> dict[str, Any]:  # fmt: skip
+    """The case: its items (removed ones kept and marked), each finding's or
+    candidate's current disposition, the snapshots its items come from, and
+    its notes."""
+    await require_admin(request, session)
+    service = _service(request)
+    try:
+        return await asyncio.to_thread(service.review.case, case_id)
+    except UnknownCase as exc:
+        raise _unknown_case(exc) from exc
+
+
+@router.patch(
+    "/cases/{case_id}",
+    response_model=AuditCase,
+    summary="Change a review case",
+    responses=docs.merge(docs.ok(docs.AUDIT_CASE, "The case."), docs.errors(*_REVIEW_KEY, "UNKNOWN_CASE")),  # fmt: skip
+)
+async def update_audit_case(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    case_id: _CaseId,
+    body: Annotated[AuditCaseUpdate, Body()],
+) -> dict[str, Any]:
+    """Its `title`, `question` or `status` (`open`, `closed`: a closed case
+    takes no new items or notes until reopened)."""
+    actor = await require_admin(request, session)
+    service = _service(request)
+    changes = {k: v for k, v in body.model_dump().items() if v is not None}
+    if not changes:
+        _invalid("body", "Give `title`, `question` or `status`")
+
+    def work() -> dict[str, Any]:
+        service.review.update_case(case_id, actor, **changes)
+        return service.review.case(case_id)
+
+    try:
+        return await asyncio.to_thread(work)
+    except UnknownCase as exc:
+        raise _unknown_case(exc) from exc
+
+
+@router.post(
+    "/cases/{case_id}/items",
+    response_model=AuditCaseItem,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add an item to a case",
+    responses=docs.merge(docs.ok(docs.AUDIT_CASE_ITEM, "The item; its snapshot is now linked to the case.", 201), docs.errors(*_SUBJECT_ERRORS, "UNKNOWN_CASE", "CASE_CLOSED")),  # fmt: skip
+)
+async def add_audit_case_item(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    case_id: _CaseId,
+    body: Annotated[AuditCaseItemRequest, Body()],
+) -> dict[str, Any]:
+    """A basket item (`order`, `episode`, `finding`, `gap`, `gateway`) or a
+    behavioural `candidate`, with the snapshot it comes from. A finding or
+    candidate must exist in the snapshot (`404 UNKNOWN_ENTITY`); the other
+    kinds are references, as the basket holds them."""
+    actor = await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> dict[str, Any]:
+        service.descriptor(body.snapshot_id)
+        if body.kind in ("finding", "candidate"):
+            _require_subject(service, body.snapshot_id, body.kind, body.ref)
+        item_id = service.review.add_item(case_id, body.snapshot_id, body.kind, body.ref, actor)  # fmt: skip
+        return next(i for i in service.review.case(case_id)["items"] if i["item_id"] == item_id)  # fmt: skip
+
+    try:
+        return await _in_snapshot(work)
+    except UnknownEntity as exc:
+        raise _error(404, {"code": "UNKNOWN_ENTITY", "message": str(exc)}) from exc
+    except UnknownCase as exc:
+        raise _unknown_case(exc) from exc
+    except CaseClosed as exc:
+        raise _case_closed(exc) from exc
+
+
+@router.delete(
+    "/cases/{case_id}/items/{item_id}",
+    response_model=AuditCase,
+    summary="Remove an item from a case",
+    responses=docs.merge(docs.ok(docs.AUDIT_CASE, "The case; the item is kept, marked removed."), docs.errors(*_REVIEW_KEY, "UNKNOWN_CASE", "UNKNOWN_ITEM", "CASE_CLOSED")),  # fmt: skip
+)
+async def remove_audit_case_item(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    case_id: _CaseId,
+    item_id: _ItemId,
+) -> dict[str, Any]:
+    """Mark the item removed, by whom and when: nothing is deleted."""
+    actor = await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> dict[str, Any]:
+        service.review.remove_item(case_id, item_id, actor)
+        return service.review.case(case_id)
+
+    try:
+        return await asyncio.to_thread(work)
+    except UnknownCase as exc:
+        raise _unknown_case(exc) from exc
+    except UnknownItem as exc:
+        raise _error(404, {"code": "UNKNOWN_ITEM", "message": f"Case {case_id} has no item {exc.args[0]!r}"}) from exc  # fmt: skip
+    except CaseClosed as exc:
+        raise _case_closed(exc) from exc
+
+
+@router.post(
+    "/cases/{case_id}/notes",
+    response_model=AuditCaseNote,
+    status_code=status.HTTP_201_CREATED,
+    summary="Add a note to a case",
+    responses=docs.merge(docs.ok(docs.AUDIT_CASE_NOTE, "The note.", 201), docs.errors(*_REVIEW_KEY, "UNKNOWN_CASE", "CASE_CLOSED")),  # fmt: skip
+)
+async def add_audit_case_note(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    case_id: _CaseId,
+    body: Annotated[AuditCaseNoteRequest, Body()],
+) -> dict[str, Any]:
+    """A reviewer's note; the calling ADMIN gateway is its author."""
+    author = await require_admin(request, session)
+    service = _service(request)
+    try:
+        return await asyncio.to_thread(service.review.add_note, case_id, body.body, author)  # fmt: skip
+    except UnknownCase as exc:
+        raise _unknown_case(exc) from exc
+    except CaseClosed as exc:
+        raise _case_closed(exc) from exc
+
+
+@router.get(
+    "/review-log",
+    response_model=AuditReviewLog,
+    summary="The review change log",
+    responses=docs.merge(docs.ok(docs.AUDIT_REVIEW_LOG, "Changes, newest first."), docs.errors(*_REVIEW_KEY)),  # fmt: skip
+)
+async def audit_review_log(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    case_id: Annotated[str | None, Query(min_length=1, max_length=40, description="One case's changes.")] = None,  # fmt: skip
+    snapshot_id: Annotated[str | None, Query(min_length=1, max_length=64, description="One snapshot's changes.")] = None,  # fmt: skip
+    limit: _Limit = _DEFAULT_LIMIT,
+) -> dict[str, Any]:
+    """Every review change: who, when, what (`disposition.set`,
+    `case.create`, `case.update`, `case.item_add`, `case.item_remove`,
+    `case.note`), and the state before and after."""
+    await require_admin(request, session)
+    service = _service(request)
+    return {"entries": await asyncio.to_thread(service.review.log, case_id, snapshot_id, limit)}  # fmt: skip

@@ -575,6 +575,10 @@ that was never recorded or is no longer retained.
 | `GET /activity?snapshot_id=&symbol=&from=&to=&bins=` | (R1, AG18) The Overview's activity strip: orders, executions, owner and system cancellations and refused entries per time bin, with phases and masks; whether news can be marked on it. |
 | `GET /market/{symbol}/book?snapshot_id=&at=` | (R1, AG21) The recorded book valid at the Replay cursor with its age, or what ended the last observation. |
 | `GET /exports/{job_id}` | (R1, AG23) An `export` or `debrief` job's zip archive, with its hash inventory, redactions and truncations. |
+| `POST /dispositions`, `GET /dispositions?snapshot_id=&kind=&ref=` | (R2, AG31) Set a finding's or candidate's disposition (state, reason; the reviewer is the ADMIN key's gateway), superseding the current one; read one subject's state and history, or every reviewed subject in a snapshot. |
+| `POST /cases`, `GET /cases`, `GET`/`PATCH /cases/{id}` | (R2, AG31) Review cases: title, question, owner, open/closed; a case's items, snapshots, notes. |
+| `POST /cases/{id}/items`, `DELETE /cases/{id}/items/{item}`, `POST /cases/{id}/notes` | (R2, AG31) Add a basket item or candidate with its snapshot; mark one removed (kept); add a note. A closed case refuses them (`CASE_CLOSED`). |
+| `GET /review-log?case_id=&snapshot_id=&limit=` | (R2, AG31) Every review change, newest first: actor, time, action, target, before and after. |
 
 Entity-specific participant/symbol detail routes may extend the two collection
 routes above; the final OpenAPI schemas must enumerate them before implementation.

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { WORKSPACES } from "@/lib/workspaces";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useExplainStore } from "@/store/useExplainStore";
 import { useSnapshotStore } from "@/store/useSnapshotStore";
@@ -33,10 +34,8 @@ describe("shell", () => {
     ]);
   });
 
-  it.each([["/investigations", "Investigations"]])("%s is not in this release, and says so", (path, name) => {
-    renderApp(path);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(name);
-    expect(screen.getByText("Not in this release.")).toBeTruthy();
+  it("every workspace is built (Investigations last, in AG31)", () => {
+    expect(WORKSPACES.every((w) => w.built)).toBe(true);
   });
 
   it("the root opens the Overview, which asks for a snapshot first", () => {

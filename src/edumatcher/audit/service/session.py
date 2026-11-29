@@ -82,11 +82,14 @@ from edumatcher.audit.service.findings import BEHAVIOUR, CONSISTENCY, LANES, lan
 from edumatcher.audit.service.build import DETECTION
 from edumatcher.audit.service.jobs import (
     PREPARE,
+    SCAN,
     SUCCEEDED,
     VERIFY,
     Job,
     JobStore,
 )
+from edumatcher.audit.service.review import FILE as REVIEW_DB
+from edumatcher.audit.service.review import ReviewStore
 from edumatcher.cli_version import package_version
 from edumatcher.audit.service.market import MarketModel
 from edumatcher.audit.service.rows import ns_as_strings
@@ -486,9 +489,14 @@ class GenerationView:
                     ids,
                 ):
                     scope[episode_id] = (symbol, actor)
+        seen: Counter[str] = Counter()
         for pos, r in enumerate(rows):
             symbol, gateway = scope.get(r.get("episode") or -1, (None, None))
-            r.update(pos=pos, symbol=symbol, gateway=gateway, recurrence=recurrence[r["code"]])  # fmt: skip
+            ref = finding_ref(r)
+            seen[ref] += 1
+            if seen[ref] > 1:
+                ref = f"{ref}#{seen[ref]}"
+            r.update(pos=pos, symbol=symbol, gateway=gateway, recurrence=recurrence[r["code"]], ref=ref)  # fmt: skip
         return rows
 
     def rules(self) -> dict[str, Any]:
@@ -1153,6 +1161,7 @@ class AuditService:
         self.collections = {c.id: c for c in collections}
         self.store = store
         self.jobs = JobStore(store / _JOBS_DB)
+        self.review = ReviewStore(store / REVIEW_DB)
         self.launcher = launcher
         self._lock = threading.Lock()
         self._views: OrderedDict[tuple[str, int], GenerationView] = OrderedDict()
@@ -1349,6 +1358,18 @@ class AuditService:
             self.launcher.ensure()
         return job, created
 
+    def subject_exists(self, snapshot_id: str, kind: str, ref: str) -> bool:
+        """Whether a finding (by its ``ref``) or a behavioural candidate
+        (``detector:group``, in a succeeded scan) exists in the snapshot."""
+        if kind == "finding":
+            return any(r["ref"] == ref for r in self.view(snapshot_id).findings())
+        detector, _, group = ref.partition(":")
+        for job in self.jobs.succeeded(SCAN, snapshot_id):
+            for r in (job.result or {}).get("detectors", []):
+                if r["detector"]["id"] == detector and any(g["id"] == group for g in r.get("candidates") or ()):  # fmt: skip
+                    return True
+        return False
+
     def job(self, job_id: str) -> Job:
         self.reconcile()
         job = self.jobs.get(job_id)
@@ -1380,6 +1401,17 @@ def require_behaviour_lane() -> None:
         Reason.NOT_IN_RELEASE,
         f"the {BEHAVIOUR} lane does not show scan results yet: run a `scan` job and read its result",
     )
+
+
+def finding_ref(row: dict[str, Any]) -> str:
+    """A finding's reference, stable across generations of a snapshot (its
+    source line is the pinned evidence's): what a disposition names."""
+    if row.get("origin") == "forensics":
+        return f"forensics:{(row.get('check') or {}).get('id')}"
+    source = row.get("source") or {}
+    if source:
+        return f"replay:{row['code']}:{source.get('file')}:{source.get('line')}"
+    return f"replay:{row['code']}:episode:{row.get('episode')}"
 
 
 def _readonly(path: Path) -> sqlite3.Connection:

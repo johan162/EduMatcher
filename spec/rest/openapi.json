@@ -31422,6 +31422,2503 @@
           }
         }
       }
+    },
+    "/api/v1/audit/dispositions": {
+      "post": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Set a review disposition",
+        "description": "A reviewer's disposition of a finding or a behavioural candidate:\n`unreviewed`, `in_review`, `explained`, `needs_follow_up` or\n`escalated`, with a reason. It supersedes the subject's current one,\nwhich is kept; nothing is deleted, and `explained` changes no detector\nthreshold, profile or result. The reviewer is the calling ADMIN\ngateway. `404 UNKNOWN_ENTITY` for a subject the snapshot does not hold\n(a candidate must be in a succeeded `scan` of it).",
+        "operationId": "set_audit_disposition",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditDispositionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new disposition; the previous one is kept, superseded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditDisposition"
+                },
+                "example": {
+                  "id": "d-4c1e9a27b03f8d56",
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "subject": {
+                    "kind": "finding",
+                    "ref": "replay:ESEQ_GAP:audit.log:152"
+                  },
+                  "state": "explained",
+                  "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+                  "reviewer": "OPS01",
+                  "at": "2026-06-15T09:14:02.511+00:00",
+                  "superseded_by": null
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Review dispositions",
+        "description": "With `kind` and `ref`: the subject's current state (`unreviewed`\nwithout a disposition) and every disposition, newest first. Without:\neach reviewed subject's current disposition in the snapshot.",
+        "operationId": "audit_dispositions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "finding",
+                    "candidate"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "With `ref`: one subject's state and history.",
+              "title": "Kind"
+            },
+            "description": "With `ref`: one subject's state and history."
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "With `kind`: the finding's `ref` or the candidate's `<detector>:<group id>`.",
+              "title": "Ref"
+            },
+            "description": "With `kind`: the finding's `ref` or the candidate's `<detector>:<group id>`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AuditDispositionHistory"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AuditDispositions"
+                    }
+                  ],
+                  "title": "Response Audit Dispositions"
+                },
+                "examples": {
+                  "subject": {
+                    "summary": "One subject's state and history",
+                    "value": {
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "subject": {
+                        "kind": "finding",
+                        "ref": "replay:ESEQ_GAP:audit.log:152"
+                      },
+                      "state": "explained",
+                      "history": [
+                        {
+                          "id": "d-4c1e9a27b03f8d56",
+                          "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                          "subject": {
+                            "kind": "finding",
+                            "ref": "replay:ESEQ_GAP:audit.log:152"
+                          },
+                          "state": "explained",
+                          "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+                          "reviewer": "OPS01",
+                          "at": "2026-06-15T09:14:02.511+00:00",
+                          "superseded_by": null
+                        },
+                        {
+                          "id": "d-9b02f4e1c87a3d60",
+                          "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                          "subject": {
+                            "kind": "finding",
+                            "ref": "replay:ESEQ_GAP:audit.log:152"
+                          },
+                          "state": "in_review",
+                          "reason": "Checking the recorder's log.",
+                          "reviewer": "OPS01",
+                          "at": "2026-06-15T09:02:40.118+00:00",
+                          "superseded_by": "d-4c1e9a27b03f8d56"
+                        }
+                      ]
+                    }
+                  },
+                  "snapshot": {
+                    "summary": "Every reviewed subject of a snapshot",
+                    "value": {
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "subjects": [
+                        {
+                          "id": "d-4c1e9a27b03f8d56",
+                          "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                          "subject": {
+                            "kind": "finding",
+                            "ref": "replay:ESEQ_GAP:audit.log:152"
+                          },
+                          "state": "explained",
+                          "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+                          "reviewer": "OPS01",
+                          "at": "2026-06-15T09:14:02.511+00:00",
+                          "superseded_by": null
+                        },
+                        {
+                          "id": "d-07c3be5a9f2d1e48",
+                          "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                          "subject": {
+                            "kind": "candidate",
+                            "ref": "layering:5a9d2c41e0b7f386"
+                          },
+                          "state": "escalated",
+                          "reason": "Recurs on three days.",
+                          "reviewer": "OPS01",
+                          "at": "2026-06-15T09:14:02.511+00:00",
+                          "superseded_by": null
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/cases": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Review cases",
+        "description": "Every case: title, question, owner, status and its item count.",
+        "operationId": "audit_cases",
+        "responses": {
+          "200": {
+            "description": "Every case, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCases"
+                },
+                "example": {
+                  "cases": [
+                    {
+                      "case_id": "c-6b3f1d9e2a7c0485",
+                      "title": "Layering on AAA?",
+                      "question": "Did TRADER02's large offers on AAA lean on the market before its buy?",
+                      "owner": "OPS01",
+                      "status": "open",
+                      "created_at": "2026-06-15T09:08:00.250+00:00",
+                      "updated_at": "2026-06-15T09:16:45.004+00:00",
+                      "items": 2
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Open a review case",
+        "description": "A case with its title and investigation question; the calling ADMIN\ngateway owns it. Preserving its evidence needs a retention policy: a\ncase is not a legal hold (design §9.8).",
+        "operationId": "create_audit_case",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditCaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "The case, empty.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCase"
+                },
+                "example": {
+                  "case_id": "c-6b3f1d9e2a7c0485",
+                  "title": "Layering on AAA?",
+                  "question": "Did TRADER02's large offers on AAA lean on the market before its buy?",
+                  "owner": "OPS01",
+                  "status": "open",
+                  "created_at": "2026-06-15T09:08:00.250+00:00",
+                  "updated_at": "2026-06-15T09:16:45.004+00:00",
+                  "items": [
+                    {
+                      "item_id": "i-1f6d0b83a9e4c257",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "kind": "finding",
+                      "ref": "replay:ESEQ_GAP:audit.log:152",
+                      "added_by": "OPS01",
+                      "added_at": "2026-06-15T09:10:11.902+00:00",
+                      "removed_by": null,
+                      "removed_at": null,
+                      "disposition": {
+                        "state": "explained",
+                        "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+                        "reviewer": "OPS01",
+                        "at": "2026-06-15T09:14:02.511+00:00"
+                      }
+                    },
+                    {
+                      "item_id": "i-c4e8a1f07d3b9562",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "kind": "gateway",
+                      "ref": "TRADER02",
+                      "added_by": "OPS01",
+                      "added_at": "2026-06-15T09:10:11.902+00:00",
+                      "removed_by": null,
+                      "removed_at": null,
+                      "disposition": null
+                    }
+                  ],
+                  "snapshots": [
+                    "s-3f1c9a07be52d4e6a810"
+                  ],
+                  "notes": [
+                    {
+                      "note_id": "n-8e2a5c71d09b4f36",
+                      "author": "OPS01",
+                      "body": "The halt explains two of the cancels; the third is TRADER02's own.",
+                      "at": "2026-06-15T09:16:45.004+00:00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit/cases/{case_id}": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "A review case",
+        "description": "The case: its items (removed ones kept and marked), each finding's or\ncandidate's current disposition, the snapshots its items come from, and\nits notes.",
+        "operationId": "audit_case",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "The case, as `POST /cases` returned it.",
+              "title": "Case Id"
+            },
+            "description": "The case, as `POST /cases` returned it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The case.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCase"
+                },
+                "example": {
+                  "case_id": "c-6b3f1d9e2a7c0485",
+                  "title": "Layering on AAA?",
+                  "question": "Did TRADER02's large offers on AAA lean on the market before its buy?",
+                  "owner": "OPS01",
+                  "status": "open",
+                  "created_at": "2026-06-15T09:08:00.250+00:00",
+                  "updated_at": "2026-06-15T09:16:45.004+00:00",
+                  "items": [
+                    {
+                      "item_id": "i-1f6d0b83a9e4c257",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "kind": "finding",
+                      "ref": "replay:ESEQ_GAP:audit.log:152",
+                      "added_by": "OPS01",
+                      "added_at": "2026-06-15T09:10:11.902+00:00",
+                      "removed_by": null,
+                      "removed_at": null,
+                      "disposition": {
+                        "state": "explained",
+                        "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+                        "reviewer": "OPS01",
+                        "at": "2026-06-15T09:14:02.511+00:00"
+                      }
+                    },
+                    {
+                      "item_id": "i-c4e8a1f07d3b9562",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "kind": "gateway",
+                      "ref": "TRADER02",
+                      "added_by": "OPS01",
+                      "added_at": "2026-06-15T09:10:11.902+00:00",
+                      "removed_by": null,
+                      "removed_at": null,
+                      "disposition": null
+                    }
+                  ],
+                  "snapshots": [
+                    "s-3f1c9a07be52d4e6a810"
+                  ],
+                  "notes": [
+                    {
+                      "note_id": "n-8e2a5c71d09b4f36",
+                      "author": "OPS01",
+                      "body": "The halt explains two of the cancels; the third is TRADER02's own.",
+                      "at": "2026-06-15T09:16:45.004+00:00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_CASE`: No review case has this id.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CASE": {
+                    "summary": "UNKNOWN_CASE",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CASE",
+                        "message": "No case 'c-0123456789abcdef'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Change a review case",
+        "description": "Its `title`, `question` or `status` (`open`, `closed`: a closed case\ntakes no new items or notes until reopened).",
+        "operationId": "update_audit_case",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "The case, as `POST /cases` returned it.",
+              "title": "Case Id"
+            },
+            "description": "The case, as `POST /cases` returned it."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditCaseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The case.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCase"
+                },
+                "example": {
+                  "case_id": "c-6b3f1d9e2a7c0485",
+                  "title": "Layering on AAA?",
+                  "question": "Did TRADER02's large offers on AAA lean on the market before its buy?",
+                  "owner": "OPS01",
+                  "status": "open",
+                  "created_at": "2026-06-15T09:08:00.250+00:00",
+                  "updated_at": "2026-06-15T09:16:45.004+00:00",
+                  "items": [
+                    {
+                      "item_id": "i-1f6d0b83a9e4c257",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "kind": "finding",
+                      "ref": "replay:ESEQ_GAP:audit.log:152",
+                      "added_by": "OPS01",
+                      "added_at": "2026-06-15T09:10:11.902+00:00",
+                      "removed_by": null,
+                      "removed_at": null,
+                      "disposition": {
+                        "state": "explained",
+                        "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+                        "reviewer": "OPS01",
+                        "at": "2026-06-15T09:14:02.511+00:00"
+                      }
+                    },
+                    {
+                      "item_id": "i-c4e8a1f07d3b9562",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "kind": "gateway",
+                      "ref": "TRADER02",
+                      "added_by": "OPS01",
+                      "added_at": "2026-06-15T09:10:11.902+00:00",
+                      "removed_by": null,
+                      "removed_at": null,
+                      "disposition": null
+                    }
+                  ],
+                  "snapshots": [
+                    "s-3f1c9a07be52d4e6a810"
+                  ],
+                  "notes": [
+                    {
+                      "note_id": "n-8e2a5c71d09b4f36",
+                      "author": "OPS01",
+                      "body": "The halt explains two of the cancels; the third is TRADER02's own.",
+                      "at": "2026-06-15T09:16:45.004+00:00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_CASE`: No review case has this id.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CASE": {
+                    "summary": "UNKNOWN_CASE",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CASE",
+                        "message": "No case 'c-0123456789abcdef'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/cases/{case_id}/items": {
+      "post": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Add an item to a case",
+        "description": "A basket item (`order`, `episode`, `finding`, `gap`, `gateway`) or a\nbehavioural `candidate`, with the snapshot it comes from. A finding or\ncandidate must exist in the snapshot (`404 UNKNOWN_ENTITY`); the other\nkinds are references, as the basket holds them.",
+        "operationId": "add_audit_case_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "The case, as `POST /cases` returned it.",
+              "title": "Case Id"
+            },
+            "description": "The case, as `POST /cases` returned it."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditCaseItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The item; its snapshot is now linked to the case.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCaseItem"
+                },
+                "example": {
+                  "item_id": "i-1f6d0b83a9e4c257",
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "kind": "finding",
+                  "ref": "replay:ESEQ_GAP:audit.log:152",
+                  "added_by": "OPS01",
+                  "added_at": "2026-06-15T09:10:11.902+00:00",
+                  "removed_by": null,
+                  "removed_at": null,
+                  "disposition": {
+                    "state": "explained",
+                    "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+                    "reviewer": "OPS01",
+                    "at": "2026-06-15T09:14:02.511+00:00"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_CASE`: No review case has this id. `UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CASE": {
+                    "summary": "UNKNOWN_CASE",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CASE",
+                        "message": "No case 'c-0123456789abcdef'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CASE_CLOSED`: The case is closed: reopen it (`PATCH` `status: open`) to change it. `GENERATION_EXPIRED`: The cursor's read-model generation was replaced and removed; start the listing again. `generation` names the one it belonged to. `NOT_PREPARED`: The snapshot's read models are not built yet; `job_id` names the `prepare` job building them (`GET /audit/jobs/{job_id}`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CASE_CLOSED": {
+                    "summary": "CASE_CLOSED",
+                    "value": {
+                      "error": {
+                        "code": "CASE_CLOSED",
+                        "message": "Case c-0123456789abcdef is closed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "GENERATION_EXPIRED": {
+                    "summary": "GENERATION_EXPIRED",
+                    "value": {
+                      "error": {
+                        "code": "GENERATION_EXPIRED",
+                        "message": "Generation 1 of s-0123456789abcdef0123 was replaced and removed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "NOT_PREPARED": {
+                    "summary": "NOT_PREPARED",
+                    "value": {
+                      "error": {
+                        "code": "NOT_PREPARED",
+                        "message": "Snapshot s-0123456789abcdef0123 is being prepared",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/cases/{case_id}/items/{item_id}": {
+      "delete": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Remove an item from a case",
+        "description": "Mark the item removed, by whom and when: nothing is deleted.",
+        "operationId": "remove_audit_case_item",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "The case, as `POST /cases` returned it.",
+              "title": "Case Id"
+            },
+            "description": "The case, as `POST /cases` returned it."
+          },
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "The case item, as `POST /cases/{case_id}/items` returned it.",
+              "title": "Item Id"
+            },
+            "description": "The case item, as `POST /cases/{case_id}/items` returned it."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The case; the item is kept, marked removed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCase"
+                },
+                "example": {
+                  "case_id": "c-6b3f1d9e2a7c0485",
+                  "title": "Layering on AAA?",
+                  "question": "Did TRADER02's large offers on AAA lean on the market before its buy?",
+                  "owner": "OPS01",
+                  "status": "open",
+                  "created_at": "2026-06-15T09:08:00.250+00:00",
+                  "updated_at": "2026-06-15T09:16:45.004+00:00",
+                  "items": [
+                    {
+                      "item_id": "i-1f6d0b83a9e4c257",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "kind": "finding",
+                      "ref": "replay:ESEQ_GAP:audit.log:152",
+                      "added_by": "OPS01",
+                      "added_at": "2026-06-15T09:10:11.902+00:00",
+                      "removed_by": null,
+                      "removed_at": null,
+                      "disposition": {
+                        "state": "explained",
+                        "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+                        "reviewer": "OPS01",
+                        "at": "2026-06-15T09:14:02.511+00:00"
+                      }
+                    },
+                    {
+                      "item_id": "i-c4e8a1f07d3b9562",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "kind": "gateway",
+                      "ref": "TRADER02",
+                      "added_by": "OPS01",
+                      "added_at": "2026-06-15T09:10:11.902+00:00",
+                      "removed_by": null,
+                      "removed_at": null,
+                      "disposition": null
+                    }
+                  ],
+                  "snapshots": [
+                    "s-3f1c9a07be52d4e6a810"
+                  ],
+                  "notes": [
+                    {
+                      "note_id": "n-8e2a5c71d09b4f36",
+                      "author": "OPS01",
+                      "body": "The halt explains two of the cancels; the third is TRADER02's own.",
+                      "at": "2026-06-15T09:16:45.004+00:00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_CASE`: No review case has this id. `UNKNOWN_ITEM`: The case holds no item with this id (or it was already removed).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CASE": {
+                    "summary": "UNKNOWN_CASE",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CASE",
+                        "message": "No case 'c-0123456789abcdef'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_ITEM": {
+                    "summary": "UNKNOWN_ITEM",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ITEM",
+                        "message": "Case c-0123456789abcdef has no item 'i-0123456789abcdef'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CASE_CLOSED`: The case is closed: reopen it (`PATCH` `status: open`) to change it.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CASE_CLOSED": {
+                    "summary": "CASE_CLOSED",
+                    "value": {
+                      "error": {
+                        "code": "CASE_CLOSED",
+                        "message": "Case c-0123456789abcdef is closed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/cases/{case_id}/notes": {
+      "post": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Add a note to a case",
+        "description": "A reviewer's note; the calling ADMIN gateway is its author.",
+        "operationId": "add_audit_case_note",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "The case, as `POST /cases` returned it.",
+              "title": "Case Id"
+            },
+            "description": "The case, as `POST /cases` returned it."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditCaseNoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The note.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditCaseNote"
+                },
+                "example": {
+                  "note_id": "n-8e2a5c71d09b4f36",
+                  "author": "OPS01",
+                  "body": "The halt explains two of the cancels; the third is TRADER02's own.",
+                  "at": "2026-06-15T09:16:45.004+00:00"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_CASE`: No review case has this id.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_CASE": {
+                    "summary": "UNKNOWN_CASE",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_CASE",
+                        "message": "No case 'c-0123456789abcdef'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CASE_CLOSED`: The case is closed: reopen it (`PATCH` `status: open`) to change it.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "CASE_CLOSED": {
+                    "summary": "CASE_CLOSED",
+                    "value": {
+                      "error": {
+                        "code": "CASE_CLOSED",
+                        "message": "Case c-0123456789abcdef is closed",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit/review-log": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "The review change log",
+        "description": "Every review change: who, when, what (`disposition.set`,\n`case.create`, `case.update`, `case.item_add`, `case.item_remove`,\n`case.note`), and the state before and after.",
+        "operationId": "audit_review_log",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One case's changes.",
+              "title": "Case Id"
+            },
+            "description": "One case's changes."
+          },
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One snapshot's changes.",
+              "title": "Snapshot Id"
+            },
+            "description": "One snapshot's changes."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "Rows per page (1-1000).",
+              "default": 100,
+              "title": "Limit"
+            },
+            "description": "Rows per page (1-1000)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes, newest first.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditReviewLog"
+                },
+                "example": {
+                  "entries": [
+                    {
+                      "seq": 7,
+                      "at": "2026-06-15T09:14:02.511+00:00",
+                      "actor": "OPS01",
+                      "action": "disposition.set",
+                      "target": "finding:replay:ESEQ_GAP:audit.log:152",
+                      "case_id": null,
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "before": {
+                        "state": "in_review"
+                      },
+                      "after": {
+                        "state": "explained",
+                        "reason": "The recorder restarted at 07:01; the drop copy has both messages."
+                      }
+                    },
+                    {
+                      "seq": 6,
+                      "at": "2026-06-15T09:10:11.902+00:00",
+                      "actor": "OPS01",
+                      "action": "case.item_add",
+                      "target": "i-1f6d0b83a9e4c257",
+                      "case_id": "c-6b3f1d9e2a7c0485",
+                      "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                      "before": null,
+                      "after": {
+                        "kind": "finding",
+                        "ref": "replay:ESEQ_GAP:audit.log:152"
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -32642,6 +35139,437 @@
         ],
         "title": "AuditCardRule"
       },
+      "AuditCase": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuditCaseItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "snapshots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Snapshots",
+            "description": "The snapshots its items come from."
+          },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/AuditCaseNote"
+            },
+            "type": "array",
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "title",
+          "question",
+          "owner",
+          "status",
+          "created_at",
+          "updated_at",
+          "items",
+          "snapshots",
+          "notes"
+        ],
+        "title": "AuditCase"
+      },
+      "AuditCaseDisposition": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "enum": [
+              "unreviewed",
+              "in_review",
+              "explained",
+              "needs_follow_up",
+              "escalated"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "AuditCaseDisposition"
+      },
+      "AuditCaseItem": {
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "title": "Item Id"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "order",
+              "episode",
+              "finding",
+              "gap",
+              "gateway",
+              "candidate"
+            ],
+            "title": "Kind"
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref"
+          },
+          "added_by": {
+            "type": "string",
+            "title": "Added By"
+          },
+          "added_at": {
+            "type": "string",
+            "title": "Added At"
+          },
+          "removed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed By",
+            "description": "Set when removed: a removed item stays in the record."
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
+          "disposition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditCaseDisposition"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A finding's or candidate's current disposition; null for other kinds."
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_id",
+          "snapshot_id",
+          "kind",
+          "ref",
+          "added_by",
+          "added_at",
+          "removed_by",
+          "removed_at",
+          "disposition"
+        ],
+        "title": "AuditCaseItem"
+      },
+      "AuditCaseItemRequest": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Snapshot Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "order",
+              "episode",
+              "finding",
+              "gap",
+              "gateway",
+              "candidate"
+            ],
+            "title": "Kind"
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Ref",
+            "description": "As the evidence basket names it, or a candidate's `<detector>:<group id>`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "kind",
+          "ref"
+        ],
+        "title": "AuditCaseItemRequest"
+      },
+      "AuditCaseNote": {
+        "properties": {
+          "note_id": {
+            "type": "string",
+            "title": "Note Id"
+          },
+          "author": {
+            "type": "string",
+            "title": "Author"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note_id",
+          "author",
+          "body",
+          "at"
+        ],
+        "title": "AuditCaseNote"
+      },
+      "AuditCaseNoteRequest": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 10000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "AuditCaseNoteRequest"
+      },
+      "AuditCaseRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question",
+            "description": "The investigation question."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "question"
+        ],
+        "title": "AuditCaseRequest"
+      },
+      "AuditCaseSummary": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "open",
+              "closed"
+            ],
+            "title": "Status"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "items": {
+            "type": "integer",
+            "title": "Items",
+            "description": "Items not removed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "title",
+          "question",
+          "owner",
+          "status",
+          "created_at",
+          "updated_at",
+          "items"
+        ],
+        "title": "AuditCaseSummary"
+      },
+      "AuditCaseUpdate": {
+        "properties": {
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "open",
+                  "closed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AuditCaseUpdate"
+      },
+      "AuditCases": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/AuditCaseSummary"
+            },
+            "type": "array",
+            "title": "Cases",
+            "description": "Newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "cases"
+        ],
+        "title": "AuditCases"
+      },
       "AuditCell": {
         "properties": {
           "keys": {
@@ -33188,6 +36116,171 @@
           "label"
         ],
         "title": "AuditDimension"
+      },
+      "AuditDisposition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/AuditReviewSubject"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unreviewed",
+              "in_review",
+              "explained",
+              "needs_follow_up",
+              "escalated"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer",
+            "description": "The ADMIN gateway that set it."
+          },
+          "at": {
+            "type": "string",
+            "title": "At",
+            "description": "When (UTC)."
+          },
+          "superseded_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Superseded By",
+            "description": "The disposition that replaced it; null for the current one."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "snapshot_id",
+          "subject",
+          "state",
+          "reason",
+          "reviewer",
+          "at",
+          "superseded_by"
+        ],
+        "title": "AuditDisposition"
+      },
+      "AuditDispositionHistory": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/AuditReviewSubject"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unreviewed",
+              "in_review",
+              "explained",
+              "needs_follow_up",
+              "escalated"
+            ],
+            "title": "State",
+            "description": "The current state; `unreviewed` without a disposition."
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/AuditDisposition"
+            },
+            "type": "array",
+            "title": "History",
+            "description": "Every disposition, newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "subject",
+          "state",
+          "history"
+        ],
+        "title": "AuditDispositionHistory"
+      },
+      "AuditDispositionRequest": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Snapshot Id"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/AuditReviewSubject"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unreviewed",
+              "in_review",
+              "explained",
+              "needs_follow_up",
+              "escalated"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "description": "Why: every disposition says it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "subject",
+          "state",
+          "reason"
+        ],
+        "title": "AuditDispositionRequest"
+      },
+      "AuditDispositions": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/AuditDisposition"
+            },
+            "type": "array",
+            "title": "Subjects",
+            "description": "Each reviewed subject's current disposition."
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "subjects"
+        ],
+        "title": "AuditDispositions"
       },
       "AuditDrill": {
         "properties": {
@@ -34317,6 +37410,18 @@
             ],
             "title": "Recurrence",
             "description": "Findings of this code in the snapshot."
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref",
+            "description": "Its reference, stable across generations (`origin:code:file:line`, or `forensics:<check>`): what a disposition names."
           }
         },
         "type": "object",
@@ -38812,6 +41917,143 @@
           "content"
         ],
         "title": "AuditResult"
+      },
+      "AuditReviewLog": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AuditReviewLogEntry"
+            },
+            "type": "array",
+            "title": "Entries",
+            "description": "Newest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "title": "AuditReviewLog"
+      },
+      "AuditReviewLogEntry": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "actor": {
+            "type": "string",
+            "title": "Actor"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "disposition.set",
+              "case.create",
+              "case.update",
+              "case.item_add",
+              "case.item_remove",
+              "case.note"
+            ],
+            "title": "Action"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before",
+            "description": "The state before the change."
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After",
+            "description": "The state after it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "at",
+          "actor",
+          "action",
+          "target",
+          "case_id",
+          "snapshot_id",
+          "before",
+          "after"
+        ],
+        "title": "AuditReviewLogEntry"
+      },
+      "AuditReviewSubject": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "finding",
+              "candidate"
+            ],
+            "title": "Kind",
+            "description": "A finding, or a behavioural candidate group."
+          },
+          "ref": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Ref",
+            "description": "A finding's `ref` (`/findings`), or a candidate's `<detector>:<group id>`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "ref"
+        ],
+        "title": "AuditReviewSubject"
       },
       "AuditRules": {
         "properties": {

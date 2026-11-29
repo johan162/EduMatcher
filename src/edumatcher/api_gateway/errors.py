@@ -201,6 +201,24 @@ ERROR_CODES: dict[str, ErrorCode] = {
         "by succeeding; `state` and `reason` say how.",
         "Job j-0123456789abcdef is running",
     ),
+    "UNKNOWN_CASE": ErrorCode(
+        404,
+        "UNKNOWN",
+        "No review case has this id.",
+        "No case 'c-0123456789abcdef'",
+    ),
+    "UNKNOWN_ITEM": ErrorCode(
+        404,
+        "UNKNOWN",
+        "The case holds no item with this id (or it was already removed).",
+        "Case c-0123456789abcdef has no item 'i-0123456789abcdef'",
+    ),
+    "CASE_CLOSED": ErrorCode(
+        409,
+        "UNKNOWN",
+        "The case is closed: reopen it (`PATCH` `status: open`) to change it.",
+        "Case c-0123456789abcdef is closed",
+    ),
     "AMBIGUOUS_ID": ErrorCode(
         409,
         "UNKNOWN",

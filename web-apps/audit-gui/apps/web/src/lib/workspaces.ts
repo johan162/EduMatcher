@@ -63,7 +63,7 @@ export const WORKSPACE_GROUPS: WorkspaceGroup[] = [
         path: "/investigations",
         name: "Investigations",
         question: "How do I resume, share or present this review?",
-        built: false,
+        built: true,
         Icon: FolderSearch,
       },
     ],

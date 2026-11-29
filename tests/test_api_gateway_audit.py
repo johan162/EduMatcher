@@ -112,13 +112,28 @@ _ROUTES = {
     ("GET", "/jobs/{job_id}"): "/jobs/j-0123456789abcdef",
     ("POST", "/jobs/{job_id}/cancel"): "/jobs/j-0123456789abcdef/cancel",
     ("GET", "/results/{job_id}"): "/results/j-0123456789abcdef",
+    ("POST", "/dispositions"): "/dispositions",
+    ("GET", "/dispositions"): "/dispositions?snapshot_id={sid}",
+    ("POST", "/cases"): "/cases",
+    ("GET", "/cases"): "/cases",
+    ("GET", "/cases/{case_id}"): "/cases/c-0123456789abcdef",
+    ("PATCH", "/cases/{case_id}"): "/cases/c-0123456789abcdef",
+    ("POST", "/cases/{case_id}/items"): "/cases/c-0123456789abcdef/items",
+    ("DELETE", "/cases/{case_id}/items/{item_id}"): "/cases/c-0123456789abcdef/items/i-0123456789abcdef",  # fmt: skip
+    ("POST", "/cases/{case_id}/notes"): "/cases/c-0123456789abcdef/notes",
+    ("GET", "/review-log"): "/review-log",
 }
 
 #: A valid body per POST route, so only the key decides.
-_BODIES = {
+_BODIES: dict[str, dict[str, Any]] = {
     "/snapshots": {"collection_id": "world"},
     "/jobs": {"kind": "verify", "snapshot_id": "s-0123456789abcdef0123"},
     "/analyze": {"snapshot_id": "s-0123456789abcdef0123", "measure": "orders"},
+    "/dispositions": {"snapshot_id": "s-0123456789abcdef0123", "subject": {"kind": "finding", "ref": "x"}, "state": "explained", "reason": "r"},  # fmt: skip
+    "/cases": {"title": "t", "question": "q"},
+    "/cases/c-0123456789abcdef": {"status": "closed"},
+    "/cases/c-0123456789abcdef/items": {"snapshot_id": "s-0123456789abcdef0123", "kind": "gateway", "ref": "TRADER02"},  # fmt: skip
+    "/cases/c-0123456789abcdef/notes": {"body": "n"},
 }
 
 
@@ -146,10 +161,10 @@ def test_only_admin_may_call_any_audit_route(
 ) -> None:
     method, _ = route
     path = _ROUTES[route].format(sid=sid, oid=base.orders["layer_1"])
-    if method == "POST":
-        status, body = _post(app, path, _BODIES.get(route[1], {}), key=key)
-    else:
+    if method == "GET":
         status, body = _get(app, path, key=key)
+    else:
+        status, _headers, body = asyncio.run(call(app, method, f"{_V1}{path}", body=_BODIES.get(path, {}), authorization=f"Bearer {key}"))  # fmt: skip
     assert (status, body["error"]["code"]) == (403, code)
 
 

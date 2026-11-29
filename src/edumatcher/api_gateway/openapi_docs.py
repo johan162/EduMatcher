@@ -4964,3 +4964,78 @@ AUDIT_LIFELINES: dict[str, Any] = {
         "cli_reason": "No command line computes this view",
     },
 }
+
+
+# --- review state (AG31) ------------------------------------------------------
+
+_SID = "s-3f1c9a07be52d4e6a810"
+_FINDING_REF = "replay:ESEQ_GAP:audit.log:152"
+AUDIT_DISPOSITION: dict[str, Any] = {
+    "id": "d-4c1e9a27b03f8d56",
+    "snapshot_id": _SID,
+    "subject": {"kind": "finding", "ref": _FINDING_REF},
+    "state": "explained",
+    "reason": "The recorder restarted at 07:01; the drop copy has both messages.",
+    "reviewer": "OPS01",
+    "at": "2026-06-15T09:14:02.511+00:00",
+    "superseded_by": None,
+}
+AUDIT_DISPOSITION_HISTORY: dict[str, Any] = {
+    "snapshot_id": _SID,
+    "subject": {"kind": "finding", "ref": _FINDING_REF},
+    "state": "explained",
+    "history": [
+        AUDIT_DISPOSITION,
+        {**AUDIT_DISPOSITION, "id": "d-9b02f4e1c87a3d60", "state": "in_review", "reason": "Checking the recorder's log.", "at": "2026-06-15T09:02:40.118+00:00", "superseded_by": "d-4c1e9a27b03f8d56"},  # fmt: skip
+    ],
+}
+AUDIT_DISPOSITIONS: dict[str, Any] = {
+    "snapshot_id": _SID,
+    "subjects": [
+        AUDIT_DISPOSITION,
+        {**AUDIT_DISPOSITION, "id": "d-07c3be5a9f2d1e48", "subject": {"kind": "candidate", "ref": "layering:5a9d2c41e0b7f386"}, "state": "escalated", "reason": "Recurs on three days."},  # fmt: skip
+    ],
+}
+AUDIT_CASE_ITEM: dict[str, Any] = {
+    "item_id": "i-1f6d0b83a9e4c257",
+    "snapshot_id": _SID,
+    "kind": "finding",
+    "ref": _FINDING_REF,
+    "added_by": "OPS01",
+    "added_at": "2026-06-15T09:10:11.902+00:00",
+    "removed_by": None,
+    "removed_at": None,
+    "disposition": {"state": "explained", "reason": AUDIT_DISPOSITION["reason"], "reviewer": "OPS01", "at": AUDIT_DISPOSITION["at"]},  # fmt: skip
+}
+AUDIT_CASE_NOTE: dict[str, Any] = {
+    "note_id": "n-8e2a5c71d09b4f36",
+    "author": "OPS01",
+    "body": "The halt explains two of the cancels; the third is TRADER02's own.",
+    "at": "2026-06-15T09:16:45.004+00:00",
+}
+AUDIT_CASE: dict[str, Any] = {
+    "case_id": "c-6b3f1d9e2a7c0485",
+    "title": "Layering on AAA?",
+    "question": "Did TRADER02's large offers on AAA lean on the market before its buy?",  # fmt: skip
+    "owner": "OPS01",
+    "status": "open",
+    "created_at": "2026-06-15T09:08:00.250+00:00",
+    "updated_at": "2026-06-15T09:16:45.004+00:00",
+    "items": [
+        AUDIT_CASE_ITEM,
+        {**AUDIT_CASE_ITEM, "item_id": "i-c4e8a1f07d3b9562", "kind": "gateway", "ref": "TRADER02", "disposition": None},  # fmt: skip
+    ],
+    "snapshots": [_SID],
+    "notes": [AUDIT_CASE_NOTE],
+}
+AUDIT_CASES: dict[str, Any] = {
+    "cases": [
+        {k: AUDIT_CASE[k] for k in ("case_id", "title", "question", "owner", "status", "created_at", "updated_at")} | {"items": 2},  # fmt: skip
+    ],
+}
+AUDIT_REVIEW_LOG: dict[str, Any] = {
+    "entries": [
+        {"seq": 7, "at": AUDIT_DISPOSITION["at"], "actor": "OPS01", "action": "disposition.set", "target": f"finding:{_FINDING_REF}", "case_id": None, "snapshot_id": _SID, "before": {"state": "in_review"}, "after": {"state": "explained", "reason": AUDIT_DISPOSITION["reason"]}},  # fmt: skip
+        {"seq": 6, "at": AUDIT_CASE_ITEM["added_at"], "actor": "OPS01", "action": "case.item_add", "target": AUDIT_CASE_ITEM["item_id"], "case_id": AUDIT_CASE["case_id"], "snapshot_id": _SID, "before": None, "after": {"kind": "finding", "ref": _FINDING_REF}},  # fmt: skip
+    ],
+}

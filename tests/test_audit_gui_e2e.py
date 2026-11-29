@@ -829,6 +829,74 @@ def test_the_basket_exports_an_evidence_bundle(page: Page, gui: str) -> None:
     assert all(aw.ADMIN_KEY not in u for u in urls)
 
 
+def _fill(page: Page, selector: str, value: str) -> None:
+    """Set a React-controlled input or textarea, as typing would."""
+    page.wait(
+        f"""(() => {{ const el = document.querySelector({json.dumps(selector)});
+          if (!el) return false;
+          const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement : HTMLInputElement;
+          Object.getOwnPropertyDescriptor(proto.prototype, 'value').set.call(el, {json.dumps(value)});
+          el.dispatchEvent(new Event('input', {{ bubbles: true }})); return true; }})()""",
+        selector,
+    )
+
+
+def _press(page: Page, scope: str, text: str) -> None:
+    page.wait(
+        f"""(() => {{ const b = [...document.querySelectorAll({json.dumps(scope + ' button')})].find((x) => x.textContent.trim().startsWith({json.dumps(text)}));
+          if (!b || b.disabled) return false; b.click(); return true; }})()""",
+        text,
+    )
+
+
+def test_a_review_case_holds_the_basket_and_logs_every_change(
+    page: Page, gui: str
+) -> None:
+    """AG31 through the real gateway: open a case, add the basket (its
+    finding by its stable reference), remove the item (DELETE: kept,
+    marked), close the case (PATCH), and read the change log."""
+
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    go("/investigations")
+    _fill(page, 'form[aria-label="New case"] input', "Gap review")
+    _fill(
+        page,
+        'form[aria-label="New case"] textarea',
+        "Does the gap explain the finding?",
+    )
+    _press(page, 'form[aria-label="New case"]', "Open case")
+    page.wait(
+        "new URLSearchParams(location.search).get('case')?.startsWith('c-') || null",
+        "the new case",
+    )
+    _contains(page, "None yet: add the evidence basket", "the empty case")
+    page.wait(
+        """(() => { if (document.querySelector('section[aria-label="Add to case"]')) return true;
+          const b = [...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Basket ('));
+          if (!b) return false; b.click(); return false; })()""",
+        "the basket's Add to case",
+    )
+    _press(page, 'section[aria-label="Add to case"]', "Add the basket")
+    _contains(page, "item(s) added to the case.", "the basket added")
+    page.wait("document.querySelector('table[aria-label=\"Case items\"]')?.textContent.includes('finding') || null", "the finding in the case")  # fmt: skip
+    ref = page.js(
+        "document.querySelector('table[aria-label=\"Case items\"] td.font-mono').textContent"
+    )
+    assert ref.startswith(("replay:", "forensics:")), ref
+    _press(page, 'table[aria-label="Case items"]', "Remove")
+    _contains(page, "removed by", "the item marked removed")
+    _press(page, 'section[aria-label^="Case "] header', "Close the case")
+    _contains(page, "Reopen the case", "the closed case")
+    log = page.wait(
+        """(() => { const t = document.querySelector('section[aria-label="Change log"]')?.textContent || '';
+          return t.includes('changed the case') && t.includes('removed an item') ? t : null; })()""",
+        "the change log",
+    )
+    assert "opened the case" in log and "added an item" in log, log
+
+
 def test_journey_10_5_debrief_the_class_session(page: Page, gui: str) -> None:
     """Design journey 10.5 with the real worker: the Overview's phases, the
     debrief of one student's page with clips, compare mode, and that page

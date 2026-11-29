@@ -63,7 +63,7 @@ describe("help", () => {
   });
 
   it("names the book chapters that explain each workspace's concepts", () => {
-    for (const id of ["replay", "market", "findings", "overview", "participants", "integrity"]) {
+    for (const id of ["replay", "market", "findings", "overview", "participants", "integrity", "investigations"]) {
       const topic = HELP_TOPICS.find((t) => t.id === id)!;
       expect(topic.reading?.length, id).toBeGreaterThan(0);
       for (const ref of topic.reading!) {

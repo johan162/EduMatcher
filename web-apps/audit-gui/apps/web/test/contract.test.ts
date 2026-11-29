@@ -94,7 +94,10 @@ describe("GUI schemas match the released REST contract", () => {
     expect(routes.sort()).toEqual([
       "/api/v1/audit/activity",
       "/api/v1/audit/analyze",
+      "/api/v1/audit/cases",
+      "/api/v1/audit/cases/{case_id}",
       "/api/v1/audit/collections",
+      "/api/v1/audit/dispositions",
       "/api/v1/audit/episodes",
       "/api/v1/audit/episodes/{episode_id}",
       "/api/v1/audit/events",
@@ -111,6 +114,7 @@ describe("GUI schemas match the released REST contract", () => {
       "/api/v1/audit/participants",
       "/api/v1/audit/participants/{gateway}",
       "/api/v1/audit/results/{job_id}",
+      "/api/v1/audit/review-log",
       "/api/v1/audit/snapshots/{snapshot_id}",
       "/api/v1/audit/snapshots/{snapshot_id}/coverage",
       "/api/v1/audit/stories/{entity_kind}/{entity_id}",

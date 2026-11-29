@@ -241,6 +241,7 @@ def test_published_success_examples_keep_their_null_fields(
     """
     from fastapi.encoders import jsonable_encoder
     from fastapi.routing import APIRoute, iter_route_contexts
+    from pydantic import TypeAdapter
 
     app = create_app(ApiGatewayConfig(swagger_enabled=True))
     failures: list[str] = []
@@ -270,7 +271,7 @@ def test_published_success_examples_keep_their_null_fields(
                 for raw, value in pairs:
                     checked += 1
                     try:
-                        ctx.response_model.model_validate(value)
+                        TypeAdapter(ctx.response_model).validate_python(value)
                     except Exception as exc:  # noqa: BLE001 - reported below
                         failures.append(f"{where}: {str(exc).splitlines()[0]}")
                     if value != jsonable_encoder(raw):

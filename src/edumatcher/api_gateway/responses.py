@@ -1756,6 +1756,10 @@ class AuditFinding(BaseModel):
     recurrence: int | None = Field(
         default=None, description="Findings of this code in the snapshot."
     )
+    ref: str | None = Field(
+        default=None,
+        description="Its reference, stable across generations (`origin:code:file:line`, or `forensics:<check>`): what a disposition names.",  # fmt: skip
+    )
 
 
 class AuditStory(BaseModel):
@@ -2760,3 +2764,152 @@ class AuditBookAt(BaseModel):
     phase: str | None
     masks: list[AuditActivityMask]
     reproduce: AuditReproduce
+
+
+# ---------------------------------------------------------------------------
+# Audit review state (AG31): dispositions, cases, notes, the change log
+# ---------------------------------------------------------------------------
+
+AuditDispositionState = Literal["unreviewed", "in_review", "explained", "needs_follow_up", "escalated"]  # fmt: skip
+AuditReviewKind = Literal["finding", "candidate"]
+AuditCaseItemKind = Literal[
+    "order", "episode", "finding", "gap", "gateway", "candidate"
+]
+
+
+class AuditReviewSubject(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: AuditReviewKind = Field(description="A finding, or a behavioural candidate group.")  # fmt: skip
+    ref: str = Field(min_length=1, max_length=160, description="A finding's `ref` (`/findings`), or a candidate's `<detector>:<group id>`.")  # fmt: skip
+
+
+class AuditDispositionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot_id: str = Field(min_length=1, max_length=64)
+    subject: AuditReviewSubject
+    state: AuditDispositionState
+    reason: str = Field(min_length=1, max_length=2000, description="Why: every disposition says it.")  # fmt: skip
+
+
+class AuditDisposition(BaseModel):
+    id: str
+    snapshot_id: str
+    subject: AuditReviewSubject
+    state: AuditDispositionState
+    reason: str
+    reviewer: str = Field(description="The ADMIN gateway that set it.")
+    at: str = Field(description="When (UTC).")
+    superseded_by: str | None = Field(description="The disposition that replaced it; null for the current one.")  # fmt: skip
+
+
+class AuditDispositionHistory(BaseModel):
+    snapshot_id: str
+    subject: AuditReviewSubject
+    state: AuditDispositionState = Field(description="The current state; `unreviewed` without a disposition.")  # fmt: skip
+    history: list[AuditDisposition] = Field(description="Every disposition, newest first.")  # fmt: skip
+
+
+class AuditDispositions(BaseModel):
+    snapshot_id: str
+    subjects: list[AuditDisposition] = Field(description="Each reviewed subject's current disposition.")  # fmt: skip
+
+
+class AuditCaseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    question: str = Field(min_length=1, max_length=2000, description="The investigation question.")  # fmt: skip
+
+
+class AuditCaseUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    question: str | None = Field(default=None, min_length=1, max_length=2000)
+    status: Literal["open", "closed"] | None = None
+
+
+class AuditCaseItemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot_id: str = Field(min_length=1, max_length=64)
+    kind: AuditCaseItemKind
+    ref: str = Field(min_length=1, max_length=160, description="As the evidence basket names it, or a candidate's `<detector>:<group id>`.")  # fmt: skip
+
+
+class AuditCaseNoteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    body: str = Field(min_length=1, max_length=10000)
+
+
+class AuditCaseDisposition(BaseModel):
+    state: AuditDispositionState
+    reason: str | None = None
+    reviewer: str | None = None
+    at: str | None = None
+
+
+class AuditCaseItem(BaseModel):
+    item_id: str
+    snapshot_id: str
+    kind: AuditCaseItemKind
+    ref: str
+    added_by: str
+    added_at: str
+    removed_by: str | None = Field(description="Set when removed: a removed item stays in the record.")  # fmt: skip
+    removed_at: str | None
+    disposition: AuditCaseDisposition | None = Field(description="A finding's or candidate's current disposition; null for other kinds.")  # fmt: skip
+
+
+class AuditCaseNote(BaseModel):
+    note_id: str
+    author: str
+    body: str
+    at: str
+
+
+class AuditCaseSummary(BaseModel):
+    case_id: str
+    title: str
+    question: str
+    owner: str
+    status: Literal["open", "closed"]
+    created_at: str
+    updated_at: str
+    items: int = Field(description="Items not removed.")
+
+
+class AuditCases(BaseModel):
+    cases: list[AuditCaseSummary] = Field(description="Newest first.")
+
+
+class AuditCase(BaseModel):
+    case_id: str
+    title: str
+    question: str
+    owner: str
+    status: Literal["open", "closed"]
+    created_at: str
+    updated_at: str
+    items: list[AuditCaseItem]
+    snapshots: list[str] = Field(description="The snapshots its items come from.")
+    notes: list[AuditCaseNote]
+
+
+class AuditReviewLogEntry(BaseModel):
+    seq: int
+    at: str
+    actor: str
+    action: Literal["disposition.set", "case.create", "case.update", "case.item_add", "case.item_remove", "case.note"]  # fmt: skip
+    target: str
+    case_id: str | None
+    snapshot_id: str | None
+    before: dict[str, Any] | None = Field(description="The state before the change.")  # fmt: skip
+    after: dict[str, Any] | None = Field(description="The state after it.")
+
+
+class AuditReviewLog(BaseModel):
+    entries: list[AuditReviewLogEntry] = Field(description="Newest first.")
