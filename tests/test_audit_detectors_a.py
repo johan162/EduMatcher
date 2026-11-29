@@ -82,7 +82,7 @@ def _covers(group: dict[str, Any], lb: labels.Label) -> bool:
 
 def test_the_release_registers_detectors_a() -> None:
     assert set(DETECTORS.values()) <= set(registry.REGISTRY)
-    assert set(PROFILE["detectors"]) == set(DETECTORS.values())
+    assert set(DETECTORS.values()) <= set(PROFILE["detectors"])
 
 
 @pytest.mark.parametrize("scenario", sorted(DETECTORS))

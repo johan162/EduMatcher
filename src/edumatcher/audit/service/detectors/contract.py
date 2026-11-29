@@ -87,6 +87,9 @@ class Spec:
     #: Counter-explanations to rule out before reading a candidate as the
     #: pattern (design §4.2's caveats), in every result.
     alternatives: tuple[str, ...] = ()
+    #: Inputs drawn from operator-only records (stop prices and trigger
+    #: links, iceberg refills): a participant-facing view must not show them.
+    privileged: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("id", "version", "rule", "baseline"):
@@ -98,6 +101,8 @@ class Spec:
             raise ValueError(f"clock {self.clock!r}: the read models have {CLOCKS}")
         if self.gap_policy not in GAP_POLICIES:
             raise ValueError(f"gap_policy {self.gap_policy!r}: supported {GAP_POLICIES}")  # fmt: skip
+        if not set(self.privileged) <= set(self.inputs):
+            raise ValueError("a privileged input must be one of the declared inputs")
         taken = {p.name for p in STANDARD}
         for p in self.parameters:
             if p.name in taken:
@@ -118,6 +123,7 @@ class Spec:
             "formulas",
             "inputs",
             "alternatives",
+            "privileged",
         ):
             out[name] = list(out[name])
         return out
@@ -167,6 +173,12 @@ class Detector(ABC):
     """A behavioural detector; see the module docstring."""
 
     spec: ClassVar[Spec]
+
+    def missing(self, ctx: ScanContext, absent: list[str]) -> list[str]:
+        """The required records the scan lacks (*absent*: the declared ones
+        with no record in the scope). A detector whose required record only
+        exists when its subject happened (a stop's trigger link) narrows it."""
+        return absent
 
     @abstractmethod
     def keys(self, ctx: ScanContext, params: dict[str, Any]) -> list[str]:

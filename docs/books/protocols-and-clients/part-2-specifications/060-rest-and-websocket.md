@@ -4575,8 +4575,10 @@ time, started and watched by the gateway; it never runs in a request):
   `group_gap_ns` and `escalate_after` (a key's groups in one scan before
   they are escalated), then the detector's own. `*_ns` parameters are
   decimal strings, counts integers, ratios numbers. The detectors are
-  `layering`, `churn`, `paired_round_trips`, `circular_ring` and
-  `self_trade_smp`; another id is refused (`field:
+  `layering`, `churn`, `paired_round_trips`, `circular_ring`,
+  `self_trade_smp`, `price_run_reversal`, `momentum_ignition`,
+  `stop_hunting`, `iceberg_pinging`, `breaker_gaming`, `auction_steering`
+  and `close_window`; another id is refused (`field:
   "options.profile.detectors.<id>"`). A calibrated example profile is
   `docs/examples/detector-profiles/classroom-r2.json`; there is no default.
 
@@ -4738,7 +4740,7 @@ gap touches it, or `partial`), the number of `comparisons`, the
 `baseline`'s sources and sample counts (the same key's earlier windows in
 this snapshot, and windows other snapshots' scans recorded that end before
 this session's first record), and the `candidates` grouped per
-key (each group's components with their inputs and evidence, and `escalated` when its key recurs `escalate_after` times), with the detector's `counter_explanations` (its own, then any the scope raises: recording gaps, halts). Only a
+key (each group's components with their inputs and evidence, and `escalated` when its key recurs `escalate_after` times; the declaration's `privileged` inputs, such as stop owners and iceberg refills, are operator-only), with the detector's `counter_explanations` (its own, then any the scope raises: recording gaps, halts). Only a
 `completed` detector has a candidate list; `no_candidates` is true only
 when that list is empty.
 

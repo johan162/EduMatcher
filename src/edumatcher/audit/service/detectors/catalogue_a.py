@@ -4,9 +4,8 @@ repeated paired round trips, circular trading rings, self-trade / SMP clusters.
 Each finds its episodes once over the scan's scope (:mod:`.tape`) and
 assigns each to the window it *starts* in, so an episode across a window
 boundary is not split. A window's value is its strongest episode for the
-key (0 without one); its observations are the market's order entries in
-that window (the symbol's, or the venue's for a gateway-wide key), so a
-gateway's quiet windows are part of its baseline. A window qualifies when
+key (0 without one); its observations are the venue's order entries in
+that window, so a key's quiet windows are part of its baseline. A window qualifies when
 its episode meets the rule and is at least ``baseline_ratio`` times the
 key's earlier windows' mean.
 
@@ -39,7 +38,7 @@ from edumatcher.models.generated.order import (
 )
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
 
-_RATIO = Parameter("baseline_ratio", "ratio", "How far above the key's earlier windows' mean a window must be", minimum=1.0)  # fmt: skip
+RATIO = Parameter("baseline_ratio", "ratio", "How far above the key's earlier windows' mean a window must be", minimum=1.0)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -58,7 +57,7 @@ class _Found:
     by_key: dict[str, list[Episode]] = field(default_factory=lambda: defaultdict(list))
 
 
-class _EpisodeDetector(Detector):
+class EpisodeDetector(Detector):
     """Find episodes once; measure a window as its key's strongest episode."""
 
     _found: _Found
@@ -77,8 +76,9 @@ class _EpisodeDetector(Detector):
         return self._found.keys
 
     def measure(self, ctx: ScanContext, key: str, start: int, end: int) -> Measurement:
-        symbol = key.partition("|")[2] or None
-        n = tape(ctx).activity(symbol, start, end)
+        # The venue's activity: the market was open and trading (a quiet
+        # symbol's window is still a measured zero for its keys).
+        n = tape(ctx).activity(None, start, end)
         eps = [e for e in self._found.by_key.get(key, ()) if start <= e.start < end]
         if not eps:
             return Measurement(0.0, n, dict.fromkeys(self.spec.inputs, 0), ())
@@ -97,7 +97,7 @@ class _EpisodeDetector(Detector):
         )
 
 
-def _span_runs(times: list[tuple[int, Any]], span: int, least: int) -> list[list[tuple[int, Any]]]:  # fmt: skip
+def span_runs(times: list[tuple[int, Any]], span: int, least: int) -> list[list[tuple[int, Any]]]:  # fmt: skip
     """Non-overlapping runs of at least *least* items each within *span* of
     the run's first, earliest first."""
     runs, i = [], 0
@@ -114,7 +114,7 @@ def _span_runs(times: list[tuple[int, Any]], span: int, least: int) -> list[list
 # --- layering-like episodes ------------------------------------------------------
 
 
-class Layering(_EpisodeDetector):
+class Layering(EpisodeDetector):
     spec: ClassVar[Spec] = Spec(
         id="layering",
         version="1",
@@ -132,7 +132,7 @@ class Layering(_EpisodeDetector):
             Parameter("min_order_qty", "count", "The least quantity of a layered order", minimum=1),  # fmt: skip
             Parameter("cancel_within_ns", "ns", "A layered order is cancelled within this of its entry", minimum=1),  # fmt: skip
             Parameter("min_cancel_share", "ratio", "Of the layered quantity, cancelled by its owner", minimum=0.0, maximum=1.0),  # fmt: skip
-            _RATIO,
+            RATIO,
         ),
         baseline="The same gateway's earlier windows on the symbol",
         inputs=("levels", "layered_qty", "cancelled_qty", "cancelled_share", "opposite_fills", "longest_life_ns"),  # fmt: skip
@@ -156,7 +156,7 @@ class Layering(_EpisodeDetector):
         out = []
         for (gw, sym, side), orders in big.items():
             orders.sort(key=lambda e: e.t)
-            for run in _span_runs([(e.t, e) for e in orders], p["cancel_within_ns"], p["min_levels"]):  # fmt: skip
+            for run in span_runs([(e.t, e) for e in orders], p["cancel_within_ns"], p["min_levels"]):  # fmt: skip
                 layer = [e for _, e in run]
                 if len({e.price for e in layer}) < p["min_levels"]:
                     continue
@@ -181,7 +181,7 @@ class Layering(_EpisodeDetector):
 # --- high-rate churn ------------------------------------------------------------
 
 
-class Churn(_EpisodeDetector):
+class Churn(EpisodeDetector):
     spec: ClassVar[Spec] = Spec(
         id="churn",
         version="1",
@@ -200,7 +200,7 @@ class Churn(_EpisodeDetector):
             Parameter("max_fill_share", "ratio", "Of the burst's new orders, filled at all", minimum=0.0, maximum=1.0),  # fmt: skip
             Parameter("max_lifetime_ns", "ns", "A short-lived order is cancelled within this", minimum=1),  # fmt: skip
             Parameter("min_short_share", "ratio", "Of the burst's new orders, short-lived", minimum=0.0, maximum=1.0),  # fmt: skip
-            _RATIO,
+            RATIO,
         ),
         baseline="The same gateway's earlier windows, venue-wide",
         inputs=("commands", "new_orders", "filled_orders", "fill_share", "short_lived_share", "quote_commands"),  # fmt: skip
@@ -219,7 +219,7 @@ class Churn(_EpisodeDetector):
         out = []
         for gw, cmds in by_gw.items():
             cmds.sort()
-            for run in _span_runs(cmds, p["span_ns"], p["min_commands"]):
+            for run in span_runs(cmds, p["span_ns"], p["min_commands"]):
                 lo, hi = run[0][0], run[-1][0]
                 new = [
                     e for e in t.entries.values() if e.gateway == gw and lo <= e.t <= hi
@@ -238,7 +238,7 @@ class Churn(_EpisodeDetector):
 # --- repeated paired round trips ---------------------------------------------------
 
 
-class PairedRoundTrips(_EpisodeDetector):
+class PairedRoundTrips(EpisodeDetector):
     spec: ClassVar[Spec] = Spec(
         id="paired_round_trips",
         version="1",
@@ -256,7 +256,7 @@ class PairedRoundTrips(_EpisodeDetector):
             Parameter("min_trades", "count", "Trades in the run", minimum=2),
             Parameter("qty_tolerance", "ratio", "Quantities within this share of the first", minimum=0.0, maximum=1.0),  # fmt: skip
             Parameter("max_net_share", "ratio", "Net over gross quantity", minimum=0.0, maximum=1.0),  # fmt: skip
-            _RATIO,
+            RATIO,
         ),
         baseline="The same pair's earlier windows on the symbol",
         inputs=("trades", "gross_qty", "net_qty", "span_ns", "prices"),
@@ -304,7 +304,7 @@ class PairedRoundTrips(_EpisodeDetector):
 # --- circular trading rings ---------------------------------------------------------
 
 
-class CircularRing(_EpisodeDetector):
+class CircularRing(EpisodeDetector):
     spec: ClassVar[Spec] = Spec(
         id="circular_ring",
         version="1",
@@ -323,7 +323,7 @@ class CircularRing(_EpisodeDetector):
             Parameter("min_qty", "count", "The least quantity of a leg", minimum=1),
             Parameter("qty_tolerance", "ratio", "Leg quantities within this share of the first", minimum=0.0, maximum=1.0),  # fmt: skip
             Parameter("max_net_share", "ratio", "A member's net over its gross on the cycle", minimum=0.0, maximum=1.0),  # fmt: skip
-            _RATIO,
+            RATIO,
         ),
         baseline="The same members' earlier windows on the symbol",
         inputs=("legs", "members", "qty", "span_ns", "max_net_share"),
@@ -386,7 +386,7 @@ class CircularRing(_EpisodeDetector):
 # --- self-trade / SMP clusters ------------------------------------------------------
 
 
-class SelfTradeSmp(_EpisodeDetector):
+class SelfTradeSmp(EpisodeDetector):
     spec: ClassVar[Spec] = Spec(
         id="self_trade_smp",
         version="1",
@@ -402,7 +402,7 @@ class SelfTradeSmp(_EpisodeDetector):
         parameters=(
             Parameter("span_ns", "ns", "The cluster's length", minimum=1),
             Parameter("min_events", "count", "Self-trades and prevented matches in the cluster", minimum=1),  # fmt: skip
-            _RATIO,
+            RATIO,
         ),
         baseline="The same gateway's earlier windows on the symbol",
         inputs=("prevented", "self_trades", "span_ns"),
@@ -426,11 +426,11 @@ class SelfTradeSmp(_EpisodeDetector):
         out = []
         for key, evs in events.items():
             evs.sort()
-            for run in _span_runs(evs, p["span_ns"], p["min_events"]):
+            for run in span_runs(evs, p["span_ns"], p["min_events"]):
                 kinds = [k for _, (k, _) in run]
                 inputs = {"prevented": kinds.count("prevented"), "self_trades": kinds.count("self_trade"), "span_ns": str(run[-1][0] - run[0][0])}  # fmt: skip
                 out.append(Episode(key, run[0][0], run[-1][0], float(len(run)), inputs, tuple(x for _, (_, x) in run)))  # fmt: skip
         return keys, out
 
 
-DETECTORS: tuple[type[_EpisodeDetector], ...] = (Layering, Churn, PairedRoundTrips, CircularRing, SelfTradeSmp)  # fmt: skip
+DETECTORS: tuple[type[EpisodeDetector], ...] = (Layering, Churn, PairedRoundTrips, CircularRing, SelfTradeSmp)  # fmt: skip

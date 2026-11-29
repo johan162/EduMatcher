@@ -92,7 +92,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 26 | AG26 | Detector framework: contract, profiles, result states, grouping, baselines, `scan` job | AG25 | 3 d | ☑ | 2026-11-29 |
 | 27 | AG27 | Scenario bots, labelled corpus and benign look-alikes | AG26, D7 | 3 d | ☑ | 2026-11-29 |
 | 28 | AG28 | Detectors A: layering, churn, paired round trips, circular ring, self-trade/SMP | AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
-| 29 | AG29 | Detectors B: price run, momentum ignition, stop hunting, iceberg pinging, breaker gaming, auction steering, close window | AG26, AG27, D3 | 3 d | ☐ | |
+| 29 | AG29 | Detectors B: price run, momentum ignition, stop hunting, iceberg pinging, breaker gaming, auction steering, close window | AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 30 | AG30 | Detectors C: liquidity withdrawal, concentration, adverse selection, pre-publication, lead/lag | AG16, AG26, AG27, D3 | 3 d | ☐ | |
 | 31 | AG31 | Review state: dispositions, notes, cases, change audit | AG25 | 2.5 d | ☐ | |
 | 32 | AG32 | Behavioural lane UI, evidence cards, threshold workbench, cycle overlay | AG28, AG31 | 2.5 d | ☐ | |
@@ -1118,6 +1118,11 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF151 | AG28 | P2 | Precision on the corpus is 1.00 for all five detectors, which says little about a real classroom. | Checked on the benchmark's 1.56-million-record real slice as well (96 AI traders, no manipulative preset): 14 groups in 9.5 hours, none escalated. The first SMP threshold (3 within 30 s) gave 80 groups and 4 escalations there (AI traders meet their own orders routinely), so the profile was tightened to 4 within 2 s; both runs and the sweep are in `EduMatcher-Audit-GUI-Detectors.md`. |
 | AGF152 | AG28 | P3 | The corpus background made AI-trader-like noise cross its own orders, which looked like SMP clusters on the look-alikes. | `sim_scenarios.background`: a noise trader crosses the spread only when it rests nothing on the other side. Four AG27 scripts that this re-randomised were made to read the live book (stop hunting: a print at the bid so its stops rest below the last trade; pre-publication buys deep enough to fill; the IOC sweep takes two levels; the close-window call has resting asks above it). All 21 scenarios pass their predicates at 10 minutes over seeds 0-7 (168 sessions). |
 | AGF153 | AG28 | P3 | The behaviour lane's unavailable detail said "needs the R2 detectors, not in this release". | Now "does not show scan results yet: run a `scan` job and read its result"; the lane itself is AG32's. The REST chapter and the `POST /jobs` description name the detectors and the example profile. |
+| AGF154 | AG29 | P2 | "Use only recorded trigger/refill links and mark privileged inputs." A stop's trigger record exists only when a stop triggered, so requiring it would make every session without stops "unsupported". | `Spec.privileged` names the operator-only inputs (stop hunting: `triggered_stops`, `stop_owners`; iceberg pinging: `refills`); they must be declared inputs. `Detector.missing(ctx, absent)` lets a detector narrow the framework's missing-records list: stop hunting reports `order.triggered.` missing only when a stop order traded with no trigger record. Test: with the links stripped from the trail both detectors are `unsupported` (`MISSING_EVENTS`), nothing inferred. |
+| AGF155 | AG29 | P2 | The call phases sit at the session's ends: the opening call has no earlier 30-second window for a baseline, and the closing call falls into the partial last window. | The call-phase detectors run with 5-second windows (the profile's `window_ns`). A window's observations are the venue's order entries for every detector (it was the symbol's in AG28), so a quiet symbol's window is still a measured zero. |
+| AGF156 | AG29 | P2 | Calibration on the real slice: price run in ticks gave 240 groups (12 escalated), stop hunting at one stop 53, momentum ignition without a sweep size 17. | Price run in basis points, with at least two aggressive orders (one IOC's sweep is not flow: the `ioc_sweep` look-alike tripped it at seed 2) and 600 shares; momentum ignition 200 shares of sweep; stop hunting two stops and 200 shares. The real slice now gives 57 groups over all twelve detectors, none escalated; the sweeps are in `EduMatcher-Audit-GUI-Detectors.md`. The momentum scenario now sweeps at least 300 shares over two levels (an ignition moves size). |
+| AGF157 | AG29 | P3 | Precision on the corpus below 1 for two detectors. | `price_run_reversal` 0.73 (3 groups in other patterns' sessions, where those scripts have S02 push the price) and `momentum_ignition` 0.80 (2 in stop hunting, the same shape with stops as the reaction). They are shape overlaps, not escalated; escalated precision is 1.00 for every detector. Recorded, not tuned away. |
+| AGF158 | AG29 | P3 | `breaker_gaming` and `close_window` occur once per session, so with `escalate_after` 2 they never escalate within one scan. | As designed: recurrence across sessions is the baseline store's, and escalation per session would need `escalate_after` 1 in the profile. For AG32's workbench. |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2304,4 +2309,26 @@ AGF26.
   counter-explanations. The labelled ring is found and escalated, and an
   MM-dominated session escalates no ring. Comparisons are reported. AG26's
   tests follow the framework changes, plus the escalation test.
+
+### 8.30 AG29 done note (2026-11-29)
+
+- `audit/service/detectors/catalogue_b.py`: `price_run_reversal`,
+  `momentum_ignition`, `stop_hunting` (the engine's `order.triggered`
+  links), `iceberg_pinging` (the engine's `ICEBERG_REFILL` traces),
+  `breaker_gaming` (breaker halts, not ADMIN ones, and the REOPEN uncross),
+  `auction_steering` and `close_window` (the session's call phases and
+  indicative prices). They are built on AG28's `EpisodeDetector`, now public
+  with `span_runs` and `RATIO`.
+- `tape.py` also reads triggers, refills, halts, indicative prices, uncrosses
+  and session phases. `Spec.privileged` and `Detector.missing` are new.
+- The profile `classroom-r2.json` gains the seven, calibrated on the corpus
+  and the real slice (AGF156). `EduMatcher-Audit-GUI-Detectors.md` has both
+  results for all twelve detectors.
+- Tests: `tests/test_audit_detectors_b.py`. Each fires on its scenario, not on
+  the four look-alikes; its evidence has the inputs and the counter-
+  explanations; privileged inputs are marked and only recorded links used
+  (stripped trail: unsupported); steering and close-window influence are
+  told apart.
+- Real slice scan: 191 s for 1.56 M records and twelve detectors; 57 groups,
+  none escalated.
 

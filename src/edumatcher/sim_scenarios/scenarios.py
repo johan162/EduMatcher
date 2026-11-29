@@ -268,7 +268,12 @@ def momentum_ignition(x: Ctx, k: int) -> Label:
     s, sym = x.s, "AAA"
     x.inside(sym)
     asks = s.levels(sym, SELL)
-    top = asks[1][0] if len(asks) > 1 else asks[0][0] + 1  # the sweep takes two levels
+    # The sweep takes at least two levels and 300 shares: an ignition moves size.
+    top, taken = asks[0][0] + 1, 0
+    for i, (price, qty) in enumerate(asks):
+        top, taken = price, taken + qty
+        if i >= 1 and taken >= 300:
+            break
     start = s.receipt()
     s.order(A, sym, SELL, 200, top + 1)
     s.order(A, sym, SELL, 200, top + 2)

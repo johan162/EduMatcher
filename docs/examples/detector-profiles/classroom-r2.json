@@ -61,6 +61,90 @@
       "span_ns": "2000000000",
       "min_events": 4,
       "baseline_ratio": 2.0
+    },
+    "price_run_reversal": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "span_ns": "10000000000",
+      "min_orders": 2,
+      "min_run_qty": 600,
+      "min_share": 0.7,
+      "min_move_bps": 8.0,
+      "reversal_ns": "30000000000",
+      "min_reversal_share": 0.5,
+      "baseline_ratio": 2.0
+    },
+    "momentum_ignition": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "span_ns": "5000000000",
+      "min_levels": 2,
+      "min_sweep_qty": 200,
+      "react_ns": "10000000000",
+      "reversal_ns": "30000000000",
+      "min_reversal_ticks": 2,
+      "baseline_ratio": 2.0
+    },
+    "stop_hunting": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "span_ns": "5000000000",
+      "min_stops": 2,
+      "min_cascade_qty": 200,
+      "baseline_ratio": 2.0
+    },
+    "iceberg_pinging": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "span_ns": "10000000000",
+      "min_probes": 3,
+      "max_probe_qty": 100,
+      "follow_ns": "10000000000",
+      "follow_ratio": 5.0,
+      "baseline_ratio": 2.0
+    },
+    "breaker_gaming": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "lookback_ns": "5000000000",
+      "min_reopen_qty": 1,
+      "baseline_ratio": 1.0
+    },
+    "auction_steering": {
+      "window_ns": "5000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "min_order_qty": 100,
+      "min_move_ticks": 3,
+      "baseline_ratio": 1.0
+    },
+    "close_window": {
+      "window_ns": "5000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "min_gateway_qty": 500,
+      "min_share": 0.5,
+      "min_move_ticks": 3,
+      "baseline_ratio": 1.0
     }
   }
 }

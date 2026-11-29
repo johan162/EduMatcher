@@ -201,7 +201,7 @@ def _extent(app: Any, sid: str) -> tuple[int, int]:
 
 def test_a_detector_declares_its_contract() -> None:
     declared = Table.spec.declaration()
-    assert set(declared) == {"id", "version", "rule", "requires", "phases", "order_types", "formulas", "parameters", "baseline", "clock", "gap_policy", "inputs", "alternatives"}  # fmt: skip
+    assert set(declared) == {"id", "version", "rule", "requires", "phases", "order_types", "formulas", "parameters", "baseline", "clock", "gap_policy", "inputs", "alternatives", "privileged"}  # fmt: skip
     assert (declared["clock"], declared["gap_policy"]) == ("receipt", "exclude_window")
     names = [p["name"] for p in declared["parameters"]]
     # Every detector has the framework's five, then its own thresholds.
