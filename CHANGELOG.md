@@ -1,3 +1,44 @@
+## [v0.86.0] - 2026-11-29
+
+Release Type: major
+
+### 📋 Summary
+This release introduces the beta Audit GUI for investigating recorded exchange activity, replaying market events and reviewing behavioural candidates. Snapshot preparation is currently limited to approximately 380,000 records within the 4 GiB worker limit.
+
+### ⚠️ Breaking Changes
+- Changed the compiled configuration schema; after upgrading, run `pm-config-deploy` on the authored engine configuration before starting services
+- Required input provenance for `pm-sim-forensics` reports imported into the Audit GUI; regenerate older reports that lack the `inputs` list
+
+### ✨ Additions
+- Added the ADMIN-only Audit GUI (`pm-audit-ui`, port 8097) with Overview, Market, Participants, Explorer, Findings, Integrity & Coverage and Investigations workspaces
+- Added pinned evidence snapshots, source and manifest checks, typed filters, causal graphs, order stories, evidence cards, baskets and shareable investigation links
+- Added market depth heatmaps, order lifelines, market-quality metrics, participant comparisons, counterparty flows and replay with queue explanations and divergence warnings
+- Added animated market illustrations, including flow rings, Sankey diagrams, queue ladders, layering, stop cascades, auction views and message swimlanes
+- Added 17 behavioural detectors, a threshold workbench, reviewer dispositions and cases; candidates are prompts for investigation, not findings of misconduct
+- Added `pm-sim-scenarios` for labelled simulation scenarios and benign look-alikes, guarded by the `simulation: true` configuration setting
+- Added evidence bundles, CSV and optional Parquet notebook exports, debrief reports, teaching clips and saved views
+- Added ADMIN-only `/api/v1/audit` routes and a separate worker for preparation, verification, replay, scans and exports
+
+### 🚀 Improvements
+- Added input hashes and per-check data scope to `pm-sim-forensics` reports so the Audit GUI can verify that a report matches its snapshot
+- Recorded simulator and engine co-observations to measure clock offset and uncertainty for eligible cross-clock analyses
+- Added Audit GUI container deployment, published image and build integration
+
+### 🐛 Bug Fixes
+- Fixed Trading GUI trade history to show recorded trade IDs and the count of additional trades for multi-trade fills
+- Fixed Trading GUI administrative halts being displayed as circuit-breaker levels
+
+### 📚 Documentation
+- Added Audit GUI and behavioural detector operator guides, illustrated workflows, API reference and detector precision/recall results
+- Expanded the Trading GUI participant guide with updated explanations and screenshots
+- Added the IPO allocation and capital-constrained simulation economy design proposal
+- Added a severity-ordered Audit GUI findings remediation workplan
+
+### 🛠 Internal
+- Added labelled scenario fixtures and API, worker, accessibility and browser regression coverage for Audit GUI workflows
+- Added benchmark tooling and recorded the beta's preparation limit: approximately 380,000 audit records within the 4 GiB worker limit; larger snapshots can fail with `MemoryError`
+- Added the optional `audit` extra for Parquet export and updated development dependencies
+
 ## [v0.85.2] - 2026-11-27
 
 Release Type: minor
