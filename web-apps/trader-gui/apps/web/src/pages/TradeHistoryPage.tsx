@@ -201,7 +201,8 @@ export function TradeHistoryPage() {
                     {formatQty(r.remaining)}
                   </td>
                   <td className="px-2 py-1 font-mono text-fg-dim" title={r.tradeId ?? undefined}>
-                    {r.tradeId ? shortId(r.tradeId) : "—"}
+                    {/* The whole id: its first characters (the run) are every trade's. */}
+                    {r.tradeId ?? "—"}
                     {r.extraTradeCount > 0 && (
                       <span className="ml-1 rounded bg-elevated px-1 text-[9px] text-fg-dim">
                         +{r.extraTradeCount}

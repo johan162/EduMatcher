@@ -259,7 +259,7 @@ def main(argv: list[str] | None = None) -> int:
             s.go(f"/market?symbol=AAA&from={frm}&to={to}&order={order['order_id']}&run={order['run']}")  # fmt: skip
             s.present("[role=dialog][aria-label^='Order ']")
             s.shot("order-drawer")
-            s.go(f"/market?symbol=AAA&analyse=patterns")
+            s.go("/market?symbol=AAA&analyse=patterns")
             s.present("section[aria-label='Patterns']")
             s.shot("market-patterns", "section[aria-label='Analyse']")
 

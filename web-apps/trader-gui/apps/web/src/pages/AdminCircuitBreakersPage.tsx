@@ -13,6 +13,8 @@ import { ApiError } from "@/api/apiFetch.js";
 import { HeaderTip } from "@/components/shared/HeaderTip.js";
 import { FieldHelp } from "@/components/shared/FieldHelp.js";
 import { isUnconfirmed } from "@/lib/bulkOutcome.js";
+import { haltLevel } from "@/components/market/Badges.js";
+
 
 const th = "px-2 py-1.5 text-left font-medium";
 const fieldCls =
@@ -173,7 +175,7 @@ export function AdminCircuitBreakersPage() {
               {activeHalts.map((h) => (
                 <tr key={h.symbol} className="border-b border-raised">
                   <td className="px-2 py-1 font-mono font-medium">{h.symbol}</td>
-                  <td className="px-2 py-1 font-mono">{h.level ?? "—"}</td>
+                  <td className="px-2 py-1 font-mono">{haltLevel(h.level) ?? "—"}</td>
                   <td className="px-2 py-1 text-right font-mono text-fg-dim">
                     {h.trigger_price ?? "—"}
                   </td>

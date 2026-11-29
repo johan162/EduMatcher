@@ -23,8 +23,20 @@ function coerceSide(side: string | null | undefined): Side | null {
   return side === "BUY" || side === "SELL" ? side : null;
 }
 
+/** A history row's trade ids: pm-stats keeps them as JSON text. */
+function historyTradeIds(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const ids: unknown = JSON.parse(raw);
+    return Array.isArray(ids) ? ids.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
 /** Map a durable stats `order_events` FILL row to a display row. */
 export function fillRowFromHistory(e: OrderHistoryEvent): FillRow {
+  const ids = historyTradeIds(e.trade_ids);
   return {
     key: `h-${e.order_id}-${e.seq}`,
     ts: e.ts,
@@ -33,8 +45,8 @@ export function fillRowFromHistory(e: OrderHistoryEvent): FillRow {
     fillQty: e.fill_qty,
     fillPrice: e.fill_price,
     remaining: e.remaining_qty,
-    tradeId: e.trade_id,
-    extraTradeCount: 0,
+    tradeId: ids[0] ?? null,
+    extraTradeCount: Math.max(0, ids.length - 1),
     orderId: e.order_id,
     live: false,
   };

@@ -199,7 +199,7 @@ time. Copy `web-apps/trader-gui/.env.example` to `.env` and adjust.
 |---|---|---|
 | `VITE_API_BASE` | *(empty)* | Base URL for the `pm-api-gwy` REST API. Empty relies on the dev proxy / same-origin reverse proxy. |
 | `VITE_WS_BASE` | *(empty)* | Base URL for WebSocket connections. Empty resolves against the page origin (`http`→`ws`, `https`→`wss`). |
-| `VITE_APP_TITLE` | `EduMatcher Trading` | Title on the login screen, shown as `<title> · pm-trading-ui`. The browser tab title is fixed in `apps/web/index.html`, and the top bar always shows `EduMatcher pm-trader`. |
+| `VITE_APP_TITLE` | `MarketSim Trading` | Title on the login screen, shown as `<title> · pm-trading-ui`. The browser tab title is fixed in `apps/web/index.html`, and the top bar always shows `MarketSim pm-trader`. |
 | `VITE_MAX_OVERVIEW_SYMBOLS` | `250` | Cap on the broad book/trades subscription (Market Overview). |
 | `VITE_MAX_FOCUS_SYMBOLS` | `25` | Cap on the focused per-symbol depth/auction subscription set (active symbol + watchlist). |
 | `VITE_CHART_HISTORY_TICKS` | `1000` | Historical prints fetched for an intraday chart. |
