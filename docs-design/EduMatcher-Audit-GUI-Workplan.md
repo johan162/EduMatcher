@@ -2481,3 +2481,396 @@ AGF26.
 - **Holistic review of AG26–AG32** (AGF179–AGF186): the lane cap, the sweep holding one tape, a case log holding its items' dispositions, the behavioural lane without the replay filter, Open in Market Replay. The standing rules were checked mechanically, and two small items are left open (AGF185).
 - **Docs:** the README's R2 workspaces and the gateway's needs; the operator chapter (rule states, scope, pin, export, Replay); the REST chapter (lane detail and the new reason, the lane cap, a case's log); design §8 "As built (R2)"; the benchmark's scan section; the R2 release checklist ticked with its tests.
 - **To confirm:** AGF178 (prepare the reference trail again to measure it?), and AGF181's choice to keep removed items' dispositions in a case's log.
+
+## 9. Finding remediation work packages
+
+This section turns section 8 into an ordered, area-specific remediation plan.
+It is a new plan, not a claim that the work below has been performed. Estimates
+are **ideal developer days**, including the WP's focused tests and directly
+related documentation, but excluding machine queue time for a large benchmark.
+They target about two days each and never exceed three. Large changes are
+split into independently testable increments; the last increment, not a
+partial refactor, closes the finding.
+
+### 9.1 Scope, status and ordering
+
+- **P1 and P2 are mandatory.** The mandatory gate is not met until all P1
+  and P2 findings have a verified resolution, the proposed decisions marked
+  "to confirm" have explicit maintainer confirmation, and the relevant
+  packages below are done. The pre-existing AG25 and AG33 completion marks
+  do not imply that gate is met.
+- **P3 packages are optional after the mandatory gate**, but every remaining
+  P3 item is explicitly scheduled or accounted for in §9.4. A P3 deferral
+  must remain visible; it is not a completed fix.
+- Work in the displayed order: finish the P1 packages before the P2 packages,
+  then P3. Within a severity, the displayed order is the recommended
+  priority. Dependencies are explicit; no P3 package is a prerequisite of a
+  mandatory package.
+- An AGF can occur in more than one WP when its work spans stages or areas.
+  It is closed only when **all** listed packages for its remaining scope are
+  done and their acceptance criteria met.
+- Section 8 is a historical findings log, not a list of 186 unfixed bugs.
+  Findings already fixed or resolved there are mapped in §9.4 to the
+  original AG work and its evidence. Do not reopen them merely to fill the
+  new status list. A documented, valid "unavailable" or conservative result
+  is not automatically a bug; unfulfilled promised functionality and
+  unconfirmed decisions are explicitly scheduled below.
+- Before starting a package, check the current implementation and later
+  section 8 notes: a subsequent WP may already have completed part of it.
+  If all its acceptance criteria are independently evidenced, record the
+  evidence and close it without duplicating work. If a decision remains
+  unconfirmed, a test alone does not confirm it.
+- Follow the **test-first delivery rule** above for every code change. Where
+  a package is an assessment or a decision, record the evidence and decision;
+  write a failing contract test first for any subsequent behaviour change.
+  Update API schemas/docs and generated artifacts when applicable.
+- If an estimate proves too small, split the unfinished scope into additional
+  same-area packages, each at most 3 d, and update this table and §9.4.
+  Do not lower a measured threshold or claim completion without evidence.
+
+Legend: ☐ not started · ◐ in progress · ☑ done · ⚠ blocked. All new packages
+start **☐**, including those requiring confirmation of an already implemented
+choice.
+
+### 9.2 Status list
+
+#### P1 — mandatory; do first
+
+| WP | Area and outcome | Findings | Depends on | Est. | Status |
+|---|---|---|---|---:|:---:|
+| AGR1 | Canonical record spool for preparation | AGF126 | — | 2 d | ☐ |
+| AGR2 | Streaming replay reconstruction | AGF126 | AGR1 | 2.5 d | ☐ |
+| AGR3 | Bounded market-model preparation | AGF126 | AGR1, AGR2 | 2.5 d | ☐ |
+| AGR4 | Bounded Explorer and aggregate preparation | AGF126 | AGR1, AGR2, AGR3 | 2 d | ☐ |
+| AGR5 | Safe streaming-build integration and recovery | AGF126 | AGR1–AGR4 | 2 d | ☐ |
+| AGR6 | Reference prepare benchmark and supported scope | AGF126 | AGR5 | 2 d | ☐ |
+
+#### P2 — mandatory; after P1
+
+| WP | Area and outcome | Findings | Depends on | Est. | Status |
+|---|---|---|---|---:|:---:|
+| AGR7 | Asynchronous snapshot pinning contract and worker | AGF29 | AGR5 | 2.5 d | ☐ |
+| AGR8 | Snapshot pinning client and performance validation | AGF29 | AGR7 | 2 d | ☐ |
+| AGR9 | Full-reference behavioural scan benchmark | AGF178 | AGR6 | 2 d | ☐ |
+| AGR10 | Confirm detector and profile contracts | AGF136, AGF137 | — | 1.5 d | ☐ |
+| AGR11 | Confirm review subjects, retention and authorization | AGF164, AGF165, AGF166 | — | 2 d | ☐ |
+| AGR12 | Confirm behavioural lane and sweep-version contracts | AGF170, AGF171 | AGR10 | 2 d | ☐ |
+
+#### P3 — optional; after the mandatory gate
+
+| WP | Area and outcome | Findings | Depends on | Est. | Status |
+|---|---|---|---|---:|:---:|
+| AGR13 | Scope metadata and aggregate scope | AGF25, AGF60 | — | 2 d | ☐ |
+| AGR14 | Run selector, time controls and venue timezone | AGF26 | AGR13 | 2 d | ☐ |
+| AGR15 | Snapshot and generation retention | AGF32, AGF117 | AGR8 | 2.5 d | ☐ |
+| AGR16 | Export retention | AGF117 | AGR15 | 1.5 d | ☐ |
+| AGR17 | Snapshot-specific CLI reproduction | AGF35, AGF37, AGF51 | — | 2.5 d | ☐ |
+| AGR18 | Replay handling of mixed sequence records | AGF41 | — | 1.5 d | ☐ |
+| AGR19 | Explorer default and shareable cursor | AGF53, AGF59 | — | 2 d | ☐ |
+| AGR20 | Finding-card market context | AGF56 | — | 2 d | ☐ |
+| AGR21 | Basket interval and chart selections | AGF57 | — | 2 d | ☐ |
+| AGR22 | Self-trade aggregation fixture | AGF61 | — | 1 d | ☐ |
+| AGR23 | Binned market-quality series | AGF82 | — | 2 d | ☐ |
+| AGR24 | Markouts and auction benchmarks | AGF68, AGF83 | AGR23 | 2.5 d | ☐ |
+| AGR25 | Participant activity distributions | AGF83 | — | 2 d | ☐ |
+| AGR26 | Participant concentration and liquidity dependence | AGF84 | — | 2 d | ☐ |
+| AGR27 | Recorded AI preset mapping | AGF71 | — | 2 d | ☐ |
+| AGR28 | News absorption frames | AGF77 | — | 2 d | ☐ |
+| AGR29 | News markers on market displays | AGF79 | AGR28 | 2 d | ☐ |
+| AGR30 | Configurable clearing link | AGF81 | — | 1.5 d | ☐ |
+| AGR31 | GUI workspace chunking | AGF87 | — | 1.5 d | ☐ |
+| AGR32 | Replay playback, looping and next finding | AGF89, AGF103 | — | 2 d | ☐ |
+| AGR33 | Replay records timeline | AGF102 | — | 2 d | ☐ |
+| AGR34 | Queue reason and price-level entry point | AGF104, AGF105 | — | 2 d | ☐ |
+| AGR35 | Command-derived auction curves | AGF111 | — | 2.5 d | ☐ |
+| AGR36 | Parquet deployment policy | AGF114 | — | 1 d | ☐ |
+| AGR37 | Authorized export and job inventory | AGF118 | — | 2 d | ☐ |
+| AGR38 | Animated teaching clips | AGF123 | — | 2 d | ☐ |
+| AGR39 | Saved-view layout restoration | AGF124 | — | 1.5 d | ☐ |
+| AGR40 | Detector eligibility contract | AGF139 | — | 2 d | ☐ |
+| AGR41 | Labelled-scenario context and chip | AGF146 | — | 1.5 d | ☐ |
+| AGR42 | Scenario recorder fixture reuse | AGF147 | — | 2 d | ☐ |
+| AGR43 | Closed cases and historical case logs | AGF167, AGF181 | AGR11 | 1.5 d | ☐ |
+| AGR44 | Cycle overlay completeness | AGF173, AGF175, AGF185 | AGR12 | 2 d | ☐ |
+| AGR45 | Candidate dispositions across rescans | AGF185 | AGR11, AGR12 | 2 d | ☐ |
+| AGR46 | Sweep snapshot selection | AGF174 | — | 1.5 d | ☐ |
+| AGR47 | Post-uncross book publication decision | AGF7 | — | 1.5 d | ☐ |
+| AGR48 | Per-collection forensics report location | AGF12 | — | 1.5 d | ☐ |
+| AGR49 | Pivot time-bucket dimension | AGF50 | — | 2 d | ☐ |
+| AGR50 | Illustrations on evidence cards | AGF93 | AGR28 | 2 d | ☐ |
+
+The sequence is a priority plan, not a promise that elapsed time equals the
+sum of estimates. The initial estimates total **13 d for P1**, **12 d for
+P2** (25 d mandatory), and **71 d for P3**: 96 d overall. These are planning
+estimates, not guarantees, and exclude waiting for decisions or machines.
+For AGR6 and AGR9, secure the reference trail, an eligible machine and
+benchmark time in advance. If unavailable, mark the package and the mandatory
+gate **blocked**; measurements of the smaller slice do not substitute for
+the reference run.
+
+### 9.3 Package contracts
+
+Each package below names an observable exit condition. Existing tests may be
+reused as regression guards; new tests must exercise the missing contract.
+
+#### P1 — bounded preparation (AGF126)
+
+- **AGR1 — Canonical spool.** Replace the all-records-in-memory handoff with
+  a bounded, ordered on-disk stream in job scratch. Test identical canonical
+  order, run boundaries, duplicate records, timestamps and gap evidence
+  against the existing small-world output. Prove cancellation and I/O errors
+  do not publish a generation. This is a prerequisite, not a claim that
+  total worker memory is already bounded.
+- **AGR2 — Replay reconstruction.** Consume the spool without retaining the
+  entire input; spill/index reconstruction state where necessary. Test
+  stories, findings, causation and run resets against independent fixture
+  expectations. Preserve evidence and deterministic results; do not sample.
+- **AGR3 — Market model.** Build book observations, trades, lifelines,
+  masks and quality inputs from bounded streams/indexed state rather than a
+  whole-session tape. Test interleaved symbols, gap/uncross boundaries and
+  executions against the existing world; check memory on a scaled fixture.
+- **AGR4 — Explorer and aggregates.** Make episode/graph and aggregate
+  writers consume bounded intermediate stores. Test multi-run identities,
+  duplicate trades, per-gateway sides and incomplete input against the
+  existing externally observable results.
+- **AGR5 — Integration/recovery.** Integrate the stages into `prepare` with
+  bounded batches, disk/output quota checks and progress; atomically publish
+  only a complete generation. Test cancellation, quota exhaustion, writer
+  failure, retry and concurrent readers against the previous generation.
+  Test a configured memory-limit failure is explicit, never a partial success.
+- **AGR6 — Reference proof.** Run the documented ≥10-million-event
+  reference benchmark, recording fixture distribution, host, peak worker RSS,
+  duration, disk and read correctness. The worker must peak **at most
+  4 GiB** and finish within the configured one-hour job timeout; do not
+  merely raise the limit to conceal the existing failure. Check cold/warm
+  read results and report preparation time separately. Update the operator
+  supported-size statement only to the proven scope. If it fails, AGR6
+  stays open and further bounded same-area WPs are required.
+
+#### P2 — snapshot preparation, scan measurement and decisions
+
+- **AGR7 — Async pinning.** Move expensive hashing, active-file cutoff/copy
+  and archive verification out of the request thread into a worker job;
+  define the request/job/result and snapshot identity contracts. Preserve
+  fixed complete-line cutoffs and manifest semantics. Test mutation,
+  concurrent pin, failure and cancellation; no partial snapshot is visible.
+  Update the API contract/OpenAPI and error documentation.
+- **AGR8 — Pinning UX and measurement.** Adapt the picker to track the pin
+  job and only offer the snapshot after successful completion. Test visible
+  progress, failure, retry and keyboard operation. On the reference trail,
+  prove the acknowledgement is ≤1 s and progress/heartbeat refreshes within
+  2 s as specified in design §11.1; record actual pin time separately.
+  If hashing is already asynchronous, verify these contracts instead.
+- **AGR9 — Scan benchmark.** Repin and prepare the reference trail using
+  AGR6, then run all shipped detector/profile settings and publish scan
+  elapsed time, peak worker memory, scope, exclusions and candidate counts.
+  Verify no silent truncation or success-shaped unsupported result. Compare
+  with the slice and any applicable design target; if a target is missed,
+  split and implement further mandatory scan-performance WPs rather than
+  treating the measurement alone as a fix.
+- **AGR10 — Detector/profile decisions.** Obtain maintainer confirmation of
+  keyed windows/baselines and inline explicit versioned profiles; record the
+  decision, rationale and scope in the design. Verify cross-window episodes,
+  quiet windows and reproducible profiles against the shipped detectors.
+  If rejected, amend the contract with test-first same-area WPs, not a silent
+  compatibility switch.
+- **AGR11 — Review-state decisions.** Confirm subject identity, per-snapshot
+  scope, soft removal/history and ADMIN-only reads/writes. Test stable
+  references under filtering/pagination, removed-item audit history and the
+  role matrix; obtain and record the maintainer's explicit decisions.
+- **AGR12 — Lane/sweep decisions.** Confirm latest-succeeded-scan selection,
+  `NO_SCAN`, separate `/behaviour`, and derived profile version identity.
+  Test failed/running newer scans, multiple snapshots and version collisions;
+  record the approved contract and its evidence.
+
+#### P3 — coverage, analysis and usability
+
+- **AGR13 — Scope metadata.** Expose `as_of`, effective and context scopes
+  on the relevant response families and make aggregate scope truthful.
+  Test window/run/gateway filters against independently counted records;
+  if a metric cannot be scoped, label it unavailable rather than showing a
+  whole-snapshot value as scoped.
+- **AGR14 — Time and run controls.** Provide the run selector, time controls
+  and venue timezone with clear UTC/venue conversion. Test multi-run,
+  daylight-saving and deep-link restoration; never silently mix runs.
+- **AGR15 — Snapshot retention.** Specify and implement explicit snapshot
+  and generation expiry with safe handling of active jobs and linked
+  evidence. Tests cover retained generations, expired IDs, concurrent reads
+  and explicit unavailable results.
+- **AGR16 — Export retention.** Add a bounded export lifecycle with
+  authorized listing/removal and explicit expiry, without deleting evidence
+  sources or active downloads. Test expired export, access roles and cleanup.
+- **AGR17 — CLI reproduction.** Add pinned-snapshot input to the relevant
+  audit CLI reads and advertise a CLI only when it selects exactly the
+  response scope. Verify against pinned bytes after the live collection
+  changes; unsupported route/filter combinations retain an explicit reason.
+- **AGR18 — Mixed sequence replay.** Make replay refuse or explicitly
+  account for unsequenced records in mixed trails, consistent with GUI
+  eligibility. Test that a mixed trail never yields an incomplete successful
+  re-run; retain an explicit legacy-trail refusal.
+- **AGR19 — Explorer navigation.** Assess orphan-heavy real-session lists;
+  provide a clearly labelled default and a way to include all records, plus
+  a stable page cursor in shared links. Test a fresh login and a long list;
+  no evidence is silently discarded.
+- **AGR20 — Finding context.** Add ordered before/during/after events,
+  counterparties and a pinned chart to evidence cards. Test missing/gapped
+  context, scope and links without asserting causation from proximity.
+- **AGR21 — Basket selections.** Pin gateway, interval and chart selection
+  with snapshot, generation and scope; test persistence, deep links, compare
+  and export of those exact selections.
+- **AGR22 — Self-trade fixture.** Add an actual self-gateway execution and
+  assert one venue execution but both gateway sides in aggregates and flows.
+- **AGR23 — Quality series.** Provide bounded time-binned spread and depth
+  series with coverage/excluded-time hatching. Test weighted values and bins
+  intersecting gaps, halts and one-sided books.
+- **AGR24 — Execution benchmarks.** Define and implement signed markouts
+  and an explicitly auction-specific benchmark, then expose them on the
+  execution/quality views. Test direction, horizons, unavailable marks and
+  auction-versus-continuous separation. Do not label effective spread as a
+  substitute for either measure.
+- **AGR25 — Activity distributions.** Add scoped order type/TIF, size,
+  lifetime/censoring and rate/phase distributions to participant profiles.
+  Test denominators, missing inputs, small samples and comparator scopes.
+- **AGR26 — Concentration and dependence.** Define eligible denominators,
+  numerator and exclusions for contributor concentration and liquidity
+  dependence before implementation. Test self-trades, zero denominators,
+  auction activity and incomplete evidence; display definitions and counts.
+- **AGR27 — Preset mapping.** Record and pin an explicit gateway-to-preset
+  mapping in simulation provenance; show it only when recorded. Test
+  changed mappings, absent mapping and snapshot identity; never infer a
+  preset from a gateway name.
+- **AGR28 — News absorption.** Build recorded news/trade frames using the
+  measured clock offset and uncertainty. Test valid offset, absent context,
+  excessive uncertainty and gaps; never invent alignment.
+- **AGR29 — News markers.** Add news to Overview/Market only where the
+  measured offset is valid, including uncertainty and inaccessible-source
+  reasons. Test marker timing against a recorded co-observation fixture.
+- **AGR30 — Clearing link.** Resolve the clearing GUI address from a
+  deployment-aware setting and map the requested dates to the venue session
+  day. Test non-default ports/proxies and timezone boundaries, with a clear
+  unavailable state when no trustworthy target exists.
+- **AGR31 — Route chunking.** Lazy-load workspace code while retaining the
+  shared shell and ECharts separation. Record actual uncompressed/gzip
+  chunk sizes and test navigation and loading failures; no claim that a
+  particular bundle target is met without a build measurement.
+- **AGR32 — Playback.** Add Replay play/pause, speed, interval loop and
+  next-finding seek on the shared cursor. Test gap freezes, reduced motion,
+  keyboard access and restoration of the bookmark/deep link.
+- **AGR33 — Record timeline.** Include relevant market-wide records alongside
+  symbol records in canonical order, with bounded pagination and explicit
+  scope. Test multiple runs, seek, time boundaries and a >1,000-row window.
+- **AGR34 — Queue UX.** Make capability and job reasons consistent without
+  losing the underlying cause; offer the existing price-level question from
+  the ladder. Test ineligible and divergent re-runs and never imply exact
+  queue order from aggregate recorded levels.
+- **AGR35 — Auction curves.** Build command-derived curves only when
+  recorded input and initial book are sufficient; otherwise retain the
+  recorded-book/indicative fallback and its provenance. Test gaps, cancels,
+  amendments and an uncross against independently constructed books.
+- **AGR36 — Parquet deployment.** Decide whether the shipped image includes
+  the optional `audit` extra; record the trade-off and test both an installed
+  Parquet export and the explicit `PARQUET_UNAVAILABLE` path.
+- **AGR37 — Export inventory.** Provide an ADMIN-only Investigations list
+  of authorized exports and jobs with status and download links. Test role
+  denial, failed/expired jobs and absence of credentials in links.
+- **AGR38 — Teaching clips.** Produce an accessible animated SVG frame strip
+  (or a specifically chosen video format) from recorded frames, with a
+  static/reduced-motion alternative and gap panels. Test redaction,
+  provenance, snapshot identity and the “not evidence” label.
+- **AGR39 — Saved view layout.** Persist supported drawer/layout and scroll
+  state alongside the existing address-based view, scoped to the current
+  snapshot. Test restore, malformed stored input and keyboard focus.
+- **AGR40 — Detector eligibility.** Confirm and enforce, or explicitly
+  validate per-detector enforcement of, phase and order-type eligibility.
+  Test each affected detector's excluded inputs and exposed scope; do not
+  conflate market-wide windows with symbol-specific phases.
+- **AGR41 — Label context.** Expose pinned scenario labels and the labelled
+  chip only when the corresponding label file is attached and verified.
+  Test no labels, changed labels and explicit Recorded/Illustrative provenance.
+- **AGR42 — Recorder reuse.** Remove the duplicated test-recorder logic by
+  reusing or extracting the common recorder without changing the audit
+  world's public fixtures. Compare every baseline-world expected record and
+  replay verdict before and after.
+- **AGR43 — Case closure/log decisions.** Confirm and document which
+  operations closed cases permit and whether removed items' dispositions
+  remain in the case log. Test close/reopen, later dispositions and history;
+  preserve previously recorded audit rows.
+- **AGR44 — Ring overlay.** Retrieve all relevant cycle components in
+  bounded pages or another bounded representation and light each at its
+  recorded last leg. Test >20 occurrences, caps, partial results and scan
+  completion. Confirm whether the added `path` changes the detector's
+  versioned output contract.
+- **AGR45 — Rescan dispositions.** Define stable matching across scans and
+  thresholds, including split/merged groups. Preserve each old scan's
+  disposition and never automatically transfer a judgement to a different
+  candidate without a documented, auditable reviewer action. Test threshold
+  changes, ambiguous matches and historical case references.
+- **AGR46 — Sweep snapshot selection.** Replace manual-only snapshot IDs
+  with an authorized, bounded picker while retaining exact IDs in the job.
+  Test unavailable/unprepared sources, duplicate selection and role checks.
+- **AGR47 — Uncross publication.** Decide with the engine maintainer whether
+  to publish a fresh post-uncross book; verify opening and reopening
+  sequences and the audit heatmap. If not published, retain the explicit
+  end-of-observation gap and document the limitation rather than fabricate
+  book state.
+- **AGR48 — Forensics location.** Give each collection an unambiguous
+  configured report location/key and migrate or explicitly reject ambiguous
+  neighbouring reports. Test two collections sharing a parent and
+  `DIFFERENT_INPUTS` protection.
+- **AGR49 — Pivot time dimension.** Verify whether AG14 actually delivered
+  the promised time bucket; if not, add a bounded, scope-qualified dimension
+  and exact drill-through. Test partial buckets, timezone and counts against
+  admitted-order records.
+- **AGR50 — Evidence-card illustration.** Provide the relevant illustration
+  from an evidence card using the same snapshot, scope and cursor. Test
+  provenance, unavailable source, gap handling and the static alternative.
+
+### 9.4 Finding reconciliation
+
+The following is a **coverage map**, not an assertion that historical
+accepted limitations disappeared. “Historical” means the section 8 resolution
+records a fix, test, conservative handling or deliberate accepted behaviour;
+use its original AG WP and done note as the evidence. Where a prior row
+promised later work but did not prove it, the remaining item is assigned to
+AGR above instead. Section 8 retains the detailed reasoning and tests.
+
+#### Pending or requiring confirmation
+
+| Severity | Finding → remaining package(s) |
+|---|---|
+| P1 | AGF126 → AGR1–AGR6 |
+| P2 | AGF29 → AGR7–AGR8; AGF178 → AGR9; AGF136, AGF137 → AGR10; AGF164–AGF166 → AGR11; AGF170, AGF171 → AGR12 |
+| P3 | AGF25, AGF60 → AGR13; AGF26 → AGR14; AGF32 → AGR15; AGF117 → AGR15–AGR16; AGF35, AGF37, AGF51 → AGR17; AGF41 → AGR18; AGF53, AGF59 → AGR19; AGF56 → AGR20; AGF57 → AGR21; AGF61 → AGR22 |
+| P3 | AGF82 → AGR23; AGF68 → AGR24; AGF83 → AGR24–AGR25; AGF84 → AGR26; AGF71 → AGR27; AGF77 → AGR28; AGF79 → AGR29; AGF81 → AGR30; AGF87 → AGR31; AGF89, AGF103 → AGR32; AGF102 → AGR33; AGF104, AGF105 → AGR34 |
+| P3 | AGF111 → AGR35; AGF114 → AGR36; AGF118 → AGR37; AGF123 → AGR38; AGF124 → AGR39; AGF139 → AGR40; AGF146 → AGR41; AGF147 → AGR42; AGF167, AGF181 → AGR43; AGF173, AGF175 → AGR44; AGF185 → AGR44–AGR45; AGF174 → AGR46 |
+| P3 | AGF7 → AGR47; AGF12 → AGR48; AGF50 → AGR49; AGF93 → AGR50 |
+
+#### Historical findings already addressed or accepted in section 8
+
+| Severity | Original WP → finding IDs |
+|---|---|
+| P1 | AG25 → AGF127; AG30 → AGF159 |
+| P2 | AG2 → AGF5; AG4 → AGF11; AG7 → AGF17, AGF18, AGF19; AG10 → AGF33; AG11 → AGF40; AG13 → AGF55; AG16 → AGF70 |
+| P2 | AG25 → AGF128, AGF129, AGF130, AGF131; AG26 → AGF138; AG27 → AGF142, AGF143; AG28 → AGF148, AGF149, AGF150, AGF151; AG29 → AGF154, AGF155, AGF156 |
+| P2 | AG30 → AGF160, AGF161; AG32 → AGF172; AG33 → AGF177, AGF179, AGF183 |
+| P3 | AG0 → AGF1, AGF2; AG1 → AGF3; AG2 → AGF4, AGF6; AG3 → AGF8, AGF9, AGF10; AG5 → AGF13, AGF14; AG6 → AGF15, AGF16 |
+| P3 | AG7 → AGF20, AGF21, AGF22, AGF23, AGF24; AG8 → AGF27, AGF28; AG9 → AGF30, AGF31; AG10 → AGF34, AGF36, AGF38, AGF39 |
+| P3 | AG11 → AGF42, AGF43, AGF44, AGF45, AGF46, AGF47; AG12 → AGF48, AGF49, AGF52; AG13 → AGF54, AGF58; AG14 → AGF62, AGF63, AGF64, AGF65 |
+| P3 | AG15 → AGF66, AGF67, AGF69; AG16 → AGF72, AGF73; AG17 → AGF74, AGF75, AGF76; AG18 → AGF78, AGF80, AGF85, AGF86; AG19 → AGF88, AGF90, AGF91, AGF92 |
+| P3 | AG20 → AGF94, AGF95, AGF96, AGF97, AGF98, AGF99; AG21 → AGF100, AGF101; AG22 → AGF106, AGF107, AGF108, AGF109, AGF110, AGF112, AGF113 |
+| P3 | AG23 → AGF115, AGF116, AGF119; AG24 → AGF120, AGF121, AGF122, AGF125; AG25 → AGF132, AGF133, AGF134, AGF135; AG26 → AGF140, AGF141 |
+| P3 | AG27 → AGF144, AGF145; AG28 → AGF152, AGF153; AG29 → AGF157, AGF158; AG30 → AGF162, AGF163; AG31 → AGF168, AGF169; AG32 → AGF176; AG33 → AGF180, AGF182, AGF184, AGF186 |
+
+AGF70's offset-measurement gap is resolved by P1 AGF159; the separate
+unbuilt illustration and marker work is tracked as P3 AGF77/AGF79.
+AGF161's adverse-selection candidates were intentionally not tuned away:
+their presence is a measured outcome, not proof of misconduct. AGF157's
+overlapping detector shapes are documented, not a mandate to tune away true
+overlap. AGF75's bounded-bucketing contract and AGF76's sliding-window
+player were accepted as implemented; this plan does not fabricate a need
+for an additional cursor merely because the original proposal suggested one.
+
+Before declaring the mandatory gate complete, re-check §9.4 against the
+then-current section 8 for added findings and re-run the relevant acceptance
+tests. Record any newly discovered P1/P2 finding as mandatory work rather
+than hiding it behind a completed package.
