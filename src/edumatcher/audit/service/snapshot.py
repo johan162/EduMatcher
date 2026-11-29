@@ -52,7 +52,7 @@ import re
 import shutil
 import tempfile
 from collections.abc import Callable, Iterator
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -83,6 +83,8 @@ from edumatcher.audit.service.coverage import (
 )
 from edumatcher.audit.service.simcontext import ClockOffset, SimContextPin
 from edumatcher.audit.service.simcontext import attach as attach_sim_context
+from edumatcher.audit.service.simcontext import measure_offset
+from edumatcher.audit.service.simcontext import observations as sim_observations
 from edumatcher.sim_scenarios import labels as scenario_labels
 from edumatcher.audit.service.forensics import (
     Attachment,
@@ -544,6 +546,11 @@ def verify_snapshot(
     }
 
 
+def _iso_ns(stamp: str) -> int:
+    when = datetime.fromisoformat(stamp)
+    return int(when.timestamp()) * 1_000_000_000 + when.microsecond * 1000
+
+
 def _check_retained(path: Path, pinned: SourceFile) -> None:
     try:
         size = path.stat().st_size
@@ -584,6 +591,10 @@ def _describe(
     coverage = CoverageTally()
     priced: set[str] = set()
     scales: dict[str, int] = {}
+    # The simulator's observations of engine messages, matched by id to the
+    # trail's receipt of the same message: the clock offset (AG30).
+    heard = sim_observations(work) if sim is not None else {}
+    pairs: list[tuple[int, int]] = []
     for e in iter_entries(paths):
         count += 1
         # Relative to the collection: no host path leaves the gateway.
@@ -599,11 +610,15 @@ def _describe(
             runs.append(_RunTally(len(runs), e.timestamp))
         runs[-1].add(e)
         coverage.add(e, runs[-1].run)
+        if heard and e.msg_id in heard:
+            pairs.append((heard[e.msg_id], _iso_ns(e.timestamp)))
         if e.topic.startswith(_PRICED) and isinstance(e.payload.get("symbol"), str):
             priced.add(e.payload["symbol"])
             if isinstance(e.payload.get("tick_decimals"), int):
                 scales.setdefault(e.payload["symbol"], e.payload["tick_decimals"])
     described = tuple(r.info() for r in runs)
+    if sim is not None:
+        sim = replace(sim, offset=measure_offset(pairs))
     rerun = coverage.rerun()
     evidence = Evidence(
         entries=count,

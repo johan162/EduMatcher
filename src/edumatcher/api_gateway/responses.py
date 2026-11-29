@@ -1502,7 +1502,9 @@ class AuditClockOffset(BaseModel):
     measured: bool = Field(description="Measured from events both clocks observed.")
     offset_ns: str | None = Field(description="Simulator clock minus the engine's.")
     uncertainty_ns: str | None
-    reason: str | None = Field(description="`NO_CO_OBSERVED_EVENTS` when not measured.")
+    reason: str | None = Field(
+        description="`NO_CO_OBSERVED_EVENTS` when not measured (no engine message the simulator recorded receiving is in the trail)."
+    )
     detail: str
 
 

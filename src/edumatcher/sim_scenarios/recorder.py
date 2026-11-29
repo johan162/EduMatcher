@@ -32,6 +32,8 @@ import edumatcher.models.clock as models_clock
 from edumatcher.audit.main import _meta_section
 from edumatcher.audit.writer import AuditFile
 from edumatcher.config_deploy import deploy
+from edumatcher.market_sim.main import observe_engine
+from edumatcher.market_sim.news_history import NEWS_HISTORY_DB
 from edumatcher.messaging.bus import CausalPublisher, SequencedPublisher
 from edumatcher.models.envelope import envelope_frame, new_ulid
 from edumatcher.models.generated.order import (
@@ -54,6 +56,11 @@ MS = 1_000_000
 RECEIPT_LATENCY_NS = MS
 #: Engine time between two commands of a burst.
 STEP_NS = 10 * MS
+#: The simulator's clock against the engine's (pm-market-sim's clock runs
+#: this far ahead): news is stamped on it, and so are the simulator's
+#: observations of the engine's ``session.state``, which is how the Audit GUI
+#: measures it back.
+SIM_CLOCK_OFFSET_NS = 250 * MS
 
 
 class _Clock:
@@ -73,6 +80,7 @@ class _Recorder:
         self.clock = clock
         self.tz = tz
         self.file = AuditFile(path, 512 * 1024 * 1024, tz)
+        self.news_db = path.parent / NEWS_HISTORY_DB.name
 
     def send_multipart(self, frames: list[bytes]) -> None:
         # As pm-audit's AuditProcess._receive_one_message.
@@ -83,6 +91,8 @@ class _Recorder:
         )
         line = f"[{now.isoformat(timespec='milliseconds')}] [{topic}] [{_meta_section(frames)}] {json.dumps(payload)}"  # fmt: skip
         self.file.write(now.astimezone(self.tz).date().isoformat(), [line])
+        # pm-market-sim hears the same message, on its own clock.
+        observe_engine(self.news_db, frames, ns + SIM_CLOCK_OFFSET_NS)
 
     def close(self, linger: int | None = None) -> None:
         """The engine closing its PUB socket at shutdown; pm-audit runs on."""

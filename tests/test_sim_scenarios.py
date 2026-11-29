@@ -37,6 +37,7 @@ from edumatcher.sim_scenarios import corpus, labels, scenarios
 from edumatcher.sim_scenarios.cli import main as cli_main
 from edumatcher.sim_scenarios.config import CONFIG_YAML
 from edumatcher.sim_scenarios.marker import NotASimulation, require_simulation
+from edumatcher.sim_scenarios.recorder import SIM_CLOCK_OFFSET_NS
 
 MS = 1_000_000
 SEC = 1_000_000_000
@@ -140,7 +141,8 @@ def _news(collection: Path) -> list[tuple[int, list[str], str]]:
         return []
     with closing(sqlite3.connect(path)) as conn:
         rows = conn.execute("SELECT ts_ns, targets, status FROM news_events").fetchall()
-    return [(int(t), json.loads(g), s) for t, g, s in rows]
+    # News is stamped on the simulator's clock: back to the trail's.
+    return [(int(t) - SIM_CLOCK_OFFSET_NS, json.loads(g), s) for t, g, s in rows]
 
 
 # --- The patterns, from design §4.2 --------------------------------------------------

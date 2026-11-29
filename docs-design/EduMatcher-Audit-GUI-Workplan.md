@@ -93,7 +93,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 27 | AG27 | Scenario bots, labelled corpus and benign look-alikes | AG26, D7 | 3 d | ☑ | 2026-11-29 |
 | 28 | AG28 | Detectors A: layering, churn, paired round trips, circular ring, self-trade/SMP | AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 29 | AG29 | Detectors B: price run, momentum ignition, stop hunting, iceberg pinging, breaker gaming, auction steering, close window | AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
-| 30 | AG30 | Detectors C: liquidity withdrawal, concentration, adverse selection, pre-publication, lead/lag | AG16, AG26, AG27, D3 | 3 d | ☐ | |
+| 30 | AG30 | Detectors C: liquidity withdrawal, concentration, adverse selection, pre-publication, lead/lag | AG16, AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 31 | AG31 | Review state: dispositions, notes, cases, change audit | AG25 | 2.5 d | ☐ | |
 | 32 | AG32 | Behavioural lane UI, evidence cards, threshold workbench, cycle overlay | AG28, AG31 | 2.5 d | ☐ | |
 | 33 | AG33 | R2 hardening, precision/recall report and holistic review | AG28–AG32 | 2 d | ☐ | |
@@ -1033,7 +1033,7 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF67 | AG15 | P3 | Halted time: the heatmap keeps the book observed while halted (it is evidence), but a halted book is not a continuous market. | Halted time is excluded from every quality measure and reported as `halt_ns`. A trade after the resume may still take `mid(t-)` from an observation that began during the halt and is still valid: the engine does not republish its book at a resume. |
 | AGF68 | AG15 | P3 | Design §3.3 also proposes a signed markout (buyer/taker or maker perspective) and an auction-specific benchmark. | Not in AG15: the three §3.1 measures are. Auction prints are counted (`auction_prints`) and never benchmarked against the continuous market. Markouts and auction benchmarks wait for a use: AG18's Market Analyse tab. |
 | AGF69 | AG15 | P3 | An average spread is not a whole number of ticks. | Ticks are given as the exact mean (float); money is that mean at the recorded scale, rounded at 6 tick decimals. Sums and per-trade values stay integers in ticks, because 2 * mid is bid + ask. |
-| AGF70 | AG16 | P2 | Decision D5's default measures the simulator-to-engine clock offset from co-observed events. None exists: pm-market-sim publishes news and values on its own socket, which pm-audit does not record, and nothing in `market_sim_news.db` names an engine record. The test world's 250 ms offset is known to the fixture only. | The offset is reported `measured: false` (`NO_CO_OBSERVED_EVENTS`). No news event is given an engine-clock time, and every pre-publication analysis is disabled (`CLOCK_OFFSET_UNKNOWN`): scenario 12 taken to its limit. The rule for a measured offset (allowed inside the window, `CLOCK_OFFSET_EXCEEDS_WINDOW` outside) is in place and unit-tested. **Open, for the user:** measuring it needs pm-market-sim to record co-observations, e.g. its own receipt time of each engine `session.state` in its database. |
+| AGF70 | AG16 | P2 | Decision D5's default measures the simulator-to-engine clock offset from co-observed events. None exists: pm-market-sim publishes news and values on its own socket, which pm-audit does not record, and nothing in `market_sim_news.db` names an engine record. The test world's 250 ms offset is known to the fixture only. | The offset is reported `measured: false` (`NO_CO_OBSERVED_EVENTS`). No news event is given an engine-clock time, and every pre-publication analysis is disabled (`CLOCK_OFFSET_UNKNOWN`): scenario 12 taken to its limit. The rule for a measured offset (allowed inside the window, `CLOCK_OFFSET_EXCEEDS_WINDOW` outside) is in place and unit-tested. **Resolved in AG30 (AGF159):** pm-market-sim records co-observations, and the pin measures the offset. |
 | AGF71 | AG16 | P3 | Decision D5: no gateway-to-ai_trader preset mapping is recorded by a simulation. | `kind=preset` answers `409 CAPABILITY_UNAVAILABLE` (`NO_PRESET_MAPPING`, a new reason); no label is ever guessed from a gateway's name. |
 | AGF72 | AG16 | P3 | The simulator database is live (WAL, appended to). A file hash would vary with page layout, and a copy taken mid-write would be torn. | Pinned with SQLite's backup API from a read-only connection (the live file is never written); hashed over its rows (news and jumps, canonical JSON), so an unchanged history gives the same snapshot id. Reads go to the copy. |
 | AGF73 | AG16 | P3 | The pin's simulator-clock extent went out as JSON integers, above JavaScript's exact range: the GUI's contract test rejected it. | Fixed before release: the pin's `first_ns`, `last_ns`, `offset_ns` and `uncertainty_ns` are decimal strings, as every `_ns` field (design §3.2). |
@@ -1123,6 +1123,11 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF156 | AG29 | P2 | Calibration on the real slice: price run in ticks gave 240 groups (12 escalated), stop hunting at one stop 53, momentum ignition without a sweep size 17. | Price run in basis points, with at least two aggressive orders (one IOC's sweep is not flow: the `ioc_sweep` look-alike tripped it at seed 2) and 600 shares; momentum ignition 200 shares of sweep; stop hunting two stops and 200 shares. The real slice now gives 57 groups over all twelve detectors, none escalated; the sweeps are in `EduMatcher-Audit-GUI-Detectors.md`. The momentum scenario now sweeps at least 300 shares over two levels (an ignition moves size). |
 | AGF157 | AG29 | P3 | Precision on the corpus below 1 for two detectors. | `price_run_reversal` 0.73 (3 groups in other patterns' sessions, where those scripts have S02 push the price) and `momentum_ignition` 0.80 (2 in stop hunting, the same shape with stops as the reaction). They are shape overlaps, not escalated; escalated precision is 1.00 for every detector. Recorded, not tuned away. |
 | AGF158 | AG29 | P3 | `breaker_gaming` and `close_window` occur once per session, so with `escalate_after` 2 they never escalate within one scan. | As designed: recurrence across sessions is the baseline store's, and escalation per session would need `escalate_after` 1 in the profile. For AG32's workbench. |
+| AGF159 | AG30 | P1 | AGF70: the simulator-to-engine clock offset was never measured, so pre-publication analysis (and news absorption) could never run. | Decided by Johan (2026-11-29): record co-observations. pm-market-sim stores its receipt time of every engine `session.state`, by message id, in `market_sim_news.db` (`engine_observations`, `observe_engine`; schema docs regenerated). The pin matches them to the trail's receipt of the same messages, and `measure_offset` takes the median difference, with half the spread plus 1 ms as the uncertainty. A database with no match (older, or another run's) stays unmeasured (`NO_CO_OBSERVED_EVENTS`). The scenario recorder writes the same rows on a simulator clock 250 ms ahead, and news is stamped on it; tests check that the pin measures it back. `news_absorption` now says `NOT_IN_RELEASE` when the offset is measured: its frames are still to be built (AGF77). |
+| AGF160 | AG30 | P2 | First thresholds on the real slice: liquidity withdrawal 271 groups (6 escalated), concentration 764 (34), adverse selection 308 (130); lead/lag did not finish in 23 minutes. | The rules were sharpened, not only the numbers. Withdrawal counts only the side the stress hits. Concentration is a lift over the partner's own market share, against distinct partner orders, one key per pair. Adverse selection is the gateway's asymmetry over the whole scope, against the cohort, not one sweep's victims. Lead/lag reads only aggressive trades and tests at most `max_tested` triples, the rest counted as `untested`, with Bonferroni over those tested. Real slice now: 200 groups over seventeen detectors, 10 escalated, all adverse-selection outcomes; scan 245 s. The sweeps are in `EduMatcher-Audit-GUI-Detectors.md`. |
+| AGF161 | AG30 | P2 | Adverse selection escalates 10 times on the real slice. | Not tuned away. They are the outcome the detector measures: AI traders picked off almost every time (one 18 of 18, median -84 bp). Design §4.2 says this is an outcome, not proof, and the counter-explanations lead with a stale quoting strategy. A reviewer should see them. |
+| AGF162 | AG30 | P3 | `Detector.unsupported(ctx, params)`: a detector may refuse with its own reason (pre-publication: `CLOCK_OFFSET_UNKNOWN`, `CLOCK_OFFSET_EXCEEDS_WINDOW`, `NOT_ATTACHED`) before the records check. Index and corporate-action events from the trail count as events without a direction (one-sided either way); no trail seen so far records them. | As designed; the tape reads `index.corp_action`, `index.constituent_change` and `index.rebalance` (per symbol updated). |
+| AGF163 | AG30 | P3 | Lead/lag's hits over the scope are one significance test; one episode for them all covered only the first labelled episode. | Significance is the triple's; its hits are reported in clusters (`span_ns`), so each is located where it happened and the triple escalates when they recur. |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2331,4 +2336,32 @@ AGF26.
   told apart.
 - Real slice scan: 191 s for 1.56 M records and twelve detectors; 57 groups,
   none escalated.
+
+### 8.31 AG30 done note (2026-11-29)
+
+- Clock offset (AGF159): `market_sim.news_history` gains `engine_observations`
+  (`append_engine_observation`, `engine_observations`,
+  `read_engine_observations`); `market_sim.main.observe_engine` records
+  them. `audit.service.simcontext.measure_offset` and `observations`; the
+  snapshot's single pass matches them by message id. The scenario recorder
+  (`SIM_CLOCK_OFFSET_NS`) observes on the simulator clock and stamps news on
+  it. Operator guide (Audit GUI, market model), REST chapter and the
+  response model describe it.
+- `audit/service/detectors/catalogue_c.py`: `liquidity_withdrawal`,
+  `counterparty_concentration`, `adverse_selection`, `pre_publication` and
+  `lead_lag` (with `binomial_tail`). They are registered, and the shared
+  helpers of `catalogue_b` are now public. The tape reads index and
+  corporate-action events; `Detector.unsupported` is new.
+- Profile `classroom-r2.json` gains the five, calibrated on the corpus and
+  the real slice (AGF160). The liquidity-withdrawal scenario withdraws 1,500
+  shares and pushes 6 ticks.
+- Tests: `tests/test_audit_clock_offset.py` covers observations, pm-market-sim
+  recording them, a scenario's offset measured back, unmeasured without or
+  with unmatched observations, the uncertainty, and news absorption's
+  reason. `tests/test_audit_detectors_c.py`: as AG28/AG29, plus
+  pre-publication on the engine's clock and unsupported without the offset,
+  and lead/lag's Bonferroni guard and binomial tail.
+- Corpus, 84 sessions: recall 1.00 for all seventeen detectors, escalated
+  precision 1.00 wherever anything escalated. Real slice: 200 groups, 10
+  escalated (AGF161).
 

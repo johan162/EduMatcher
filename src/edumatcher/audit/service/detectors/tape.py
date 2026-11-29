@@ -20,6 +20,11 @@ from edumatcher.models.generated.auction import (
     PREFIX_AUCTION_RESULT,
 )
 from edumatcher.models.generated.circuit_breaker import PREFIX_CIRCUIT_BREAKER_HALT
+from edumatcher.models.generated.index import (
+    TOPIC_INDEX_CONSTITUENT_CHANGE,
+    TOPIC_INDEX_CORP_ACTION,
+    TOPIC_INDEX_REBALANCE,
+)
 from edumatcher.models.generated.order import (
     PREFIX_ENGINE_TRACE,
     PREFIX_ORDER_CANCELLED,
@@ -126,6 +131,9 @@ class Tape:
     uncrosses: list[Uncross] = field(default_factory=list)
     #: (time, state) of every session phase change.
     phases: list[tuple[int, str]] = field(default_factory=list)
+    #: (time, kind, symbol) of every index or corporate-action event the
+    #: trail records (a rebalance once per symbol it updates).
+    corporate: list[tuple[int, str, str]] = field(default_factory=list)
     activity_times: dict[str | None, list[int]] = field(default_factory=lambda: defaultdict(list))  # fmt: skip
 
     def calls(self) -> list[tuple[int, int, str]]:
@@ -155,7 +163,7 @@ def tape(ctx: Any) -> Tape:
 
 
 def _read(view: Any, start: int, end: int) -> Tape:
-    topics = ",".join((TOPIC_ORDER_NEW, TOPIC_ORDER_AMEND, TOPIC_ORDER_CANCEL, PREFIX_ORDER_FILL, TOPIC_QUOTE_NEW, TOPIC_TRADE_EXECUTED, PREFIX_ORDER_TRIGGERED, PREFIX_ENGINE_TRACE, PREFIX_CIRCUIT_BREAKER_HALT, PREFIX_AUCTION_INDICATIVE, PREFIX_AUCTION_RESULT, TOPIC_SESSION_STATE))  # fmt: skip
+    topics = ",".join((TOPIC_ORDER_NEW, TOPIC_ORDER_AMEND, TOPIC_ORDER_CANCEL, PREFIX_ORDER_FILL, TOPIC_QUOTE_NEW, TOPIC_TRADE_EXECUTED, PREFIX_ORDER_TRIGGERED, PREFIX_ENGINE_TRACE, PREFIX_CIRCUIT_BREAKER_HALT, PREFIX_AUCTION_INDICATIVE, PREFIX_AUCTION_RESULT, TOPIC_SESSION_STATE, TOPIC_INDEX_CORP_ACTION, TOPIC_INDEX_CONSTITUENT_CHANGE, TOPIC_INDEX_REBALANCE))  # fmt: skip
     flt = parse(EVENTS, f"topic:{topics} time>={start} time<{end}")
     out = Tape()
     pos: int | None = 0
@@ -198,3 +206,10 @@ def _add(out: Tape, r: dict[str, Any]) -> None:
         out.uncrosses.append(Uncross(f["symbol"], str(f.get("reason")), f.get("eq_price_ticks"), int(f.get("eq_qty") or 0), t))  # fmt: skip
     elif topic == TOPIC_SESSION_STATE:
         out.phases.append((t, str(f["state"])))
+    elif topic in (TOPIC_INDEX_CORP_ACTION, TOPIC_INDEX_CONSTITUENT_CHANGE):
+        if f.get("symbol"):
+            out.corporate.append((t, topic, str(f["symbol"])))
+    elif topic == TOPIC_INDEX_REBALANCE:
+        for update in f.get("updates") or ():
+            if isinstance(update, dict) and update.get("symbol"):
+                out.corporate.append((t, topic, str(update["symbol"])))

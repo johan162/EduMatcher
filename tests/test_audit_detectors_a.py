@@ -77,7 +77,11 @@ def _members(key: str) -> tuple[set[str], str | None]:
 def _covers(group: dict[str, Any], lb: labels.Label) -> bool:
     gws, symbol = _members(group["key"])
     overlap = int(group["from_ns"]) <= lb.to_ns + SEC and int(group["to_ns"]) >= lb.from_ns - SEC  # fmt: skip
-    return overlap and set(lb.gateways) <= gws and symbol in (None, lb.symbol)
+    return (
+        overlap
+        and set(lb.gateways) <= gws
+        and (symbol or "").split(">")[0] in ("", lb.symbol)
+    )
 
 
 def test_the_release_registers_detectors_a() -> None:

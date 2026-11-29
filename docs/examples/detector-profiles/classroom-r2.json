@@ -145,6 +145,70 @@
       "min_share": 0.5,
       "min_move_ticks": 3,
       "baseline_ratio": 1.0
+    },
+    "liquidity_withdrawal": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "cancel_span_ns": "2000000000",
+      "min_withdrawn_qty": 1000,
+      "stress_ns": "5000000000",
+      "min_move_bps": 8.0,
+      "baseline_ratio": 2.0
+    },
+    "counterparty_concentration": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "span_ns": "60000000000",
+      "min_trades": 5,
+      "min_orders": 3,
+      "min_share": 0.6,
+      "min_lift": 10.0,
+      "baseline_ratio": 1.0
+    },
+    "adverse_selection": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "horizon_ns": "5000000000",
+      "min_markout_bps": 4.0,
+      "span_ns": "60000000000",
+      "min_events": 5,
+      "min_adverse_share": 0.9,
+      "cohort_ratio": 1.5,
+      "baseline_ratio": 2.0
+    },
+    "pre_publication": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "lookback_ns": "30000000000",
+      "min_net_qty": 300,
+      "min_share": 0.8,
+      "baseline_ratio": 2.0
+    },
+    "lead_lag": {
+      "window_ns": "30000000000",
+      "min_samples": 1,
+      "min_baseline": 1,
+      "group_gap_ns": "0",
+      "escalate_after": 2,
+      "lag_ns": "5000000000",
+      "span_ns": "60000000000",
+      "min_move_bps": 5.0,
+      "min_hits": 3,
+      "max_tested": 5000,
+      "alpha": 0.05,
+      "baseline_ratio": 1.0
     }
   }
 }

@@ -177,6 +177,14 @@ def _run(det: Detector, ctx: ScanContext, profile: profiles.Profile, gaps: list[
     }
     if total > MAX_WINDOWS:
         return {**result, "state": UNSUPPORTED, "reason": "TOO_MANY_WINDOWS", "detail": f"{total} windows of {params['window_ns']} ns; at most {MAX_WINDOWS} per detector"}  # fmt: skip
+    refused = det.unsupported(ctx, params)
+    if refused is not None:
+        return {
+            **result,
+            "state": UNSUPPORTED,
+            "reason": refused[0],
+            "detail": refused[1],
+        }
     missing = det.missing(ctx, _missing(ctx, spec.requires))
     if missing:
         return {**result, "state": UNSUPPORTED, "reason": "MISSING_EVENTS", "detail": f"the snapshot has no record of {', '.join(missing)}"}  # fmt: skip

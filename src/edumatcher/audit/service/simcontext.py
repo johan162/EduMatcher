@@ -8,12 +8,16 @@ connection: the live file is never written) and hashed by its rows, and
 every read goes to the copy.
 
 Clock offset (decision D5): the simulator and the engine stamp on their own
-clocks, and the offset between them can only be measured from events both
-observed. No record is observed on both today (pm-market-sim publishes on
-its own socket, which pm-audit does not record), so the offset is reported
-as not measured, and every analysis that needs the two clocks aligned
+clocks, and the offset between them can only be measured from records both
+observed. pm-market-sim stores its own receipt time of every engine
+``session.state`` it hears, by message id (``engine_observations``, AG30);
+the trail holds the same messages on pm-audit's receipt clock. The offset is
+the median of the pairs' differences, its uncertainty half their spread
+plus the trail's millisecond stamp (:func:`measure_offset`). Without a
+matched pair (an older database, or one from another run) the offset is not
+measured, and every analysis that needs the two clocks aligned
 (pre-publication flow) is disabled: an unknown offset exceeds any window.
-No engine-clock time is claimed for a news event.
+No engine-clock time is claimed for a news event then.
 
 The reads reuse the news history's own queries
 (:mod:`edumatcher.market_sim.news_history`).
@@ -31,6 +35,7 @@ from typing import Any
 
 from edumatcher.market_sim.news_history import (
     NEWS_HISTORY_DB,
+    engine_observations,
     open_news_readonly,
     query_news,
     read_value_jumps,
@@ -63,8 +68,34 @@ UNMEASURED = ClockOffset(
     uncertainty_ns=None,
     reason=NO_CO_OBSERVED_EVENTS,
     detail="no record is observed on both the simulator's and the engine's clock "
-    "(pm-market-sim publishes on its own socket, which pm-audit does not record)",
+    "(the simulator's database holds no observation of a message in this trail)",
 )
+
+#: The trail's receipt stamps are to the millisecond.
+_STAMP_NS = 1_000_000
+
+
+def measure_offset(pairs: list[tuple[int, int]]) -> ClockOffset:
+    """The offset from (simulator receipt, trail receipt) pairs of the same
+    engine messages: their median difference, and half their spread plus the
+    trail's stamp resolution as the uncertainty."""
+    if not pairs:
+        return UNMEASURED
+    diffs = sorted(sim - trail for sim, trail in pairs)
+    mid = len(diffs) // 2
+    median = diffs[mid] if len(diffs) % 2 else (diffs[mid - 1] + diffs[mid]) // 2
+    uncertainty = (diffs[-1] - diffs[0]) // 2 + _STAMP_NS
+    detail = f"from {len(pairs)} session.state message(s) both pm-market-sim and pm-audit received"  # fmt: skip
+    return ClockOffset(True, median, uncertainty, None, detail)
+
+
+def observations(work: Path) -> dict[str, int]:
+    """msg_id -> simulator receipt of the pinned copy's observations."""
+    copy = work / PINNED
+    if not copy.is_file():
+        return {}
+    with closing(open_news_readonly(copy)) as conn:
+        return {m: ts for m, _, ts in engine_observations(conn)}
 
 
 @dataclass(frozen=True)

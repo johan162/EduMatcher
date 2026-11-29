@@ -174,6 +174,11 @@ class Detector(ABC):
 
     spec: ClassVar[Spec]
 
+    def unsupported(self, ctx: ScanContext, params: dict[str, Any]) -> tuple[str, str] | None:  # fmt: skip
+        """(reason, detail) when the scan cannot run this detector for a
+        reason other than missing records (an unmeasured clock offset)."""
+        return None
+
     def missing(self, ctx: ScanContext, absent: list[str]) -> list[str]:
         """The required records the scan lacks (*absent*: the declared ones
         with no record in the scope). A detector whose required record only

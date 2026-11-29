@@ -35,16 +35,16 @@ from edumatcher.models.generated.order import (
 from edumatcher.models.generated.session import TOPIC_SESSION_STATE
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
 
-_SIGN = {"BUY": 1, "SELL": -1}
+SIGN = {"BUY": 1, "SELL": -1}
 _STOPS = ("STOP", "STOP_LIMIT", "TRAILING_STOP")
 
 
-def _aggressor(tr: Any) -> str | None:
+def aggressor(tr: Any) -> str | None:
     """The gateway whose order took liquidity in *tr* (None in an auction)."""
     return tr.buyer if tr.aggressor == "BUY" else tr.seller if tr.aggressor == "SELL" else None  # fmt: skip
 
 
-def _by_symbol(t: Tape) -> dict[str, list[Any]]:
+def by_symbol(t: Tape) -> dict[str, list[Any]]:
     out: dict[str, list[Any]] = defaultdict(list)
     for tr in t.trades:
         out[tr.symbol].append(tr)
@@ -53,7 +53,7 @@ def _by_symbol(t: Tape) -> dict[str, list[Any]]:
     return out
 
 
-def _symbol_keys(t: Tape) -> set[str]:
+def symbol_keys(t: Tape) -> set[str]:
     return {f"{e.gateway}|{e.symbol}" for e in t.entries.values()}
 
 
@@ -96,12 +96,12 @@ class PriceRunReversal(EpisodeDetector):
 
     def episodes(self, t: Tape, p: dict[str, Any]) -> tuple[Iterable[str], Iterable[Episode]]:  # fmt: skip
         out = []
-        for sym, trades in _by_symbol(t).items():
+        for sym, trades in by_symbol(t).items():
             for side in ("BUY", "SELL"):
                 agg = [x for x in trades if x.aggressor == side]
                 by_gw: dict[str, list[Any]] = defaultdict(list)
                 for x in agg:
-                    by_gw[_aggressor(x) or ""].append(x)
+                    by_gw[aggressor(x) or ""].append(x)
                 for gw, mine in by_gw.items():
                     for run in span_runs([(x.t, x) for x in mine], p["span_ns"], 2):
                         run_trades = [x for _, x in run]
@@ -110,7 +110,7 @@ class PriceRunReversal(EpisodeDetector):
                         share = sum(x.qty for x in run_trades) / sum(
                             x.qty for x in everyone
                         )
-                        sign = _SIGN[side]
+                        sign = SIGN[side]
                         first = run_trades[0].price
                         extreme = max(x.price * sign for x in run_trades) * sign
                         move = (extreme - first) * sign
@@ -127,7 +127,7 @@ class PriceRunReversal(EpisodeDetector):
                             continue
                         inputs = {"aggressive_orders": len(orders), "aggressive_qty": sum(x.qty for x in run_trades), "aggressive_share": round(share, 4), "move_ticks": move, "move_bps": round(bps, 2), "reversal_ticks": back, "run_ns": str(hi - lo)}  # fmt: skip
                         out.append(Episode(f"{gw}|{sym}", lo, hi, round(bps, 2), inputs, tuple(x.id for x in run_trades)))  # fmt: skip
-        return _symbol_keys(t), out
+        return symbol_keys(t), out
 
 
 # --- momentum ignition ----------------------------------------------------------
@@ -171,14 +171,14 @@ class MomentumIgnition(EpisodeDetector):
 
     def episodes(self, t: Tape, p: dict[str, Any]) -> tuple[Iterable[str], Iterable[Episode]]:  # fmt: skip
         out = []
-        trades_by_sym = _by_symbol(t)
+        trades_by_sym = by_symbol(t)
         for sym, trades in trades_by_sym.items():
             for side, other in (("BUY", "SELL"), ("SELL", "BUY")):
                 by_gw: dict[str, list[Any]] = defaultdict(list)
                 for x in trades:
-                    if x.aggressor == side and _aggressor(x):
-                        by_gw[_aggressor(x) or ""].append(x)
-                sign = _SIGN[side]
+                    if x.aggressor == side and aggressor(x):
+                        by_gw[aggressor(x) or ""].append(x)
+                sign = SIGN[side]
                 for gw, mine in by_gw.items():
                     for run in span_runs([(x.t, x) for x in mine], p["span_ns"], 2):
                         sweep = [x for _, x in run]
@@ -199,7 +199,7 @@ class MomentumIgnition(EpisodeDetector):
                         inputs = {"sweep_levels": len({x.price for x in sweep}), "sweep_qty": sum(x.qty for x in sweep), "positioned_qty": sum(e.qty for e in positioned.values()), "positioned_filled_qty": sum(x.qty for x in back), "reversal_ticks": reversal}  # fmt: skip
                         evidence = tuple(x.id for x in sweep) + tuple(positioned) + tuple(x.id for x in back)  # fmt: skip
                         out.append(Episode(f"{gw}|{sym}", lo, back[-1].t, float(inputs["positioned_filled_qty"]), inputs, evidence))  # fmt: skip
-        return _symbol_keys(t), out
+        return symbol_keys(t), out
 
 
 # --- stop-trigger hunting ---------------------------------------------------------
@@ -253,7 +253,7 @@ class StopHunting(EpisodeDetector):
         by_hunter: dict[str, list[tuple[int, Any]]] = defaultdict(list)
         for trig in t.triggers:
             tr = trades.get(trig.trade)
-            hunter = _aggressor(tr) if tr else None
+            hunter = aggressor(tr) if tr else None
             if hunter:
                 by_hunter[f"{hunter}|{trig.symbol}"].append((trig.t, trig))
         out = []
@@ -270,7 +270,7 @@ class StopHunting(EpisodeDetector):
                 inputs = {"triggered_stops": sorted(stops), "stop_owners": owners, "trigger_trades": sorted({trig.trade for _, trig in run}), "cascade_qty": qty}  # fmt: skip
                 end = max(x.t for x in cascade)
                 out.append(Episode(key, run[0][0], end, float(qty), inputs, tuple(sorted(stops)) + tuple(x.id for x in cascade)))  # fmt: skip
-        return _symbol_keys(t), out
+        return symbol_keys(t), out
 
 
 # --- iceberg pinging ------------------------------------------------------------------
@@ -327,7 +327,7 @@ class IcebergPinging(EpisodeDetector):
                     continue
                 inputs = {"probes": len(orders), "probe_qty": largest, "price": price, "refills": len(refills), "follow_qty": max(e.qty for e in follow)}  # fmt: skip
                 out.append(Episode(f"{gw}|{sym}", lo, max(e.t for e in follow), float(len(orders)), inputs, tuple(e.id for e in orders) + tuple(e.id for e in follow)))  # fmt: skip
-        return _symbol_keys(t), out
+        return symbol_keys(t), out
 
 
 # --- breaker gaming ------------------------------------------------------------------
@@ -362,13 +362,13 @@ class BreakerGaming(EpisodeDetector):
     )
 
     def episodes(self, t: Tape, p: dict[str, Any]) -> tuple[Iterable[str], Iterable[Episode]]:  # fmt: skip
-        trades_by_sym = _by_symbol(t)
+        trades_by_sym = by_symbol(t)
         out = []
         for halt in t.halts:
             if halt.source == "ADMIN":
                 continue
             before = [x for x in trades_by_sym.get(halt.symbol, ()) if halt.t - p["lookback_ns"] <= x.t <= halt.t]  # fmt: skip
-            pusher = _aggressor(before[-1]) if before else None
+            pusher = aggressor(before[-1]) if before else None
             reopen = next((u for u in t.uncrosses if u.symbol == halt.symbol and u.reason == "REOPEN" and u.t >= halt.t), None)  # fmt: skip
             if not pusher or reopen is None:
                 continue
@@ -376,10 +376,10 @@ class BreakerGaming(EpisodeDetector):
             qty = sum(x.qty for x in mine)
             if qty < p["min_reopen_qty"]:
                 continue
-            pushes = [x for x in before if _aggressor(x) == pusher]
+            pushes = [x for x in before if aggressor(x) == pusher]
             inputs = {"halt_level": halt.level, "trigger_price": halt.trigger_price, "reference_price": halt.reference_price, "push_qty": sum(x.qty for x in pushes), "reopen_qty": qty, "reopen_price": reopen.price}  # fmt: skip
             out.append(Episode(f"{pusher}|{halt.symbol}", pushes[0].t, reopen.t, float(qty), inputs, tuple(x.id for x in pushes) + tuple(x.id for x in mine)))  # fmt: skip
-        return _symbol_keys(t), out
+        return symbol_keys(t), out
 
 
 # --- the call phases -----------------------------------------------------------------
@@ -450,7 +450,7 @@ class AuctionSteering(EpisodeDetector):
                     continue
                 inputs = {"phase": phase, "order_qty": e.qty, "indicative_before": before, "indicative_move_ticks": move, "cancelled_before_uncross_ns": str(uncross.t - cancel[0])}  # fmt: skip
                 out.append(Episode(f"{e.gateway}|{e.symbol}", e.t, cancel[0], float(move), inputs, (e.id,)))  # fmt: skip
-        return _symbol_keys(t), out
+        return symbol_keys(t), out
 
 
 class CloseWindow(EpisodeDetector):
@@ -511,7 +511,7 @@ class CloseWindow(EpisodeDetector):
                         continue
                     inputs = {"phase": phase, "gateway_qty": qty, "call_qty": total, "share": round(qty / total, 4), "indicative_move_ticks": move, "uncross_price": uncross.price}  # fmt: skip
                     out.append(Episode(f"{gw}|{sym}", first, uncross.t, round(qty / total, 4), inputs, tuple(e.id for e in kept)))  # fmt: skip
-        return _symbol_keys(t), out
+        return symbol_keys(t), out
 
 
 DETECTORS: tuple[type[EpisodeDetector], ...] = (PriceRunReversal, MomentumIgnition, StopHunting, IcebergPinging, BreakerGaming, AuctionSteering, CloseWindow)  # fmt: skip

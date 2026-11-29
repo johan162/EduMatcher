@@ -2103,7 +2103,8 @@ async def audit_frames(
     `recorded`. Over `budget` (2,000) frames the window is cut into equal
     buckets, one frame each, and `bucketed` is true. `news_absorption`
     needs news on the engine's clock: unavailable while the simulator's
-    clock offset is not measured (`CLOCK_OFFSET_UNKNOWN`).
+    clock offset is not measured (`CLOCK_OFFSET_UNKNOWN`), and its frames are
+    not built in this release (`NOT_IN_RELEASE`) when it is.
 
     The replay illustrations (AG22) put each frame's own state in `state`
     and the kind's facts in `context`: `queue_ladder` (recorded level bars
@@ -2216,8 +2217,10 @@ async def create_audit_job(
     over the snapshot or `symbol`/`from_ns`/`to_ns`: `layering`, `churn`,
     `paired_round_trips`, `circular_ring`, `self_trade_smp`,
     `price_run_reversal`, `momentum_ignition`, `stop_hunting`,
-    `iceberg_pinging`, `breaker_gaming`, `auction_steering` and
-    `close_window`).
+    `iceberg_pinging`, `breaker_gaming`, `auction_steering`,
+    `close_window`, `liquidity_withdrawal`, `counterparty_concentration`,
+    `adverse_selection`, `pre_publication` (unsupported without a measured
+    simulator clock offset) and `lead_lag`).
 
     A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
     `unavailable` with the earliest missing prerequisite's reason

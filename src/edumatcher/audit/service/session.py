@@ -876,11 +876,17 @@ class GenerationView:
         if kind == flows_model.NEWS_ABSORPTION:
             self._require(Capability.SIM_CONTEXT)
             # News must be placed on the engine's timeline, which needs the
-            # measured clock offset: no recording provides one (AGF70).
+            # measured clock offset (AG30); the frames themselves are not built.
+            pin = self.descriptor.sim_context
+            if pin is None or not pin.offset.measured:
+                raise CapabilityUnavailable(
+                    Reason.CLOCK_OFFSET_UNKNOWN,
+                    "news absorption places news on the engine's clock: the simulator's "
+                    "clock offset is not measured",
+                )
             raise CapabilityUnavailable(
-                Reason.CLOCK_OFFSET_UNKNOWN,
-                "news absorption places news on the engine's clock: the simulator's "
-                "clock offset is not measured",
+                Reason.NOT_IN_RELEASE,
+                "news absorption frames are not built in this release",
             )
         assert symbol is not None
         model = self._market_model()

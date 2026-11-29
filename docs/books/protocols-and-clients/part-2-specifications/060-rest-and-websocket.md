@@ -3489,9 +3489,12 @@ published). `earliest_missing` is the one that fails first in the trail. The
 `sim_context` is the simulator's history (`market_sim_news.db` beside the
 trail) when there is one, pinned as context: copied, hashed by its rows (the
 hash is part of the snapshot id), with its counts, its extent on the
-simulator's clock, `evidence: false` and the clock `offset` to the engine
-(`measured: false`, `NO_CO_OBSERVED_EVENTS`: no record is observed on both
-clocks). It turns the `sim_context` capability on; without it the reason is
+simulator's clock, `evidence: false` and the clock `offset` to the engine:
+measured from the engine `session.state` messages pm-market-sim recorded
+receiving (`engine_observations`) and the trail holds, the median of the
+differences, with half their spread plus a millisecond as `uncertainty_ns`;
+`measured: false`, `NO_CO_OBSERVED_EVENTS` when no record is observed on
+both clocks (an older database). It turns the `sim_context` capability on; without it the reason is
 `NOT_ATTACHED`.
 
 **Arguments**
@@ -4577,8 +4580,10 @@ time, started and watched by the gateway; it never runs in a request):
   decimal strings, counts integers, ratios numbers. The detectors are
   `layering`, `churn`, `paired_round_trips`, `circular_ring`,
   `self_trade_smp`, `price_run_reversal`, `momentum_ignition`,
-  `stop_hunting`, `iceberg_pinging`, `breaker_gaming`, `auction_steering`
-  and `close_window`; another id is refused (`field:
+  `stop_hunting`, `iceberg_pinging`, `breaker_gaming`, `auction_steering`,
+  `close_window`, `liquidity_withdrawal`, `counterparty_concentration`,
+  `adverse_selection`, `pre_publication` and `lead_lag`; another id is
+  refused (`field:
   "options.profile.detectors.<id>"`). A calibrated example profile is
   `docs/examples/detector-profiles/classroom-r2.json`; there is no default.
 
@@ -4733,7 +4738,8 @@ entry per detector: its full `detector` declaration (rule, required
 records, phases, order types, formulas, parameters with units, baseline,
 clock, gap policy), the `thresholds` it ran with, the `scope`, its `state`
 (`completed`, `insufficient_data`: `NO_COMPARABLE_WINDOW`; `unsupported`:
-`MISSING_EVENTS` or `TOO_MANY_WINDOWS`, over 50,000; `failed`:
+`MISSING_EVENTS`, `TOO_MANY_WINDOWS` (over 50,000), or for `pre_publication`
+`CLOCK_OFFSET_UNKNOWN`, `CLOCK_OFFSET_EXCEEDS_WINDOW` or `NOT_ATTACHED`; `failed`:
 `DETECTOR_ERROR`) with `reason` and `detail`, the `windows` (`size_ns`, `total`, `eligible`, `evaluated`,
 `insufficient`, and `excluded` spans with their reason: `gap`, a recording
 gap touches it, or `partial`), the number of `comparisons`, the

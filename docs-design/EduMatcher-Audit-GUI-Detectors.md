@@ -3,7 +3,7 @@
 Design §4.4 requires every detector version to be run against the labelled
 scenario corpus, with precision and recall reported per scenario and
 look-alike at the shipped profile, and the episode-time error. This is that
-record: detectors A (AG28) and B (AG29); AG30 adds C.
+record: detectors A (AG28), B (AG29) and C (AG30), seventeen in all.
 
 Reproduce it with:
 
@@ -34,6 +34,11 @@ escalates a key with two or more groups (recurrence).
 | `breaker_gaming` | the aggressor of the last trade within 5 s before a breaker halt trades in the reopening auction |
 | `auction_steering` | 5-second windows; an order of 100 or more in a call moves the indicative 3 ticks and is cancelled, unfilled, before the uncross |
 | `close_window` | 5-second windows; one gateway keeps 500 or more and half the call's entered quantity to the uncross, and the indicative moves 3 ticks |
+| `liquidity_withdrawal` | 1,000 shares withdrawn by the owner within 2 s, then within 5 s other gateways' aggressive flow into the withdrawn side moves the price 8 bp (or a breaker halts) |
+| `counterparty_concentration` | 5 trades within 60 s against 3 distinct orders of the partner, 60 % of the gateway's quantity, and a lift of 10 over the partner's own market share |
+| `adverse_selection` | over the scope, 5 or more passive fills adverse by 4 bp at 5 s, 90 % of the gateway's passive fills, and 1.5 x the cohort's adverse share |
+| `pre_publication` | net 300 shares, 80 % one-sided, in the 30 s before a news event in its direction (on the engine's clock through the measured offset) or an index or corporate-action event |
+| `lead_lag` | the gateway's aggressive trades in X followed within 5 s by a 5 bp move of Y in the same direction, 3 or more hits, p <= 0.05 / triples tested (at most 5,000 tested) |
 
 The two call-phase detectors use 5-second windows: the opening call comes
 before any 30-second window could have a baseline, and the closing call
@@ -63,6 +68,11 @@ the Audit GUI worker and scanned with the profile.
 | `breaker_gaming` | 4 | 4 | 1.00 | 4 | 1.00 | 0 (-) | 0 / 0 / 0 | 20.2 s |
 | `auction_steering` | 8 | 8 | 1.00 | 8 | 1.00 | 8 (1.00) | 0 / 0 / 0 | 1.7 s |
 | `close_window` | 4 | 4 | 1.00 | 4 | 1.00 | 0 (-) | 0 / 0 / 0 | 2.2 s |
+| `liquidity_withdrawal` | 8 | 8 | 1.00 | 8 | 1.00 | 8 (1.00) | 0 / 0 / 0 | 20.3 s |
+| `counterparty_concentration` | 8 | 8 | 1.00 | 9 | 0.89 | 8 (1.00) | 0 / 1 / 0 | 11.3 s |
+| `adverse_selection` | 8 | 8 | 1.00 | 8 | 1.00 | 8 (1.00) | 0 / 0 / 0 | 14.4 s |
+| `pre_publication` | 8 | 8 | 1.00 | 8 | 1.00 | 8 (1.00) | 0 / 0 / 0 | 10.2 s |
+| `lead_lag` | 8 | 8 | 1.00 | 8 | 1.00 | 8 (1.00) | 0 / 0 / 0 | 16.4 s |
 
 The time error is where the candidate group starts (its window's start)
 against the labelled episode's start: it is bounded by the window (30 s, or
@@ -82,6 +92,14 @@ escalated:
 - `momentum_ignition` in stop hunting: S01 rests a bid, sells through the
   bids, and its resting bid fills after the sweep. Stop hunting is a
   momentum ignition with the stops as the reaction.
+- `counterparty_concentration` in a paired-round-trips session (seed 2):
+  two noise traders, N01 and N06, that happened to meet five times.
+
+Pre-publication reads the simulator's news through the measured clock
+offset (AG30): every scenario session's simulator records its receipt of the
+engine's `session.state` messages, 250 ms ahead of the engine's clock, and
+the pin measures that back. Without the observations the detector is
+`unsupported` (`CLOCK_OFFSET_UNKNOWN`), tested.
 
 ### Reading these numbers
 
@@ -98,8 +116,9 @@ false positives.
 The 1.56-million-record slice of the benchmark's overnight simulation
 (`docs-design/EduMatcher-Audit-GUI-Benchmark.md`: 23:00-08:31 UTC, 96 AI
 traders and market makers, 300 symbols). No preset is manipulative, so every
-group here is a false positive in the sense that matters, or a benign
-shape-match. The scan of all twelve detectors takes 191 s.
+group here is a false positive in the sense that matters, a benign
+shape-match, or (for adverse selection) a real outcome. The scan of all
+seventeen detectors takes 245 s.
 
 | Detector | Comparisons | Groups | Escalated | What they are |
 |---|---|---|---|---|
@@ -115,6 +134,11 @@ shape-match. The scan of all twelve detectors takes 191 s.
 | `breaker_gaming` | 122,320 | 0 | 0 | |
 | `auction_steering` | 461,480 | 0 | 0 | |
 | `close_window` | 461,480 | 0 | 0 | |
+| `liquidity_withdrawal` | 122,320 | 66 | 0 | AI traders pulling 1,000 shares or more of bids or offers seconds before others' flow moves that side 8 bp: risk control in a thin book |
+| `counterparty_concentration` | 384,076 | 51 | 0 | Pairs meeting ten times more than the partner's market share predicts, in symbols few gateways trade |
+| `adverse_selection` | 122,320 | 26 | 10 | Not false positives but the outcome the detector measures: some AI traders are picked off almost every time (one had 18 of 18 passive fills adverse, median -84 bp). Design §4.2: an outcome, not proof of front-running; the counter-explanations name a stale quoting strategy first |
+| `pre_publication` | 0 | - | - | `unsupported`, `CLOCK_OFFSET_UNKNOWN`: this trail predates the simulator's observations, so its news cannot be placed on the engine's clock |
+| `lead_lag` | 220,000 | 0 | 0 | 5,000 triples tested (the cap), the rest counted as untested |
 
 Calibration on this trail, recorded so it is not mistaken for a corpus-only
 result:
@@ -131,7 +155,27 @@ result:
   300 shares and two levels.
 - `stop_hunting`: one stop and one share gave 53 groups (any aggressor whose
   trade triggers a stop and meets its cascade); two stops and 200 shares: 0.
+- `liquidity_withdrawal`: withdrawal on either side gave 271 groups, 6
+  escalated; only the side the stress then hits: 600 shares and 5 bp: 159
+  (6 escalated), 600/8: 140 (4), 1,000/5: 78 (0), 1,000/8: 66 (0). Now
+  1,000 shares and 8 bp; the scenario withdraws 1,500 and pushes 6 ticks.
+- `counterparty_concentration`: "the partner's market share under 30 %"
+  gave 764 groups, 34 escalated (in a symbol five gateways trade, everyone
+  passes). Now a lift over the partner's share: 3: 571 (10 escalated); 5:
+  185 (0); 10: 51 (0). Trades against one resting order count once (the
+  `iceberg_pinging` sessions tripped it: S01's probes all meet S03's one
+  iceberg), and a pair is one key, not two.
+- `adverse_selection`: judged within a 60-second run, every market maker on
+  the bid side of a sweep looked adversely selected (308 groups, 130
+  escalated). Now the gateway's adverse share over the whole scope against
+  the cohort's: 80 % and 3 fills: 134 (50); 80/5: 80 (36); 90/3: 67 (18);
+  90/5: 26 (10). The remaining escalations are real outcomes (above).
+- `lead_lag`: every trade as an occurrence, against every other symbol, did
+  not finish within 23 minutes on this trail (about 10^9 lookups). Now only
+  the gateway's aggressive trades, and at most 5,000 triples tested, those
+  with the most occurrences first: 22 s.
 
-Nothing escalates on the real trail: a reviewer would see 57 unescalated
-candidates in 9.5 hours of a 96-gateway market, each with its declared
-counter-explanations.
+On the real trail a reviewer would see 200 candidates in 9.5 hours of a
+96-gateway market, each with its declared counter-explanations. Ten are
+escalated, all of them adverse-selection outcomes of participants who are
+picked off repeatedly; nothing else escalates.

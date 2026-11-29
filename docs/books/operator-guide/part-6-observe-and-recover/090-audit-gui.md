@@ -106,9 +106,13 @@ A snapshot also pins three optional sources:
   if they are exactly the snapshot's;
 - the simulator's history, `market_sim_news.db` beside the trail (news events
   and true-value jumps), as **context, not evidence**: copied and hashed with
-  the snapshot, on the simulator's own clock. Its offset to the engine's
-  clock is not measured (no record is seen by both), so nothing that needs
-  the two clocks aligned is computed; the banner says when it is attached.
+  the snapshot, on the simulator's own clock. pm-market-sim records when it
+  received each engine `session.state` (by message id), and the trail holds
+  the same messages, so pinning measures the offset between the two clocks,
+  with an uncertainty. A database written before this (or from another run)
+  has no matching record: the offset is then not measured, and nothing that
+  needs the two clocks aligned (pre-publication analysis) is computed. The
+  banner says when it is attached.
 
 Pinning also queues the snapshot's **prepare** job. The gateway's audit
 worker, a separate process it starts on the first job, reconstructs the

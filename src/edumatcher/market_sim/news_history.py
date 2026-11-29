@@ -44,6 +44,15 @@ def initialize_schema(conn: sqlite3.Connection) -> None:
             value REAL NOT NULL
         )""")
     conn.execute("CREATE INDEX IF NOT EXISTS value_jumps_ts ON value_jumps(ts_ns)")
+    # One row per engine message pm-market-sim heard (session.state), by the
+    # message's id, at pm-market-sim's own receipt time: the same message is
+    # in the audit trail on pm-audit's receipt clock, so the pair measures
+    # the offset between the two clocks (the Audit GUI's simulator context).
+    conn.execute("""CREATE TABLE IF NOT EXISTS engine_observations (
+            msg_id TEXT PRIMARY KEY,
+            topic TEXT NOT NULL,
+            sim_ts_ns INTEGER NOT NULL
+        )""")
 
 
 def _insert_event(conn: sqlite3.Connection, event: dict[str, Any]) -> None:
@@ -196,6 +205,37 @@ def open_news_readonly(path: Path) -> sqlite3.Connection:
     conn = sqlite3.connect(f"file:{quote(str(path.resolve()))}?mode=ro", uri=True)
     conn.execute("PRAGMA busy_timeout = 5000")
     return conn
+
+
+def append_engine_observation(path: Path, msg_id: str, topic: str, sim_ts_ns: int) -> None:  # fmt: skip
+    """Record that pm-market-sim received engine message *msg_id* at
+    *sim_ts_ns* on its own clock; the first receipt of a message stands."""
+    with closing(_connect(path)) as conn:
+        with conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO engine_observations (msg_id, topic, sim_ts_ns) VALUES (?, ?, ?)",  # fmt: skip
+                (msg_id, topic, int(sim_ts_ns)),
+            )
+
+
+def engine_observations(conn: sqlite3.Connection) -> list[tuple[str, str, int]]:
+    """(msg_id, topic, sim_ts_ns) of every observation, oldest first, from an
+    open connection; none where the database has no such table."""
+    known = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'engine_observations'"
+    ).fetchone()
+    if known is None:
+        return []
+    rows = conn.execute(
+        "SELECT msg_id, topic, sim_ts_ns FROM engine_observations ORDER BY sim_ts_ns, msg_id"
+    ).fetchall()
+    return [(str(m), str(t), int(ts)) for m, t, ts in rows]
+
+
+def read_engine_observations(path: Path) -> list[tuple[str, str, int]]:
+    """:func:`engine_observations` of the database at *path* (read-only)."""
+    with closing(open_news_readonly(path)) as conn:
+        return engine_observations(conn)
 
 
 def read_value_jumps(conn: sqlite3.Connection) -> list[dict[str, Any]]:

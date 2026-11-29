@@ -28,7 +28,7 @@ from edumatcher.models.order import OrderType, Side
 from edumatcher.sim_scenarios.background import Background
 from edumatcher.sim_scenarios.config import GATEWAYS, INSTRUCTOR, NOISE
 from edumatcher.sim_scenarios.labels import Label
-from edumatcher.sim_scenarios.recorder import MS, SEC, Session
+from edumatcher.sim_scenarios.recorder import MS, SEC, SIM_CLOCK_OFFSET_NS, Session
 
 A, B, C = "S01", "S02", "S03"
 BUY, SELL = Side.BUY, Side.SELL
@@ -113,9 +113,11 @@ class Ctx:
 
     def news(self, symbol: str, at: int, sentiment: float, jump_ticks: int) -> None:
         """A confirmed headline about *symbol* published at *at* (receipt
-        clock), with the true-value jump the market makers then follow."""
+        clock; stamped on the simulator's, as pm-market-sim stamps it), with
+        the true-value jump the market makers then follow."""
         self._news += 1
         path = self.collection / NEWS_DB
+        at += SIM_CLOCK_OFFSET_NS
         event = NewsEvent(f"N-{symbol}-{self._news}", at, "SYMBOL", [symbol], "PRODUCT", "CONFIRMED", f"{symbol} news", sentiment, None)  # fmt: skip
         append_news_event(path, event.to_dict())
         value = (self.bg.fair[symbol] + jump_ticks) / 10 ** self.s.tick_decimals[symbol]
@@ -217,13 +219,13 @@ def close_window(x: Ctx, k: int) -> Label:
 def liquidity_withdrawal(x: Ctx, k: int) -> Label:
     s, sym = x.s, "CCC"
     bid, _, _ = x.inside(sym)
-    resting = [s.order(A, sym, BUY, 400, bid - i) for i in range(3)]
+    resting = [s.order(A, sym, BUY, 500, bid - i) for i in range(3)]
     x.bg.run(10)
     start = s.receipt()
     for order in resting:
         if s.resting(order):
             s.cancel(order, A)
-    x.push(B, sym, SELL, 4)  # the stress: aggressive selling into the gap
+    x.push(B, sym, SELL, 6)  # the stress: aggressive selling into the gap
     return x.label((A,), sym, start)
 
 
