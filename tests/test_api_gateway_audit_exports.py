@@ -146,6 +146,9 @@ def test_truncations_are_listed(app: Any, base: World, monkeypatch: pytest.Monke
 
 def test_the_notebook_export_reloads_in_pandas_with_its_schema(app: Any) -> None:
     pd = pytest.importorskip("pandas")
+    # The Parquet writer is the optional `audit` extra (CI installs only the
+    # dev group); without it the export is unavailable, tested below.
+    pytest.importorskip("pyarrow")
     sid = _snapshot(app)
     z = _archive(app, _export(app, sid, format="parquet", symbol="AAA"))
     descriptor = json.loads(z.read("descriptor.json"))
