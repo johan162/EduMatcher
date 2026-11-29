@@ -579,6 +579,7 @@ that was never recorded or is no longer retained.
 | `POST /cases`, `GET /cases`, `GET`/`PATCH /cases/{id}` | (R2, AG31) Review cases: title, question, owner, open/closed; a case's items, snapshots, notes. |
 | `POST /cases/{id}/items`, `DELETE /cases/{id}/items/{item}`, `POST /cases/{id}/notes` | (R2, AG31) Add a basket item or candidate with its snapshot; mark one removed (kept); add a note. A closed case refuses them (`CASE_CLOSED`). |
 | `GET /review-log?case_id=&snapshot_id=&limit=` | (R2, AG31) Every review change, newest first: actor, time, action, target, before and after. |
+| `GET /behaviour?snapshot_id=&symbol=` | (R2, AG32) The behavioural lane: the latest `scan` job and the latest succeeded one's detectors (state, rule and profile versions, thresholds, comparisons, baseline) with their candidate groups (per-rule strength, escalation, disposition), of one symbol for Patterns and the flow ring. `threshold_sweep` (`POST /jobs`) is the workbench's job. |
 
 Entity-specific participant/symbol detail routes may extend the two collection
 routes above; the final OpenAPI schemas must enumerate them before implementation.

@@ -737,15 +737,14 @@ class GenerationView:
             return loaded
 
     def lanes(self) -> dict[str, dict[str, Any]]:
-        """Findings per lane; the behavioural lane is R2's, never a zero."""
+        """Findings per lane but the behavioural one, which is a scan's
+        (:meth:`AuditService.behaviour_lane`), not the replay's."""
         counts = Counter(r["lane"] for r in self.findings())
-        out: dict[str, dict[str, Any]] = {
+        return {
             lane: {"available": True, "reason": None, "count": counts.get(lane, 0)}
             for lane in LANES
             if lane != BEHAVIOUR
         }
-        out[BEHAVIOUR] = {"available": False, "reason": Reason.NOT_IN_RELEASE.value, "count": None}  # fmt: skip
-        return out
 
     # -- integrity & coverage -------------------------------------------
 
@@ -1279,11 +1278,7 @@ class AuditService:
                 "records": d.entries,
                 "with_envelope": sum(r.with_envelope for r in d.runs),
             },
-            "behaviour": {
-                "available": False,
-                "reason": Reason.NOT_IN_RELEASE.value,
-                "detail": "behavioural strength (detector rules) is R2's",
-            },
+            "behaviour": self._behaviour_strength(snapshot_id),
             "clocks": counts["clocks"],
             "eligibility": d.eligibility or {},
             "index": {
@@ -1358,6 +1353,59 @@ class AuditService:
             self.launcher.ensure()
         return job, created
 
+    # -- the behavioural lane (AG32) ---------------------------------------
+
+    def behaviour(self, snapshot_id: str, symbol: str | None = None) -> dict[str, Any]:  # fmt: skip
+        """The behavioural lane: the latest `scan` job (in any state) and
+        the latest succeeded one's detectors, each with its state, rule and
+        profile versions, thresholds and comparisons, and its candidate
+        groups (of *symbol* only, when given) with their per-rule strength,
+        escalation and current disposition. Severity is the replay's: a
+        candidate has none."""
+        open_snapshot(self.store, snapshot_id)
+        self.reconcile()
+        latest = self.jobs.latest(SCAN, snapshot_id)
+        done = self.jobs.latest(SCAN, snapshot_id, SUCCEEDED)
+        reviewed = {d["subject"]["ref"]: d["state"] for d in self.review.current(snapshot_id, "candidate")}  # fmt: skip
+        detectors = []
+        for r in (done.result or {}).get("detectors", []) if done else []:
+            groups = [_candidate(r["detector"]["id"], g, reviewed) for g in r.get("candidates") or ()]  # fmt: skip
+            if symbol is not None:
+                groups = [g for g in groups if symbol in g["symbols"]]
+            detectors.append({
+                **{k: r[k] for k in ("detector", "profile", "thresholds", "scope", "state", "reason", "detail", "windows", "comparisons", "baseline", "truncated", "counter_explanations")},  # fmt: skip
+                "groups": len(groups),
+                "escalated": sum(1 for g in groups if g["escalated"]),
+                "no_candidates": r["state"] == "completed" and not groups and not r["truncated"],  # fmt: skip
+                "candidates": sorted(groups, key=lambda g: (int(g["from_ns"]), g["key"])),
+            })  # fmt: skip
+        return {
+            "snapshot_id": snapshot_id,
+            "symbol": symbol,
+            "scan": _scan_job(latest),
+            "result": None if done is None else {"job_id": done.job_id, "finished_at": done.finished_at, "generation": (done.result or {})["generation"], "profile": (done.result or {})["profile"]},  # fmt: skip
+            "detectors": detectors,
+        }
+
+    def behaviour_lane(self, snapshot_id: str) -> dict[str, Any]:
+        """The behavioural lane's count: the latest succeeded scan's
+        candidate groups; unavailable (``NO_SCAN``) without one."""
+        done = self.jobs.latest(SCAN, snapshot_id, SUCCEEDED)
+        if done is None:
+            return {"available": False, "reason": Reason.NO_SCAN.value, "count": None}
+        count: int = sum(len(r.get("candidates") or ()) for r in (done.result or {}).get("detectors", []))  # fmt: skip
+        return {"available": True, "reason": None, "count": count}
+
+    def _behaviour_strength(self, snapshot_id: str) -> dict[str, Any]:
+        done = self.jobs.latest(SCAN, snapshot_id, SUCCEEDED)
+        if done is None:
+            return {"available": False, "reason": Reason.NO_SCAN.value, "detail": "no `scan` job has succeeded for this snapshot"}  # fmt: skip
+        result = done.result or {}
+        ran = result.get("detectors", [])
+        completed = sum(1 for r in ran if r["state"] == "completed")
+        p = result["profile"]
+        return {"available": True, "reason": None, "detail": f"scan {done.job_id}: profile {p['id']} {p['version']}, {completed} of {len(ran)} detector(s) completed"}  # fmt: skip
+
     def subject_exists(self, snapshot_id: str, kind: str, ref: str) -> bool:
         """Whether a finding (by its ``ref``) or a behavioural candidate
         (``detector:group``, in a succeeded scan) exists in the snapshot."""
@@ -1395,12 +1443,35 @@ class AuditService:
         return lost
 
 
-def require_behaviour_lane() -> None:
-    """The behavioural lane is R2's; asking for it says so, never "none"."""
-    raise CapabilityUnavailable(
-        Reason.NOT_IN_RELEASE,
-        f"the {BEHAVIOUR} lane does not show scan results yet: run a `scan` job and read its result",
-    )
+#: Components of a candidate group in the lane; `/results` has them all.
+LANE_COMPONENTS = 20
+
+
+def _candidate(detector: str, g: dict[str, Any], reviewed: dict[str, str]) -> dict[str, Any]:  # fmt: skip
+    """A scan's candidate group as the lane shows it: its review ``ref``,
+    the gateways and symbols its key names, and its first components."""
+    gateways, _, symbols = str(g["key"]).partition("|")
+    ref = f"{detector}:{g['id']}"
+    return {
+        "id": g["id"],
+        "ref": ref,
+        "key": g["key"],
+        "gateways": [x for x in gateways.split(",") if x and x != "*"],
+        "symbols": [x for x in symbols.split(">") if x and x != "*"],
+        "from_ns": g["from_ns"],
+        "to_ns": g["to_ns"],
+        "strength": g["strength"],
+        "escalated": g["escalated"],
+        "components": g["components"][:LANE_COMPONENTS],
+        "components_total": len(g["components"]),
+        "disposition": reviewed.get(ref),
+    }
+
+
+def _scan_job(job: Job | None) -> dict[str, Any] | None:
+    if job is None:
+        return None
+    return {k: getattr(job, k) for k in ("job_id", "state", "stage", "created_at", "finished_at", "reason", "detail")}  # fmt: skip
 
 
 def finding_ref(row: dict[str, Any]) -> str:
@@ -1452,5 +1523,4 @@ __all__ = [
     "UnknownEntity",
     "UnknownJob",
     "WorkerLauncher",
-    "require_behaviour_lane",
 ]

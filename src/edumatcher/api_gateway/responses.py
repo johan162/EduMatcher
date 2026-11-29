@@ -21,7 +21,15 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StrictBool, create_model
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    create_model,
+)
 
 from edumatcher.compdb import store as compdb
 from edumatcher.models.generated.rest import book as rest_book
@@ -1267,7 +1275,7 @@ class AuditCapability(BaseModel):
     available: bool
     reason: str | None = Field(description="Stable code; null when available.")
     detail: str = Field(
-        description="The evidence behind the reason; empty when available."
+        description="The evidence behind the reason; when available, what it rests on, or empty."
     )
 
 
@@ -1347,6 +1355,7 @@ AuditJobKind = Literal[
     "export",
     "debrief",
     "scan",
+    "threshold_sweep",
 ]
 
 
@@ -1388,7 +1397,7 @@ class AuditScanProfile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     id: str = Field(min_length=1, max_length=64, pattern="^[A-Za-z0-9._-]+$")
-    version: str = Field(min_length=1, max_length=32)
+    version: str = Field(min_length=1, max_length=80, description="A threshold sweep's versions are `<version>+<parameter>=<value>`.")  # fmt: skip
     detectors: dict[str, dict[str, Any]] = Field(
         max_length=50,
         description="Per detector id, every one of its parameters: `*_ns` as decimal strings, counts as integers, ratios as numbers.",  # fmt: skip
@@ -1437,7 +1446,11 @@ class AuditJobOptions(BaseModel):
     gateway: str | None = Field(default=None, min_length=1, max_length=64, description="`debrief`: one gateway's own page only, every other gateway under an alias.")  # fmt: skip
     true_value: StrictBool = Field(default=False, description="`debrief`: include the simulator's true value (a finished session with simulator context only).")  # fmt: skip
     clips: StrictBool = Field(default=False, description="`debrief`: add teaching clips (SVG frame strips) of the notable episodes.")  # fmt: skip
-    profile: AuditScanProfile | None = Field(default=None, description="`scan`: the detector profile to run (required; there is no default).")  # fmt: skip
+    profile: AuditScanProfile | None = Field(default=None, description="`scan`: the detector profile to run (required; there is no default). `threshold_sweep`: the base profile.")  # fmt: skip
+    detector: str | None = Field(default=None, min_length=1, max_length=64, description="`threshold_sweep`: the profile's detector to re-run.")  # fmt: skip
+    parameter: str | None = Field(default=None, min_length=1, max_length=64, description="`threshold_sweep`: the detector's parameter to vary.")  # fmt: skip
+    values: list[StrictInt | StrictFloat | str] | None = Field(default=None, min_length=2, max_length=12, description="`threshold_sweep`: the parameter's values to try (2-12, distinct; `*_ns` as decimal strings).")  # fmt: skip
+    snapshots: list[str] | None = Field(default=None, max_length=8, description="`threshold_sweep`: other pinned snapshots to run it over too (at most 8), such as labelled scenario sessions.")  # fmt: skip
 
 
 class AuditJobRequest(BaseModel):
@@ -2913,3 +2926,65 @@ class AuditReviewLogEntry(BaseModel):
 
 class AuditReviewLog(BaseModel):
     entries: list[AuditReviewLogEntry] = Field(description="Newest first.")
+
+
+# -- the behavioural lane (AG32) ------------------------------------------------
+
+
+class AuditBehaviourScan(BaseModel):
+    job_id: str
+    state: Literal["queued", "running", "succeeded", "failed", "cancelled", "unavailable"]  # fmt: skip
+    stage: str | None
+    created_at: str
+    finished_at: str | None
+    reason: str | None
+    detail: str | None
+
+
+class AuditBehaviourResult(BaseModel):
+    job_id: str = Field(description="The `scan` job; its full result is `GET /results/{job_id}`.")  # fmt: skip
+    finished_at: str | None
+    generation: int = Field(description="The read-model generation it scanned.")
+    profile: dict[str, str] = Field(description="The profile's `id` and `version`.")
+
+
+class AuditBehaviourCandidate(BaseModel):
+    id: str = Field(description="The group's id: a hash of the detector, its key and first window.")  # fmt: skip
+    ref: str = Field(description="`<detector>:<id>`: what a disposition or case names.")  # fmt: skip
+    key: str = Field(description="The detector's key: `<gateways>|<symbol>`; `*` for any.")  # fmt: skip
+    gateways: list[str]
+    symbols: list[str] = Field(description="The key's symbols (lead/lag names two).")
+    from_ns: str
+    to_ns: str
+    strength: float | None = Field(description="The rule's strength (its strongest component), never a severity.")  # fmt: skip
+    escalated: bool = Field(description="The key recurs at least `escalate_after` times: review first.")  # fmt: skip
+    components: list[dict[str, Any]] = Field(description="Its first 20 qualifying windows, each with its value, strength, inputs, evidence and explanation.")  # fmt: skip
+    components_total: int
+    disposition: str | None = Field(description="Its current review state; null when unreviewed.")  # fmt: skip
+
+
+class AuditBehaviourDetector(BaseModel):
+    detector: dict[str, Any] = Field(description="The detector's declaration: id, version, rule, formulas, parameters, baseline, eligibility.")  # fmt: skip
+    profile: dict[str, str]
+    thresholds: dict[str, Any] = Field(description="Every parameter, as the profile gave it.")  # fmt: skip
+    scope: dict[str, Any]
+    state: Literal["completed", "insufficient_data", "unsupported", "failed"]
+    reason: str | None
+    detail: str
+    windows: dict[str, Any] = Field(description="Size, total, eligible, evaluated, insufficient, and the excluded windows.")  # fmt: skip
+    comparisons: int = Field(description="How many window-to-baseline comparisons it made.")  # fmt: skip
+    baseline: dict[str, Any]
+    truncated: bool
+    counter_explanations: list[str]
+    groups: int = Field(description="Its candidate groups in the asked scope.")
+    escalated: int
+    no_candidates: bool = Field(description="True only for a completed detector with no group in the scope.")  # fmt: skip
+    candidates: list[AuditBehaviourCandidate]
+
+
+class AuditBehaviour(BaseModel):
+    snapshot_id: str
+    symbol: str | None
+    scan: AuditBehaviourScan | None = Field(description="The latest `scan` job, in any state; null when none was queued.")  # fmt: skip
+    result: AuditBehaviourResult | None = Field(description="The latest succeeded scan, which `detectors` show; null without one (`NO_SCAN`).")  # fmt: skip
+    detectors: list[AuditBehaviourDetector]

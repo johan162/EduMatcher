@@ -136,6 +136,12 @@ def test_the_labelled_ring_is_found_and_escalated(scanned: Any) -> None:
     # The cycle's legs are the evidence: three trades, one per member.
     for g in ring:
         assert len(g["components"][0]["evidence"]) >= 3
+        # Its path, in order, for the flow ring's overlay: back to its start,
+        # one hop per leg, through every member.
+        inputs = g["components"][0]["inputs"]
+        path = inputs["path"]
+        assert path[0] == path[-1] and len(path) == inputs["legs"] + 1
+        assert set(path) == set(inputs["members"])
 
 
 def test_a_market_maker_dominated_session_does_not_escalate_a_ring(scanned: Any) -> None:  # fmt: skip

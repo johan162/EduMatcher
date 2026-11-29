@@ -61,7 +61,7 @@ describe("Integrity & Coverage", () => {
       expect(headings).toContain(kind);
     }
     const behaviour = within(page).getByRole("region", { name: "Behavioural strength" });
-    expect(behaviour.textContent).toContain("NOT_IN_RELEASE");
+    expect(behaviour.textContent).toContain("NO_SCAN");
     const links = within(page).getByRole("region", { name: "Link confidence" });
     expect(within(links).getByRole("row", { name: /RECORDED/ }).textContent).toContain("195");
   });

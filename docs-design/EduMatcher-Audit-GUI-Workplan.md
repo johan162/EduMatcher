@@ -95,7 +95,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 29 | AG29 | Detectors B: price run, momentum ignition, stop hunting, iceberg pinging, breaker gaming, auction steering, close window | AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 30 | AG30 | Detectors C: liquidity withdrawal, concentration, adverse selection, pre-publication, lead/lag | AG16, AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 31 | AG31 | Review state: dispositions, notes, cases, change audit | AG25 | 2.5 d | ☑ | 2026-11-29 |
-| 32 | AG32 | Behavioural lane UI, evidence cards, threshold workbench, cycle overlay | AG28, AG31 | 2.5 d | ☐ | |
+| 32 | AG32 | Behavioural lane UI, evidence cards, threshold workbench, cycle overlay | AG28, AG31 | 2.5 d | ☑ | 2026-11-29 |
 | 33 | AG33 | R2 hardening, precision/recall report and holistic review | AG28–AG32 | 2 d | ☐ | |
 
 Critical path: **AG0 → AG1 → AG2 → AG3 → AG6 → AG7 → AG8 → AG9 → AG20 →
@@ -1134,6 +1134,13 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF167 | AG31 | P3 | What a closed case accepts. | To confirm. A closed case refuses new items, removals and notes (`409 CASE_CLOSED`) until `PATCH status: open`. Dispositions are the subject's, not the case's, so they still change. |
 | AGF168 | AG31 | P3 | "Review-state store in the application DB": the GUI has no application DB of its own. | `review.db` beside the snapshots in the audit service's store (`data/audit-gui/`). It is the only file the review routes write. A test checks the audit files and read models are byte-for-byte unchanged. Every change and its `review_log` row are one `BEGIN IMMEDIATE` transaction. |
 | AGF169 | AG31 | P3 | The basket names a finding by its position, a case by its stable reference. | "Add the basket" reads each finding's card for its `ref` before adding it. The basket itself is unchanged (its deep links still use positions). |
+| AGF170 | AG32 | P2 | The behavioural lane had no read of its own: `/findings` refused `lane=behaviour` (`NOT_IN_RELEASE`), and a scan's result was reachable only by its job id. | To confirm. New `GET /behaviour` reads the latest `scan` job (any state) and the latest succeeded one's detectors, with each candidate's `ref` and disposition; `symbol` narrows it for Patterns and the ring. Candidates are a scan's, not replay findings, so `/findings?lane=behaviour` is now `400 VALIDATION` pointing at `/behaviour`. The lane count, the Overview tile and Integrity's behavioural strength come from the latest succeeded scan; without one the new reason `NO_SCAN` replaces `NOT_IN_RELEASE`. |
+| AGF171 | AG32 | P2 | "A sweep creates new profile versions": there is no profile store to create them in. | To confirm. Each value is a derived version, `<version>+<parameter>=<value>`, and the sweep's result holds its full profile. **Scan with this version** runs the whole lane profile under that version (the other detectors unchanged), so a version is used by scanning it, and its result is a new scan. No file or table of profiles was added. The profile's `version` limit rose from 32 to 80 characters to hold derived versions. |
+| AGF172 | AG32 | P2 | A sweep's measured windows would be another profile version's baseline rows, and writing them would change later scans. | The sweep writes nothing to the baseline store (`scan.run_detector(record=False)`), so a swept value's baseline is the session's own earlier windows only. A later scan of the version builds its own history. Test: the scan's result and the baseline store's row count are unchanged by a sweep. |
+| AGF173 | AG32 | P3 | The flow ring needs a cycle's legs in order; the `circular_ring` key lists its members sorted. | Its components' inputs gain `path` (the gateways in cycle order, back to the first). This is an added output, not a rule change, so the detector stays version 1 (to confirm). The ring lights a cycle, dashed red, once the player's frame time reaches its last leg, and only from a `completed` result; the note under the ring says why nothing lights otherwise. |
+| AGF174 | AG32 | P3 | The workbench needs other snapshots, and no route lists snapshots. | The reviewer types their ids (each shown in the top bar when pinned). The router checks each exists (`UNKNOWN_SNAPSHOT`) and refuses the job's own. A snapshot the worker cannot read (not prepared, files gone) is reported `unavailable` with its reason, and the others still run. |
+| AGF175 | AG32 | P3 | A group can hold many components (every qualifying window). | The lane sends a group's first 20 (`components_total` says how many); `/results` has all. |
+| AGF176 | AG32 | P3 | The evidence basket has no candidate kind, so a candidate cannot be pinned or added to a case from the GUI (the case API accepts `candidate`). | Left for AG33's review: a basket kind `candidate` would also need export support. |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2409,3 +2416,25 @@ AGF26.
 - Operator guide (Audit GUI): a "Review state and Investigations" section;
   "What it leaves out" now lists only a list of exports in Investigations.
 - To confirm: AGF164-AGF167.
+
+### 8.33 AG32 done note (2026-11-29)
+
+- Backend:
+  - `detectors/scan.py`: `setup()` is shared with the sweep, and `_run` is now the public `run_detector`, with `record`.
+  - `detectors/sweep.py`: `run_sweep`, `derived`, `covers`. `tools/detector_eval.py` now uses `covers`.
+  - The new job kind `threshold_sweep` (`jobs`, worker, `POST /jobs` options `detector`, `parameter`, `values`, `snapshots`).
+  - `AuditService.behaviour`, `behaviour_lane` and `_behaviour_strength`, with the new reason `NO_SCAN`; `require_behaviour_lane` is gone.
+  - `GET /behaviour` (`AuditBehaviour*` models, example `AUDIT_BEHAVIOUR`).
+  - `circular_ring` inputs gain `path`.
+  - The REST chapter has the route, the sweep in `POST /jobs` and `/results`, and the lane and coverage changes.
+- GUI:
+  - `components/behaviour/`: `BehaviourLane` (scan state, profile and rule versions, the detectors table, a strength column that is never a severity, Run a scan) and `CandidateCard` (rule, does not establish, thresholds, baseline, measurements, counter-explanations, disposition).
+  - `Workbench` (the sweep, its side-by-side table, Scan with this version), `PatternsTab` (rule-by-rule timeline), and the shared helpers in `profile.ts`.
+  - The flow ring lights cycles only from a completed `circular_ring` result (`ringCycles`, `ringOption` `cycles`). Integrity's text and the help are updated.
+- Tests:
+  - `tests/test_audit_behaviour_lane.py` (16 tests): `NO_SCAN`; versions and strength; symbol filter; disposition; a running newer scan; the findings refusal; sweep validation; new versions; nothing rewritten; labelled hit/miss counts worked by hand; a version that scans; an unreadable snapshot.
+  - The ring's `path` is checked on the corpus. The old lane assertions now expect `NO_SCAN`, and the role matrix covers `/behaviour`.
+  - GUI: `test/behaviour.test.tsx` (8 tests), plus a11y screens for the candidate card and Patterns.
+  - The browser journey `test_the_behaviour_lane_scans_and_sweeps_with_the_real_worker` runs a scan and a sweep end to end.
+- Operator guide (Audit GUI): a "behavioural lane and threshold workbench" section, and the Patterns, flow ring and Integrity text.
+- To confirm: AGF170, AGF171, AGF173.

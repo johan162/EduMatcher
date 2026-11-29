@@ -67,7 +67,7 @@ def test_the_four_kinds_of_confidence_are_reported_separately(
     assert links["records"] > 0 and 0 < links["with_envelope"] <= links["records"]
     assert body["behaviour"] == {
         "available": False,
-        "reason": "NOT_IN_RELEASE",
+        "reason": "NO_SCAN",
         "detail": body["behaviour"]["detail"],
     }
     assert body["integrity"]["state"] == "absent"  # nothing archived yet

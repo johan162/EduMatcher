@@ -11,6 +11,7 @@ import { filterRefusal } from "@/api/errors";
 import { useEpisode, useFindingCard, useFindingsPage } from "@/api/queries";
 import type { FindingPageT } from "@/api/schemas";
 import { PinButton } from "@/components/basket/Basket";
+import { BehaviourLane } from "@/components/behaviour/BehaviourLane";
 import { FilterBar } from "@/components/market/FilterBar";
 import { DispositionPanel } from "@/components/review/DispositionPanel";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -105,10 +106,7 @@ function Findings({ snapshotId }: { snapshotId: string }) {
           </p>
         )}
         {behaviour ? (
-          <p role="status" aria-label="Behaviour lane" className="rounded border border-line p-3 text-xs">
-            The behavioural lane (detector candidates) is not available in this release ({lanes?.behaviour?.reason ?? "NOT_IN_RELEASE"}).
-            It is never shown as empty: no detector has run.
-          </p>
+          <BehaviourLane snapshotId={snapshotId} />
         ) : filterRefusal(page.error) ? null : page.isError ? (
           <ErrorPanel error={page.error} onRetry={() => void page.refetch()} />
         ) : (

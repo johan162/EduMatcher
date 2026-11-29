@@ -124,6 +124,13 @@ export const HELP_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        heading: "Analyse › Patterns",
+        bullets: [
+          "The latest scan's candidates for this symbol, one row per rule on the window's time axis, red when escalated, each with the rule's comparisons and baseline. A mark opens the candidate's card in Findings › Behaviour.",
+          "There is no single \"manipulation probability\" for a symbol: each rule speaks for itself. Without a scan the tab says so.",
+        ],
+      },
+      {
         heading: "Trades and flow",
         bullets: [
           "▲ buyer-initiated and ▼ seller-initiated trades, ◆ auction prints; the size of a mark grows with the quantity.",
@@ -160,7 +167,17 @@ export const HELP_TOPICS: HelpTopic[] = [
     blocks: [
       {
         paragraphs: [
-          "Findings are listed in four lanes: evidence (the trail is incomplete here), consistency (recorded facts break an invariant), operations (a participant, the configuration or the infrastructure did something) and behaviour (detector candidates, not in this release, never shown as empty).",
+          "Findings are listed in four lanes: evidence (the trail is incomplete here), consistency (recorded facts break an invariant), operations (a participant, the configuration or the infrastructure did something) and behaviour (the candidates of a detector scan, never shown as empty: without a scan it says so).",
+        ],
+      },
+      {
+        heading: "The behavioural lane",
+        bullets: [
+          "It shows the latest scan: its state, the profile and each rule's version, and per rule its state, how many comparisons it made and its candidates. A rule that could not run says why (unsupported, insufficient data), never \"none\".",
+          "A candidate has the rule's own strength and whether it is escalated (its key recurs: review first). Strength is not a severity and not a probability: severity is the replay's.",
+          "Its card states the rule, what it does not establish, every threshold, the baseline it was compared with, its measurements and evidence, the counter-explanations, and its disposition.",
+          "Run a scan takes a profile that names every parameter (there is no default); it starts from the profile the last scan ran. A new scan never changes an earlier one's result.",
+          "The threshold workbench re-runs one rule at several values of one parameter over this and other snapshots, and shows the candidate counts beside the labels found and missed in labelled scenario sessions. Each value is a new profile version; Scan with this version runs it.",
         ],
       },
       {
@@ -217,7 +234,7 @@ export const HELP_TOPICS: HelpTopic[] = [
         heading: "Reading it",
         bullets: [
           "Counterparties: each trade once, seller to buyer, in the symbol's shares; a pair's share is of all its seller sold and of all its buyer bought.",
-          "The flow ring and the Sankey play the recorded trades: play, pause, step, next trade and speed move one cursor, shared with the frame table. A gap holds the last recorded state under a hatched no-data overlay; idle periods are skipped and listed. With reduced motion, or using only the keyboard, the static final state and the table come first; Animated is one click away. Cycle highlighting is R2.",
+          "The flow ring and the Sankey play the recorded trades: play, pause, step, next trade and speed move one cursor, shared with the frame table. A gap holds the last recorded state under a hatched no-data overlay; idle periods are skipped and listed. With reduced motion, or using only the keyboard, the static final state and the table come first; Animated is one click away. Cycles light up only from a completed circular_ring scan, dashed red once their last leg has traded, with the rule's window and tolerance stated.",
           "Inventory & outcomes: the outcome funnel (submitted, rejected or admitted, then each order's end, partially filled ones counted within their end) and the path of net traded in window, which is not a position.",
           "Pin two gateways and open Compare pinned gateways: coverage differences come first, then the metrics side by side, the funnels on one scale and the inventory paths on shared axes.",
           "Open in clearing opens the gateway's clearing trades with the symbol and the snapshot's days.",
@@ -254,7 +271,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     blocks: [
       {
         paragraphs: [
-          "Four kinds of confidence, each in its own section, because none stands in for another: integrity (do the retained bytes agree with the manifest?), coverage (what was recorded, and where are the gaps?), link confidence (how the replay tied facts together) and behavioural strength (detector rules, in a later release).",
+          "Four kinds of confidence, each in its own section, because none stands in for another: integrity (do the retained bytes agree with the manifest?), coverage (what was recorded, and where are the gaps?), link confidence (how the replay tied facts together) and behavioural strength (which scan, if any, the behavioural lane rests on).",
         ],
       },
       {

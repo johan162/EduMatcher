@@ -9,7 +9,7 @@
  *   in an auction, and its share of the symbol's two sides (`/flows`);
  * - Levels: per price level, the orders that rested there, how long, and
  *   how they ended (from the canvas's lifelines);
- * - Patterns: R2, said so;
+ * - Patterns: the latest scan's candidates of the symbol, rule by rule;
  * - Events & checks: the symbol's findings, the window's gaps and halts,
  *   and its episodes and raw records.
  *
@@ -18,6 +18,7 @@
 import { Link } from "react-router-dom";
 import { useFindingsPage, useFlows, useQuality } from "@/api/queries";
 import type { HeatmapT, LifelinesT, QualityT } from "@/api/schemas";
+import { PatternsTab } from "@/components/behaviour/PatternsTab";
 import { maskText } from "@/components/market/chartOption";
 import { QueryState } from "@/components/shared/QueryState";
 import { Tabs, type TabDef } from "@/components/shared/Tabs";
@@ -55,12 +56,7 @@ export function AnalyseTabs({ snapshotId, symbol, from, to, tab, onTab, heatmap,
         {active === "quality" && <QualityTab snapshotId={snapshotId} symbol={symbol} from={from} to={to} />}
         {active === "participants" && <ParticipantsTab snapshotId={snapshotId} symbol={symbol} from={from} to={to} />}
         {active === "levels" && <LevelsTab lifelines={lifelines} />}
-        {active === "patterns" && (
-          <p className="text-fg-dim">
-            Patterns are R2: the rule-by-rule candidate timeline and baseline comparisons come with the behavioural
-            detectors. No single "manipulation probability" is shown for a symbol.
-          </p>
-        )}
+        {active === "patterns" && <PatternsTab snapshotId={snapshotId} symbol={symbol} from={from} to={to} />}
         {active === "checks" && <ChecksTab snapshotId={snapshotId} symbol={symbol} from={from} to={to} heatmap={heatmap} />}
       </Tabs>
     </section>

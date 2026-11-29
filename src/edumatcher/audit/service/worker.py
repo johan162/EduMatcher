@@ -45,7 +45,7 @@ from typing import Any
 
 from edumatcher.audit.service import debrief, exports, forensics, generations, rerunjob
 from edumatcher.audit.service.build import build_generation
-from edumatcher.audit.service.detectors import scan
+from edumatcher.audit.service.detectors import scan, sweep
 from edumatcher.audit.service.jobs import (
     CANCELLED,
     CANCELLED_BY_USER,
@@ -60,6 +60,7 @@ from edumatcher.audit.service.jobs import (
     RERUN,
     SCAN,
     SUCCEEDED,
+    THRESHOLD_SWEEP,
     TIMEOUT,
     UNAVAILABLE,
     VERIFY,
@@ -162,6 +163,9 @@ def run_job(
         elif job.kind == SCAN:
             snapshot = open_snapshot(store, job.snapshot_id)
             result = scan.run_scan(store, snapshot, job.options, lambda stage: ctx.report(stage, None, None))  # fmt: skip
+        elif job.kind == THRESHOLD_SWEEP:
+            ids = [job.snapshot_id, *job.options.get("snapshots", [])]
+            result = sweep.run_sweep(store, ids, job.options, lambda stage: ctx.report(stage, None, None))  # fmt: skip
         else:  # the store refuses unknown kinds; a newer store's kind
             jobs.finish(job.job_id, FAILED, reason=JOB_ERROR, detail=f"unknown kind {job.kind!r}")  # fmt: skip
             return

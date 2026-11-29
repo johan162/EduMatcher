@@ -122,6 +122,7 @@ _ROUTES = {
     ("DELETE", "/cases/{case_id}/items/{item_id}"): "/cases/c-0123456789abcdef/items/i-0123456789abcdef",  # fmt: skip
     ("POST", "/cases/{case_id}/notes"): "/cases/c-0123456789abcdef/notes",
     ("GET", "/review-log"): "/review-log",
+    ("GET", "/behaviour"): "/behaviour?snapshot_id={sid}",
 }
 
 #: A valid body per POST route, so only the key decides.
@@ -419,7 +420,7 @@ def test_findings_keep_their_codes_in_their_lanes(app: Any, sid: str) -> None:
     # The GTC bid is still open when the trail ends: an expected window edge.
     assert any(r["code"] == "TERMINAL_MISSING" for r in body["findings"])
     lanes = body["lanes"]
-    assert lanes["behaviour"] == {"available": False, "reason": "NOT_IN_RELEASE", "count": None}  # fmt: skip
+    assert lanes["behaviour"] == {"available": False, "reason": "NO_SCAN", "count": None}  # fmt: skip
     for lane in ("evidence", "consistency", "operations"):
         assert lanes[lane]["available"] is True
     assert sum(lanes[lane]["count"] for lane in ("evidence", "consistency", "operations")) == body["count"]  # fmt: skip
@@ -445,5 +446,4 @@ def test_findings_page_and_filter_by_severity(app: Any, sid: str) -> None:
     assert status == 200
     assert all(r["severity"] == "error" for r in body["findings"])
     status, body = _get(app, f"/findings?snapshot_id={sid}&lane=behaviour")
-    assert (status, body["error"]["code"]) == (409, "CAPABILITY_UNAVAILABLE")
-    assert body["error"]["reason"] == "NOT_IN_RELEASE"
+    assert (status, body["error"]["code"], body["error"]["field"]) == (400, "VALIDATION", "lane")  # fmt: skip

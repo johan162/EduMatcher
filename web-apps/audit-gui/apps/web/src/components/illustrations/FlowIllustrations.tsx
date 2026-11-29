@@ -5,10 +5,35 @@
  */
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useFrames } from "@/api/queries";
+import { useBehaviour, useFrames } from "@/api/queries";
+import type { BehaviourT } from "@/api/schemas";
+import { seconds } from "@/lib/format";
 import { QueryState } from "@/components/shared/QueryState";
 import { IllustrationPlayer, type BuildOptions } from "./IllustrationPlayer";
-import { ringOption, sankeyOption } from "./options";
+import { ringOption, sankeyOption, type Cycle } from "./options";
+
+/**
+ * The cycles to light: only a completed `circular_ring` result's, with the
+ * window and tolerance it ran with; otherwise why there are none.
+ */
+export function ringCycles(lane: BehaviourT | undefined, failed = false): { cycles: Cycle[]; note: string } {
+  if (failed) return { cycles: [], note: "Cycle highlighting is unavailable: the behavioural lane could not be read." };  // prettier-ignore
+  const ring = lane?.detectors.find((d) => d.detector["id"] === "circular_ring");
+  if (!lane?.result) return { cycles: [], note: "Cycle highlighting needs a completed circular_ring scan: none has succeeded." };  // prettier-ignore
+  if (!ring) return { cycles: [], note: "Cycle highlighting needs circular_ring: the last scan's profile does not run it." };  // prettier-ignore
+  if (ring.state !== "completed") return { cycles: [], note: `Cycle highlighting needs a completed circular_ring result: it is ${ring.state} (${ring.reason ?? ""}).` };  // prettier-ignore
+  const t = ring.thresholds;
+  const rule = `within ${seconds(String(t["span_ns"]), 0)}, quantities within ${Number(t["qty_tolerance"]) * 100}% of the first leg`;  // prettier-ignore
+  const cycles = ring.candidates.flatMap((c) =>
+    c.components.flatMap((k) => {
+      const inputs = k["inputs"] as { path?: string[]; span_ns?: string } | undefined;
+      if (!inputs?.path) return [];
+      const label = `${inputs.path.join(" → ")} in ${seconds(inputs.span_ns ?? null, 1)} (circular_ring, ${c.escalated ? "escalated" : "not escalated"})`;  // prettier-ignore
+      return [{ path: inputs.path, from_ns: String(k["from_ns"]), to_ns: String(k["to_ns"]), escalated: c.escalated, label }];  // prettier-ignore
+    }),
+  );
+  return { cycles, note: cycles.length ? `Dashed red: the ${cycles.length} cycle(s) circular_ring found, ${rule}, lit once their last leg has traded.` : `circular_ring found no cycle in this symbol (${rule}).` };  // prettier-ignore
+}
 
 const WINDOWS: { label: string; ms: number | null }[] = [
   { label: "10 s", ms: 10_000 },
@@ -56,14 +81,18 @@ export function FlowIllustrations({ snapshotId, symbol, decimals }: { snapshotId
 
 function Ring({ snapshotId, symbol, decimals }: { snapshotId: string; symbol: string; decimals: number | null }) {
   const frames = useFrames(snapshotId, "flow_ring", symbol);
+  const lane = useBehaviour(snapshotId, symbol);
+  const { cycles, note } = ringCycles(lane.data, lane.isError);
   const title = `Flow ring, ${symbol}`;
   return (
     <section aria-label={title} className="space-y-1 text-xs">
       <h3 className="font-semibold">{title}</h3>
       <p className="text-fg-dim">
         Each trade travels from seller to buyer; an edge is the pair's flow so far, a bar each gateway's net traded in
-        window. Observed flow, not ownership or intent. Cycle highlighting is R2: it is the detector's, with its window
-        and tolerance.
+        window. Observed flow, not ownership or intent.
+      </p>
+      <p data-testid="ring-cycles" className="text-fg-dim">
+        {note}
       </p>
       <QueryState query={frames} isEmpty={(f) => f.frames.length === 0} emptyTitle={`No execution of ${symbol}`}>
         {(f) => (
@@ -71,7 +100,7 @@ function Ring({ snapshotId, symbol, decimals }: { snapshotId: string; symbol: st
             title={title}
             frames={f}
             decimals={decimals}
-            build={(state, o: BuildOptions) => ringOption(f, state, o.cursor, o.animate)}
+            build={(state, o: BuildOptions) => ringOption(f, state, o.cursor, o.animate, cycles)}
           />
         )}
       </QueryState>

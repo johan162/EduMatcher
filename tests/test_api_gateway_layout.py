@@ -160,6 +160,7 @@ REST_ROUTES = {
     ("DELETE", "/audit/cases/{case_id}/items/{item_id}"),
     ("POST", "/audit/cases/{case_id}/notes"),
     ("GET", "/audit/review-log"),
+    ("GET", "/audit/behaviour"),
 }
 
 WS_ROUTES = {"/ws/private", "/ws/market-data", "/ws/admin/monitor", "/ws/admin/sim"}

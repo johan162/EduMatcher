@@ -30,6 +30,7 @@ baseline store for later sessions.
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -74,6 +75,40 @@ def _ns(iso: str) -> int:
 
 
 def run_scan(store: Path, snapshot: Any, options: Mapping[str, Any], report: Callable[[str], None]) -> dict[str, Any]:  # fmt: skip
+    profile = profiles.load(options["profile"], registry.REGISTRY)
+    s = setup(snapshot, options)
+    store_ = baselines.BaselineStore(store / baselines.FILE)
+    out = []
+    for detector_id in sorted(profile.params):
+        report(f"scanning: {detector_id}")
+        cls = registry.REGISTRY[detector_id]
+        out.append(
+            run_detector(cls(), s.ctx, profile, s.gaps, store_, s.snapshot_id, s.first)
+        )
+    return {
+        "snapshot_id": s.snapshot_id,
+        "generation": s.generation,
+        "profile": {"id": profile.id, "version": profile.version},
+        "detectors": out,
+    }
+
+
+@dataclass(frozen=True)
+class Setup:
+    """What every detector of a scan reads: the scope's context, the pin's
+    recording gaps, and the session's first record."""
+
+    snapshot_id: str
+    generation: int
+    ctx: ScanContext
+    gaps: list[tuple[int, int, str]]
+    first: int
+
+
+def setup(snapshot: Any, options: Mapping[str, Any]) -> Setup:
+    """The scan's reading of *snapshot* over the scope in *options*
+    (``symbol``, ``from_ns``, ``to_ns``); ``JobUnavailable`` when it has no
+    read models or no records."""
     from edumatcher.audit.service import generations
     from edumatcher.audit.service.rerunjob import JobUnavailable
     from edumatcher.audit.service.session import GenerationView
@@ -84,7 +119,6 @@ def run_scan(store: Path, snapshot: Any, options: Mapping[str, Any], report: Cal
         raise JobUnavailable("NOT_PREPARED", "the snapshot's read models are not built yet")  # fmt: skip
     d = snapshot.descriptor
     view = GenerationView(d, snapshot.directory, current)
-    profile = profiles.load(options["profile"], registry.REGISTRY)
     if d.first_ts is None or d.last_ts is None:
         raise JobUnavailable("NO_RECORDS", "the snapshot holds no records")
     first, end = _ns(d.first_ts), _ns(d.last_ts) + 1
@@ -92,18 +126,7 @@ def run_scan(store: Path, snapshot: Any, options: Mapping[str, Any], report: Cal
     stop = min(end, int(options.get("to_ns", end)))
     ctx = ScanContext(view, d, options.get("symbol"), start, stop)
     gaps = [(_ns(g.before_ts), _ns(g.after_ts), f"{g.kind} in run {g.run}: engine eseq {g.after_eseq}->{g.next_eseq}, {g.missing} message(s) missing") for g in d.gaps]  # fmt: skip
-    store_ = baselines.BaselineStore(store / baselines.FILE)
-    out = []
-    for detector_id in sorted(profile.params):
-        report(f"scanning: {detector_id}")
-        cls = registry.REGISTRY[detector_id]
-        out.append(_run(cls(), ctx, profile, gaps, store_, d.snapshot_id, first))
-    return {
-        "snapshot_id": d.snapshot_id,
-        "generation": current,
-        "profile": {"id": profile.id, "version": profile.version},
-        "detectors": out,
-    }
+    return Setup(d.snapshot_id, current, ctx, gaps, first)
 
 
 def _windows(ctx: ScanContext, size: int, gaps: list[tuple[int, int, str]]) -> tuple[int, list[tuple[int, int]], list[dict[str, str]]]:  # fmt: skip
@@ -150,7 +173,9 @@ def _missing(ctx: ScanContext, requires: tuple[str, ...]) -> list[str]:
     return missing
 
 
-def _run(det: Detector, ctx: ScanContext, profile: profiles.Profile, gaps: list[tuple[int, int, str]], store: baselines.BaselineStore, snapshot_id: str, session_start: int) -> dict[str, Any]:  # fmt: skip
+def run_detector(det: Detector, ctx: ScanContext, profile: profiles.Profile, gaps: list[tuple[int, int, str]], store: baselines.BaselineStore, snapshot_id: str, session_start: int, record: bool = True) -> dict[str, Any]:  # fmt: skip
+    """One detector's result. With *record* false (a threshold sweep) its
+    measured windows are not added to the baseline store."""
     spec = det.spec
     params = profile.params[spec.id]
     total = (ctx.scope_end - ctx.scope_start) // params["window_ns"]
@@ -219,7 +244,8 @@ def _run(det: Detector, ctx: ScanContext, profile: profiles.Profile, gaps: list[
     except Exception as exc:  # one detector's failure is its result, not the scan's
         return {**result, "state": FAILED, "reason": "DETECTOR_ERROR", "detail": f"{type(exc).__name__}: {exc}"}  # fmt: skip
     result["baseline"] = {"sources": sorted(sources), "samples_min": min(sizes, default=None), "samples_max": max(sizes, default=None)}  # fmt: skip
-    store.add(ident, snapshot_id, measured)
+    if record:
+        store.add(ident, snapshot_id, measured)
     if result["comparisons"] == 0:
         detail = f"{result['windows']['eligible']} eligible window(s), {result['windows']['evaluated']} measured; a baseline needs {params['min_baseline']} earlier window(s)"  # fmt: skip
         return {**result, "state": INSUFFICIENT_DATA, "reason": "NO_COMPARABLE_WINDOW", "detail": detail}  # fmt: skip

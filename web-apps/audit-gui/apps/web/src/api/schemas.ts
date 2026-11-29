@@ -39,7 +39,7 @@ export const Collections = z.object({
   count: int,
 });
 
-const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue", "export", "debrief", "scan"]);
+const JobKind = z.enum(["prepare", "verify", "forensics_import", "rerun", "queue", "export", "debrief", "scan", "threshold_sweep"]);
 
 export const Job = z.object({
   job_id: z.string(),
@@ -1151,6 +1151,97 @@ export type CaseT = z.infer<typeof Case>;
 export type CasesT = z.infer<typeof Cases>;
 export type ReviewLogT = z.infer<typeof ReviewLog>;
 
+// ── The behavioural lane and the threshold workbench (AG32) ───────────────
+
+const JobState = z.enum(["queued", "running", "succeeded", "failed", "cancelled", "unavailable"]);
+
+export const Candidate = z.object({
+  id: z.string(),
+  ref: z.string(),
+  key: z.string(),
+  gateways: z.array(z.string()),
+  symbols: z.array(z.string()),
+  from_ns: z.string(),
+  to_ns: z.string(),
+  strength: z.number().nullable(),
+  escalated: z.boolean(),
+  components: z.array(z.record(z.string(), z.unknown())),
+  components_total: int,
+  disposition: z.string().nullable(),
+});
+
+export const BehaviourDetector = z.object({
+  detector: z.record(z.string(), z.unknown()),
+  profile: z.record(z.string(), z.string()),
+  thresholds: z.record(z.string(), z.unknown()),
+  scope: z.record(z.string(), z.unknown()),
+  state: z.enum(["completed", "insufficient_data", "unsupported", "failed"]),
+  reason: z.string().nullable(),
+  detail: z.string(),
+  windows: z.record(z.string(), z.unknown()),
+  comparisons: int,
+  baseline: z.record(z.string(), z.unknown()),
+  truncated: z.boolean(),
+  counter_explanations: z.array(z.string()),
+  groups: int,
+  escalated: int,
+  no_candidates: z.boolean(),
+  candidates: z.array(Candidate),
+});
+
+export const Behaviour = z.object({
+  snapshot_id: z.string(),
+  symbol: z.string().nullable(),
+  scan: z
+    .object({
+      job_id: z.string(),
+      state: JobState,
+      stage: z.string().nullable(),
+      created_at: z.string(),
+      finished_at: z.string().nullable(),
+      reason: z.string().nullable(),
+      detail: z.string().nullable(),
+    })
+    .nullable(),
+  result: z
+    .object({ job_id: z.string(), finished_at: z.string().nullable(), generation: int, profile: z.record(z.string(), z.string()) })  // prettier-ignore
+    .nullable(),
+  detectors: z.array(BehaviourDetector),
+});
+
+const SweepCounts = {
+  comparisons: int.nullable(),
+  groups: int.nullable(),
+  escalated: int.nullable(),
+  labels: int.nullable(),
+  found: int.nullable(),
+  missed: int.nullable(),
+  true_groups: int.nullable(),
+  false_groups: int.nullable(),
+};
+
+/** A `threshold_sweep` job's result content (`/results` content is the kind's own). */
+export const SweepResult = z.object({
+  detector: z.record(z.string(), z.unknown()),
+  parameter: z.string(),
+  base: z.object({ id: z.string(), version: z.string(), value: z.unknown() }),
+  values: z.array(
+    z.object({
+      value: z.unknown(),
+      profile: z.object({ id: z.string(), version: z.string(), detectors: z.record(z.string(), z.record(z.string(), z.unknown())) }),  // prettier-ignore
+      totals: z.object({ ...SweepCounts, sessions_not_completed: int }),
+      snapshots: z.array(
+        z.object({ snapshot_id: z.string(), scenario: z.string().nullable(), state: z.string(), reason: z.string().nullable(), detail: z.string(), ...SweepCounts }),  // prettier-ignore
+      ),
+    }),
+  ),
+});
+
+export type BehaviourT = z.infer<typeof Behaviour>;
+export type BehaviourDetectorT = z.infer<typeof BehaviourDetector>;
+export type CandidateT = z.infer<typeof Candidate>;
+export type SweepResultT = z.infer<typeof SweepResult>;
+
 export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/status": Status,
   "/api/v1/audit/collections": Collections,
@@ -1158,6 +1249,7 @@ export const ROUTE_SCHEMAS: Record<string, z.ZodType> = {
   "/api/v1/audit/cases": Cases,
   "/api/v1/audit/cases/{case_id}": Case,
   "/api/v1/audit/review-log": ReviewLog,
+  "/api/v1/audit/behaviour": Behaviour,
   "/api/v1/audit/snapshots/{snapshot_id}": Snapshot,
   "/api/v1/audit/findings": FindingPage,
   "/api/v1/audit/events": EventPage,

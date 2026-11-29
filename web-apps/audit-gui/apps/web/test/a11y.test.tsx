@@ -21,7 +21,7 @@ vi.mock("@/components/market/EChart", () => ({
 
 const SID = "s-3f1c9a07be52d4e6a810";
 
-function api() {
+function api(extra: Record<string, unknown> = {}) {
   const ep = example<{ episodes: { id: number }[] }>("/api/v1/audit/episodes").episodes[0]!;
   return stubApi({
     "/api/v1/status": example("/api/v1/status"),
@@ -49,6 +49,8 @@ function api() {
     "/api/v1/audit/cases": example("/api/v1/audit/cases"),
     "/api/v1/audit/cases/c-6b3f1d9e2a7c0485": example("/api/v1/audit/cases/{case_id}"),
     "/api/v1/audit/review-log": example("/api/v1/audit/review-log"),
+    "/api/v1/audit/behaviour": example("/api/v1/audit/behaviour"),
+    ...extra,
   });
 }
 
@@ -81,6 +83,8 @@ const SCREENS: [string, () => string, { role: string; name: string | RegExp }][]
   ["compare", () => "/participants?compare=OPS01,TRADER02", { role: "region", name: "Coverage differences" }],
   ["explorer", () => `/explorer?episode=${ep()}`, { role: "table", name: "Episodes" }],
   ["integrity", () => "/integrity", { role: "region", name: "Integrity" }],
+  ["behaviour lane", () => "/findings?lane=behaviour&candidate=layering:5a9d2c41e0b7f386", { role: "dialog", name: "Candidate card" }],  // prettier-ignore
+  ["patterns", () => "/market?symbol=AAA&analyse=patterns", { role: "region", name: "Patterns" }],
   ["investigations", () => "/investigations?case=c-6b3f1d9e2a7c0485", { role: "table", name: "Case items" }],
 ];
 
@@ -119,10 +123,10 @@ describe("keyboard and words", () => {
 
   it("the behaviour lane says it is unavailable, in words, never an empty success", async () => {
     signIn();
-    api();
+    api({ "/api/v1/audit/behaviour": { snapshot_id: SID, symbol: null, scan: null, result: null, detectors: [] } });
     renderApp("/findings?lane=behaviour");
     await screen.findByRole("table", { name: "Findings" }).catch(() => undefined);
-    await waitFor(() => expect(document.body.textContent).toMatch(/NOT_IN_RELEASE|not (available )?in this release/i));
+    await waitFor(() => expect(document.body.textContent).toContain('there are no candidates to show, which is not "none found"'));
     expect(document.body.textContent).not.toMatch(/no suspicious/i);
   });
 });

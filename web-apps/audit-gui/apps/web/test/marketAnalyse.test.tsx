@@ -28,7 +28,7 @@ function lifelines(): LifelinesT {
   return body;
 }
 
-function api(): ApiStub {
+function api(extra: Record<string, unknown> = {}): ApiStub {
   return stubApi({
     "/api/v1/audit/collections": example("/api/v1/audit/collections"),
     [`/api/v1/audit/snapshots/${SID}`]: snapshotExample(),
@@ -38,6 +38,7 @@ function api(): ApiStub {
     "/api/v1/audit/market/AAA/quality": example<QualityT>("/api/v1/audit/market/{symbol}/quality"),
     "/api/v1/audit/events": example("/api/v1/audit/events"),
     "/api/v1/audit/flows": example("/api/v1/audit/flows"),
+    ...extra,
   });
 }
 
@@ -97,11 +98,11 @@ describe("Market Analyse", () => {
     expect(within(panel).getByText(/Queue entry points/)).toBeTruthy();
   });
 
-  it("Patterns: R2, said so rather than an empty chart", async () => {
-    api();
+  it("Patterns without a scan says so rather than an empty chart", async () => {
+    api({ "/api/v1/audit/behaviour": { snapshot_id: SID, symbol: "AAA", scan: null, result: null, detectors: [] } });  // prettier-ignore
     renderApp("/market?symbol=AAA");
     const panel = await tab("Patterns");
-    expect(within(panel).getByText(/R2/)).toBeTruthy();
+    expect((await within(panel).findByText(/No scan has succeeded/)).textContent).toContain('not "none found"');
     expect(within(panel).queryByTestId("chart")).toBeNull();
   });
 

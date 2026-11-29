@@ -897,6 +897,36 @@ def test_a_review_case_holds_the_basket_and_logs_every_change(
     assert "opened the case" in log and "added an item" in log, log
 
 
+def test_the_behaviour_lane_scans_and_sweeps_with_the_real_worker(page: Page, gui: str) -> None:  # fmt: skip
+    """AG32 through the real gateway and worker: the lane without a scan
+    says so; a scan with the example profile shows each rule's state and
+    version; a threshold sweep shows its versions side by side."""
+
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    go("/findings?lane=behaviour")
+    _contains(page, 'which is not "none found"', "the lane before a scan")
+    profile = (REPO / "docs/examples/detector-profiles/classroom-r2.json").read_text(encoding="utf-8")  # fmt: skip
+    _fill(page, 'section[aria-label="Behaviour lane"] textarea', profile)
+    _press(page, 'section[aria-label="Behaviour lane"]', "Scan")
+    page.wait("document.querySelector('table[aria-label=\"Detectors\"]')?.textContent.includes('layering v1') || null", "the scan's detectors", 120)  # fmt: skip
+    _contains(page, "Profile classroom-r2 1", "the profile's version")
+    rows = page.js(
+        "document.querySelector('table[aria-label=\"Detectors\"]').textContent"
+    )
+    assert "circular_ring v1" in rows and "pre_publication v1" in rows, rows
+    # The workbench: the first rule, its first parameter, two values.
+    _fill(page, 'section[aria-label="Threshold workbench"] input', "30000000000, 60000000000")  # fmt: skip
+    _press(page, 'section[aria-label="Threshold workbench"]', "Sweep")
+    table = page.wait("document.querySelector('table[aria-label=\"Sweep\"]')?.textContent || null", "the sweep's table", 120)  # fmt: skip
+    assert (
+        "1+window_ns=30000000000" in table and "1+window_ns=60000000000" in table
+    ), table
+    urls = page.js("performance.getEntriesByType('resource').map((e) => e.name)")
+    assert all(aw.ADMIN_KEY not in u for u in urls)
+
+
 def test_journey_10_5_debrief_the_class_session(page: Page, gui: str) -> None:
     """Design journey 10.5 with the real worker: the Overview's phases, the
     debrief of one student's page with clips, compare mode, and that page

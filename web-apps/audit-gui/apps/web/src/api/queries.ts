@@ -8,6 +8,7 @@ import type { z } from "zod";
 import { apiFetch } from "@/api/apiFetch";
 import {
   Activity,
+  Behaviour,
   Case,
   CaseItem,
   CaseNote,
@@ -266,7 +267,10 @@ export function useSubmitJob() {
   return useMutation({
     mutationFn: (body: { kind: JobT["kind"]; snapshot_id: string; options?: Record<string, unknown> }) =>
       apiFetch(`${V1}/jobs`, Job, { post: body }),
-    onSuccess: (job) => client.setQueryData(keys.job(job.job_id), job),
+    onSuccess: (job) => {
+      client.setQueryData(keys.job(job.job_id), job);
+      if (job.kind === "scan") void client.invalidateQueries({ queryKey: ["audit", "behaviour"] });
+    },
   });
 }
 
@@ -558,7 +562,9 @@ export function useSetDisposition() {
   return useMutation({
     mutationFn: (body: { snapshot_id: string; subject: { kind: "finding" | "candidate"; ref: string }; state: string; reason: string }) =>
       apiFetch(`${V1}/dispositions`, Disposition, { post: body }),
-    onSuccess: () => void client.invalidateQueries({ queryKey: ["audit", "disposition"] }).then(() => client.invalidateQueries({ queryKey: ["audit", "case"] })),
+    onSuccess: async () => {
+      for (const key of ["disposition", "case", "behaviour"]) await client.invalidateQueries({ queryKey: ["audit", key] });
+    },
   });
 }
 
@@ -610,4 +616,18 @@ export const useAddCaseNote = () =>
   useReviewWrite((a: { caseId: string; body: string }) =>
     apiFetch(`${V1}/cases/${encodeURIComponent(a.caseId)}/notes`, CaseNote, { post: { body: a.body } }),
   );
+
+// ── The behavioural lane (AG32) ─────────────────────────────────────────────
+
+/** The latest scan and its detectors' candidates (of one symbol, when given); polled while a scan runs. */
+export function useBehaviour(snapshotId: string, symbol: string | null = null) {
+  return useQuery({
+    queryKey: ["audit", "behaviour", snapshotId, symbol] as const,
+    queryFn: ({ signal }) => apiFetch(`${V1}/behaviour?${query({ snapshot_id: snapshotId, symbol })}`, Behaviour, { signal }),  // prettier-ignore
+    refetchInterval: (q) => {
+      const state = q.state.data?.scan?.state;
+      return state === "queued" || state === "running" ? JOB_POLL_MS : false;
+    },
+  });
+}
 

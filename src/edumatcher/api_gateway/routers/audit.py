@@ -39,6 +39,7 @@ from fastapi.responses import FileResponse
 
 from edumatcher.api_gateway import openapi_docs as docs
 from edumatcher.api_gateway.responses import (
+    AuditBehaviour,
     AuditCase,
     AuditCaseItem,
     AuditCaseItemRequest,
@@ -117,12 +118,12 @@ from edumatcher.audit.service.session import (
     UnknownJob,
     UnknownCollection,
     UnknownEntity,
-    require_behaviour_lane,
 )
 from edumatcher.audit.service.review import CaseClosed, UnknownCase, UnknownItem
 from edumatcher.audit.service.detectors import registry as detector_registry
 from edumatcher.audit.service.detectors.profiles import ProfileError
 from edumatcher.audit.service.detectors.profiles import load as load_profile
+from edumatcher.audit.service.detectors.sweep import derived as swept_profile
 from edumatcher.audit.service.jobs import (
     DEBRIEF,
     EXPORT,
@@ -130,6 +131,7 @@ from edumatcher.audit.service.jobs import (
     QUEUE,
     SCAN,
     SUCCEEDED,
+    THRESHOLD_SWEEP,
     Job,
 )
 from edumatcher.audit.service.rows import ns_as_strings
@@ -873,8 +875,10 @@ async def audit_findings(
     """The replay's findings in separate lanes (design §4.1): `evidence`
     (the trail is incomplete here), `consistency` (recorded facts break an
     exchange invariant), `operations` (participants, configuration,
-    infrastructure). The `behaviour` lane is R2's and is reported as not
-    available, never as empty. Codes and severities are the replay's own;
+    infrastructure). The `behaviour` lane counts the latest succeeded
+    `scan`'s candidate groups (`NO_SCAN` without one, never zero); its
+    candidates are read with `GET /behaviour`, and `lane=behaviour` here is
+    a 400. Codes and severities are the replay's own;
     window-edge findings keep their `info` severity.
 
     An attached `pm-sim-forensics` report whose audit inputs match the
@@ -898,9 +902,8 @@ async def audit_findings(
     start, generation = (
         _decode_cursor(after, snapshot_id, digest) if after else (0, None)
     )
-    wants_behaviour = any(
-        c.field == "lane" and BEHAVIOUR in c.values for c in flt.clauses
-    )
+    if any(c.field == "lane" and BEHAVIOUR in c.values for c in flt.clauses):
+        _invalid("lane", "Behavioural candidates are a scan's, not the replay's findings: read `GET /behaviour`")  # fmt: skip
 
     def work() -> tuple[
         list[dict[str, Any]],
@@ -910,8 +913,6 @@ async def audit_findings(
         SnapshotDescriptor,
         dict[str, Any],
     ]:
-        if wants_behaviour:
-            require_behaviour_lane()
         replay = service.view(snapshot_id, generation)
         everything = replay.findings()
         attached = replay.descriptor.capabilities[Capability.FORENSICS]
@@ -927,11 +928,7 @@ async def audit_findings(
             for name in LANES
             if name != BEHAVIOUR
         }
-        lanes[BEHAVIOUR] = {
-            "available": False,
-            "reason": Reason.NOT_IN_RELEASE.value,
-            "count": None,
-        }
+        lanes[BEHAVIOUR] = service.behaviour_lane(snapshot_id)
         chosen = []
         for row in everything:
             lanes[row["lane"]]["count"] += 1
@@ -1537,7 +1534,7 @@ async def audit_summary(
     (records, runs, extent, the gateways and symbols active), activity
     (executions once per trade, duplicates reported, admitted orders, quote
     legs, owner and system cancellations by reason, commands per family),
-    findings per lane (the behavioural lane is R2's), and evidence health
+    findings per lane (the behavioural lane is the latest scan's), and evidence health
     (gaps, the manifest, what the evidence cannot support). Every metric's
     definition is in `metrics`."""
     await require_admin(request, session)
@@ -1545,7 +1542,8 @@ async def audit_summary(
 
     def work() -> tuple[dict[str, Any], dict[str, Any], SnapshotDescriptor, int]:
         view = service.view(snapshot_id)
-        return view.aggregates(), view.lanes(), view.descriptor, view.generation
+        lanes = {**view.lanes(), BEHAVIOUR: service.behaviour_lane(snapshot_id)}
+        return view.aggregates(), lanes, view.descriptor, view.generation
 
     agg, lanes, d, used = await _analysing(work)
     gateways = agg["gateways"].values()
@@ -2234,7 +2232,13 @@ async def create_audit_job(
     `iceberg_pinging`, `breaker_gaming`, `auction_steering`,
     `close_window`, `liquidity_withdrawal`, `counterparty_concentration`,
     `adverse_selection`, `pre_publication` (unsupported without a measured
-    simulator clock offset) and `lead_lag`).
+    simulator clock offset) and `lead_lag`), or `threshold_sweep` (the
+    threshold workbench: re-run `options.detector` of the base `profile`
+    with each of `values` of its `parameter`, each a new profile version
+    `<version>+<parameter>=<value>`, over this snapshot and `snapshots`;
+    candidate counts beside the hit/miss counts of labelled scenario
+    snapshots. It rewrites no result and adds nothing to the baseline
+    store).
 
     A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
     `unavailable` with the earliest missing prerequisite's reason
@@ -2255,6 +2259,10 @@ async def create_audit_job(
     options = _job_options(body)
 
     def work() -> Job:
+        for other in options.get("snapshots", []):
+            if other == body.snapshot_id:
+                raise _error(400, {"code": "VALIDATION", "field": "options.snapshots", "message": "The job's own snapshot is always swept: list the others"})  # fmt: skip
+            service.descriptor(other)
         if "symbol" in options:
             known = {s.symbol for s in service.descriptor(body.snapshot_id).symbols}
             if options["symbol"] not in known:
@@ -2307,6 +2315,9 @@ def _scan_options(o: Any) -> dict[str, Any]:
     for name in ("anonymise", "true_value", "clips"):
         if getattr(o, name):
             _invalid(f"options.{name}", f"`{name}` does not apply to `scan`")
+    for name in _SWEEP_FIELDS:
+        if getattr(o, name) is not None:
+            _invalid(f"options.{name}", f"`{name}` applies to `threshold_sweep` only, not `scan`")  # fmt: skip
     profile = o.profile.model_dump()
     try:
         load_profile(profile, detector_registry.REGISTRY, field="options.profile")
@@ -2317,13 +2328,60 @@ def _scan_options(o: Any) -> dict[str, Any]:
     return {"profile": profile, **scope}
 
 
+_SWEEP_FIELDS = ("detector", "parameter", "values", "snapshots")
+
+
+def _sweep_options(o: Any) -> dict[str, Any]:
+    """A threshold sweep's options: the base profile, one of its detectors,
+    one of that detector's parameters and its values (each a valid profile
+    version), other snapshots, and the scan's scope."""
+    for name in ("profile", "detector", "parameter", "values"):
+        if getattr(o, name) is None:
+            _invalid(f"options.{name}", f"A threshold sweep names its `{name}`")
+    others = {"order": o.order, "price_ticks": o.price_ticks, "side": o.side, "format": o.format, "items": o.items, "generation": o.generation, "question": o.question, "gateway": o.gateway}  # fmt: skip
+    for name, value in others.items():
+        if value is not None:
+            _invalid(f"options.{name}", f"`{name}` does not apply to `threshold_sweep`")
+    for name in ("anonymise", "true_value", "clips"):
+        if getattr(o, name):
+            _invalid(f"options.{name}", f"`{name}` does not apply to `threshold_sweep`")  # fmt: skip
+    profile = o.profile.model_dump()
+    try:
+        load_profile(profile, detector_registry.REGISTRY, field="options.profile")
+    except ProfileError as exc:
+        _invalid(exc.field, str(exc))
+    if o.detector not in profile["detectors"]:
+        _invalid("options.detector", f"The profile has no detector {o.detector!r} (it has {', '.join(sorted(profile['detectors']))})")  # fmt: skip
+    declared = [p.name for p in detector_registry.REGISTRY[o.detector].spec.all_parameters]  # fmt: skip
+    if o.parameter not in declared:
+        _invalid("options.parameter", f"{o.detector} has no parameter {o.parameter!r} (it has {', '.join(declared)})")  # fmt: skip
+    if len({json.dumps(v) for v in o.values}) != len(o.values):
+        _invalid("options.values", "The values are distinct")
+    for i, value in enumerate(o.values):
+        try:
+            load_profile(swept_profile(profile, o.detector, o.parameter, value), detector_registry.REGISTRY, field=f"options.values[{i}]")  # fmt: skip
+        except ProfileError as exc:
+            _invalid(f"options.values[{i}]", str(exc))
+    snapshots = list(o.snapshots or [])
+    if len(set(snapshots)) != len(snapshots):
+        _invalid("options.snapshots", "The snapshots are distinct")
+    _window(*(None if v is None else int(v) for v in (o.from_ns, o.to_ns)))
+    scope = {k: v for k, v in (("symbol", o.symbol), ("from_ns", o.from_ns), ("to_ns", o.to_ns)) if v is not None}  # fmt: skip
+    return {"profile": profile, "detector": o.detector, "parameter": o.parameter, "values": list(o.values), "snapshots": snapshots, **scope}  # fmt: skip
+
+
 def _job_options(body: AuditJobRequest) -> dict[str, Any]:
     """The options a job of *body*'s kind keeps; 400 for any other."""
     o = body.options
     if body.kind == SCAN:
         return _scan_options(o)
+    if body.kind == THRESHOLD_SWEEP:
+        return _sweep_options(o)
     if o.profile is not None:
-        _invalid("options.profile", f"`profile` applies to `scan` only, not `{body.kind}`")  # fmt: skip
+        _invalid("options.profile", f"`profile` applies to `scan` and `threshold_sweep` only, not `{body.kind}`")  # fmt: skip
+    for name in _SWEEP_FIELDS:
+        if getattr(o, name) is not None:
+            _invalid(f"options.{name}", f"`{name}` applies to `threshold_sweep` only, not `{body.kind}`")  # fmt: skip
     export = {"format": o.format, "items": o.items, "from_ns": o.from_ns, "to_ns": o.to_ns, "generation": o.generation, "question": o.question}  # fmt: skip
     debriefing = {"gateway": o.gateway, "true_value": o.true_value or None, "clips": o.clips or None}  # fmt: skip
     if body.kind == DEBRIEF:
@@ -2791,3 +2849,40 @@ async def audit_review_log(
     await require_admin(request, session)
     service = _service(request)
     return {"entries": await asyncio.to_thread(service.review.log, case_id, snapshot_id, limit)}  # fmt: skip
+
+
+@router.get(
+    "/behaviour",
+    response_model=AuditBehaviour,
+    summary="The behavioural lane",
+    responses=docs.merge(docs.ok(docs.AUDIT_BEHAVIOUR, "The latest scan and its detectors' candidates."), docs.errors(*_REVIEW_KEY, "UNKNOWN_SNAPSHOT", "UNKNOWN_ENTITY", "AUDIT_SOURCE_UNAVAILABLE")),  # fmt: skip
+)
+async def audit_behaviour(
+    request: Request,
+    session: Annotated[Session, Depends(auth)],
+    snapshot_id: _SnapshotId,
+    symbol: Annotated[str | None, Query(min_length=1, max_length=64, description="Only candidates whose key names this symbol (the Patterns tab).")] = None,  # fmt: skip
+) -> dict[str, Any]:
+    """The behavioural lane (design §4.3, §9.6): the latest `scan` job of
+    the snapshot, in any state, and the latest succeeded one's detectors.
+    Each detector has its state and reason, its rule's and the profile's
+    versions, every threshold, its windows, comparisons and baseline, and
+    its candidate groups, newest scan only: per-rule `strength` and
+    `escalated` (review priority), never a severity, and each group's
+    current disposition. Without a succeeded scan, `result` is null and
+    `detectors` empty: not "no candidates". The full result, with every
+    component, is `GET /results/{job_id}`."""
+    await require_admin(request, session)
+    service = _service(request)
+
+    def work() -> dict[str, Any]:
+        if symbol is not None and symbol not in {s.symbol for s in service.descriptor(snapshot_id).symbols}:  # fmt: skip
+            raise UnknownEntity(f"no record of symbol {symbol!r} in this snapshot")
+        return service.behaviour(snapshot_id, symbol)
+
+    try:
+        return await asyncio.to_thread(work)
+    except SnapshotUnavailable as exc:
+        raise _snapshot_error(exc) from exc
+    except UnknownEntity as exc:
+        raise _unknown_symbol(exc) from exc

@@ -34,9 +34,9 @@ SEC = 1_000_000_000
 
 
 def _covers(group: dict[str, Any], lb: dict[str, Any]) -> bool:
-    gateways, _, symbol = group["key"].partition("|")
-    overlap = int(group["from_ns"]) <= lb["to_ns"] + SEC and int(group["to_ns"]) >= lb["from_ns"] - SEC  # fmt: skip
-    return overlap and set(lb["gateways"]) <= set(gateways.split(",")) and symbol.split(">")[0] in ("", lb["symbol"])  # fmt: skip
+    from edumatcher.audit.service.detectors.sweep import covers
+
+    return covers(group, lb)
 
 
 def _session(args: tuple[str, int, float, str]) -> dict[str, Any]:

@@ -94,8 +94,10 @@ function Integrity({ snapshotId }: { snapshotId: string }) {
           <LinksSection data={data} />
           <Section title="Behavioural strength">
             <p>
-              Not in this release ({data.behaviour.reason}): {data.behaviour.detail}. It is neither link confidence nor a
-              probability of misconduct.
+              {data.behaviour.available
+                ? `${data.behaviour.detail}. Each rule's strength and escalation are in Findings › Behaviour.`
+                : `Not available (${data.behaviour.reason}): ${data.behaviour.detail}.`}{" "}
+              It is neither link confidence nor a probability of misconduct.
             </p>
           </Section>
           <ClocksSection data={data} />

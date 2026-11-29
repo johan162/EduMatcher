@@ -21609,8 +21609,8 @@
                   },
                   "behaviour": {
                     "available": false,
-                    "reason": "NOT_IN_RELEASE",
-                    "detail": "behavioural strength (detector rules) is R2's"
+                    "reason": "NO_SCAN",
+                    "detail": "no `scan` job has succeeded for this snapshot"
                   },
                   "clocks": {
                     "CLOCK_SKEW": {
@@ -22795,7 +22795,7 @@
           "audit"
         ],
         "summary": "Findings by lane",
-        "description": "The replay's findings in separate lanes (design §4.1): `evidence`\n(the trail is incomplete here), `consistency` (recorded facts break an\nexchange invariant), `operations` (participants, configuration,\ninfrastructure). The `behaviour` lane is R2's and is reported as not\navailable, never as empty. Codes and severities are the replay's own;\nwindow-edge findings keep their `info` severity.\n\nAn attached `pm-sim-forensics` report whose audit inputs match the\nsnapshot adds its FAIL (`error`), ERROR (`warn`) and SKIPPED (`info`)\nchecks to the consistency lane as `code: SIM_FORENSICS` rows with the\ncheck, its samples and data scope; PASS and INFO are only counted in\n`forensics.statuses`. A report on other inputs is not merged\n(`forensics.reason: DIFFERENT_INPUTS`).\n\n`lane`, `severity` and `code` are clauses of the same filter as `q`;\n`lanes` counts every finding whatever the filter, `total` the matches.",
+        "description": "The replay's findings in separate lanes (design §4.1): `evidence`\n(the trail is incomplete here), `consistency` (recorded facts break an\nexchange invariant), `operations` (participants, configuration,\ninfrastructure). The `behaviour` lane counts the latest succeeded\n`scan`'s candidate groups (`NO_SCAN` without one, never zero); its\ncandidates are read with `GET /behaviour`, and `lane=behaviour` here is\na 400. Codes and severities are the replay's own;\nwindow-edge findings keep their `info` severity.\n\nAn attached `pm-sim-forensics` report whose audit inputs match the\nsnapshot adds its FAIL (`error`), ERROR (`warn`) and SKIPPED (`info`)\nchecks to the consistency lane as `code: SIM_FORENSICS` rows with the\ncheck, its samples and data scope; PASS and INFO are only counted in\n`forensics.statuses`. A report on other inputs is not merged\n(`forensics.reason: DIFFERENT_INPUTS`).\n\n`lane`, `severity` and `code` are clauses of the same filter as `q`;\n`lanes` counts every finding whatever the filter, `total` the matches.",
         "operationId": "audit_findings",
         "security": [
           {
@@ -22978,7 +22978,7 @@
                     },
                     "behaviour": {
                       "available": false,
-                      "reason": "NOT_IN_RELEASE",
+                      "reason": "NO_SCAN",
                       "count": null
                     }
                   },
@@ -25956,7 +25956,7 @@
           "audit"
         ],
         "summary": "Snapshot summary",
-        "description": "The snapshot at a glance (design §3.2 counting rules): its scope\n(records, runs, extent, the gateways and symbols active), activity\n(executions once per trade, duplicates reported, admitted orders, quote\nlegs, owner and system cancellations by reason, commands per family),\nfindings per lane (the behavioural lane is R2's), and evidence health\n(gaps, the manifest, what the evidence cannot support). Every metric's\ndefinition is in `metrics`.",
+        "description": "The snapshot at a glance (design §3.2 counting rules): its scope\n(records, runs, extent, the gateways and symbols active), activity\n(executions once per trade, duplicates reported, admitted orders, quote\nlegs, owner and system cancellations by reason, commands per family),\nfindings per lane (the behavioural lane is the latest scan's), and evidence health\n(gaps, the manifest, what the evidence cannot support). Every metric's\ndefinition is in `metrics`.",
         "operationId": "audit_summary",
         "security": [
           {
@@ -26046,7 +26046,7 @@
                     },
                     "behaviour": {
                       "available": false,
-                      "reason": "NOT_IN_RELEASE",
+                      "reason": "NO_SCAN",
                       "count": null
                     }
                   },
@@ -30338,7 +30338,7 @@
           "audit"
         ],
         "summary": "Queue a derivative job",
-        "description": "Queue `prepare` (build the snapshot's read models as a new\ngeneration; `options.force` rebuilds a prepared snapshot), `verify`\n(check the pinned files and the manifest against the sources now) or\n`forensics_import` (check the `pm-sim-forensics` report now beside the\ncollection against the snapshot), `rerun` (re-execute the snapshot's\ncommands through a fresh engine and compare its outputs with the\nrecorded ones) or `queue` (over that re-run: `options.order`, one\norder's place in its level after every change; or `options.symbol` and\n`price_ticks`, optionally `side`, one level's orders in priority order;\n`anonymise` relabels the other gateways), or `scan` (run\n`options.profile`'s behavioural detectors, every parameter given,\nover the snapshot or `symbol`/`from_ns`/`to_ns`: `layering`, `churn`,\n`paired_round_trips`, `circular_ring`, `self_trade_smp`,\n`price_run_reversal`, `momentum_ignition`, `stop_hunting`,\n`iceberg_pinging`, `breaker_gaming`, `auction_steering`,\n`close_window`, `liquidity_withdrawal`, `counterparty_concentration`,\n`adverse_selection`, `pre_publication` (unsupported without a measured\nsimulator clock offset) and `lead_lag`).\n\nA snapshot the re-run cannot reproduce makes a `rerun` or `queue` job\n`unavailable` with the earliest missing prerequisite's reason\n(`NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP`, ...); an\norder the trail does not hold, `UNKNOWN_ENTITY`.\n\nAn identical request while one is active returns that job. A `prepare`\nof a prepared snapshot without `force` returns the job that prepared it.\nThe work runs in the worker process, never in the API: poll\n`GET /jobs/{job_id}`.",
+        "description": "Queue `prepare` (build the snapshot's read models as a new\ngeneration; `options.force` rebuilds a prepared snapshot), `verify`\n(check the pinned files and the manifest against the sources now) or\n`forensics_import` (check the `pm-sim-forensics` report now beside the\ncollection against the snapshot), `rerun` (re-execute the snapshot's\ncommands through a fresh engine and compare its outputs with the\nrecorded ones) or `queue` (over that re-run: `options.order`, one\norder's place in its level after every change; or `options.symbol` and\n`price_ticks`, optionally `side`, one level's orders in priority order;\n`anonymise` relabels the other gateways), or `scan` (run\n`options.profile`'s behavioural detectors, every parameter given,\nover the snapshot or `symbol`/`from_ns`/`to_ns`: `layering`, `churn`,\n`paired_round_trips`, `circular_ring`, `self_trade_smp`,\n`price_run_reversal`, `momentum_ignition`, `stop_hunting`,\n`iceberg_pinging`, `breaker_gaming`, `auction_steering`,\n`close_window`, `liquidity_withdrawal`, `counterparty_concentration`,\n`adverse_selection`, `pre_publication` (unsupported without a measured\nsimulator clock offset) and `lead_lag`), or `threshold_sweep` (the\nthreshold workbench: re-run `options.detector` of the base `profile`\nwith each of `values` of its `parameter`, each a new profile version\n`<version>+<parameter>=<value>`, over this snapshot and `snapshots`;\ncandidate counts beside the hit/miss counts of labelled scenario\nsnapshots. It rewrites no result and adds nothing to the baseline\nstore).\n\nA snapshot the re-run cannot reproduce makes a `rerun` or `queue` job\n`unavailable` with the earliest missing prerequisite's reason\n(`NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP`, ...); an\norder the trail does not hold, `UNKNOWN_ENTITY`.\n\nAn identical request while one is active returns that job. A `prepare`\nof a prepared snapshot without `force` returns the job that prepared it.\nThe work runs in the worker process, never in the API: poll\n`GET /jobs/{job_id}`.",
         "operationId": "create_audit_job",
         "requestBody": {
           "content": {
@@ -33919,6 +33919,502 @@
           }
         }
       }
+    },
+    "/api/v1/audit/behaviour": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "The behavioural lane",
+        "description": "The behavioural lane (design §4.3, §9.6): the latest `scan` job of\nthe snapshot, in any state, and the latest succeeded one's detectors.\nEach detector has its state and reason, its rule's and the profile's\nversions, every threshold, its windows, comparisons and baseline, and\nits candidate groups, newest scan only: per-rule `strength` and\n`escalated` (review priority), never a severity, and each group's\ncurrent disposition. Without a succeeded scan, `result` is null and\n`detectors` empty: not \"no candidates\". The full result, with every\ncomponent, is `GET /results/{job_id}`.",
+        "operationId": "audit_behaviour",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The snapshot every read is pinned to (`POST /audit/snapshots`).",
+              "title": "Snapshot Id"
+            },
+            "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+          },
+          {
+            "name": "symbol",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only candidates whose key names this symbol (the Patterns tab).",
+              "title": "Symbol"
+            },
+            "description": "Only candidates whose key names this symbol (the Patterns tab)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest scan and its detectors' candidates.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditBehaviour"
+                },
+                "example": {
+                  "snapshot_id": "s-3f1c9a07be52d4e6a810",
+                  "symbol": null,
+                  "scan": {
+                    "job_id": "j-4c1e9a7f0b3d2865",
+                    "state": "succeeded",
+                    "stage": null,
+                    "created_at": "2026-11-29T10:02:11Z",
+                    "finished_at": "2026-11-29T10:02:49Z",
+                    "reason": null,
+                    "detail": null
+                  },
+                  "result": {
+                    "job_id": "j-4c1e9a7f0b3d2865",
+                    "finished_at": "2026-11-29T10:02:49Z",
+                    "generation": 1,
+                    "profile": {
+                      "id": "classroom-r2",
+                      "version": "1"
+                    }
+                  },
+                  "detectors": [
+                    {
+                      "detector": {
+                        "id": "layering",
+                        "version": "1",
+                        "rule": "A gateway enters large orders at several nearby levels of one side, executes on the other side, and cancels most of that size shortly after."
+                      },
+                      "profile": {
+                        "id": "classroom-r2",
+                        "version": "1"
+                      },
+                      "thresholds": {
+                        "window_ns": "30000000000",
+                        "min_samples": 1,
+                        "min_baseline": 1,
+                        "group_gap_ns": "0",
+                        "escalate_after": 2,
+                        "min_levels": 3,
+                        "min_order_qty": 300,
+                        "cancel_within_ns": "10000000000",
+                        "min_cancel_share": 0.8,
+                        "baseline_ratio": 2.0
+                      },
+                      "scope": {
+                        "symbol": null,
+                        "from_ns": "1781506800000000000",
+                        "to_ns": "1781510400000000000"
+                      },
+                      "state": "completed",
+                      "reason": null,
+                      "detail": "",
+                      "windows": {
+                        "size_ns": "30000000000",
+                        "total": 120,
+                        "eligible": 119,
+                        "evaluated": 240,
+                        "insufficient": 16,
+                        "excluded": [
+                          {
+                            "from_ns": "1781510370000000000",
+                            "to_ns": "1781510400000000000",
+                            "reason": "gap",
+                            "detail": "gap in run 1: engine eseq 812->815, 2 message(s) missing"
+                          }
+                        ]
+                      },
+                      "comparisons": 238,
+                      "baseline": {
+                        "sources": [
+                          "s-3f1c9a07be52d4e6a810"
+                        ],
+                        "samples_min": 1,
+                        "samples_max": 118
+                      },
+                      "truncated": false,
+                      "counter_explanations": [
+                        "A market maker repricing after a price move",
+                        "A halt-driven mass cancellation"
+                      ],
+                      "groups": 2,
+                      "escalated": 2,
+                      "no_candidates": false,
+                      "candidates": [
+                        {
+                          "id": "5a9d2c41e0b7f386",
+                          "ref": "layering:5a9d2c41e0b7f386",
+                          "key": "TRADER02|AAA",
+                          "gateways": [
+                            "TRADER02"
+                          ],
+                          "symbols": [
+                            "AAA"
+                          ],
+                          "from_ns": "1781506830000000000",
+                          "to_ns": "1781506860000000000",
+                          "strength": 4.5,
+                          "escalated": true,
+                          "components": [
+                            {
+                              "from_ns": "1781506830000000000",
+                              "to_ns": "1781506860000000000",
+                              "value": 0.94,
+                              "strength": 4.5,
+                              "inputs": {
+                                "levels": 4,
+                                "layered_qty": 2400,
+                                "cancelled_qty": 2250,
+                                "cancelled_share": 0.94,
+                                "opposite_fills": 2,
+                                "longest_life_ns": "3100000000"
+                              },
+                              "evidence": [
+                                "7f3a1c09e4b2d8a6c5e1f0b9a7d3c2e1:1"
+                              ],
+                              "explanation": "4 levels, 94% of 2400 shares cancelled within 3.1 s after 2 opposite fills"
+                            }
+                          ],
+                          "components_total": 1,
+                          "disposition": "escalated"
+                        },
+                        {
+                          "id": "c07e3b5a9f2d1e48",
+                          "ref": "layering:c07e3b5a9f2d1e48",
+                          "key": "TRADER02|AAA",
+                          "gateways": [
+                            "TRADER02"
+                          ],
+                          "symbols": [
+                            "AAA"
+                          ],
+                          "from_ns": "1781507430000000000",
+                          "to_ns": "1781507460000000000",
+                          "strength": 3.1,
+                          "escalated": true,
+                          "components": [],
+                          "components_total": 0,
+                          "disposition": null
+                        }
+                      ]
+                    },
+                    {
+                      "detector": {
+                        "id": "circular_ring",
+                        "version": "1",
+                        "rule": "Three or more gateways trade a symbol around a directed cycle (A sells to B, B to C, ... back to A) in similar quantities within a window, each member's net near zero."
+                      },
+                      "profile": {
+                        "id": "classroom-r2",
+                        "version": "1"
+                      },
+                      "thresholds": {
+                        "window_ns": "30000000000",
+                        "min_samples": 1,
+                        "min_baseline": 1,
+                        "group_gap_ns": "0",
+                        "escalate_after": 2,
+                        "span_ns": "60000000000",
+                        "max_length": 4,
+                        "min_qty": 100,
+                        "qty_tolerance": 0.2,
+                        "max_net_share": 0.2,
+                        "baseline_ratio": 1.0
+                      },
+                      "scope": {
+                        "symbol": null,
+                        "from_ns": "1781506800000000000",
+                        "to_ns": "1781510400000000000"
+                      },
+                      "state": "completed",
+                      "reason": null,
+                      "detail": "",
+                      "windows": {
+                        "size_ns": "30000000000",
+                        "total": 120,
+                        "eligible": 119,
+                        "evaluated": 240,
+                        "insufficient": 16,
+                        "excluded": [
+                          {
+                            "from_ns": "1781510370000000000",
+                            "to_ns": "1781510400000000000",
+                            "reason": "gap",
+                            "detail": "gap in run 1: engine eseq 812->815, 2 message(s) missing"
+                          }
+                        ]
+                      },
+                      "comparisons": 238,
+                      "baseline": {
+                        "sources": [
+                          "s-3f1c9a07be52d4e6a810"
+                        ],
+                        "samples_min": 1,
+                        "samples_max": 118
+                      },
+                      "truncated": false,
+                      "counter_explanations": [
+                        "Market makers trade with everyone: a cycle through one may be chance",
+                        "A shared gateway is not proof of beneficial ownership (design §4.2)"
+                      ],
+                      "groups": 1,
+                      "escalated": 0,
+                      "no_candidates": false,
+                      "candidates": [
+                        {
+                          "id": "9e2b7d4f1a0c3568",
+                          "ref": "circular_ring:9e2b7d4f1a0c3568",
+                          "key": "MM01,TRADER01,TRADER02|AAA",
+                          "gateways": [
+                            "MM01",
+                            "TRADER01",
+                            "TRADER02"
+                          ],
+                          "symbols": [
+                            "AAA"
+                          ],
+                          "from_ns": "1781506920000000000",
+                          "to_ns": "1781506934000000000",
+                          "strength": 3.0,
+                          "escalated": false,
+                          "components": [
+                            {
+                              "from_ns": "1781506920000000000",
+                              "to_ns": "1781506934000000000",
+                              "value": 3.0,
+                              "strength": 3.0,
+                              "inputs": {
+                                "legs": 3,
+                                "members": [
+                                  "MM01",
+                                  "TRADER01",
+                                  "TRADER02"
+                                ],
+                                "path": [
+                                  "TRADER01",
+                                  "TRADER02",
+                                  "MM01",
+                                  "TRADER01"
+                                ],
+                                "qty": [
+                                  200,
+                                  200,
+                                  190
+                                ],
+                                "span_ns": "14000000000",
+                                "max_net_share": 0.0256
+                              },
+                              "evidence": [
+                                "AAA-T000041",
+                                "AAA-T000042",
+                                "AAA-T000043"
+                              ],
+                              "explanation": "3 legs back to TRADER01 in 14 s"
+                            }
+                          ],
+                          "components_total": 1,
+                          "disposition": null
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "`INTERNAL_ERROR`: A gateway bug; the message carries no internals.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Internal server error",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`VALIDATION`: A body field, query parameter, header or history filter failed validation; `field` names it. `reject_code` is one of `MISSING_FIELD`, `UNSUPPORTED_FIELD`, `INVALID_VALUE`, `TICK_VIOLATION`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "VALIDATION": {
+                    "summary": "VALIDATION",
+                    "value": {
+                      "error": {
+                        "code": "VALIDATION",
+                        "message": "Input should be less than or equal to 5000",
+                        "reject_code": "INVALID_VALUE"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`AUTH`: Missing, malformed or unknown API key. The reply carries `WWW-Authenticate: Bearer`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUTH": {
+                    "summary": "AUTH",
+                    "value": {
+                      "error": {
+                        "code": "AUTH",
+                        "message": "Unknown API key",
+                        "reject_code": "AUTH_REQUIRED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`ENGINE_AUTH`: The engine refused the key's gateway identity. `READ_ONLY`: A read-only key used on a gateway-scoped endpoint. `ROLE_DENIED`: The key's gateway lacks the role the endpoint needs (`ADMIN`, or `MARKET_MAKER` for `/bootstrap/mm`).",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "ENGINE_AUTH": {
+                    "summary": "ENGINE_AUTH",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_AUTH",
+                        "message": "Gateway TRADER01 is disabled",
+                        "reject_code": "AUTH_FAILED"
+                      }
+                    }
+                  },
+                  "READ_ONLY": {
+                    "summary": "READ_ONLY",
+                    "value": {
+                      "error": {
+                        "code": "READ_ONLY",
+                        "message": "API key is read-only",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  },
+                  "ROLE_DENIED": {
+                    "summary": "ROLE_DENIED",
+                    "value": {
+                      "error": {
+                        "code": "ROLE_DENIED",
+                        "message": "ADMIN role required",
+                        "reject_code": "ROLE_DENIED"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`UNKNOWN_ENTITY`: The snapshot holds no episode for this order, trade, quote, OCO, combo or command id (an ambiguous prefix matches none), or no record of this symbol. `UNKNOWN_SNAPSHOT`: No audit evidence snapshot has this id (or the id is malformed). Create one with `POST /audit/snapshots`.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "UNKNOWN_ENTITY": {
+                    "summary": "UNKNOWN_ENTITY",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_ENTITY",
+                        "message": "No order '9f2c' in this snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "UNKNOWN_SNAPSHOT": {
+                    "summary": "UNKNOWN_SNAPSHOT",
+                    "value": {
+                      "error": {
+                        "code": "UNKNOWN_SNAPSHOT",
+                        "message": "No snapshot 's-0123456789abcdef0123'",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`AUDIT_SOURCE_UNAVAILABLE`: The audit evidence a collection or snapshot reads is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result. `ENGINE_UNAVAILABLE`: The command could not be handed to the engine (down or backpressured); nothing was sent. Transient; retry.",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "AUDIT_SOURCE_UNAVAILABLE": {
+                    "summary": "AUDIT_SOURCE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "AUDIT_SOURCE_UNAVAILABLE",
+                        "message": "audit/audit-2026-06-15.log.zst was removed after the snapshot",
+                        "reject_code": "UNKNOWN"
+                      }
+                    }
+                  },
+                  "ENGINE_UNAVAILABLE": {
+                    "summary": "ENGINE_UNAVAILABLE",
+                    "value": {
+                      "error": {
+                        "code": "ENGINE_UNAVAILABLE",
+                        "message": "Engine unavailable",
+                        "reject_code": "INTERNAL_ERROR"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -34690,6 +35186,404 @@
         ],
         "title": "AuditAnalyzeRequest"
       },
+      "AuditBehaviour": {
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "symbol": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Symbol"
+          },
+          "scan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditBehaviourScan"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest `scan` job, in any state; null when none was queued."
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditBehaviourResult"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest succeeded scan, which `detectors` show; null without one (`NO_SCAN`)."
+          },
+          "detectors": {
+            "items": {
+              "$ref": "#/components/schemas/AuditBehaviourDetector"
+            },
+            "type": "array",
+            "title": "Detectors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "symbol",
+          "scan",
+          "result",
+          "detectors"
+        ],
+        "title": "AuditBehaviour"
+      },
+      "AuditBehaviourCandidate": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "description": "The group's id: a hash of the detector, its key and first window."
+          },
+          "ref": {
+            "type": "string",
+            "title": "Ref",
+            "description": "`<detector>:<id>`: what a disposition or case names."
+          },
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "The detector's key: `<gateways>|<symbol>`; `*` for any."
+          },
+          "gateways": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Gateways"
+          },
+          "symbols": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Symbols",
+            "description": "The key's symbols (lead/lag names two)."
+          },
+          "from_ns": {
+            "type": "string",
+            "title": "From Ns"
+          },
+          "to_ns": {
+            "type": "string",
+            "title": "To Ns"
+          },
+          "strength": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength",
+            "description": "The rule's strength (its strongest component), never a severity."
+          },
+          "escalated": {
+            "type": "boolean",
+            "title": "Escalated",
+            "description": "The key recurs at least `escalate_after` times: review first."
+          },
+          "components": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Components",
+            "description": "Its first 20 qualifying windows, each with its value, strength, inputs, evidence and explanation."
+          },
+          "components_total": {
+            "type": "integer",
+            "title": "Components Total"
+          },
+          "disposition": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Disposition",
+            "description": "Its current review state; null when unreviewed."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ref",
+          "key",
+          "gateways",
+          "symbols",
+          "from_ns",
+          "to_ns",
+          "strength",
+          "escalated",
+          "components",
+          "components_total",
+          "disposition"
+        ],
+        "title": "AuditBehaviourCandidate"
+      },
+      "AuditBehaviourDetector": {
+        "properties": {
+          "detector": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detector",
+            "description": "The detector's declaration: id, version, rule, formulas, parameters, baseline, eligibility."
+          },
+          "profile": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Profile"
+          },
+          "thresholds": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Thresholds",
+            "description": "Every parameter, as the profile gave it."
+          },
+          "scope": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Scope"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "completed",
+              "insufficient_data",
+              "unsupported",
+              "failed"
+            ],
+            "title": "State"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "windows": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Windows",
+            "description": "Size, total, eligible, evaluated, insufficient, and the excluded windows."
+          },
+          "comparisons": {
+            "type": "integer",
+            "title": "Comparisons",
+            "description": "How many window-to-baseline comparisons it made."
+          },
+          "baseline": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Baseline"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated"
+          },
+          "counter_explanations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Counter Explanations"
+          },
+          "groups": {
+            "type": "integer",
+            "title": "Groups",
+            "description": "Its candidate groups in the asked scope."
+          },
+          "escalated": {
+            "type": "integer",
+            "title": "Escalated"
+          },
+          "no_candidates": {
+            "type": "boolean",
+            "title": "No Candidates",
+            "description": "True only for a completed detector with no group in the scope."
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/AuditBehaviourCandidate"
+            },
+            "type": "array",
+            "title": "Candidates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detector",
+          "profile",
+          "thresholds",
+          "scope",
+          "state",
+          "reason",
+          "detail",
+          "windows",
+          "comparisons",
+          "baseline",
+          "truncated",
+          "counter_explanations",
+          "groups",
+          "escalated",
+          "no_candidates",
+          "candidates"
+        ],
+        "title": "AuditBehaviourDetector"
+      },
+      "AuditBehaviourResult": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id",
+            "description": "The `scan` job; its full result is `GET /results/{job_id}`."
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "generation": {
+            "type": "integer",
+            "title": "Generation",
+            "description": "The read-model generation it scanned."
+          },
+          "profile": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Profile",
+            "description": "The profile's `id` and `version`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "finished_at",
+          "generation",
+          "profile"
+        ],
+        "title": "AuditBehaviourResult"
+      },
+      "AuditBehaviourScan": {
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "unavailable"
+            ],
+            "title": "State"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_id",
+          "state",
+          "stage",
+          "created_at",
+          "finished_at",
+          "reason",
+          "detail"
+        ],
+        "title": "AuditBehaviourScan"
+      },
       "AuditBookAt": {
         "properties": {
           "snapshot_id": {
@@ -35015,7 +35909,7 @@
           "detail": {
             "type": "string",
             "title": "Detail",
-            "description": "The evidence behind the reason; empty when available."
+            "description": "The evidence behind the reason; when available, what it rests on, or empty."
           }
         },
         "type": "object",
@@ -39233,7 +40127,8 @@
               "queue",
               "export",
               "debrief",
-              "scan"
+              "scan",
+              "threshold_sweep"
             ],
             "title": "Kind"
           },
@@ -39564,7 +40459,78 @@
                 "type": "null"
               }
             ],
-            "description": "`scan`: the detector profile to run (required; there is no default)."
+            "description": "`scan`: the detector profile to run (required; there is no default). `threshold_sweep`: the base profile."
+          },
+          "detector": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detector",
+            "description": "`threshold_sweep`: the profile's detector to re-run."
+          },
+          "parameter": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter",
+            "description": "`threshold_sweep`: the detector's parameter to vary."
+          },
+          "values": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "type": "array",
+                "maxItems": 12,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values",
+            "description": "`threshold_sweep`: the parameter's values to try (2-12, distinct; `*_ns` as decimal strings)."
+          },
+          "snapshots": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 8
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshots",
+            "description": "`threshold_sweep`: other pinned snapshots to run it over too (at most 8), such as labelled scenario sessions."
           }
         },
         "additionalProperties": false,
@@ -39603,7 +40569,8 @@
               "queue",
               "export",
               "debrief",
-              "scan"
+              "scan",
+              "threshold_sweep"
             ],
             "title": "Kind"
           },
@@ -41882,7 +42849,8 @@
               "queue",
               "export",
               "debrief",
-              "scan"
+              "scan",
+              "threshold_sweep"
             ],
             "title": "Kind"
           },
@@ -42202,9 +43170,10 @@
           },
           "version": {
             "type": "string",
-            "maxLength": 32,
+            "maxLength": 80,
             "minLength": 1,
-            "title": "Version"
+            "title": "Version",
+            "description": "A threshold sweep's versions are `<version>+<parameter>=<value>`."
           },
           "detectors": {
             "additionalProperties": {

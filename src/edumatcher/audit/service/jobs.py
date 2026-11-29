@@ -46,8 +46,9 @@ QUEUE = "queue"
 EXPORT = "export"
 DEBRIEF = "debrief"
 SCAN = "scan"
+THRESHOLD_SWEEP = "threshold_sweep"
 KINDS = frozenset(
-    {PREPARE, VERIFY, FORENSICS_IMPORT, RERUN, QUEUE, EXPORT, DEBRIEF, SCAN}
+    {PREPARE, VERIFY, FORENSICS_IMPORT, RERUN, QUEUE, EXPORT, DEBRIEF, SCAN, THRESHOLD_SWEEP}  # fmt: skip
 )
 
 #: Reasons a job ended other than by succeeding (stable codes).
@@ -362,6 +363,7 @@ __all__ = [
     "RUNNING",
     "SCAN",
     "SUCCEEDED",
+    "THRESHOLD_SWEEP",
     "UNAVAILABLE",
     "VERIFY",
     "WORKER_LOST",

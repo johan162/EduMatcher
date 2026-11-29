@@ -250,8 +250,10 @@ Quality (time-weighted spread, depth and presence, effective and realized
 spread and price impact per horizon, per phase, with covered and excluded
 time), Participants (each gateway as maker, taker and in auctions), Levels
 (the orders at each price level, how long they rested and how they ended),
-Patterns (R2) and Events & checks (the symbol's findings, gaps and halts,
-and links to its episodes).
+Patterns (the latest scan's candidates for the symbol, one row per rule on
+the window's time axis, red when escalated, each opening its card in
+Findings; no single "manipulation probability") and Events & checks (the
+symbol's findings, gaps and halts, and links to its episodes).
 
 
 ## Participants
@@ -271,7 +273,11 @@ trade a particle from seller to buyer, edges the pair flows so far, bars
 the net traded in window) or a **Sankey** of a sliding window (10 s to the
 whole window). Every frame is a recorded event, badged **Recorded**: play,
 pause, step, next trade and speed move one cursor (the URL's `frame`),
-shared with the frame table. A gap holds the last recorded state under a
+shared with the frame table. Cycles light up on the ring, dashed red, only
+from a completed `circular_ring` scan and once a cycle's last leg has
+traded; the line under the ring states the rule's window and quantity
+tolerance, or why nothing lights (no scan, not in the profile, not
+completed). A gap holds the last recorded state under a
 "no data" overlay; idle periods are skipped, and the label lists them. With
 reduced motion set in the browser or system, or when only the keyboard has
 been used, the static final state and the table come first. Over 2,000
@@ -340,8 +346,8 @@ its progress and can be cancelled.
 ## Findings and the evidence basket
 
 **Findings** lists the replay's findings and any imported
-`pm-sim-forensics` checks in four lanes (evidence, consistency, operations;
-the behavioural lane is "not available in this release", never empty), with
+`pm-sim-forensics` checks in four lanes (evidence, consistency, operations,
+and behaviour: the detector scan's candidates, below), with
 their symbol, gateway, time, how often the code recurs and the source line,
 a page at a time. A finding opens its **evidence card**: the claim, what it
 does not establish, the counter-explanations to rule out first (on a
@@ -391,8 +397,8 @@ one of *unreviewed*, *in review*, *explained*, *needs follow-up* or
 A new disposition supersedes the current one, which stays in the history
 below: nothing is deleted. *Explained* is a reviewer's statement only: it
 changes no detector threshold or profile and hides nothing. A behavioural
-candidate (a `scan` result's `<detector>:<group id>`) takes a disposition
-the same way, through the API.
+candidate takes a disposition the same way, on its card in the behavioural
+lane.
 
 **Investigations** holds review **cases**. **Open case** takes a title and
 the investigation question; the logged-in ADMIN key's gateway owns it. In
@@ -445,7 +451,8 @@ own section and never one badge:
   accounted for, or *unknown*, and what it affects), a torn tail, and the
   replay's evidence findings per code (zero is a measured zero).
 - **Link confidence**: links per confidence, as the replay states them.
-- **Behavioural strength**: R2's, not in this release.
+- **Behavioural strength**: which scan the behavioural lane rests on (its
+  profile and how many detectors completed), or `NO_SCAN`.
 
 Below them: clock warnings, **re-run and queue eligibility** (each
 prerequisite of `pm-audit-replay rerun` with the earliest missing one;
@@ -460,6 +467,37 @@ A retained file changed or removed after the pin makes every other view
 answer `AUDIT_SOURCE_UNAVAILABLE`; this one still opens and says which file.
 
 
+## The behavioural lane and the threshold workbench
+
+**Findings › Behaviour** shows the latest `scan` of the snapshot: its state,
+the profile and each rule's version, and per rule its state (a rule that
+could not run says why: *unsupported* with its reason, *insufficient
+data*), the comparisons it made, and its candidates. Without a succeeded
+scan it says there is nothing to show, never "none found". A candidate has
+its rule's **strength** and whether it is **escalated** (its key recurred
+in the scan: review it first). Strength is the rule's own measure: it is
+not a severity, which is the replay's, and not a probability. A candidate
+opens its **card**: the rule and what it does not establish, every
+threshold, the baseline it was compared with, its measurements and
+evidence, the counter-explanations, and its disposition.
+
+**Run a scan** takes a detector profile as JSON (pasted or loaded from a
+file). Every parameter of every detector named must be given: there is no
+default. The form starts from the profile the last scan ran; the example
+`docs/examples/detector-profiles/classroom-r2.json` is a starting point. A
+scan runs in the worker; a new one never changes an earlier one's result.
+
+The **threshold workbench**, under the lane, re-runs one rule of that
+profile at several values of one parameter over this snapshot and up to
+eight others (by snapshot id). Its table shows, per value, the candidates
+and escalations beside the labels found and missed and the false groups of
+the labelled scenario sessions among them (an unlabelled session's
+candidates are counted, not judged). Each value is a new profile version,
+`<version>+<parameter>=<value>`: **Scan with this version** runs a new scan
+with the whole profile at that value. The sweep rewrites no result and
+adds nothing to the detectors' baseline store, so each session is compared
+with its own earlier windows only.
+
 ## Labelled scenario sessions
 
 `pm-sim-scenarios` records sessions that reproduce the design's behavioural
@@ -467,7 +505,8 @@ patterns on purpose (layering, churn, paired round trips, a circular ring,
 stop hunting, auction steering, ...) and four benign look-alikes (a market
 maker repricing, cancellations after a halt, a reaction to published news,
 one IOC sweep), each with ordinary market activity around it. They are
-ground truth for the R2 detectors, and teaching material.
+ground truth for the behavioural detectors (and the threshold workbench's
+labels), and teaching material.
 
 ```bash
 pm-sim-scenarios list

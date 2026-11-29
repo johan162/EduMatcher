@@ -41,7 +41,7 @@ def app(base: World, tmp_path: Path) -> Any:
     return application
 
 
-UNSCANNED = {"available": False, "reason": "NOT_IN_RELEASE", "count": None}
+UNSCANNED = {"available": False, "reason": "NO_SCAN", "count": None}
 
 
 def test_scenario_7_the_behaviour_lane_is_never_an_empty_success(app: Any) -> None:
@@ -54,7 +54,12 @@ def test_scenario_7_the_behaviour_lane_is_never_an_empty_success(app: Any) -> No
         _get(app, f"/findings?snapshot_id={sid}")[1]["lanes"]["behaviour"] == UNSCANNED
     )
     status, err = _get(app, f"/findings?snapshot_id={sid}&lane=behaviour")
-    assert (status, err["error"]["code"], err["error"]["reason"]) == (409, "CAPABILITY_UNAVAILABLE", "NOT_IN_RELEASE")  # fmt: skip
+    assert (status, err["error"]["code"], err["error"]["field"]) == (400, "VALIDATION", "lane")  # fmt: skip
+    lane = _get(app, f"/behaviour?snapshot_id={sid}")[1]
+    assert (lane["result"], lane["detectors"]) == (
+        None,
+        [],
+    )  # nothing ran: not "none found"
     # Nor does any report claim it: the debrief names the lanes it has.
     status, job = _post(
         app, "/jobs", {"kind": "debrief", "snapshot_id": sid, "options": {}}

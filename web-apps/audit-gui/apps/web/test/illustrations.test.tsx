@@ -4,7 +4,7 @@
  * §9.11): controls tied to the shared cursor, gaps that freeze the frame,
  * the time-compression label, the static equivalent by default for reduced
  * motion and keyboard-only users, the source badge, the flow ring (its pair
- * totals are the counterparty matrix's; no cycle highlighting in R1), the
+ * totals are the counterparty matrix's; no cycle lit without a completed scan), the
  * sliding-window Sankey and news absorption's unavailable state.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -277,8 +277,9 @@ describe("illustrations in Participants › Counterparties", () => {
       const row = within(matrix).getByRole("row", { name: new RegExp(`^${p.seller}`) });
       expect(row.textContent).toContain(p.volume.toLocaleString("en-US"));
     }
-    expect(ring.series.some((s) => s.id === "cycles")).toBe(false);
-    expect(screen.getByText(/Cycle highlighting is R2/)).toBeTruthy();
+    // Without a completed circular_ring result nothing lights, and it says why.
+    expect(ring.series.find((s) => s.id === "cycles")!.data).toEqual([]);
+    expect(screen.getByTestId("ring-cycles").textContent).toMatch(/needs a completed circular_ring scan|could not be read/);
   });
 
   it("the Sankey plays the same flows in a sliding window", async () => {

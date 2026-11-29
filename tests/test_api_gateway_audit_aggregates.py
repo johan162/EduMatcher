@@ -248,7 +248,7 @@ def test_the_summary_states_scope_evidence_and_findings(app: Any, sid: str) -> N
     assert summary["scope"]["records"] > 0 and summary["scope"]["runs"] == 1
     assert set(summary["scope"]["gateways"]) >= set(aw.TRADING_GATEWAYS)
     assert summary["scope"]["symbols"] == sorted(aw.TICK_DECIMALS)
-    assert summary["findings"]["behaviour"] == {"available": False, "reason": "NOT_IN_RELEASE", "count": None}  # fmt: skip
+    assert summary["findings"]["behaviour"] == {"available": False, "reason": "NO_SCAN", "count": None}  # fmt: skip
     assert summary["findings"]["consistency"]["count"] >= 1
     assert (
         summary["evidence"]["gaps"] == 0 and summary["evidence"]["manifest"] == "absent"

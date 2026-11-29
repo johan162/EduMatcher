@@ -29,14 +29,29 @@ function place(names: string[]): Map<string, [number, number]> {
   );
 }
 
+/** A cycle a completed `circular_ring` detector found: its gateways in order, back to the first. */
+export interface Cycle {
+  path: string[];
+  from_ns: string;
+  to_ns: string;
+  escalated: boolean;
+  label: string;
+}
+
+/** The frame's time: its trade's, else its span's end. */
+function frameTime(frame: Frame | undefined): bigint | null {
+  const t = frame?.t_ns ?? frame?.to_ns ?? null;
+  return t === null ? null : BigInt(t);
+}
+
 /**
  * The flow ring: gateways on a circle, one directed edge per pair (width by
  * cumulative volume), a particle from seller to buyer for the trade under
- * the cursor, and each gateway's net traded in window as a bar. R1 has no
- * cycle highlighting: that is the R2 detector's, with its window and
- * tolerance.
+ * the cursor, and each gateway's net traded in window as a bar. *cycles*
+ * (only ever a completed detector's) light up, path and elapsed time, once
+ * the state has reached their last leg.
  */
-export function ringOption(body: FramesT, state: number, cursor: number | null, animate: boolean): EChartsOption {
+export function ringOption(body: FramesT, state: number, cursor: number | null, animate: boolean, cycles: Cycle[] = []): EChartsOption {  // prettier-ignore
   const names = gatewaysOf(body);
   const at = place(names);
   const frame: Frame | undefined = state >= 0 ? body.frames[state] : undefined;
@@ -45,6 +60,8 @@ export function ringOption(body: FramesT, state: number, cursor: number | null, 
   const max = Math.max(1, ...pairs.map((p) => p.volume));
   const current = cursor !== null ? body.frames[cursor] : undefined;
   const moving = animate && current?.event === "trade" && current.seller && current.buyer ? current : null;
+  const now = frameTime(frame);
+  const lit = now === null ? [] : cycles.filter((c) => BigInt(c.to_ns) <= now && c.path.every((g) => at.has(g)));  // prettier-ignore
   return {
     animation: animate,
     animationDuration: 150,
@@ -96,6 +113,19 @@ export function ringOption(body: FramesT, state: number, cursor: number | null, 
             },
           ]
         : []),
+      {
+        id: "cycles",
+        type: "lines",
+        coordinateSystem: "cartesian2d",
+        xAxisIndex: 0,
+        yAxisIndex: 0,
+        symbol: ["none", "arrow"],
+        symbolSize: 10,
+        lineStyle: { curveness: 0.35, width: 3, opacity: 0.9, type: "dashed", color: "rgb(220 38 38)" },
+        data: lit.flatMap((c) =>
+          c.path.slice(1).map((to, i) => ({ name: c.label, coords: [at.get(c.path[i]!)!, at.get(to)!] })),
+        ) as never,
+      },
       {
         id: "nodes",
         type: "scatter",

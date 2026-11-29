@@ -51,7 +51,10 @@ Reason codes (stable; new codes may be added, none is renamed):
     No gateway -> ai_trader preset mapping is recorded for the session, so no
     preset label is shown (decision D5).
 ``NOT_IN_RELEASE``
-    The analysis belongs to a later release (the R2 behavioural lane).
+    The analysis belongs to a later release.
+``NO_SCAN``
+    No ``scan`` job has succeeded for this snapshot, so there are no
+    behavioural candidates to show: never "none found".
 ``UNKNOWN_SNAPSHOT``
     No snapshot has this id (or the id is malformed).
 ``SOURCE_MISSING``
@@ -98,6 +101,7 @@ class Reason(str, Enum):
     CLOCK_OFFSET_UNKNOWN = "CLOCK_OFFSET_UNKNOWN"
     NO_PRESET_MAPPING = "NO_PRESET_MAPPING"
     NOT_IN_RELEASE = "NOT_IN_RELEASE"
+    NO_SCAN = "NO_SCAN"
     UNKNOWN_SNAPSHOT = "UNKNOWN_SNAPSHOT"
     SOURCE_MISSING = "SOURCE_MISSING"
     SOURCE_CHANGED = "SOURCE_CHANGED"

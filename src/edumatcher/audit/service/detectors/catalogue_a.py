@@ -326,7 +326,7 @@ class CircularRing(EpisodeDetector):
             RATIO,
         ),
         baseline="The same members' earlier windows on the symbol",
-        inputs=("legs", "members", "qty", "span_ns", "max_net_share"),
+        inputs=("legs", "members", "path", "qty", "span_ns", "max_net_share"),
         alternatives=(
             "In a small venue with a dominant market maker, rings occur by chance: escalation needs the same members to recur",  # fmt: skip
             "The members may be independent: common ownership is not recorded",
@@ -355,7 +355,7 @@ class CircularRing(EpisodeDetector):
                     worst = max(abs(nets[m]) / gross[m] for m in members)
                     if worst > p["max_net_share"] or (key, first.t) in found:
                         continue
-                    inputs = {"legs": len(cycle), "members": members, "qty": [x.qty for x in cycle], "span_ns": str(cycle[-1].t - first.t), "max_net_share": round(worst, 4)}  # fmt: skip
+                    inputs = {"legs": len(cycle), "members": members, "path": [first.seller, *(x.buyer for x in cycle)], "qty": [x.qty for x in cycle], "span_ns": str(cycle[-1].t - first.t), "max_net_share": round(worst, 4)}  # fmt: skip
                     found[(key, first.t)] = Episode(key, first.t, cycle[-1].t, float(len(cycle)), inputs, tuple(x.id for x in cycle))  # fmt: skip
         return keys, found.values()
 

@@ -29,8 +29,8 @@ afterEach(() => {
 });
 
 describe("Findings", () => {
-  it("shows the four lanes, the behavioural one as not available in this release", async () => {
-    findingsApi();
+  it("shows the four lanes, the behavioural one as not available before a scan", async () => {
+    findingsApi({ "/api/v1/audit/behaviour": { snapshot_id: SID, symbol: null, scan: null, result: null, detectors: [] } });  // prettier-ignore
     renderApp("/findings");
     const lanes = await screen.findByRole("tablist", { name: "Lanes" });
     await waitFor(() =>
@@ -43,8 +43,8 @@ describe("Findings", () => {
       ]),
     );
     fireEvent.click(within(lanes).getByRole("tab", { name: /Behaviour/ }));
-    expect((await screen.findByRole("status", { name: "Behaviour lane" })).textContent).toContain(
-      "not available in this release",
+    expect((await screen.findByRole("region", { name: "Behaviour lane" })).textContent).toContain(
+      'there are no candidates to show, which is not "none found"',
     );
     expect(screen.queryByRole("table", { name: "Findings" })).toBeNull();
   });

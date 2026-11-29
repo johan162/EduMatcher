@@ -3266,7 +3266,7 @@ AUDIT_SUMMARY: dict[str, Any] = {
         "evidence": {"available": True, "reason": None, "count": 0},
         "consistency": {"available": True, "reason": None, "count": 1},
         "operations": {"available": True, "reason": None, "count": 0},
-        "behaviour": {"available": False, "reason": "NOT_IN_RELEASE", "count": None},
+        "behaviour": {"available": False, "reason": "NO_SCAN", "count": None},
     },
     "evidence": {
         "gaps": 0,
@@ -4464,8 +4464,8 @@ AUDIT_COVERAGE: dict[str, Any] = {
     },
     "behaviour": {
         "available": False,
-        "reason": "NOT_IN_RELEASE",
-        "detail": "behavioural strength (detector rules) is R2's",
+        "reason": "NO_SCAN",
+        "detail": "no `scan` job has succeeded for this snapshot",
     },
     "clocks": {
         "CLOCK_SKEW": {"count": 0, "first": None},
@@ -4734,7 +4734,7 @@ AUDIT_FINDINGS: dict[str, Any] = {
         "evidence": {"available": True, "reason": None, "count": 1},
         "consistency": {"available": True, "reason": None, "count": 2},
         "operations": {"available": True, "reason": None, "count": 0},
-        "behaviour": {"available": False, "reason": "NOT_IN_RELEASE", "count": None},
+        "behaviour": {"available": False, "reason": "NO_SCAN", "count": None},
     },
     "forensics": {
         "available": True,
@@ -5037,5 +5037,175 @@ AUDIT_REVIEW_LOG: dict[str, Any] = {
     "entries": [
         {"seq": 7, "at": AUDIT_DISPOSITION["at"], "actor": "OPS01", "action": "disposition.set", "target": f"finding:{_FINDING_REF}", "case_id": None, "snapshot_id": _SID, "before": {"state": "in_review"}, "after": {"state": "explained", "reason": AUDIT_DISPOSITION["reason"]}},  # fmt: skip
         {"seq": 6, "at": AUDIT_CASE_ITEM["added_at"], "actor": "OPS01", "action": "case.item_add", "target": AUDIT_CASE_ITEM["item_id"], "case_id": AUDIT_CASE["case_id"], "snapshot_id": _SID, "before": None, "after": {"kind": "finding", "ref": _FINDING_REF}},  # fmt: skip
+    ],
+}
+
+_LAYERING_GIVEN: dict[str, Any] = {"window_ns": "30000000000", "min_samples": 1, "min_baseline": 1, "group_gap_ns": "0", "escalate_after": 2, "min_levels": 3, "min_order_qty": 300, "cancel_within_ns": "10000000000", "min_cancel_share": 0.8, "baseline_ratio": 2.0}  # fmt: skip
+_RING_GIVEN: dict[str, Any] = {"window_ns": "30000000000", "min_samples": 1, "min_baseline": 1, "group_gap_ns": "0", "escalate_after": 2, "span_ns": "60000000000", "max_length": 4, "min_qty": 100, "qty_tolerance": 0.2, "max_net_share": 0.2, "baseline_ratio": 1.0}  # fmt: skip
+_PROFILE = {"id": "classroom-r2", "version": "1"}
+
+
+def _lane_detector(detector: dict[str, Any], given: dict[str, Any], candidates: list[dict[str, Any]], alternatives: list[str]) -> dict[str, Any]:  # fmt: skip
+    return {
+        "detector": detector,
+        "profile": _PROFILE,
+        "thresholds": given,
+        "scope": {
+            "symbol": None,
+            "from_ns": "1781506800000000000",
+            "to_ns": "1781510400000000000",
+        },
+        "state": "completed",
+        "reason": None,
+        "detail": "",
+        "windows": {
+            "size_ns": "30000000000",
+            "total": 120,
+            "eligible": 119,
+            "evaluated": 240,
+            "insufficient": 16,
+            "excluded": [
+                {
+                    "from_ns": "1781510370000000000",
+                    "to_ns": "1781510400000000000",
+                    "reason": "gap",
+                    "detail": "gap in run 1: engine eseq 812->815, 2 message(s) missing",
+                }
+            ],
+        },
+        "comparisons": 238,
+        "baseline": {"sources": [_SID], "samples_min": 1, "samples_max": 118},
+        "truncated": False,
+        "counter_explanations": alternatives,
+        "groups": len(candidates),
+        "escalated": sum(1 for c in candidates if c["escalated"]),
+        "no_candidates": not candidates,
+        "candidates": candidates,
+    }
+
+
+AUDIT_BEHAVIOUR: dict[str, Any] = {
+    "snapshot_id": _SID,
+    "symbol": None,
+    "scan": {
+        "job_id": "j-4c1e9a7f0b3d2865",
+        "state": "succeeded",
+        "stage": None,
+        "created_at": "2026-11-29T10:02:11Z",
+        "finished_at": "2026-11-29T10:02:49Z",
+        "reason": None,
+        "detail": None,
+    },
+    "result": {
+        "job_id": "j-4c1e9a7f0b3d2865",
+        "finished_at": "2026-11-29T10:02:49Z",
+        "generation": 1,
+        "profile": _PROFILE,
+    },
+    "detectors": [
+        _lane_detector(
+            {
+                "id": "layering",
+                "version": "1",
+                "rule": "A gateway enters large orders at several nearby levels of one side, executes on the other side, and cancels most of that size shortly after.",
+            },
+            _LAYERING_GIVEN,
+            [
+                {
+                    "id": "5a9d2c41e0b7f386",
+                    "ref": "layering:5a9d2c41e0b7f386",
+                    "key": "TRADER02|AAA",
+                    "gateways": ["TRADER02"],
+                    "symbols": ["AAA"],
+                    "from_ns": "1781506830000000000",
+                    "to_ns": "1781506860000000000",
+                    "strength": 4.5,
+                    "escalated": True,
+                    "components": [
+                        {
+                            "from_ns": "1781506830000000000",
+                            "to_ns": "1781506860000000000",
+                            "value": 0.94,
+                            "strength": 4.5,
+                            "inputs": {
+                                "levels": 4,
+                                "layered_qty": 2400,
+                                "cancelled_qty": 2250,
+                                "cancelled_share": 0.94,
+                                "opposite_fills": 2,
+                                "longest_life_ns": "3100000000",
+                            },
+                            "evidence": ["7f3a1c09e4b2d8a6c5e1f0b9a7d3c2e1:1"],
+                            "explanation": "4 levels, 94% of 2400 shares cancelled within 3.1 s after 2 opposite fills",
+                        }
+                    ],
+                    "components_total": 1,
+                    "disposition": "escalated",
+                },
+                {
+                    "id": "c07e3b5a9f2d1e48",
+                    "ref": "layering:c07e3b5a9f2d1e48",
+                    "key": "TRADER02|AAA",
+                    "gateways": ["TRADER02"],
+                    "symbols": ["AAA"],
+                    "from_ns": "1781507430000000000",
+                    "to_ns": "1781507460000000000",
+                    "strength": 3.1,
+                    "escalated": True,
+                    "components": [],
+                    "components_total": 0,
+                    "disposition": None,
+                },
+            ],
+            [
+                "A market maker repricing after a price move",
+                "A halt-driven mass cancellation",
+            ],
+        ),
+        _lane_detector(
+            {
+                "id": "circular_ring",
+                "version": "1",
+                "rule": "Three or more gateways trade a symbol around a directed cycle (A sells to B, B to C, ... back to A) in similar quantities within a window, each member's net near zero.",
+            },
+            _RING_GIVEN,
+            [
+                {
+                    "id": "9e2b7d4f1a0c3568",
+                    "ref": "circular_ring:9e2b7d4f1a0c3568",
+                    "key": "MM01,TRADER01,TRADER02|AAA",
+                    "gateways": ["MM01", "TRADER01", "TRADER02"],
+                    "symbols": ["AAA"],
+                    "from_ns": "1781506920000000000",
+                    "to_ns": "1781506934000000000",
+                    "strength": 3.0,
+                    "escalated": False,
+                    "components": [
+                        {
+                            "from_ns": "1781506920000000000",
+                            "to_ns": "1781506934000000000",
+                            "value": 3.0,
+                            "strength": 3.0,
+                            "inputs": {
+                                "legs": 3,
+                                "members": ["MM01", "TRADER01", "TRADER02"],
+                                "path": ["TRADER01", "TRADER02", "MM01", "TRADER01"],
+                                "qty": [200, 200, 190],
+                                "span_ns": "14000000000",
+                                "max_net_share": 0.0256,
+                            },
+                            "evidence": ["AAA-T000041", "AAA-T000042", "AAA-T000043"],
+                            "explanation": "3 legs back to TRADER01 in 14 s",
+                        }
+                    ],
+                    "components_total": 1,
+                    "disposition": None,
+                },
+            ],
+            [
+                "Market makers trade with everyone: a cycle through one may be chance",
+                "A shared gateway is not proof of beneficial ownership (design §4.2)",
+            ],
+        ),
     ],
 }

@@ -183,6 +183,7 @@ optional parameters.
 | [DELETE /api/v1/audit/cases/{case_id}/items/{item_id}](#delete-apiv1auditcasescase_iditemsitem_id) | Admin role | Remove an item from a case |
 | [POST /api/v1/audit/cases/{case_id}/notes](#post-apiv1auditcasescase_idnotes) | Admin role | Add a note to a case |
 | [GET /api/v1/audit/review-log](#get-apiv1auditreview-log) | Admin role | The review change log |
+| [GET /api/v1/audit/behaviour](#get-apiv1auditbehaviour) | Admin role | The behavioural lane |
 
 ### Auth and roles
 
@@ -3581,8 +3582,9 @@ never folded into one verdict:
 - `links`: link confidence as the replay states it (`by_confidence`:
   `RECORDED`, `CERTAIN`, `STRONG`, `HEURISTIC`, `NONE`), and how many records
   carry a causal envelope.
-- `behaviour`: behavioural strength, R2's: `available: false`,
-  `reason: NOT_IN_RELEASE`.
+- `behaviour`: behavioural strength: available once a `scan` has
+  succeeded (`detail` names the scan, its profile and how many detectors
+  completed), else `available: false`, `reason: NO_SCAN`.
 
 Also `clocks` (`CLOCK_SKEW`, `CLIENT_CLOCK_ABSURD`, counted as `evidence`
 is), `eligibility` (as on the descriptor) and `index`: the read model that
@@ -3708,8 +3710,10 @@ configuration), `consistency` (recorded facts break an exchange invariant),
 `operations` (participants, configuration, infrastructure). Codes and
 severities are the replay's own; window-edge findings such as
 `TERMINAL_MISSING` keep `info`. `lanes` counts every finding per lane; the
-`behaviour` lane is R2's and is `available: false` with
-`reason: NOT_IN_RELEASE`.
+`behaviour` lane counts the latest succeeded `scan`'s candidate groups, and
+without one is `available: false` with `reason: NO_SCAN`, never zero. Its
+candidates are a scan's, not the replay's findings: they are read with
+`GET /api/v1/audit/behaviour`, and `lane=behaviour` here is a `400`.
 
 A matching `pm-sim-forensics` report (see `POST /audit/snapshots`) adds its
 checks to the consistency lane as `origin: "forensics"`,
@@ -3744,11 +3748,11 @@ DIFFERENT_INPUTS`).
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION` | `400` | A malformed parameter or cursor (`field` names it), or a filter that does not parse (`field: "q"`, with `clause` and `suggestions`) |
+| `VALIDATION` | `400` | A malformed parameter or cursor (`field` names it), a filter that does not parse (`field: "q"`, with `clause` and `suggestions`), or `lane=behaviour` (`field: "lane"`: read `GET /behaviour`) |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
 | `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
-| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`), or `lane=behaviour` (`reason: NOT_IN_RELEASE`) |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
 | `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
 | `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
 | `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
@@ -4599,6 +4603,16 @@ time, started and watched by the gateway; it never runs in a request):
   refused (`field:
   "options.profile.detectors.<id>"`). A calibrated example profile is
   `docs/examples/detector-profiles/classroom-r2.json`; there is no default.
+- `threshold_sweep`: the threshold workbench. Re-run `options.detector` of
+  the base `options.profile` with each of `values` (2-12, distinct) of its
+  `parameter`, over this snapshot and up to 8 other `snapshots`, within the
+  scan's optional scope. Each value is a new profile version,
+  `<version>+<parameter>=<value>`, with the base's other parameters. Nothing
+  is rewritten: no `scan` result changes, and the sweep adds nothing to the
+  baseline store, so each session's baseline is its own earlier windows.
+  A snapshot pinned with scenario labels is scored as the corpus is: each
+  label of the detector's pattern found or missed, each group true or
+  false; an unlabelled snapshot's groups are counted, not judged.
 
 A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
 `unavailable` with the earliest missing prerequisite's reason
@@ -4617,7 +4631,7 @@ worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 | Name | Type | Req | Description |
 |---|---|---|---|
-| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export`, `debrief` or `scan` |
+| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export`, `debrief`, `scan` or `threshold_sweep` |
 | `snapshot_id` | `Str` | yes | The snapshot |
 | `options` | `Object` | no | `force` (`prepare` only); for `queue` either `order` (a full order id) or `symbol` and `price_ticks` with an optional `side` (`BUY`, `SELL`), and `anonymise`. No other field is accepted |
 
@@ -4631,10 +4645,10 @@ worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 | Code | Status | When |
 |---|---|---|
-| `VALIDATION` | `400` | An unknown kind or option, `force` on another kind (`field: "options.force"`), a queue option on another kind, a queue naming both or neither an order and a level, a `scan` without a profile or with an unknown detector, a missing, unknown, mistyped or out-of-bounds parameter (`field` names it), `profile` on another kind, an unknown field |
+| `VALIDATION` | `400` | An unknown kind or option, `force` on another kind (`field: "options.force"`), a queue option on another kind, a queue naming both or neither an order and a level, a `scan` without a profile or with an unknown detector, a missing, unknown, mistyped or out-of-bounds parameter (`field` names it), `profile` on another kind, a `threshold_sweep` without a profile, detector, parameter or values, a detector the profile lacks, a parameter it does not have, repeated values or a value that is not a valid parameter (`field: "options.values[<i>]"`), its own or a repeated snapshot in `snapshots`, a sweep option on another kind, an unknown field |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
-| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id, or one of a sweep's `snapshots` |
 | `UNKNOWN_ENTITY` | `404` | A level's symbol the snapshot holds no record of |
 
 ### `GET /api/v1/audit/jobs/{job_id}`
@@ -4761,7 +4775,15 @@ this snapshot, and windows other snapshots' scans recorded that end before
 this session's first record), and the `candidates` grouped per
 key (each group's components with their inputs and evidence, and `escalated` when its key recurs `escalate_after` times; the declaration's `privileged` inputs, such as stop owners and iceberg refills, are operator-only), with the detector's `counter_explanations` (its own, then any the scope raises: recording gaps, halts). Only a
 `completed` detector has a candidate list; `no_candidates` is true only
-when that list is empty.
+when that list is empty. For `threshold_sweep`, the `detector`
+declaration, the `parameter`, the `base` (profile `id`, `version` and the
+parameter's `value`) and one entry per value: its `profile` (the new
+version, ready for a `scan`), per snapshot its `state` and `reason`, the
+labelled `scenario`, `comparisons`, `groups`, `escalated`, and for a
+labelled snapshot `labels`, `found`, `missed`, `true_groups` and
+`false_groups` (null otherwise), and their `totals` with
+`sessions_not_completed`. A snapshot it could not read is `unavailable`
+with its reason (`UNKNOWN_SNAPSHOT`, `NOT_PREPARED`, a source reason).
 
 **Arguments**
 
@@ -5084,6 +5106,47 @@ Purpose: every review change, newest first: who (`actor`), when, what
 | `VALIDATION` | `400` | A malformed id or body |
 | `READ_ONLY` | `403` | Read-only key |
 | `ROLE_DENIED` | `403` | Caller is not ADMIN |
+
+### `GET /api/v1/audit/behaviour`
+
+Purpose: the behavioural lane (design §4.3, §9.6). `scan` is the latest
+`scan` job of the snapshot, in any state; `result` the latest succeeded
+one (null without one: `NO_SCAN`, never "no candidates"), whose
+`detectors` are shown. Each detector has its `detector` declaration (its
+rule and version), the `profile` id and version, every `thresholds`
+value, its `state`, `reason` and `detail`, `windows`, `comparisons`,
+`baseline`, `truncated` and `counter_explanations`, and its candidate
+groups in the scope (`groups`, `escalated`, `no_candidates` true only for
+a completed detector without one). A candidate has its `ref`
+(`<detector>:<id>`, what a disposition or case names), `key`, the
+`gateways` and `symbols` the key names, its interval, per-rule `strength`
+and `escalated` (review priority), never a severity, its first 20
+`components` (`components_total`), and its current `disposition` (null
+when unreviewed). `GET /results/{job_id}` has every component.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `symbol` | `Str` | no | Only candidates whose key names this symbol (Market's Patterns tab) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "symbol", "scan", "result", "detectors" }` | The lane |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or symbol |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | A symbol the snapshot holds no record of |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | The snapshot's evidence went or changed |
 
 ## Operational notes
 
