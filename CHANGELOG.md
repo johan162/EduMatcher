@@ -1,4 +1,4 @@
-## [v0.86.0] - 2026-11-29
+## [v0.86.1] - 2026-11-29
 
 Release Type: major
 
@@ -27,6 +27,7 @@ This release introduces the beta Audit GUI for investigating recorded exchange a
 ### 🐛 Bug Fixes
 - Fixed Trading GUI trade history to show recorded trade IDs and the count of additional trades for multi-trade fills
 - Fixed Trading GUI administrative halts being displayed as circuit-breaker levels
+- Fixed audit expports test failure and skip the Parquet round-trip without pyarrow
 
 ### 📚 Documentation
 - Added Audit GUI and behavioural detector operator guides, illustrated workflows, API reference and detector precision/recall results
