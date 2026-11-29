@@ -176,6 +176,8 @@ export const HELP_TOPICS: HelpTopic[] = [
           "It shows the latest scan: its state, the profile and each rule's version, and per rule its state, how many comparisons it made and its candidates. A rule that could not run says why (unsupported, insufficient data), never \"none\".",
           "A candidate has the rule's own strength and whether it is escalated (its key recurs: review first). Strength is not a severity and not a probability: severity is the replay's.",
           "Its card states the rule, what it does not establish, every threshold, the baseline it was compared with, its measurements and evidence, the counter-explanations, and its disposition.",
+          "Each rule's row names its scope and what it left out (recording gaps, a partial last window); the line above names the rules tested and those that could not run. With no rule completed there is no count, never zero.",
+          "Pin a candidate to the basket from its card: an evidence bundle states it as the rule's candidate and what it does not establish (intent, common ownership, misconduct), and Add the basket puts it in a case. Open in Market Replay plays it with a window of context either side.",
           "Run a scan takes a profile that names every parameter (there is no default); it starts from the profile the last scan ran. A new scan never changes an earlier one's result.",
           "The threshold workbench re-runs one rule at several values of one parameter over this and other snapshots, and shows the candidate counts beside the labels found and missed in labelled scenario sessions. Each value is a new profile version; Scan with this version runs it.",
         ],

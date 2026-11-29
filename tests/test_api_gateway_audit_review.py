@@ -240,7 +240,9 @@ def test_every_change_is_in_the_review_log(app: Any) -> None:
     update = log[1]
     assert (update["before"]["title"], update["after"]["title"]) == ("t", "t2")
     mine = _get(app, f"/review-log?case_id={cid}")[1]["entries"]
-    assert len(mine) == 5
+    # All six: the case's own five, and the disposition of the finding it
+    # held (a removed item stays in the case's record, AG33).
+    assert [e["action"] for e in mine] == [e["action"] for e in log]
 
 
 @pytest.mark.parametrize(("key", "code"), [(aw.TRADER_KEY, "ROLE_DENIED"), (aw.MARKET_MAKER_KEY, "ROLE_DENIED"), (aw.READ_ONLY_KEY, "READ_ONLY")])  # fmt: skip

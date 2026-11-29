@@ -293,11 +293,16 @@ class ReviewStore:
     # -- the change log ------------------------------------------------------------
 
     def log(self, case_id: str | None, snapshot_id: str | None, limit: int) -> list[dict[str, Any]]:  # fmt: skip
-        """The change log, newest first (of a case, or a snapshot)."""
+        """The change log, newest first (of a case, or a snapshot). A case's
+        log also holds the dispositions set on the findings and candidates
+        it holds or held (a removed item stays in its record), in their
+        snapshots, whenever they were set."""
         with self._read() as conn:
             rows = conn.execute(
-                "SELECT * FROM review_log WHERE (? IS NULL OR case_id = ?) AND (? IS NULL OR snapshot_id = ?) ORDER BY seq DESC LIMIT ?",  # fmt: skip
-                (case_id, case_id, snapshot_id, snapshot_id, limit),
+                "SELECT * FROM review_log WHERE (? IS NULL OR case_id = ? OR (action = 'disposition.set' AND EXISTS ("  # fmt: skip
+                "SELECT 1 FROM case_items ci WHERE ci.case_id = ? AND ci.kind || ':' || ci.ref = review_log.target AND ci.snapshot_id = review_log.snapshot_id))) "  # fmt: skip
+                "AND (? IS NULL OR snapshot_id = ?) ORDER BY seq DESC LIMIT ?",
+                (case_id, case_id, case_id, snapshot_id, snapshot_id, limit),
             ).fetchall()
         return [
             {

@@ -3266,7 +3266,12 @@ AUDIT_SUMMARY: dict[str, Any] = {
         "evidence": {"available": True, "reason": None, "count": 0},
         "consistency": {"available": True, "reason": None, "count": 1},
         "operations": {"available": True, "reason": None, "count": 0},
-        "behaviour": {"available": False, "reason": "NO_SCAN", "count": None},
+        "behaviour": {
+            "available": False,
+            "reason": "NO_SCAN",
+            "count": None,
+            "detail": "no `scan` job has succeeded for this snapshot",
+        },
     },
     "evidence": {
         "gaps": 0,
@@ -4734,7 +4739,12 @@ AUDIT_FINDINGS: dict[str, Any] = {
         "evidence": {"available": True, "reason": None, "count": 1},
         "consistency": {"available": True, "reason": None, "count": 2},
         "operations": {"available": True, "reason": None, "count": 0},
-        "behaviour": {"available": False, "reason": "NO_SCAN", "count": None},
+        "behaviour": {
+            "available": False,
+            "reason": "NO_SCAN",
+            "count": None,
+            "detail": "no `scan` job has succeeded for this snapshot",
+        },
     },
     "forensics": {
         "available": True,

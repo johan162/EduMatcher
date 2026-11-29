@@ -55,6 +55,10 @@ Reason codes (stable; new codes may be added, none is renamed):
 ``NO_SCAN``
     No ``scan`` job has succeeded for this snapshot, so there are no
     behavioural candidates to show: never "none found".
+``NO_COMPLETED_DETECTOR``
+    The latest scan ran, but none of its detectors completed (each was
+    unsupported, had insufficient data or failed): nothing was tested, so
+    there is no count, never zero.
 ``UNKNOWN_SNAPSHOT``
     No snapshot has this id (or the id is malformed).
 ``SOURCE_MISSING``
@@ -102,6 +106,7 @@ class Reason(str, Enum):
     NO_PRESET_MAPPING = "NO_PRESET_MAPPING"
     NOT_IN_RELEASE = "NOT_IN_RELEASE"
     NO_SCAN = "NO_SCAN"
+    NO_COMPLETED_DETECTOR = "NO_COMPLETED_DETECTOR"
     UNKNOWN_SNAPSHOT = "UNKNOWN_SNAPSHOT"
     SOURCE_MISSING = "SOURCE_MISSING"
     SOURCE_CHANGED = "SOURCE_CHANGED"

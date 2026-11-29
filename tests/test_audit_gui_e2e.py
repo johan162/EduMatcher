@@ -71,17 +71,33 @@ def clean(world: World, tmp_path_factory: pytest.TempPathFactory) -> World:
 
 
 @pytest.fixture(scope="module")
-def gateway(world: World, clean: World) -> Iterator[str]:
+def scenario_sessions(world: World, tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:  # fmt: skip
+    """Two labelled scenario sessions (AG33, journeys 10.2 and 10.3): a
+    planted layering episode and a planted circular ring."""
+    from edumatcher.sim_scenarios import corpus
+
+    root = tmp_path_factory.mktemp("scenarios")
+    return {name: corpus.record(name, root / name, minutes=10, seed=0) for name in ("layering", "circular_ring")}  # fmt: skip
+
+
+#: The gateway's derivative store, for reading a finished export's archive.
+STORE: list[Path] = []
+
+
+@pytest.fixture(scope="module")
+def gateway(world: World, clean: World, scenario_sessions: dict[str, Path]) -> Iterator[str]:  # fmt: skip
     """The real API app over the recorded worlds (`world`, with its gap, and
-    `clean`), on a free port, with the real worker process (AG9, AG20)."""
+    `clean`) and two scenario sessions, on a free port, with the real worker
+    process (AG9, AG20)."""
     app = make_audit_app(world)
     service = app.state.audit
     launcher = WorkerLauncher(service.store)
     app.state.audit = AuditService(
-        [*service.collections.values(), AuditCollection("clean", clean.data)],
+        [*service.collections.values(), AuditCollection("clean", clean.data), *(AuditCollection(name, path) for name, path in scenario_sessions.items())],  # fmt: skip
         service.store,
         launcher,
     )
+    STORE[:] = [service.store]
     (port,) = free_ports(1)
     # lifespan off: the app's state is the fixture's; its lifespan would
     # replace it with a real engine client.
@@ -1081,3 +1097,118 @@ def test_the_r1_journeys_work_from_the_keyboard_alone(page: Page, gui: str, worl
     _tab_to(page, "el.getAttribute('role') === 'tab' && el.textContent.trim() === 'Pivot'", "the Pivot tab")  # fmt: skip
     _key(page, "Enter")
     page.wait("!!document.querySelector('table[aria-label^=Pivot], [aria-label^=Pivot]')", "the Pivot")  # fmt: skip
+
+
+def _switch(page: Page, collection: str) -> None:
+    """Pin another collection from the top bar and wait for its snapshot."""
+    before = page.js("document.body.innerText.match(/s-[0-9a-f]{20}/)?.[0] || ''")
+    page.wait(
+        f"""(() => {{ const s = document.getElementById('collection');
+          if (!s || ![...s.options].some((o) => o.value === {json.dumps(collection)})) return false;
+          const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+          set.call(s, {json.dumps(collection)}); s.dispatchEvent(new Event('change', {{ bubbles: true }})); return true; }})()""",
+        f"the collection {collection}",
+    )
+    page.wait(f"(() => {{ const m = document.body.innerText.match(/s-[0-9a-f]{{20}}/); return m && m[0] !== {json.dumps(before)} ? m[0] : null; }})()", f"the snapshot of {collection}")  # fmt: skip
+
+
+def _choose(page: Page, selector: str, value: str) -> None:
+    page.wait(
+        f"""(() => {{ const el = document.querySelector({json.dumps(selector)});
+          if (!el || ![...el.options].some((o) => o.value === {json.dumps(value)})) return false;
+          Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(el, {json.dumps(value)});
+          el.dispatchEvent(new Event('change', {{ bubbles: true }})); return true; }})()""",
+        f"{selector} = {value}",
+    )
+
+
+def _scan_from_the_lane(page: Page, go: Any) -> None:
+    go("/findings?lane=behaviour")
+    _contains(page, 'which is not "none found"', "the lane before a scan")
+    profile = (REPO / "docs/examples/detector-profiles/classroom-r2.json").read_text(encoding="utf-8")  # fmt: skip
+    _fill(page, 'section[aria-label="Behaviour lane"] textarea', profile)
+    _press(page, 'section[aria-label="Behaviour lane"]', "Scan")
+    page.wait("document.querySelector('table[aria-label=\"Detectors\"]')?.textContent.includes('layering v1') || null", "the scan's detectors", 120)  # fmt: skip
+
+
+def test_journey_10_2_a_strange_price_spike_with_its_r2_steps(page: Page, gui: str) -> None:  # fmt: skip
+    """Design §10.2 on a planted layering session: Market's Patterns shows
+    the rule's candidate; its card weighs the halt explanation; the reviewer
+    marks it explained (the same shape is not the same cause); Replay opens
+    with context before and after."""
+
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    _switch(page, "layering")
+    _scan_from_the_lane(page, go)
+    go("/market?symbol=AAA&analyse=patterns")
+    page.wait(
+        """(() => { const a = document.querySelector('ul[aria-label="layering timeline"] a');
+          if (!a) return false; a.click(); return true; })()""",
+        "a layering candidate on Patterns",
+        60,
+    )
+    page.wait("document.querySelector('[role=dialog][aria-label=\"Candidate card\"]') ? true : null", "the candidate's card", 60)  # fmt: skip
+    card = page.js(
+        "document.querySelector('[role=dialog][aria-label=\"Candidate card\"]').innerText"
+    )
+    assert "S01|AAA" in card and "A halt cancels resting interest" in card, card
+    assert "not a probability" in card
+    _choose(page, '[aria-label="Candidate card"] select', "explained")
+    _fill(page, '[aria-label="Candidate card"] textarea', "Halt-driven cancellation: the same shape is not the same cause.")  # fmt: skip
+    _press(page, '[aria-label="Candidate card"]', "Set disposition")
+    page.wait("document.querySelector('ol[aria-label=\"Disposition history\"]')?.textContent.includes('Explained') || null", "the disposition")  # fmt: skip
+    page.wait(
+        """(() => { const a = [...document.querySelectorAll('[aria-label="Candidate card"] a')].find((x) => x.textContent.startsWith('Open in Market Replay'));
+          if (!a) return false; a.click(); return true; })()""",
+        "Open in Market Replay",
+    )
+    page.wait("document.querySelector('[role=toolbar][aria-label=\"Replay transport\"]') ? true : null", "Market Replay", 60)  # fmt: skip
+    assert "mode=replay" in page.js("location.search")
+    _switch(page, "world")
+
+
+def test_journey_10_3_two_gateways_keep_trading_with_its_r2_steps(page: Page, gui: str) -> None:  # fmt: skip
+    """Design §10.3 on a planted ring: the counterparty matrix and the flow
+    ring, which lights the detector's cycle; the candidate is pinned and
+    exported as a circular-ring candidate, never as proof."""
+
+    def go(path: str) -> None:
+        page.js(f"history.pushState({{}}, '', {json.dumps(path)}); dispatchEvent(new PopStateEvent('popstate'))")  # fmt: skip
+
+    _switch(page, "circular_ring")
+    _scan_from_the_lane(page, go)
+    go("/participants/S01?tab=counterparties&symbol=BBB")
+    page.wait("[...document.querySelectorAll('table')].some((t) => (t.getAttribute('aria-label') || '').startsWith('Seller')) || null", "the counterparty matrix", 60)  # fmt: skip
+    note = page.wait("(() => { const t = document.querySelector('[data-testid=ring-cycles]')?.textContent || ''; return t.startsWith('Dashed red') ? t : null; })()", "the ring's cycles", 60)  # fmt: skip
+    assert "circular_ring found" in note and "within 60 s" in note, note
+    go("/findings?lane=behaviour")
+    page.wait(
+        """(() => { const b = [...document.querySelectorAll('table[aria-label="Detectors"] button')].find((x) => (x.getAttribute('aria-label') || '').startsWith('Candidate S01,S02,S03|BBB'));
+          if (!b) return false; b.click(); return true; })()""",
+        "the ring's candidate",
+    )
+    _press(page, '[aria-label="Candidate card"]', "Pin to basket")
+    go("/overview")
+    page.wait(
+        """(() => { if (document.querySelector('section[aria-label="Export"]')) return true;
+          const b = [...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Basket ('));
+          if (!b) return false; b.click(); return false; })()""",
+        "the basket's export panel",
+    )
+    exports = STORE[0] / "exports"
+    before = set(exports.glob("*/*.zip")) if exports.is_dir() else set()
+    _press(page, 'section[aria-label="Export"]', "Evidence bundle")
+    # The panel may still show an earlier export's result: wait for this archive.
+    until(
+        lambda: bool(set(exports.glob("*/*.zip")) - before), "the exported bundle", 90
+    )
+    (archive,) = set(exports.glob("*/*.zip")) - before
+    import zipfile
+
+    with zipfile.ZipFile(archive) as z:
+        summary = z.read("summary.md").decode()
+    assert "circular_ring candidate" in summary and "Not a finding of misconduct" in summary, summary  # fmt: skip
+    assert "wash" not in summary.lower() and "proved" not in summary
+    _switch(page, "world")

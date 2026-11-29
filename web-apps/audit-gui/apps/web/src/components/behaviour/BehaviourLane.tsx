@@ -8,14 +8,15 @@
  * disposition; the threshold workbench is under the detectors.
  */
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { X } from "lucide-react";
 import { useBehaviour, useSubmitJob } from "@/api/queries";
 import type { BehaviourDetectorT, BehaviourT, CandidateT } from "@/api/schemas";
+import { PinButton } from "@/components/basket/Basket";
 import { DispositionPanel, STATE_NAMES } from "@/components/review/DispositionPanel";
 import { QueryState } from "@/components/shared/QueryState";
 import { receiptTime } from "@/lib/time";
-import { DETECTOR_STATES, interval, profileOf } from "./profile";
+import { DETECTOR_STATES, interval, profileOf, scopeText } from "./profile";
 import { Workbench } from "./Workbench";
 
 const button = "rounded bg-raised px-2 py-0.5 hover:bg-elevated disabled:opacity-60";
@@ -80,7 +81,7 @@ function ScanState({ lane }: { lane: BehaviourT }) {
 
 function DetectorRows({ detectors, open, onOpen }: { detectors: BehaviourDetectorT[]; open: string | null; onOpen: (ref: string) => void }) {  // prettier-ignore
   return (
-    <table aria-label="Detectors" className="w-full text-left">
+    <table aria-label="Detectors" className="w-full text-left [&_td]:pr-3 [&_th]:pr-3">
       <thead className="text-fg-dim">
         <tr>
           <th className="font-normal">Rule</th>
@@ -106,6 +107,18 @@ function DetectorRows({ detectors, open, onOpen }: { detectors: BehaviourDetecto
               <td>{d.state === "completed" ? (d.no_candidates ? "none" : d.groups) : "—"}</td>
               <td>{d.state === "completed" ? d.escalated : "—"}</td>
             </tr>
+            <tr>
+              <td colSpan={5} className="pb-1 text-fg-dim" data-testid="scope">
+                Scope: {scopeText(d)}
+              </td>
+            </tr>
+            {d.candidates.length < d.groups && (
+              <tr>
+                <td colSpan={5} className="pl-4 text-fg-dim">
+                  The first {d.candidates.length} of {d.groups} candidates by time; the scan's result has them all.
+                </td>
+              </tr>
+            )}
             {d.candidates.map((c) => (
               <tr key={c.id} className={c.ref === open ? "bg-raised" : ""}>
                 <td colSpan={5} className="pl-4">
@@ -124,6 +137,24 @@ function DetectorRows({ detectors, open, onOpen }: { detectors: BehaviourDetecto
   );
 }
 
+/** Which rules the scan tested, and which it could not (scenario 7: never "nothing suspicious"). */
+function Tested({ detectors }: { detectors: BehaviourDetectorT[] }) {
+  const done = detectors.filter((d) => d.state === "completed").map((d) => String(d.detector["id"]));
+  const not = detectors.filter((d) => d.state !== "completed");
+  return (
+    <p data-testid="tested-rules">
+      {done.length === 0 ? (
+        <strong>No rule completed, so nothing was tested: this is not "no candidates".</strong>
+      ) : (
+        <>
+          Tested {done.length} of {detectors.length} rule(s): {done.join(", ")}.
+        </>
+      )}
+      {not.length > 0 && ` Not tested: ${not.map((d) => `${String(d.detector["id"])} (${DETECTOR_STATES[d.state]?.toLowerCase()}${d.reason ? `, ${d.reason}` : ""})`).join(", ")}.`}
+    </p>
+  );
+}
+
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section aria-label={title} className="space-y-1">
@@ -133,8 +164,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** Market Replay of the candidate's symbol, from one detector window before it to one after. */
+export function replayLink(c: CandidateT, d: BehaviourDetectorT): string {
+  const pad = BigInt(String(d.thresholds["window_ns"] ?? "0"));
+  const from = BigInt(c.from_ns) - pad;
+  const to = BigInt(c.to_ns) + pad;
+  return `/market?symbol=${encodeURIComponent(c.symbols[0]!)}&mode=replay&from=${from}&to=${to}`;
+}
+
 /** A candidate's evidence card: the rule, its thresholds and measurements, the baseline, the counter-explanations, its review. */
-export function CandidateCard({ snapshotId, detector, candidate, onClose }: { snapshotId: string; detector: BehaviourDetectorT; candidate: CandidateT; onClose: () => void }) {  // prettier-ignore
+export function CandidateCard({ snapshotId, detector, candidate, generation, onClose }: { snapshotId: string; detector: BehaviourDetectorT; candidate: CandidateT; generation: number; onClose: () => void }) {  // prettier-ignore
   const decl = detector.detector;
   const formulas = (decl["formulas"] as string[] | undefined) ?? [];
   const baseline = detector.baseline as { sources?: string[]; samples_min?: number | null; samples_max?: number | null };
@@ -145,6 +184,7 @@ export function CandidateCard({ snapshotId, detector, candidate, onClose }: { sn
           {String(decl["id"])} · {candidate.key}
         </h2>
         <span className="flex-1" />
+        <PinButton item={{ kind: "candidate", ref: candidate.ref, label: `${String(decl["id"])} candidate: ${candidate.key}`.slice(0, 80), path: `/findings?lane=behaviour&candidate=${encodeURIComponent(candidate.ref)}`, generation }} />  {/* prettier-ignore */}
         <button type="button" onClick={onClose} aria-label="Close" className="text-fg-dim hover:text-fg">
           <X size={16} />
         </button>
@@ -207,6 +247,11 @@ export function CandidateCard({ snapshotId, detector, candidate, onClose }: { sn
             ))}
           </ul>
         </Section>
+        {candidate.symbols[0] && (
+          <Link to={replayLink(candidate, detector)} className="underline">
+            Open in Market Replay (one window either side)
+          </Link>
+        )}
         <Section title="Disposition">
           <DispositionPanel snapshotId={snapshotId} kind="candidate" subjectRef={candidate.ref} />
         </Section>
@@ -241,11 +286,12 @@ export function BehaviourLane({ snapshotId }: { snapshotId: string }) {
                   severity is the replay's and does not apply.
                 </p>
               )}
+              {l.detectors.length > 0 && <Tested detectors={l.detectors} />}
               {l.detectors.length > 0 && <DetectorRows detectors={l.detectors} open={open} onOpen={choose} />}
               <RunScan key={l.result?.job_id ?? "none"} snapshotId={snapshotId} lane={l} />
               {l.result && <Workbench snapshotId={snapshotId} lane={l} />}
             </section>
-            {found && <CandidateCard snapshotId={snapshotId} detector={found[0]} candidate={found[1]} onClose={() => choose(null)} />}
+            {found && <CandidateCard snapshotId={snapshotId} detector={found[0]} candidate={found[1]} generation={l.result!.generation} onClose={() => choose(null)} />}
           </div>
         );
       }}

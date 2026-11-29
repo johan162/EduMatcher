@@ -82,3 +82,25 @@ Where the memory goes, on the slice: the canonical records alone are 3.5 KB
 each (5.2 GiB for 1.56 M); the reconstruction adds 0.8 GiB; the rest of the
 15.4 GiB peak is the index, explorer and market writers holding their own
 copies alongside.
+
+## R2: a full behavioural scan (AG33)
+
+`tools/audit_gui_bench.py COLLECTION STORE --scan PROFILE --scan-only
+[--snapshot SID]` times one `scan` job in the worker's own code, with the
+example profile `classroom-r2` 1 (all seventeen detectors).
+
+| Trail | Records | Scan | Peak RSS | Groups (escalated) |
+|---|---|---|---|---|
+| The 1.56 M slice (`data/bench/slice3`, snapshot `s-5b5a4e04486ae803011c`) | 1,555,833 | 266 s | 306 MiB | 200 (10) |
+
+The scan stays well inside the worker's 4 GiB and one hour: about
+200 bytes per record, and 0.17 ms per record on one core.
+
+**Not measured: the 10.3 M reference trail.** Its snapshot was prepared in
+AG25 with a descriptor format that has since changed (AG27 added the pinned
+scenario labels, AG30 the clock-offset observations), and the store keeps no
+migration (no backwards compatibility). Scanning it means pinning it again
+and preparing it, which took 64 minutes and 105 GiB in AG25 (AGF126, still
+open). Extrapolating the slice linearly gives about 30 minutes and 2 GiB,
+but the slowest rule (`lead_lag`) is bounded by `max_tested`, not by
+records, so that is an estimate, not a measurement (AGF178).

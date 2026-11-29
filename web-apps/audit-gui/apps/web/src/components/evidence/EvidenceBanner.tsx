@@ -94,7 +94,7 @@ function Details({ s }: { s: SnapshotT }) {
         <div data-testid="sim-context">
           Simulator context attached ({s.sim_context.source}: {s.sim_context.news_events} news events,{" "}
           {s.sim_context.value_jumps} value jumps), not audit evidence; its own clock, clock offset{" "}
-          {s.sim_context.offset.measured ? `${s.sim_context.offset.offset_ns} ns` : "not measured"}.
+          {s.sim_context.offset.measured ? offsetText(s.sim_context.offset.offset_ns, s.sim_context.offset.uncertainty_ns) : "not measured"}.
         </div>
       )}
       {restricted.length > 0 && (
@@ -130,4 +130,13 @@ function Gaps({ id }: { id: string }) {
       Gaps: <span>{text}</span>
     </div>
   );
+}
+
+/** A measured clock offset in milliseconds, with its uncertainty: "+250.0 ms ± 1.0 ms". */
+export function offsetText(offsetNs: string | null, uncertaintyNs: string | null): string {
+  const ms = (ns: string) => Number(BigInt(ns)) / 1e6;
+  if (offsetNs === null) return "measured";
+  const value = ms(offsetNs);
+  const sign = value >= 0 ? "+" : "−";
+  return `${sign}${Math.abs(value).toFixed(1)} ms${uncertaintyNs === null ? "" : ` ± ${ms(uncertaintyNs).toFixed(1)} ms`}`;
 }

@@ -78,6 +78,7 @@ files = [
   "070-operator-dashboard.md",
   "080-clearing-gui.md",
   "090-audit-gui.md",
+  "095-behavioural-detectors.md",
 ]
 
 [backmatter]

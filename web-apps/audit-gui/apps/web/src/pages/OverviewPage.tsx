@@ -51,6 +51,7 @@ const NEWS_REASONS: Record<string, string> = {
   NOT_ATTACHED: "no simulator context is attached to this snapshot",
   CLOCK_OFFSET_UNKNOWN:
     "the simulator stamps news on its own clock, and its offset to the engine's is not measured, so a marker could not be placed on this timeline",
+  NOT_IN_RELEASE: "the simulator's clock offset is measured, but news markers are not drawn on the strip in this release",
 };
 
 function Overview({ snapshotId }: { snapshotId: string }) {
@@ -144,7 +145,7 @@ function Tiles({ summary, symbols, symbol, onSymbol }: TilesProps) {
             label="Behavioural candidates"
             metric={undefined}
             value={behaviour.count ?? "—"}
-            sample="Candidates of the last completed eligible scan: patterns to review, not verdicts."
+            sample={`Candidates of the completed rules of the last scan: patterns to review, not verdicts. ${behaviour.detail ?? ""}`}
             scope={whole}
           />
         )}

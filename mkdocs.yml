@@ -185,6 +185,7 @@ nav:
       - "Operator Dashboard (`pm-dash`)": books/operator-guide/part-6-observe-and-recover/070-operator-dashboard.md
       - "Clearing GUI (`pm-clearing-ui`)": books/operator-guide/part-6-observe-and-recover/080-clearing-gui.md
       - "Audit GUI (`pm-audit-ui`)": books/operator-guide/part-6-observe-and-recover/090-audit-gui.md
+      - "Behavioural detectors: what they find": books/operator-guide/part-6-observe-and-recover/095-behavioural-detectors.md
     - "FAQ: Setup and Operation": books/operator-guide/90-backmatter/010-faq-setup-and-operation.md
   - "Reference Manual":
     - "How to Use This Book": books/reference-manual/00-front/010-how-to-use-this-book.md

@@ -69,6 +69,9 @@ describe("the behavioural lane", () => {
     expect(within(card).getByRole("region", { name: "Rule and thresholds" }).textContent).toContain("min_levels=3");
     expect(within(card).getByRole("region", { name: "Baseline and comparisons" }).textContent).toContain("238 comparison(s)");  // prettier-ignore
     expect(within(card).getByRole("region", { name: "Counter-explanations" }).textContent).toContain("halt-driven");
+    expect(within(card).getByRole("link", { name: /Open in Market Replay/ }).getAttribute("href")).toBe(
+      "/market?symbol=AAA&mode=replay&from=1781506800000000000&to=1781506890000000000",
+    );
     const review = within(card).getByRole("region", { name: "Review" });
     fireEvent.change(within(review).getByLabelText("New state"), { target: { value: "explained" } });
     fireEvent.change(within(review).getByLabelText("Reason (required)"), { target: { value: "MM repricing." } });
@@ -94,6 +97,28 @@ describe("the behavioural lane", () => {
     expect(body.kind).toBe("scan");
     expect(body.options.profile.version).toBe("1");
     expect(Object.keys(body.options.profile.detectors).sort()).toEqual(["circular_ring", "layering"]);
+  });
+
+  it("scenario 7: a scan whose rules could not run never reads as nothing suspicious", async () => {
+    const l = lane();
+    for (const d of l.detectors) Object.assign(d, { state: "unsupported", reason: "MISSING_EVENTS", candidates: [], groups: 0, escalated: 0, no_candidates: false });  // prettier-ignore
+    api({ "/api/v1/audit/behaviour": l });
+    renderApp("/findings?lane=behaviour");
+    const region = await screen.findByRole("region", { name: "Behaviour lane" });
+    expect(within(region).getByTestId("tested-rules").textContent).toBe(
+      'No rule completed, so nothing was tested: this is not "no candidates". Not tested: layering (unsupported, MISSING_EVENTS), circular_ring (unsupported, MISSING_EVENTS).',  // prettier-ignore
+    );
+    const rows = within(region).getByRole("table", { name: "Detectors" });
+    expect(rows.textContent).not.toMatch(/none|no suspicious/i);
+  });
+
+  it("scenario 7: a completed scan names the rules it tested, their scope and exclusions", async () => {
+    api();
+    renderApp("/findings?lane=behaviour");
+    const region = await screen.findByRole("region", { name: "Behaviour lane" });
+    expect(within(region).getByTestId("tested-rules").textContent).toBe("Tested 2 of 2 rule(s): layering, circular_ring.");
+    const row = within(region).getByRole("table", { name: "Detectors" }).querySelector("tbody [data-testid=scope]")!;
+    expect(row.textContent).toContain("Scope: every symbol, 07:00:00.000–08:00:00.000; 119 of 120 window(s) eligible, 240 measured, 16 too sparse; excluded: 1 gap");  // prettier-ignore
   });
 
   it("without a scan says so, never none found", async () => {

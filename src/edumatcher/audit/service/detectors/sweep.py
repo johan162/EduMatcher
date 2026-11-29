@@ -91,6 +91,10 @@ def _score(result: Mapping[str, Any], mine: list[dict[str, Any]] | None) -> dict
     return row
 
 
+def _unavailable(sid: str, reason: str, detail: str) -> dict[str, Any]:
+    return {"snapshot_id": sid, "scenario": None, "state": "unavailable", "reason": reason, "detail": detail, **dict.fromkeys(_TOTALS)}  # fmt: skip
+
+
 _TOTALS = ("comparisons", "groups", "escalated", "labels", "found", "missed", "true_groups", "false_groups")  # fmt: skip
 
 
@@ -100,37 +104,37 @@ def run_sweep(store: Path, snapshot_ids: list[str], options: Mapping[str, Any], 
 
     base, detector, parameter = options["profile"], options["detector"], options["parameter"]  # fmt: skip
     cls = registry.REGISTRY[detector]
-    readings: list[tuple[str, Any, scan.Setup | None, str | None, str]] = []
+    store_ = baselines.BaselineStore(store / baselines.FILE)
+    raws = [derived(base, detector, parameter, v) for v in options["values"]]
+    versions = [profiles.load(raw, registry.REGISTRY) for raw in raws]
+    # One snapshot at a time, every value over it: one tape in memory.
+    rows: list[list[dict[str, Any]]] = [[] for _ in raws]
     for sid in snapshot_ids:
+        report(f"sweeping: {sid}")
         try:
             snapshot = open_snapshot(store, sid)
-            readings.append((sid, snapshot, scan.setup(snapshot, options), None, ""))
+            s = scan.setup(snapshot, options)
         except SnapshotUnavailable as exc:
-            readings.append((sid, None, None, exc.reason.value, str(exc)))
+            for r in rows:
+                r.append(_unavailable(sid, exc.reason.value, str(exc)))
+            continue
         except JobUnavailable as exc:
-            readings.append((sid, None, None, exc.reason, exc.detail))
-    store_ = baselines.BaselineStore(store / baselines.FILE)
-    values = []
-    for value in options["values"]:
-        raw = derived(base, detector, parameter, value)
-        profile = profiles.load(raw, registry.REGISTRY)
-        report(f"sweeping: {parameter} = {value}")
-        rows = []
-        for sid, snapshot, s, reason, detail in readings:
-            if s is None:
-                rows.append({"snapshot_id": sid, "scenario": None, "state": "unavailable", "reason": reason, "detail": detail, **dict.fromkeys(_TOTALS)})  # fmt: skip
-                continue
+            for r in rows:
+                r.append(_unavailable(sid, exc.reason, exc.detail))
+            continue
+        scenario = snapshot.descriptor.scenario
+        mine = _labels(snapshot, detector)
+        for i, profile in enumerate(versions):
             result = scan.run_detector(cls(), s.ctx, profile, s.gaps, store_, sid, s.first, record=False)  # fmt: skip
-            scenario = snapshot.descriptor.scenario
-            rows.append({"snapshot_id": sid, "scenario": scenario.scenario if scenario else None, "detail": result["detail"], **_score(result, _labels(snapshot, detector))})  # fmt: skip
+            rows[i].append({"snapshot_id": sid, "scenario": scenario.scenario if scenario else None, "detail": result["detail"], **_score(result, mine)})  # fmt: skip
+    values = []
+    for value, raw, per in zip(options["values"], raws, rows, strict=True):
         totals: dict[str, Any] = {}
         for k in _TOTALS:
-            counted = [r[k] for r in rows if r[k] is not None]
+            counted = [r[k] for r in per if r[k] is not None]
             totals[k] = sum(counted) if counted else None
-        totals["sessions_not_completed"] = sum(
-            1 for r in rows if r["state"] != COMPLETED
-        )
-        values.append({"value": value, "profile": raw, "totals": totals, "snapshots": rows})  # fmt: skip
+        totals["sessions_not_completed"] = sum(1 for r in per if r["state"] != COMPLETED)  # fmt: skip
+        values.append({"value": value, "profile": raw, "totals": totals, "snapshots": per})  # fmt: skip
     return {
         "detector": cls.spec.declaration(),
         "parameter": parameter,

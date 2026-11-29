@@ -788,7 +788,7 @@ responding` row means the same thing there as on the host.
 | TapeDeck | Browser display for live prices, trades, movers, index, auctions and halts |
 | `pm-dash` (dash-gui, port 8095) | Every process's health, trading activity and events in a browser, live and over time |
 | `pm-clearing-ui` (clearing-gui, port 8096) | Clearing positions, P&L, feed gaps, reconciliation and EOD settlement in a browser |
-| `pm-audit-ui` (audit-gui, port 8097) | Review the recorded audit trail in a browser: evidence banner, depth heatmap, order lifelines and stories (ADMIN keys) |
+| `pm-audit-ui` (audit-gui, port 8097) | Review the recorded audit trail in a browser: evidence banner, depth heatmap, order lifelines and stories, Market Replay, findings, behavioural scans and review cases (ADMIN keys) |
 | `pm-audit --terminal` | Raw event flow while recording to disk |
 | `pm-log-cli diagnose` | Operational log diagnosis when log server data exists |
 | Log Operator Console (log-gui) | Browsing, searching and acknowledging centralized logs in a browser |

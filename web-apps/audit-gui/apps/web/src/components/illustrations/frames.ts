@@ -65,13 +65,16 @@ export function duration(ns: string): string {
 
 export function frameText(f: Frame, decimals: number | null): string {
   const span = () => `${clockText(nsToMs(f.from_ns!))}–${clockText(nsToMs(f.to_ns!))} UTC`;
-  if (f.event === "trade") {
-    const price = f.price?.money ?? (f.price?.ticks !== null && f.price?.ticks !== undefined ? `${f.price.ticks} ticks` : "?");
-    void decimals;
-    return `${f.seller} sold ${f.qty} to ${f.buyer} at ${price}`;
-  }
   const st = (f.state ?? {}) as Record<string, unknown>;
   const px = (v: unknown) => (typeof v === "number" ? priceText(v, decimals) : "?");
+  if (f.event === "trade") {
+    // A flow frame carries the trade at the top level; an illustration's, in its state.
+    const price = f.price?.money ?? (f.price?.ticks !== null && f.price?.ticks !== undefined ? `${f.price.ticks} ticks` : px(st["price_ticks"]));  // prettier-ignore
+    const seller = f.seller ?? st["seller"] ?? "?";
+    const buyer = f.buyer ?? st["buyer"] ?? "?";
+    const qty = f.qty ?? st["qty"] ?? "?";
+    return `${String(seller)} sold ${String(qty)} to ${String(buyer)} at ${price}`;
+  }
   const short = (v: unknown) => (typeof v === "string" ? v.slice(0, 8) : "?");
   switch (f.event) {
     case "book":

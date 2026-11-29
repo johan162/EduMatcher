@@ -340,7 +340,7 @@ export const FindingPage = z.object({
   reproduce: Reproduce,
   lanes: z.record(
     z.string(),
-    z.object({ available: z.boolean(), reason: z.string().nullable().optional(), count: int.nullable() }),
+    z.object({ available: z.boolean(), reason: z.string().nullable().optional(), count: int.nullable(), detail: z.string().nullable().optional() }),  // prettier-ignore
   ),
   forensics: z.object({
     available: z.boolean(),
@@ -718,7 +718,7 @@ export const Summary = z.object({
   }),
   findings: z.record(
     z.string(),
-    z.object({ available: z.boolean(), reason: z.string().nullable().optional(), count: int.nullable() }),
+    z.object({ available: z.boolean(), reason: z.string().nullable().optional(), count: int.nullable(), detail: z.string().nullable().optional() }),  // prettier-ignore
   ),
   evidence: z.object({ gaps: int, manifest: z.string(), unavailable: z.record(z.string(), z.string()) }),
   ...Metrics,
