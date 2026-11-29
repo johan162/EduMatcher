@@ -11,7 +11,7 @@ import { create } from "zustand";
 import { z } from "zod";
 
 export const BasketItemSchema = z.object({
-  kind: z.enum(["order", "episode", "finding", "gap", "gateway"]),
+  kind: z.enum(["order", "episode", "finding", "gap", "gateway", "candidate"]),
   ref: z.string(),
   label: z.string(),
   snapshotId: z.string(),

@@ -1387,8 +1387,8 @@ class AuditJob(BaseModel):
 class AuditExportItem(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["order", "episode", "finding", "gap", "gateway"]
-    ref: str = Field(min_length=1, max_length=80, description="As the basket names it: `<order id>:<run>`, an episode id, a finding's position, `<run>:<eseq>`, a gateway.")  # fmt: skip
+    kind: Literal["order", "episode", "finding", "gap", "gateway", "candidate"]
+    ref: str = Field(min_length=1, max_length=80, description="As the basket names it: `<order id>:<run>`, an episode id, a finding's position, `<run>:<eseq>`, a gateway, or a behavioural candidate's `<detector>:<group id>` (from a succeeded scan).")  # fmt: skip
 
 
 class AuditScanProfile(BaseModel):
@@ -1795,6 +1795,7 @@ class AuditLane(BaseModel):
         description="Findings in the lane (all of them, not this page); null when "
         "the lane is unavailable."
     )
+    detail: str | None = Field(default=None, description="`behaviour`: which scan it counts, how many of its rules completed, or why there is nothing to count.")  # fmt: skip
 
 
 class AuditForensicsSummary(BaseModel):
@@ -2976,7 +2977,7 @@ class AuditBehaviourDetector(BaseModel):
     baseline: dict[str, Any]
     truncated: bool
     counter_explanations: list[str]
-    groups: int = Field(description="Its candidate groups in the asked scope.")
+    groups: int = Field(description="Its candidate groups in the asked scope (all of them; `candidates` lists the first 200 by time).")  # fmt: skip
     escalated: int
     no_candidates: bool = Field(description="True only for a completed detector with no group in the scope.")  # fmt: skip
     candidates: list[AuditBehaviourCandidate]

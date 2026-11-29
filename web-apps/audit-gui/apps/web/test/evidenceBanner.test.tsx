@@ -118,6 +118,11 @@ describe("evidence banner", () => {
     expect(line.textContent).toContain("not audit evidence");
     expect(line.textContent).toContain("clock offset not measured");
     cleanup();
+    const measured = withManifest("verified");
+    Object.assign(measured.sim_context!.offset, { measured: true, offset_ns: "250000000", uncertainty_ns: "1000000", reason: null, detail: "" });  // prettier-ignore
+    const shown = await show(measured);
+    expect(within(shown.banner).getByTestId("sim-context").textContent).toContain("clock offset +250.0 ms ± 1.0 ms.");
+    cleanup();
     const without = withManifest("verified");
     without.sim_context = null;
     const second = await show(without);

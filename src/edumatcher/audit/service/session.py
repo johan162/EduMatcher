@@ -860,8 +860,15 @@ class GenerationView:
         body = self._market_model().activity(symbol, start, end, bins)
         state = self.descriptor.capabilities[Capability.SIM_CONTEXT]
         # News carries the simulator's clock: a marker on the engine's strip
-        # needs the measured offset, which no recording provides (AGF70).
-        reason = state.reason if not state.available else Reason.CLOCK_OFFSET_UNKNOWN
+        # needs the measured offset (AG30), and even then the markers are not
+        # drawn in this release. Each reason says which.
+        pin = self.descriptor.sim_context
+        if not state.available:
+            reason = state.reason
+        elif pin is None or not pin.offset.measured:
+            reason = Reason.CLOCK_OFFSET_UNKNOWN
+        else:
+            reason = Reason.NOT_IN_RELEASE
         return dict(ns_as_strings({**body, "news": {"available": False, "reason": reason}}))  # fmt: skip
 
     def frames(
@@ -1278,7 +1285,7 @@ class AuditService:
                 "records": d.entries,
                 "with_envelope": sum(r.with_envelope for r in d.runs),
             },
-            "behaviour": self._behaviour_strength(snapshot_id),
+            "behaviour": {k: v for k, v in self._behaviour_strength(snapshot_id).items() if k != "result"},  # fmt: skip
             "clocks": counts["clocks"],
             "eligibility": d.eligibility or {},
             "index": {
@@ -1319,8 +1326,12 @@ class AuditService:
         current = generations.current(snapshot.directory)
         if current is None:
             job = self.prepare_job(snapshot_id)
-            assert job is not None
-            raise NotPrepared(job)
+            if job is not None:
+                raise NotPrepared(job)
+            # The worker published the first generation between the two
+            # looks: read it.
+            current = generations.current(snapshot.directory)
+            assert current is not None
         wanted = current if generation is None else generation
         if not generations.exists(snapshot.directory, wanted):
             raise GenerationExpired(snapshot_id, wanted, current)
@@ -1377,7 +1388,7 @@ class AuditService:
                 "groups": len(groups),
                 "escalated": sum(1 for g in groups if g["escalated"]),
                 "no_candidates": r["state"] == "completed" and not groups and not r["truncated"],  # fmt: skip
-                "candidates": sorted(groups, key=lambda g: (int(g["from_ns"]), g["key"])),
+                "candidates": sorted(groups, key=lambda g: (int(g["from_ns"]), g["key"]))[:LANE_CANDIDATES],  # fmt: skip
             })  # fmt: skip
         return {
             "snapshot_id": snapshot_id,
@@ -1388,15 +1399,21 @@ class AuditService:
         }
 
     def behaviour_lane(self, snapshot_id: str) -> dict[str, Any]:
-        """The behavioural lane's count: the latest succeeded scan's
-        candidate groups; unavailable (``NO_SCAN``) without one."""
-        done = self.jobs.latest(SCAN, snapshot_id, SUCCEEDED)
-        if done is None:
-            return {"available": False, "reason": Reason.NO_SCAN.value, "count": None}
-        count: int = sum(len(r.get("candidates") or ()) for r in (done.result or {}).get("detectors", []))  # fmt: skip
-        return {"available": True, "reason": None, "count": count}
+        """The behavioural lane's count: the candidate groups of the latest
+        succeeded scan's completed detectors, and which scan and how many
+        of its rules that is (design §11.2 scenario 7). Without a scan
+        (``NO_SCAN``), or when none of its detectors completed
+        (``NO_COMPLETED_DETECTOR``), there is no count: never a zero."""
+        state = self._behaviour_strength(snapshot_id)
+        if not state["available"]:
+            return {**state, "count": None}
+        result = state.pop("result")
+        count = sum(len(r.get("candidates") or ()) for r in result["detectors"] if r["state"] == "completed")  # fmt: skip
+        return {**state, "count": count}
 
     def _behaviour_strength(self, snapshot_id: str) -> dict[str, Any]:
+        """Which scan the behavioural lane rests on (with its ``result``),
+        or why it rests on none."""
         done = self.jobs.latest(SCAN, snapshot_id, SUCCEEDED)
         if done is None:
             return {"available": False, "reason": Reason.NO_SCAN.value, "detail": "no `scan` job has succeeded for this snapshot"}  # fmt: skip
@@ -1404,7 +1421,11 @@ class AuditService:
         ran = result.get("detectors", [])
         completed = sum(1 for r in ran if r["state"] == "completed")
         p = result["profile"]
-        return {"available": True, "reason": None, "detail": f"scan {done.job_id}: profile {p['id']} {p['version']}, {completed} of {len(ran)} detector(s) completed"}  # fmt: skip
+        states = ", ".join(f"{n} {s}" for s, n in sorted(Counter(r["state"] for r in ran).items()))  # fmt: skip
+        detail = f"scan {done.job_id}: profile {p['id']} {p['version']}, {completed} of {len(ran)} detector(s) completed ({states})"  # fmt: skip
+        if completed == 0:
+            return {"available": False, "reason": Reason.NO_COMPLETED_DETECTOR.value, "detail": detail}  # fmt: skip
+        return {"available": True, "reason": None, "detail": detail, "result": result}
 
     def subject_exists(self, snapshot_id: str, kind: str, ref: str) -> bool:
         """Whether a finding (by its ``ref``) or a behavioural candidate
@@ -1443,8 +1464,10 @@ class AuditService:
         return lost
 
 
-#: Components of a candidate group in the lane; `/results` has them all.
+#: Components of a candidate group, and candidates of a detector, in the
+#: lane; ``groups`` counts them all, and `/results` has them all.
 LANE_COMPONENTS = 20
+LANE_CANDIDATES = 200
 
 
 def _candidate(detector: str, g: dict[str, Any], reviewed: dict[str, str]) -> dict[str, Any]:  # fmt: skip

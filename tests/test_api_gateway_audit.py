@@ -420,7 +420,7 @@ def test_findings_keep_their_codes_in_their_lanes(app: Any, sid: str) -> None:
     # The GTC bid is still open when the trail ends: an expected window edge.
     assert any(r["code"] == "TERMINAL_MISSING" for r in body["findings"])
     lanes = body["lanes"]
-    assert lanes["behaviour"] == {"available": False, "reason": "NO_SCAN", "count": None}  # fmt: skip
+    assert lanes["behaviour"] == {"available": False, "reason": "NO_SCAN", "count": None, "detail": "no `scan` job has succeeded for this snapshot"}  # fmt: skip
     for lane in ("evidence", "consistency", "operations"):
         assert lanes[lane]["available"] is True
     assert sum(lanes[lane]["count"] for lane in ("evidence", "consistency", "operations")) == body["count"]  # fmt: skip
@@ -447,3 +447,22 @@ def test_findings_page_and_filter_by_severity(app: Any, sid: str) -> None:
     assert all(r["severity"] == "error" for r in body["findings"])
     status, body = _get(app, f"/findings?snapshot_id={sid}&lane=behaviour")
     assert (status, body["error"]["code"], body["error"]["field"]) == (400, "VALIDATION", "lane")  # fmt: skip
+
+
+def test_a_read_that_races_the_first_publish_reads_it(app: Any, sid: str, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    """The worker may publish the first generation between a read's look
+    for it and its look for the prepare job: the read then answers, never
+    a 500 (found while taking the operator guide's screenshots)."""
+    from edumatcher.audit.service import generations
+
+    real = generations.current
+    looks: list[int] = []
+
+    def current(directory: Any) -> int | None:
+        looks.append(1)
+        return None if len(looks) == 1 else real(directory)
+
+    monkeypatch.setattr(generations, "current", current)
+    status, body = _get(app, f"/summary?snapshot_id={sid}")
+    assert status == 200, body
+    assert len(looks) >= 2

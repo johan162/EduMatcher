@@ -3710,8 +3710,11 @@ configuration), `consistency` (recorded facts break an exchange invariant),
 `operations` (participants, configuration, infrastructure). Codes and
 severities are the replay's own; window-edge findings such as
 `TERMINAL_MISSING` keep `info`. `lanes` counts every finding per lane; the
-`behaviour` lane counts the latest succeeded `scan`'s candidate groups, and
-without one is `available: false` with `reason: NO_SCAN`, never zero. Its
+`behaviour` lane counts the candidate groups of the latest succeeded
+`scan`'s completed detectors, and its `detail` names the scan and how many
+of its rules completed. Without a scan it is `available: false` with
+`reason: NO_SCAN`, and when none of its detectors completed
+`NO_COMPLETED_DETECTOR`: never zero. Its
 candidates are a scan's, not the replay's findings: they are read with
 `GET /api/v1/audit/behaviour`, and `lane=behaviour` here is a `400`.
 
@@ -5083,7 +5086,9 @@ author.
 Purpose: every review change, newest first: who (`actor`), when, what
 (`disposition.set`, `case.create`, `case.update`, `case.item_add`,
 `case.item_remove`, `case.note`), its target, and the state `before` and
-`after`. Each change and its entry are written in one transaction.
+`after`. Each change and its entry are written in one transaction. A
+case's log (`case_id`) also holds the dispositions set on the findings and
+candidates it holds or held, in their snapshots.
 
 **Arguments**
 
@@ -5122,7 +5127,9 @@ a completed detector without one). A candidate has its `ref`
 `gateways` and `symbols` the key names, its interval, per-rule `strength`
 and `escalated` (review priority), never a severity, its first 20
 `components` (`components_total`), and its current `disposition` (null
-when unreviewed). `GET /results/{job_id}` has every component.
+when unreviewed). A detector lists its first 200 candidates by time;
+`groups` counts them all, and `GET /results/{job_id}` has every candidate
+and component.
 
 **Arguments**
 

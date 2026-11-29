@@ -45,7 +45,7 @@ from edumatcher.audit.service.snapshot import Snapshot
 
 BUNDLE, CSV, PARQUET = "bundle", "csv", "parquet"
 FORMATS = (BUNDLE, CSV, PARQUET)
-ITEM_KINDS = ("order", "episode", "finding", "gap", "gateway")
+ITEM_KINDS = ("order", "episode", "finding", "gap", "gateway", "candidate")
 MAX_ITEMS = 100
 #: Records one bundle item keeps; past it the inventory says so.
 ITEM_RECORDS = 1000
@@ -189,9 +189,35 @@ def records(view: Any, text: str, limit: int) -> tuple[list[dict[str, Any]], int
 # -- the bundle --------------------------------------------------------------
 
 
-def _item(view: Any, snapshot_id: str, kind: str, ref: str, archive: Archive) -> dict[str, Any]:  # fmt: skip
+#: What a behavioural candidate does not establish, in every bundle that holds one.
+CANDIDATE_LIMITS = (
+    "A behavioural candidate is a detector rule's measurement of recorded "
+    "events against a baseline. It does not establish intent, common "
+    "ownership or misconduct, and its strength is not a probability."
+)
+
+
+def _candidate(scans: list[Any], ref: str) -> dict[str, Any]:
+    """The candidate ``<detector>:<group id>`` of the newest succeeded scan
+    that has it, with its rule, thresholds and counter-explanations."""
+    detector, _, group = ref.partition(":")
+    for job in scans:
+        for r in (job.result or {}).get("detectors", []):
+            if r["detector"]["id"] != detector:
+                continue
+            for g in r.get("candidates") or ():
+                if g["id"] == group:
+                    statement = f"{detector} candidate (detector version {r['detector']['version']}, profile {r['profile']['id']} {r['profile']['version']}): {r['detector']['rule']}"  # fmt: skip
+                    content = {"statement": statement, "does_not_establish": CANDIDATE_LIMITS, "scan_job": job.job_id, "detector": r["detector"], "thresholds": r["thresholds"], "scope": r["scope"], "group": g, "counter_explanations": r["counter_explanations"]}  # fmt: skip
+                    return {"content": content, "reproduce": {"api": f"{V1}/results/{job.job_id}", "compare": ["detectors"]}}  # fmt: skip
+    raise JobUnavailable("UNKNOWN_ENTITY", f"no candidate {ref!r} in a succeeded scan of this snapshot")  # fmt: skip
+
+
+def _item(view: Any, snapshot_id: str, kind: str, ref: str, archive: Archive, scans: list[Any]) -> dict[str, Any]:  # fmt: skip
     g = view.generation
     q = f"snapshot_id={snapshot_id}"
+    if kind == "candidate":
+        return _candidate(scans, ref)
     if kind == "order":
         order, _, run = ref.partition(":")
         text = f"order:{order}" + (f" run:{run}" if run.isdigit() else "")
@@ -229,19 +255,22 @@ def _item(view: Any, snapshot_id: str, kind: str, ref: str, archive: Archive) ->
     return {"content": content, "reproduce": {"api": f"{V1}/participants/{ref}?{q}", "compare": ["participant", "symbols"]}}  # fmt: skip
 
 
-def _bundle(view: Any, snapshot_id: str, items: Iterable[dict[str, Any]], question: str | None, archive: Archive) -> None:  # fmt: skip
+def _bundle(view: Any, snapshot_id: str, items: Iterable[dict[str, Any]], question: str | None, archive: Archive, scans: list[Any]) -> None:  # fmt: skip
     lines = [f"# Evidence bundle, snapshot {snapshot_id}", ""]
     if question:
         lines += [f"Question: {question}", ""]
     lines += [f"Read-model generation {view.generation}. Each item names the API request that answers it again.", ""]  # fmt: skip
     for item in items:
         kind, ref = str(item["kind"]), str(item["ref"])
-        body = _item(view, snapshot_id, kind, ref, archive)
+        body = _item(view, snapshot_id, kind, ref, archive, scans)
         safe = re.sub(r"[^A-Za-z0-9_.:-]", "_", ref).replace(":", "-")
         archive.json(
             f"items/{kind}-{safe}.json", {"item": {"kind": kind, "ref": ref}, **body}
         )
-        lines.append(f"- {kind} `{ref}`: `{body['reproduce']['api']}`")
+        if kind == "candidate":
+            lines.append(f"- candidate `{ref}`: {body['content']['statement']} Not a finding of misconduct: {CANDIDATE_LIMITS} `{body['reproduce']['api']}`")  # fmt: skip
+        else:
+            lines.append(f"- {kind} `{ref}`: `{body['reproduce']['api']}`")
     elig = view.descriptor.eligibility or {}
     lines += ["", "## Re-run eligibility", ""]
     for name, e in sorted(elig.items()):
@@ -447,7 +476,10 @@ def run_export(store: Path, snapshot: Snapshot, job_id: str, options: dict[str, 
     report("collecting")
     if fmt == BUNDLE:
         archive.json("descriptor.json", descriptor)
-        _bundle(view, sid, options["items"], options.get("question"), archive)
+        from edumatcher.audit.service.jobs import SCAN, JobStore
+
+        scans = JobStore(store / "jobs.db").succeeded(SCAN, sid)
+        _bundle(view, sid, options["items"], options.get("question"), archive, scans)
     else:
         start = int(options["from_ns"]) if options.get("from_ns") else None
         end = int(options["to_ns"]) if options.get("to_ns") else None

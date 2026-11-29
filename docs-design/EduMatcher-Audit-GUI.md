@@ -590,8 +590,17 @@ REST chapter's "Audit (ADMIN)" section and `spec/rest/openapi.json`. Where
 R1 differs from this table: `/frames` buckets over its budget instead of a
 `cursor` and takes `gateway`, `order` or `job` per kind; `POST /jobs` kinds
 are `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export`,
-`debrief` and (R2, AG26) `scan`; `threshold_sweep` is not accepted yet. The
+`debrief` and (R2) `scan` (AG26) and `threshold_sweep` (AG32). The
 workplan's section 8 records each such decision.
+
+**As built (R2).** The behavioural lane is `GET /behaviour`, not a
+`/findings` lane: its candidates are a scan's, and `/findings?lane=behaviour`
+is a 400. The lane count is `NO_SCAN` without a scan and
+`NO_COMPLETED_DETECTOR` when no rule completed, never zero. Review state is
+`/dispositions`, `/cases` and `/review-log` (AG31), in its own `review.db`.
+A threshold sweep's versions live in its result; a version is used by
+scanning it (AGF171). Precision and recall at the shipped profile are the
+operator guide's "Behavioural detectors: what they find" (AG33).
 
 ### 8.1 Response and query requirements
 

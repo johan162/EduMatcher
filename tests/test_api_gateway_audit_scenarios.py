@@ -41,7 +41,12 @@ def app(base: World, tmp_path: Path) -> Any:
     return application
 
 
-UNSCANNED = {"available": False, "reason": "NO_SCAN", "count": None}
+UNSCANNED = {
+    "available": False,
+    "reason": "NO_SCAN",
+    "count": None,
+    "detail": "no `scan` job has succeeded for this snapshot",
+}
 
 
 def test_scenario_7_the_behaviour_lane_is_never_an_empty_success(app: Any) -> None:
@@ -141,3 +146,15 @@ def test_no_audit_response_carries_an_unsafe_integer(app: Any, base: World) -> N
     status, body = _post(app, "/analyze", {"snapshot_id": sid, "measure": "orders", "dimensions": ["gateway"], "from_ns": lo, "to_ns": hi})  # fmt: skip
     assert status == 200, body
     assert _unsafe(body) == []
+    # The behavioural lane (AG33): a real scan with the example profile, its
+    # lane, its result, and a threshold sweep's.
+    profile = json.loads((Path(__file__).resolve().parents[1] / "docs/examples/detector-profiles/classroom-r2.json").read_text(encoding="utf-8"))  # fmt: skip
+    status, scan = _post(app, "/jobs", {"kind": "scan", "snapshot_id": sid, "options": {"profile": profile}})  # fmt: skip
+    assert status == 202, scan
+    status, sweep = _post(app, "/jobs", {"kind": "threshold_sweep", "snapshot_id": sid, "options": {"profile": profile, "detector": "layering", "parameter": "window_ns", "values": ["30000000000", "60000000000"]}})  # fmt: skip
+    assert status == 202, sweep
+    run_jobs(app)
+    for path in (f"/behaviour?snapshot_id={sid}", f"/results/{scan['job_id']}", f"/results/{sweep['job_id']}"):  # fmt: skip
+        status, body = _get(app, path)
+        assert status == 200, (path, body)
+        assert _unsafe(body) == [], path

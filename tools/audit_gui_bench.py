@@ -1,6 +1,7 @@
 """The Audit GUI's reference benchmark (workplan AG25, design §11.1).
 
     poetry run python tools/audit_gui_bench.py COLLECTION STORE [--out report.json]
+                                               [--scan PROFILE [--scan-only [--snapshot SID]]]
 
 COLLECTION is an audit collection directory (``audit.log`` and/or
 ``audit/``); STORE an empty derivative store. The tool pins the collection,
@@ -8,6 +9,13 @@ prepares it in a child process (the worker's own code; its peak RSS is the
 child's), then times the read paths the GUI uses, each cold (the first call
 in a fresh process) and warm (repeated, p95), and job acknowledgement and
 export throughput. It prints a JSON report and writes it to ``--out``.
+
+``--scan PROFILE`` also times a full behavioural ``scan`` with the detector
+profile (AG33): its time, its peak RSS, and per detector its state,
+comparisons and groups. ``--scan-only`` times just that, on a
+snapshot already prepared in STORE (a reference trail's preparation takes
+an hour); ``--snapshot`` names that snapshot instead of pinning the
+collection again (a pin under another collection id is another snapshot).
 
 Nothing here samples evidence: every read is the API's own.
 """
@@ -136,17 +144,43 @@ print(json.dumps({"state": done.state, "reason": done.reason, "detail": (done.de
 """
 
 
+SCAN = """
+import json, sys, time
+from pathlib import Path
+from edumatcher.audit.service.jobs import JobStore
+from edumatcher.audit.service.worker import run_job
+store, sid, profile = Path(sys.argv[1]), sys.argv[2], json.loads(Path(sys.argv[3]).read_text())
+jobs = JobStore(store / "jobs.db")
+job, _ = jobs.submit("scan", sid, {"profile": profile})
+claimed = jobs.claim(0)
+run_job(store, jobs, claimed, timeout_s=24 * 3600, min_free_mb=1)
+done = jobs.get(claimed.job_id)
+rows = [{"id": r["detector"]["id"], "state": r["state"], "reason": r["reason"], "comparisons": r["comparisons"], "groups": len(r["candidates"] or []), "escalated": r["escalated"]} for r in (done.result or {}).get("detectors", [])]
+print(json.dumps({"state": done.state, "reason": done.reason, "detail": (done.detail or "")[:300], "profile": (done.result or {}).get("profile"), "detectors": rows}))
+"""
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("collection", type=Path)
     parser.add_argument("store", type=Path)
     parser.add_argument("--out", type=Path)
     parser.add_argument("--symbol", help="The export's symbol (default: the busiest)")
+    parser.add_argument("--scan", type=Path, metavar="PROFILE", help="Also time a full scan with this detector profile")  # fmt: skip
+    parser.add_argument("--scan-only", action="store_true", help="Time only the scan, on a snapshot already prepared")  # fmt: skip
+    parser.add_argument("--snapshot", help="With --scan-only: the prepared snapshot's id (default: pin the collection)")  # fmt: skip
     args = parser.parse_args(argv)
-    from edumatcher.audit.service.snapshot import AuditCollection, create_snapshot
+    if args.scan_only and args.scan is None:
+        parser.error("--scan-only needs --scan PROFILE")
+    if args.snapshot and not args.scan_only:
+        parser.error("--snapshot goes with --scan-only")
+    from edumatcher.audit.service.snapshot import AuditCollection, create_snapshot, open_snapshot  # fmt: skip
 
     report: dict[str, Any] = {"machine": {"logical_cores": os.cpu_count(), "python": sys.version.split()[0]}}  # fmt: skip
-    seconds, d = _timed(lambda: create_snapshot(AuditCollection("bench", args.collection), args.store))  # fmt: skip
+    if args.snapshot:
+        seconds, d = 0.0, open_snapshot(args.store, args.snapshot).descriptor
+    else:
+        seconds, d = _timed(lambda: create_snapshot(AuditCollection("bench", args.collection), args.store))  # fmt: skip
     sid = d.snapshot_id
     report["fixture"] = {
         "records": d.entries,
@@ -158,6 +192,9 @@ def main(argv: list[str] | None = None) -> int:
         "symbols": len(d.symbols),
     }
     report["pin_s"] = round(seconds, 2)
+    if args.scan_only:
+        report["scan"] = _child(SCAN, str(args.store), sid, str(args.scan))
+        return _emit(report, args.out)
     report["prepare"] = _child(PREPARE, str(args.store), sid)
     records = d.entries
     if report["prepare"]["seconds"]:
@@ -168,10 +205,16 @@ def main(argv: list[str] | None = None) -> int:
     symbol = args.symbol or report["reads"]["symbols_timed"][0]
     report["export_csv_symbol"] = {"symbol": symbol, **_child(JOB, str(args.store), sid, "export", json.dumps({"format": "csv", "symbol": symbol}))}  # fmt: skip
     report["rerun"] = _child(JOB, str(args.store), sid, "rerun", "{}")
+    if args.scan is not None:
+        report["scan"] = _child(SCAN, str(args.store), sid, str(args.scan))
+    return _emit(report, args.out)
+
+
+def _emit(report: dict[str, Any], out: Path | None) -> int:
     text = json.dumps(report, indent=2)
     print(text)
-    if args.out:
-        args.out.write_text(text + "\n", encoding="utf-8")
+    if out:
+        out.write_text(text + "\n", encoding="utf-8")
     return 0
 
 

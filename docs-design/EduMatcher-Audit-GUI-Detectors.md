@@ -179,3 +179,19 @@ On the real trail a reviewer would see 200 candidates in 9.5 hours of a
 96-gateway market, each with its declared counter-explanations. Ten are
 escalated, all of them adverse-selection outcomes of participants who are
 picked off repeatedly; nothing else escalates.
+
+## AG33: the release run
+
+The corpus was evaluated again at the end of R2, with the code as shipped
+(AG32 added the ring's `path` input; nothing else in a rule changed):
+84 sessions, the same results as above, recall 1.00 for all seventeen
+detectors and escalated precision 1.00 wherever anything escalated.
+`tools/detector_eval.py` now also reports each look-alike on its own
+(`look_alikes`): across their 16 sessions the four look-alikes raised
+**no** candidate of any detector, and every rule completed. The real slice,
+scanned again with the benchmark tool, gives the same 200 groups and 10
+escalations as AG30, in 266 s at a 306 MiB peak.
+
+The release-facing version of this record, with these tables, is the
+operator guide chapter "Behavioural detectors: what they find"
+(`docs/books/operator-guide/part-6-observe-and-recover/095-behavioural-detectors.md`).

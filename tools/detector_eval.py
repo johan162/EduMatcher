@@ -17,6 +17,10 @@ matches each detector's candidate groups to the labels:
 Recall = labels found / labels; precision = true groups / groups, for all
 groups and for the escalated ones; time error = how far a found group's
 start is from its label's (median, seconds).
+
+``look_alikes`` reports each benign look-alike scenario on its own (design
+§4.4, AG33): per detector, the groups and escalations it raised there (all
+false), and the patterns the look-alike resembles.
 """
 
 from __future__ import annotations
@@ -115,6 +119,25 @@ def evaluate(sessions: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def look_alikes(sessions: list[dict[str, Any]]) -> dict[str, Any]:
+    """Per benign look-alike: its sessions, the patterns it resembles, and
+    per detector the groups (all false) and escalated groups it raised."""
+    from edumatcher.sim_scenarios import scenarios
+
+    out: dict[str, Any] = {}
+    for s in sessions:
+        if not s["benign"]:
+            continue
+        row = out.setdefault(s["scenario"], {"sessions": 0, "resembles": sorted(scenarios.CATALOGUE[s["scenario"]].resembles), "detectors": {}})  # fmt: skip
+        row["sessions"] += 1
+        for det, r in s["detectors"].items():
+            d = row["detectors"].setdefault(det, {"groups": 0, "escalated": 0, "not_completed": 0})  # fmt: skip
+            d["groups"] += len(r["groups"])
+            d["escalated"] += sum(1 for g in r["groups"] if g["escalated"])
+            d["not_completed"] += r["state"] != "completed"
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("profile", type=Path)
@@ -129,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     work = [(name, seed, args.minutes, str(args.profile.resolve())) for seed in seeds for name in scenarios.CATALOGUE]  # fmt: skip
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
         sessions = list(pool.map(_session, work))
-    report = {"profile": json.loads(args.profile.read_text(encoding="utf-8"))["id"], "minutes": args.minutes, "seeds": seeds, "sessions": len(sessions), "detectors": evaluate(sessions)}  # fmt: skip
+    report = {"profile": json.loads(args.profile.read_text(encoding="utf-8"))["id"], "minutes": args.minutes, "seeds": seeds, "sessions": len(sessions), "detectors": evaluate(sessions), "look_alikes": look_alikes(sessions)}  # fmt: skip
     text = json.dumps(report, indent=2)
     print(text)
     if args.out:

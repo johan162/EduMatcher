@@ -18,6 +18,7 @@ qualifies for r <= 9, and window 5 (9 against a mean of 13/5 = 2.6, window
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -29,7 +30,14 @@ from edumatcher.audit.service.detectors import baselines, registry, sweep
 from edumatcher.sim_scenarios import labels as scenario_labels
 from tests.audit_gui_world import World, build, run_jobs
 from tests.test_api_gateway_audit import _get, _post, _snapshot
-from tests.test_audit_service_detectors import WINDOW, Table, _app, _extent, _params
+from tests.test_audit_service_detectors import (
+    WINDOW,
+    NeedsNews,
+    Table,
+    _app,
+    _extent,
+    _params,
+)
 
 KEYS = ("A|AAA", "B|BBB")
 
@@ -37,6 +45,7 @@ KEYS = ("A|AAA", "B|BBB")
 @pytest.fixture(autouse=True)
 def table(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(registry.REGISTRY, Table.spec.id, Table)
+    monkeypatch.setitem(registry.REGISTRY, NeedsNews.spec.id, NeedsNews)
     monkeypatch.setattr(Table, "KEYS", KEYS)
     monkeypatch.setattr(Table, "VALUES", {("A|AAA", 3): 9.0, ("A|AAA", 5): 9.0})
     monkeypatch.setattr(Table, "SEEN", [])
@@ -51,6 +60,11 @@ def world(tmp_path_factory: pytest.TempPathFactory) -> World:
 @pytest.fixture
 def app(world: World, tmp_path: Path) -> Any:
     return _app(world, tmp_path)
+
+
+def _standard() -> dict[str, Any]:
+    """The framework's parameters alone (for a detector with none of its own)."""
+    return {k: v for k, v in _params().items() if k not in ("ratio", "floor")}
 
 
 def _profile(version: str = "1", **over: Any) -> dict[str, Any]:
@@ -82,7 +96,7 @@ def _table(lane: dict[str, Any]) -> dict[str, Any]:
 def test_without_a_succeeded_scan_the_lane_says_so_never_none(app: Any) -> None:
     sid = _snapshot(app)
     assert _lane(app, sid) == {"snapshot_id": sid, "symbol": None, "scan": None, "result": None, "detectors": []}  # fmt: skip
-    assert _get(app, f"/summary?snapshot_id={sid}")[1]["findings"]["behaviour"] == {"available": False, "reason": "NO_SCAN", "count": None}  # fmt: skip
+    assert _get(app, f"/summary?snapshot_id={sid}")[1]["findings"]["behaviour"] == {"available": False, "reason": "NO_SCAN", "count": None, "detail": "no `scan` job has succeeded for this snapshot"}  # fmt: skip
     assert _get(app, f"/findings?snapshot_id={sid}")[1]["lanes"]["behaviour"]["reason"] == "NO_SCAN"  # fmt: skip
     coverage = _get(app, f"/snapshots/{sid}/coverage")[1]
     assert (coverage["behaviour"]["available"], coverage["behaviour"]["reason"]) == (False, "NO_SCAN")  # fmt: skip
@@ -106,9 +120,36 @@ def test_the_lane_shows_the_scan_its_versions_and_per_rule_strength(app: Any) ->
         first["strength"] == 9.0 and first["escalated"] is True
     )  # strength, not severity
     assert "severity" not in first and first["disposition"] is None
-    assert _get(app, f"/summary?snapshot_id={sid}")[1]["findings"]["behaviour"] == {"available": True, "reason": None, "count": 2}  # fmt: skip
+    lane_count = _get(app, f"/summary?snapshot_id={sid}")[1]["findings"]["behaviour"]
+    assert (lane_count["available"], lane_count["reason"], lane_count["count"]) == (True, None, 2)  # fmt: skip
+    assert lane_count["detail"] == f"scan {job}: profile test-profile 1, 1 of 1 detector(s) completed (1 completed)"  # fmt: skip
     coverage = _get(app, f"/snapshots/{sid}/coverage")[1]["behaviour"]
     assert coverage["available"] and "test-profile 1" in coverage["detail"]
+
+
+def test_a_scan_whose_rules_all_failed_to_run_has_no_count_never_zero(app: Any) -> None:  # fmt: skip
+    """Design §11.2 scenario 7: unsupported is not "no suspicious activity"."""
+    sid = _snapshot(app)
+    _job(app, "scan", sid, {"profile": {"id": "p", "version": "1", "detectors": {"test.needs_news": _standard()}}})  # fmt: skip
+    for lane in (_get(app, f"/summary?snapshot_id={sid}")[1]["findings"]["behaviour"], _get(app, f"/findings?snapshot_id={sid}")[1]["lanes"]["behaviour"]):  # fmt: skip
+        assert (lane["available"], lane["reason"], lane["count"]) == (False, "NO_COMPLETED_DETECTOR", None)  # fmt: skip
+        assert "0 of 1 detector(s) completed (1 unsupported)" in lane["detail"]
+    coverage = _get(app, f"/snapshots/{sid}/coverage")[1]["behaviour"]
+    assert (coverage["available"], coverage["reason"]) == (
+        False,
+        "NO_COMPLETED_DETECTOR",
+    )
+    nn = next(d for d in _lane(app, sid)["detectors"] if d["detector"]["id"] == "test.needs_news")  # fmt: skip
+    assert (nn["state"], nn["reason"], nn["no_candidates"]) == ("unsupported", "MISSING_EVENTS", False)  # fmt: skip
+
+
+def test_a_mixed_scan_counts_only_its_completed_rules_and_says_so(app: Any) -> None:
+    sid = _snapshot(app)
+    profile = {"id": "p", "version": "1", "detectors": {"test.table": _params(), "test.needs_news": _standard()}}  # fmt: skip
+    _job(app, "scan", sid, {"profile": profile})
+    lane = _get(app, f"/summary?snapshot_id={sid}")[1]["findings"]["behaviour"]
+    assert (lane["available"], lane["count"]) == (True, 2)
+    assert "1 of 2 detector(s) completed (1 completed, 1 unsupported)" in lane["detail"]
 
 
 def test_the_lane_of_one_symbol_and_an_unknown_one(app: Any) -> None:
@@ -271,3 +312,62 @@ def test_a_snapshot_the_sweep_cannot_read_is_reported_and_the_others_still_run(a
         assert (ok["snapshot_id"], ok["state"]) == (sid, "completed")
         assert (missing["snapshot_id"], missing["state"], missing["reason"], missing["groups"]) == (gone, "unavailable", "UNKNOWN_SNAPSHOT", None)  # fmt: skip
         assert v["totals"]["sessions_not_completed"] == 1
+
+
+# --- A candidate in an evidence bundle (journey 10.3) -------------------------------
+
+
+def test_a_candidate_exports_as_a_candidate_never_as_proof(app: Any) -> None:
+    from tests.test_api_gateway_audit_exports import _archive, _export
+
+    sid = _snapshot(app)
+    _job(app, "scan", sid, {"profile": _profile()})
+    ref = _table(_lane(app, sid))["candidates"][0]["ref"]
+    z = _archive(app, _export(app, sid, format="bundle", items=[{"kind": "candidate", "ref": ref}]))  # fmt: skip
+    item = json.loads(z.read(f"items/candidate-{ref.replace(':', '-')}.json"))
+    content = item["content"]
+    assert content["statement"].startswith("test.table candidate (detector version 1, profile test-profile 1): ")  # fmt: skip
+    assert "does not establish intent, common ownership or misconduct" in content["does_not_establish"]  # fmt: skip
+    assert content["group"]["id"] == ref.split(":")[1] and content["thresholds"] == _params()  # fmt: skip
+    assert item["reproduce"]["api"].startswith("/api/v1/audit/results/j-")
+    summary = z.read("summary.md").decode()
+    assert f"- candidate `{ref}`: test.table candidate" in summary
+    assert "Not a finding of misconduct" in summary and "proved" not in summary
+
+
+def test_an_unknown_candidate_is_not_exported(app: Any) -> None:
+    sid = _snapshot(app)
+    status, job = _post(app, "/jobs", {"kind": "export", "snapshot_id": sid, "options": {"format": "bundle", "items": [{"kind": "candidate", "ref": "test.table:0000000000000000"}]}})  # fmt: skip
+    assert status == 202
+    run_jobs(app)
+    body = _get(app, f"/jobs/{job['job_id']}")[1]
+    assert (body["state"], body["reason"]) == ("unavailable", "UNKNOWN_ENTITY")
+
+
+# --- Holistic review (AG33) -----------------------------------------------------
+
+
+def test_the_lane_lists_at_most_its_cap_and_counts_them_all(app: Any, monkeypatch: pytest.MonkeyPatch) -> None:  # fmt: skip
+    from edumatcher.audit.service import session as session_module
+
+    monkeypatch.setattr(session_module, "LANE_CANDIDATES", 1)
+    sid = _snapshot(app)
+    _job(app, "scan", sid, {"profile": _profile()})
+    t = _table(_lane(app, sid))
+    assert (t["groups"], len(t["candidates"])) == (2, 1)
+
+
+def test_a_cases_log_holds_the_dispositions_of_its_items(app: Any) -> None:
+    sid = _snapshot(app)
+    _job(app, "scan", sid, {"profile": _profile()})
+    ref = _table(_lane(app, sid))["candidates"][0]["ref"]
+    status, case = _post(app, "/cases", {"title": "Rings", "question": "Is it one?"})
+    assert status == 201, case
+    cid = case["case_id"]
+    assert _post(app, f"/cases/{cid}/items", {"snapshot_id": sid, "kind": "candidate", "ref": ref})[0] == 201  # fmt: skip
+    assert _post(app, "/dispositions", {"snapshot_id": sid, "subject": {"kind": "candidate", "ref": ref}, "state": "in_review", "reason": "Looking."})[0] == 201  # fmt: skip
+    # A disposition of a subject the case does not hold is not its log's.
+    other = _table(_lane(app, sid))["candidates"][1]["ref"]
+    assert _post(app, "/dispositions", {"snapshot_id": sid, "subject": {"kind": "candidate", "ref": other}, "state": "explained", "reason": "No."})[0] == 201  # fmt: skip
+    entries = _get(app, f"/review-log?case_id={cid}")[1]["entries"]
+    assert [(e["action"], e["target"]) for e in entries] == [("disposition.set", f"candidate:{ref}"), ("case.item_add", entries[1]["target"]), ("case.create", cid)]  # fmt: skip

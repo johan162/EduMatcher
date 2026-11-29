@@ -22979,7 +22979,8 @@
                     "behaviour": {
                       "available": false,
                       "reason": "NO_SCAN",
-                      "count": null
+                      "count": null,
+                      "detail": "no `scan` job has succeeded for this snapshot"
                     }
                   },
                   "forensics": {
@@ -26047,7 +26048,8 @@
                     "behaviour": {
                       "available": false,
                       "reason": "NO_SCAN",
-                      "count": null
+                      "count": null,
+                      "detail": "no `scan` job has succeeded for this snapshot"
                     }
                   },
                   "evidence": {
@@ -35424,7 +35426,7 @@
           "groups": {
             "type": "integer",
             "title": "Groups",
-            "description": "Its candidate groups in the asked scope."
+            "description": "Its candidate groups in the asked scope (all of them; `candidates` lists the first 200 by time)."
           },
           "escalated": {
             "type": "integer",
@@ -38060,7 +38062,8 @@
               "episode",
               "finding",
               "gap",
-              "gateway"
+              "gateway",
+              "candidate"
             ],
             "title": "Kind"
           },
@@ -38069,7 +38072,7 @@
             "maxLength": 80,
             "minLength": 1,
             "title": "Ref",
-            "description": "As the basket names it: `<order id>:<run>`, an episode id, a finding's position, `<run>:<eseq>`, a gateway."
+            "description": "As the basket names it: `<order id>:<run>`, an episode id, a finding's position, `<run>:<eseq>`, a gateway, or a behavioural candidate's `<detector>:<group id>` (from a succeeded scan)."
           }
         },
         "additionalProperties": false,
@@ -40620,6 +40623,18 @@
             ],
             "title": "Count",
             "description": "Findings in the lane (all of them, not this page); null when the lane is unavailable."
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail",
+            "description": "`behaviour`: which scan it counts, how many of its rules completed, or why there is nothing to count."
           }
         },
         "type": "object",

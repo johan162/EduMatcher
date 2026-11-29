@@ -72,15 +72,17 @@ function Findings({ snapshotId }: { snapshotId: string }) {
     <div className="flex h-full min-h-0 gap-3">
       <section aria-label="Findings" className="flex min-w-0 flex-1 flex-col gap-2 overflow-auto text-sm">
         <h1 className="text-lg font-semibold">Findings</h1>
-        <FilterBar
-          q={q}
-          parsed={page.data?.filter ?? null}
-          reproduce={page.data?.reproduce ?? null}
-          total={page.data?.total.value ?? null}
-          error={page.error}
-          onFilter={(next) => update({ q: next, after: null })}
-          what={FINDINGS}
-        />
+        {!behaviour && (
+          <FilterBar
+            q={q}
+            parsed={page.data?.filter ?? null}
+            reproduce={page.data?.reproduce ?? null}
+            total={page.data?.total.value ?? null}
+            error={page.error}
+            onFilter={(next) => update({ q: next, after: null })}
+            what={FINDINGS}
+          />
+        )}
         <div role="tablist" aria-label="Lanes" className="flex gap-1 border-b border-line">
           {[null, ...LANES].map((l) => {
             const info = l ? lanes?.[l] : undefined;
@@ -99,7 +101,7 @@ function Findings({ snapshotId }: { snapshotId: string }) {
             );
           })}
         </div>
-        {page.data && (
+        {page.data && !behaviour && (
           <p data-testid="finding-rules" className="text-xs text-fg-dim">
             Found by {page.data.rules.version ?? "?"} (detection {page.data.rules.detection ?? "?"}, index rules{" "}
             {page.data.rules.rules_version ?? "?"}) in read-model generation {page.data.generation}.

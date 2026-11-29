@@ -137,7 +137,7 @@ seven GUIs in one file.
 | `edumatcher-book-gui` | `web-apps/book-gui/Dockerfile` | 8094 | The order book viewer |
 | `edumatcher-dash-gui` | `web-apps/dash-gui/Dockerfile` | 8095 | The operator dashboard |
 | `edumatcher-clearing-gui` | `web-apps/clearing-gui/Dockerfile` | 8096 | The clearing client (read-only) |
-| `edumatcher-audit-gui` | `web-apps/audit-gui/Dockerfile` | 8097 | The audit review client (read-only, ADMIN keys) |
+| `edumatcher-audit-gui` | `web-apps/audit-gui/Dockerfile` | 8097 | The audit review client (read-only evidence, ADMIN keys; it writes only review state) |
 
 Locally built images are tagged `edumatcher:local` (from `IMAGE_NAME` and
 `IMAGE_TAG` in `.env`) and `edumatcher-<app>:latest`. Released images are

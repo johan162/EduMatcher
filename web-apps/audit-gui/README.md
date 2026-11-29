@@ -25,14 +25,21 @@ database or another service's address.
   evidence cannot support. It cannot be folded while a check has failed.
 - Seven workspaces in four groups (Triage, Investigate, Trust, Conclude):
   - **Overview**: tiles, the activity strip, the debrief;
-  - **Findings**: evidence cards;
-  - **Market**: Analyse tabs, and Replay with its illustrations;
+  - **Findings**: evidence cards, and the behavioural lane (a detector
+    scan's candidates, their cards and dispositions, Run a scan, and the
+    threshold workbench);
+  - **Market**: Analyse tabs (Patterns: each rule's candidates for the
+    symbol), and Replay with its illustrations (the flow ring lights a
+    completed `circular_ring` scan's cycles);
   - **Participants**: compare mode;
   - **Explorer**: the Pivot, and an order's swimlane;
   - **Integrity & Coverage**: re-runs;
-  - Investigations says "Not in this release".
+  - **Investigations**: review cases, their items, notes and change log.
 - The evidence basket, with exports (an evidence bundle; CSV or Parquet
-  tables), and saved views.
+  tables), saved views, and Add the basket to a case. It holds behavioural
+  candidates too.
+- Review state (dispositions, cases) is the GUI's own, in
+  `data/audit-gui/review.db`; it never changes the evidence or a result.
 
 ## What the gateway needs
 
@@ -40,8 +47,11 @@ database or another service's address.
   (snapshots, read-model generations, jobs, exports) lives in
   `data/audit-gui/` beside the gateway's data.
 - The worker: pm-api-gwy starts one worker process for preparation,
-  verification, re-runs, queues, exports and debriefs. Nothing heavy runs in
-  a request.
+  verification, re-runs, queues, exports, debriefs, behavioural scans and
+  threshold sweeps. Nothing heavy runs in a request.
+- A detector profile to scan with: there is no default. The example is
+  `docs/examples/detector-profiles/classroom-r2.json`; what it finds is in
+  the operator guide's "Behavioural detectors: what they find".
 - Parquet exports need `pyarrow`, the optional `audit` extra
   (`pip install 'edumatcher[audit]'`). The shipped image does not install
   it, so a Parquet export there is unavailable, with its reason.

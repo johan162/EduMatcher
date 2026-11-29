@@ -121,3 +121,5 @@ def test_with_a_measured_offset_news_absorption_says_it_is_not_built(tmp_path: P
     with pytest.raises(CapabilityUnavailable) as caught:
         view.frames("news_absorption", "CCC", None, None)
     assert caught.value.reason is Reason.NOT_IN_RELEASE
+    # The activity strip says the same, not that the offset is unmeasured.
+    assert view.activity(None, None, None, 10)["news"] == {"available": False, "reason": Reason.NOT_IN_RELEASE}  # fmt: skip

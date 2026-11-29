@@ -11,6 +11,8 @@ const WHY: Record<string, string> = {
   CLOCK_OFFSET_UNKNOWN:
     "News carries the simulator's clock, and its clock offset to the engine is not measured, so no news event can be placed among the trades. Nothing is drawn on a guessed alignment.",
   NOT_ATTACHED: "No simulator context is attached to this snapshot.",
+  NOT_IN_RELEASE:
+    "The simulator's clock offset is measured, but the news absorption frames are not built in this release.",
 };
 
 export function NewsAbsorption({ snapshotId, symbol }: { snapshotId: string; symbol: string }) {

@@ -96,7 +96,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 30 | AG30 | Detectors C: liquidity withdrawal, concentration, adverse selection, pre-publication, lead/lag | AG16, AG26, AG27, D3 | 3 d | ☑ | 2026-11-29 |
 | 31 | AG31 | Review state: dispositions, notes, cases, change audit | AG25 | 2.5 d | ☑ | 2026-11-29 |
 | 32 | AG32 | Behavioural lane UI, evidence cards, threshold workbench, cycle overlay | AG28, AG31 | 2.5 d | ☑ | 2026-11-29 |
-| 33 | AG33 | R2 hardening, precision/recall report and holistic review | AG28–AG32 | 2 d | ☐ | |
+| 33 | AG33 | R2 hardening, precision/recall report and holistic review | AG28–AG32 | 2 d | ☑ | 2026-11-29 |
 
 Critical path: **AG0 → AG1 → AG2 → AG3 → AG6 → AG7 → AG8 → AG9 → AG20 →
 AG21 → AG22 → AG25 → AG26 → AG27 → AG29 → AG32 → AG33.**
@@ -953,10 +953,22 @@ no source writes; findings recorded.
 **R2 (after AG33):**
 
 - A precision/recall report is published for every shipped detector and
-  profile.
-- Scenario bots are proven refused outside simulations.
-- Disposition history is audited.
-- "No suspicious activity" appears only after a completed, eligible scan.
+  profile. ☑ Operator guide, "Behavioural detectors: what they find"
+  (`095-behavioural-detectors.md`): every detector and every look-alike at
+  `classroom-r2` 1, and the real slice (AG33).
+- Scenario bots are proven refused outside simulations. ☑
+  `test_sim_scenarios.py::test_a_run_refuses_a_configuration_without_the_marker`.
+- Disposition history is audited. ☑ `test_api_gateway_audit_review.py::test_every_change_is_in_the_review_log`
+  and `test_dispositions_change_with_reviewer_time_and_reason_and_are_kept`; a case's log holds its items'
+  dispositions (`test_audit_behaviour_lane.py::test_a_cases_log_holds_the_dispositions_of_its_items`).
+- "No suspicious activity" appears only after a completed, eligible scan. ☑
+  The GUI never says it: a completed rule without a candidate says "none"
+  and names its scope and exclusions; a scan with no completed rule has no
+  count (`NO_COMPLETED_DETECTOR`). `test_audit_behaviour_lane.py::test_a_scan_whose_rules_all_failed_to_run_has_no_count_never_zero`,
+  `behaviour.test.tsx` "scenario 7" (two tests).
+- Journeys 10.2 and 10.3 with their R2 steps work in a real browser. ☑
+  `test_audit_gui_e2e.py::test_journey_10_2_a_strange_price_spike_with_its_r2_steps`
+  and `test_journey_10_3_two_gateways_keep_trading_with_its_r2_steps`.
 
 ## 8. Findings
 
@@ -1140,7 +1152,17 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF173 | AG32 | P3 | The flow ring needs a cycle's legs in order; the `circular_ring` key lists its members sorted. | Its components' inputs gain `path` (the gateways in cycle order, back to the first). This is an added output, not a rule change, so the detector stays version 1 (to confirm). The ring lights a cycle, dashed red, once the player's frame time reaches its last leg, and only from a `completed` result; the note under the ring says why nothing lights otherwise. |
 | AGF174 | AG32 | P3 | The workbench needs other snapshots, and no route lists snapshots. | The reviewer types their ids (each shown in the top bar when pinned). The router checks each exists (`UNKNOWN_SNAPSHOT`) and refuses the job's own. A snapshot the worker cannot read (not prepared, files gone) is reported `unavailable` with its reason, and the others still run. |
 | AGF175 | AG32 | P3 | A group can hold many components (every qualifying window). | The lane sends a group's first 20 (`components_total` says how many); `/results` has all. |
-| AGF176 | AG32 | P3 | The evidence basket has no candidate kind, so a candidate cannot be pinned or added to a case from the GUI (the case API accepts `candidate`). | Left for AG33's review: a basket kind `candidate` would also need export support. |
+| AGF176 | AG32 | P3 | The evidence basket has no candidate kind, so a candidate cannot be pinned or added to a case from the GUI (the case API accepts `candidate`). | Left for AG33's review: a basket kind `candidate` would also need export support. **Resolved in AG33:** the basket has `candidate` (Pin to basket on its card). An evidence bundle holds it with the scan it came from, its rule, thresholds and counter-explanations, and states what it does not establish; Add the basket puts it in a case. |
+| AGF177 | AG33 | P2 | Design §11.2 scenario 7: a scan in which no rule completed (all unsupported, say) counted 0 candidates in the lane and on the Overview, which reads as "nothing found". | The lane counts only completed rules' groups, and its new `detail` names the scan and how many rules completed. With none completed it is unavailable, `NO_COMPLETED_DETECTOR`, with no count; Integrity's behavioural strength says the same. The lane names the rules tested and those not, and each rule's scope and exclusions. Tests on both sides. |
+| AGF178 | AG33 | P2 | "Performance of a full scan on the reference session": the 10.3 M reference snapshot was pinned in AG25 in a descriptor format that has since changed, and nothing migrates it. | Not measured. Scanning it needs it pinned and prepared again: 64 minutes and 105 GiB in AG25, more than this host had free, and the open AGF126. Measured on the 1.56 M slice instead: 266 s and 306 MiB (about 200 bytes per record). The benchmark tool gains `--scan`, `--scan-only` and `--snapshot`. Whether to prepare the reference trail again for the measurement is Johan's call. |
+| AGF179 | AG33 | P2 | `GET /behaviour` was unbounded: a scan keeps up to 1,000 groups per detector, each with up to 20 components in the lane. | The lane lists a detector's first 200 candidates by time (`groups` counts all, and the GUI says how many are shown); `/results` has all. |
+| AGF180 | AG33 | P3 | A threshold sweep held every snapshot's tape in memory at once, up to nine. | It now runs one snapshot at a time, every value over it. |
+| AGF181 | AG33 | P3 | A case's change log never showed the dispositions of the findings and candidates it held: those log rows have no case id. | `review-log?case_id` also returns `disposition.set` rows of the case's items, in their snapshots, removed items included. |
+| AGF182 | AG33 | P3 | Findings › Behaviour still showed the replay-findings filter bar and its total, whose number is not the lane's. | Hidden on the behavioural lane. |
+| AGF183 | AG33 | P2 | Design §9.6 lists "open in Market (Replay)" among a card's actions; a candidate's card had none (journey 10.2 needs it). | **Open in Market Replay** plays the symbol from one detector window before the candidate to one after. |
+| AGF184 | AG33 | P3 | Holistic review of AG26-AG32, the standing rules. | No topic literals (`test_msgen_literals`). Every SQLite connection in the review store, baselines and jobs is in `closing()`. `*_ns` as strings: the AG25 guard now covers `/behaviour` and the results of a real scan and sweep, and a one-off check of every detector's real output over one session of each of the 21 scenarios found no unsafe integer. Review writes and their log rows are one `BEGIN IMMEDIATE` transaction. |
+| AGF185 | AG33 | P3 | Left open. The ring lights cycles from the lane's first 20 components of a group, so a group recurring more often lights only its first 20. A candidate's disposition names its group id, which a rescan with different thresholds may not reproduce, so the disposition stays with the old scan's candidate. | Recorded for 1.x. Neither loses evidence: `/results` has every component, and old dispositions stay in the history and the log. |
+| AGF186 | AG33 | P3 | The benchmark tool pins under the collection id `bench`, so the AG30 slice, pinned under another id, became a new unprepared snapshot of the same files. | `--snapshot SID` times an existing snapshot; the two stray pins this made were removed. |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2438,3 +2460,24 @@ AGF26.
   - The browser journey `test_the_behaviour_lane_scans_and_sweeps_with_the_real_worker` runs a scan and a sweep end to end.
 - Operator guide (Audit GUI): a "behavioural lane and threshold workbench" section, and the Patterns, flow ring and Integrity text.
 - To confirm: AGF170, AGF171, AGF173.
+
+### 8.34 AG33 done note: R2 hardening and holistic review (2026-11-29)
+
+- **Precision/recall, published:** the new operator-guide chapter
+  `095-behavioural-detectors.md` (in the nav after the Audit GUI). It covers
+  every detector and each look-alike at `classroom-r2` 1, the real slice,
+  scan time, and how to read the numbers.
+  - `tools/detector_eval.py` gains `look_alikes`.
+  - The release run gave 84 sessions with recall 1.00 for all seventeen
+    detectors and escalated precision 1.00. The look-alikes raised no
+    candidate.
+  - Recorded in `EduMatcher-Audit-GUI-Detectors.md`.
+- **Scenario 7** (AGF177): lane detail and `NO_COMPLETED_DETECTOR`, tested
+  rules, per-rule scope and exclusions.
+- **Journeys 10.2 and 10.3 with R2 steps**, in a real browser through the real gateway and worker, on two scenario sessions the e2e fixture now records:
+  - 10.2: Patterns → candidate card → explained, halt-driven → Market Replay.
+  - 10.3: counterparty matrix → the ring's cycle lit → pin the candidate → evidence bundle "circular_ring candidate … Not a finding of misconduct". The basket's candidate kind is AGF176, now resolved.
+- **Scan performance** (AGF178): the slice measured at 266 s and 306 MiB. The reference trail was not measured (Johan's call); `audit_gui_bench.py --scan`.
+- **Holistic review of AG26–AG32** (AGF179–AGF186): the lane cap, the sweep holding one tape, a case log holding its items' dispositions, the behavioural lane without the replay filter, Open in Market Replay. The standing rules were checked mechanically, and two small items are left open (AGF185).
+- **Docs:** the README's R2 workspaces and the gateway's needs; the operator chapter (rule states, scope, pin, export, Replay); the REST chapter (lane detail and the new reason, the lane cap, a case's log); design §8 "As built (R2)"; the benchmark's scan section; the R2 release checklist ticked with its tests.
+- **To confirm:** AGF178 (prepare the reference trail again to measure it?), and AGF181's choice to keep removed items' dispositions in a case's log.
