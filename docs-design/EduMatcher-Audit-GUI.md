@@ -380,6 +380,12 @@ Scenario bots exist only to test and teach surveillance. They must refuse to
 run unless the deployment is marked as a simulation, and they never connect
 to production gateways.
 
+**As built (AG27).** `pm-sim-scenarios` records each scenario through an
+in-process engine (no socket at all) with seeded background activity: all
+17 patterns above and the four look-alikes. The marker is the engine config
+key `simulation: true`, which every trail's `system.startup` carries; labels
+are `scenario_labels.json` beside the collection, pinned with the snapshot.
+
 ## 5. Deeper insights: what is buried in the trail?
 
 The most useful discoveries need not involve misconduct.

@@ -42,6 +42,7 @@ import {
 const KNOWN_TOP_LEVEL_KEYS = new Set([
   "sessions_enabled",
   "require_mm_seed_quotes",
+  "simulation",
   "enforce_collars",
   "enforce_circuit_breakers",
   "engine_tuning",
@@ -321,6 +322,7 @@ function draftFromMapping(raw: Record<string, unknown>): ImportResult {
   // what the file means.
   draft.sessionsEnabled = asBool(raw.sessions_enabled, true);
   draft.requireMmSeedQuotes = asBool(raw.require_mm_seed_quotes, true);
+  draft.simulation = asBool(raw.simulation, false);
   draft.mmObligationDefaults = {
     enforceMmObligation: false,
     mmMaxSpreadTicks: ENGINE_DEFAULT_MM_MAX_SPREAD_TICKS,

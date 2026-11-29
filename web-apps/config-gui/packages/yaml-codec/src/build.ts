@@ -502,6 +502,8 @@ export function buildConfigDocument(draft: EngineConfigDraft): PlainConfig {
       depth_snapshot_tolerance_ticks: draft.depthSnapshotToleranceTicks,
     },
   };
+  // Only when set: a config without it is not a simulation.
+  if (draft.simulation) cfg.simulation = true;
 
   if (draft.auctionIndicativeIntervalSec !== DEFAULT_AUCTION_INDICATIVE_INTERVAL_SEC) {
     cfg.auction_indicative_interval_sec = draft.auctionIndicativeIntervalSec;

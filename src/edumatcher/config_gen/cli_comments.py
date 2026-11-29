@@ -110,6 +110,17 @@ def build_default_engine_field_comment_lines(config: dict[str, object]) -> list[
         ]
     )
 
+    # simulation
+    lines.extend(
+        [
+            "simulation: false",
+            "  Marks the deployment as a simulation. The engine behaves the same;",
+            "  pm-sim-scenarios refuses a configuration without simulation: true,",
+            "  and every audit trail's system.startup records the value.",
+            "",
+        ]
+    )
+
     # require_mm_seed_quotes
     lines.extend(
         [

@@ -369,6 +369,7 @@ export const apiGatewaySchema = z.object({
 export const engineConfigDraftSchema = z.object({
   sessionsEnabled: z.boolean(),
   requireMmSeedQuotes: z.boolean(),
+  simulation: z.boolean(),
   country: z.string().min(1),
   sessionTimezone: z.string().min(1),
   auctionIndicativeIntervalSec: z.number().positive(),

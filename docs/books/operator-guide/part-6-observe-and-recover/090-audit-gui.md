@@ -431,6 +431,31 @@ A retained file changed or removed after the pin makes every other view
 answer `AUDIT_SOURCE_UNAVAILABLE`; this one still opens and says which file.
 
 
+## Labelled scenario sessions
+
+`pm-sim-scenarios` records sessions that reproduce the design's behavioural
+patterns on purpose (layering, churn, paired round trips, a circular ring,
+stop hunting, auction steering, ...) and four benign look-alikes (a market
+maker repricing, cancellations after a halt, a reaction to published news,
+one IOC sweep), each with ordinary market activity around it. They are
+ground truth for the R2 detectors, and teaching material.
+
+```bash
+pm-sim-scenarios list
+pm-sim-scenarios corpus --out ~/scenarios --store ~/.edumatcher/data/audit-gui
+```
+
+Each session is an audit collection (`<scenario>/collection/`) with its
+label manifest, `scenario_labels.json`, beside `audit.log`: the pattern,
+gateways, symbol and episode window of every labelled episode. The labels
+are never in the audit files; a snapshot of the collection pins them with
+it. `--store` pins every session; add a collection to `audit_collections`
+to open one in the GUI.
+
+The engine runs in-process: nothing connects to a deployment. The engine
+configuration (built in, or `--config`) must say `simulation: true`; any
+other is refused with exit 2.
+
 ## Diagnosing what it shows
 
 | It says | Meaning | What to do |

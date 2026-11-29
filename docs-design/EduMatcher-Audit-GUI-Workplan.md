@@ -90,7 +90,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | # | WP | Content | Depends on | Est. | Status | Done on |
 |---|---|---|---|---|---|---|
 | 26 | AG26 | Detector framework: contract, profiles, result states, grouping, baselines, `scan` job | AG25 | 3 d | ☑ | 2026-11-29 |
-| 27 | AG27 | Scenario bots, labelled corpus and benign look-alikes | AG26, D7 | 3 d | ☐ | |
+| 27 | AG27 | Scenario bots, labelled corpus and benign look-alikes | AG26, D7 | 3 d | ☑ | 2026-11-29 |
 | 28 | AG28 | Detectors A: layering, churn, paired round trips, circular ring, self-trade/SMP | AG26, AG27, D3 | 3 d | ☐ | |
 | 29 | AG29 | Detectors B: price run, momentum ignition, stop hunting, iceberg pinging, breaker gaming, auction steering, close window | AG26, AG27, D3 | 3 d | ☐ | |
 | 30 | AG30 | Detectors C: liquidity withdrawal, concentration, adverse selection, pre-publication, lead/lag | AG16, AG26, AG27, D3 | 3 d | ☐ | |
@@ -1106,6 +1106,12 @@ resolution. Holistic reviews (AG7, AG25, AG33) add a subsection each.
 | AGF139 | AG26 | P3 | Phase and order-type eligibility. | Declared in the spec and stated in every result. The framework does not enforce them: a detector applies them in its measurement (the phase is per symbol, the windows are not). AG28 to confirm with the first real detectors. |
 | AGF140 | AG26 | P3 | Bounds on a scan's output. | At most 50,000 windows per detector (more is `unsupported`, `TOO_MANY_WINDOWS`, before anything is measured; found in review: a 1 ms window over a long trail) and 1,000 groups (`truncated`). |
 | AGF141 | AG26 | P3 | The behavioural lane and "not in this release". | The registry ships empty, so `/findings` and `/summary` keep the lane unavailable (`NOT_IN_RELEASE`) and every profile is refused (`known: none in this release`). AG28 registers the first detectors; AG32 shows scan states (`scan.states`) in the lane. `threshold_sweep` is AG32's. |
+| AGF142 | AG27 | P2 | D7 and design §4.4 say "test-only gateway programs (or ai_trader strategies)"; how a scenario session is produced was open. | Decided by Johan (2026-11-29): scripted in-process. Each scenario drives a fresh engine command by command through its own publisher stack and pm-audit's writer (`sim_scenarios/recorder.py`, the audit re-run's pattern), with no socket. Deterministic: a scenario and seed give the same session; an Audit GUI re-run of one agrees with it (checked on `stop_hunting`: `verdict: agree`, 663 commands). Live ALF bots are not built. |
+| AGF143 | AG27 | P2 | The simulation marker the bots must check did not exist. | Decided by Johan: an engine config key, `simulation` (bool, default false). Parsed by the loader (`EngineConfig.simulation`), checked by the verifier (`S135`), known to pm-config-show, commented by config-gen, and mirrored in config-gui (a switch on the Sessions tab, written only when true). The engine behaves the same; the deployed config is in `system.startup`, so every trail records it. `pm-sim-scenarios` refuses any configuration without `simulation: true` (exit 2), before writing anything. |
+| AGF144 | AG27 | P3 | Scope: all 17 design §4.2 patterns and the four look-alikes now, or only AG28's. | Decided by Johan: all 17 and the four look-alikes (MM repricing, halt cancels, news reaction, IOC sweep). |
+| AGF145 | AG27 | P3 | A pattern must hold whatever the background book looks like. The first scripts aimed at fixed tick offsets and failed on 5 of 21 sessions at 10 minutes: adjacent levels, a single level to sweep, empty stop levels, and the ask side running dry. | The scripts read the live book (`levels`, `best`) and push toward an outcome (`Ctx.push`: level by level until the last trade has moved N ticks, with the market makers repricing when a side runs empty), with about twice the predicate's threshold as margin. Checked: all 21 scenarios at 10 minutes over four seeds (84 sessions) satisfy the tests' predicates. The reopening call's random end is seeded (`circuit_breaker_defaults.reopening.random_seed`) so the breaker scenario repeats. |
+| AGF146 | AG27 | P3 | Labels "stored with the snapshots only". | `scenario_labels.json` beside the collection's `audit.log` (never in it), pinned into the snapshot (`SnapshotDescriptor.scenario`: name, label count, sha256; part of the snapshot's identity, so changed labels are another snapshot). The API does not show it yet: the "labelled scenario" chip and `/context?kind=scenario_label` are AG32's. |
+| AGF147 | AG27 | P3 | The recorder duplicates about 150 lines of `tests/audit_gui_world.py` (clock, recorder, session). | Left as is: the world is test data that every Audit GUI WP relies on, and moving it onto the product recorder would change it under them. A later cleanup can make the world use `sim_scenarios.recorder`. |
 
 ### 8.1 AG0 done note (2026-11-27)
 
@@ -2234,4 +2240,37 @@ AGF26.
   shuffled input and a repeated scan), the comparison count, profile
   validation, and the window bound.
 - Decisions AGF136-AGF141 taken as recommended; confirm.
+
+### 8.28 AG27 done note (2026-11-29)
+
+- `src/edumatcher/sim_scenarios/` (D7), with the entry point `pm-sim-scenarios`
+  (`list`, `record`, `corpus`) and a `pm-help` entry:
+  - `recorder.py`: an in-process engine session (patched clock, no socket,
+    persistence in the collection), command helpers, and book reads.
+  - `config.py`: the scenario engine configuration. AAA, BBB (4 decimals)
+    and CCC; MM01/MM02; six noise traders; actors S01-S03; OPS01. Breakers
+    on, with a seeded reopening; collars off; `simulation: true`.
+  - `background.py`: seeded market makers and noise traders.
+  - `scenarios.py`: the 21 scripts and the session driver (opening call,
+    continuous phase of `minutes` with the pattern twice unless it belongs
+    to a call or takes a halt, closing call).
+  - `labels.py` and `corpus.py`.
+  - `marker.py`: `require_simulation`.
+- The `simulation` engine config key (AGF143); the snapshot pins the labels
+  (AGF146).
+- Tests: `tests/test_sim_scenarios.py` (31). The guard, and the config key in
+  the loader and the verifier. One test per scenario: its labelled episodes
+  satisfy an independent predicate written from design §4.2's trigger
+  ingredients, read from the recorded trail (and the simulator's news) only,
+  and its trail's `system.startup` says `simulation: true`. Also: patterns
+  recur; the background trades (every noise trader and a market maker);
+  recordings repeat; labels are not in the audit files and are pinned; the
+  corpus records and pins; `list`. config-gui: the codec keeps the marker
+  and invents none.
+- Size: a 10-minute session is about 17,500 records (11 MB) and records in
+  1.5 s; the 2-minute test sessions take 4 s for all 21 in parallel.
+- Every command goes through its generated builder (`make_order_new`, ...),
+  so it is validated as a gateway's would be (`test_msgen_adoption` forbids
+  raw `encode`). The CLI has `build_parser`; the bash/zsh completions are
+  regenerated (`make completion`).
 

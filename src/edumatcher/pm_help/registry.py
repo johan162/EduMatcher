@@ -1593,6 +1593,45 @@ _QUERY_CLIS: tuple[CommandInfo, ...] = (
         notes=("Design: docs-design/EduMatcher-Audit-Replay.md",),
     ),
     CommandInfo(
+        name="pm-sim-scenarios",
+        category="Query & Reporting CLIs",
+        title="Surveillance Scenario Sessions",
+        summary="Records labelled scenario sessions (manipulation patterns and benign look-alikes) for testing and teaching surveillance.",
+        synopsis=(
+            "pm-sim-scenarios list",
+            "pm-sim-scenarios record NAME --out DIR [--minutes M] [--seed N] [--config FILE]",
+            "pm-sim-scenarios corpus --out DIR [--store STORE] [--only A,B] [--minutes M]",
+            "                        [--seed N] [--config FILE]",
+        ),
+        description=(
+            "Each scenario reproduces one behavioural pattern of the Audit GUI design "
+            "(layering, churn, paired round trips, a circular ring, ...) or a benign "
+            "look-alike, with ordinary market activity around it, through an engine "
+            "run in-process, and writes the session as an audit collection with a "
+            "label manifest (scenario_labels.json) beside its audit.log.",
+            "Nothing connects to a deployment. The engine configuration (built in, or "
+            "--config) must say `simulation: true`; any other is refused (exit 2).",
+        ),
+        options=(
+            Option("--out DIR", "-", "A directory that does not exist yet"),
+            Option("--minutes M", "10", "The continuous phase's length"),
+            Option("--seed N", "0", "Another seed, another session; the same seed, the same one"),  # fmt: skip
+            Option("--config FILE", "built in", "An engine configuration with `simulation: true`"),  # fmt: skip
+            Option("--store STORE", "none", "corpus: pin each session into this Audit GUI store"),  # fmt: skip
+            Option("--only A,B", "all", "corpus: only these scenarios"),
+            Option("--version", "-", "Print the version and exit"),
+        ),
+        related=("pm-audit-replay", "pm-sim-forensics"),
+        examples=(
+            "pm-sim-scenarios list",
+            "pm-sim-scenarios corpus --out ~/scenarios --store ~/.edumatcher/data/audit-gui",
+        ),
+        notes=(
+            "Exit 0: done. Exit 1: an error. Exit 2: refused (not a simulation, an existing --out, an unknown scenario).",  # fmt: skip
+            "Design: docs-design/EduMatcher-Audit-GUI.md section 4.4",
+        ),
+    ),
+    CommandInfo(
         name="pm-sim-forensics",
         category="Query & Reporting CLIs",
         title="Simulation Forensics",

@@ -83,6 +83,7 @@ from edumatcher.audit.service.coverage import (
 )
 from edumatcher.audit.service.simcontext import ClockOffset, SimContextPin
 from edumatcher.audit.service.simcontext import attach as attach_sim_context
+from edumatcher.sim_scenarios import labels as scenario_labels
 from edumatcher.audit.service.forensics import (
     Attachment,
     ForensicsInput,
@@ -248,6 +249,9 @@ class SnapshotDescriptor:
     eligibility: dict[str, Eligibility] | None = None
     #: The simulator's history beside the trail, pinned as context (AG16).
     sim_context: SimContextPin | None = None
+    #: A labelled scenario session's labels (``scenario_labels.json`` beside
+    #: the trail, pinned with the snapshot; AG27): context, never evidence.
+    scenario: ScenarioPin | None = None
 
 
 class SnapshotUnavailable(Exception):
@@ -316,6 +320,26 @@ class Snapshot:
             yield entry
 
 
+@dataclass(frozen=True)
+class ScenarioPin:
+    scenario: str
+    labels: int
+    sha256: str
+    source: str = scenario_labels.FILE
+    evidence: bool = False
+
+
+def _attach_labels(root: Path, work: Path) -> ScenarioPin | None:
+    """Pin ``root/scenario_labels.json`` into *work*; None when there is none."""
+    source = root / scenario_labels.FILE
+    if not source.is_file():
+        return None
+    copy = work / scenario_labels.FILE
+    shutil.copyfile(source, copy)
+    manifest = scenario_labels.read(copy)
+    return ScenarioPin(manifest.scenario, len(manifest.labels), hashlib.sha256(copy.read_bytes()).hexdigest())  # fmt: skip
+
+
 def create_snapshot(collection: AuditCollection, store: Path) -> SnapshotDescriptor:
     """Pin *collection* as it is now (see the module doc); the descriptor of
     an identical earlier snapshot when there is one."""
@@ -331,6 +355,7 @@ def create_snapshot(collection: AuditCollection, store: Path) -> SnapshotDescrip
         files = tuple(_pin(path, root, work / _PINNED) for path in audit_files(root))
         report = attach(root, {f.name: (f.cutoff, f.sha256) for f in files}, work)
         sim = attach_sim_context(root, work)
+        scenario = _attach_labels(root, work)
         book = root / ENGINE_BOOK
         book_sha = None
         if book.is_file():
@@ -346,6 +371,7 @@ def create_snapshot(collection: AuditCollection, store: Path) -> SnapshotDescrip
                 manifest.head_sha256,
                 sim.sha256 if sim else None,
                 book_sha,
+                scenario.sha256 if scenario else None,
             ]
         )
         snapshot_id = "s-" + hashlib.sha256(material.encode()).hexdigest()[:20]
@@ -353,7 +379,7 @@ def create_snapshot(collection: AuditCollection, store: Path) -> SnapshotDescrip
         if (final / _DESCRIPTOR).is_file():
             return _load(final)
         descriptor = _describe(
-            snapshot_id, collection, files, work, report, manifest, sim
+            snapshot_id, collection, files, work, report, manifest, sim, scenario
         )
         (work / _DESCRIPTOR).write_text(_dump(descriptor), encoding="utf-8")
         try:
@@ -546,6 +572,7 @@ def _describe(
     report: Attachment | None,
     manifest: ManifestState,
     sim: SimContextPin | None,
+    scenario: ScenarioPin | None = None,
 ) -> SnapshotDescriptor:
     """One pass over the pinned records."""
     root = collection.path
@@ -606,6 +633,7 @@ def _describe(
         gaps=coverage.gaps(),
         eligibility={"rerun": rerun, "queue": queue_of(rerun)},
         sim_context=sim,
+        scenario=scenario,
     )
 
 
@@ -695,6 +723,7 @@ def _load(directory: Path) -> SnapshotDescriptor:
         gaps=tuple(_load_gap(g) for g in raw["gaps"]),
         eligibility={k: _load_eligibility(v) for k, v in raw["eligibility"].items()},
         sim_context=_load_sim(raw["sim_context"]),
+        scenario=ScenarioPin(**raw["scenario"]) if raw["scenario"] else None,
     )
 
 

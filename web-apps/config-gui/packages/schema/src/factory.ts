@@ -317,6 +317,7 @@ export function createBlankDraft(): EngineConfigDraft {
   return {
     sessionsEnabled: false,
     requireMmSeedQuotes: true,
+    simulation: false,
     country: DEFAULT_COUNTRY,
     sessionTimezone: DEFAULT_SESSION_TIMEZONE,
     auctionIndicativeIntervalSec: DEFAULT_AUCTION_INDICATIVE_INTERVAL_SEC,
