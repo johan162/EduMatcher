@@ -62,6 +62,7 @@ function SidebarLink({ to, label, Icon }: NavItem) {
   return (
     <NavLink
       to={to}
+      end
       className={({ isActive }) =>
         `flex items-center gap-2 px-3 py-1.5 rounded text-sm transition-colors ${
           isActive

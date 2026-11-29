@@ -56,6 +56,12 @@ describe("absent keys take the loader's defaults", () => {
     expect(doc.require_mm_seed_quotes).toBe(false);
     expect(doc.symbols.AAPL).not.toHaveProperty("market_maker_quotes");
   });
+
+  it("keeps the simulation marker, and invents none", () => {
+    expect(roundTrip(MINIMAL + "simulation: true\n").simulation).toBe(true);
+    expect(roundTrip(MINIMAL)).not.toHaveProperty("simulation");
+    expect(roundTrip(MINIMAL + "simulation: false\n")).not.toHaveProperty("simulation");
+  });
 });
 
 describe("nothing is dropped or invented", () => {

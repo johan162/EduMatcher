@@ -728,7 +728,7 @@ def inputs(
     (reason ``EOD``), so a caller can tell whether the trail's last run
     ended with one; a line whose payload does not parse is
     :class:`Unavailable`, naming it (``rawlines.body``)."""
-    commands = _command_topics()
+    commands = command_topics()
     first = True
     startup: Live | None = []
     told: dict[str, Any] = {"checkpoints": {}, "recovery": None}
@@ -932,7 +932,7 @@ def _engine_version() -> str:
     return f"{declared['tool']['poetry']['version']} ({commit})"
 
 
-def _command_topics() -> frozenset[str]:
+def command_topics() -> frozenset[str]:
     """What ``Engine._dispatch_pull_message`` routes and ``_echo_command``
     records: every TOPIC_* but queries and heartbeats."""
     return frozenset(

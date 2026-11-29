@@ -1,18 +1,31 @@
 import { Star } from "lucide-react";
 import { formatPrice } from "@/lib/formatters.js";
 
+/** The levels the engine gives an operator's halt (one symbol, or the whole market). */
+const ADMIN_LEVELS: Record<string, string> = {
+  ADMIN_SYMBOL: "Administrative halt",
+  ADMIN_ALL: "Administrative halt of the whole market",
+};
+
 /**
  * Circuit-breaker halt badge (§10.4).
- * `level` is a name string ("L2") and is null on an ADMIN halt, which is why
- * the label falls back to a bare HALT rather than printing "Level null".
+ * `level` is a circuit-breaker level name ("L2"), or for an operator's halt
+ * the engine's `ADMIN_SYMBOL` / `ADMIN_ALL` (null when not known): those
+ * read as a bare HALT, never as the engine's code or "Level null".
  */
+/** A halt's circuit-breaker level, or null for an operator's halt (which has none). */
+export function haltLevel(level: string | null | undefined): string | null {
+  return level && !(level in ADMIN_LEVELS) ? level : null;
+}
+
 export function HaltBadge({ level }: { level: string | null }) {
+  const admin = haltLevel(level) === null;
   return (
     <span
       className="inline-flex items-center px-1.5 py-0.5 rounded bg-halt text-black text-[10px] font-medium"
-      title={level ? `Circuit breaker level ${level}` : "Administrative halt"}
+      title={admin ? (ADMIN_LEVELS[level ?? ""] ?? "Administrative halt") : `Circuit breaker level ${level}`}
     >
-      {level ? `HALT ${level}` : "HALT"}
+      {admin ? "HALT" : `HALT ${level}`}
     </span>
   );
 }

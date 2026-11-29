@@ -141,7 +141,7 @@ or that performance was measured for this proposal.
 | Recorded market data | `pm-audit` subscribes to the engine publisher, so `book.*`, `depth.*`, `auction.indicative.*`/`auction.result.*` and `system.book_checkpoint.*` are retained alongside commands and trades. | The heatmap, spread and markout analyses use these recorded observations. Their publication cadence limits the time resolution; measure it per snapshot and show it. Do not assume every book change was published. |
 | `pm-sim-forensics` | Cross-store oracles over a finished simulation run (audit, stats, clearing, monitor, gateways): PASS, FAIL with sample rows, SKIPPED, or ERROR per check. | Import results into the Exchange-consistency lane with check ID and data scope. Do not re-implement them in the GUI backend. SKIPPED and ERROR are not PASS. |
 | Market simulator | Publishes `news.event` and `sim.value` on its own bus, which `pm-audit` does not record. It stores headlines and true-value jumps in `market_sim_news.db`. AI-trader gateways run named presets (strategy × execution × tempo × risk). pm-api-gwy already serves news history (`GET /api/v1/news`, any key) and live true values (`GET /api/v1/admin/sim`); no route serves true-value history. | Optional, separately labelled **simulator context** source (section 6). Not audit evidence, and absent in non-simulated sessions. Reuse the existing news reader; add only a read-only true-value history helper. |
-| ECharts adoption | Existing GUIs chart with ECharts (dash, clearing, log, trader). | Use ECharts heatmap/custom series for depth heatmaps and order lifelines. A new chart framework is not needed. |
+| ECharts adoption | The existing GUIs chart with Recharts (SVG); none uses ECharts yet. ECharts is the project's chosen chart library going forward: pm-trader's third-party OHLC chart is to be rewritten with it. | Use ECharts (canvas) custom series for depth heatmaps and order lifelines, loaded on demand. |
 
 ### 2.1 Identity and visibility
 
@@ -215,8 +215,9 @@ must use the same definitions.
 - **Lifetime:** admission to terminal state on one declared clock; open orders
   are right-censored. Report sample count and excluded/censored count.
 - **Time weighting:** spread, depth and presence metrics are weighted by the
-  time each observation was valid (until the next observation, a gap, or a
-  phase change), not averaged per event. Event-weighting overstates busy
+  time each observation was valid (until the next observation, a gap, a
+  phase change, an uncross of the symbol, or the end of the engine run), not
+  averaged per event. Event-weighting overstates busy
   periods. Report the covered time and the excluded time (gaps, halts,
   one-sided book) next to each value.
 - **Inventory path:** cumulative signed traded shares per gateway and symbol
@@ -379,6 +380,12 @@ Scenario bots exist only to test and teach surveillance. They must refuse to
 run unless the deployment is marked as a simulation, and they never connect
 to production gateways.
 
+**As built (AG27).** `pm-sim-scenarios` records each scenario through an
+in-process engine (no socket at all) with seeded background activity: all
+17 patterns above and the four look-alikes. The marker is the engine config
+key `simulation: true`, which every trail's `system.startup` carries; labels
+are `scenario_labels.json` beside the collection, pinned with the snapshot.
+
 ## 5. Deeper insights: what is buried in the trail?
 
 The most useful discoveries need not involve misconduct.
@@ -445,8 +452,9 @@ audit-gui/
 
 Use React Router, TanStack Query, Zustand, Zod, Tailwind, Radix/shadcn patterns,
 Vitest/Testing Library, and the established shell/help/table conventions.
-Use ECharts, as the other GUIs do. Its heatmap series draws the depth heatmap;
-a custom series draws order lifelines; canvas rendering with server-side
+Use ECharts, the project's chart library going forward (pm-trader's OHLC
+chart is to move to it too). Custom series draw the depth heatmap and the
+order lifelines on shared value axes; canvas rendering with server-side
 binning keeps dense sessions responsive. Simple SVG is sufficient for causal
 graphs and queue diagrams initially.
 
@@ -564,10 +572,35 @@ that was never recorded or is no longer retained.
 | `POST /analyze` | Bounded pivot: enumerated measure × up to two enumerated dimensions (gateway, symbol, phase, order type, TIF, end reason, time bucket) over the typed filter. Returns a table with the same metric metadata as fixed screens. |
 | `GET /frames?snapshot_id=&kind=&anchor=&from=&to=&cursor=` | Animation frames for one illustration kind (section 9.11): canonical event keys, the state change each frame applies, source badge, gap/freeze markers and skipped spans. At most 2,000 frames per page; denser spans are bucketed and flagged. |
 | `GET /results/{id}` | Typed re-run, queue, verification, aggregate/scan or export result metadata and bounded content/download reference. |
+| `GET /activity?snapshot_id=&symbol=&from=&to=&bins=` | (R1, AG18) The Overview's activity strip: orders, executions, owner and system cancellations and refused entries per time bin, with phases and masks; whether news can be marked on it. |
+| `GET /market/{symbol}/book?snapshot_id=&at=` | (R1, AG21) The recorded book valid at the Replay cursor with its age, or what ended the last observation. |
+| `GET /exports/{job_id}` | (R1, AG23) An `export` or `debrief` job's zip archive, with its hash inventory, redactions and truncations. |
+| `POST /dispositions`, `GET /dispositions?snapshot_id=&kind=&ref=` | (R2, AG31) Set a finding's or candidate's disposition (state, reason; the reviewer is the ADMIN key's gateway), superseding the current one; read one subject's state and history, or every reviewed subject in a snapshot. |
+| `POST /cases`, `GET /cases`, `GET`/`PATCH /cases/{id}` | (R2, AG31) Review cases: title, question, owner, open/closed; a case's items, snapshots, notes. |
+| `POST /cases/{id}/items`, `DELETE /cases/{id}/items/{item}`, `POST /cases/{id}/notes` | (R2, AG31) Add a basket item or candidate with its snapshot; mark one removed (kept); add a note. A closed case refuses them (`CASE_CLOSED`). |
+| `GET /review-log?case_id=&snapshot_id=&limit=` | (R2, AG31) Every review change, newest first: actor, time, action, target, before and after. |
+| `GET /behaviour?snapshot_id=&symbol=` | (R2, AG32) The behavioural lane: the latest `scan` job and the latest succeeded one's detectors (state, rule and profile versions, thresholds, comparisons, baseline) with their candidate groups (per-rule strength, escalation, disposition), of one symbol for Patterns and the flow ring. `threshold_sweep` (`POST /jobs`) is the workbench's job. |
 
 Entity-specific participant/symbol detail routes may extend the two collection
 routes above; the final OpenAPI schemas must enumerate them before implementation.
 Do not advertise these proposals as the released API.
+
+**As built (R1).** The released routes, their arguments and errors are the
+REST chapter's "Audit (ADMIN)" section and `spec/rest/openapi.json`. Where
+R1 differs from this table: `/frames` buckets over its budget instead of a
+`cursor` and takes `gateway`, `order` or `job` per kind; `POST /jobs` kinds
+are `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export`,
+`debrief` and (R2) `scan` (AG26) and `threshold_sweep` (AG32). The
+workplan's section 8 records each such decision.
+
+**As built (R2).** The behavioural lane is `GET /behaviour`, not a
+`/findings` lane: its candidates are a scan's, and `/findings?lane=behaviour`
+is a 400. The lane count is `NO_SCAN` without a scan and
+`NO_COMPLETED_DETECTOR` when no rule completed, never zero. Review state is
+`/dispositions`, `/cases` and `/review-log` (AG31), in its own `review.db`.
+A threshold sweep's versions live in its result; a version is used by
+scanning it (AGF171). Precision and recall at the shipped profile are the
+operator guide's "Behavioural detectors: what they find" (AG33).
 
 ### 8.1 Response and query requirements
 
@@ -583,7 +616,9 @@ Do not advertise these proposals as the released API.
 - Return counts with an `exact`/`lower_bound` qualification, or no total when
   expensive. Do not present one page's length as the complete result count.
 - Separate missing source/index (503), unknown retained entity (404), invalid
-  filters (422), forbidden caller (403), and unsupported analysis capability.
+  filters (400 `VALIDATION`, the gateway's code for every malformed
+  parameter), forbidden caller (403), and unsupported analysis capability
+  (409 `CAPABILITY_UNAVAILABLE`).
   Capability unavailability has a stable reason, not a successful empty result.
 - Include explicit partial/truncated states and continuation information.
   `null` plus reason means unknown/unavailable; zero means measured zero.
@@ -597,8 +632,8 @@ Do not advertise these proposals as the released API.
 - **Typed filter grammar.** The filter bar accepts a small, documented grammar
   such as `gateway:GW3 symbol:ABC end:cancel.owner lifetime<500ms phase:continuous`.
   The server parses it into enumerated fields, operators and typed values and
-  compiles them to parameterised queries. Unknown fields are a 422 with
-  suggestions, not ignored. The parsed form is returned so the UI can show
+  compiles them to parameterised queries. Unknown fields are a 400 `VALIDATION`
+  with suggestions, not ignored. The parsed form is returned so the UI can show
   chips. This is not a general expression language.
 - Every response carries a `reproduce` block: the equivalent API request and,
   where one exists, the `pm-audit-cli`/`pm-audit-replay` command line for the
@@ -759,14 +794,18 @@ interval. Every layer can be toggled and every mark is clickable:
 ```
 
 - **Depth heatmap:** displayed quantity per price level over time, bids and
-  asks in two hues, from recorded `book.*`/`depth.*` observations only. Each
-  column is valid until the next observation; gaps, halts and stale
-  observations are hatched, never interpolated. The observation cadence is
-  shown in the legend.
+  asks in two hues, from recorded `book.*` observations only (`depth.*`
+  carries no levels). Each observation is valid until the next one, a
+  phase change, an uncross of the symbol (the engine need not publish the
+  book it leaves), lost records or the end of its engine run; nothing is
+  interpolated. Gaps are hatched and have no cells; halts are hatched and
+  keep the book observed while halted. The observation cadence is shown
+  beside the canvas.
 - **Order lifelines:** each order as a horizontal bar at its limit price from
   admission to its end, thickness by displayed quantity. Amendments break the
   bar; the end marker encodes the end reason (filled ●, owner cancel ×, system
-  cancel ⊗, expired ◌). Filter by gateway, or highlight one gateway's orders
+  cancel ⊗, expired ◌, still resting ▸, cut by the window …), and the same
+  glyph and words appear in the lifeline list beside the canvas. Filter by gateway, or highlight one gateway's orders
   over everyone else's in grey. This one view shows layering, quote
   replacement, queue jumping by amendment and liquidity withdrawal.
 - **Trades:** markers at price, area by size, colour by aggressor side;

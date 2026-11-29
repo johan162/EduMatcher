@@ -22,6 +22,7 @@ The current parser recognizes these top-level keys:
 | `enforce_collars`          |                         No | Engine                          | Global collar enforcement toggle                                          |
 | `enforce_circuit_breakers` |                         No | Engine                          | Global circuit-breaker enforcement toggle                                 |
 | `require_mm_seed_quotes`   |                         No | Engine                          | Whether every symbol must seed `market_maker_quotes` when a `MARKET_MAKER` gateway is configured |
+| `simulation`               |                         No | Engine (announced), `pm-sim-scenarios` | Marks the deployment as a simulation                                |
 | `auction_indicative_interval_sec` |                  No | Engine                          | Throttle (seconds) for indicative-uncross republishing during auction call phases |
 | `engine_tuning`            |                         No | Engine                          | Runtime retention and throttling knobs                                    |
 | `mm_obligation_defaults`   |                         No | Engine                          | Default market-maker quote obligation policy                              |
@@ -60,7 +61,7 @@ section.
 
 | Process | Loader module | Top-level section(s) read | What it needs it for |
 |---|---|---|---|
-| `pm-engine` | `engine/config_loader.py` | `symbols`, `participants`, `participant_defaults`, `sessions_enabled`, `enforce_collars`, `enforce_circuit_breakers`, `require_mm_seed_quotes`, `auction_indicative_interval_sec`, `engine_tuning`, `mm_obligation_defaults`, `risk_controls`, `circuit_breaker_defaults`, `market_maker_combos`, `schedule`, `locale`, `indices` | Symbol universe, allowed order-entry gateways, session/collar/order-limit/circuit-breaker policy, runtime tuning, MM obligations, startup combo seeds, session schedule, and index definitions |
+| `pm-engine` | `engine/config_loader.py` | `symbols`, `participants`, `participant_defaults`, `sessions_enabled`, `enforce_collars`, `enforce_circuit_breakers`, `require_mm_seed_quotes`, `simulation`, `auction_indicative_interval_sec`, `engine_tuning`, `mm_obligation_defaults`, `risk_controls`, `circuit_breaker_defaults`, `market_maker_combos`, `schedule`, `locale`, `indices` | Symbol universe, allowed order-entry gateways, session/collar/order-limit/circuit-breaker policy, runtime tuning, MM obligations, startup combo seeds, session schedule, and index definitions |
 | `pm-alf-gwy` | `alf_gwy/config.py` | `alf_gateway`, `participants` | Own bind address/port/timeouts, plus the gateway ID allowlist and roles for ALF client sessions |
 | `pm-balf-gwy` | `balf_gwy/config.py` | `balf_gateway`, `participants` | Own bind address/port/timeouts, plus the gateway ID allowlist, roles, and `disconnect_behaviour` for BALF sessions |
 | `pm-ralf-gwy` | `ralf_gateway/config.py` | `post_trade_gateway` | Own bind address/port/timeouts and `allowed_roles` for RALF (post-trade) subscribers |
@@ -433,6 +434,9 @@ engine reply waits are applied. In the current implementation:
 - `eod_db` is `pm-eod`'s read-only settlement ledger, used by
   `/clearing/settlements` and `/clearing/balances` (absent: `eod_db_available: false`);
   the opening balances come from `ref_data/roster.yaml` in the same directory
+- `audit_collections` lists the audit evidence directories (`id`, `path`) the
+  Audit GUI routes may read, read-only; omitted, there is one collection,
+  `default`, the data directory
 - `order_retention_sec` bounds how long a terminal order stays in the
   in-memory order cache; `0` disables eviction
 - `market_data_cache_sec` is the TTL for the per-symbol market-data cache
@@ -1509,6 +1513,7 @@ Ranges use mathematical interval notation: `(a, b)` is open (exclusive),
 | `market_maker_combos`      | list    |       No | `[]`                                                  | —                      | Each entry must be a mapping             |
 | `schedule`                 | mapping |       No | —                                                     | —                      | Parsed by scheduler and stored by engine |
 | `require_mm_seed_quotes`   | bool    |       No | `true`                                                | `true`, `false`        | If `false`, a `MARKET_MAKER` gateway may exist with no `market_maker_quotes` (see [Mandatory Fields](#mandatory-fields)) |
+| `simulation`               | bool    |       No | `false`                                               | `true`, `false`        | This deployment is a simulation. The engine behaves the same and announces the value in `system.startup` (every audit trail records it); `pm-sim-scenarios` refuses a configuration without `true` |
 | `locale`                   | mapping |       No | —                                                      | —                      | Country and session timezone; see [`locale` fields](#locale-fields) |
 | `indices`                  | list    |       No | `[]`                                                  | —                      | At most 5 entries; see [Configuring `pm-index`](#configuring-pm-index) for the per-index field reference |
 | `auction_indicative_interval_sec` | float | No | `1.0`                                            | Any number             | Must be `> 0`                            |

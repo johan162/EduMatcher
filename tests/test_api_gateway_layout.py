@@ -15,6 +15,7 @@ from fastapi.routing import APIRoute, APIWebSocketRoute
 from edumatcher.api_gateway.caches import SessionCaches
 from edumatcher.api_gateway.routers import (
     admin,
+    audit,
     bootstrap,
     clearing,
     history,
@@ -120,11 +121,51 @@ REST_ROUTES = {
     ("GET", "/admin/orders"),
     ("GET", "/admin/orders/{order_id}/audit"),
     ("POST", "/admin/indexes/{index_id}/rebalance"),
+    ("GET", "/audit/collections"),
+    ("POST", "/audit/snapshots"),
+    ("GET", "/audit/snapshots/{snapshot_id}"),
+    ("GET", "/audit/events"),
+    ("GET", "/audit/stories/{entity_kind}/{entity_id}"),
+    ("GET", "/audit/findings"),
+    ("GET", "/audit/market/{symbol}/heatmap"),
+    ("GET", "/audit/market/{symbol}/lifelines"),
+    ("GET", "/audit/market/{symbol}/quality"),
+    ("GET", "/audit/snapshots/{snapshot_id}/coverage"),
+    ("GET", "/audit/findings/{pos}"),
+    ("GET", "/audit/episodes"),
+    ("GET", "/audit/summary"),
+    ("GET", "/audit/context"),
+    ("GET", "/audit/activity"),
+    ("GET", "/audit/exports/{job_id}"),
+    ("GET", "/audit/market/{symbol}/book"),
+    ("GET", "/audit/flows"),
+    ("GET", "/audit/frames"),
+    ("GET", "/audit/participants"),
+    ("GET", "/audit/participants/{gateway}"),
+    ("GET", "/audit/symbols"),
+    ("GET", "/audit/episodes/{episode_id}"),
+    ("GET", "/audit/graph"),
+    ("POST", "/audit/analyze"),
+    ("POST", "/audit/jobs"),
+    ("GET", "/audit/jobs/{job_id}"),
+    ("POST", "/audit/jobs/{job_id}/cancel"),
+    ("GET", "/audit/results/{job_id}"),
+    ("POST", "/audit/dispositions"),
+    ("GET", "/audit/dispositions"),
+    ("POST", "/audit/cases"),
+    ("GET", "/audit/cases"),
+    ("GET", "/audit/cases/{case_id}"),
+    ("PATCH", "/audit/cases/{case_id}"),
+    ("POST", "/audit/cases/{case_id}/items"),
+    ("DELETE", "/audit/cases/{case_id}/items/{item_id}"),
+    ("POST", "/audit/cases/{case_id}/notes"),
+    ("GET", "/audit/review-log"),
+    ("GET", "/audit/behaviour"),
 }
 
 WS_ROUTES = {"/ws/private", "/ws/market-data", "/ws/admin/monitor", "/ws/admin/sim"}
 
-_ROUTERS = (orders, reference, market, history, clearing, admin, bootstrap, ws)
+_ROUTERS = (orders, reference, market, history, clearing, admin, bootstrap, audit, ws)
 
 
 def test_rest_routes_are_exactly_the_v1_surface() -> None:

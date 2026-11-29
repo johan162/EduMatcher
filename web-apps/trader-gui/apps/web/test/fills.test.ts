@@ -24,7 +24,7 @@ function historyFill(patch: Partial<OrderHistoryEvent> = {}): OrderHistoryEvent 
     status: "PARTIAL",
     fill_price: 150.5,
     fill_qty: 40,
-    trade_id: "t-100",
+    trade_ids: '["t-100"]',
     reason: null,
     client_tag: null,
     combo_parent_id: null,
@@ -65,6 +65,13 @@ describe("fillRowFromHistory (§13.5)", () => {
     });
   });
 
+  it("reads the first of a swept fill's trade ids, JSON text as pm-stats keeps them, and badges +N", () => {
+    const r = fillRowFromHistory(historyFill({ trade_ids: '["a","b","c"]' }));
+    expect(r.tradeId).toBe("a");
+    expect(r.extraTradeCount).toBe(2);
+    expect(fillRowFromHistory(historyFill({ trade_ids: null })).tradeId).toBeNull();
+  });
+
   it("coerces an unexpected side string to null", () => {
     expect(fillRowFromHistory(historyFill({ side: "AUCTION" as unknown as string })).side).toBeNull();
   });
@@ -87,13 +94,13 @@ describe("fillRowFromEvent (§13.5.1)", () => {
 
 describe("mergeFillRows", () => {
   it("drops a live row whose trade id already appears in history (dedup)", () => {
-    const history = [fillRowFromHistory(historyFill({ trade_id: "dup" }))];
+    const history = [fillRowFromHistory(historyFill({ trade_ids: '["dup"]' }))];
     const live = [fillRowFromEvent(liveFill({ trade_ids: ["dup"] }))];
     expect(mergeFillRows(live, history)).toHaveLength(1);
   });
 
   it("keeps a live row with a distinct trade id, ahead of history", () => {
-    const history = [fillRowFromHistory(historyFill({ trade_id: "old" }))];
+    const history = [fillRowFromHistory(historyFill({ trade_ids: '["old"]' }))];
     const live = [fillRowFromEvent(liveFill({ trade_ids: ["new"] }))];
     const merged = mergeFillRows(live, history);
     expect(merged).toHaveLength(2);
@@ -101,7 +108,7 @@ describe("mergeFillRows", () => {
   });
 
   it("always keeps a live row that has no trade id", () => {
-    const history = [fillRowFromHistory(historyFill({ trade_id: "x" }))];
+    const history = [fillRowFromHistory(historyFill({ trade_ids: '["x"]' }))];
     const live = [fillRowFromEvent(liveFill({ trade_ids: [] }))];
     expect(mergeFillRows(live, history)).toHaveLength(2);
   });
@@ -109,8 +116,8 @@ describe("mergeFillRows", () => {
 
 describe("filterFillRowsBySide (§13.5.3)", () => {
   const rows = [
-    fillRowFromHistory(historyFill({ side: "BUY", trade_id: "b" })),
-    fillRowFromHistory(historyFill({ side: "SELL", trade_id: "s" })),
+    fillRowFromHistory(historyFill({ side: "BUY", trade_ids: '["b"]' })),
+    fillRowFromHistory(historyFill({ side: "SELL", trade_ids: '["s"]' })),
   ];
   it("ALL keeps everything", () => expect(filterFillRowsBySide(rows, "ALL")).toHaveLength(2));
   it("BUY keeps only buys", () => {

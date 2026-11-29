@@ -116,6 +116,23 @@ def episodes_by_anchor(
     )
 
 
+def anchors_with_prefix(
+    conn: sqlite3.Connection, kind: str, prefix: str, limit: int
+) -> list[str]:
+    """The distinct anchors of *kind* that start with *prefix*, in order, at
+    most *limit* of them: what an ambiguous prefix could mean. A full id
+    sorts before every longer id it prefixes, so it is always among them.
+    A range on ``idx_ep_kind_key``, not a ``LIKE`` (see
+    :func:`episodes_by_anchor`)."""
+    rows = conn.execute(
+        "SELECT DISTINCT anchor_key FROM episodes "
+        "WHERE kind = ? AND anchor_key >= ? AND anchor_key < ? "
+        "ORDER BY anchor_key LIMIT ?",
+        (kind, prefix, prefix + "\U0010ffff", limit),
+    ).fetchall()
+    return [str(r["anchor_key"]) for r in rows]
+
+
 def episodes_in_chain(conn: sqlite3.Connection, chain: str) -> list[Episode]:
     """The whole causal descent, as one indexed read (section 9.3)."""
     return _hydrate(

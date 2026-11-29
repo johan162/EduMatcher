@@ -13,6 +13,7 @@ Not a test module (no test_ prefix) — pytest will not collect it.
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import Any
 
@@ -22,7 +23,7 @@ from edumatcher.api_gateway.rate_limit import RateLimiter
 from edumatcher.api_gateway.sessions import SessionRegistry
 
 #: (status, lower-cased headers, JSON body)
-Reply = tuple[int, dict[str, str], dict[str, Any]]
+Reply = tuple[int, dict[str, str], Any]
 
 TRADER_KEY = "key-trader"  # gateway GW01
 READ_ONLY_KEY = "key-ro"  # gateway_id null
@@ -45,6 +46,7 @@ def response_model_of(endpoint: Any) -> Any:
 
     from edumatcher.api_gateway.routers import (
         admin,
+        audit,
         bootstrap,
         clearing,
         history,
@@ -53,7 +55,16 @@ def response_model_of(endpoint: Any) -> Any:
         reference,
     )
 
-    for module in (orders, reference, market, history, clearing, admin, bootstrap):
+    for module in (
+        orders,
+        reference,
+        market,
+        history,
+        clearing,
+        admin,
+        bootstrap,
+        audit,
+    ):
         for route in module.router.routes:
             if isinstance(route, APIRoute) and route.endpoint is endpoint:
                 assert route.response_model is not None, route.path
@@ -102,8 +113,10 @@ async def call(
     body: dict[str, Any] | None = None,
     authorization: str | None = f"Bearer {TRADER_KEY}",
     headers: dict[str, str] | None = None,
+    raw: bool = False,
 ) -> Reply:
-    """One request through the whole ASGI stack, middleware included."""
+    """One request through the whole ASGI stack, middleware included; with
+    *raw*, the body as bytes (a download), not decoded JSON."""
     path, _, query = path.partition("?")
     raw_headers = [(b"content-type", b"application/json")]
     if authorization is not None:
@@ -120,7 +133,12 @@ async def call(
     sent: list[dict[str, Any]] = []
 
     async def receive() -> dict[str, Any]:
-        return messages.pop(0) if messages else {"type": "http.disconnect"}
+        if messages:
+            return messages.pop(0)
+        # A client stays connected until the response is sent: a streamed
+        # response (a file download) stops at the first disconnect.
+        await asyncio.Event().wait()
+        return {"type": "http.disconnect"}
 
     async def send(message: dict[str, Any]) -> None:
         sent.append(message)
@@ -146,11 +164,10 @@ async def call(
         # server can log it); the response is already in `sent`.
         pass
     start = next(m for m in sent if m["type"] == "http.response.start")
-    raw = b"".join(
+    body_bytes = b"".join(
         m.get("body", b"") for m in sent if m["type"] == "http.response.body"
     )
-    return (
-        int(start["status"]),
-        {k.decode().lower(): v.decode() for k, v in start["headers"]},
-        json.loads(raw),
-    )
+    headers_out = {k.decode().lower(): v.decode() for k, v in start["headers"]}
+    if raw and not headers_out.get("content-type", "").startswith("application/json"):
+        return int(start["status"]), headers_out, body_bytes
+    return int(start["status"]), headers_out, json.loads(body_bytes)

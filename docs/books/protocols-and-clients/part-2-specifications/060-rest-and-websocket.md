@@ -140,6 +140,51 @@ optional parameters.
 | [POST /api/v1/admin/indexes/{index_id}/rebalance](#post-apiv1adminindexesindex_idrebalance) | Admin role | Rebalance one configured index |
 | [POST /api/v1/admin/reference/reload](#post-apiv1adminreferencereload) | Admin role | Request a reference-data reload (currently refused by the engine) |
 
+### Audit (ADMIN)
+
+| Endpoint | Access | Purpose |
+|---|---|---|
+| [GET /api/v1/audit/collections](#get-apiv1auditcollections) | Admin role | The configured audit evidence collections, by id |
+| [POST /api/v1/audit/snapshots](#post-apiv1auditsnapshots) | Admin role | Pin a collection as an evidence snapshot |
+| [GET /api/v1/audit/snapshots/{snapshot_id}](#get-apiv1auditsnapshotssnapshot_id) | Admin role | A snapshot's descriptor and capabilities |
+| [GET /api/v1/audit/snapshots/{snapshot_id}/coverage](#get-apiv1auditsnapshotssnapshot_idcoverage) | Admin role | Integrity & Coverage: the four kinds of confidence, separately |
+| [GET /api/v1/audit/events](#get-apiv1auditevents) | Admin role | A snapshot's records in canonical order |
+| [GET /api/v1/audit/stories/{entity_kind}/{entity_id}](#get-apiv1auditstoriesentity_kindentity_id) | Admin role | The replay story of one order, trade, quote, OCO, combo or command |
+| [GET /api/v1/audit/findings](#get-apiv1auditfindings) | Admin role | The replay's findings, by lane |
+| [GET /api/v1/audit/market/{symbol}/heatmap](#get-apiv1auditmarketsymbolheatmap) | Admin role | Displayed depth per price level and time bin, from recorded book observations |
+| [GET /api/v1/audit/market/{symbol}/lifelines](#get-apiv1auditmarketsymbollifelines) | Admin role | Each order's life on the book, from admission to its end |
+| [GET /api/v1/audit/market/{symbol}/quality](#get-apiv1auditmarketsymbolquality) | Admin role | Time-weighted spread, depth and presence; effective and realized spread, price impact |
+| [GET /api/v1/audit/findings/{pos}](#get-apiv1auditfindingspos) | Admin role | One finding's evidence card: claim, limits, counter-explanations, rule, sources |
+| [GET /api/v1/audit/market/{symbol}/book](#get-apiv1auditmarketsymbolbook) | Admin role | The recorded book at a cursor time |
+| [GET /api/v1/audit/activity](#get-apiv1auditactivity) | Admin role | Orders, executions, cancellations and refused entries per time bin |
+| [GET /api/v1/audit/flows](#get-apiv1auditflows) | Admin role | Seller -> buyer flows per gateway pair and symbol, per bucket |
+| [GET /api/v1/audit/frames](#get-apiv1auditframes) | Admin role | Playback frames of one illustration |
+| [GET /api/v1/audit/context](#get-apiv1auditcontext) | Admin role | Simulator context: news and true-value jumps, with provenance and clock offset |
+| [GET /api/v1/audit/summary](#get-apiv1auditsummary) | Admin role | Scope, activity, findings per lane and evidence health |
+| [GET /api/v1/audit/participants](#get-apiv1auditparticipants) | Admin role | Descriptive metrics per gateway |
+| [GET /api/v1/audit/participants/{gateway}](#get-apiv1auditparticipantsgateway) | Admin role | One gateway, per symbol |
+| [GET /api/v1/audit/symbols](#get-apiv1auditsymbols) | Admin role | Descriptive metrics per symbol |
+| [GET /api/v1/audit/episodes](#get-apiv1auditepisodes) | Admin role | The replay's episodes, filtered, with censoring and the raw scope |
+| [GET /api/v1/audit/episodes/{episode_id}](#get-apiv1auditepisodesepisode_id) | Admin role | One episode, its findings and its records |
+| [GET /api/v1/audit/graph](#get-apiv1auditgraph) | Admin role | The bounded causal neighbourhood of one episode |
+| [POST /api/v1/audit/analyze](#post-apiv1auditanalyze) | Admin role | Pivot: an enumerated measure by up to two dimensions |
+| [POST /api/v1/audit/jobs](#post-apiv1auditjobs) | Admin role | Queue derivative work: prepare, verify or forensics_import |
+| [GET /api/v1/audit/jobs/{job_id}](#get-apiv1auditjobsjob_id) | Admin role | A job's state, stage, progress and heartbeat |
+| [POST /api/v1/audit/jobs/{job_id}/cancel](#post-apiv1auditjobsjob_idcancel) | Admin role | Cancel derivative work (never an order) |
+| [GET /api/v1/audit/exports/{job_id}](#get-apiv1auditexportsjob_id) | Admin role | Download an export's archive |
+| [GET /api/v1/audit/results/{job_id}](#get-apiv1auditresultsjob_id) | Admin role | A succeeded job's typed result |
+| [POST /api/v1/audit/dispositions](#post-apiv1auditdispositions) | Admin role | Set a review disposition |
+| [GET /api/v1/audit/dispositions](#get-apiv1auditdispositions) | Admin role | Review dispositions |
+| [POST /api/v1/audit/cases](#post-apiv1auditcases) | Admin role | Open a review case |
+| [GET /api/v1/audit/cases](#get-apiv1auditcases) | Admin role | Review cases |
+| [GET /api/v1/audit/cases/{case_id}](#get-apiv1auditcasescase_id) | Admin role | A review case |
+| [PATCH /api/v1/audit/cases/{case_id}](#patch-apiv1auditcasescase_id) | Admin role | Change a review case |
+| [POST /api/v1/audit/cases/{case_id}/items](#post-apiv1auditcasescase_iditems) | Admin role | Add an item to a case |
+| [DELETE /api/v1/audit/cases/{case_id}/items/{item_id}](#delete-apiv1auditcasescase_iditemsitem_id) | Admin role | Remove an item from a case |
+| [POST /api/v1/audit/cases/{case_id}/notes](#post-apiv1auditcasescase_idnotes) | Admin role | Add a note to a case |
+| [GET /api/v1/audit/review-log](#get-apiv1auditreview-log) | Admin role | The review change log |
+| [GET /api/v1/audit/behaviour](#get-apiv1auditbehaviour) | Admin role | The behavioural lane |
+
 ### Auth and roles
 
 - Trading and admin REST requests use `Authorization: Bearer <api_key>`.
@@ -215,6 +260,9 @@ the OpenAPI document lists all of them per operation.
 | `UNKNOWN_COMPANY` | `404` | `UNKNOWN` | No company profile for the symbol |
 | `UNKNOWN_GATEWAY` | `404` | `UNKNOWN` | No participant has the gateway id (`GET /admin/gateways/{id}/positions`, `/orders`) |
 | `UNKNOWN_SYMBOL` | `404` | `UNKNOWN` | The symbol is not in the venue's reference data (`GET /book/{symbol}`) |
+| `UNKNOWN_COLLECTION` | `404` | `UNKNOWN` | No audit evidence collection with this id is configured |
+| `UNKNOWN_SNAPSHOT` | `404` | `UNKNOWN` | No audit evidence snapshot has this id |
+| `UNKNOWN_ENTITY` | `404` | `UNKNOWN` | The snapshot holds no episode for this order, trade, quote, OCO, combo or command id, or no record of this symbol |
 | `METHOD_NOT_ALLOWED` | `405` | `UNKNOWN` | The path exists but not for this method; the reply carries `Allow` |
 | `TRANSITION_REJECTED` | `409` | `UNKNOWN` | The engine refused the session transition |
 | `RELOAD_REJECTED` | `409` | `UNKNOWN` | The engine refused the reference reload |
@@ -227,6 +275,16 @@ the OpenAPI document lists all of them per operation.
 | `REBALANCE_REJECTED` | `409` | `UNKNOWN` | `pm-index` refused the rebalance |
 | `REPLACE_REJECTED` | `409` | engine's | The engine refused `replace`'s cancel (for example the order already filled); nothing was sent |
 | `IDEMPOTENCY_KEY_REUSED` | `409` | `UNKNOWN` | The `Idempotency-Key` was already used for a different request |
+| `NOT_PREPARED` | `409` | `UNKNOWN` | The snapshot's read models are not built yet; `job_id` names the `prepare` job building them |
+| `GENERATION_EXPIRED` | `409` | `UNKNOWN` | A cursor's read-model generation was replaced and removed; `generation` names it. Start the listing again |
+| `UNKNOWN_JOB` | `404` | `UNKNOWN` | No audit job has this id |
+| `JOB_NOT_SUCCEEDED` | `409` | `UNKNOWN` | The job has no result: it has not finished or did not succeed; `state` and `reason` say how |
+| `UNKNOWN_CASE` | `404` | `UNKNOWN` | No review case has this id |
+| `UNKNOWN_ITEM` | `404` | `UNKNOWN` | The case holds no item with this id (or it was already removed) |
+| `CASE_CLOSED` | `409` | `UNKNOWN` | The case is closed: reopen it (`PATCH` `status: open`) to change it |
+| `AMBIGUOUS_ID` | `409` | `UNKNOWN` | An id prefix matches more than one entity; `matches` lists them (at most 20, `more` when there are others), repeat with more of the id |
+| `AMBIGUOUS_RUN` | `409` | `UNKNOWN` | An audit id appears in more than one engine run of the snapshot; `runs` lists them, repeat with `run_id` |
+| `CAPABILITY_UNAVAILABLE` | `409` | `UNKNOWN` | The snapshot's evidence cannot support the analysis; `reason` is a stable code. Never an empty result |
 | `RATE_LIMIT` | `429` | `RATE_LIMITED` | Per-key write limit exceeded |
 | `INTERNAL_ERROR` | `500` | `INTERNAL_ERROR` | A gateway bug; the message carries no internals |
 | `INDEX_ERROR` | `502` | `UNKNOWN` | `pm-index` answered with an error |
@@ -236,6 +294,7 @@ the OpenAPI document lists all of them per operation.
 | `INDEX_TIMEOUT` | `503` | `UNKNOWN` | No `pm-index` reply in time |
 | `STATS_DB` | `503` | `UNKNOWN` | The `pm-stats` database is not present |
 | `AUDIT_INDEX_UNAVAILABLE` | `503` | `UNKNOWN` | The `pm-audit` index is not built or not running |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | `UNKNOWN` | Audit evidence is missing, or a retained file changed after the snapshot pinned it; `reason` is `SOURCE_MISSING` or `SOURCE_CHANGED`. Never an empty result |
 | `COMPANY_DB_UNAVAILABLE` | `503` | `UNKNOWN` | The company database is missing or unreadable |
 | `NEWS_DB_UNAVAILABLE` | `503` | `UNKNOWN` | pm-market-sim's news history cannot be read |
 | `CLEARING_DB` | `503` | `UNKNOWN` | The `pm-clearing` ledger is missing, locked or unreadable. Never answered as an empty ledger |
@@ -3256,6 +3315,1845 @@ restart the engine to apply configuration changes.
 | `RELOAD_REJECTED` | `409` | Reload would change the symbol or index set |
 | `RATE_LIMIT` | `429` | Per-key write limit exceeded; retry after a short pause |
 | `ENGINE_TIMEOUT` | `503` | Engine did not reply in time |
+
+## Audit (ADMIN)
+
+The Audit GUI's reads over audit evidence (design
+`docs-design/EduMatcher-Audit-GUI.md`). Collections are configured on the
+server (`api_gateways.<name>.audit_collections`) and named by id; no route
+accepts a path. A client pins a collection as a **snapshot** and names that
+snapshot in every read, so pages, stories and findings stay on the evidence
+it pinned even while `audit.log` grows. Nanosecond times are decimal
+strings. Missing evidence and analyses the evidence cannot support are
+errors with a stable `reason`, never empty results.
+
+Pinning is synchronous and parses every record (about 90,000 records/s);
+the reconstruction every other read needs runs in the audit worker process
+(`prepare`, see `POST /audit/jobs`), never in a request.
+
+**Filters.** `/audit/events`, `/audit/findings`,
+`/audit/market/{symbol}/lifelines`, `/audit/episodes` and `/audit/analyze` take a typed filter in `q`, the grammar of
+the Audit GUI's filter bar. It is not an expression language:
+
+```text
+gateway:GW3 end:cancel.owner lifetime<500ms phase:continuous
+```
+
+A filter is clauses separated by spaces, all of which must hold. A clause is
+a field, an operator and a value: `:` is *equals* (for `topic`, *starts
+with*), and `<`, `<=`, `>`, `>=` compare an ordered field. After `:` a comma
+list is a set of alternatives (`gateway:GW1,GW2`); a value in double quotes
+keeps its spaces and commas. A field appears twice only to bound a range
+(`lifetime>1s lifetime<5s`). At most 500 characters, 12 clauses and 20 values
+in a list. Field names are lower case; enum values are accepted in any case.
+
+| Field | Routes | Type | Values |
+|---|---|---|---|
+| `topic` | events | prefix | Topic prefix, e.g. `order.` |
+| `symbol` | events | id | A symbol |
+| `gateway` | events, lifelines | id | Events: the record's actor, `gateway_id`, or a trade's buyer or seller. Lifelines: the order's gateway |
+| `order` | events | id | An order id, in full |
+| `time` | events | time | Receipt time: ISO-8601 (UTC without an offset) or epoch ns |
+| `run` | events, lifelines | int | The engine restart epoch |
+| `lane` | findings | enum | `evidence`, `consistency`, `operations`, `behaviour` |
+| `severity` | findings | ordered | `info` < `warn` < `error`; `severity>=warn` is warn and error |
+| `code` | findings | id | A finding code, e.g. `ESEQ_GAP` |
+| `origin` | findings | enum | `replay`, `forensics` |
+| `kind` | findings | enum | The episode kind: `order`, `trade`, `quote`, `oco`, `combo`, `command`, `market_phase`, `session`, `gateway`, `index`, `recovery`, `orphan` |
+| `side` | lifelines | enum | `BUY`, `SELL` |
+| `type` | lifelines | id | The order type as recorded, e.g. `LIMIT` |
+| `end` | lifelines | enum | `filled`, `cancel.owner`, `cancel.system`, `expired`, `open` (still resting when its run's records end) |
+| `lifetime` | lifelines | duration | Admission to end, with a unit: `ns`, `us`, `ms`, `s`, `m`, `h`. An order that never ended has none, and no bound admits it |
+| `phase` | lifelines, episodes | enum | The market phase it was admitted in: `PRE_OPEN`, `OPENING_AUCTION`, `CONTINUOUS`, `CLOSING_AUCTION`, `CLOSED` |
+| `kind` | episodes | enum | The episode kind, as for findings |
+| `outcome` | episodes | id | Its outcome as the replay states it, e.g. `FILLED` |
+| `id` | episodes | id | Its anchor (order, trade, quote, OCO, combo or command id), in full |
+| `chain` | episodes | id | Its causal chain (`correlation_id`) |
+| `code` | episodes | id | It carries this finding code |
+| `severity` | episodes | ordered | Its worst finding, as for findings |
+| `confidence` | episodes | ordered | Its weakest link: `NONE` < `HEURISTIC` < `STRONG` < `CERTAIN` < `RECORDED` |
+| `side`, `type`, `end`, `lifetime` | episodes | as lifelines | An order's (no other kind has them); `gateway`, `symbol` and `run` also apply |
+
+A route's own filter parameters (`symbol`, `lane`, `gateway`, ...) are
+clauses of the same filter: `?symbol=AAA` and `?q=symbol:AAA` are one filter
+and share cursors; a parameter and a clause on the same field are `400`. A
+lifelines filter tests each order as it really was, whatever the window
+cuts. An unknown field or value, a malformed clause or a broken bound is
+`400 VALIDATION` with `field: "q"`, the `clause`, and `suggestions` for
+`term` (the field name or value in the clause they would replace); it is
+never ignored. Values reach the read models only as bound parameters.
+
+Every filtered list returns `filter` (`{ "text", "clauses" }`, the canonical
+form, its clauses sorted and every value as the server read it: durations
+and times in ns) and `total` (`{ "value", "qualifier" }`: every match, not the
+page; `exact`, or `lower_bound` when counting stopped, at 10,000 for events).
+
+**Reproduce.** Every snapshot read returns `reproduce`: `api` (`method`,
+`url`), the request that returns the same response again, with the filter in
+canonical form and the cursor; and `cli`, the `pm-audit-replay` command line
+that selects the same entities (`{ "command", "collection_id", "env", "note" }`),
+or null with `cli_reason`. A command line never holds a path: it reads the
+collection through `$AUDIT_COLLECTION`, which you set to that collection's
+directory, and it reads the files as they are now, so it agrees with the
+snapshot while nothing has been written since the pin. Stories have one
+(without `run_id`), and findings when the filter is a severity floor and
+episode kinds over the replay's findings only.
+
+### `GET /api/v1/audit/collections`
+
+Purpose: the configured evidence collections, by id, and whether each can
+be read now.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| none | | | |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "collections": [{ "id", "available", "reason", "files" }], "count" }` | `reason` is `SOURCE_MISSING` when the directory cannot be read |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+
+### `POST /api/v1/audit/snapshots`
+
+Purpose: pin a collection as it is now: every file's size and SHA-256, the
+active `audit.log`'s complete lines (a partial last line is reported as
+`torn_bytes` and left out), the engine runs, the receipt-time extent, and per
+analysis whether the evidence supports it. The id is derived from that
+content: pinning an unchanged collection again returns the same snapshot.
+
+Pinning also queues the snapshot's `prepare` job (`prepare`, see
+`POST /audit/jobs`), which builds the read models every other read needs, in
+the worker process and never in the gateway. `generation` is null until that
+job has published; until then every read answers `409 NOT_PREPARED` with its
+`job_id`. `GET /audit/snapshots/{snapshot_id}` returns the same descriptor with
+the published `generation` and the latest `prepare` job.
+
+`symbols` lists every symbol a priced record names, with the
+`tick_decimals` its records state (null when none does).
+
+The source catalogue:
+
+- `files`: each audit file pinned, with its `day` (null for the active file)
+  and `torn_bytes` (a partial last line of the active file, left out).
+- `runs`: each engine run, numbered as `run` on `/audit/events` (0, then +1
+  at each later `system.startup`), with its `run_seq` and `started_ts` (null
+  when the records begin without a startup), first and last receipt time,
+  `records`, `with_envelope` and `ordering`: `eseq` (every record carries
+  the engine's sequence), `legacy` (none does) or `mixed`.
+- `days`: each trading day the files or the manifest know of, as `retained`
+  (archived and entered in the manifest), `unmanifested` (archived, no
+  entry), `unsealed` (open day parts), `retired` (removed by retention, by
+  tombstone) or `missing` (entered, but its archive is gone), with its files
+  and `content_ok` for an archived day.
+
+`manifest` is the evidence manifest (`audit/manifest.jsonl`) as `pm-audit-cli
+verify` checks it when pinned: `state` is `absent`, `verified` or `failed`;
+`chain_ok` (the hash chain links) and `content_ok` (every current day
+matches its archive) are separate results, null without a manifest; each of
+`problems` has its `day` and `kind` (`chain` or `content`); with its entry
+count, `head_sha256` and `checked_at`. `anchored` is always `false` in this
+release: no copy of the head kept elsewhere is checked, so `verified` shows an
+edited entry but not a rewritten chain ("checked, unanchored"), and `anchor`
+is null. A retired day is `verified`, not a failure. The head is part of the
+snapshot id.
+
+A `pm-sim-forensics` report in `forensics/` beside the collection (the
+tool's default `--out`) is pinned too: copied, hashed (the hash is part of
+the id) and described in `forensics` (hash, size, tool version, trade cut,
+checks per status, every input it read, and whether its audit inputs are
+exactly the snapshot's files: `inputs_match`, `differing`). The `forensics`
+capability is available only for a matching report; otherwise its reason is
+`NOT_ATTACHED`, `REPORT_UNREADABLE` (`forensics: null`) or
+`DIFFERENT_INPUTS`.
+
+`gaps` is the gap map: each break of the engine-wide sequence (`eseq`)
+within a run, as `gap` (values skipped: `missing` messages lost) or
+`discontinuity` (repeated or decreasing), with `after_eseq`, `next_eseq`,
+the receipt times either side and the `file`/`line` of the record after it.
+`topics` counts the lost messages per topic when every one is accounted for
+by a later message on its topic whose own `seq` jumped across that gap and
+no other; otherwise it is null, the scope is unknown, and `affects` lists
+every capability that depends on a whole trail (`stories`, `causality`,
+`book`, `rerun`, `queue`, `forensics`). A known scope still affects a
+re-run and an exact queue.
+
+`eligibility` says whether the trail can be re-run (`rerun`) and an exact
+queue computed (`queue`, which needs the re-run), by `pm-audit-replay
+rerun`'s own rules. Each of `prerequisites`, in checking order, is `met`,
+`missing` or `unknown` (the records cannot show it), with `detail` and where
+it first fails (`at`, `file`, `line`): `sequenced` (every record carries the
+engine's sequence section), `engine_start` (the trail begins at an engine
+start), `run_config` (every run's `system.startup` carries its
+configuration), `whole_sequence` (the engine-wide sequence never jumps within
+a run) and `recorder_continuous` (pm-audit never restarted while the engine
+published). `earliest_missing` is the one that fails first in the trail. The
+`rerun` and `queue` capabilities give its reason: `NO_SEQUENCE`,
+`NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP` or `RECORDER_RESTART`.
+
+`sim_context` is the simulator's history (`market_sim_news.db` beside the
+trail) when there is one, pinned as context: copied, hashed by its rows (the
+hash is part of the snapshot id), with its counts, its extent on the
+simulator's clock, `evidence: false` and the clock `offset` to the engine:
+measured from the engine `session.state` messages pm-market-sim recorded
+receiving (`engine_observations`) and the trail holds, the median of the
+differences, with half their spread plus a millisecond as `uncertainty_ns`;
+`measured: false`, `NO_CO_OBSERVED_EVENTS` when no record is observed on
+both clocks (an older database). It turns the `sim_context` capability on; without it the reason is
+`NOT_ATTACHED`.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `collection_id` | `Str` | yes | The collection, by id. No other field is accepted |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "snapshot_id", "generation", "prepare", "collection_id", "created_at", "entries", "first_ts", "last_ts", "files", "runs", "days", "capabilities", "symbols", "manifest", "forensics", "gaps", "eligibility", "sim_context" }` | The snapshot's descriptor; each capability is `{ "available", "reason", "detail" }` |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A query parameter, path value or body field is malformed (`limit` out of 1-1000, a cursor from another snapshot or filter, an unknown field); `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_COLLECTION` | `404` | No collection with this id |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | The collection's directory does not exist (`SOURCE_MISSING`) |
+
+### `GET /api/v1/audit/snapshots/{snapshot_id}`
+
+Purpose: a snapshot's descriptor, as `POST /audit/snapshots` returned it.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes (path) | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | as `POST /audit/snapshots` | The descriptor |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A query parameter, path value or body field is malformed (`limit` out of 1-1000, a cursor from another snapshot or filter, an unknown field); `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+
+### `GET /api/v1/audit/snapshots/{snapshot_id}/coverage`
+
+Purpose: what can be trusted in a snapshot, as the four kinds of confidence
+of the Audit GUI's Integrity & Coverage workspace, each its own block and
+never folded into one verdict:
+
+- `integrity`: the `manifest` as pinned, the pinned `files` and `days`, the
+  retained files now (`sources`: `ok`, or `failed` with `SOURCE_MISSING` or
+  `SOURCE_CHANGED`) and the latest `verify` job (`verify`: what it found
+  `changed` or `missing`; null when none ran). `state` is `failed` when the
+  manifest, a retained file or that verify failed; `checked_unanchored` when
+  they pass (no copy of the head is kept off this host, so a rewritten chain
+  would not show); `absent` without a manifest. It is never "verified". A
+  changed or missing retained file is reported here, not raised: every other
+  read answers `503` then.
+- `coverage`: extent, `runs`, the gap map (`gaps`, as on the descriptor),
+  `torn_bytes`, and `evidence`: per evidence code of the replay (`ESEQ_GAP`,
+  `ESEQ_DISCONTINUITY`, `SEQ_GAP`, `RECORDER_RESTART`, `RUN_SEQ_CHANGE`,
+  `CONFIG_NOT_RECORDED`, `ENVELOPE_MISSING`, `LATE_ARRIVAL`, `PARSE_FAILURE`,
+  `UNKNOWN_TOPIC`, `UNKNOWN_ENUM`, `TICK_SCALE_UNKNOWN`) its `count` (zero is
+  a measured zero) and `first` occurrence.
+- `links`: link confidence as the replay states it (`by_confidence`:
+  `RECORDED`, `CERTAIN`, `STRONG`, `HEURISTIC`, `NONE`), and how many records
+  carry a causal envelope.
+- `behaviour`: behavioural strength: available once a `scan` has
+  succeeded (`detail` names the scan, its profile and how many detectors
+  completed), else `available: false`, `reason: NO_SCAN`.
+
+Also `clocks` (`CLOCK_SKEW`, `CLIENT_CLOCK_ABSURD`, counted as `evidence`
+is), `eligibility` (as on the descriptor) and `index`: the read model that
+answered, what built it (`built_at`, `records`, `detection`, `version`,
+`rules_version`) beside this gateway's (`current_*`), `stale` with
+`stale_reason` when they differ (rebuild with `prepare` and `force`), and
+the latest `prepare` job. A view names the `generation` it opened on: a
+rebuild never moves it, and `current_generation` says a newer one exists.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes (path) | The snapshot |
+| `generation` | `Int` | no | The read-model generation a view opened on (default: the current one) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "current_generation", "integrity", "coverage", "links", "behaviour", "clocks", "eligibility", "index", "reproduce" }` | The four kinds of confidence, eligibility and the read model |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | `generation` below 1, or another malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | That generation was replaced and removed |
+
+### `GET /api/v1/audit/events`
+
+Purpose: the snapshot's records in canonical order (engine restart epoch
+`run`, then the engine's sequence), each with its `key`, both clocks' raw
+values (`receipt_ts`/`receipt_ns`, the payload's `*_ns` fields as strings),
+every price with its recorded `tick_decimals`, and its `source` file and
+line.
+
+A `next_cursor` carries the read-model generation it was issued from: a
+rebuild (`prepare` with `force`) never moves a listing onto new rows. The
+current and the previous generation are kept; a cursor into an older one is
+`409 GENERATION_EXPIRED`.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `topic` | `Str` | no | Topic prefix, e.g. `trade.executed` |
+| `symbol` | `Symbol` | no | Records of this symbol |
+| `gateway` | `GatewayId` | no | Records of this gateway: its actor, gateway id, or a trade's buyer or seller |
+| `order_id` | `Str` | no | Records naming this order |
+| `q` | `Str` | no | A typed filter (see Filters above) |
+| `limit` | `Int` | no | Page size, 1-1000, default 100 |
+| `after` | `Cursor` | no | The previous page's `next_cursor`, with the same snapshot and filters |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | paginated list envelope (`events`) + `snapshot_id`, `generation`, `filter`, `total`, `reproduce` | One page of records, from one read-model generation; each record's `flags` name what the replay could not (`UNKNOWN_TOPIC`, `UNKNOWN_ENUM`), highlighted, never dropped |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed parameter or cursor (`field` names it), or a filter that does not parse (`field: "q"`, with `clause` and `suggestions`) |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/stories/{entity_kind}/{entity_id}`
+
+Purpose: `pm-audit-replay`'s story of one entity: its episodes and those
+within `depth` links, every fact narrated (`beats[].text`), every link with
+its confidence (`RECORDED`, `CERTAIN`, `STRONG`, `HEURISTIC`, `NONE`), and the
+findings on them with their lane. A story never crosses into another engine
+run.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `entity_kind` | `Str` | yes (path) | `order`, `trade`, `quote`, `oco`, `combo` or `command` |
+| `entity_id` | `Str` | yes (path) | The id; an unambiguous prefix is accepted (the reply names it in full) |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `run_id` | `Int` | no | The engine restart epoch (`run` on `/audit/events`), required when the id appears in several |
+| `depth` | `Int` | no | Links to follow, 0-3, default 2 |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "entity_kind", "entity_id", "run_id", "depth", "episodes", "beats", "links", "anomalies", "reproduce" }` | The story, in `pm-audit-replay --format json`'s vocabulary |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A query parameter, path value or body field is malformed (`limit` out of 1-1000, a cursor from another snapshot or filter, an unknown field); `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No episode for this id in the snapshot |
+| `AMBIGUOUS_ID` | `409` | The prefix matches several ids; `matches` lists them, `more` when there are others |
+| `AMBIGUOUS_RUN` | `409` | The id appears in several runs; `runs` lists them |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/findings`
+
+Purpose: the replay's findings, worst first, each in its lane: `evidence`
+(the trail is incomplete here: gaps, restarts, missing envelopes or
+configuration), `consistency` (recorded facts break an exchange invariant),
+`operations` (participants, configuration, infrastructure). Codes and
+severities are the replay's own; window-edge findings such as
+`TERMINAL_MISSING` keep `info`. `lanes` counts every finding per lane; the
+`behaviour` lane counts the candidate groups of the latest succeeded
+`scan`'s completed detectors, and its `detail` names the scan and how many
+of its rules completed. Without a scan it is `available: false` with
+`reason: NO_SCAN`, and when none of its detectors completed
+`NO_COMPLETED_DETECTOR`: never zero. Its
+candidates are a scan's, not the replay's findings: they are read with
+`GET /api/v1/audit/behaviour`, and `lane=behaviour` here is a `400`.
+
+A matching `pm-sim-forensics` report (see `POST /audit/snapshots`) adds its
+checks to the consistency lane as `origin: "forensics"`,
+`code: "SIM_FORENSICS"` rows: `FAIL` as `error`, `ERROR` (the check itself
+broke) as `warn`, `SKIPPED` (its data was absent) as `info`, each with
+`check` (`id`, `oracle`, `title`, `status`, `violations`, `note`, `samples`,
+and `scope`: the stores it reads and the trade cut) and no episode, time or
+source. They sort after the replay's findings of the same severity. `PASS`
+and `INFO` checks are never findings; `forensics.statuses` counts every
+check. A report on other inputs is not merged (`forensics.reason:
+DIFFERENT_INPUTS`).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `lane` | `Str` | no | `evidence`, `consistency`, `operations` or `behaviour` |
+| `severity` | `Str` | no | `info`, `warn` or `error`: that severity or worse (`severity>=`) |
+| `code` | `Str` | no | Only this finding code |
+| `q` | `Str` | no | A typed filter (see Filters above) |
+| `limit` | `Int` | no | Page size, 1-1000, default 100 |
+| `after` | `Cursor` | no | The previous page's `next_cursor`, with the same snapshot and filters |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | paginated list envelope (`findings`) + `snapshot_id`, `generation`, `filter`, `total`, `rules` (`{ "detection", "rules_version", "version" }`), `lanes` (every finding, whatever the filter), `forensics` (`{ "available", "reason", "detail", "statuses" }`), `reproduce` | One page of findings, from one read-model generation; each with its `pos` (its place in the snapshot's ordered findings), its episode's `symbol` and `gateway`, and `recurrence` (findings of its code) |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed parameter or cursor (`field` names it), a filter that does not parse (`field: "q"`, with `clause` and `suggestions`), or `lane=behaviour` (`field: "lane"`: read `GET /behaviour`) |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/findings/{pos}`
+
+Purpose: one finding (`pos` on `/audit/findings`) and its evidence card, the
+same for a code wherever it is shown:
+
+- `claim`: what the finding states, in plain language;
+- `not_established`: what it does not show;
+- `counter_explanations`: the strongest other explanations to rule out,
+  especially window edges, lost records, clocks and system-driven
+  cancellations. For a consistency finding on a snapshot with engine-wide
+  sequence gaps, those come first: an absent message inside a proven gap is
+  not an engine defect;
+- `rule`: code, lane, severity, what it `measured` (its detail), the
+  detection settings, index rules version and the version that built the
+  read model; an imported check's own record in `check`.
+
+`episode` is the episode it is on (summary, outcome, weakest link; null for
+an imported check) and `sources` its source lines. A position is stable
+within a generation: name the generation to keep a link to the same
+finding.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `pos` | `Int` | yes (path) | The finding's place in the snapshot's ordered findings |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `generation` | `Int` | no | The read-model generation `pos` was read in (default: the current one) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "finding", "card", "episode", "sources", "reproduce" }` | The finding and its card |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A negative `pos`, or another malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No finding at this position |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | That generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/market/{symbol}/heatmap`
+
+Purpose: displayed quantity per price level and time bin for one symbol,
+from the recorded `book.<symbol>` observations only (`depth.*` carries no
+levels). Each observation is valid from its receipt until the next one, a
+phase change, an uncross of the symbol (`auction.result`), lost records or
+the end of its engine run; nothing is interpolated. A cell is the level's quantity weighted by the time each
+observation covered in the bin. Prices are integer ticks; `levels` gives
+each one as money at the recorded `tick_decimals`. All times are epoch
+nanoseconds (strings) on the receipt clock (`clock: "receipt"`).
+
+- `cadence` is measured over the whole snapshot (observations, median,
+  shortest and longest interval within one run). Bins are never finer than
+  the median interval: `bins` can be fewer than `requested_bins`.
+- `masks`: `gap` where records were lost (an `ESEQ_GAP`, from the last
+  record before it to the first after; no cells), `halt` from the symbol's
+  halt to its resume (the observed book keeps its cells). Each column lists
+  the masks it touches.
+- `phases` is the session-phase band. A run's first phase comes from its
+  STARTUP book checkpoint; `phase: null` where neither a checkpoint nor a
+  `session.state` says.
+- A column with `covered_ns: "0"` had no valid observation (before the
+  first, after a phase change or uncross until the next, inside a gap, or
+  while the engine was down).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `symbol` | `Symbol` | yes (path) | The symbol |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `from` | `Int` | no | Window start, epoch ns (default: the snapshot's first record) |
+| `to` | `Int` | no | Window end, exclusive (default: just after the last record) |
+| `bins` | `Int` | no | Time bins wanted, 1-2000, default 300 |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "symbol", "clock", "tick_decimals", "from_ns", "to_ns", "bin_ns", "bins", "requested_bins", "cadence", "levels", "columns", "masks", "phases", "reproduce" }` | The heatmap; each column `{ "start_ns", "end_ns", "covered_ns", "observations", "age_ns", "masks", "bids", "asks" }` with cells as `[price_ticks, qty]` |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | `bins` out of 1-2000, a negative time, or `from` not before `to` (`field: "to"`) |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | No book observation was recorded for the symbol (`NO_BOOK_OBSERVATIONS`) or none states its scale (`NO_TICK_SCALE`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/market/{symbol}/lifelines`
+
+Purpose: every admitted order and quote leg of one symbol, per engine run,
+from its accepted `order.ack` or `quote.ack` to its end, clipped to the
+window. `end` is `filled`, `cancel.owner` (no `cancel_reason`: the owner's
+cancel, quote cancel or OCO cancel), `cancel.system` (with the engine's
+`end_reason`, or an OCO sibling's), `expired`, `open` (still resting when
+its run's records end) or `censored` (the window ends first);
+`start_censored` is true when it was admitted before the window.
+
+Each segment is one price (ticks), displayed quantity and state (`book`;
+`stop`, held at its stop price and not shown; `market`, triggered to
+market). An amendment, fill, iceberg refill or stop trigger starts a new
+one (`cause`); changes at the same instant are one segment. Iceberg slices
+follow the engine's rule: the next slice shows only once the shown one is
+used up. Above `segment_cap` (5000) segments the response is
+`aggregated: true`: `lifelines` is empty and `levels` sums the segments per
+side, state and price. `without_admission` counts the symbol's orders with
+events but no admission in their run (restored by a restart, say), which
+have no lifeline. Times are on the receipt clock.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `symbol` | `Symbol` | yes (path) | The symbol |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `from` | `Int` | no | Window start, epoch ns (default: the snapshot's first record) |
+| `to` | `Int` | no | Window end, exclusive (default: just after the last record) |
+| `gateway` | `GatewayId` | no | Only this gateway's orders |
+| `q` | `Str` | no | A typed filter (see Filters above) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "symbol", "clock", "tick_decimals", "from_ns", "to_ns", "filter", "total", "aggregated", "segment_cap", "segments", "without_admission", "lifelines", "levels", "reproduce" }` | The lifelines, or their per-level aggregates |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A negative time, or `from` not before `to` (`field: "to"`); a filter that does not parse (`field: "q"`, with `clause` and `suggestions`) |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/market/{symbol}/book`
+
+Purpose: the book at the Replay cursor. It is the recorded observation of
+`book.<symbol>` valid at `at`, with `age_ns` since it was observed and each
+side best first (`bids` high to low, `asks` low to high). Each level gives
+its price in ticks and at the recorded scale, and its displayed shares. An
+observation is valid until the next one, a phase change, an uncross, lost
+records or the end of its engine run, and is never carried past that. When
+none is valid, `state` is `ended` and `ended` names the last observation
+and what ended it (`gap`, `phase_change`, `run_end`, `uncross`). Before
+the first observation, `state` is `none`. `phase` is the phase at `at`.
+`masks` holds the gap or halt at `at`; a halt keeps the observed book. No
+queue is implied: that is a `queue` job's (`POST /api/v1/audit/jobs`).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `symbol` | `Str` | yes | The symbol (path) |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `at` | `Int` | yes | The cursor, epoch ns on the receipt clock |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "symbol", "generation", "clock", "source", "tick_decimals", "at_ns", "state", "observation", "ended", "phase", "masks", "reproduce" }` | The book at the cursor |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | No `at`, or a negative one |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | No book observation in the snapshot (`NO_BOOK_OBSERVATIONS`), or no audit record (`NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/activity`
+
+Purpose: the Overview's activity strip. Per time bin of the window, on the
+receipt clock: `orders` (orders and quote legs admitted, at admission),
+`executions` (once per trade), `owner_cancels` and `system_cancels` (at the
+order's end) and `rejects` (order entries the engine refused), for one
+symbol or every symbol. `phases` and `masks` (gaps; with a symbol, its
+halts) shade it. `news` says whether simulator news can be marked on it:
+news carries the simulator's clock, so only with a measured clock offset
+(`reason: CLOCK_OFFSET_UNKNOWN` otherwise, `NOT_ATTACHED` without the
+simulator database).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `symbol` | `Symbol` | no | One symbol (default: every symbol) |
+| `from` | `Int` | no | Window start, epoch ns |
+| `to` | `Int` | no | Window end, exclusive |
+| `bins` | `Int` | no | Time bins, 10 to 600 (default 120) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "symbol", "clock", "from_ns", "to_ns", "bin_ns", "bins", "phases", "masks", "news", "metrics_version", "metrics", "reproduce" }` | The strip |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | `bins` out of range, a negative time, or `from` not before `to` |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/flows`
+
+Purpose: directed flows, seller -> buyer, per gateway pair and symbol: each
+pair's `trades`, `volume` (the symbol's shares), `value` (ticks, and money at
+the recorded scale) and its share of all its seller sold (`seller_share`) and
+all its buyer bought (`buyer_share`) in that symbol and window. Each
+execution counts once (a self-trade once, from a gateway to itself), as in
+`/audit/frames`'s flow ring and Sankey. Nothing is summed across symbols.
+`gateways` gives each gateway's `bought` and `sold` shares per symbol, as
+`maker` (its resting order was hit), `taker` (the aggressor) or `auction`
+(an uncross, no aggressor), and its `volume_share`: bought plus sold over
+twice the symbol's volume.
+With `bucket`, `buckets` holds the window's non-empty buckets, each with its
+pairs' trades and volume.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `symbol` | `Symbol` | no | One symbol (default: every symbol) |
+| `from` | `Int` | no | Window start, epoch ns |
+| `to` | `Int` | no | Window end, exclusive |
+| `bucket` | `Str` | no | `1s`, `10s`, `1m`, `5m`, `15m` or `1h`; at most 2,000 buckets |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "symbol", "bucket", "from_ns", "to_ns", "pairs", "gateways", "buckets", "metrics_version", "metrics", "reproduce" }` | The flows |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown bucket, more than 2,000 buckets (`field: "bucket"`), a negative time, or `from` not before `to` |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/frames`
+
+Purpose: playback frames for one illustration of one symbol. Every frame is
+a recorded event, never an invented state: one `trade` frame per execution in
+canonical order (`key` as `/audit/events` names it, its time, seller, buyer,
+quantity and price) with the state it leaves (`pairs`: the cumulative pair
+flows; `flow_ring` adds each gateway's `net` traded in the window), and a freeze frame
+(`gap`, `halt`, `freeze: true`) for every gap and halt in the window, which a
+player never tweens across. `skipped` lists the idle spans (over 5 s) a
+player skips, `skipped_ns` their total. `source` is `recorded`. Over `budget`
+(2,000) frames the window is cut into equal buckets, one `bucket` frame each
+(its trades, volume, first and last key, masks, state), and `bucketed` is
+true. `news_absorption` places news on the engine's clock: unavailable while
+the simulator's clock offset is not measured.
+
+The replay illustrations put each frame's state in `state` and the kind's
+facts in `context`:
+
+- `queue_ladder`: recorded level bars, `context.blocks: false`, the queue
+  order not determinable. With `job` (a succeeded `queue` job of the
+  symbol's whole book) it has a block per order in priority order and
+  `source: reproduced`.
+- `layering`, `momentum`: one `gateway`'s live orders against the recorded
+  book, and the trades with their aggressors.
+- `domino`: stop triggers, each linked to its trade, `RECORDED` when the
+  trigger names it, `HEURISTIC` otherwise.
+- `corridor`: the trades and the engine's halts with its own reference and
+  corridor. Thresholds come from the recorded configuration only.
+- `auction`: the call's recorded book, the indicatives and the uncross.
+  Without a book during the call, the indicative price alone.
+- `smp`: the resting orders, the incoming order, the cancel and the
+  configured policies.
+- `swimlane`: one `order`'s records between lanes, each with its own
+  clocks. A delta is only ever between two stamps of one clock. A finding
+  on the order is a `missing` frame.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `kind` | `Str` | yes | `flow_ring`, `sankey`, `news_absorption`, `queue_ladder`, `layering`, `domino`, `momentum`, `corridor`, `auction`, `smp` or `swimlane` |
+| `symbol` | `Str` | no | The symbol (required by every kind but `swimlane`) |
+| `from` | `Int` | no | Window start, epoch ns |
+| `to` | `Int` | no | Window end, exclusive |
+| `gateway` | `Str` | no | `layering`, `momentum`: the gateway whose orders are followed (required there) |
+| `order` | `Str` | no | `swimlane`: the order, its full id (required there) |
+| `job` | `Str` | no | `queue_ladder`: a succeeded `queue` job of the symbol's whole book |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "kind", "symbol", "source", "from_ns", "to_ns", "budget", "bucketed", "frames", "skipped", "skipped_ns", "context", "reproduce" }` | The frames |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown kind, no symbol (no order for `swimlane`, no gateway for `layering` or `momentum`), `job` on another kind or not a whole-book queue job of the symbol, a window of more than 50,000 records for a replay illustration (narrow it), a negative time, or `from` not before `to` |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol (or order) |
+| `UNKNOWN_JOB` | `404` | No job with this id |
+| `JOB_NOT_SUCCEEDED` | `409` | The `job` has not succeeded |
+| `CAPABILITY_UNAVAILABLE` | `409` | `news_absorption` without simulator context (`NOT_ATTACHED`) or a measured clock offset (`CLOCK_OFFSET_UNKNOWN`); no audit record (`NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/context`
+
+Purpose: context attached to the snapshot that is not audit evidence: the
+simulator's news events (`kind=news`) and true-value jumps (`kind=value`),
+read from the copy pinned with the snapshot, with their `provenance`
+(source, hash, the simulator's clock, `evidence: false`, the clock offset).
+Times are on the simulator's clock. The offset to the engine is measured only
+from events both clocks observed; none is recorded today, so it is not
+measured, no news event has an engine-clock time (`engine_ts_ns: null`) and
+each event's `pre_publication` analysis is unavailable
+(`CLOCK_OFFSET_UNKNOWN`; with a measured offset wider than the `window`,
+`CLOCK_OFFSET_EXCEEDS_WINDOW`). `kind=preset` (no gateway-to-preset mapping is
+recorded: `NO_PRESET_MAPPING`) and `kind=scenario_label` (`NOT_IN_RELEASE`)
+are not available. ADMIN only: the true value is ground truth.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `kind` | `Str` | yes | `news`, `value`, `preset` or `scenario_label` |
+| `symbol` | `Symbol` | no | News naming it (and market-wide news); its value jumps |
+| `from` | `Int` | no | From, epoch ns on the simulator's clock |
+| `to` | `Int` | no | To, exclusive |
+| `window` | `Str` | no | The pre-publication window: `1s`, `5s` (default), `30s`, `60s` |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "kind", "provenance", "window", "news", "value_jumps", "reproduce" }` | The context |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown kind or window, or another malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | No simulator context for this snapshot (`NOT_ATTACHED`), no preset mapping (`NO_PRESET_MAPPING`), scenario labels (`NOT_IN_RELEASE`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/summary`
+
+Purpose: the snapshot at a glance. `scope`: records, runs, extent, the
+gateways and symbols active. `activity`: executions (one per
+`trade.executed` identity within its run, whatever fills and drop copies
+say; `duplicate_trades` counts repeated identities, never counted twice),
+admitted orders, quote legs (a quote is not an order), owner cancellations,
+system cancellations by the engine's reason (a quote replacement and a halt
+cancel stay apart), and commands per family. `findings` per lane (the
+behavioural lane is R2's: `available: false`). `evidence`: gaps, the
+manifest state and what the evidence cannot support.
+
+The descriptive routes (`summary`, `participants`, `symbols`) are built
+once per generation by `prepare` and carry `metrics` (each metric's label,
+unit, definition, formula, denominator and policy) and `metrics_version`.
+Quantities and values are per symbol, in its own shares and integer ticks,
+and in money only at its recorded `tick_decimals` (null with
+`NO_TICK_SCALE` without one); nothing is summed across symbols. A ratio
+with a zero denominator is null, with its numerator.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "scope", "activity", "findings", "evidence", "metrics_version", "metrics", "reproduce" }` | The summary |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/participants`
+
+Purpose: one row per gateway that submitted a command, traded or had an
+order admitted: `commands` per family, `executions` (a self-trade once),
+`orders_admitted`, `quote_legs`, `owner_cancels`, `system_cancels` by
+reason, `open` (still resting at the end), `cancelled_order_rate` (owner
+cancellations over the entry cohort, every order and leg admitted in the
+snapshot; `censored` open orders shown), `message_to_trade` (counted
+commands: order entry, amendment, cancel, OCO, combo, quote and quote
+cancel, over the executions it took part in; null with its numerator
+without one), `lifetime` (median over ended orders, right-censored), its
+`symbols`, and `outcomes`: the order outcome funnel of its order entries
+(quote legs apart), `submitted` = `rejected` (per the engine's reject code)
+\+ `admitted`, and each admitted order's end once in `ends` (`filled`,
+`cancel.owner`, `cancel.system` per reason, `expired`, `open`), with the
+partially filled ones counted within their end. No quantity: those are per
+symbol.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | counted list envelope (`participants`) + `snapshot_id`, `generation`, `metrics_version`, `metrics`, `reproduce` | One row per gateway |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/participants/{gateway}`
+
+Purpose: one gateway's row and its activity per symbol, in that symbol's
+shares and ticks: `bought_qty`, `sold_qty` and their value, admitted and
+executed shares and `fill_ratio` under the amendment policy `max_quantity@1`
+(an order's admitted shares are the largest quantity it carried, admitted or
+amended up; a reduction does not shrink them).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `gateway` | `Str` | yes (path) | The gateway |
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "participant", "symbols", "metrics_version", "metrics", "reproduce" }` | The gateway |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No activity of this gateway in the snapshot |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/symbols`
+
+Purpose: one row per symbol, in its own shares and price scale:
+`executions`, `volume`, `value` and the price range (`low`, `high`, `first`,
+`last`) in integer ticks and money, admitted orders and legs,
+cancellations, and the gateways active in it.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | counted list envelope (`symbols`) + `snapshot_id`, `generation`, `metrics_version`, `metrics`, `reproduce` | One row per symbol |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `CAPABILITY_UNAVAILABLE` | `409` | The snapshot holds no audit record (`reason: NO_EVENTS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/episodes`
+
+Purpose: the replay's episodes in opening order, in its own kinds (`order`,
+`trade`, `quote`, `oco`, `combo`, `command`, `market_phase`, `session`,
+`gateway`, `index`, `recovery`, `orphan`), each with its `summary` (the
+replay's narration), `outcome`, `findings` (count) and `worst` severity, its
+`weakest_link`, what in its records the replay could not name (`unknown`),
+and for an order its lifeline's `side`, `type`, `end`, `lifetime_ns` and
+`phase` at admission (null for other kinds).
+
+With a window (`from`, `to`) the episodes overlapping it are listed, each as
+it was recorded over the whole snapshot. One the window cuts is
+`start_censored` (it began before) or `end_censored` (it continues after),
+never a lifecycle violation; one still open when the records end is always
+`end_censored`. `raw` is the `/audit/events` filter with the same scope
+(`gateway`, `symbol`, `run` and the window as receipt-time bounds) and the
+clauses no raw record has (`dropped`): the Explorer's Raw toggle.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `q` | `Str` | no | A typed filter (see Filters above) |
+| `from` | `Int` | no | Window start, epoch ns |
+| `to` | `Int` | no | Window end, exclusive |
+| `limit` | `Int` | no | Page size, 1-1000, default 100 |
+| `after` | `Cursor` | no | The previous page's `next_cursor`, with the same snapshot, filter and window |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | paginated list envelope (`episodes`, each `{ "id", "kind", "anchor", "actor", "symbol", "run", "opened", "closed", "opened_ns", "closed_ns", "outcome", "summary", "correlation_id", "findings", "worst", "weakest_link", "unknown", "side", "type", "end", "lifetime_ns", "phase", "start_censored", "end_censored" }`) + `snapshot_id`, `generation`, `filter`, `total`, `window`, `raw`, `reproduce` | One page of episodes |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed parameter or cursor, `from` not before `to` (`field: "to"`), or a filter that does not parse (`field: "q"`) |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/episodes/{episode_id}`
+
+Purpose: one episode as `/audit/episodes` lists it, its own `findings` (code,
+severity, lane, time, detail, source line) and its records in full (`events`,
+as `/audit/events` gives them, in episode order, each with its `role`).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `episode_id` | `Int` | yes (path) | The episode (`id` on `/audit/episodes`) |
+| `snapshot_id` | `Str` | yes | The snapshot |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "episode", "findings", "events", "reproduce" }` | The episode |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No episode with this id in the snapshot |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/graph`
+
+Purpose: the causal neighbourhood of one episode: the episodes within
+`depth` links of `root`, breadth first and at most `node_cap` (200), and the
+links among them, each with `relation`, `confidence`, `evidence` and
+`recorded` (stated by the records: `RECORDED`) or not (inferred by the
+replay: `CERTAIN`, `STRONG`, `HEURISTIC`). `recorded_only` follows recorded
+links only. Each node is an episode row with its `level` and `more`: the
+neighbours left out, beyond the depth or the cap; `omitted` counts them all
+and `truncated` says the cap was reached. Expand a node by asking for its
+own graph.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `root` | `Int` | yes | The episode to start from |
+| `depth` | `Int` | no | Links to follow, 1-3, default 1 |
+| `recorded_only` | `Bool` | no | Follow only recorded links (default false) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "root", "depth", "recorded_only", "node_cap", "truncated", "omitted", "nodes", "edges", "reproduce" }` | The bounded graph |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | `depth` out of 1-3, or another malformed value; `field` names it |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No episode `root` in the snapshot |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `POST /api/v1/audit/analyze`
+
+Purpose: the Explorer's Pivot. One enumerated measure over the admitted
+orders (order episodes that reached the book) that pass `q` (the episodes
+grammar) in the window, grouped by up to two enumerated dimensions; no
+expression or column name is accepted. Measures: `orders`;
+`owner_cancel_rate` (orders cancelled by their own gateway over admitted
+orders, with `numerator` and `denominator`); `median_lifetime` (ns, over
+orders that ended). Dimensions: `gateway`, `symbol`, `phase` (at admission),
+`type`, `side`, `end`, `run`. Each cell has `keys`, `value`, `n` (the rows
+it is over) and `drill`: the `/audit/episodes` filter (`q`, with the window)
+whose rows the cell was computed over, null when a key is unknown. `measure`
+carries its definition and population; `total` is the population. `q` may
+not name `kind` (the population is orders) nor a field a dimension groups by
+with `:`.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `measure` | `Str` | yes | `orders`, `owner_cancel_rate` or `median_lifetime` |
+| `dimensions` | `List[Str]` | no | Up to two, different |
+| `q` | `Str` | no | An episodes filter |
+| `from_ns` | `Str` | no | Window start, epoch ns, as decimal digits |
+| `to_ns` | `Str` | no | Window end, exclusive, as decimal digits |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "generation", "measure", "dimensions", "filter", "total", "cells", "reproduce" }` | The pivot; `reproduce.api` is the `POST` and its body |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown measure (`field: "measure"`) or dimension (`dimensions.N`), too many or repeated dimensions or a dimension also filtered (`dimensions`), `kind` or an unparsable filter (`q`), an unknown field |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The cursor's generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `GET /api/v1/audit/market/{symbol}/quality`
+
+Purpose: the symbol's market quality in the window, from its recorded book
+observations (each valid until the next one, a phase change, an uncross,
+lost records or the end of its run).
+
+- `coverage` cuts the window once: `eligible_ns` (continuous trading,
+  two-sided, outside gaps and halts) and `excluded` (`gap_ns`, `halt_ns`,
+  `unobserved_ns`: no valid observation, `other_phase_ns`, `one_sided_ns`),
+  which add up to `window_ns`.
+- `quoted_spread` and `depth` (displayed shares within `within_ticks` of the
+  best on each side) are weighted by eligible time, never averaged per
+  event; `presence` is the two-sided share of the observed continuous time;
+  `phases` gives each phase's own observed time and spread.
+- Trades (`trades`) are benchmarked from the taker's side (`aggressor_side`,
+  BUY +1, SELL -1) against `mid(t-)`, the last eligible observation that
+  began strictly before the trade: `effective_spread`
+  `= 2 * side_sign * (price - mid(t-))`, and per horizon `price_impact`
+  `= 2 * side_sign * (mid(t + h) - mid(t-))` and `realized_spread`
+  `= 2 * side_sign * (price - mid(t + h))`, each per share, share-weighted
+  and trade-weighted, in ticks and money. Auction prints are counted
+  (`auction_prints`) and never benchmarked against the continuous market;
+  a trade with no eligible mid before (`no_mid_before`) or after
+  (`no_mid_after`), or whose horizon runs past the evidence
+  (`not_covered`), is excluded and counted.
+
+Times are on the receipt clock; `metrics` defines every measure.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `symbol` | `Symbol` | yes (path) | The symbol |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `from` | `Int` | no | Window start, epoch ns (default: the snapshot's first record) |
+| `to` | `Int` | no | Window end, exclusive (default: just after the last record) |
+| `horizons` | `Str` | no | Comma list of `100ms`, `1s`, `5s`, `30s`, `60s` (default `1s,5s`) |
+| `depth` | `Int` | no | Depth within this many ticks of the best, 1-20 (default 5) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "symbol", "generation", "clock", "tick_decimals", "from_ns", "to_ns", "coverage", "quoted_spread", "depth", "presence", "phases", "trades", "effective_spread", "horizons", "metrics_version", "metrics", "reproduce" }` | The measures and their coverage |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown or repeated horizon (`field: "horizons"`), `depth` out of 1-20, a negative time, or `from` not before `to` (`field: "to"`) |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | The snapshot holds no record of this symbol |
+| `CAPABILITY_UNAVAILABLE` | `409` | No book observation was retained (`reason: NO_BOOK_OBSERVATIONS`) |
+| `NOT_PREPARED` | `409` | The snapshot's read models are not built yet; `job_id` names the `prepare` job |
+| `GENERATION_EXPIRED` | `409` | The generation was replaced and removed |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file the snapshot pinned is missing (`SOURCE_MISSING`) or changed (`SOURCE_CHANGED`) |
+
+### `POST /api/v1/audit/jobs`
+
+Purpose: queue derivative work, run by the audit worker process (one at a
+time, started and watched by the gateway; it never runs in a request):
+
+- `prepare`: build the snapshot's read models (canonical events, the replay
+  episode index, the market model) into scratch and publish them as its next
+  generation in one step. Without `options.force` a prepared snapshot answers
+  with the job that prepared it; with it, a rebuild.
+- `verify`: check every pinned file against its source now (`ok`,
+  `changed`, `missing`) and the manifest and day inventory as they are now.
+- `forensics_import`: check the `pm-sim-forensics` report now beside the
+  collection against the snapshot (`inputs_match`, statuses). A report is
+  attached to a snapshot by pinning it; this job does not change the
+  snapshot. No report: `unavailable` (`NOT_ATTACHED`).
+- `export`: one zip archive, downloaded from `GET /api/v1/audit/exports/{job_id}`.
+  `options.format` `bundle` takes the basket's `items` (at most 100: `order`
+  `<id>:<run>`, `episode`, `finding` position, `gap` `<run>:<eseq>`,
+  `gateway`). It holds the pinned descriptor, one file per item with its
+  content and the API request that answers it again, and a Markdown
+  summary. `csv` and `parquet` take a scope (`symbol`, `from_ns`,
+  `to_ns`): the records, order lifecycles, trades and participant metrics,
+  with a `descriptor.json` of columns, units, tick scales and metric
+  definitions. Parquet needs `pyarrow`, the `audit` extra; without it the
+  job is `unavailable` (`PARQUET_UNAVAILABLE`). `generation` pins the
+  read model; a removed one is `unavailable` (`GENERATION_EXPIRED`).
+  Credentials, the recorded configuration text and host paths are
+  redacted, CSV cells that would start a formula are escaped, and every
+  archive carries `inventory.json`.
+- `debrief`: the session debrief, an archive like an export's, downloaded
+  the same way. It holds `report.md` and `report.html`: the timeline, market
+  quality per symbol, every gateway's page, and the notable episodes, each
+  by its stated rule and linking into Market Replay. With
+  `options.gateway` it holds that gateway's own page alone
+  (`gateway-<id>`), every other gateway under a stable alias
+  (`Counterparty 1`, ...), with no reserve or refill data and no other
+  gateway's records. `clips` adds SVG frame strips of the notable episodes
+  under the same rules, each with the snapshot id and the source badge,
+  marked as teaching material, not evidence. `true_value` adds the
+  simulator's true value on its own clock: `unavailable` without
+  simulator context (`NOT_ATTACHED`) or for a session that did not end
+  with its shutdown (`SESSION_NOT_FINISHED`).
+- `rerun`: re-execute the snapshot's recorded commands through a fresh
+  engine, in a private data directory in the job's scratch (no socket, no
+  production state), and compare what it publishes with what was recorded.
+- `queue`: over that re-run, one order's place in its level after every
+  change (`options.order`), or one price level's orders in priority order
+  (`options.symbol` and `price_ticks`, optionally `side`), or the whole book
+  of a symbol in priority order (`options.symbol` alone: the queue ladder's
+  blocks, at most 5,000 readings). `anonymise`
+  relabels the other gateways `gateway A`, `B`, ... and drops their order
+  ids.
+- `scan`: run a behavioural detector profile over the snapshot, or over
+  `options.symbol`, `from_ns` and `to_ns`. `options.profile` is required:
+  `{ "id", "version", "detectors": { "<detector id>": { ... } } }`, and
+  every detector named gives every one of its parameters (there are no
+  defaults): the framework's `window_ns`, `min_samples`, `min_baseline`,
+  `group_gap_ns` and `escalate_after` (a key's groups in one scan before
+  they are escalated), then the detector's own. `*_ns` parameters are
+  decimal strings, counts integers, ratios numbers. The detectors are
+  `layering`, `churn`, `paired_round_trips`, `circular_ring`,
+  `self_trade_smp`, `price_run_reversal`, `momentum_ignition`,
+  `stop_hunting`, `iceberg_pinging`, `breaker_gaming`, `auction_steering`,
+  `close_window`, `liquidity_withdrawal`, `counterparty_concentration`,
+  `adverse_selection`, `pre_publication` and `lead_lag`; another id is
+  refused (`field:
+  "options.profile.detectors.<id>"`). A calibrated example profile is
+  `docs/examples/detector-profiles/classroom-r2.json`; there is no default.
+- `threshold_sweep`: the threshold workbench. Re-run `options.detector` of
+  the base `options.profile` with each of `values` (2-12, distinct) of its
+  `parameter`, over this snapshot and up to 8 other `snapshots`, within the
+  scan's optional scope. Each value is a new profile version,
+  `<version>+<parameter>=<value>`, with the base's other parameters. Nothing
+  is rewritten: no `scan` result changes, and the sweep adds nothing to the
+  baseline store, so each session's baseline is its own earlier windows.
+  A snapshot pinned with scenario labels is scored as the corpus is: each
+  label of the detector's pattern found or missed, each group true or
+  false; an unlabelled snapshot's groups are counted, not judged.
+
+A snapshot the re-run cannot reproduce makes a `rerun` or `queue` job
+`unavailable` with the earliest missing prerequisite's reason
+(`NO_SEQUENCE`, `NO_ENGINE_START`, `NO_RECORDED_CONFIG`, `SEQUENCE_GAP`,
+`RECORDER_RESTART`; `RERUN_UNAVAILABLE` for the re-run's own refusal), and a
+`queue` about an order the trail does not hold, `UNKNOWN_ENTITY`.
+
+An identical request while one is active returns that job. A job ends
+`succeeded`, `failed`, `cancelled` or `unavailable`; a job ending other than
+by succeeding publishes nothing and leaves the last generation as it was, and
+its scratch directory is removed. A job whose worker died is `failed`
+(`WORKER_LOST`) on the next read of it. Limits: one hour per job, 4 GiB per
+worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `kind` | `Str` | yes | `prepare`, `verify`, `forensics_import`, `rerun`, `queue`, `export`, `debrief`, `scan` or `threshold_sweep` |
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `options` | `Object` | no | `force` (`prepare` only); for `queue` either `order` (a full order id) or `symbol` and `price_ticks` with an optional `side` (`BUY`, `SELL`), and `anonymise`. No other field is accepted |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `202 Accepted` | `{ "job_id", "kind", "snapshot_id", "options", "state", "stage", "progress", "heartbeat_at", "created_at", "started_at", "finished_at", "reason", "detail", "result_id" }` | The job (`progress` is `{ "done", "total" }` once the total is known, else null) |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | An unknown kind or option, `force` on another kind (`field: "options.force"`), a queue option on another kind, a queue naming both or neither an order and a level, a `scan` without a profile or with an unknown detector, a missing, unknown, mistyped or out-of-bounds parameter (`field` names it), `profile` on another kind, a `threshold_sweep` without a profile, detector, parameter or values, a detector the profile lacks, a parameter it does not have, repeated values or a value that is not a valid parameter (`field: "options.values[<i>]"`), its own or a repeated snapshot in `snapshots`, a sweep option on another kind, an unknown field |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id, or one of a sweep's `snapshots` |
+| `UNKNOWN_ENTITY` | `404` | A level's symbol the snapshot holds no record of |
+
+### `GET /api/v1/audit/jobs/{job_id}`
+
+Purpose: a job's state (`queued`, `running`, `succeeded`, `failed`,
+`cancelled`, `unavailable`), stage, measured `progress`, the worker's last
+`heartbeat_at` (it beats every second while running), timestamps, and
+`reason` when it ended other than by succeeding (`WORKER_LOST`, `TIMEOUT`,
+`CANCELLED`, `JOB_ERROR`, `DISK_LOW`, `NOT_ATTACHED`, or a source reason
+such as `SOURCE_CHANGED`). Reading a job also resolves stranded ones. Poll
+it only while a job is active.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `job_id` | `Str` | yes (path) | The job |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "job_id", "kind", "snapshot_id", "options", "state", "stage", "progress", "heartbeat_at", "created_at", "started_at", "finished_at", "reason", "detail", "result_id" }` | The job |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | The id is malformed |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_JOB` | `404` | No job with this id |
+
+### `POST /api/v1/audit/jobs/{job_id}/cancel`
+
+Purpose: cancel derivative work, never an exchange order. A queued job ends
+`cancelled` now; a running one is asked to stop and does so at its next
+progress report, publishing nothing and removing its scratch. An ended job is
+returned unchanged.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `job_id` | `Str` | yes (path) | The job |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `202 Accepted` | `{ "job_id", "kind", "snapshot_id", "options", "state", "stage", "progress", "heartbeat_at", "created_at", "started_at", "finished_at", "reason", "detail", "result_id" }` | The job: cancelled, or asked to stop |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | The id is malformed |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_JOB` | `404` | No job with this id |
+
+### `GET /api/v1/audit/exports/{job_id}`
+
+Purpose: a succeeded `export` or `debrief` job's archive, as `application/zip`. It holds
+the job's members and `inventory.json`, which lists each member's SHA-256
+and size, the redactions (`credential`, `configuration_text`, `host_path`,
+with counts) and the truncations (what was cut, how much was kept of how
+much). The archive's own SHA-256 and the member list are in the job's
+result (`GET /api/v1/audit/results/{job_id}`). The key is sent as a header,
+never in the URL.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `job_id` | `Str` | yes | The `export` job (path) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `application/zip` | The archive |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed job id |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_JOB` | `404` | No job with this id |
+| `JOB_NOT_SUCCEEDED` | `409` | The job is not a succeeded `export` or `debrief` |
+
+### `GET /api/v1/audit/results/{job_id}`
+
+Purpose: a succeeded job's typed result: for `prepare`, the published
+`generation`, whether an existing one was `reused`, and what was built
+(`records`, `built_at`, `detection`, `version`); for `verify`, `checked_at`,
+each pinned file's `state`, the `manifest` and `days` now; for
+`forensics_import`, the report's `sha256`, `inputs_match`, `differing`,
+`statuses` and the snapshot's own `pinned_sha256`; for `rerun`, the
+`verdict` (`agree`, `differ`), each check's `count` and `samples` (`E1`
+outputs with no recorded input, `E2` differing outputs, `E4` the final
+book), the `first_divergence`, `commands`, `book` (compared or why not:
+the engine book pinned with the snapshot), `versions` and `note`; for
+`queue`, the `target`, the `rows` (position, orders and shares ahead with
+their gateways; or the level's orders in priority order), the `verdict`
+and `validity`. From the first divergence on the question's symbol (or an
+input the re-run cannot reproduce, for every symbol) every reading and the
+verdict are withheld: `validity.state` is `invalidated`, with
+`invalid_from` and the number `withheld`. A reproduced queue is the re-run's,
+never recorded truth past a divergence. For `scan`, the `profile` and one
+entry per detector: its full `detector` declaration (rule, required
+records, phases, order types, formulas, parameters with units, baseline,
+clock, gap policy), the `thresholds` it ran with, the `scope`, its `state`
+(`completed`, `insufficient_data`: `NO_COMPARABLE_WINDOW`; `unsupported`:
+`MISSING_EVENTS`, `TOO_MANY_WINDOWS` (over 50,000), or for `pre_publication`
+`CLOCK_OFFSET_UNKNOWN`, `CLOCK_OFFSET_EXCEEDS_WINDOW` or `NOT_ATTACHED`; `failed`:
+`DETECTOR_ERROR`) with `reason` and `detail`, the `windows` (`size_ns`, `total`, `eligible`, `evaluated`,
+`insufficient`, and `excluded` spans with their reason: `gap`, a recording
+gap touches it, or `partial`), the number of `comparisons`, the
+`baseline`'s sources and sample counts (the same key's earlier windows in
+this snapshot, and windows other snapshots' scans recorded that end before
+this session's first record), and the `candidates` grouped per
+key (each group's components with their inputs and evidence, and `escalated` when its key recurs `escalate_after` times; the declaration's `privileged` inputs, such as stop owners and iceberg refills, are operator-only), with the detector's `counter_explanations` (its own, then any the scope raises: recording gaps, halts). Only a
+`completed` detector has a candidate list; `no_candidates` is true only
+when that list is empty. For `threshold_sweep`, the `detector`
+declaration, the `parameter`, the `base` (profile `id`, `version` and the
+parameter's `value`) and one entry per value: its `profile` (the new
+version, ready for a `scan`), per snapshot its `state` and `reason`, the
+labelled `scenario`, `comparisons`, `groups`, `escalated`, and for a
+labelled snapshot `labels`, `found`, `missed`, `true_groups` and
+`false_groups` (null otherwise), and their `totals` with
+`sessions_not_completed`. A snapshot it could not read is `unavailable`
+with its reason (`UNKNOWN_SNAPSHOT`, `NOT_PREPARED`, a source reason).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `job_id` | `Str` | yes (path) | The job |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "job_id", "kind", "snapshot_id", "finished_at", "content" }` | The result |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | The id is malformed |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_JOB` | `404` | No job with this id |
+| `JOB_NOT_SUCCEEDED` | `409` | Not finished, or ended other than by succeeding; `state` and `reason` say how |
+
+### `POST /api/v1/audit/dispositions`
+
+Purpose: a reviewer's disposition (design §4.3) of a finding or a
+behavioural candidate: `unreviewed`, `in_review`, `explained`,
+`needs_follow_up` or `escalated`, with a reason. It supersedes the subject's
+current disposition, which is kept (`superseded_by`); nothing is deleted,
+and `explained` changes no detector threshold, profile or result. The
+reviewer is the calling ADMIN gateway. Review state is the Audit GUI's own
+(`review.db` in its store), never the audit files or read models.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `subject` | `Object` | yes | `{ "kind": "finding" or "candidate", "ref" }`: a finding's `ref` (`/findings`), or a candidate's `<detector>:<group id>` (`/results` of a `scan`) |
+| `state` | `Str` | yes | One of the five |
+| `reason` | `Str` | yes | Why (1-2,000 characters) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "id", "snapshot_id", "subject", "state", "reason", "reviewer", "at", "superseded_by" }` | The new, current disposition |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No such finding in the snapshot, or no such candidate in a succeeded `scan` of it |
+| `NOT_PREPARED` | `409` | A finding was named and the read models are not built yet |
+| `GENERATION_EXPIRED` | `409` | The read-model generation was replaced while reading |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file went or changed since the pin |
+
+### `GET /api/v1/audit/dispositions`
+
+Purpose: with `kind` and `ref`, one subject's current `state` (`unreviewed`
+without a disposition) and its `history`, newest first; without, each
+reviewed subject's current disposition in the snapshot (`subjects`).
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `kind` | `Str` | no | `finding` or `candidate`, with `ref` |
+| `ref` | `Str` | no | The subject, with `kind` |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "subject", "state", "history" }` or `{ "snapshot_id", "subjects" }` | One subject, or every reviewed one |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | The snapshot's evidence went or changed |
+
+### `POST /api/v1/audit/cases`
+
+Purpose: open a review case (design §9.8) with its title and investigation
+question; the calling ADMIN gateway owns it. A case is not a legal hold:
+preserving its evidence needs a retention policy.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `title` | `Str` | yes | 1-200 characters |
+| `question` | `Str` | yes | The investigation question, 1-2,000 characters |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "case_id", "title", "question", "owner", "status", "created_at", "updated_at", "items", "snapshots", "notes" }` | The case, empty |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+
+### `GET /api/v1/audit/cases`
+
+Purpose: every case, newest first, with its title, question, owner, status
+and the number of items not removed.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| none | | | |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "cases" }` | The cases |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+
+### `GET /api/v1/audit/cases/{case_id}`
+
+Purpose: a case: its `items` (each with the snapshot it comes from, who
+added it, and for a finding or candidate its current `disposition`; a
+removed item stays, with `removed_by` and `removed_at`), the `snapshots` its
+items come from, and its `notes`.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "case_id", "title", "question", "owner", "status", "created_at", "updated_at", "items", "snapshots", "notes" }` | The case |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+
+### `PATCH /api/v1/audit/cases/{case_id}`
+
+Purpose: change a case's `title`, `question` or `status` (`open`,
+`closed`). A closed case takes no new items or notes until it is reopened.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+| `title` | `Str` | no | 1-200 characters |
+| `question` | `Str` | no | 1-2,000 characters |
+| `status` | `Str` | no | `open` or `closed` |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | The case, as `GET` | The case after the change |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+
+### `POST /api/v1/audit/cases/{case_id}/items`
+
+Purpose: add an evidence-basket item (`order`, `episode`, `finding`, `gap`,
+`gateway`, with the basket's `ref`) or a behavioural `candidate` to a case,
+with the snapshot it comes from, which is then linked to the case. A finding
+or candidate must exist in the snapshot; the other kinds are references, as
+the basket holds them.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+| `snapshot_id` | `Str` | yes | The snapshot the item comes from |
+| `kind` | `Str` | yes | One of the six |
+| `ref` | `Str` | yes | The item |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "item_id", "snapshot_id", "kind", "ref", "added_by", "added_at", "removed_by", "removed_at", "disposition" }` | The item |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | No such finding in the snapshot, or no such candidate in a succeeded `scan` of it |
+| `NOT_PREPARED` | `409` | A finding was named and the read models are not built yet |
+| `GENERATION_EXPIRED` | `409` | The read-model generation was replaced while reading |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | A retained file went or changed since the pin |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+| `CASE_CLOSED` | `409` | The case is closed |
+
+### `DELETE /api/v1/audit/cases/{case_id}/items/{item_id}`
+
+Purpose: remove an item from a case. It is marked removed, by whom and
+when, and stays in the case's record: nothing is deleted.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+| `item_id` | `Str` | yes (path) | The item |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | The case, as `GET` | The case, the item marked removed |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+| `UNKNOWN_ITEM` | `404` | No such item, or it was already removed |
+| `CASE_CLOSED` | `409` | The case is closed |
+
+### `POST /api/v1/audit/cases/{case_id}/notes`
+
+Purpose: a reviewer's note on a case; the calling ADMIN gateway is its
+author.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | yes (path) | The case |
+| `body` | `Str` | yes | 1-10,000 characters |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `201 Created` | `{ "note_id", "author", "body", "at" }` | The note |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_CASE` | `404` | No case with this id |
+| `CASE_CLOSED` | `409` | The case is closed |
+
+### `GET /api/v1/audit/review-log`
+
+Purpose: every review change, newest first: who (`actor`), when, what
+(`disposition.set`, `case.create`, `case.update`, `case.item_add`,
+`case.item_remove`, `case.note`), its target, and the state `before` and
+`after`. Each change and its entry are written in one transaction. A
+case's log (`case_id`) also holds the dispositions set on the findings and
+candidates it holds or held, in their snapshots.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `case_id` | `Str` | no | One case's changes |
+| `snapshot_id` | `Str` | no | One snapshot's changes |
+| `limit` | `Int` | no | Entries (1-1,000, default 100) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "entries" }` | The changes |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or body |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+
+### `GET /api/v1/audit/behaviour`
+
+Purpose: the behavioural lane (design §4.3, §9.6). `scan` is the latest
+`scan` job of the snapshot, in any state; `result` the latest succeeded
+one (null without one: `NO_SCAN`, never "no candidates"), whose
+`detectors` are shown. Each detector has its `detector` declaration (its
+rule and version), the `profile` id and version, every `thresholds`
+value, its `state`, `reason` and `detail`, `windows`, `comparisons`,
+`baseline`, `truncated` and `counter_explanations`, and its candidate
+groups in the scope (`groups`, `escalated`, `no_candidates` true only for
+a completed detector without one). A candidate has its `ref`
+(`<detector>:<id>`, what a disposition or case names), `key`, the
+`gateways` and `symbols` the key names, its interval, per-rule `strength`
+and `escalated` (review priority), never a severity, its first 20
+`components` (`components_total`), and its current `disposition` (null
+when unreviewed). A detector lists its first 200 candidates by time;
+`groups` counts them all, and `GET /results/{job_id}` has every candidate
+and component.
+
+**Arguments**
+
+| Name | Type | Req | Description |
+|---|---|---|---|
+| `snapshot_id` | `Str` | yes | The snapshot |
+| `symbol` | `Str` | no | Only candidates whose key names this symbol (Market's Patterns tab) |
+
+**Reply**
+
+| Status | Shape | Meaning |
+|---|---|---|
+| `200 OK` | `{ "snapshot_id", "symbol", "scan", "result", "detectors" }` | The lane |
+
+**Errors**
+
+| Code | Status | When |
+|---|---|---|
+| `VALIDATION` | `400` | A malformed id or symbol |
+| `READ_ONLY` | `403` | Read-only key |
+| `ROLE_DENIED` | `403` | Caller is not ADMIN |
+| `UNKNOWN_SNAPSHOT` | `404` | No snapshot with this id |
+| `UNKNOWN_ENTITY` | `404` | A symbol the snapshot holds no record of |
+| `AUDIT_SOURCE_UNAVAILABLE` | `503` | The snapshot's evidence went or changed |
 
 ## Operational notes
 

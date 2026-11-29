@@ -37,7 +37,7 @@ const apiFetchMock = vi.fn(async (path: string) => {
           fill_qty: 40,
           fill_price: 150.5,
           remaining_qty: 60,
-          trade_id: "t-1",
+          trade_ids: '["000001-000001291"]',
         },
         {
           seq: 2,
@@ -50,7 +50,7 @@ const apiFetchMock = vi.fn(async (path: string) => {
           fill_qty: 25,
           fill_price: 151.0,
           remaining_qty: 0,
-          trade_id: "t-2",
+          trade_ids: '["000001-000001292"]',
         },
       ],
     };
@@ -93,8 +93,8 @@ beforeEach(() => {
 describe("TradeHistoryPage (§13.5)", () => {
   it("renders fill rows from GET /history/fills", async () => {
     wrap(<TradeHistoryPage />);
-    await waitFor(() => expect(screen.getByText("t-1")).toBeTruthy());
-    expect(screen.getByText("t-2")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("000001-000001291")).toBeTruthy());
+    expect(screen.getByText("000001-000001292")).toBeTruthy();
     // Order IDs render as short (8-char) links.
     expect(screen.getByText("buy-orde")).toBeTruthy();
   });
@@ -119,7 +119,7 @@ describe("TradeHistoryPage (§13.5)", () => {
               fill_qty: 5,
               fill_price: 151.5,
               remaining_qty: 0,
-              trade_id: "t-3",
+              trade_ids: '["000001-000001293"]',
             },
           ],
         };
@@ -130,7 +130,7 @@ describe("TradeHistoryPage (§13.5)", () => {
     }) as never);
 
     wrap(<TradeHistoryPage />);
-    await waitFor(() => expect(screen.getByText("t-3")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("000001-000001293")).toBeTruthy());
     expect(apiFetchMock).toHaveBeenCalledTimes(2);
     expect(apiFetchMock.mock.calls[0]?.[0]).toContain("limit=5000");
     expect(apiFetchMock.mock.calls[1]?.[0]).toContain("after=next-page");
@@ -138,15 +138,15 @@ describe("TradeHistoryPage (§13.5)", () => {
 
   it("filters by side client-side", async () => {
     wrap(<TradeHistoryPage />);
-    await waitFor(() => expect(screen.getByText("t-1")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("000001-000001291")).toBeTruthy());
     fireEvent.change(screen.getByLabelText("Filter side"), { target: { value: "SELL" } });
-    expect(screen.queryByText("t-1")).toBeNull(); // the BUY fill is filtered out
-    expect(screen.getByText("t-2")).toBeTruthy();
+    expect(screen.queryByText("000001-000001291")).toBeNull(); // the BUY fill is filtered out
+    expect(screen.getByText("000001-000001292")).toBeTruthy();
   });
 
   it("prepends a live order.fill row with a +N badge for a swept fill", async () => {
     wrap(<TradeHistoryPage />);
-    await waitFor(() => expect(screen.getByText("t-1")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("000001-000001291")).toBeTruthy());
     act(() => {
       wsHandlers["order.fill"]!({
         data: {

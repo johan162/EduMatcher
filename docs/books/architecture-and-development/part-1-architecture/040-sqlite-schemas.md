@@ -1163,6 +1163,9 @@ CREATE INDEX idx_ev_ts ON events(ts)
 
 | Object | Field | Declared type | Not null | Default | Primary key |
 |---|---|---|---|---|---|
+| `table: engine_observations` | `msg_id` | `TEXT` | no |  | 1 |
+| `table: engine_observations` | `topic` | `TEXT` | yes |  |  |
+| `table: engine_observations` | `sim_ts_ns` | `INTEGER` | yes |  |  |
 | `table: news_events` | `event_seq` | `INTEGER` | no |  | 1 |
 | `table: news_events` | `id` | `TEXT` | yes |  |  |
 | `table: news_events` | `ts_ns` | `INTEGER` | yes |  |  |
@@ -1180,6 +1183,16 @@ CREATE INDEX idx_ev_ts ON events(ts)
 | `table: value_jumps` | `value` | `REAL` | yes |  |  |
 
 ### DDL
+
+#### `table engine_observations`
+
+```sql
+CREATE TABLE engine_observations (
+            msg_id TEXT PRIMARY KEY,
+            topic TEXT NOT NULL,
+            sim_ts_ns INTEGER NOT NULL
+        )
+```
 
 #### `table news_events`
 

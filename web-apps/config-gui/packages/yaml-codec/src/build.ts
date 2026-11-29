@@ -449,6 +449,9 @@ function buildApiGateways(draft: EngineConfigDraft): PlainConfig {
       // its own defaults (the local engine/index buses, data/clearing.db).
       ...(gw.clearingDb !== undefined ? { clearing_db: gw.clearingDb } : {}),
       ...(gw.eodDb !== undefined ? { eod_db: gw.eodDb } : {}),
+      ...(gw.auditCollections !== undefined
+        ? { audit_collections: gw.auditCollections.map((c) => ({ id: c.id, path: c.path })) }
+        : {}),
       ...(gw.marketDataCacheSec !== undefined
         ? { market_data_cache_sec: gw.marketDataCacheSec }
         : {}),
@@ -499,6 +502,8 @@ export function buildConfigDocument(draft: EngineConfigDraft): PlainConfig {
       depth_snapshot_tolerance_ticks: draft.depthSnapshotToleranceTicks,
     },
   };
+  // Only when set: a config without it is not a simulation.
+  if (draft.simulation) cfg.simulation = true;
 
   if (draft.auctionIndicativeIntervalSec !== DEFAULT_AUCTION_INDICATIVE_INTERVAL_SEC) {
     cfg.auction_indicative_interval_sec = draft.auctionIndicativeIntervalSec;

@@ -72,6 +72,7 @@ from edumatcher.messaging.bus import (
 from edumatcher.market_sim.news import NewsDesk, Rumour
 from edumatcher.market_sim.news_history import (
     NEWS_HISTORY_DB,
+    append_engine_observation,
     append_news_event,
     prune_news_events,
     append_value_jumps,
@@ -87,6 +88,7 @@ from edumatcher.models.generated.system import (
 )
 from edumatcher.models.message import (
     decode,
+    decode_envelope,
     make_book_snapshot_request_msg,
     make_session_state_request_msg,
     make_symbols_request_msg,
@@ -488,7 +490,10 @@ class Runner:
                     next_ask = now + 2.0
                 if self.sub in events:
                     while self.sub.poll(0):
-                        self._on_engine(*decode(self.sub.recv_multipart()), now)
+                        frames = self.sub.recv_multipart()
+                        if self.sim.news_history_path is not None:
+                            observe_engine(self.sim.news_history_path, frames, time.time_ns())  # fmt: skip
+                        self._on_engine(*decode(frames), now)
                 if self.pull in events:
                     while self.pull.poll(0):
                         topic, payload = decode(self.pull.recv_multipart())
@@ -527,6 +532,20 @@ class Runner:
         elif topic == TOPIC_STARTUP_RECOVERY:
             log.warning("engine restarted; re-reading its session")
             self.sim.session = None  # asked again until it answers
+
+
+def observe_engine(path: Path, frames: list[bytes], ts_ns: int) -> None:
+    """Record a ``session.state`` heard from the engine, by its message id,
+    at *ts_ns* on this process's clock (the clock news is stamped with): the
+    audit trail holds the same message on pm-audit's clock, so the Audit GUI
+    can measure the offset between the two. A message without an envelope
+    names nothing to match and is not stored."""
+    topic, _ = decode(frames)
+    if topic != TOPIC_SESSION_STATE:
+        return
+    env = decode_envelope(frames)
+    if env is not None:
+        append_engine_observation(path, env.msg_id, topic, ts_ns)
 
 
 def _engine_subscriber() -> zmq.Socket[bytes]:

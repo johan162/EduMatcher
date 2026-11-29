@@ -8,6 +8,7 @@ import { useSymbolStore } from "@/store/useSymbolStore.js";
 import { useHaltStore } from "@/store/useHaltStore.js";
 import { useConnectionHealth } from "@/hooks/useConnectionHealth.js";
 import { RecentEventsFeed } from "@/components/admin/RecentEventsFeed.js";
+import { HaltBadge } from "@/components/market/Badges.js";
 import { buildMarketRows } from "@/lib/marketRows.js";
 import { SESSION_PHASE_META } from "@/lib/sessionState.js";
 import { formatPrice, formatQty } from "@/lib/formatters.js";
@@ -122,9 +123,7 @@ export function AdminDashboardPage() {
                     <td className="px-2 py-1 text-right font-mono">{ordersBySymbol[r.symbol] ?? 0}</td>
                     <td className="px-2 py-1">
                       {r.halted ? (
-                        <span className="rounded bg-halt px-1.5 py-0.5 text-[9px] font-semibold text-black">
-                          {r.haltLevel ? `HALT ${r.haltLevel}` : "HALT"}
-                        </span>
+                        <HaltBadge level={r.haltLevel} />
                       ) : (
                         <span className="text-[10px] text-fg-faint">ok</span>
                       )}

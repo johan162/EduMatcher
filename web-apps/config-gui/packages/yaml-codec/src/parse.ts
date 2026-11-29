@@ -42,6 +42,7 @@ import {
 const KNOWN_TOP_LEVEL_KEYS = new Set([
   "sessions_enabled",
   "require_mm_seed_quotes",
+  "simulation",
   "enforce_collars",
   "enforce_circuit_breakers",
   "engine_tuning",
@@ -321,6 +322,7 @@ function draftFromMapping(raw: Record<string, unknown>): ImportResult {
   // what the file means.
   draft.sessionsEnabled = asBool(raw.sessions_enabled, true);
   draft.requireMmSeedQuotes = asBool(raw.require_mm_seed_quotes, true);
+  draft.simulation = asBool(raw.simulation, false);
   draft.mmObligationDefaults = {
     enforceMmObligation: false,
     mmMaxSpreadTicks: ENGINE_DEFAULT_MM_MAX_SPREAD_TICKS,
@@ -893,6 +895,12 @@ function parseApiGateways(node: unknown, draft: EngineConfigDraft): void {
         }))
       : [];
     const auditDb = asString(value.audit_db);
+    const auditCollections = Array.isArray(value.audit_collections)
+      ? value.audit_collections.filter(isDict).map((c) => ({
+          id: asString(c.id) ?? "",
+          path: asString(c.path) ?? "",
+        }))
+      : undefined;
     const optional = {
       clearingDb: asString(value.clearing_db),
       eodDb: asString(value.eod_db),
@@ -912,6 +920,7 @@ function parseApiGateways(node: unknown, draft: EngineConfigDraft): void {
         (asString(value.log_level) as ApiGatewayConfig["logLevel"]) ?? "info",
       statsDb: asString(value.stats_db) ?? "data/stats.db",
       ...(auditDb !== undefined ? { auditDb } : {}),
+      ...(auditCollections !== undefined ? { auditCollections } : {}),
       ...Object.fromEntries(
         Object.entries(optional).filter(([, v]) => v !== undefined),
       ),

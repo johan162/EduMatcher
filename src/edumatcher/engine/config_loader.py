@@ -458,6 +458,12 @@ class EngineConfig:
     #: ../../../docs/books/participant-guide/part-3-market-making/010-market-maker-quotes.md). Set to False to allow a
     #: MARKET_MAKER gateway to exist with a genuinely empty book at startup.
     require_mm_seed_quotes: bool = True
+    #: This deployment is a simulation: nobody's real money is at stake.
+    #: The engine itself does nothing different; tools that must never
+    #: touch a real market (the scenario bots, ``pm-sim-scenarios``) refuse
+    #: a configuration without it, and ``system.startup`` carries it in
+    #: every audit trail.
+    simulation: bool = False
     #: Seeds the generator that picks each reopening call phase's random end.
     #: Engine-wide, so it lives here rather than on any one symbol. ``None``
     #: seeds from OS entropy; set an integer for reproducible demos and tests.
@@ -1450,6 +1456,9 @@ def engine_config_from_raw(raw: dict[str, Any]) -> EngineConfig:
     require_mm_seed_quotes_raw = raw.get("require_mm_seed_quotes", True)
     if not isinstance(require_mm_seed_quotes_raw, bool):
         raise ValueError("Engine config 'require_mm_seed_quotes' must be a boolean")
+    simulation_raw = raw.get("simulation", False)
+    if not isinstance(simulation_raw, bool):
+        raise ValueError("Engine config 'simulation' must be a boolean")
     for sym in mm_global_symbol_policies:
         if sym not in symbols:
             raise ValueError(
@@ -1676,6 +1685,7 @@ def engine_config_from_raw(raw: dict[str, Any]) -> EngineConfig:
         enforce_collars=enforce_collars_raw,
         enforce_circuit_breakers=enforce_cb_raw,
         require_mm_seed_quotes=require_mm_seed_quotes_raw,
+        simulation=simulation_raw,
         reopening_random_seed=_parse_reopening(
             (
                 cb_defaults_raw.get("reopening")

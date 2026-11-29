@@ -2084,6 +2084,20 @@ def _check_runtime_flags(raw: dict[str, Any], results: list[CheckResult]) -> Non
             )
         )
 
+    if "simulation" in raw and not isinstance(raw.get("simulation"), bool):
+        results.append(
+            CheckResult(
+                code="S135",
+                severity=Severity.ERROR,
+                message=(
+                    "'simulation' must be a boolean when provided. "
+                    f"Got '{raw.get('simulation')}'."
+                ),
+                suggestion="Set simulation to true (a simulated market) or false.",
+                path="simulation",
+            )
+        )
+
     require_mm_seed_quotes = raw.get("require_mm_seed_quotes")
     if "require_mm_seed_quotes" in raw and not isinstance(require_mm_seed_quotes, bool):
         results.append(
@@ -3252,6 +3266,7 @@ _API_INSTANCE_KEYS = frozenset(
         "audit_db",
         "clearing_db",
         "eod_db",
+        "audit_collections",
         "order_retention_sec",
         "market_data_cache_sec",
         "engine_pull_addr",
@@ -3266,6 +3281,7 @@ _API_INSTANCE_KEYS = frozenset(
 _API_RATE_LIMIT_KEYS = frozenset({"writes_per_second", "burst"})
 _API_TIMEOUT_KEYS = frozenset({"engine_auth_sec", "engine_reply_sec", "wait_ack_sec"})
 _API_CREDENTIAL_KEYS = frozenset({"api_key", "gateway_id", "description"})
+_API_COLLECTION_KEYS = frozenset({"id", "path"})
 
 
 def _report_unknown_keys(
@@ -3356,6 +3372,15 @@ def _check_unknown_process_keys(
                     f"{base}.credentials[{index}]",
                     results,
                 )
+        collections = instance.get("audit_collections")
+        if isinstance(collections, list):
+            for index, collection in enumerate(collections):
+                _report_unknown_keys(
+                    collection,
+                    _API_COLLECTION_KEYS,
+                    f"{base}.audit_collections[{index}]",
+                    results,
+                )
 
 
 _ENGINE_TOP_LEVEL_KEYS = frozenset(
@@ -3367,6 +3392,7 @@ _ENGINE_TOP_LEVEL_KEYS = frozenset(
         "enforce_collars",
         "enforce_circuit_breakers",
         "require_mm_seed_quotes",
+        "simulation",
         "auction_indicative_interval_sec",
         "engine_tuning",
         "mm_obligation_defaults",

@@ -68,6 +68,7 @@ KNOWN_TOP_LEVEL: frozenset[str] = frozenset(
         "engine_tuning",
         "mm_obligation_defaults",
         "require_mm_seed_quotes",
+        "simulation",
         "risk_controls",
         "circuit_breaker_defaults",
         "participant_defaults",

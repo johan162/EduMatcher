@@ -99,6 +99,23 @@ export function SessionsTab() {
           </div>
         )}
 
+        <FieldRow
+          label="Simulation"
+          path="simulation"
+          htmlFor="simulation"
+          help={{
+            text: "simulation. Marks this deployment as a simulation: nothing at stake is real. The engine behaves the same; pm-sim-scenarios refuses a configuration without it, and every audit trail records it.",
+            docHref: "../docs/books/reference-manual/part-3-configuration/010-schema-and-process-blocks.md",
+          }}
+        >
+          <Switch
+            id="simulation"
+            aria-label="Simulation"
+            checked={draft.simulation}
+            onCheckedChange={(checked) => update((d) => (d.simulation = checked))}
+          />
+        </FieldRow>
+
         {canSee("I") && (
           <FieldRow
             label="Emit schedule block"

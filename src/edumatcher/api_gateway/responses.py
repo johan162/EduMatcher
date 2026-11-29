@@ -21,7 +21,15 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, create_model
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictFloat,
+    StrictInt,
+    create_model,
+)
 
 from edumatcher.compdb import store as compdb
 from edumatcher.models.generated.rest import book as rest_book
@@ -1182,3 +1190,1802 @@ class Balances(_Counted):
         description="False when pm-eod has not run here yet (no ledger): the "
         "lists are then empty because nothing is settled, not because of a fault."
     )
+
+
+# ---------------------------------------------------------------------------
+# Audit (ADMIN): evidence collections, snapshots and the replay's read model
+# ---------------------------------------------------------------------------
+
+
+class AuditCollectionRow(BaseModel):
+    id: str = Field(description="The collection id; requests name it, never a path.")
+    available: bool = Field(description="Whether its directory can be read now.")
+    reason: str | None = Field(
+        description="Why not, as a stable code (`SOURCE_MISSING`); null when available."
+    )
+    files: int = Field(ge=0, description="Audit files (active, parts, archives) found.")
+
+
+class AuditCollections(_Counted):
+    collections: list[AuditCollectionRow]
+
+
+class AuditSnapshotRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    collection_id: str = Field(
+        min_length=1, max_length=32, description="The collection to pin, by id."
+    )
+
+
+class AuditSourceFile(BaseModel):
+    name: str = Field(description="Relative to the collection, e.g. `audit.log`.")
+    kind: Literal["active", "part", "archive"]
+    size: int = Field(ge=0, description="Bytes in the file when pinned.")
+    cutoff: int = Field(ge=0, description="Bytes the snapshot reads.")
+    torn_bytes: int = Field(
+        ge=0, description="A partial last line of the active file, left out."
+    )
+    sha256: str = Field(description="Hash of the bytes the snapshot reads.")
+    day: str | None = Field(
+        description="The trading day of a part or archive; null for the active file."
+    )
+
+
+class AuditRun(BaseModel):
+    run: int = Field(
+        description="Engine restart epoch within the snapshot, as `run` on "
+        "`/events`: 0, then +1 at each later `system.startup`."
+    )
+    run_seq: int | None = Field(description="The engine's run (`system.startup`).")
+    started_ts: str | None = Field(
+        description="Receipt time of its `system.startup`; null when its records "
+        "begin without one (the trail starts mid-run)."
+    )
+    config_sha256: str | None = Field(
+        description="Hash of the configuration it announced; null when none."
+    )
+    first_ts: str = Field(description="Receipt time of its first record.")
+    last_ts: str = Field(description="Receipt time of its last record.")
+    records: int = Field(ge=0)
+    with_envelope: int = Field(ge=0, description="Records with a causal envelope.")
+    ordering: Literal["eseq", "legacy", "mixed"] = Field(
+        description="`eseq`: every record carries the engine's sequence; "
+        "`legacy`: none does (ordered by envelope time, receipt, position)."
+    )
+
+
+class AuditDay(BaseModel):
+    day: str
+    state: Literal["retained", "unmanifested", "unsealed", "retired", "missing"] = (
+        Field(
+            description="`retained`: archived and entered in the manifest; "
+            "`unmanifested`: archived, no entry; `unsealed`: open day parts; "
+            "`retired`: removed by retention (tombstone); `missing`: entered, but "
+            "its archive is gone."
+        )
+    )
+    files: list[str] = Field(description="The snapshot's files for the day.")
+    content_ok: bool | None = Field(
+        description="Its archive matches its manifest entry; null without an archive."
+    )
+
+
+class AuditCapability(BaseModel):
+    available: bool
+    reason: str | None = Field(description="Stable code; null when available.")
+    detail: str = Field(
+        description="The evidence behind the reason; when available, what it rests on, or empty."
+    )
+
+
+class AuditForensicsInput(BaseModel):
+    name: str = Field(description="Relative to the data dir, e.g. `audit.log`, `stats.db`.")  # fmt: skip
+    kind: Literal["audit", "store"]
+    size: int = Field(ge=0)
+    sha256: str
+
+
+class AuditForensicsReport(BaseModel):
+    sha256: str = Field(description="Hash of the report as pinned.")
+    size: int = Field(ge=0)
+    tool_version: str | None
+    cut_trade_id: str | None = Field(
+        description="The highest trade id present in every trade store the checks compared."
+    )
+    statuses: dict[str, int] = Field(description="Checks per status, PASS included.")
+    inputs: list[AuditForensicsInput] = Field(description="Every file the checks read.")
+    inputs_match: bool = Field(
+        description="Whether its audit inputs are exactly the snapshot's audit files."
+    )
+    differing: list[str] = Field(description="Audit files the two disagree on.")
+
+
+class AuditManifestProblem(BaseModel):
+    day: str | None = Field(description="The day concerned; null for the chain itself.")
+    message: str
+    kind: Literal["chain", "content"]
+
+
+class AuditManifest(BaseModel):
+    state: Literal["absent", "verified", "failed"] = Field(
+        description="`absent`: no `audit/manifest.jsonl`; `verified`: chain and "
+        "archives check; `failed`: see `problems`."
+    )
+    entries: int = Field(ge=0)
+    head_sha256: str | None = Field(
+        description="Hash of the newest entry, to compare with a copy kept elsewhere."
+    )
+    anchored: bool = Field(
+        description="Whether the head was checked against an independently kept "
+        "copy. Always false in this release: a verified chain shows edits, not a "
+        "rewritten chain."
+    )
+    problems: list[AuditManifestProblem]
+    chain_ok: bool | None = Field(description="The hash chain links; null without a manifest.")  # fmt: skip
+    content_ok: bool | None = Field(
+        description="Every current day matches its archive; null without a manifest."
+    )
+    anchor: str | None = Field(
+        description="The independently kept head it was checked against; null "
+        "(no anchor is configured in this release)."
+    )
+    checked_at: str | None = Field(description="When it was verified (UTC).")
+
+
+class AuditSymbol(BaseModel):
+    symbol: str
+    tick_decimals: int | None = Field(
+        description="The scale its records state; null when none does (prices "
+        "cannot be shown in money)."
+    )
+
+
+class AuditJobProgress(BaseModel):
+    done: int = Field(ge=0)
+    total: int = Field(ge=0)
+
+
+AuditJobKind = Literal[
+    "prepare",
+    "verify",
+    "forensics_import",
+    "rerun",
+    "queue",
+    "export",
+    "debrief",
+    "scan",
+    "threshold_sweep",
+]
+
+
+class AuditJob(BaseModel):
+    job_id: str
+    kind: AuditJobKind
+    snapshot_id: str
+    options: dict[str, Any]
+    state: Literal[
+        "queued", "running", "succeeded", "failed", "cancelled", "unavailable"
+    ]
+    stage: str | None = Field(description="What the worker is doing now.")
+    progress: AuditJobProgress | None = Field(
+        description="Measured progress, once the total is known; null before."
+    )
+    heartbeat_at: str | None = Field(description="The worker's last beat (UTC).")
+    created_at: str
+    started_at: str | None
+    finished_at: str | None
+    reason: str | None = Field(
+        description="Why it ended other than by succeeding (`WORKER_LOST`, "
+        "`TIMEOUT`, `CANCELLED`, `JOB_ERROR`, `DISK_LOW`, `NOT_ATTACHED`, or a "
+        "source reason)."
+    )
+    detail: str | None
+    result_id: str | None = Field(description="`GET /results/{id}` once it succeeded.")
+
+
+class AuditExportItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["order", "episode", "finding", "gap", "gateway", "candidate"]
+    ref: str = Field(min_length=1, max_length=80, description="As the basket names it: `<order id>:<run>`, an episode id, a finding's position, `<run>:<eseq>`, a gateway, or a behavioural candidate's `<detector>:<group id>` (from a succeeded scan).")  # fmt: skip
+
+
+class AuditScanProfile(BaseModel):
+    """A detector profile (design §4.3; decision D3: no default)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=64, pattern="^[A-Za-z0-9._-]+$")
+    version: str = Field(min_length=1, max_length=80, description="A threshold sweep's versions are `<version>+<parameter>=<value>`.")  # fmt: skip
+    detectors: dict[str, dict[str, Any]] = Field(
+        max_length=50,
+        description="Per detector id, every one of its parameters: `*_ns` as decimal strings, counts as integers, ratios as numbers.",  # fmt: skip
+    )
+
+
+class AuditJobOptions(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    force: bool = Field(
+        default=False, description="`prepare` only: rebuild a prepared snapshot."
+    )
+    order: str | None = Field(
+        default=None,
+        pattern="^[0-9a-f]{32}$",
+        description="`queue`: the order (its full id) whose place in its level to follow.",
+    )
+    symbol: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=64,
+        description="`queue`: the level's symbol.",
+    )
+    price_ticks: int | None = Field(
+        default=None,
+        ge=0,
+        description="`queue`: the level's price, in the symbol's ticks.",
+    )
+    side: Literal["BUY", "SELL"] | None = Field(
+        default=None, description="`queue`: one side of the level (default both)."
+    )
+    anonymise: bool = Field(
+        default=False,
+        description="`queue`: other gateways as `gateway A`, `B`, ..., and no order ids but the asked one.",
+    )
+    format: Literal["bundle", "csv", "parquet"] | None = Field(
+        default=None, description="`export`: the evidence bundle of `items`, or the scope's tables as CSV or Parquet."  # fmt: skip
+    )
+    items: list[AuditExportItem] | None = Field(
+        default=None, max_length=100, description="`export` `bundle`: the basket's items (at most 100)."  # fmt: skip
+    )
+    from_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="`export` tables: window start, epoch ns.")  # fmt: skip
+    to_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="`export` tables: window end, epoch ns.")  # fmt: skip
+    generation: int | None = Field(default=None, ge=1, description="`export`: the read-model generation the items were seen in (default the current).")  # fmt: skip
+    question: str | None = Field(default=None, max_length=500, description="`export` `bundle`: the investigation question, for the summary.")  # fmt: skip
+    gateway: str | None = Field(default=None, min_length=1, max_length=64, description="`debrief`: one gateway's own page only, every other gateway under an alias.")  # fmt: skip
+    true_value: StrictBool = Field(default=False, description="`debrief`: include the simulator's true value (a finished session with simulator context only).")  # fmt: skip
+    clips: StrictBool = Field(default=False, description="`debrief`: add teaching clips (SVG frame strips) of the notable episodes.")  # fmt: skip
+    profile: AuditScanProfile | None = Field(default=None, description="`scan`: the detector profile to run (required; there is no default). `threshold_sweep`: the base profile.")  # fmt: skip
+    detector: str | None = Field(default=None, min_length=1, max_length=64, description="`threshold_sweep`: the profile's detector to re-run.")  # fmt: skip
+    parameter: str | None = Field(default=None, min_length=1, max_length=64, description="`threshold_sweep`: the detector's parameter to vary.")  # fmt: skip
+    values: list[StrictInt | StrictFloat | str] | None = Field(default=None, min_length=2, max_length=12, description="`threshold_sweep`: the parameter's values to try (2-12, distinct; `*_ns` as decimal strings).")  # fmt: skip
+    snapshots: list[str] | None = Field(default=None, max_length=8, description="`threshold_sweep`: other pinned snapshots to run it over too (at most 8), such as labelled scenario sessions.")  # fmt: skip
+
+
+class AuditJobRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: AuditJobKind
+    snapshot_id: str = Field(min_length=1, max_length=64)
+    options: AuditJobOptions = Field(default_factory=AuditJobOptions)
+
+
+class AuditResult(BaseModel):
+    job_id: str
+    kind: AuditJobKind
+    snapshot_id: str
+    finished_at: str | None
+    content: dict[str, Any] = Field(description="The kind's typed result.")
+
+
+class AuditGap(BaseModel):
+    kind: Literal["gap", "discontinuity"] = Field(
+        description="`gap`: values skipped; `discontinuity`: repeated or decreasing."
+    )
+    run: int
+    after_eseq: int
+    next_eseq: int
+    missing: int = Field(description="Messages lost (0 for a discontinuity).")
+    before_ts: str = Field(description="Receipt time of the record before.")
+    after_ts: str = Field(description="Receipt time of the record after.")
+    file: str = Field(description="Where the record after was read.")
+    line: int
+    topics: dict[str, int] | None = Field(
+        description="Lost messages per topic; null when the scope is unknown (a "
+        "lost message's topic never spoke again)."
+    )
+    affects: list[str] = Field(
+        description="The capabilities whose conclusions it may undermine: all that "
+        "depend on completeness when the scope is unknown."
+    )
+
+
+class AuditPrerequisite(BaseModel):
+    id: str
+    label: str
+    state: Literal["met", "missing", "unknown"] = Field(
+        description="`unknown`: the records cannot show it."
+    )
+    detail: str
+    at: str | None = Field(description="Receipt time where it first fails.")
+    file: str | None
+    line: int | None
+
+
+class AuditEligibility(BaseModel):
+    eligible: bool
+    earliest_missing: str | None = Field(
+        description="The prerequisite not met that fails first in the trail."
+    )
+    prerequisites: list[AuditPrerequisite] = Field(description="In checking order.")
+
+
+class AuditClockOffset(BaseModel):
+    measured: bool = Field(description="Measured from events both clocks observed.")
+    offset_ns: str | None = Field(description="Simulator clock minus the engine's.")
+    uncertainty_ns: str | None
+    reason: str | None = Field(
+        description="`NO_CO_OBSERVED_EVENTS` when not measured (no engine message the simulator recorded receiving is in the trail)."
+    )
+    detail: str
+
+
+class AuditSimContext(BaseModel):
+    source: str = Field(description="`market_sim_news.db` beside the trail.")
+    sha256: str = Field(description="Of its rows; part of the snapshot id.")
+    news_events: int
+    value_jumps: int
+    first_ns: str | None = Field(description="Its extent, on the simulator's clock.")
+    last_ns: str | None
+    offset: AuditClockOffset
+    clock: Literal["simulator"]
+    evidence: bool = Field(description="Always false: context, not audit evidence.")
+
+
+class AuditSnapshot(BaseModel):
+    snapshot_id: str
+    generation: int | None = Field(
+        description="The published read-model generation; null until its "
+        "`prepare` job has succeeded (reads answer `409 NOT_PREPARED` before)."
+    )
+    prepare: AuditJob | None = Field(
+        description="The latest `prepare` job of the snapshot; null when none was needed."
+    )
+    collection_id: str
+    created_at: str = Field(description="When it was first pinned (UTC).")
+    entries: int = Field(ge=0, description="Audit records it holds.")
+    first_ts: str | None = Field(description="Receipt time of its first record.")
+    last_ts: str | None = Field(description="Receipt time of its last record.")
+    files: list[AuditSourceFile]
+    runs: list[AuditRun]
+    capabilities: dict[str, AuditCapability] = Field(
+        description="Each analysis, and why it is unavailable when it is."
+    )
+    manifest: AuditManifest = Field(description="The evidence manifest when pinned.")
+    days: list[AuditDay] = Field(
+        description="Every day the files or the manifest know of, oldest first."
+    )
+    symbols: list[AuditSymbol] = Field(
+        description="Every symbol a priced record names, by name."
+    )
+    forensics: AuditForensicsReport | None = Field(
+        description="The attached `pm-sim-forensics` report (`forensics/` beside "
+        "the collection); null when none is attached or it cannot be read."
+    )
+    gaps: list[AuditGap] = Field(
+        description="Every break of the engine-wide sequence within a run."
+    )
+    eligibility: dict[str, AuditEligibility] = Field(
+        description="`rerun` and `queue`: each prerequisite, and the earliest missing."
+    )
+    sim_context: AuditSimContext | None = Field(
+        description="The simulator's history pinned as context; null when there is none."
+    )
+
+
+class AuditSource(BaseModel):
+    file: str | None = Field(description="Audit file, relative to the collection.")
+    line: int = Field(description="1-based line in that file.")
+
+
+class AuditPrice(BaseModel):
+    name: str
+    raw: float = Field(description="As recorded (ticks for a `*_ticks` field).")
+    display: float | None = Field(
+        description="In money, with the recorded scale; null when no scale is known."
+    )
+    tick_decimals: int | None
+
+
+class AuditRecord(BaseModel):
+    key: str = Field(description="Canonical order key: run, sequence, receipt, read position.")  # fmt: skip
+    run: int = Field(
+        description="Engine restart epoch within the snapshot: 0 for the first "
+        "run, +1 at each later `system.startup`."
+    )
+    eseq: int | None = Field(description="Engine socket-wide sequence.")
+    topic_seq: int | None = Field(description="Per-topic sequence.")
+    receipt_ts: str = Field(description="pm-audit's receipt stamp, as recorded.")
+    receipt_ns: str = Field(description="The same, in epoch nanoseconds, as a string.")
+    topic: str
+    kind: str = Field(description="The topic with its gateway/symbol part removed.")
+    symbol: str | None
+    actor: str | None
+    msg_id: str | None
+    causation_id: str | None
+    correlation_id: str | None
+    late: bool = Field(description="Arrived after its reorder window closed.")
+    fields: dict[str, Any] = Field(
+        description="The recorded payload; every `*_ns` integer as a string."
+    )
+    prices: list[AuditPrice]
+    source: AuditSource
+    flags: list[str] = Field(
+        description="What the replay could not name: `UNKNOWN_TOPIC`, `UNKNOWN_ENUM` "
+        "(highlighted, never dropped)."
+    )
+
+
+class AuditFilterClause(BaseModel):
+    field: str
+    op: Literal[":", "<", "<=", ">", ">="]
+    values: list[str | int] = Field(
+        description="Typed: strings, or nanoseconds (durations as numbers; times, "
+        "epoch ns, as decimal strings); after `:`, the alternatives."
+    )
+    text: str = Field(description="The clause as the server reads it.")
+
+
+class AuditFilter(BaseModel):
+    text: str = Field(
+        description="The canonical filter: clauses sorted, values as read. Pass it "
+        "back as `q`."
+    )
+    clauses: list[AuditFilterClause]
+
+
+class AuditTotal(BaseModel):
+    value: int
+    qualifier: Literal["exact", "lower_bound"] = Field(
+        description="`lower_bound`: at least this many (counting stopped)."
+    )
+
+
+class AuditReproduceApi(BaseModel):
+    method: Literal["GET"]
+    url: str = Field(description="The request that returns this response again.")
+
+
+class AuditReproduceCli(BaseModel):
+    command: str = Field(
+        description="A `pm-audit-replay` command line selecting the same entities."
+    )
+    collection_id: str
+    env: str = Field(
+        description="The variable to set to the collection's directory "
+        "(`audit_collections`); no path is ever sent."
+    )
+    note: str
+
+
+class AuditReproduce(BaseModel):
+    api: AuditReproduceApi
+    cli: AuditReproduceCli | None
+    cli_reason: str | None = Field(description="Why there is no command line.")
+
+
+class AuditEventPage(_Page):
+    snapshot_id: str
+    generation: int = Field(description="The read-model generation this page is from.")
+    filter: AuditFilter
+    total: AuditTotal = Field(description="Every match of the filter, not this page.")
+    events: list[AuditRecord] = Field(description="In canonical order.")
+    reproduce: AuditReproduce
+
+
+class AuditStoryEpisode(BaseModel):
+    id: int = Field(description="Episode id, local to the snapshot's index.")
+    kind: str
+    anchor: str
+    actor: str | None
+    correlation_id: str | None
+    root_msg_id: str | None
+    symbol: str | None
+    run: int = Field(description="Engine restart epoch, as `run` on `/events`.")
+    run_seq: int | None = Field(description="`run_seq` as a payload stated it, if any.")
+    opened: str
+    closed: str | None
+    outcome: str
+    summary: str
+    derived: dict[str, Any] = Field(
+        description="pm-audit-replay's derived facts (receipt-clock seconds)."
+    )
+
+
+class AuditStoryBeat(BaseModel):
+    episode: int
+    seq: int
+    sort_key: str
+    msg_id: str | None
+    causation_id: str | None
+    correlation_id: str | None
+    topic_seq: int | None
+    eseq: int | None
+    publisher_run: int
+    receipt_ts: str
+    topic: str
+    kind: str
+    role: str | None
+    late: bool
+    text: str = Field(description="The deterministic narration of this fact.")
+    source: AuditSource
+    fields: dict[str, Any]
+    prices: dict[str, float]
+
+
+class AuditStoryLink(BaseModel):
+    from_: int = Field(alias="from")
+    to: int
+    relation: str
+    confidence: Literal["RECORDED", "CERTAIN", "STRONG", "HEURISTIC", "NONE"]
+    evidence: str
+
+    model_config = ConfigDict(populate_by_name=True)
+
+
+class AuditForensicsScope(BaseModel):
+    stores: list[str] = Field(description="The stores the check reads.")
+    cut_trade_id: str | None = Field(description="Trades compared up to this id.")
+
+
+class AuditForensicsCheck(BaseModel):
+    id: str = Field(description="The pm-sim-forensics check id, e.g. `E2`.")
+    oracle: str | None
+    title: str | None
+    status: Literal["FAIL", "ERROR", "SKIPPED"]
+    violations: int | None
+    note: str
+    samples: list[Any] = Field(description="Sample rows, as the report holds them.")
+    scope: AuditForensicsScope
+
+
+class AuditFinding(BaseModel):
+    origin: Literal["replay", "forensics"] = Field(
+        default="replay",
+        description="pm-audit-replay, or an imported pm-sim-forensics check.",
+    )
+    code: str = Field(
+        description="The replay's finding code, or `SIM_FORENSICS` for a check."
+    )
+    severity: Literal["info", "warn", "error"]
+    lane: Literal["evidence", "consistency", "operations", "behaviour"]
+    episode: int | None = Field(description="Null for a forensics check.")
+    receipt_ts: str | None = Field(description="Null for a forensics check.")
+    detail: str
+    source: AuditSource | None = Field(description="Null for a forensics check.")
+    episode_kind: str | None = None
+    anchor: str | None = None
+    check: AuditForensicsCheck | None = Field(
+        default=None, description="The imported check, for `origin: forensics`."
+    )
+    pos: int | None = Field(
+        default=None,
+        description="Its place in the snapshot's ordered findings (`/findings/{pos}`); "
+        "on `/findings` only.",
+    )
+    symbol: str | None = Field(default=None, description="Its episode's symbol.")
+    gateway: str | None = Field(default=None, description="Its episode's gateway.")
+    recurrence: int | None = Field(
+        default=None, description="Findings of this code in the snapshot."
+    )
+    ref: str | None = Field(
+        default=None,
+        description="Its reference, stable across generations (`origin:code:file:line`, or `forensics:<check>`): what a disposition names.",  # fmt: skip
+    )
+
+
+class AuditStory(BaseModel):
+    snapshot_id: str
+    entity_kind: str
+    entity_id: str = Field(description="The id in full (a prefix was accepted).")
+    run_id: int | None
+    depth: int
+    episodes: list[AuditStoryEpisode]
+    beats: list[AuditStoryBeat] = Field(description="In canonical order.")
+    links: list[AuditStoryLink]
+    anomalies: list[AuditFinding]
+    reproduce: AuditReproduce
+
+
+class AuditLane(BaseModel):
+    available: bool
+    reason: str | None = None
+    count: int | None = Field(
+        description="Findings in the lane (all of them, not this page); null when "
+        "the lane is unavailable."
+    )
+    detail: str | None = Field(default=None, description="`behaviour`: which scan it counts, how many of its rules completed, or why there is nothing to count.")  # fmt: skip
+
+
+class AuditForensicsSummary(BaseModel):
+    available: bool = Field(description="Whether a matching report is merged.")
+    reason: str | None = Field(
+        description="`NOT_ATTACHED`, `REPORT_UNREADABLE` or `DIFFERENT_INPUTS`."
+    )
+    detail: str
+    statuses: dict[str, int] | None = Field(
+        description="The report's checks per status; null when none is readable."
+    )
+
+
+class AuditRules(BaseModel):
+    detection: str | None = Field(description="The replay's detection settings.")
+    rules_version: int | None = Field(description="The episode index's rules version.")
+    version: str | None = Field(description="The version that built the read model.")
+
+
+class AuditFindingPage(_Page):
+    snapshot_id: str
+    generation: int = Field(description="The read-model generation this page is from.")
+    filter: AuditFilter
+    total: AuditTotal = Field(description="Every match of the filter, not this page.")
+    rules: AuditRules = Field(description="What produced the findings.")
+    lanes: dict[str, AuditLane] = Field(description="Every finding, whatever the filter.")  # fmt: skip
+    forensics: AuditForensicsSummary
+    findings: list[AuditFinding] = Field(description="Worst first, then by time.")
+    reproduce: AuditReproduce
+
+
+class AuditCadence(BaseModel):
+    observations: int = Field(ge=0, description="Book observations of the symbol in the snapshot.")  # fmt: skip
+    median_interval_ns: str | None = Field(
+        description="Median time between consecutive observations in one engine "
+        "run; bins are never finer. Null with fewer than two."
+    )
+    min_interval_ns: str | None
+    max_interval_ns: str | None
+
+
+class AuditPriceLevel(BaseModel):
+    price_ticks: int
+    price: str | None = Field(
+        description="At the recorded `tick_decimals`; null when none is recorded."
+    )
+
+
+class AuditMask(BaseModel):
+    kind: Literal["gap", "halt"] = Field(
+        description="`gap`: records were lost (no cells); `halt`: the symbol was "
+        "halted (the observed book keeps its cells)."
+    )
+    from_ns: str
+    to_ns: str
+    detail: str
+
+
+class AuditPhase(BaseModel):
+    phase: str | None = Field(description="Session phase; null when unknown.")
+    from_ns: str
+    to_ns: str
+
+
+class AuditHeatmapColumn(BaseModel):
+    start_ns: str
+    end_ns: str
+    covered_ns: str = Field(description="Time in the bin some observation was valid.")
+    observations: int = Field(ge=0, description="Observations valid in the bin.")
+    age_ns: str | None = Field(
+        description="Age of the newest observation at the end of its time in the "
+        "bin; null when none."
+    )
+    masks: list[Literal["gap", "halt"]]
+    bids: list[tuple[int, float]] = Field(
+        description="`[price_ticks, displayed qty]`, the quantity weighted by the "
+        "time each observation covered."
+    )
+    asks: list[tuple[int, float]]
+
+
+class AuditHeatmap(BaseModel):
+    snapshot_id: str
+    symbol: str
+    clock: Literal["receipt"] = Field(description="The clock every time is on.")
+    tick_decimals: int | None
+    from_ns: str
+    to_ns: str
+    bin_ns: str
+    bins: int
+    requested_bins: int
+    cadence: AuditCadence
+    levels: list[AuditPriceLevel] = Field(description="Every level with a cell, low to high.")  # fmt: skip
+    columns: list[AuditHeatmapColumn]
+    masks: list[AuditMask]
+    phases: list[AuditPhase]
+    reproduce: AuditReproduce
+
+
+class AuditLifelineSegment(BaseModel):
+    start_ns: str
+    end_ns: str
+    price_ticks: int | None = Field(
+        description="Limit price; the stop price while `stop`; null while `market`."
+    )
+    displayed_qty: int = Field(ge=0, description="Shown on the book; 0 unless `book`.")
+    state: Literal["book", "stop", "market"]
+    cause: Literal["admission", "fill", "refill", "amend", "trigger"] = Field(
+        description="What started this segment."
+    )
+
+
+class AuditLifeline(BaseModel):
+    order_id: str
+    run: int = Field(description="Engine restart epoch, as `run` on `/events`.")
+    gateway: str | None
+    side: str | None
+    order_type: str | None = Field(description="Null for a quote leg.")
+    quote_id: str | None
+    start_ns: str = Field(
+        description="Admission: the accepted `order.ack`/`quote.ack`."
+    )
+    start_censored: bool = Field(description="Admitted before the window.")
+    end: Literal[
+        "filled", "cancel.owner", "cancel.system", "expired", "open", "censored"
+    ] = Field(
+        description="`open`: still resting when its run's records end; "
+        "`censored`: the window ends first."
+    )
+    end_ns: str | None
+    end_reason: str | None = Field(description="The engine's reason for `cancel.system`.")  # fmt: skip
+    filled_qty: int = Field(ge=0)
+    segments: list[AuditLifelineSegment] = Field(
+        description="Clipped to the window; a new one at each amendment, fill, "
+        "iceberg refill or trigger."
+    )
+
+
+class AuditLifelineLevel(BaseModel):
+    side: str | None
+    state: Literal["book", "stop", "market"]
+    price_ticks: int | None
+    orders: int
+    segments: int
+    max_displayed_qty: int
+    from_ns: str
+    to_ns: str
+    ends: dict[str, int] = Field(
+        description="How the lifelines whose last segment is here ended."
+    )
+
+
+class AuditLifelines(BaseModel):
+    snapshot_id: str
+    symbol: str
+    clock: Literal["receipt"]
+    tick_decimals: int | None
+    from_ns: str
+    to_ns: str
+    filter: AuditFilter
+    total: AuditTotal = Field(description="The orders the filter passes.")
+    aggregated: bool = Field(
+        description="True when `segments` exceeds `segment_cap`: `lifelines` is "
+        "empty and `levels` holds per-level aggregates."
+    )
+    segment_cap: int
+    segments: int = Field(description="Segments in the window (all of them).")
+    without_admission: int = Field(
+        description="Orders of the symbol with events but no admission in their "
+        "run (e.g. restored by a restart): no lifeline."
+    )
+    lifelines: list[AuditLifeline]
+    levels: list[AuditLifelineLevel]
+    reproduce: AuditReproduce
+
+
+class AuditSources(BaseModel):
+    state: Literal["ok", "failed"] = Field(
+        description="The retained files now, by size and modification time."
+    )
+    reason: str | None = Field(description="`SOURCE_MISSING` or `SOURCE_CHANGED`.")
+    detail: str
+
+
+class AuditVerifySummary(BaseModel):
+    job_id: str
+    state: str
+    reason: str | None
+    finished_at: str | None
+    checked_at: str | None
+    changed: list[str] = Field(description="Pinned files whose bytes differ now.")
+    missing: list[str]
+
+
+class AuditIntegrity(BaseModel):
+    state: Literal["absent", "checked_unanchored", "checked_anchored", "failed"] = (
+        Field(
+            description="`failed` when the manifest, a pinned file or the latest verify "
+            "failed; `checked_unanchored` when they pass but no copy of the head is "
+            'kept off this host; `absent`: no manifest. Never "verified".'
+        )
+    )
+    manifest: AuditManifest
+    files: list[AuditSourceFile]
+    days: list[AuditDay]
+    sources: AuditSources
+    verify: AuditVerifySummary | None = Field(
+        description="The latest `verify` job; null when none ran."
+    )
+
+
+class AuditEvidenceFirst(BaseModel):
+    receipt_ts: str
+    severity: str
+    detail: str
+    source: AuditSource
+
+
+class AuditEvidenceCount(BaseModel):
+    count: int = Field(description="Zero is a measured zero.")
+    first: AuditEvidenceFirst | None
+
+
+class AuditCoverageBlock(BaseModel):
+    entries: int
+    first_ts: str | None
+    last_ts: str | None
+    runs: list[AuditRun]
+    gaps: list[AuditGap]
+    torn_bytes: int = Field(description="A partial last line left out of the snapshot.")
+    evidence: dict[str, AuditEvidenceCount] = Field(
+        description="The replay's evidence findings, per code."
+    )
+
+
+class AuditLinks(BaseModel):
+    total: int
+    by_confidence: dict[str, int] = Field(
+        description="`RECORDED`, `CERTAIN`, `STRONG`, `HEURISTIC`, `NONE`."
+    )
+    records: int
+    with_envelope: int = Field(description="Records carrying a causal envelope.")
+
+
+class AuditIndex(BaseModel):
+    generation: int
+    built_at: str | None
+    records: int | None
+    detection: str | None
+    version: str | None = Field(description="The version that built it.")
+    rules_version: int | None
+    current_version: str
+    current_rules_version: int
+    current_detection: str
+    stale: bool = Field(
+        description="Built by another version, rules or detection than this "
+        "gateway's: rebuild with `prepare` and `force`."
+    )
+    stale_reason: str | None
+    prepare: AuditJob | None = Field(description="The latest `prepare` job.")
+
+
+class AuditCoverage(BaseModel):
+    snapshot_id: str
+    generation: int = Field(description="The read-model generation this answer is from.")  # fmt: skip
+    current_generation: int | None = Field(
+        description="The newest; a view keeps its own until it chooses to move."
+    )
+    integrity: AuditIntegrity
+    coverage: AuditCoverageBlock
+    links: AuditLinks = Field(description="Link confidence, as the replay states it.")
+    behaviour: AuditCapability = Field(description="Behavioural strength (R2).")
+    clocks: dict[str, AuditEvidenceCount] = Field(
+        description="Engine, client and receipt clock warnings, per code."
+    )
+    eligibility: dict[str, AuditEligibility]
+    index: AuditIndex
+    reproduce: AuditReproduce
+
+
+class AuditEpisode(BaseModel):
+    id: int = Field(description="The episode, local to the snapshot's index.")
+    kind: str = Field(description="The replay's episode kind.")
+    anchor: str = Field(description="Its order, trade, quote, OCO, combo or command id.")  # fmt: skip
+    actor: str | None
+    symbol: str | None
+    run: int
+    opened: str
+    closed: str | None
+    opened_ns: str
+    closed_ns: str | None
+    outcome: str
+    summary: str = Field(description="pm-audit-replay's one-line narration.")
+    correlation_id: str | None
+    findings: int
+    worst: Literal["info", "warn", "error"] | None
+    weakest_link: str | None = Field(description="Its weakest link's confidence.")
+    unknown: list[str] = Field(description="`UNKNOWN_TOPIC`, `UNKNOWN_ENUM` in its records.")  # fmt: skip
+    side: str | None = Field(description="An order's; null for other kinds.")
+    type: str | None
+    end: str | None
+    lifetime_ns: str | None
+    phase: str | None = Field(description="The phase an order was admitted in.")
+    start_censored: bool = Field(description="It began before the window.")
+    end_censored: bool = Field(
+        description="It continues after the window, or is still open when the records end."
+    )
+
+
+class AuditEpisodeWindow(BaseModel):
+    from_ns: str | None
+    to_ns: str | None
+
+
+class AuditRawScope(BaseModel):
+    q: str = Field(description="The `/audit/events` filter with the same scope.")
+    dropped: list[str] = Field(description="Clauses no raw record has.")
+
+
+class AuditEpisodePage(_Page):
+    snapshot_id: str
+    generation: int
+    filter: AuditFilter
+    total: AuditTotal
+    window: AuditEpisodeWindow
+    raw: AuditRawScope
+    episodes: list[AuditEpisode] = Field(description="In opening order.")
+    reproduce: AuditReproduce
+
+
+class AuditEpisodeFinding(BaseModel):
+    code: str
+    severity: Literal["info", "warn", "error"]
+    lane: Literal["evidence", "consistency", "operations", "behaviour"]
+    receipt_ts: str
+    detail: str
+    source: AuditSource
+
+
+class AuditEpisodeRecord(AuditRecord):
+    role: str = Field(description="Its role in the episode.")
+
+
+class AuditEpisodeDetail(BaseModel):
+    snapshot_id: str
+    generation: int
+    episode: AuditEpisode
+    findings: list[AuditEpisodeFinding]
+    events: list[AuditEpisodeRecord] = Field(description="In episode order.")
+    reproduce: AuditReproduce
+
+
+class AuditGraphNode(AuditEpisode):
+    level: int = Field(description="Links from the root.")
+    more: int = Field(description="Neighbours left out (beyond the depth or the cap).")
+
+
+class AuditGraphEdge(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    from_: int = Field(alias="from")
+    to: int
+    relation: str
+    confidence: str
+    evidence: str
+    recorded: bool = Field(description="Stated by the records, not inferred by the replay.")  # fmt: skip
+
+
+class AuditGraph(BaseModel):
+    snapshot_id: str
+    generation: int
+    root: int
+    depth: int
+    recorded_only: bool
+    node_cap: int
+    truncated: bool = Field(description="The node cap left nodes out.")
+    omitted: int = Field(description="Neighbours of the shown nodes left out.")
+    nodes: list[AuditGraphNode]
+    edges: list[AuditGraphEdge]
+    reproduce: AuditReproduce
+
+
+class AuditAnalyzeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot_id: str = Field(min_length=1, max_length=64)
+    measure: str = Field(description="`orders`, `owner_cancel_rate` or `median_lifetime`.")  # fmt: skip
+    dimensions: list[str] = Field(
+        default_factory=list,
+        description="Up to two of `gateway`, `symbol`, `phase`, `type`, `side`, `end`, `run`.",  # fmt: skip
+    )
+    q: str | None = Field(default=None, max_length=500, description="An episodes filter.")  # fmt: skip
+    from_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="Window start, epoch ns.")  # fmt: skip
+    to_ns: str | None = Field(default=None, pattern="^[0-9]{1,20}$", description="Window end, epoch ns.")  # fmt: skip
+
+
+class AuditMeasure(BaseModel):
+    id: str
+    label: str
+    unit: str
+    definition: str
+    population: str
+
+
+class AuditDimension(BaseModel):
+    id: str
+    label: str
+
+
+class AuditDrill(BaseModel):
+    q: str = Field(description="The `/audit/episodes` filter of the cell's rows.")
+    from_ns: str | None
+    to_ns: str | None
+
+
+class AuditCell(BaseModel):
+    keys: dict[str, str | int | None]
+    value: float | int | None = Field(description="Null when there is nothing to measure.")  # fmt: skip
+    numerator: int | None
+    denominator: int | None
+    n: int = Field(description="The rows the value is over.")
+    drill: AuditDrill | None
+
+
+class AuditPostReproduce(BaseModel):
+    method: Literal["POST"]
+    url: str
+    body: dict[str, Any]
+
+
+class AuditAnalysisReproduce(BaseModel):
+    api: AuditPostReproduce
+    cli: AuditReproduceCli | None
+    cli_reason: str | None
+
+
+class AuditAnalysis(BaseModel):
+    snapshot_id: str
+    generation: int
+    measure: AuditMeasure
+    dimensions: list[AuditDimension]
+    filter: AuditFilter
+    total: AuditTotal = Field(description="The population.")
+    cells: list[AuditCell]
+    reproduce: AuditAnalysisReproduce
+
+
+class AuditCardRule(AuditRules):
+    code: str
+    lane: str
+    severity: str
+    measured: str = Field(description="What the finding measured (its detail).")
+    check: AuditForensicsCheck | None = Field(description="An imported check's own record.")  # fmt: skip
+
+
+class AuditCard(BaseModel):
+    claim: str = Field(description="What the finding states, in plain language.")
+    not_established: str = Field(description="What it does not show.")
+    counter_explanations: list[str] = Field(
+        description="The strongest other explanations to rule out, first first."
+    )
+    rule: AuditCardRule
+
+
+class AuditFindingCard(BaseModel):
+    snapshot_id: str
+    generation: int
+    finding: AuditFinding
+    card: AuditCard
+    episode: AuditEpisode | None = Field(description="The episode it is on; null for a check.")  # fmt: skip
+    sources: list[AuditSource] = Field(description="The source lines behind it.")
+    reproduce: AuditReproduce
+
+
+class AuditMetric(BaseModel):
+    label: str
+    unit: str
+    definition: str
+    formula: str
+    denominator: str | None
+    policy: str | None
+
+
+class AuditRatio(BaseModel):
+    value: float | None = Field(description="Null when the denominator is zero.")
+    numerator: int
+    denominator: int
+    reason: str | None = Field(description="Why it is null.")
+
+
+class AuditCohortRatio(AuditRatio):
+    censored: int = Field(description="Orders still open at the end (in the cohort).")
+
+
+class AuditPolicyRatio(AuditRatio):
+    policy: str = Field(description="The amendment policy of the denominator.")
+
+
+class AuditLifetime(BaseModel):
+    median_ns: str | None = Field(
+        description="Over ended orders; null when none ended."
+    )
+    n: int = Field(description="Ended orders.")
+    censored: int = Field(description="Orders still open: left out of the median.")
+
+
+class AuditTicks(BaseModel):
+    ticks: int | None
+    money: str | None = Field(description="At the recorded tick scale; null without one.")  # fmt: skip
+
+
+class AuditValue(BaseModel):
+    ticks: int = Field(description="Sum of price ticks times quantity.")
+    money: str | None = Field(description="At the recorded tick scale, exactly.")
+    reason: str | None = Field(description="`NO_TICK_SCALE` when money is null.")
+
+
+class AuditOutcomeEnd(BaseModel):
+    end: str = Field(description="filled, cancel.owner, cancel.system, expired or open.")  # fmt: skip
+    reason: str | None = Field(description="A system cancellation's reason.")
+    orders: int
+    partially_filled: int = Field(description="Of these, orders with some but not all shares filled.")  # fmt: skip
+
+
+class AuditOutcomes(BaseModel):
+    """The order outcome funnel: entries, quote legs apart."""
+
+    submitted: int = Field(description="rejected + admitted.")
+    rejected: int
+    reject_reasons: dict[str, int] = Field(description="Per the engine's reject code.")
+    admitted: int = Field(description="The sum of `ends`.")
+    ends: list[AuditOutcomeEnd]
+
+
+class AuditParticipant(BaseModel):
+    gateway: str
+    commands: dict[str, int] = Field(description="Submitted commands per family.")
+    executions: int
+    orders_admitted: int
+    quote_legs: int
+    owner_cancels: int
+    system_cancels: dict[str, int] = Field(
+        description="Per the engine's cancel reason."
+    )
+    open: int = Field(description="Admitted orders and legs still open at the end.")
+    cancelled_order_rate: AuditCohortRatio
+    message_to_trade: AuditRatio
+    lifetime: AuditLifetime
+    symbols: list[str] = Field(description="Symbols it traded or had orders in.")
+    outcomes: AuditOutcomes
+
+
+class AuditParticipantSymbol(BaseModel):
+    symbol: str
+    tick_decimals: int | None
+    orders: int
+    bought_qty: int
+    sold_qty: int
+    bought_value: AuditValue
+    sold_value: AuditValue
+    admitted_qty: int = Field(description="Under the amendment policy.")
+    executed_qty: int
+    fill_ratio: AuditPolicyRatio
+
+
+class AuditSymbolRow(BaseModel):
+    symbol: str
+    tick_decimals: int | None
+    executions: int
+    volume: int = Field(description="Shares of this symbol.")
+    value: AuditValue
+    low: AuditTicks
+    high: AuditTicks
+    first: AuditTicks
+    last: AuditTicks
+    orders_admitted: int
+    quote_legs: int
+    owner_cancels: int
+    system_cancels: dict[str, int]
+    gateways: list[str]
+
+
+class AuditScope(BaseModel):
+    records: int
+    runs: int
+    first_ts: str | None
+    last_ts: str | None
+    gateways: list[str]
+    symbols: list[str]
+
+
+class AuditActivity(BaseModel):
+    executions: int
+    duplicate_trades: int = Field(description="Repeated trade identities, not counted.")
+    orders_admitted: int
+    quote_legs: int
+    owner_cancels: int
+    system_cancels: dict[str, int]
+    commands: dict[str, int]
+
+
+class AuditEvidenceHealth(BaseModel):
+    gaps: int = Field(description="Engine-wide sequence gaps.")
+    manifest: str
+    unavailable: dict[str, str] = Field(description="Capability -> reason.")
+
+
+class AuditSummary(BaseModel):
+    snapshot_id: str
+    generation: int
+    scope: AuditScope
+    activity: AuditActivity
+    findings: dict[str, AuditLane]
+    evidence: AuditEvidenceHealth
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditParticipants(_Counted):
+    snapshot_id: str
+    generation: int
+    participants: list[AuditParticipant]
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditParticipantDetail(BaseModel):
+    snapshot_id: str
+    generation: int
+    participant: AuditParticipant
+    symbols: list[AuditParticipantSymbol]
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditSymbols(_Counted):
+    snapshot_id: str
+    generation: int
+    symbols: list[AuditSymbolRow]
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditQualityPrice(BaseModel):
+    ticks: float
+    money: str | None
+
+
+class AuditQualitySpread(BaseModel):
+    ticks: float | None
+    money: str | None
+    weighting: Literal["time"]
+    reason: str | None
+
+
+class AuditQualityAverages(BaseModel):
+    share_weighted: AuditQualityPrice | None
+    trade_weighted: AuditQualityPrice | None
+
+
+class AuditQualityEffective(AuditQualityAverages):
+    n: int
+
+
+class AuditQualityExcluded(BaseModel):
+    gap_ns: str
+    halt_ns: str
+    unobserved_ns: str
+    other_phase_ns: str
+    one_sided_ns: str
+
+
+class AuditQualityCoverage(BaseModel):
+    window_ns: str
+    eligible_ns: str
+    excluded: AuditQualityExcluded = Field(description="With eligible_ns, adds up to the window.")  # fmt: skip
+
+
+class AuditQualityDepth(BaseModel):
+    within_ticks: int
+    bid: float | None = Field(description="Time-weighted displayed shares.")
+    ask: float | None
+    weighting: Literal["time"]
+
+
+class AuditQualityPresence(BaseModel):
+    two_sided_ns: str
+    one_sided_ns: str
+    two_sided_share: float | None
+
+
+class AuditQualityPhase(BaseModel):
+    phase: str
+    observed_ns: str
+    two_sided_ns: str
+    quoted_spread: AuditQualityPrice | None
+
+
+class AuditQualityTrades(BaseModel):
+    total: int
+    auction_prints: int = Field(description="Counted, never benchmarked.")
+    outside_continuous: int
+    no_mid_before: int = Field(description="Excluded: no eligible mid(t-).")
+    benchmarked: int
+
+
+class AuditQualityHorizonExcluded(BaseModel):
+    no_mid_after: int
+    not_covered: int = Field(description="The horizon runs past the evidence.")
+
+
+class AuditQualityHorizon(BaseModel):
+    horizon: str
+    horizon_ns: str
+    n: int
+    price_impact: AuditQualityAverages
+    realized_spread: AuditQualityAverages
+    excluded: AuditQualityHorizonExcluded
+
+
+class AuditQuality(BaseModel):
+    snapshot_id: str
+    symbol: str
+    generation: int
+    clock: Literal["receipt"]
+    tick_decimals: int | None
+    from_ns: str
+    to_ns: str
+    coverage: AuditQualityCoverage
+    quoted_spread: AuditQualitySpread
+    depth: AuditQualityDepth
+    presence: AuditQualityPresence
+    phases: list[AuditQualityPhase]
+    trades: AuditQualityTrades
+    effective_spread: AuditQualityEffective
+    horizons: list[AuditQualityHorizon]
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditContextProvenance(BaseModel):
+    source: str
+    sha256: str
+    clock: Literal["simulator"]
+    evidence: bool
+    offset: AuditClockOffset
+
+
+class AuditPrePublication(BaseModel):
+    available: bool
+    reason: str | None = Field(
+        description="`CLOCK_OFFSET_UNKNOWN`, or `CLOCK_OFFSET_EXCEEDS_WINDOW`."
+    )
+
+
+class AuditNewsEvent(BaseModel):
+    id: str
+    ts_ns: str = Field(description="On the simulator's clock.")
+    engine_ts_ns: str | None = Field(description="Null while the offset is unmeasured.")
+    scope: str
+    targets: list[str]
+    kind: str
+    status: str
+    headline: str
+    sentiment: float
+    credibility: float | None = Field(
+        default=None, description="A rumour's; absent otherwise."
+    )
+    related_id: str
+    resolution: str | None = Field(description="What became of a rumour.")
+    pre_publication: AuditPrePublication
+
+
+class AuditValueJump(BaseModel):
+    ts_ns: str = Field(description="On the simulator's clock.")
+    symbol: str
+    log_jump: float
+    value: float = Field(description="The true value after the jump (ground truth).")
+
+
+class AuditContext(BaseModel):
+    snapshot_id: str
+    generation: int
+    kind: str
+    provenance: AuditContextProvenance
+    window: str
+    news: list[AuditNewsEvent]
+    value_jumps: list[AuditValueJump]
+    reproduce: AuditReproduce
+
+
+class AuditFlowPair(BaseModel):
+    seller: str
+    buyer: str
+    symbol: str
+    trades: int
+    volume: int = Field(description="Shares of the symbol.")
+    value: AuditValue
+    seller_share: float = Field(description="Of all the seller sold in the symbol.")
+    buyer_share: float = Field(description="Of all the buyer bought in the symbol.")
+
+
+class AuditBucketPair(BaseModel):
+    seller: str
+    buyer: str
+    trades: int
+    volume: int
+
+
+class AuditFlowBucket(BaseModel):
+    symbol: str
+    from_ns: str
+    to_ns: str
+    pairs: list[AuditBucketPair]
+
+
+class AuditFlowRole(BaseModel):
+    gateway: str
+    symbol: str
+    bought: int
+    sold: int
+    maker: int = Field(description="Shares its resting orders traded.")
+    taker: int = Field(description="Shares it traded as aggressor.")
+    auction: int = Field(description="Shares it traded in an uncross.")
+    volume_share: float = Field(description="(bought + sold) / (2 * the symbol's volume).")  # fmt: skip
+
+
+class AuditFlows(BaseModel):
+    snapshot_id: str
+    generation: int
+    symbol: str | None
+    bucket: str | None
+    from_ns: str
+    to_ns: str
+    pairs: list[AuditFlowPair]
+    gateways: list[AuditFlowRole] = Field(description="Each gateway's role per symbol.")  # fmt: skip
+    buckets: list[AuditFlowBucket] = Field(
+        description="Non-empty buckets, with `bucket`."
+    )
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditSkippedSpan(BaseModel):
+    from_ns: str
+    to_ns: str
+    duration_ns: str
+
+
+class AuditFrame(BaseModel):
+    """One frame: a recorded execution (`trade`), a freeze (`gap`, `halt`),
+    or, over the budget, a `bucket` of executions."""
+
+    seq: int
+    event: Literal["trade", "gap", "halt", "bucket", "book", "order", "trigger", "halted", "resumed", "indicative", "uncross", "resting", "incoming", "smp", "message", "missing"] = Field(description="What the frame shows: `gap` and `halt` freeze; the replay illustrations' own events carry `state`.")  # fmt: skip
+    key: str | None = Field(default=None, description="A trade's `/events` key.")
+    t_ns: str | None = None
+    seller: str | None = None
+    buyer: str | None = None
+    qty: int | None = None
+    price: AuditTicks | None = None
+    from_ns: str | None = Field(
+        default=None, description="A freeze's or a bucket's span."
+    )
+    to_ns: str | None = None
+    freeze: bool | None = Field(
+        default=None, description="No data: never tweened across."
+    )
+    detail: str | None = None
+    trades: int | None = Field(default=None, description="A bucket's executions.")
+    volume: int | None = None
+    first_key: str | None = None
+    last_key: str | None = None
+    masks: list[str] | None = None
+    net: dict[str, int] | None = Field(default=None, description="flow_ring: net traded in window.")  # fmt: skip
+    pairs: list[AuditBucketPair] | None = Field(default=None, description="Cumulative pair flows since the window start.")  # fmt: skip
+    state: dict[str, Any] | None = Field(default=None, description="A replay illustration's state after this frame (per kind).")  # fmt: skip
+
+
+class AuditFrames(BaseModel):
+    snapshot_id: str
+    generation: int
+    kind: str
+    symbol: str
+    source: Literal["recorded", "reproduced"]
+    from_ns: str
+    to_ns: str
+    budget: int
+    bucketed: bool
+    frames: list[AuditFrame]
+    skipped: list[AuditSkippedSpan] = Field(description="Idle spans a player skips.")
+    skipped_ns: str
+    context: dict[str, Any] = Field(description="The kind's facts: thresholds, policies, lanes, whether blocks are per order, ...")  # fmt: skip
+    reproduce: AuditReproduce
+
+
+class AuditActivityBin(BaseModel):
+    from_ns: str
+    to_ns: str
+    orders: int = Field(description="Orders and quote legs admitted.")
+    executions: int
+    owner_cancels: int
+    system_cancels: int
+    rejects: int = Field(description="Order entries the engine refused.")
+
+
+class AuditActivityPhase(BaseModel):
+    phase: str
+    from_ns: str
+    to_ns: str
+
+
+class AuditActivityMask(BaseModel):
+    kind: str = Field(description="`gap` or `halt`.")
+    from_ns: str
+    to_ns: str
+    detail: str
+
+
+class AuditActivityNews(BaseModel):
+    available: bool
+    reason: str | None
+
+
+class AuditActivityStrip(BaseModel):
+    snapshot_id: str
+    generation: int
+    symbol: str | None
+    clock: str
+    from_ns: str
+    to_ns: str
+    bin_ns: str
+    bins: list[AuditActivityBin]
+    phases: list[AuditActivityPhase]
+    masks: list[AuditActivityMask]
+    news: AuditActivityNews
+    metrics_version: int
+    metrics: dict[str, AuditMetric]
+    reproduce: AuditReproduce
+
+
+class AuditBookLevel(BaseModel):
+    price_ticks: int
+    price: str | None = Field(description="At the recorded scale; null without one.")
+    qty: int = Field(description="Displayed shares at the level.")
+
+
+class AuditBookObservation(BaseModel):
+    observed_ns: str
+    valid_until_ns: str | None = Field(description="Null: valid to the trail's end.")
+    age_ns: str = Field(description="The cursor less `observed_ns`.")
+    run: int
+    bids: list[AuditBookLevel] = Field(description="Best (highest) first.")
+    asks: list[AuditBookLevel] = Field(description="Best (lowest) first.")
+
+
+class AuditBookEnded(BaseModel):
+    at_ns: str
+    by: Literal["gap", "phase_change", "run_end", "uncross"]
+    last_observed_ns: str
+
+
+class AuditBookAt(BaseModel):
+    snapshot_id: str
+    symbol: str
+    generation: int
+    clock: Literal["receipt"]
+    source: Literal["recorded"]
+    tick_decimals: int | None
+    at_ns: str
+    state: Literal["observed", "ended", "none"]
+    observation: AuditBookObservation | None
+    ended: AuditBookEnded | None
+    phase: str | None
+    masks: list[AuditActivityMask]
+    reproduce: AuditReproduce
+
+
+# ---------------------------------------------------------------------------
+# Audit review state (AG31): dispositions, cases, notes, the change log
+# ---------------------------------------------------------------------------
+
+AuditDispositionState = Literal["unreviewed", "in_review", "explained", "needs_follow_up", "escalated"]  # fmt: skip
+AuditReviewKind = Literal["finding", "candidate"]
+AuditCaseItemKind = Literal[
+    "order", "episode", "finding", "gap", "gateway", "candidate"
+]
+
+
+class AuditReviewSubject(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: AuditReviewKind = Field(description="A finding, or a behavioural candidate group.")  # fmt: skip
+    ref: str = Field(min_length=1, max_length=160, description="A finding's `ref` (`/findings`), or a candidate's `<detector>:<group id>`.")  # fmt: skip
+
+
+class AuditDispositionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot_id: str = Field(min_length=1, max_length=64)
+    subject: AuditReviewSubject
+    state: AuditDispositionState
+    reason: str = Field(min_length=1, max_length=2000, description="Why: every disposition says it.")  # fmt: skip
+
+
+class AuditDisposition(BaseModel):
+    id: str
+    snapshot_id: str
+    subject: AuditReviewSubject
+    state: AuditDispositionState
+    reason: str
+    reviewer: str = Field(description="The ADMIN gateway that set it.")
+    at: str = Field(description="When (UTC).")
+    superseded_by: str | None = Field(description="The disposition that replaced it; null for the current one.")  # fmt: skip
+
+
+class AuditDispositionHistory(BaseModel):
+    snapshot_id: str
+    subject: AuditReviewSubject
+    state: AuditDispositionState = Field(description="The current state; `unreviewed` without a disposition.")  # fmt: skip
+    history: list[AuditDisposition] = Field(description="Every disposition, newest first.")  # fmt: skip
+
+
+class AuditDispositions(BaseModel):
+    snapshot_id: str
+    subjects: list[AuditDisposition] = Field(description="Each reviewed subject's current disposition.")  # fmt: skip
+
+
+class AuditCaseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=1, max_length=200)
+    question: str = Field(min_length=1, max_length=2000, description="The investigation question.")  # fmt: skip
+
+
+class AuditCaseUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    question: str | None = Field(default=None, min_length=1, max_length=2000)
+    status: Literal["open", "closed"] | None = None
+
+
+class AuditCaseItemRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    snapshot_id: str = Field(min_length=1, max_length=64)
+    kind: AuditCaseItemKind
+    ref: str = Field(min_length=1, max_length=160, description="As the evidence basket names it, or a candidate's `<detector>:<group id>`.")  # fmt: skip
+
+
+class AuditCaseNoteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    body: str = Field(min_length=1, max_length=10000)
+
+
+class AuditCaseDisposition(BaseModel):
+    state: AuditDispositionState
+    reason: str | None = None
+    reviewer: str | None = None
+    at: str | None = None
+
+
+class AuditCaseItem(BaseModel):
+    item_id: str
+    snapshot_id: str
+    kind: AuditCaseItemKind
+    ref: str
+    added_by: str
+    added_at: str
+    removed_by: str | None = Field(description="Set when removed: a removed item stays in the record.")  # fmt: skip
+    removed_at: str | None
+    disposition: AuditCaseDisposition | None = Field(description="A finding's or candidate's current disposition; null for other kinds.")  # fmt: skip
+
+
+class AuditCaseNote(BaseModel):
+    note_id: str
+    author: str
+    body: str
+    at: str
+
+
+class AuditCaseSummary(BaseModel):
+    case_id: str
+    title: str
+    question: str
+    owner: str
+    status: Literal["open", "closed"]
+    created_at: str
+    updated_at: str
+    items: int = Field(description="Items not removed.")
+
+
+class AuditCases(BaseModel):
+    cases: list[AuditCaseSummary] = Field(description="Newest first.")
+
+
+class AuditCase(BaseModel):
+    case_id: str
+    title: str
+    question: str
+    owner: str
+    status: Literal["open", "closed"]
+    created_at: str
+    updated_at: str
+    items: list[AuditCaseItem]
+    snapshots: list[str] = Field(description="The snapshots its items come from.")
+    notes: list[AuditCaseNote]
+
+
+class AuditReviewLogEntry(BaseModel):
+    seq: int
+    at: str
+    actor: str
+    action: Literal["disposition.set", "case.create", "case.update", "case.item_add", "case.item_remove", "case.note"]  # fmt: skip
+    target: str
+    case_id: str | None
+    snapshot_id: str | None
+    before: dict[str, Any] | None = Field(description="The state before the change.")  # fmt: skip
+    after: dict[str, Any] | None = Field(description="The state after it.")
+
+
+class AuditReviewLog(BaseModel):
+    entries: list[AuditReviewLogEntry] = Field(description="Newest first.")
+
+
+# -- the behavioural lane (AG32) ------------------------------------------------
+
+
+class AuditBehaviourScan(BaseModel):
+    job_id: str
+    state: Literal["queued", "running", "succeeded", "failed", "cancelled", "unavailable"]  # fmt: skip
+    stage: str | None
+    created_at: str
+    finished_at: str | None
+    reason: str | None
+    detail: str | None
+
+
+class AuditBehaviourResult(BaseModel):
+    job_id: str = Field(description="The `scan` job; its full result is `GET /results/{job_id}`.")  # fmt: skip
+    finished_at: str | None
+    generation: int = Field(description="The read-model generation it scanned.")
+    profile: dict[str, str] = Field(description="The profile's `id` and `version`.")
+
+
+class AuditBehaviourCandidate(BaseModel):
+    id: str = Field(description="The group's id: a hash of the detector, its key and first window.")  # fmt: skip
+    ref: str = Field(description="`<detector>:<id>`: what a disposition or case names.")  # fmt: skip
+    key: str = Field(description="The detector's key: `<gateways>|<symbol>`; `*` for any.")  # fmt: skip
+    gateways: list[str]
+    symbols: list[str] = Field(description="The key's symbols (lead/lag names two).")
+    from_ns: str
+    to_ns: str
+    strength: float | None = Field(description="The rule's strength (its strongest component), never a severity.")  # fmt: skip
+    escalated: bool = Field(description="The key recurs at least `escalate_after` times: review first.")  # fmt: skip
+    components: list[dict[str, Any]] = Field(description="Its first 20 qualifying windows, each with its value, strength, inputs, evidence and explanation.")  # fmt: skip
+    components_total: int
+    disposition: str | None = Field(description="Its current review state; null when unreviewed.")  # fmt: skip
+
+
+class AuditBehaviourDetector(BaseModel):
+    detector: dict[str, Any] = Field(description="The detector's declaration: id, version, rule, formulas, parameters, baseline, eligibility.")  # fmt: skip
+    profile: dict[str, str]
+    thresholds: dict[str, Any] = Field(description="Every parameter, as the profile gave it.")  # fmt: skip
+    scope: dict[str, Any]
+    state: Literal["completed", "insufficient_data", "unsupported", "failed"]
+    reason: str | None
+    detail: str
+    windows: dict[str, Any] = Field(description="Size, total, eligible, evaluated, insufficient, and the excluded windows.")  # fmt: skip
+    comparisons: int = Field(description="How many window-to-baseline comparisons it made.")  # fmt: skip
+    baseline: dict[str, Any]
+    truncated: bool
+    counter_explanations: list[str]
+    groups: int = Field(description="Its candidate groups in the asked scope (all of them; `candidates` lists the first 200 by time).")  # fmt: skip
+    escalated: int
+    no_candidates: bool = Field(description="True only for a completed detector with no group in the scope.")  # fmt: skip
+    candidates: list[AuditBehaviourCandidate]
+
+
+class AuditBehaviour(BaseModel):
+    snapshot_id: str
+    symbol: str | None
+    scan: AuditBehaviourScan | None = Field(description="The latest `scan` job, in any state; null when none was queued.")  # fmt: skip
+    result: AuditBehaviourResult | None = Field(description="The latest succeeded scan, which `detectors` show; null without one (`NO_SCAN`).")  # fmt: skip
+    detectors: list[AuditBehaviourDetector]

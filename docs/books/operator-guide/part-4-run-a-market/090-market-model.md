@@ -196,7 +196,11 @@ Every published headline is also written to `market_sim_news.db`
 (`news_events`), the history that `pm-news past` lists. `pm-market-sim` drops the headlines older than
 `retention_days` (1–3650, default 90) on each session phase change,
 including the first one after it starts. The `value_jumps` table in the same
-file is not pruned.
+file is not pruned. Nor is `engine_observations`: when `pm-market-sim`
+receives each engine `session.state`, it records the message's id at its own
+clock's time. The audit trail holds the same messages, so the Audit GUI
+measures the offset between the two clocks from them, which places the news
+on the engine's timeline (pre-publication analysis needs it).
 
 ### Publishing news yourself: `pm-news`
 

@@ -110,6 +110,17 @@ def build_default_engine_field_comment_lines(config: dict[str, object]) -> list[
         ]
     )
 
+    # simulation
+    lines.extend(
+        [
+            "simulation: false",
+            "  Marks the deployment as a simulation. The engine behaves the same;",
+            "  pm-sim-scenarios refuses a configuration without simulation: true,",
+            "  and every audit trail's system.startup records the value.",
+            "",
+        ]
+    )
+
     # require_mm_seed_quotes
     lines.extend(
         [
@@ -477,6 +488,9 @@ def build_default_engine_field_comment_lines(config: dict[str, object]) -> list[
             "    audit_db: data/audit_index.db",
             "    clearing_db: data/clearing.db",
             "    eod_db: data/eod.db",
+            "    audit_collections:",
+            "      - id: default",
+            "        path: data",
             "    order_retention_sec: 3600",
             "    market_data_cache_sec: 60",
             "    engine_pull_addr: tcp://127.0.0.1:5555",
@@ -1073,6 +1087,13 @@ def build_default_engine_field_comment_lines(config: dict[str, object]) -> list[
             "  pm-clearing ledger, opened read-only for the session/MTD/YTD realized P&L on GET /positions (null when absent) and the /clearing routes (503 when absent).",
             "eod_db: data/eod.db",
             "  pm-eod settlement ledger, opened read-only by /clearing/settlements and /clearing/balances (eod_db_available false when absent); the roster is read from ref_data/roster.yaml beside it.",
+            "audit_collections:",
+            "  Audit evidence collections the Audit GUI routes may read, read-only;",
+            "  default: one collection 'default', the data directory.",
+            "audit_collections[].id:",
+            "  1-32 letters, digits, '_' or '-'; unique. Browsers name a collection by id, never by path.",
+            "audit_collections[].path:",
+            "  Directory holding audit.log and its audit/ parts and archives (relative paths resolve in data/).",
             "order_retention_sec: 3600",
             "  Seconds a terminal order stays in the in-memory cache; 0 disables eviction.",
             "market_data_cache_sec: 60",

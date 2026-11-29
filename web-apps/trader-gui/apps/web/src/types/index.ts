@@ -279,7 +279,8 @@ export interface OrderHistoryEvent {
   status: string | null;
   fill_price: number | null;
   fill_qty: number | null;
-  trade_id: string | null;
+  /** The fill's trade ids as JSON text (`'["T1","T2"]'`), as pm-stats stores them; null when none. */
+  trade_ids: string | null;
   reason: string | null;
   client_tag: string | null;
   combo_parent_id: string | null;
@@ -301,8 +302,8 @@ export interface OrderHistoryResponse {
 /**
  * `GET /api/v1/history/fills` — durable FILL `order_events` from stats.db,
  * the same row shape as `/history/orders/{id}` filtered to fills (§13.5.1).
- * The historical `trade_id` is a single string; the live `order.fill` event
- * carries a `trade_ids` array instead. `fill_price` is already display money
+ * The historical `trade_ids` is the JSON text of the trade-id array; the live
+ * `order.fill` event carries the array itself. `fill_price` is already display money
  * (persisted verbatim from the private `order.fill` payload). The envelope is
  * the standard keyset-paginated list shape.
  *
