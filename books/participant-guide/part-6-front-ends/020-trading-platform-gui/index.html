@@ -2620,10 +2620,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#gateway-management-and-the-kill-switch" class="md-nav__link">
+  <a href="#participants-kill-and-mass-cancel" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Gateway Management and the Kill Switch
+        Participants, Kill and Mass Cancel
       
     </span>
   </a>
@@ -2868,6 +2868,17 @@
     <span class="md-ellipsis">
       
         Troubleshooting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#about-the-screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        About the screenshots
       
     </span>
   </a>
@@ -4476,6 +4487,62 @@
     
   
     Clearing GUI (`pm-clearing-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
   
 
     
@@ -8728,7 +8795,7 @@
 <li>Every screen in the app: the shared shell, the all-role market screens,
   and the full TRADER, MARKET_MAKER and ADMIN surfaces</li>
 <li>Every order type the ticket supports and every field it can show,
-  including SMP and the client order ID</li>
+  including SMP and the client tag</li>
 <li>What submitting, amending, replacing and cancelling an order each do —
   including what queue priority you keep or lose</li>
 <li>How to place, watch and cancel OCO and Combo groups</li>
@@ -8778,7 +8845,7 @@ each with its own landing screen and navigation:</p>
 </tr>
 </tbody>
 </table>
-<p>Market Overview and Watchlist are available to every role, since watching the
+<p>Market Overview, Watchlist and News are available to every role, since watching the
 market is a shared need regardless of what a given key is authorised to do
 about it. <a href="#roles-and-access-rights">Roles and access rights</a> below has the
 full per-screen matrix.</p>
@@ -8856,6 +8923,7 @@ optional, powers the ADMIN cross-gateway order drill-down.</p>
 or as a production build — is in the Operator's Guide chapter
 <a href="../../../operator-guide/part-1-install-and-deploy/050-deploying-the-trading-gui/">Deploying the Trading GUI</a>.</p>
 <h2 id="logging-in">Logging in<a class="headerlink" href="#logging-in" title="Permanent link">&para;</a></h2>
+<p><img alt="The login: paste the API key and press Connect." src="../../../../assets/trader-gui/trader-login.png" /></p>
 <p>The Trading GUI has no user database of its own. It authenticates against
 <code>pm-api-gwy</code> using <strong>API keys</strong> defined under <code>api_gateways.&lt;name&gt;.credentials</code>
 in <code>engine_config.yaml</code>, which the gateway loads at startup. Entering a key
@@ -8923,6 +8991,12 @@ may visit.</p>
 </tr>
 <tr>
 <td>Watchlist</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+<td style="text-align: center;">✓</td>
+</tr>
+<tr>
+<td>News</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
 <td style="text-align: center;">✓</td>
@@ -9006,7 +9080,7 @@ may visit.</p>
 <td style="text-align: center;">✓</td>
 </tr>
 <tr>
-<td>Gateway Management + Kill Switch</td>
+<td>Participants (roster, Kill, Mass Cancel)</td>
 <td style="text-align: center;">–</td>
 <td style="text-align: center;">–</td>
 <td style="text-align: center;">✓</td>
@@ -9041,8 +9115,9 @@ TRADER from MARKET_MAKER on the order and quote endpoints.</p>
 <h3 id="top-bar">Top bar<a class="headerlink" href="#top-bar" title="Permanent link">&para;</a></h3>
 <p>Left to right:</p>
 <ul>
-<li><strong>Wordmark</strong> — <code>EduMatcher pm-trader v&lt;version&gt;</code>, the version being the
-  release the app was built from.</li>
+<li><strong>About</strong> (ⓘ) and the <strong>wordmark</strong> — <code>MarketSim pm-trader v&lt;version&gt;</code>, the
+  version being the release the app was built from. About shows the release
+  and what the app is.</li>
 <li><strong>Session-phase badge</strong> — colour-coded: Pre-Open (slate), Opening/Closing
   Auction (amber), Continuous (green), Closed (red), and Unknown (grey) until
   the first session state has arrived after login. It animates on change. The
@@ -9055,8 +9130,8 @@ TRADER from MARKET_MAKER on the order and quote endpoints.</p>
 <li><strong>Connection health</strong> — <code>Connected</code> / <code>Reconnecting</code> / <code>Disconnected</code> with
   an icon; hover for the per-socket breakdown
   (<code>events: … · market-data: … · monitor: …</code>).</li>
-<li><strong>"Updated HH:MM:SS"</strong> — the timestamp of the last market-data frame, so a
-  frozen board is obvious.</li>
+<li><strong>"Updated HH:MM:SS"</strong> — when the screen's data was last refreshed from the
+  gateway, so a frozen board is obvious (shown on the screens that poll).</li>
 <li><strong>Command palette</strong> (magnifier, <code>Ctrl+K</code>).</li>
 <li><strong>Notification bell</strong> with an unread count badge (<code>99+</code> above 99).</li>
 <li><strong>Settings</strong> (gear) — cancellation confirmations, font size and the symbol
@@ -9122,6 +9197,8 @@ at a time; <code>Escape</code> closes whichever is open.</p>
 </tbody>
 </table>
 <h3 id="event-center">Event Center<a class="headerlink" href="#event-center" title="Permanent link">&para;</a></h3>
+<p><img alt="The Event Center: circuit-breaker halts and resumes, fills on TRADER01's orders, and an OCO leg cancelled by its sibling's fill." src="../../../../assets/trader-gui/trader-event-center.png" /></p>
+<p><em>Each entry has its kind badge (<code>CB</code>, <code>FILL</code>, <code>CANCEL</code>), its time, a title and a detail line. The chips at the top offer only the kinds present; the arrow on a fill opens that order's detail.</em></p>
 <p>A right-edge sheet listing this session's notifications, newest first, capped
 at 500 entries. Each row carries a coloured kind badge — <code>ACK</code>, <code>FILL</code>,
 <code>REJECT</code>, <code>CANCEL</code>, <code>CB</code>, <code>SESSION</code>, <code>SYSTEM</code> — a timestamp, a title and a
@@ -9134,6 +9211,7 @@ order ticket surfaces its own synchronous accept/reject verdict, and the
 event bridge covers the <em>later</em> outcomes — fills, cancels, expiries, and OCO
 / combo group events.</p>
 <h3 id="command-palette">Command palette<a class="headerlink" href="#command-palette" title="Permanent link">&para;</a></h3>
+<p><img alt="The command palette: typing a symbol finds it, with its last price and watchlist star, and the matching actions." src="../../../../assets/trader-gui/trader-command-palette.png" /></p>
 <p><code>Ctrl+K</code> opens a keyboard-first fuzzy search over two groups:</p>
 <ul>
 <li><strong>Symbols</strong> (up to 8 matches) — showing the live last price, with a star
@@ -9147,16 +9225,21 @@ event bridge covers the <em>later</em> outcomes — fills, cancels, expiries, an
 mouse-free navigation.</p>
 <h3 id="help-drawer">Help drawer<a class="headerlink" href="#help-drawer" title="Permanent link">&para;</a></h3>
 <p><code>Ctrl+/</code> (or the <code>?</code> icon) opens a right-edge sheet with a topic list:
-Getting Started, Trading Workspace, Order Types, Amend vs Cancel-Replace,
-Time in Force, Auctions &amp; Indicative Price, Risk Controls, Market-Maker
-Quoting, Admin Reference, and Keyboard Shortcuts. The shortcuts topic renders
+Getting Started, Trading Workspace, Order Types (with a topic each for Market
+&amp; Limit; Stop, Stop-Limit &amp; Trailing; FOK &amp; IOC; Iceberg; and OCO &amp; Combo),
+Amend vs Cancel-Replace, Time in Force (TIF), Order Status, Reading the
+Tables, Auctions &amp; Indicative Price, Risk Controls, Market-Maker Quoting,
+Admin Reference, and Keyboard Shortcuts. The shortcuts topic renders
 the same table as the standalone <code>?</code> dialog, so the two can never drift apart.</p>
+<p><img alt="The help drawer, on Getting Started." src="../../../../assets/trader-gui/trader-help.png" /></p>
 <h3 id="error-boundary">Error boundary<a class="headerlink" href="#error-boundary" title="Permanent link">&para;</a></h3>
 <p>The routed screen is wrapped in an error boundary keyed on the URL. If one
 screen throws, it degrades to an inline message while the top bar, sidebar and
 overlays stay usable — and navigating away clears it.</p>
 <h2 id="screens-available-to-every-role">Screens available to every role<a class="headerlink" href="#screens-available-to-every-role" title="Permanent link">&para;</a></h2>
 <h3 id="market-overview">Market Overview<a class="headerlink" href="#market-overview" title="Permanent link">&para;</a></h3>
+<p><img alt="Market Overview: the first page of 300 symbols, with an operator halt and a circuit-breaker halt." src="../../../../assets/trader-gui/trader-market-overview.png" /></p>
+<p><em>Bid, ask and last are live; Chg % and Volume come from the daily rollup. A <code>HALT</code> badge without a level is an operator halt; a circuit-breaker halt names its level, <code>HALT L1</code>. A halted book does not match, so its bid can sit above its ask until it reopens.</em></p>
 <p>The reference board, available regardless of role. Columns:</p>
 <table>
 <thead>
@@ -9196,8 +9279,8 @@ overlays stay usable — and navigating away clears it.</p>
 columns come from the polled rollup and <strong>degrade gracefully</strong> — if the stats
 database is unavailable you get <em>"Daily rollup unavailable — Chg %/Volume
 hidden"</em> in the header and blank cells, not a broken table.</p>
-<p>The table is virtualised, so a few hundred symbols scroll smoothly. Every
-column except ☆ and Status is sortable; symbols with no known open price sort
+<p>The table is paged (10, 30, 50 or 100 rows, or all) and virtualised, so a few
+hundred symbols scroll smoothly. Every column except ☆ and Status is sortable; symbols with no known open price sort
 <em>last</em> in both directions rather than heading an ascending sort. The filter
 box narrows by symbol substring, and <strong>Refresh</strong> re-fetches <code>/symbols</code> and the
 rollup on demand.</p>
@@ -9214,7 +9297,8 @@ watchlist without selecting the row.</p>
   would not cross at any price — not a missing value.</li>
 </ul>
 <h3 id="watchlist">Watchlist<a class="headerlink" href="#watchlist" title="Permanent link">&para;</a></h3>
-<p><code>Ctrl+L</code>. A thin wrapper around the shared watchlist panel: a compact board of
+<p><img alt="The Watchlist: four starred symbols with their last price, change, bid and ask." src="../../../../assets/trader-gui/trader-watchlist.png" /></p>
+<p><code>Ctrl+L</code> opens it. A thin wrapper around the shared watchlist panel: a compact board of
 your starred symbols showing Last, Chg %, Bid and Ask. Row click behaves like
 Market Overview; the star removes the symbol.</p>
 <p>The watchlist is more than cosmetic: <strong>the watchlist set drives the
@@ -9226,6 +9310,7 @@ The active symbol leads the set so it survives if the set hits
 <p>The watchlist is client-only and lives in memory for the tab — it is not
 persisted between sessions.</p>
 <h3 id="news">News<a class="headerlink" href="#news" title="Permanent link">&para;</a></h3>
+<p><img alt="News: a market headline, an earnings beat, a takeover rumour and its confirmation, and a lawsuit rumour struck through with its retraction." src="../../../../assets/trader-gui/trader-news.png" /></p>
 <p>The headlines <code>pm-market-sim</code> publishes (see
 <a href="../../../operator-guide/part-4-run-a-market/090-market-model/">The market model</a>),
 newest first: time, status, what the headline is about (symbols, a sector, or
@@ -9244,6 +9329,7 @@ again on every reconnect); new ones arrive live.</p>
 </ul>
 <p>The screen shows the latest 50 matching headlines; the gateway keeps 200.</p>
 <h3 id="symbol-detail-overlay">Symbol Detail overlay<a class="headerlink" href="#symbol-detail-overlay" title="Permanent link">&para;</a></h3>
+<p><img alt="Symbol Detail on its Chart tab: one-minute candles." src="../../../../assets/trader-gui/trader-symbol-chart.png" /></p>
 <p>A 640 px right-edge panel with a live header (symbol, last, change %, volume)
 and six tabs. The Auction tab shows an amber dot while a call phase is
 running.</p>
@@ -9281,7 +9367,10 @@ running.</p>
 </tr>
 </tbody>
 </table>
+<p><img alt="The Auction tab during continuous trading: no cross, and the cumulative supply and demand curves of the resting book." src="../../../../assets/trader-gui/trader-symbol-auction.png" /></p>
+<p><img alt="The Company tab: the profile behind the symbol, from the venue's company database." src="../../../../assets/trader-gui/trader-symbol-company.png" /></p>
 <h4 id="the-depth-ladder">The depth ladder<a class="headerlink" href="#the-depth-ladder" title="Permanent link">&para;</a></h4>
+<p><img alt="The Depth tab: ten levels each side, with order count, quantity and price." src="../../../../assets/trader-gui/trader-symbol-depth.png" /></p>
 <p>Bids on the left, asks on the right, each level showing order count, quantity
 and price, with a bar behind the quantity proportional to that level's share
 of the deepest level in view. A <code>5</code> / <code>10</code> / <code>20</code> selector sets how many
@@ -9292,13 +9381,8 @@ writes straight into the order ticket (switching it to <code>LIMIT</code>, filli
 price, and ring-highlighting the suggested side button).</p>
 <h2 id="the-trader-role">The TRADER role<a class="headerlink" href="#the-trader-role" title="Permanent link">&para;</a></h2>
 <h3 id="trading-workspace">Trading Workspace<a class="headerlink" href="#trading-workspace" title="Permanent link">&para;</a></h3>
-<p><img alt="The Trading Workspace for AAPL, logged in as TRADER01." src="../../../../assets/trader-gui/trader-workspace.png" /></p>
-<p><em>The shell: the top bar (session badge and clocks, connection health,
-notifications, settings, theme, help, gateway id and role, logout) and the
-TRADER sidebar. The four panels follow the active symbol: the chart in
-one-minute candles, the depth ladder (click a price to pre-fill the ticket),
-the compact ticket with the symbol locked, and the working AAPL orders, where
-the iceberg is <code>PARTIAL</code> with 157 of 400 left.</em></p>
+<p><img alt="The Trading Workspace, logged in as TRADER01." src="../../../../assets/trader-gui/trader-workspace.png" /></p>
+<p><em>The shell: the top bar (session badge and clocks, connection health, notifications, settings, theme, help, gateway id and role, logout) and the TRADER sidebar. The panels follow the active symbol: the chart in one-minute candles, the depth ladder (click a price to pre-fill the ticket) and the compact ticket with the symbol locked; the compact blotter is below, out of view.</em></p>
 <p>The default TRADER landing screen and cockpit. Four panels, all bound to one
 active symbol chosen with the symbol picker in the header — a dropdown, or a
 type-to-filter search box on an exchange with many symbols (see
@@ -9308,7 +9392,7 @@ type-to-filter search box on an exchange with many symbols (see
   Symbol Detail.</li>
 <li><strong>Depth ladder</strong> (right, full height) — click-to-trade into the ticket.</li>
 <li><strong>Order ticket</strong> (below the chart) — in <strong>compact</strong> mode with the symbol
-  <strong>locked</strong> to the active symbol and the client-order-id field hidden.</li>
+  <strong>locked</strong> to the active symbol and the client tag field hidden.</li>
 <li><strong>Compact blotter</strong> (bottom strip) — this symbol's <em>working</em> orders only
   (terminal rows are filtered out), with an inline cancel per row. It reads
   the same live order store as the full blotter, so it needs no polling.</li>
@@ -9317,13 +9401,14 @@ type-to-filter search box on an exchange with many symbols (see
 the Workspace adopts the first known one so all four panels have something to
 show; with no symbols at all it says so and points at <code>pm-api-gwy</code>.</p>
 <h3 id="order-entry">Order Entry<a class="headerlink" href="#order-entry" title="Permanent link">&para;</a></h3>
+<p><img alt="Order Entry: the full ticket on LIMIT, with the reference price as the price's placeholder." src="../../../../assets/trader-gui/trader-order-entry.png" /></p>
 <p>The standalone full ticket, with the symbol picker <strong>unlocked</strong> — choosing a
-symbol here also sets the app-wide active symbol. Below it, an <strong>Advanced</strong>
-disclosure holds the <strong>OCO</strong> and <strong>Combo</strong> sub-forms, collapsed by default so
-a first classroom session stays simple.</p>
+symbol here also sets the app-wide active symbol. Below it, under
+<strong>Advanced</strong>, the <strong>OCO</strong> and <strong>Combo</strong> buttons each open their sub-form;
+neither is open by default, so a first classroom session stays simple.</p>
 <p>The eight single-leg order type tabs are always shown flat above the ticket
 fields — every single-leg type is one click away. Only OCO and Combo sit
-behind the Advanced disclosure.</p>
+under Advanced.</p>
 <h4 id="ticket-fields">Ticket fields<a class="headerlink" href="#ticket-fields" title="Permanent link">&para;</a></h4>
 <p>Every field carries a small ⓘ button with an inline explanation, so the ticket
 is self-documenting in a classroom.</p>
@@ -9377,9 +9462,9 @@ is self-documenting in a classroom.</p>
 <td>Self-match prevention action.</td>
 </tr>
 <tr>
-<td><strong>Client Order ID</strong></td>
+<td><strong>Client Tag</strong></td>
 <td>Order Entry only (hidden in the compact Workspace ticket)</td>
-<td>Optional idempotency key, up to 64 characters.</td>
+<td>Optional, up to 64 characters: your own label for the order (<code>client_tag</code>), carried on its events and in its history. It is not an id: tags may repeat.</td>
 </tr>
 </tbody>
 </table>
@@ -9539,6 +9624,7 @@ something the engine will reject.</p>
 <li>See <a href="../../part-2-orders/020-order-types/">Order Types</a> for the full engine-level reference.</li>
 </ul>
 <h4 id="oco-orders">OCO orders<a class="headerlink" href="#oco-orders" title="Permanent link">&para;</a></h4>
+<p><img alt="The OCO form under Advanced: a generated OCO id, the shared symbol, quantity and TIF, and the first leg." src="../../../../assets/trader-gui/trader-order-entry-oco.png" /></p>
 <p><strong>OCO (one-cancels-other)</strong> links two legs — each its own order, same
 symbol, opposite or same side as you configure, one LIMIT or STOP each —
 under a shared <code>oco_id</code>. The form carries a shared symbol, quantity and TIF
@@ -9551,6 +9637,7 @@ the engine automatically cancels the other, with reason <em>"OCO sibling
 entry. A <strong>partial</strong> fill on one leg does <em>not</em> trigger the cascade — only a
 terminal state does.</p>
 <h4 id="combo-orders">Combo orders<a class="headerlink" href="#combo-orders" title="Permanent link">&para;</a></h4>
+<p><img alt="The Combo form under Advanced: two legs to start, each with its symbol, side, type, quantity and price." src="../../../../assets/trader-gui/trader-order-entry-combo.png" /></p>
 <p><strong>Combo (multi-leg, all-or-none)</strong> links two to ten legs, potentially across
 different symbols, each LIMIT or MARKET, under a shared <code>combo_id</code>. The leg
 builder lets you add and remove legs (the remove button is disabled at two
@@ -9608,13 +9695,10 @@ watch the blotter to find out:</p>
 </ul>
 <p>On a successful submit, the ticket keeps your symbol, quantity, and price so
 you can immediately submit the other side of a two-sided view — only the
-client order ID field clears.</p>
+client tag field clears.</p>
 <h3 id="active-orders">Active Orders<a class="headerlink" href="#active-orders" title="Permanent link">&para;</a></h3>
-<p><img alt="Active Orders with one order selected." src="../../../../assets/trader-gui/trader-active-orders.png" /></p>
-<p><em>TRADER01's seven working orders: limits, an iceberg, a stop and a
-stop-limit, DAY and GTC. The iceberg is <code>PARTIAL</code>; the stop shows <code>—</code> for its
-price, since a stop carries none. One row is ticked, so the bar below offers
-<strong>Cancel all selected</strong>; each row has Amend, Cancel-Replace and Cancel.</em></p>
+<p><img alt="Active Orders: the Groups panel with an OCO and a combo, and the blotter." src="../../../../assets/trader-gui/trader-active-orders.png" /></p>
+<p><em>The Groups panel lists TRADER01's OCO bracket and its two-symbol combo, with their aggregate status and Cancel group. In the blotter, working orders (<code>NEW</code>, <code>PARTIAL</code>) have their Amend, Cancel-Replace and Cancel buttons; filled ones stay a while, greyed. The market order shows <code>—</code> for its price.</em></p>
 <p>The full live blotter, driven by the order store — seeded from the
 <code>orders.snapshot</code> frame and folded forward from live <code>order.*</code> events, so it
 never polls. The header shows the order count and a "reconciled HH:MM:SS"
@@ -9714,6 +9798,7 @@ first); a fresh <code>orders.snapshot</code> on reconnect removes the ones the
 gateway has since evicted. Working orders are never dropped.</p>
 </div>
 <h3 id="amending-an-order">Amending an order<a class="headerlink" href="#amending-an-order" title="Permanent link">&para;</a></h3>
+<p><img alt="The Amend dialog on a working buy: the order read-only, price and quantity editable, and the priority warning." src="../../../../assets/trader-gui/trader-amend.png" /></p>
 <p>Click the pencil icon on a working order to open <strong>Amend</strong>. The dialog shows
 symbol, side, type, TIF, original quantity and filled quantity read-only, and
 lets you edit <strong>price</strong> (when the type has one) and <strong>quantity</strong>. It does not
@@ -9775,6 +9860,7 @@ taken it, and the outcome (amended, or refused with its reason) arrives in the
 blotter and the notifications. An error shown in the dialog means the amend
 was not sent.</p>
 <h3 id="cancel-replace">Cancel-Replace<a class="headerlink" href="#cancel-replace" title="Permanent link">&para;</a></h3>
+<p><img alt="The Replace dialog: the replacement starts at the quantity still open." src="../../../../assets/trader-gui/trader-replace.png" /></p>
 <p>Click the replace icon to open <strong>Replace</strong>, which lets you change price, stop
 price, and quantity for a resting order, same as Amend — but the mechanism is
 different: Replace atomically cancels the resting order and submits a
@@ -9798,6 +9884,7 @@ that preserves your queue position.</p>
   live.</li>
 </ul>
 <h3 id="cancelling-an-order">Cancelling an order<a class="headerlink" href="#cancelling-an-order" title="Permanent link">&para;</a></h3>
+<p><img alt="The cancel confirmation, with Confirm cancellations on." src="../../../../assets/trader-gui/trader-cancel-confirm.png" /></p>
 <p>Click the × icon on a row, or select it and press <code>Delete</code>/<code>Backspace</code>, to
 cancel a single order. With <strong>Confirm cancellations</strong> on (the default), a
 confirmation dialog appears first. With it off, the cancel fires immediately
@@ -9873,10 +9960,12 @@ notification, <em>"OCO <code>{id}</code> cancelled"</em> or <em>"Cancel of OCO <
 and its Amend / Replace / Cancel buttons are active. The four terminal
 statuses grey out those buttons and can't be selected for bulk cancel.</p>
 <h3 id="order-detail-drawer">Order Detail drawer<a class="headerlink" href="#order-detail-drawer" title="Permanent link">&para;</a></h3>
-<p>For the full chronological picture of one order, double-click its row (or
-press <code>Enter</code> with it focused) to open the <strong>Order Detail drawer</strong>. Its header
+<p>For the full chronological picture of one order, click its <strong>Order ID</strong>,
+double-click its row, or press <code>Enter</code> with it focused, to open the <strong>Order
+Detail drawer</strong>. Its header
 repeats the symbol, short order id, status pill, side, type, TIF, quantity and
-— when present — the client order id and any OCO / combo group id.</p>
+— when present — the client tag and any OCO / combo group id.</p>
+<p><img alt="The Order Detail drawer: the order's header, and its acknowledgement and fill." src="../../../../assets/trader-gui/trader-order-detail.png" /></p>
 <p>The timeline shows every <code>ACK</code>, <code>REJECT</code>, <code>FILL</code>, <code>AMEND</code>, <code>CANCEL</code> and
 <code>EXPIRE</code> event for that order id in order, each with a <code>HH:MM:SS.mmm</code>
 timestamp and a detail line (<code>120 @ 150.25 · 80 left</code>, <code>price 151.00 · qty
@@ -9888,6 +9977,7 @@ stats database is not running. Live events below still update."</em></p>
 <p>The same drawer is opened from Trade History order ids and from Event Center
 <code>FILL</code>/<code>CANCEL</code> entries, so there is only ever one lifecycle view to learn.</p>
 <h3 id="trade-history">Trade History<a class="headerlink" href="#trade-history" title="Permanent link">&para;</a></h3>
+<p><img alt="Trade History: today's fills, each with its trade id; a +N badge marks a fill made of several trades." src="../../../../assets/trader-gui/trader-trade-history.png" /></p>
 <p>Durable fills from <code>GET /history/fills</code>, with live <code>order.fill</code> events
 prepended as they arrive this session (flagged <code>live</code>, and only shown when the
 date filter is today or unset).</p>
@@ -9899,10 +9989,56 @@ Order ID opens the Order Detail drawer.</p>
 <p>Without <code>pm-stats</code> the page shows <em>"Could not load fills — is the stats DB
 available?"</em>; live fills for the current session still appear.</p>
 <h3 id="positions-and-flatten">Positions and Flatten<a class="headerlink" href="#positions-and-flatten" title="Permanent link">&para;</a></h3>
+<p><img alt="Positions: TRADER01's open position with its cost, value and P&amp;L, Flatten on the row, and Flatten All." src="../../../../assets/trader-gui/trader-positions.png" /></p>
 <p>The shared Position Summary Panel, also used by MARKET_MAKER. Net position
 per symbol from <code>GET /positions</code>, refreshed whenever an <code>order.fill</code> arrives.
-Columns: Symbol, Position (signed, colour-coded), Last Price (live where
-available, else the cached close), Action.</p>
+Each column header's ⓘ explains it:</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Symbol</td>
+<td>The instrument</td>
+</tr>
+<tr>
+<td>Position</td>
+<td>What you hold: positive is long, negative is short (colour-coded)</td>
+</tr>
+<tr>
+<td>VWAP</td>
+<td>The open position's average cost, each trade weighted by its size</td>
+</tr>
+<tr>
+<td>Last Traded</td>
+<td>The latest trade price on the venue</td>
+</tr>
+<tr>
+<td>Market Value</td>
+<td>Position × last traded price</td>
+</tr>
+<tr>
+<td>Unrealized P&amp;L</td>
+<td>Position × (last − VWAP): the gain or loss if closed now, before fees</td>
+</tr>
+<tr>
+<td>Session P&amp;L</td>
+<td>Gain or loss locked in by closing trades today, from the clearing ledger (it survives a gateway restart)</td>
+</tr>
+<tr>
+<td>MTD P&amp;L / YTD P&amp;L</td>
+<td>Realized gain or loss since the first of the month / of January, today included</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><strong>Flatten</strong></td>
+</tr>
+</tbody>
+</table>
 <p><strong>Flatten</strong> submits a MARKET closing order for the whole position — a SELL for
 a long, a BUY for a short, at <code>abs(net_qty)</code>. <strong>Flatten All</strong> does the same
 for every non-zero position.</p>
@@ -9921,11 +10057,7 @@ current phase.</p>
 <h2 id="the-market_maker-role">The MARKET_MAKER role<a class="headerlink" href="#the-market_maker-role" title="Permanent link">&para;</a></h2>
 <h3 id="quote-management">Quote Management<a class="headerlink" href="#quote-management" title="Permanent link">&para;</a></h3>
 <p><img alt="Quote Management for the market maker MM01." src="../../../../assets/trader-gui/trader-quote-management.png" /></p>
-<p><em>One card per symbol, in alphabetical order. Six carry an <code>ACTIVE</code> two-sided
-quote: price × quantity per leg, the fill counter and progress bar, the leg
-status and the quote id. ADBE is halted, and the quotes on ADI and ADSK were
-hit and taken off, so those cards read <em>No active quote.</em> The header counts
-the active quotes and shows <code>syncing…</code> while the bootstrap refetches.</em></p>
+<p><em>One card per symbol, in alphabetical order. A card with an <code>ACTIVE</code> two-sided quote shows price × quantity per leg, the fill counter and progress bar, the leg status and the quote id. The others read <em>No active quote.</em> The header counts the active quotes.</em></p>
 <p>The MARKET_MAKER landing screen: <strong>one card per configured symbol</strong>, whether
 or not you currently quote it. A symbol carries at most one active quote per
 gateway, so each card shows at most one.</p>
@@ -9943,7 +10075,13 @@ gateway, so each card shows at most one.</p>
 <p>A card with no active quote shows <em>"No active quote."</em> and just the New Quote
 button.</p>
 <p>The header reports how many active quotes you have and flags <code>syncing…</code> while
-the bootstrap query refetches. Pressing <strong>F2</strong> anywhere on this screen opens
+the bootstrap query refetches. A quote leaves the active list once one of its
+legs has filled completely, even while its other leg is still working (that
+leg stays in Quote Bootstrap's Legs table).</p>
+<p>The cards read the active quotes when the screen opens and after each of your
+own quote events. A quote entered elsewhere, for example by a bot or a
+script through the API, appears the next time the screen reads them: open it
+again, or press <strong>Resync</strong> on Quote Bootstrap. Pressing <strong>F2</strong> anywhere on this screen opens
 the New Quote form for the current active symbol and focuses it.</p>
 <h3 id="submitting-a-quote">Submitting a quote<a class="headerlink" href="#submitting-a-quote" title="Permanent link">&para;</a></h3>
 <p><strong>New Quote</strong> opens the form inline on the card. Opening it also sets that
@@ -10014,6 +10152,7 @@ resting orders at once, so it is treated as a high-impact action.</p>
 <em>"Cancel of quote <code>{symbol}</code> refused"</em> with the engine's reason (for example
 when there was no live quote).</p>
 <h3 id="quote-bootstrap-legs">Quote Bootstrap &amp; Legs<a class="headerlink" href="#quote-bootstrap-legs" title="Permanent link">&para;</a></h3>
+<p><img alt="Quote Bootstrap &amp; Legs: the active quotes, and their legs two per quote." src="../../../../assets/trader-gui/trader-quote-bootstrap.png" /></p>
 <p>A diagnostic screen with two complementary read sources and a <strong>Resync</strong>
 button that refetches both, plus a "Reconciled at" stamp.</p>
 <p><strong>Active Quotes</strong> (<code>GET /quotes</code>) is the <strong>reliable per-side
@@ -10034,13 +10173,14 @@ bug and not lost data.</p>
 behaviour — see <a href="#positions-and-flatten">Positions and Flatten</a> above.</p>
 <h2 id="the-admin-role">The ADMIN role<a class="headerlink" href="#the-admin-role" title="Permanent link">&para;</a></h2>
 <h3 id="system-dashboard">System Dashboard<a class="headerlink" href="#system-dashboard" title="Permanent link">&para;</a></h3>
+<p><img alt="The System Dashboard: the four KPI cards, the per-symbol summary with its halts, and Recent Events." src="../../../../assets/trader-gui/trader-admin-dashboard.png" /></p>
 <p>The ADMIN landing screen — a read-only overview fed by the
 <code>/api/v1/ws/admin/monitor</code> WebSocket (cross-gateway orders and events) plus the
 shared live market stores.</p>
 <ul>
 <li><strong>Four KPI cards</strong>: current session phase, active orders across <em>every</em>
-  gateway, connected gateway count, and active circuit-breaker halts (turning
-  amber when non-zero).</li>
+  participant, connected participants, and active halts, circuit-breaker and
+  operator (turning amber when non-zero).</li>
 <li><strong>Per-symbol summary</strong>: Symbol, Bid, Ask, Last, Volume, Orders (that
   symbol's live order count across all gateways) and CB status.</li>
 <li><strong>Recent Events</strong>: the last 15 cross-gateway events with kind badges. Any
@@ -10049,9 +10189,10 @@ shared live market stores.</p>
 <p>If the monitor feed itself is degraded, an amber <em>"Monitor feed
 reconnecting/disconnected"</em> note appears next to the page title.</p>
 <h3 id="index-administration">Index Administration<a class="headerlink" href="#index-administration" title="Permanent link">&para;</a></h3>
+<p><img alt="Index Administration: the venue's index, EDU50, selected." src="../../../../assets/trader-gui/trader-admin-indexes.png" /></p>
 <p>Read-only. Configured indexes (id, description, base value, constituent count
-— hover for the full list) from <code>GET /reference/indexes</code>, and, for the selected
-index, its recent recorded daily levels (Date, Open, High, Low, Close,
+— hover for the full list) from <code>GET /reference/indexes</code>, and, for the index
+you select by clicking its row, its recent recorded daily levels (Date, Open, High, Low, Close,
 Session) from <code>GET /history/index-daily</code>.</p>
 <p>Rebalancing <strong>does</strong> exist at the API level
 (<code>POST /admin/indexes/{id}/rebalance</code>, via the live <code>pm-index</code> bridge) but is
@@ -10061,6 +10202,7 @@ corporate-action rebalance UI is out of scope. Use
 <p>Without the stats database the history table shows <em>"Index history
 unavailable — the stats database is not running."</em></p>
 <h3 id="session-control">Session Control<a class="headerlink" href="#session-control" title="Permanent link">&para;</a></h3>
+<p><img alt="Session Control during continuous trading: Closing Auction and Closed are offered." src="../../../../assets/trader-gui/trader-admin-session.png" /></p>
 <p>The current phase as a badge, and a button for <strong>each transition that is
 currently legal</strong> — illegal ones are never offered:</p>
 <table>
@@ -10100,6 +10242,7 @@ over the live <code>session.state</code> broadcast. The engine has the final say
 still reject — most commonly <em>"Sessions are not enabled on this engine"</em> or
 <em>"Invalid session transition: …"</em>, surfaced as <em>"Transition rejected: …"</em>.</p>
 <h3 id="risk-controls">Risk Controls<a class="headerlink" href="#risk-controls" title="Permanent link">&para;</a></h3>
+<p><img alt="Risk Controls: the risk levels, and each symbol's effective collar." src="../../../../assets/trader-gui/trader-admin-risk.png" /></p>
 <p>Read-only views of the resolved static configuration, in three tables:</p>
 <ol>
 <li><strong>Risk Levels</strong> — each named level's static and dynamic collar bands, with
@@ -10119,11 +10262,8 @@ choose 15, 30 or 50 symbols per page (15 by default).</p>
 redeploy. Note the standing rule printed on the page: every halt
 reopens via a call auction — there is no per-level resumption mode.</p>
 <h3 id="circuit-breakers">Circuit Breakers<a class="headerlink" href="#circuit-breakers" title="Permanent link">&para;</a></h3>
-<p><img alt="Circuit Breakers: the manual-halt form and two active halts." src="../../../../assets/trader-gui/trader-circuit-breakers.png" /></p>
-<p><em>Both halts were set by the operator without a level, so Est. Resume reads
-<code>indefinite</code> and the trigger and reference prices are blank; <strong>Clear</strong>
-resumes trading. The Level selector offers only <em>Indefinite (no level)</em>:
-this exchange configures no breaker ladder for the symbol.</em></p>
+<p><img alt="Circuit Breakers: the manual-halt form and the active halts." src="../../../../assets/trader-gui/trader-circuit-breakers.png" /></p>
+<p><em><code>L1</code> circuit-breaker halts with their estimated resume times, and one operator halt (Source <code>ADMIN</code>) with no level, resuming only when cleared. The trigger and reference prices are blank because these halts were restored from the bootstrap; <strong>Clear</strong> resumes trading.</em></p>
 <p>The live operational counterpart to Risk Controls, bootstrapped from
 <code>GET /halts</code> and kept current by the <code>circuit_breaker</code> market-data
 channel.</p>
@@ -10147,8 +10287,9 @@ the <code>circuit_breaker</code> channel. Rows restored from the bootstrap snaps
 for instance a halt that fired before you logged in — leave them blank
 until the symbol halts again. The halt itself is real regardless.</p>
 </div>
-<h3 id="gateway-management-and-the-kill-switch">Gateway Management and the Kill Switch<a class="headerlink" href="#gateway-management-and-the-kill-switch" title="Permanent link">&para;</a></h3>
-<p>The roster from <code>GET /admin/gateways</code> shows Gateway ID, Role, Description,
+<h3 id="participants-kill-and-mass-cancel">Participants, Kill and Mass Cancel<a class="headerlink" href="#participants-kill-and-mass-cancel" title="Permanent link">&para;</a></h3>
+<p><img alt="Participants: the Mass Cancel panel and the roster, with the count connected." src="../../../../assets/trader-gui/trader-admin-participants.png" /></p>
+<p>The <strong>Participants</strong> screen (<code>GET /admin/gateways</code>) shows Participant ID, Role, Description,
 a live connection dot (<code>Connected</code> / <code>Offline</code>) and <strong>Connected since</strong>, the
 time the engine accepted the current connection (<code>YYYY-MM-DD HH:MM:SS</code> in the
 session timezone, <code>—</code> while offline), with an <code>N / M connected</code>
@@ -10159,6 +10300,10 @@ narrow the whole roster, not just the page on show; the count beside them reads
 <em>Page N/M</em> with previous/next and 10, 30 (default), 50, 100 or all rows per
 page — the same controls as the Participants row in <code>pm-dash</code>. The browser
 remembers the rows-per-page choice.</p>
+<p>Clicking a row opens the <strong>participant drawer</strong>: role, description, working
+and tracked orders, fills and rejects, the working orders themselves, and
+the participant's recent events.</p>
+<p><img alt="The participant drawer for TRADER01, with its working orders." src="../../../../assets/trader-gui/trader-admin-participant-drawer.png" /></p>
 <p><strong>Kill</strong> (red-bordered, in the row and in the participant drawer) disconnects a gateway. It always confirms, and the confirmation spells
 out the side effect: disconnecting a gateway also <strong>cancels all of its active
 orders and quotes</strong>. It is disabled for gateways that are already offline.</p>
@@ -10197,6 +10342,7 @@ participants can immediately submit new orders. To stop trading, use a
 circuit-breaker halt or a session transition.</p>
 </div>
 <h3 id="monitor-log">Monitor Log<a class="headerlink" href="#monitor-log" title="Permanent link">&para;</a></h3>
+<p><img alt="The Monitor Log: every participant's acknowledgements, fills and cancels, newest first." src="../../../../assets/trader-gui/trader-admin-monitor.png" /></p>
 <p>The live, filterable tail of cross-gateway activity from the admin monitor
 feed. Columns: Time (<code>HH:MM:SS.mmm</code>), Seq, Type, Order / Gateway, Symbol,
 Details. The header reports <code>shown / total</code> events and a reconciled timestamp,
@@ -10216,15 +10362,18 @@ complete for that window.</p>
 <p>Rows carrying an order id are clickable through to the cross-gateway order
 drill-down.</p>
 <h4 id="cross-gateway-order-drill-down">Cross-gateway order drill-down<a class="headerlink" href="#cross-gateway-order-drill-down" title="Permanent link">&para;</a></h4>
-<p>Clicking an order id — here or on the Dashboard — opens a modal showing that
+<p>Clicking an order id — here, on the Dashboard, or in the participant drawer — opens a modal showing that
 order's full audited lifecycle: timestamp, topic, gateway id and a compact
 payload summary per event.</p>
-<p>This reads the <strong>audit trail</strong> (<code>GET /admin/orders/{id}</code>), not the
+<p><img alt="The drill-down of one of TRADER01's orders, opened from the participant drawer: its audited lifecycle." src="../../../../assets/trader-gui/trader-admin-order-drilldown.png" /></p>
+<p>This reads the <strong>audit index</strong> (<code>GET /admin/orders/{id}/audit</code>), not the
 gateway-scoped <code>/history/orders</code>, because only the audit trail can see other
-gateways' orders. It therefore depends on <code>pm-audit</code>:</p>
+gateways' orders. It therefore needs <code>pm-audit</code> running <strong>and</strong> its index
+built by hand with <code>pm-audit-cli index</code>. The index is a snapshot: an order
+newer than its last build has no audited events until it is built again.</p>
 <ul>
-<li>Without it, the modal says <em>"Audit trail unavailable — pm-audit is not
-  running or its index has not been built."</em></li>
+<li>Without the index, the modal says <em>"Audit trail unavailable — pm-audit is
+  not running or its index has not been built."</em></li>
 <li>For an unknown id it says <em>"No audited events for this order."</em></li>
 </ul>
 <h3 id="admin-capability-notes">Admin capability notes<a class="headerlink" href="#admin-capability-notes" title="Permanent link">&para;</a></h3>
@@ -10582,7 +10731,7 @@ replacement for an unconfirmed cancel — see <a href="#cancel-replace">Cancel-R
 <tr>
 <td><code>AUDIT_INDEX_UNAVAILABLE</code></td>
 <td>503</td>
-<td><code>pm-audit</code> unavailable — admin order drill-down only</td>
+<td>No audit index (<code>pm-audit-cli index</code> builds it) — admin order drill-down only</td>
 </tr>
 <tr>
 <td><code>UNKNOWN_ORDER</code></td>
@@ -10656,7 +10805,7 @@ language rather than failing:</p>
 <tr>
 <td>Admin order drill-down</td>
 <td><em>"Audit trail unavailable…"</em></td>
-<td>No <code>pm-audit</code></td>
+<td>No audit index: <code>pm-audit-cli index</code> builds it</td>
 </tr>
 <tr>
 <td>Connection banner</td>
@@ -10680,8 +10829,8 @@ language rather than failing:</p>
    press Buy or Sell (or <code>B</code>/<code>S</code>). You get an immediate accepted/rejected
    answer; an accepted order shows up in the compact blotter as <code>NEW</code>.</li>
 <li><strong>Watch it rest</strong> — a partial fill flips the status to <code>PARTIAL</code>, drops a
-   fill toast, and flashes the Remaining column; press <code>F4</code> or switch to the
-   full <strong>Active Orders</strong> screen for more room.</li>
+   fill toast, and flashes the Remaining column; press <code>F4</code> to go to the full
+   <strong>Active Orders</strong> screen for more room.</li>
 <li><strong>Amend if the market moves</strong> — reduce the order's size at the same price
    to keep queue priority, or open Replace if you need a genuinely different
    price or a larger size (accepting the loss of priority).</li>
@@ -10735,7 +10884,7 @@ language rather than failing:</p>
    yourself, pick it, then either pick a level from its configured ladder (the
    real breaker, with auto-resume) or leave the level blank for an indefinite
    halt, and confirm.</li>
-<li><strong>Use Mass Cancel in an emergency</strong> — on <strong>Gateway Management</strong>, the
+<li><strong>Use Mass Cancel in an emergency</strong> — on <strong>Participants</strong>, the
    <strong>Mass Cancel</strong> panel cancels resting orders and quotes by symbol, by
    gateway, or globally. All three scopes always confirm, and the global scope
    additionally requires typing <code>CONFIRM</code>. Remember it cancels exposure but
@@ -10780,12 +10929,12 @@ as below, from the same source, so they never drift apart.</p>
 <tr>
 <td><code>F3</code></td>
 <td>Global</td>
-<td>Toggle the position panel</td>
+<td>Go to the Positions screen</td>
 </tr>
 <tr>
 <td><code>F4</code></td>
 <td>TRADER</td>
-<td>Toggle the order blotter</td>
+<td>Go to the Active Orders blotter</td>
 </tr>
 <tr>
 <td><code>B</code></td>
@@ -10810,17 +10959,12 @@ as below, from the same source, so they never drift apart.</p>
 <tr>
 <td><code>Ctrl+L</code></td>
 <td>Global</td>
-<td>Toggle the Watchlist panel</td>
-</tr>
-<tr>
-<td><code>Shift+F</code></td>
-<td>Position row</td>
-<td>Flatten the selected position (MARKET close)</td>
+<td>Go to the Watchlist</td>
 </tr>
 <tr>
 <td><code>Ctrl+Shift+F</code></td>
 <td>Global</td>
-<td>Flatten All (always confirms)</td>
+<td>Go to Positions, where Flatten All lives (always confirms)</td>
 </tr>
 <tr>
 <td><code>Escape</code></td>
@@ -10995,7 +11139,7 @@ and return to Auto / 20 when the page is reloaded.</p>
 <tr>
 <td>Login fails with "<code>ENGINE_AUTH</code>: …"</td>
 <td>The key is valid but <code>pm-engine</code> refused its gateway id</td>
-<td>Confirm the <code>gateway_id</code> exists under <code>participants</code> in <code>engine_config.yaml</code>. "Gateway already connected" means another client holds that id — a bot, a console, or <code>pm-api-gwy</code> itself, which keeps every id it has authenticated for as long as it runs. An ADMIN can free it with <strong>Kill</strong> on <a href="#gateway-management-and-the-kill-switch">Gateway Management</a> (this cancels the gateway's orders and quotes)</td>
+<td>Confirm the <code>gateway_id</code> exists under <code>participants</code> in <code>engine_config.yaml</code>. "Gateway already connected" means another client holds that id — a bot, a console, or <code>pm-api-gwy</code> itself, which keeps every id it has authenticated for as long as it runs. An ADMIN can free it with <strong>Kill</strong> on <a href="#participants-kill-and-mass-cancel">Participants</a> (this cancels the gateway's orders and quotes)</td>
 </tr>
 <tr>
 <td>Login fails with "Gateway reached, but the engine did not answer. Is pm-engine running?"</td>
@@ -11064,8 +11208,8 @@ and return to Auto / 20 when the page is reloaded.</p>
 </tr>
 <tr>
 <td>Admin order drill-down says "Audit trail unavailable"</td>
-<td><code>pm-audit</code> is not running or has not built its index</td>
-<td>Start <code>pm-audit</code>; the Monitor Log tail itself is unaffected</td>
+<td><code>pm-audit</code> is not running, or its index has not been built</td>
+<td>Start <code>pm-audit</code> and run <code>pm-audit-cli index</code> (again, for orders newer than the last build); the Monitor Log tail itself is unaffected</td>
 </tr>
 <tr>
 <td>A red <code>GAP</code> row in the Monitor Log</td>
@@ -11079,6 +11223,12 @@ and return to Auto / 20 when the page is reloaded.</p>
 </tr>
 </tbody>
 </table>
+<h2 id="about-the-screenshots">About the screenshots<a class="headerlink" href="#about-the-screenshots" title="Permanent link">&para;</a></h2>
+<p>The pictures on this page are of a live exchange: the <code>s300-sim</code> example
+running the <code>ai-sim</code> profile (a hundred AI traders and the simulator's news),
+without its market-maker bot so that MM01 is free for the GUI, with
+TRADER01's orders, MM01's quotes and an operator halt entered for the
+occasion. <code>tools/trader_gui_screenshots.py</code> takes them again.</p>
 <h2 id="related-documentation">Related documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="../../../operator-guide/part-5-gateways/050-api-gateway/">API Gateway</a> — the REST + WebSocket surface the

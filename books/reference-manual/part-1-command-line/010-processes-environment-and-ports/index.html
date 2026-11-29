@@ -3536,6 +3536,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -9771,6 +9827,20 @@ uses the web and bridge ports. They follow one scheme: <code>809N</code>, <code>
 <td><code>pm-monitor</code> <code>5611</code>, <code>metrics.db</code> read-only</td>
 <td><a href="../../../operator-guide/part-6-observe-and-recover/070-operator-dashboard/">Operator Dashboard</a></td>
 </tr>
+<tr>
+<td>Clearing GUI (<code>pm-clearing-ui</code>)</td>
+<td><code>8096</code></td>
+<td><code>8196</code> / –</td>
+<td><code>pm-api-gwy</code> <code>8080</code></td>
+<td><a href="../../../operator-guide/part-6-observe-and-recover/080-clearing-gui/">Clearing GUI</a></td>
+</tr>
+<tr>
+<td>Audit GUI (<code>pm-audit-ui</code>)</td>
+<td><code>8097</code></td>
+<td><code>8197</code> / –</td>
+<td><code>pm-api-gwy</code> <code>8080</code> (ADMIN keys only)</td>
+<td><a href="../../../operator-guide/part-6-observe-and-recover/090-audit-gui/">Audit GUI</a></td>
+</tr>
 </tbody>
 </table>
 <p><strong>Setup and configuration tools:</strong></p>
@@ -13489,6 +13559,13 @@ rule the trades must obey. Run it on a <strong>stopped</strong> run's data direc
 checks: a count, not a verdict), <code>SKIPPED</code> (its data is absent) or <code>ERROR</code>
 (the check itself broke). <code>make forensics DATA=&lt;dir&gt; OUT=&lt;dir&gt; [SLOW=1]</code> wraps
 the command in a source checkout.</p>
+<p><code>findings.json</code> holds the tool version, the trade cut (<code>cut_trade_id</code>: the
+highest trade id present in every trade store), each check with its status,
+violations, note, sample rows and the stores it <code>needs</code>, and <code>inputs</code>: every
+audit file and store the checks read (name relative to <code>--data</code>, <code>kind</code>
+<code>audit</code> or <code>store</code>, size, SHA-256). The Audit GUI attaches a report from
+<code>forensics/</code> beside a collection and uses <code>inputs</code> to tell whether it is
+about the trail it holds.</p>
 <p><strong>Exit codes:</strong> <code>0</code> no check failed; <code>1</code> at least one <code>FAIL</code> or <code>ERROR</code> —
 that is the finding, see <code>report.md</code>; <code>2</code> usage error (unknown check ID,
 <code>--data</code> not a directory).</p>

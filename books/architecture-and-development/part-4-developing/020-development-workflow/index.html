@@ -3536,6 +3536,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8129,7 +8185,7 @@ its ports. The container and the host see the same addresses.</p>
 </code></pre></div>
 <p>The first run is slow (every GUI image runs <code>npm ci</code> and a Vite build) and needs
 network access to the npm and PyPI registries. Later starts take seconds. When it
-finishes, the GUIs answer on <a href="http://localhost:8090">http://localhost:8090</a> to <a href="http://localhost:8096">http://localhost:8096</a>
+finishes, the GUIs answer on <a href="http://localhost:8090">http://localhost:8090</a> to <a href="http://localhost:8097">http://localhost:8097</a>
 (<code>config-gui</code> on 8092 only with <code>CONFIG_GUI=1</code>). <code>make status</code> shows one row per
 backend process.</p>
 <p><strong>Which Makefile?</strong> For development use <code>deployment/docker</code> (<code>make up-all</code>). The
@@ -8212,7 +8268,7 @@ restarting the bridge on save, against a real exchange with real market data.</p
 <li><strong>The stack publishes to <code>127.0.0.1</code></strong> by default (<code>BIND_ADDR</code>). The two
    halves meet without either being told about the other.</li>
 </ol>
-<p>The containerised GUI keeps running on 8090–8096 the whole time. That is
+<p>The containerised GUI keeps running on 8090–8097 the whole time. That is
 useful rather than confusing: it is your reference. Compare <code>localhost:8190</code>
 with <code>localhost:8090</code> and you are comparing your change against what is
 currently shipped.</p>
@@ -8294,6 +8350,13 @@ empty history panels and a 401 in the bridge log.</p>
 <td>8196</td>
 <td>—</td>
 <td>8096</td>
+<td>8080 only, proxied by Vite</td>
+</tr>
+<tr>
+<td>audit-gui</td>
+<td>8197</td>
+<td>—</td>
+<td>8097</td>
 <td>8080 only, proxied by Vite</td>
 </tr>
 </tbody>

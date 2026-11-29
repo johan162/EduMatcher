@@ -3536,6 +3536,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8313,6 +8369,11 @@ and <code>edumatcher-ai-sim</code> runs in a project of its own):</p>
 <td>Clearing client (<code>pm-clearing-ui</code>), port 8096</td>
 </tr>
 <tr>
+<td><code>edumatcher-audit-gui</code></td>
+<td><code>web-apps/audit-gui/</code></td>
+<td>Audit review client (<code>pm-audit-ui</code>, ADMIN keys only), port 8097</td>
+</tr>
+<tr>
 <td><code>edumatcher-ai-sim</code></td>
 <td><code>deployment/docker/</code>, stage <code>ai-sim</code></td>
 <td>The <code>edumatcher</code> image with the AI-trader simulation's defaults (<code>s300-sim</code>, profile <code>ai-sim</code>); run by <code>compose.ai-sim.yaml</code> with six of the GUIs, in a compose project of its own (<a href="../../../ai-traders/part-3-run-it/110-the-simulation-container/">The Simulation Container</a>)</td>
@@ -8593,7 +8654,7 @@ does not open any listener. Cross-host work needs both.</p>
         BR["Browser, curl,\nprotocol clients"]
     end
     subgraph L2["2. Published ports — controlled by BIND_ADDR"]
-        P["127.0.0.1:8090-8096\n127.0.0.1:5560-5600, 8080-8081"]
+        P["127.0.0.1:8090-8097\n127.0.0.1:5560-5600, 8080-8081"]
     end
     subgraph L3["3. The Compose network — one per project"]
         G["terminal-gui, log-gui,\nconfig-gui, trader-gui,\nbook-gui, dash-gui"]
@@ -8952,7 +9013,7 @@ same extraction snippet — that logic lives in <code>edumatcher.sh</code> rathe
 continues and warns. The live CALF feed needs no key; only history does.</p>
 <h2 id="part-5-the-release-process">Part 5 — The release process<a class="headerlink" href="#part-5-the-release-process" title="Permanent link">&para;</a></h2>
 <p>One git tag produces a wheel and nine multi-architecture images, all carrying
-the same version. That coupling is what lets <code>install.sh --version 0.85.2</code>
+the same version. That coupling is what lets <code>install.sh --version 0.86.0</code>
 pin an entire system with one number.</p>
 <pre class="mermaid"><code>flowchart TD
     MK["scripts/mkrelease.sh\nbump, build docs, commit, tag"]

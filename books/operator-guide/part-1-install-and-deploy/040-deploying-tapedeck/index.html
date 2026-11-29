@@ -3752,6 +3752,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8087,8 +8143,9 @@ configuration, and points the terminal at the backend by service name.</p>
 <p>Then open <strong><a href="http://localhost:8090">http://localhost:8090</a></strong>. The log console comes up on
 <a href="../../part-6-observe-and-recover/050-log-console/">8091</a>, the trading GUI on <a href="../../../participant-guide/part-6-front-ends/020-trading-platform-gui/">8093</a>,
 the <a href="../../../participant-guide/part-6-front-ends/030-order-book-gui/">order book viewer</a> on 8094, the
-<a href="../../part-6-observe-and-recover/070-operator-dashboard/">operator dashboard</a> on 8095 and the
-<a href="../../../participant-guide/part-6-front-ends/040-clearing-gui/">Clearing GUI</a> on 8096 at the same time.</p>
+<a href="../../part-6-observe-and-recover/070-operator-dashboard/">operator dashboard</a> on 8095, the
+<a href="../../../participant-guide/part-6-front-ends/040-clearing-gui/">Clearing GUI</a> on 8096 and the
+<a href="../../part-6-observe-and-recover/090-audit-gui/">Audit GUI</a> on 8097 at the same time.</p>
 <p>There are no addresses to configure because every container shares one
 Compose network, on which the exchange answers to the hostname <code>edumatcher</code>.
 The API key is the one part that cannot be a fixed default — it is generated
@@ -8132,7 +8189,7 @@ it, and the symptom is a live book with empty charts. The compose file
 already defaults to <code>:8081</code> — keep the port when you change the host.</p>
 </div>
 <p>If port 8090 is taken, move the <em>host</em> side of it. Pick something outside
-8090–8096, which the other applications use:</p>
+8090–8097, which the other applications use:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">TERMINAL_GUI_PORT</span><span class="o">=</span><span class="m">8100</span><span class="w"> </span>make<span class="w"> </span>up
 </code></pre></div>
 <p>The container serves the built React frontend, the WebSocket endpoint, and the

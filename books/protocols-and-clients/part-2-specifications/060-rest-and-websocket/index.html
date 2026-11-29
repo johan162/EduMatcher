@@ -3536,6 +3536,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -4547,6 +4603,17 @@
     <span class="md-ellipsis">
       
         Admin REST
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audit-admin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audit (ADMIN)
       
     </span>
   </a>
@@ -5783,6 +5850,463 @@
     <span class="md-ellipsis">
       
         POST /api/v1/admin/reference/reload
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#audit-admin_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audit (ADMIN)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Audit (ADMIN)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditcollections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/collections
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiv1auditsnapshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/v1/audit/snapshots
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditsnapshotssnapshot_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/snapshots/{snapshot_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditsnapshotssnapshot_idcoverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/snapshots/{snapshot_id}/coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditevents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/events
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditstoriesentity_kindentity_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/stories/{entity_kind}/{entity_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditfindings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/findings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditfindingspos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/findings/{pos}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditmarketsymbolheatmap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/market/{symbol}/heatmap
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditmarketsymbollifelines" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/market/{symbol}/lifelines
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditmarketsymbolbook" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/market/{symbol}/book
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditactivity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/activity
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditflows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/flows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditframes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/frames
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditcontext" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/context
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditsummary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/summary
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditparticipants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/participants
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditparticipantsgateway" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/participants/{gateway}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditsymbols" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/symbols
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditepisodes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/episodes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditepisodesepisode_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/episodes/{episode_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditgraph" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/graph
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiv1auditanalyze" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/v1/audit/analyze
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditmarketsymbolquality" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/market/{symbol}/quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiv1auditjobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/v1/audit/jobs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditjobsjob_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/jobs/{job_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiv1auditjobsjob_idcancel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/v1/audit/jobs/{job_id}/cancel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditexportsjob_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/exports/{job_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditresultsjob_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/results/{job_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiv1auditdispositions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/v1/audit/dispositions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditdispositions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/dispositions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiv1auditcases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/v1/audit/cases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditcases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/cases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditcasescase_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/cases/{case_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#patch-apiv1auditcasescase_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        PATCH /api/v1/audit/cases/{case_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiv1auditcasescase_iditems" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/v1/audit/cases/{case_id}/items
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#delete-apiv1auditcasescase_iditemsitem_id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DELETE /api/v1/audit/cases/{case_id}/items/{item_id}
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#post-apiv1auditcasescase_idnotes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        POST /api/v1/audit/cases/{case_id}/notes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditreview-log" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/review-log
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#get-apiv1auditbehaviour" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        GET /api/v1/audit/behaviour
       
     </span>
   </a>
@@ -9702,6 +10226,218 @@ optional parameters.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="audit-admin">Audit (ADMIN)<a class="headerlink" href="#audit-admin" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Access</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#get-apiv1auditcollections">GET /api/v1/audit/collections</a></td>
+<td>Admin role</td>
+<td>The configured audit evidence collections, by id</td>
+</tr>
+<tr>
+<td><a href="#post-apiv1auditsnapshots">POST /api/v1/audit/snapshots</a></td>
+<td>Admin role</td>
+<td>Pin a collection as an evidence snapshot</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditsnapshotssnapshot_id">GET /api/v1/audit/snapshots/{snapshot_id}</a></td>
+<td>Admin role</td>
+<td>A snapshot's descriptor and capabilities</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditsnapshotssnapshot_idcoverage">GET /api/v1/audit/snapshots/{snapshot_id}/coverage</a></td>
+<td>Admin role</td>
+<td>Integrity &amp; Coverage: the four kinds of confidence, separately</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditevents">GET /api/v1/audit/events</a></td>
+<td>Admin role</td>
+<td>A snapshot's records in canonical order</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditstoriesentity_kindentity_id">GET /api/v1/audit/stories/{entity_kind}/{entity_id}</a></td>
+<td>Admin role</td>
+<td>The replay story of one order, trade, quote, OCO, combo or command</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditfindings">GET /api/v1/audit/findings</a></td>
+<td>Admin role</td>
+<td>The replay's findings, by lane</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditmarketsymbolheatmap">GET /api/v1/audit/market/{symbol}/heatmap</a></td>
+<td>Admin role</td>
+<td>Displayed depth per price level and time bin, from recorded book observations</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditmarketsymbollifelines">GET /api/v1/audit/market/{symbol}/lifelines</a></td>
+<td>Admin role</td>
+<td>Each order's life on the book, from admission to its end</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditmarketsymbolquality">GET /api/v1/audit/market/{symbol}/quality</a></td>
+<td>Admin role</td>
+<td>Time-weighted spread, depth and presence; effective and realized spread, price impact</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditfindingspos">GET /api/v1/audit/findings/{pos}</a></td>
+<td>Admin role</td>
+<td>One finding's evidence card: claim, limits, counter-explanations, rule, sources</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditmarketsymbolbook">GET /api/v1/audit/market/{symbol}/book</a></td>
+<td>Admin role</td>
+<td>The recorded book at a cursor time</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditactivity">GET /api/v1/audit/activity</a></td>
+<td>Admin role</td>
+<td>Orders, executions, cancellations and refused entries per time bin</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditflows">GET /api/v1/audit/flows</a></td>
+<td>Admin role</td>
+<td>Seller -&gt; buyer flows per gateway pair and symbol, per bucket</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditframes">GET /api/v1/audit/frames</a></td>
+<td>Admin role</td>
+<td>Playback frames of one illustration</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditcontext">GET /api/v1/audit/context</a></td>
+<td>Admin role</td>
+<td>Simulator context: news and true-value jumps, with provenance and clock offset</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditsummary">GET /api/v1/audit/summary</a></td>
+<td>Admin role</td>
+<td>Scope, activity, findings per lane and evidence health</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditparticipants">GET /api/v1/audit/participants</a></td>
+<td>Admin role</td>
+<td>Descriptive metrics per gateway</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditparticipantsgateway">GET /api/v1/audit/participants/{gateway}</a></td>
+<td>Admin role</td>
+<td>One gateway, per symbol</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditsymbols">GET /api/v1/audit/symbols</a></td>
+<td>Admin role</td>
+<td>Descriptive metrics per symbol</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditepisodes">GET /api/v1/audit/episodes</a></td>
+<td>Admin role</td>
+<td>The replay's episodes, filtered, with censoring and the raw scope</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditepisodesepisode_id">GET /api/v1/audit/episodes/{episode_id}</a></td>
+<td>Admin role</td>
+<td>One episode, its findings and its records</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditgraph">GET /api/v1/audit/graph</a></td>
+<td>Admin role</td>
+<td>The bounded causal neighbourhood of one episode</td>
+</tr>
+<tr>
+<td><a href="#post-apiv1auditanalyze">POST /api/v1/audit/analyze</a></td>
+<td>Admin role</td>
+<td>Pivot: an enumerated measure by up to two dimensions</td>
+</tr>
+<tr>
+<td><a href="#post-apiv1auditjobs">POST /api/v1/audit/jobs</a></td>
+<td>Admin role</td>
+<td>Queue derivative work: prepare, verify or forensics_import</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditjobsjob_id">GET /api/v1/audit/jobs/{job_id}</a></td>
+<td>Admin role</td>
+<td>A job's state, stage, progress and heartbeat</td>
+</tr>
+<tr>
+<td><a href="#post-apiv1auditjobsjob_idcancel">POST /api/v1/audit/jobs/{job_id}/cancel</a></td>
+<td>Admin role</td>
+<td>Cancel derivative work (never an order)</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditexportsjob_id">GET /api/v1/audit/exports/{job_id}</a></td>
+<td>Admin role</td>
+<td>Download an export's archive</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditresultsjob_id">GET /api/v1/audit/results/{job_id}</a></td>
+<td>Admin role</td>
+<td>A succeeded job's typed result</td>
+</tr>
+<tr>
+<td><a href="#post-apiv1auditdispositions">POST /api/v1/audit/dispositions</a></td>
+<td>Admin role</td>
+<td>Set a review disposition</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditdispositions">GET /api/v1/audit/dispositions</a></td>
+<td>Admin role</td>
+<td>Review dispositions</td>
+</tr>
+<tr>
+<td><a href="#post-apiv1auditcases">POST /api/v1/audit/cases</a></td>
+<td>Admin role</td>
+<td>Open a review case</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditcases">GET /api/v1/audit/cases</a></td>
+<td>Admin role</td>
+<td>Review cases</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditcasescase_id">GET /api/v1/audit/cases/{case_id}</a></td>
+<td>Admin role</td>
+<td>A review case</td>
+</tr>
+<tr>
+<td><a href="#patch-apiv1auditcasescase_id">PATCH /api/v1/audit/cases/{case_id}</a></td>
+<td>Admin role</td>
+<td>Change a review case</td>
+</tr>
+<tr>
+<td><a href="#post-apiv1auditcasescase_iditems">POST /api/v1/audit/cases/{case_id}/items</a></td>
+<td>Admin role</td>
+<td>Add an item to a case</td>
+</tr>
+<tr>
+<td><a href="#delete-apiv1auditcasescase_iditemsitem_id">DELETE /api/v1/audit/cases/{case_id}/items/{item_id}</a></td>
+<td>Admin role</td>
+<td>Remove an item from a case</td>
+</tr>
+<tr>
+<td><a href="#post-apiv1auditcasescase_idnotes">POST /api/v1/audit/cases/{case_id}/notes</a></td>
+<td>Admin role</td>
+<td>Add a note to a case</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditreview-log">GET /api/v1/audit/review-log</a></td>
+<td>Admin role</td>
+<td>The review change log</td>
+</tr>
+<tr>
+<td><a href="#get-apiv1auditbehaviour">GET /api/v1/audit/behaviour</a></td>
+<td>Admin role</td>
+<td>The behavioural lane</td>
+</tr>
+</tbody>
+</table>
 <h3 id="auth-and-roles">Auth and roles<a class="headerlink" href="#auth-and-roles" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Trading and admin REST requests use <code>Authorization: Bearer &lt;api_key&gt;</code>.</li>
@@ -9834,6 +10570,24 @@ the OpenAPI document lists all of them per operation.</p>
 <td>The symbol is not in the venue's reference data (<code>GET /book/{symbol}</code>)</td>
 </tr>
 <tr>
+<td><code>UNKNOWN_COLLECTION</code></td>
+<td style="text-align: right;"><code>404</code></td>
+<td><code>UNKNOWN</code></td>
+<td>No audit evidence collection with this id is configured</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td style="text-align: right;"><code>404</code></td>
+<td><code>UNKNOWN</code></td>
+<td>No audit evidence snapshot has this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td style="text-align: right;"><code>404</code></td>
+<td><code>UNKNOWN</code></td>
+<td>The snapshot holds no episode for this order, trade, quote, OCO, combo or command id, or no record of this symbol</td>
+</tr>
+<tr>
 <td><code>METHOD_NOT_ALLOWED</code></td>
 <td style="text-align: right;"><code>405</code></td>
 <td><code>UNKNOWN</code></td>
@@ -9906,6 +10660,66 @@ the OpenAPI document lists all of them per operation.</p>
 <td>The <code>Idempotency-Key</code> was already used for a different request</td>
 </tr>
 <tr>
+<td><code>NOT_PREPARED</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>UNKNOWN</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job building them</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>UNKNOWN</code></td>
+<td>A cursor's read-model generation was replaced and removed; <code>generation</code> names it. Start the listing again</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_JOB</code></td>
+<td style="text-align: right;"><code>404</code></td>
+<td><code>UNKNOWN</code></td>
+<td>No audit job has this id</td>
+</tr>
+<tr>
+<td><code>JOB_NOT_SUCCEEDED</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>UNKNOWN</code></td>
+<td>The job has no result: it has not finished or did not succeed; <code>state</code> and <code>reason</code> say how</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_CASE</code></td>
+<td style="text-align: right;"><code>404</code></td>
+<td><code>UNKNOWN</code></td>
+<td>No review case has this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ITEM</code></td>
+<td style="text-align: right;"><code>404</code></td>
+<td><code>UNKNOWN</code></td>
+<td>The case holds no item with this id (or it was already removed)</td>
+</tr>
+<tr>
+<td><code>CASE_CLOSED</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>UNKNOWN</code></td>
+<td>The case is closed: reopen it (<code>PATCH</code> <code>status: open</code>) to change it</td>
+</tr>
+<tr>
+<td><code>AMBIGUOUS_ID</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>UNKNOWN</code></td>
+<td>An id prefix matches more than one entity; <code>matches</code> lists them (at most 20, <code>more</code> when there are others), repeat with more of the id</td>
+</tr>
+<tr>
+<td><code>AMBIGUOUS_RUN</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>UNKNOWN</code></td>
+<td>An audit id appears in more than one engine run of the snapshot; <code>runs</code> lists them, repeat with <code>run_id</code></td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td style="text-align: right;"><code>409</code></td>
+<td><code>UNKNOWN</code></td>
+<td>The snapshot's evidence cannot support the analysis; <code>reason</code> is a stable code. Never an empty result</td>
+</tr>
+<tr>
 <td><code>RATE_LIMIT</code></td>
 <td style="text-align: right;"><code>429</code></td>
 <td><code>RATE_LIMITED</code></td>
@@ -9958,6 +10772,12 @@ the OpenAPI document lists all of them per operation.</p>
 <td style="text-align: right;"><code>503</code></td>
 <td><code>UNKNOWN</code></td>
 <td>The <code>pm-audit</code> index is not built or not running</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td style="text-align: right;"><code>503</code></td>
+<td><code>UNKNOWN</code></td>
+<td>Audit evidence is missing, or a retained file changed after the snapshot pinned it; <code>reason</code> is <code>SOURCE_MISSING</code> or <code>SOURCE_CHANGED</code>. Never an empty result</td>
 </tr>
 <tr>
 <td><code>COMPANY_DB_UNAVAILABLE</code></td>
@@ -17497,6 +18317,4626 @@ restart the engine to apply configuration changes.</p>
 <td><code>ENGINE_TIMEOUT</code></td>
 <td><code>503</code></td>
 <td>Engine did not reply in time</td>
+</tr>
+</tbody>
+</table>
+<h2 id="audit-admin_1">Audit (ADMIN)<a class="headerlink" href="#audit-admin_1" title="Permanent link">&para;</a></h2>
+<p>The Audit GUI's reads over audit evidence (design
+<code>docs-design/EduMatcher-Audit-GUI.md</code>). Collections are configured on the
+server (<code>api_gateways.&lt;name&gt;.audit_collections</code>) and named by id; no route
+accepts a path. A client pins a collection as a <strong>snapshot</strong> and names that
+snapshot in every read, so pages, stories and findings stay on the evidence
+it pinned even while <code>audit.log</code> grows. Nanosecond times are decimal
+strings. Missing evidence and analyses the evidence cannot support are
+errors with a stable <code>reason</code>, never empty results.</p>
+<p>Pinning is synchronous and parses every record (about 90,000 records/s);
+the reconstruction every other read needs runs in the audit worker process
+(<code>prepare</code>, see <code>POST /audit/jobs</code>), never in a request.</p>
+<p><strong>Filters.</strong> <code>/audit/events</code>, <code>/audit/findings</code>,
+<code>/audit/market/{symbol}/lifelines</code>, <code>/audit/episodes</code> and <code>/audit/analyze</code> take a typed filter in <code>q</code>, the grammar of
+the Audit GUI's filter bar. It is not an expression language:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>gateway:GW3 end:cancel.owner lifetime&lt;500ms phase:continuous
+</code></pre></div>
+<p>A filter is clauses separated by spaces, all of which must hold. A clause is
+a field, an operator and a value: <code>:</code> is <em>equals</em> (for <code>topic</code>, <em>starts
+with</em>), and <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code> compare an ordered field. After <code>:</code> a comma
+list is a set of alternatives (<code>gateway:GW1,GW2</code>); a value in double quotes
+keeps its spaces and commas. A field appears twice only to bound a range
+(<code>lifetime&gt;1s lifetime&lt;5s</code>). At most 500 characters, 12 clauses and 20 values
+in a list. Field names are lower case; enum values are accepted in any case.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Routes</th>
+<th>Type</th>
+<th>Values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>topic</code></td>
+<td>events</td>
+<td>prefix</td>
+<td>Topic prefix, e.g. <code>order.</code></td>
+</tr>
+<tr>
+<td><code>symbol</code></td>
+<td>events</td>
+<td>id</td>
+<td>A symbol</td>
+</tr>
+<tr>
+<td><code>gateway</code></td>
+<td>events, lifelines</td>
+<td>id</td>
+<td>Events: the record's actor, <code>gateway_id</code>, or a trade's buyer or seller. Lifelines: the order's gateway</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td>events</td>
+<td>id</td>
+<td>An order id, in full</td>
+</tr>
+<tr>
+<td><code>time</code></td>
+<td>events</td>
+<td>time</td>
+<td>Receipt time: ISO-8601 (UTC without an offset) or epoch ns</td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td>events, lifelines</td>
+<td>int</td>
+<td>The engine restart epoch</td>
+</tr>
+<tr>
+<td><code>lane</code></td>
+<td>findings</td>
+<td>enum</td>
+<td><code>evidence</code>, <code>consistency</code>, <code>operations</code>, <code>behaviour</code></td>
+</tr>
+<tr>
+<td><code>severity</code></td>
+<td>findings</td>
+<td>ordered</td>
+<td><code>info</code> &lt; <code>warn</code> &lt; <code>error</code>; <code>severity&gt;=warn</code> is warn and error</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>findings</td>
+<td>id</td>
+<td>A finding code, e.g. <code>ESEQ_GAP</code></td>
+</tr>
+<tr>
+<td><code>origin</code></td>
+<td>findings</td>
+<td>enum</td>
+<td><code>replay</code>, <code>forensics</code></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>findings</td>
+<td>enum</td>
+<td>The episode kind: <code>order</code>, <code>trade</code>, <code>quote</code>, <code>oco</code>, <code>combo</code>, <code>command</code>, <code>market_phase</code>, <code>session</code>, <code>gateway</code>, <code>index</code>, <code>recovery</code>, <code>orphan</code></td>
+</tr>
+<tr>
+<td><code>side</code></td>
+<td>lifelines</td>
+<td>enum</td>
+<td><code>BUY</code>, <code>SELL</code></td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td>lifelines</td>
+<td>id</td>
+<td>The order type as recorded, e.g. <code>LIMIT</code></td>
+</tr>
+<tr>
+<td><code>end</code></td>
+<td>lifelines</td>
+<td>enum</td>
+<td><code>filled</code>, <code>cancel.owner</code>, <code>cancel.system</code>, <code>expired</code>, <code>open</code> (still resting when its run's records end)</td>
+</tr>
+<tr>
+<td><code>lifetime</code></td>
+<td>lifelines</td>
+<td>duration</td>
+<td>Admission to end, with a unit: <code>ns</code>, <code>us</code>, <code>ms</code>, <code>s</code>, <code>m</code>, <code>h</code>. An order that never ended has none, and no bound admits it</td>
+</tr>
+<tr>
+<td><code>phase</code></td>
+<td>lifelines, episodes</td>
+<td>enum</td>
+<td>The market phase it was admitted in: <code>PRE_OPEN</code>, <code>OPENING_AUCTION</code>, <code>CONTINUOUS</code>, <code>CLOSING_AUCTION</code>, <code>CLOSED</code></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>episodes</td>
+<td>enum</td>
+<td>The episode kind, as for findings</td>
+</tr>
+<tr>
+<td><code>outcome</code></td>
+<td>episodes</td>
+<td>id</td>
+<td>Its outcome as the replay states it, e.g. <code>FILLED</code></td>
+</tr>
+<tr>
+<td><code>id</code></td>
+<td>episodes</td>
+<td>id</td>
+<td>Its anchor (order, trade, quote, OCO, combo or command id), in full</td>
+</tr>
+<tr>
+<td><code>chain</code></td>
+<td>episodes</td>
+<td>id</td>
+<td>Its causal chain (<code>correlation_id</code>)</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td>episodes</td>
+<td>id</td>
+<td>It carries this finding code</td>
+</tr>
+<tr>
+<td><code>severity</code></td>
+<td>episodes</td>
+<td>ordered</td>
+<td>Its worst finding, as for findings</td>
+</tr>
+<tr>
+<td><code>confidence</code></td>
+<td>episodes</td>
+<td>ordered</td>
+<td>Its weakest link: <code>NONE</code> &lt; <code>HEURISTIC</code> &lt; <code>STRONG</code> &lt; <code>CERTAIN</code> &lt; <code>RECORDED</code></td>
+</tr>
+<tr>
+<td><code>side</code>, <code>type</code>, <code>end</code>, <code>lifetime</code></td>
+<td>episodes</td>
+<td>as lifelines</td>
+<td>An order's (no other kind has them); <code>gateway</code>, <code>symbol</code> and <code>run</code> also apply</td>
+</tr>
+</tbody>
+</table>
+<p>A route's own filter parameters (<code>symbol</code>, <code>lane</code>, <code>gateway</code>, ...) are
+clauses of the same filter: <code>?symbol=AAA</code> and <code>?q=symbol:AAA</code> are one filter
+and share cursors; a parameter and a clause on the same field are <code>400</code>. A
+lifelines filter tests each order as it really was, whatever the window
+cuts. An unknown field or value, a malformed clause or a broken bound is
+<code>400 VALIDATION</code> with <code>field: "q"</code>, the <code>clause</code>, and <code>suggestions</code> for
+<code>term</code> (the field name or value in the clause they would replace); it is
+never ignored. Values reach the read models only as bound parameters.</p>
+<p>Every filtered list returns <code>filter</code> (<code>{ "text", "clauses" }</code>, the canonical
+form, its clauses sorted and every value as the server read it: durations
+and times in ns) and <code>total</code> (<code>{ "value", "qualifier" }</code>: every match, not the
+page; <code>exact</code>, or <code>lower_bound</code> when counting stopped, at 10,000 for events).</p>
+<p><strong>Reproduce.</strong> Every snapshot read returns <code>reproduce</code>: <code>api</code> (<code>method</code>,
+<code>url</code>), the request that returns the same response again, with the filter in
+canonical form and the cursor; and <code>cli</code>, the <code>pm-audit-replay</code> command line
+that selects the same entities (<code>{ "command", "collection_id", "env", "note" }</code>),
+or null with <code>cli_reason</code>. A command line never holds a path: it reads the
+collection through <code>$AUDIT_COLLECTION</code>, which you set to that collection's
+directory, and it reads the files as they are now, so it agrees with the
+snapshot while nothing has been written since the pin. Stories have one
+(without <code>run_id</code>), and findings when the filter is a severity floor and
+episode kinds over the replay's findings only.</p>
+<h3 id="get-apiv1auditcollections"><code>GET /api/v1/audit/collections</code><a class="headerlink" href="#get-apiv1auditcollections" title="Permanent link">&para;</a></h3>
+<p>Purpose: the configured evidence collections, by id, and whether each can
+be read now.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "collections": [{ "id", "available", "reason", "files" }], "count" }</code></td>
+<td><code>reason</code> is <code>SOURCE_MISSING</code> when the directory cannot be read</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apiv1auditsnapshots"><code>POST /api/v1/audit/snapshots</code><a class="headerlink" href="#post-apiv1auditsnapshots" title="Permanent link">&para;</a></h3>
+<p>Purpose: pin a collection as it is now: every file's size and SHA-256, the
+active <code>audit.log</code>'s complete lines (a partial last line is reported as
+<code>torn_bytes</code> and left out), the engine runs, the receipt-time extent, and per
+analysis whether the evidence supports it. The id is derived from that
+content: pinning an unchanged collection again returns the same snapshot.</p>
+<p>Pinning also queues the snapshot's <code>prepare</code> job (<code>prepare</code>, see
+<code>POST /audit/jobs</code>), which builds the read models every other read needs, in
+the worker process and never in the gateway. <code>generation</code> is null until that
+job has published; until then every read answers <code>409 NOT_PREPARED</code> with its
+<code>job_id</code>. <code>GET /audit/snapshots/{snapshot_id}</code> returns the same descriptor with
+the published <code>generation</code> and the latest <code>prepare</code> job.</p>
+<p><code>symbols</code> lists every symbol a priced record names, with the
+<code>tick_decimals</code> its records state (null when none does).</p>
+<p>The source catalogue:</p>
+<ul>
+<li><code>files</code>: each audit file pinned, with its <code>day</code> (null for the active file)
+  and <code>torn_bytes</code> (a partial last line of the active file, left out).</li>
+<li><code>runs</code>: each engine run, numbered as <code>run</code> on <code>/audit/events</code> (0, then +1
+  at each later <code>system.startup</code>), with its <code>run_seq</code> and <code>started_ts</code> (null
+  when the records begin without a startup), first and last receipt time,
+  <code>records</code>, <code>with_envelope</code> and <code>ordering</code>: <code>eseq</code> (every record carries
+  the engine's sequence), <code>legacy</code> (none does) or <code>mixed</code>.</li>
+<li><code>days</code>: each trading day the files or the manifest know of, as <code>retained</code>
+  (archived and entered in the manifest), <code>unmanifested</code> (archived, no
+  entry), <code>unsealed</code> (open day parts), <code>retired</code> (removed by retention, by
+  tombstone) or <code>missing</code> (entered, but its archive is gone), with its files
+  and <code>content_ok</code> for an archived day.</li>
+</ul>
+<p><code>manifest</code> is the evidence manifest (<code>audit/manifest.jsonl</code>) as <code>pm-audit-cli
+verify</code> checks it when pinned: <code>state</code> is <code>absent</code>, <code>verified</code> or <code>failed</code>;
+<code>chain_ok</code> (the hash chain links) and <code>content_ok</code> (every current day
+matches its archive) are separate results, null without a manifest; each of
+<code>problems</code> has its <code>day</code> and <code>kind</code> (<code>chain</code> or <code>content</code>); with its entry
+count, <code>head_sha256</code> and <code>checked_at</code>. <code>anchored</code> is always <code>false</code> in this
+release: no copy of the head kept elsewhere is checked, so <code>verified</code> shows an
+edited entry but not a rewritten chain ("checked, unanchored"), and <code>anchor</code>
+is null. A retired day is <code>verified</code>, not a failure. The head is part of the
+snapshot id.</p>
+<p>A <code>pm-sim-forensics</code> report in <code>forensics/</code> beside the collection (the
+tool's default <code>--out</code>) is pinned too: copied, hashed (the hash is part of
+the id) and described in <code>forensics</code> (hash, size, tool version, trade cut,
+checks per status, every input it read, and whether its audit inputs are
+exactly the snapshot's files: <code>inputs_match</code>, <code>differing</code>). The <code>forensics</code>
+capability is available only for a matching report; otherwise its reason is
+<code>NOT_ATTACHED</code>, <code>REPORT_UNREADABLE</code> (<code>forensics: null</code>) or
+<code>DIFFERENT_INPUTS</code>.</p>
+<p><code>gaps</code> is the gap map: each break of the engine-wide sequence (<code>eseq</code>)
+within a run, as <code>gap</code> (values skipped: <code>missing</code> messages lost) or
+<code>discontinuity</code> (repeated or decreasing), with <code>after_eseq</code>, <code>next_eseq</code>,
+the receipt times either side and the <code>file</code>/<code>line</code> of the record after it.
+<code>topics</code> counts the lost messages per topic when every one is accounted for
+by a later message on its topic whose own <code>seq</code> jumped across that gap and
+no other; otherwise it is null, the scope is unknown, and <code>affects</code> lists
+every capability that depends on a whole trail (<code>stories</code>, <code>causality</code>,
+<code>book</code>, <code>rerun</code>, <code>queue</code>, <code>forensics</code>). A known scope still affects a
+re-run and an exact queue.</p>
+<p><code>eligibility</code> says whether the trail can be re-run (<code>rerun</code>) and an exact
+queue computed (<code>queue</code>, which needs the re-run), by <code>pm-audit-replay
+rerun</code>'s own rules. Each of <code>prerequisites</code>, in checking order, is <code>met</code>,
+<code>missing</code> or <code>unknown</code> (the records cannot show it), with <code>detail</code> and where
+it first fails (<code>at</code>, <code>file</code>, <code>line</code>): <code>sequenced</code> (every record carries the
+engine's sequence section), <code>engine_start</code> (the trail begins at an engine
+start), <code>run_config</code> (every run's <code>system.startup</code> carries its
+configuration), <code>whole_sequence</code> (the engine-wide sequence never jumps within
+a run) and <code>recorder_continuous</code> (pm-audit never restarted while the engine
+published). <code>earliest_missing</code> is the one that fails first in the trail. The
+<code>rerun</code> and <code>queue</code> capabilities give its reason: <code>NO_SEQUENCE</code>,
+<code>NO_ENGINE_START</code>, <code>NO_RECORDED_CONFIG</code>, <code>SEQUENCE_GAP</code> or <code>RECORDER_RESTART</code>.</p>
+<p><code>sim_context</code> is the simulator's history (<code>market_sim_news.db</code> beside the
+trail) when there is one, pinned as context: copied, hashed by its rows (the
+hash is part of the snapshot id), with its counts, its extent on the
+simulator's clock, <code>evidence: false</code> and the clock <code>offset</code> to the engine:
+measured from the engine <code>session.state</code> messages pm-market-sim recorded
+receiving (<code>engine_observations</code>) and the trail holds, the median of the
+differences, with half their spread plus a millisecond as <code>uncertainty_ns</code>;
+<code>measured: false</code>, <code>NO_CO_OBSERVED_EVENTS</code> when no record is observed on
+both clocks (an older database). It turns the <code>sim_context</code> capability on; without it the reason is
+<code>NOT_ATTACHED</code>.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>collection_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The collection, by id. No other field is accepted</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>201 Created</code></td>
+<td><code>{ "snapshot_id", "generation", "prepare", "collection_id", "created_at", "entries", "first_ts", "last_ts", "files", "runs", "days", "capabilities", "symbols", "manifest", "forensics", "gaps", "eligibility", "sim_context" }</code></td>
+<td>The snapshot's descriptor; each capability is <code>{ "available", "reason", "detail" }</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A query parameter, path value or body field is malformed (<code>limit</code> out of 1-1000, a cursor from another snapshot or filter, an unknown field); <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_COLLECTION</code></td>
+<td><code>404</code></td>
+<td>No collection with this id</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>The collection's directory does not exist (<code>SOURCE_MISSING</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditsnapshotssnapshot_id"><code>GET /api/v1/audit/snapshots/{snapshot_id}</code><a class="headerlink" href="#get-apiv1auditsnapshotssnapshot_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: a snapshot's descriptor, as <code>POST /audit/snapshots</code> returned it.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The snapshot</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>as <code>POST /audit/snapshots</code></td>
+<td>The descriptor</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A query parameter, path value or body field is malformed (<code>limit</code> out of 1-1000, a cursor from another snapshot or filter, an unknown field); <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditsnapshotssnapshot_idcoverage"><code>GET /api/v1/audit/snapshots/{snapshot_id}/coverage</code><a class="headerlink" href="#get-apiv1auditsnapshotssnapshot_idcoverage" title="Permanent link">&para;</a></h3>
+<p>Purpose: what can be trusted in a snapshot, as the four kinds of confidence
+of the Audit GUI's Integrity &amp; Coverage workspace, each its own block and
+never folded into one verdict:</p>
+<ul>
+<li><code>integrity</code>: the <code>manifest</code> as pinned, the pinned <code>files</code> and <code>days</code>, the
+  retained files now (<code>sources</code>: <code>ok</code>, or <code>failed</code> with <code>SOURCE_MISSING</code> or
+  <code>SOURCE_CHANGED</code>) and the latest <code>verify</code> job (<code>verify</code>: what it found
+  <code>changed</code> or <code>missing</code>; null when none ran). <code>state</code> is <code>failed</code> when the
+  manifest, a retained file or that verify failed; <code>checked_unanchored</code> when
+  they pass (no copy of the head is kept off this host, so a rewritten chain
+  would not show); <code>absent</code> without a manifest. It is never "verified". A
+  changed or missing retained file is reported here, not raised: every other
+  read answers <code>503</code> then.</li>
+<li><code>coverage</code>: extent, <code>runs</code>, the gap map (<code>gaps</code>, as on the descriptor),
+  <code>torn_bytes</code>, and <code>evidence</code>: per evidence code of the replay (<code>ESEQ_GAP</code>,
+  <code>ESEQ_DISCONTINUITY</code>, <code>SEQ_GAP</code>, <code>RECORDER_RESTART</code>, <code>RUN_SEQ_CHANGE</code>,
+  <code>CONFIG_NOT_RECORDED</code>, <code>ENVELOPE_MISSING</code>, <code>LATE_ARRIVAL</code>, <code>PARSE_FAILURE</code>,
+  <code>UNKNOWN_TOPIC</code>, <code>UNKNOWN_ENUM</code>, <code>TICK_SCALE_UNKNOWN</code>) its <code>count</code> (zero is
+  a measured zero) and <code>first</code> occurrence.</li>
+<li><code>links</code>: link confidence as the replay states it (<code>by_confidence</code>:
+  <code>RECORDED</code>, <code>CERTAIN</code>, <code>STRONG</code>, <code>HEURISTIC</code>, <code>NONE</code>), and how many records
+  carry a causal envelope.</li>
+<li><code>behaviour</code>: behavioural strength: available once a <code>scan</code> has
+  succeeded (<code>detail</code> names the scan, its profile and how many detectors
+  completed), else <code>available: false</code>, <code>reason: NO_SCAN</code>.</li>
+</ul>
+<p>Also <code>clocks</code> (<code>CLOCK_SKEW</code>, <code>CLIENT_CLOCK_ABSURD</code>, counted as <code>evidence</code>
+is), <code>eligibility</code> (as on the descriptor) and <code>index</code>: the read model that
+answered, what built it (<code>built_at</code>, <code>records</code>, <code>detection</code>, <code>version</code>,
+<code>rules_version</code>) beside this gateway's (<code>current_*</code>), <code>stale</code> with
+<code>stale_reason</code> when they differ (rebuild with <code>prepare</code> and <code>force</code>), and
+the latest <code>prepare</code> job. A view names the <code>generation</code> it opened on: a
+rebuild never moves it, and <code>current_generation</code> says a newer one exists.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>generation</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>The read-model generation a view opened on (default: the current one)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "current_generation", "integrity", "coverage", "links", "behaviour", "clocks", "eligibility", "index", "reproduce" }</code></td>
+<td>The four kinds of confidence, eligibility and the read model</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td><code>generation</code> below 1, or another malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>That generation was replaced and removed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditevents"><code>GET /api/v1/audit/events</code><a class="headerlink" href="#get-apiv1auditevents" title="Permanent link">&para;</a></h3>
+<p>Purpose: the snapshot's records in canonical order (engine restart epoch
+<code>run</code>, then the engine's sequence), each with its <code>key</code>, both clocks' raw
+values (<code>receipt_ts</code>/<code>receipt_ns</code>, the payload's <code>*_ns</code> fields as strings),
+every price with its recorded <code>tick_decimals</code>, and its <code>source</code> file and
+line.</p>
+<p>A <code>next_cursor</code> carries the read-model generation it was issued from: a
+rebuild (<code>prepare</code> with <code>force</code>) never moves a listing onto new rows. The
+current and the previous generation are kept; a cursor into an older one is
+<code>409 GENERATION_EXPIRED</code>.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>topic</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>Topic prefix, e.g. <code>trade.executed</code></td>
+</tr>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Symbol</code></td>
+<td>no</td>
+<td>Records of this symbol</td>
+</tr>
+<tr>
+<td><code>gateway</code></td>
+<td><code>GatewayId</code></td>
+<td>no</td>
+<td>Records of this gateway: its actor, gateway id, or a trade's buyer or seller</td>
+</tr>
+<tr>
+<td><code>order_id</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>Records naming this order</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>A typed filter (see Filters above)</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Page size, 1-1000, default 100</td>
+</tr>
+<tr>
+<td><code>after</code></td>
+<td><code>Cursor</code></td>
+<td>no</td>
+<td>The previous page's <code>next_cursor</code>, with the same snapshot and filters</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>paginated list envelope (<code>events</code>) + <code>snapshot_id</code>, <code>generation</code>, <code>filter</code>, <code>total</code>, <code>reproduce</code></td>
+<td>One page of records, from one read-model generation; each record's <code>flags</code> name what the replay could not (<code>UNKNOWN_TOPIC</code>, <code>UNKNOWN_ENUM</code>), highlighted, never dropped</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed parameter or cursor (<code>field</code> names it), or a filter that does not parse (<code>field: "q"</code>, with <code>clause</code> and <code>suggestions</code>)</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditstoriesentity_kindentity_id"><code>GET /api/v1/audit/stories/{entity_kind}/{entity_id}</code><a class="headerlink" href="#get-apiv1auditstoriesentity_kindentity_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: <code>pm-audit-replay</code>'s story of one entity: its episodes and those
+within <code>depth</code> links, every fact narrated (<code>beats[].text</code>), every link with
+its confidence (<code>RECORDED</code>, <code>CERTAIN</code>, <code>STRONG</code>, <code>HEURISTIC</code>, <code>NONE</code>), and the
+findings on them with their lane. A story never crosses into another engine
+run.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entity_kind</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td><code>order</code>, <code>trade</code>, <code>quote</code>, <code>oco</code>, <code>combo</code> or <code>command</code></td>
+</tr>
+<tr>
+<td><code>entity_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The id; an unambiguous prefix is accepted (the reply names it in full)</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>run_id</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>The engine restart epoch (<code>run</code> on <code>/audit/events</code>), required when the id appears in several</td>
+</tr>
+<tr>
+<td><code>depth</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Links to follow, 0-3, default 2</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "entity_kind", "entity_id", "run_id", "depth", "episodes", "beats", "links", "anomalies", "reproduce" }</code></td>
+<td>The story, in <code>pm-audit-replay --format json</code>'s vocabulary</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A query parameter, path value or body field is malformed (<code>limit</code> out of 1-1000, a cursor from another snapshot or filter, an unknown field); <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>No episode for this id in the snapshot</td>
+</tr>
+<tr>
+<td><code>AMBIGUOUS_ID</code></td>
+<td><code>409</code></td>
+<td>The prefix matches several ids; <code>matches</code> lists them, <code>more</code> when there are others</td>
+</tr>
+<tr>
+<td><code>AMBIGUOUS_RUN</code></td>
+<td><code>409</code></td>
+<td>The id appears in several runs; <code>runs</code> lists them</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditfindings"><code>GET /api/v1/audit/findings</code><a class="headerlink" href="#get-apiv1auditfindings" title="Permanent link">&para;</a></h3>
+<p>Purpose: the replay's findings, worst first, each in its lane: <code>evidence</code>
+(the trail is incomplete here: gaps, restarts, missing envelopes or
+configuration), <code>consistency</code> (recorded facts break an exchange invariant),
+<code>operations</code> (participants, configuration, infrastructure). Codes and
+severities are the replay's own; window-edge findings such as
+<code>TERMINAL_MISSING</code> keep <code>info</code>. <code>lanes</code> counts every finding per lane; the
+<code>behaviour</code> lane counts the candidate groups of the latest succeeded
+<code>scan</code>'s completed detectors, and its <code>detail</code> names the scan and how many
+of its rules completed. Without a scan it is <code>available: false</code> with
+<code>reason: NO_SCAN</code>, and when none of its detectors completed
+<code>NO_COMPLETED_DETECTOR</code>: never zero. Its
+candidates are a scan's, not the replay's findings: they are read with
+<code>GET /api/v1/audit/behaviour</code>, and <code>lane=behaviour</code> here is a <code>400</code>.</p>
+<p>A matching <code>pm-sim-forensics</code> report (see <code>POST /audit/snapshots</code>) adds its
+checks to the consistency lane as <code>origin: "forensics"</code>,
+<code>code: "SIM_FORENSICS"</code> rows: <code>FAIL</code> as <code>error</code>, <code>ERROR</code> (the check itself
+broke) as <code>warn</code>, <code>SKIPPED</code> (its data was absent) as <code>info</code>, each with
+<code>check</code> (<code>id</code>, <code>oracle</code>, <code>title</code>, <code>status</code>, <code>violations</code>, <code>note</code>, <code>samples</code>,
+and <code>scope</code>: the stores it reads and the trade cut) and no episode, time or
+source. They sort after the replay's findings of the same severity. <code>PASS</code>
+and <code>INFO</code> checks are never findings; <code>forensics.statuses</code> counts every
+check. A report on other inputs is not merged (<code>forensics.reason:
+DIFFERENT_INPUTS</code>).</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>lane</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td><code>evidence</code>, <code>consistency</code>, <code>operations</code> or <code>behaviour</code></td>
+</tr>
+<tr>
+<td><code>severity</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td><code>info</code>, <code>warn</code> or <code>error</code>: that severity or worse (<code>severity&gt;=</code>)</td>
+</tr>
+<tr>
+<td><code>code</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>Only this finding code</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>A typed filter (see Filters above)</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Page size, 1-1000, default 100</td>
+</tr>
+<tr>
+<td><code>after</code></td>
+<td><code>Cursor</code></td>
+<td>no</td>
+<td>The previous page's <code>next_cursor</code>, with the same snapshot and filters</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>paginated list envelope (<code>findings</code>) + <code>snapshot_id</code>, <code>generation</code>, <code>filter</code>, <code>total</code>, <code>rules</code> (<code>{ "detection", "rules_version", "version" }</code>), <code>lanes</code> (every finding, whatever the filter), <code>forensics</code> (<code>{ "available", "reason", "detail", "statuses" }</code>), <code>reproduce</code></td>
+<td>One page of findings, from one read-model generation; each with its <code>pos</code> (its place in the snapshot's ordered findings), its episode's <code>symbol</code> and <code>gateway</code>, and <code>recurrence</code> (findings of its code)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed parameter or cursor (<code>field</code> names it), a filter that does not parse (<code>field: "q"</code>, with <code>clause</code> and <code>suggestions</code>), or <code>lane=behaviour</code> (<code>field: "lane"</code>: read <code>GET /behaviour</code>)</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditfindingspos"><code>GET /api/v1/audit/findings/{pos}</code><a class="headerlink" href="#get-apiv1auditfindingspos" title="Permanent link">&para;</a></h3>
+<p>Purpose: one finding (<code>pos</code> on <code>/audit/findings</code>) and its evidence card, the
+same for a code wherever it is shown:</p>
+<ul>
+<li><code>claim</code>: what the finding states, in plain language;</li>
+<li><code>not_established</code>: what it does not show;</li>
+<li><code>counter_explanations</code>: the strongest other explanations to rule out,
+  especially window edges, lost records, clocks and system-driven
+  cancellations. For a consistency finding on a snapshot with engine-wide
+  sequence gaps, those come first: an absent message inside a proven gap is
+  not an engine defect;</li>
+<li><code>rule</code>: code, lane, severity, what it <code>measured</code> (its detail), the
+  detection settings, index rules version and the version that built the
+  read model; an imported check's own record in <code>check</code>.</li>
+</ul>
+<p><code>episode</code> is the episode it is on (summary, outcome, weakest link; null for
+an imported check) and <code>sources</code> its source lines. A position is stable
+within a generation: name the generation to keep a link to the same
+finding.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pos</code></td>
+<td><code>Int</code></td>
+<td>yes (path)</td>
+<td>The finding's place in the snapshot's ordered findings</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>generation</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>The read-model generation <code>pos</code> was read in (default: the current one)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "finding", "card", "episode", "sources", "reproduce" }</code></td>
+<td>The finding and its card</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A negative <code>pos</code>, or another malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>No finding at this position</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>That generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditmarketsymbolheatmap"><code>GET /api/v1/audit/market/{symbol}/heatmap</code><a class="headerlink" href="#get-apiv1auditmarketsymbolheatmap" title="Permanent link">&para;</a></h3>
+<p>Purpose: displayed quantity per price level and time bin for one symbol,
+from the recorded <code>book.&lt;symbol&gt;</code> observations only (<code>depth.*</code> carries no
+levels). Each observation is valid from its receipt until the next one, a
+phase change, an uncross of the symbol (<code>auction.result</code>), lost records or
+the end of its engine run; nothing is interpolated. A cell is the level's quantity weighted by the time each
+observation covered in the bin. Prices are integer ticks; <code>levels</code> gives
+each one as money at the recorded <code>tick_decimals</code>. All times are epoch
+nanoseconds (strings) on the receipt clock (<code>clock: "receipt"</code>).</p>
+<ul>
+<li><code>cadence</code> is measured over the whole snapshot (observations, median,
+  shortest and longest interval within one run). Bins are never finer than
+  the median interval: <code>bins</code> can be fewer than <code>requested_bins</code>.</li>
+<li><code>masks</code>: <code>gap</code> where records were lost (an <code>ESEQ_GAP</code>, from the last
+  record before it to the first after; no cells), <code>halt</code> from the symbol's
+  halt to its resume (the observed book keeps its cells). Each column lists
+  the masks it touches.</li>
+<li><code>phases</code> is the session-phase band. A run's first phase comes from its
+  STARTUP book checkpoint; <code>phase: null</code> where neither a checkpoint nor a
+  <code>session.state</code> says.</li>
+<li>A column with <code>covered_ns: "0"</code> had no valid observation (before the
+  first, after a phase change or uncross until the next, inside a gap, or
+  while the engine was down).</li>
+</ul>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Symbol</code></td>
+<td>yes (path)</td>
+<td>The symbol</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window start, epoch ns (default: the snapshot's first record)</td>
+</tr>
+<tr>
+<td><code>to</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window end, exclusive (default: just after the last record)</td>
+</tr>
+<tr>
+<td><code>bins</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Time bins wanted, 1-2000, default 300</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "symbol", "clock", "tick_decimals", "from_ns", "to_ns", "bin_ns", "bins", "requested_bins", "cadence", "levels", "columns", "masks", "phases", "reproduce" }</code></td>
+<td>The heatmap; each column <code>{ "start_ns", "end_ns", "covered_ns", "observations", "age_ns", "masks", "bids", "asks" }</code> with cells as <code>[price_ticks, qty]</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td><code>bins</code> out of 1-2000, a negative time, or <code>from</code> not before <code>to</code> (<code>field: "to"</code>)</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>The snapshot holds no record of this symbol</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>No book observation was recorded for the symbol (<code>NO_BOOK_OBSERVATIONS</code>) or none states its scale (<code>NO_TICK_SCALE</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditmarketsymbollifelines"><code>GET /api/v1/audit/market/{symbol}/lifelines</code><a class="headerlink" href="#get-apiv1auditmarketsymbollifelines" title="Permanent link">&para;</a></h3>
+<p>Purpose: every admitted order and quote leg of one symbol, per engine run,
+from its accepted <code>order.ack</code> or <code>quote.ack</code> to its end, clipped to the
+window. <code>end</code> is <code>filled</code>, <code>cancel.owner</code> (no <code>cancel_reason</code>: the owner's
+cancel, quote cancel or OCO cancel), <code>cancel.system</code> (with the engine's
+<code>end_reason</code>, or an OCO sibling's), <code>expired</code>, <code>open</code> (still resting when
+its run's records end) or <code>censored</code> (the window ends first);
+<code>start_censored</code> is true when it was admitted before the window.</p>
+<p>Each segment is one price (ticks), displayed quantity and state (<code>book</code>;
+<code>stop</code>, held at its stop price and not shown; <code>market</code>, triggered to
+market). An amendment, fill, iceberg refill or stop trigger starts a new
+one (<code>cause</code>); changes at the same instant are one segment. Iceberg slices
+follow the engine's rule: the next slice shows only once the shown one is
+used up. Above <code>segment_cap</code> (5000) segments the response is
+<code>aggregated: true</code>: <code>lifelines</code> is empty and <code>levels</code> sums the segments per
+side, state and price. <code>without_admission</code> counts the symbol's orders with
+events but no admission in their run (restored by a restart, say), which
+have no lifeline. Times are on the receipt clock.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Symbol</code></td>
+<td>yes (path)</td>
+<td>The symbol</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window start, epoch ns (default: the snapshot's first record)</td>
+</tr>
+<tr>
+<td><code>to</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window end, exclusive (default: just after the last record)</td>
+</tr>
+<tr>
+<td><code>gateway</code></td>
+<td><code>GatewayId</code></td>
+<td>no</td>
+<td>Only this gateway's orders</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>A typed filter (see Filters above)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "symbol", "clock", "tick_decimals", "from_ns", "to_ns", "filter", "total", "aggregated", "segment_cap", "segments", "without_admission", "lifelines", "levels", "reproduce" }</code></td>
+<td>The lifelines, or their per-level aggregates</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A negative time, or <code>from</code> not before <code>to</code> (<code>field: "to"</code>); a filter that does not parse (<code>field: "q"</code>, with <code>clause</code> and <code>suggestions</code>)</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>The snapshot holds no record of this symbol</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditmarketsymbolbook"><code>GET /api/v1/audit/market/{symbol}/book</code><a class="headerlink" href="#get-apiv1auditmarketsymbolbook" title="Permanent link">&para;</a></h3>
+<p>Purpose: the book at the Replay cursor. It is the recorded observation of
+<code>book.&lt;symbol&gt;</code> valid at <code>at</code>, with <code>age_ns</code> since it was observed and each
+side best first (<code>bids</code> high to low, <code>asks</code> low to high). Each level gives
+its price in ticks and at the recorded scale, and its displayed shares. An
+observation is valid until the next one, a phase change, an uncross, lost
+records or the end of its engine run, and is never carried past that. When
+none is valid, <code>state</code> is <code>ended</code> and <code>ended</code> names the last observation
+and what ended it (<code>gap</code>, <code>phase_change</code>, <code>run_end</code>, <code>uncross</code>). Before
+the first observation, <code>state</code> is <code>none</code>. <code>phase</code> is the phase at <code>at</code>.
+<code>masks</code> holds the gap or halt at <code>at</code>; a halt keeps the observed book. No
+queue is implied: that is a <code>queue</code> job's (<code>POST /api/v1/audit/jobs</code>).</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The symbol (path)</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>at</code></td>
+<td><code>Int</code></td>
+<td>yes</td>
+<td>The cursor, epoch ns on the receipt clock</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "symbol", "generation", "clock", "source", "tick_decimals", "at_ns", "state", "observation", "ended", "phase", "masks", "reproduce" }</code></td>
+<td>The book at the cursor</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>No <code>at</code>, or a negative one</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>The snapshot holds no record of this symbol</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>No book observation in the snapshot (<code>NO_BOOK_OBSERVATIONS</code>), or no audit record (<code>NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditactivity"><code>GET /api/v1/audit/activity</code><a class="headerlink" href="#get-apiv1auditactivity" title="Permanent link">&para;</a></h3>
+<p>Purpose: the Overview's activity strip. Per time bin of the window, on the
+receipt clock: <code>orders</code> (orders and quote legs admitted, at admission),
+<code>executions</code> (once per trade), <code>owner_cancels</code> and <code>system_cancels</code> (at the
+order's end) and <code>rejects</code> (order entries the engine refused), for one
+symbol or every symbol. <code>phases</code> and <code>masks</code> (gaps; with a symbol, its
+halts) shade it. <code>news</code> says whether simulator news can be marked on it:
+news carries the simulator's clock, so only with a measured clock offset
+(<code>reason: CLOCK_OFFSET_UNKNOWN</code> otherwise, <code>NOT_ATTACHED</code> without the
+simulator database).</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Symbol</code></td>
+<td>no</td>
+<td>One symbol (default: every symbol)</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window start, epoch ns</td>
+</tr>
+<tr>
+<td><code>to</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window end, exclusive</td>
+</tr>
+<tr>
+<td><code>bins</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Time bins, 10 to 600 (default 120)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "symbol", "clock", "from_ns", "to_ns", "bin_ns", "bins", "phases", "masks", "news", "metrics_version", "metrics", "reproduce" }</code></td>
+<td>The strip</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td><code>bins</code> out of range, a negative time, or <code>from</code> not before <code>to</code></td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>The snapshot holds no record of this symbol</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditflows"><code>GET /api/v1/audit/flows</code><a class="headerlink" href="#get-apiv1auditflows" title="Permanent link">&para;</a></h3>
+<p>Purpose: directed flows, seller -&gt; buyer, per gateway pair and symbol: each
+pair's <code>trades</code>, <code>volume</code> (the symbol's shares), <code>value</code> (ticks, and money at
+the recorded scale) and its share of all its seller sold (<code>seller_share</code>) and
+all its buyer bought (<code>buyer_share</code>) in that symbol and window. Each
+execution counts once (a self-trade once, from a gateway to itself), as in
+<code>/audit/frames</code>'s flow ring and Sankey. Nothing is summed across symbols.
+<code>gateways</code> gives each gateway's <code>bought</code> and <code>sold</code> shares per symbol, as
+<code>maker</code> (its resting order was hit), <code>taker</code> (the aggressor) or <code>auction</code>
+(an uncross, no aggressor), and its <code>volume_share</code>: bought plus sold over
+twice the symbol's volume.
+With <code>bucket</code>, <code>buckets</code> holds the window's non-empty buckets, each with its
+pairs' trades and volume.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Symbol</code></td>
+<td>no</td>
+<td>One symbol (default: every symbol)</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window start, epoch ns</td>
+</tr>
+<tr>
+<td><code>to</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window end, exclusive</td>
+</tr>
+<tr>
+<td><code>bucket</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td><code>1s</code>, <code>10s</code>, <code>1m</code>, <code>5m</code>, <code>15m</code> or <code>1h</code>; at most 2,000 buckets</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "symbol", "bucket", "from_ns", "to_ns", "pairs", "gateways", "buckets", "metrics_version", "metrics", "reproduce" }</code></td>
+<td>The flows</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>An unknown bucket, more than 2,000 buckets (<code>field: "bucket"</code>), a negative time, or <code>from</code> not before <code>to</code></td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>The snapshot holds no record of this symbol</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditframes"><code>GET /api/v1/audit/frames</code><a class="headerlink" href="#get-apiv1auditframes" title="Permanent link">&para;</a></h3>
+<p>Purpose: playback frames for one illustration of one symbol. Every frame is
+a recorded event, never an invented state: one <code>trade</code> frame per execution in
+canonical order (<code>key</code> as <code>/audit/events</code> names it, its time, seller, buyer,
+quantity and price) with the state it leaves (<code>pairs</code>: the cumulative pair
+flows; <code>flow_ring</code> adds each gateway's <code>net</code> traded in the window), and a freeze frame
+(<code>gap</code>, <code>halt</code>, <code>freeze: true</code>) for every gap and halt in the window, which a
+player never tweens across. <code>skipped</code> lists the idle spans (over 5 s) a
+player skips, <code>skipped_ns</code> their total. <code>source</code> is <code>recorded</code>. Over <code>budget</code>
+(2,000) frames the window is cut into equal buckets, one <code>bucket</code> frame each
+(its trades, volume, first and last key, masks, state), and <code>bucketed</code> is
+true. <code>news_absorption</code> places news on the engine's clock: unavailable while
+the simulator's clock offset is not measured.</p>
+<p>The replay illustrations put each frame's state in <code>state</code> and the kind's
+facts in <code>context</code>:</p>
+<ul>
+<li><code>queue_ladder</code>: recorded level bars, <code>context.blocks: false</code>, the queue
+  order not determinable. With <code>job</code> (a succeeded <code>queue</code> job of the
+  symbol's whole book) it has a block per order in priority order and
+  <code>source: reproduced</code>.</li>
+<li><code>layering</code>, <code>momentum</code>: one <code>gateway</code>'s live orders against the recorded
+  book, and the trades with their aggressors.</li>
+<li><code>domino</code>: stop triggers, each linked to its trade, <code>RECORDED</code> when the
+  trigger names it, <code>HEURISTIC</code> otherwise.</li>
+<li><code>corridor</code>: the trades and the engine's halts with its own reference and
+  corridor. Thresholds come from the recorded configuration only.</li>
+<li><code>auction</code>: the call's recorded book, the indicatives and the uncross.
+  Without a book during the call, the indicative price alone.</li>
+<li><code>smp</code>: the resting orders, the incoming order, the cancel and the
+  configured policies.</li>
+<li><code>swimlane</code>: one <code>order</code>'s records between lanes, each with its own
+  clocks. A delta is only ever between two stamps of one clock. A finding
+  on the order is a <code>missing</code> frame.</li>
+</ul>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td><code>flow_ring</code>, <code>sankey</code>, <code>news_absorption</code>, <code>queue_ladder</code>, <code>layering</code>, <code>domino</code>, <code>momentum</code>, <code>corridor</code>, <code>auction</code>, <code>smp</code> or <code>swimlane</code></td>
+</tr>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>The symbol (required by every kind but <code>swimlane</code>)</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window start, epoch ns</td>
+</tr>
+<tr>
+<td><code>to</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window end, exclusive</td>
+</tr>
+<tr>
+<td><code>gateway</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td><code>layering</code>, <code>momentum</code>: the gateway whose orders are followed (required there)</td>
+</tr>
+<tr>
+<td><code>order</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td><code>swimlane</code>: the order, its full id (required there)</td>
+</tr>
+<tr>
+<td><code>job</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td><code>queue_ladder</code>: a succeeded <code>queue</code> job of the symbol's whole book</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "kind", "symbol", "source", "from_ns", "to_ns", "budget", "bucketed", "frames", "skipped", "skipped_ns", "context", "reproduce" }</code></td>
+<td>The frames</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>An unknown kind, no symbol (no order for <code>swimlane</code>, no gateway for <code>layering</code> or <code>momentum</code>), <code>job</code> on another kind or not a whole-book queue job of the symbol, a window of more than 50,000 records for a replay illustration (narrow it), a negative time, or <code>from</code> not before <code>to</code></td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>The snapshot holds no record of this symbol (or order)</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_JOB</code></td>
+<td><code>404</code></td>
+<td>No job with this id</td>
+</tr>
+<tr>
+<td><code>JOB_NOT_SUCCEEDED</code></td>
+<td><code>409</code></td>
+<td>The <code>job</code> has not succeeded</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td><code>news_absorption</code> without simulator context (<code>NOT_ATTACHED</code>) or a measured clock offset (<code>CLOCK_OFFSET_UNKNOWN</code>); no audit record (<code>NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditcontext"><code>GET /api/v1/audit/context</code><a class="headerlink" href="#get-apiv1auditcontext" title="Permanent link">&para;</a></h3>
+<p>Purpose: context attached to the snapshot that is not audit evidence: the
+simulator's news events (<code>kind=news</code>) and true-value jumps (<code>kind=value</code>),
+read from the copy pinned with the snapshot, with their <code>provenance</code>
+(source, hash, the simulator's clock, <code>evidence: false</code>, the clock offset).
+Times are on the simulator's clock. The offset to the engine is measured only
+from events both clocks observed; none is recorded today, so it is not
+measured, no news event has an engine-clock time (<code>engine_ts_ns: null</code>) and
+each event's <code>pre_publication</code> analysis is unavailable
+(<code>CLOCK_OFFSET_UNKNOWN</code>; with a measured offset wider than the <code>window</code>,
+<code>CLOCK_OFFSET_EXCEEDS_WINDOW</code>). <code>kind=preset</code> (no gateway-to-preset mapping is
+recorded: <code>NO_PRESET_MAPPING</code>) and <code>kind=scenario_label</code> (<code>NOT_IN_RELEASE</code>)
+are not available. ADMIN only: the true value is ground truth.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td><code>news</code>, <code>value</code>, <code>preset</code> or <code>scenario_label</code></td>
+</tr>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Symbol</code></td>
+<td>no</td>
+<td>News naming it (and market-wide news); its value jumps</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>From, epoch ns on the simulator's clock</td>
+</tr>
+<tr>
+<td><code>to</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>To, exclusive</td>
+</tr>
+<tr>
+<td><code>window</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>The pre-publication window: <code>1s</code>, <code>5s</code> (default), <code>30s</code>, <code>60s</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "kind", "provenance", "window", "news", "value_jumps", "reproduce" }</code></td>
+<td>The context</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>An unknown kind or window, or another malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>No simulator context for this snapshot (<code>NOT_ATTACHED</code>), no preset mapping (<code>NO_PRESET_MAPPING</code>), scenario labels (<code>NOT_IN_RELEASE</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditsummary"><code>GET /api/v1/audit/summary</code><a class="headerlink" href="#get-apiv1auditsummary" title="Permanent link">&para;</a></h3>
+<p>Purpose: the snapshot at a glance. <code>scope</code>: records, runs, extent, the
+gateways and symbols active. <code>activity</code>: executions (one per
+<code>trade.executed</code> identity within its run, whatever fills and drop copies
+say; <code>duplicate_trades</code> counts repeated identities, never counted twice),
+admitted orders, quote legs (a quote is not an order), owner cancellations,
+system cancellations by the engine's reason (a quote replacement and a halt
+cancel stay apart), and commands per family. <code>findings</code> per lane (the
+behavioural lane is R2's: <code>available: false</code>). <code>evidence</code>: gaps, the
+manifest state and what the evidence cannot support.</p>
+<p>The descriptive routes (<code>summary</code>, <code>participants</code>, <code>symbols</code>) are built
+once per generation by <code>prepare</code> and carry <code>metrics</code> (each metric's label,
+unit, definition, formula, denominator and policy) and <code>metrics_version</code>.
+Quantities and values are per symbol, in its own shares and integer ticks,
+and in money only at its recorded <code>tick_decimals</code> (null with
+<code>NO_TICK_SCALE</code> without one); nothing is summed across symbols. A ratio
+with a zero denominator is null, with its numerator.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "scope", "activity", "findings", "evidence", "metrics_version", "metrics", "reproduce" }</code></td>
+<td>The summary</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditparticipants"><code>GET /api/v1/audit/participants</code><a class="headerlink" href="#get-apiv1auditparticipants" title="Permanent link">&para;</a></h3>
+<p>Purpose: one row per gateway that submitted a command, traded or had an
+order admitted: <code>commands</code> per family, <code>executions</code> (a self-trade once),
+<code>orders_admitted</code>, <code>quote_legs</code>, <code>owner_cancels</code>, <code>system_cancels</code> by
+reason, <code>open</code> (still resting at the end), <code>cancelled_order_rate</code> (owner
+cancellations over the entry cohort, every order and leg admitted in the
+snapshot; <code>censored</code> open orders shown), <code>message_to_trade</code> (counted
+commands: order entry, amendment, cancel, OCO, combo, quote and quote
+cancel, over the executions it took part in; null with its numerator
+without one), <code>lifetime</code> (median over ended orders, right-censored), its
+<code>symbols</code>, and <code>outcomes</code>: the order outcome funnel of its order entries
+(quote legs apart), <code>submitted</code> = <code>rejected</code> (per the engine's reject code)
++ <code>admitted</code>, and each admitted order's end once in <code>ends</code> (<code>filled</code>,
+<code>cancel.owner</code>, <code>cancel.system</code> per reason, <code>expired</code>, <code>open</code>), with the
+partially filled ones counted within their end. No quantity: those are per
+symbol.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>counted list envelope (<code>participants</code>) + <code>snapshot_id</code>, <code>generation</code>, <code>metrics_version</code>, <code>metrics</code>, <code>reproduce</code></td>
+<td>One row per gateway</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditparticipantsgateway"><code>GET /api/v1/audit/participants/{gateway}</code><a class="headerlink" href="#get-apiv1auditparticipantsgateway" title="Permanent link">&para;</a></h3>
+<p>Purpose: one gateway's row and its activity per symbol, in that symbol's
+shares and ticks: <code>bought_qty</code>, <code>sold_qty</code> and their value, admitted and
+executed shares and <code>fill_ratio</code> under the amendment policy <code>max_quantity@1</code>
+(an order's admitted shares are the largest quantity it carried, admitted or
+amended up; a reduction does not shrink them).</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gateway</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The gateway</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "participant", "symbols", "metrics_version", "metrics", "reproduce" }</code></td>
+<td>The gateway</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>No activity of this gateway in the snapshot</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditsymbols"><code>GET /api/v1/audit/symbols</code><a class="headerlink" href="#get-apiv1auditsymbols" title="Permanent link">&para;</a></h3>
+<p>Purpose: one row per symbol, in its own shares and price scale:
+<code>executions</code>, <code>volume</code>, <code>value</code> and the price range (<code>low</code>, <code>high</code>, <code>first</code>,
+<code>last</code>) in integer ticks and money, admitted orders and legs,
+cancellations, and the gateways active in it.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>counted list envelope (<code>symbols</code>) + <code>snapshot_id</code>, <code>generation</code>, <code>metrics_version</code>, <code>metrics</code>, <code>reproduce</code></td>
+<td>One row per symbol</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>The snapshot holds no audit record (<code>reason: NO_EVENTS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditepisodes"><code>GET /api/v1/audit/episodes</code><a class="headerlink" href="#get-apiv1auditepisodes" title="Permanent link">&para;</a></h3>
+<p>Purpose: the replay's episodes in opening order, in its own kinds (<code>order</code>,
+<code>trade</code>, <code>quote</code>, <code>oco</code>, <code>combo</code>, <code>command</code>, <code>market_phase</code>, <code>session</code>,
+<code>gateway</code>, <code>index</code>, <code>recovery</code>, <code>orphan</code>), each with its <code>summary</code> (the
+replay's narration), <code>outcome</code>, <code>findings</code> (count) and <code>worst</code> severity, its
+<code>weakest_link</code>, what in its records the replay could not name (<code>unknown</code>),
+and for an order its lifeline's <code>side</code>, <code>type</code>, <code>end</code>, <code>lifetime_ns</code> and
+<code>phase</code> at admission (null for other kinds).</p>
+<p>With a window (<code>from</code>, <code>to</code>) the episodes overlapping it are listed, each as
+it was recorded over the whole snapshot. One the window cuts is
+<code>start_censored</code> (it began before) or <code>end_censored</code> (it continues after),
+never a lifecycle violation; one still open when the records end is always
+<code>end_censored</code>. <code>raw</code> is the <code>/audit/events</code> filter with the same scope
+(<code>gateway</code>, <code>symbol</code>, <code>run</code> and the window as receipt-time bounds) and the
+clauses no raw record has (<code>dropped</code>): the Explorer's Raw toggle.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>A typed filter (see Filters above)</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window start, epoch ns</td>
+</tr>
+<tr>
+<td><code>to</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window end, exclusive</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Page size, 1-1000, default 100</td>
+</tr>
+<tr>
+<td><code>after</code></td>
+<td><code>Cursor</code></td>
+<td>no</td>
+<td>The previous page's <code>next_cursor</code>, with the same snapshot, filter and window</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>paginated list envelope (<code>episodes</code>, each <code>{ "id", "kind", "anchor", "actor", "symbol", "run", "opened", "closed", "opened_ns", "closed_ns", "outcome", "summary", "correlation_id", "findings", "worst", "weakest_link", "unknown", "side", "type", "end", "lifetime_ns", "phase", "start_censored", "end_censored" }</code>) + <code>snapshot_id</code>, <code>generation</code>, <code>filter</code>, <code>total</code>, <code>window</code>, <code>raw</code>, <code>reproduce</code></td>
+<td>One page of episodes</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed parameter or cursor, <code>from</code> not before <code>to</code> (<code>field: "to"</code>), or a filter that does not parse (<code>field: "q"</code>)</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditepisodesepisode_id"><code>GET /api/v1/audit/episodes/{episode_id}</code><a class="headerlink" href="#get-apiv1auditepisodesepisode_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: one episode as <code>/audit/episodes</code> lists it, its own <code>findings</code> (code,
+severity, lane, time, detail, source line) and its records in full (<code>events</code>,
+as <code>/audit/events</code> gives them, in episode order, each with its <code>role</code>).</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>episode_id</code></td>
+<td><code>Int</code></td>
+<td>yes (path)</td>
+<td>The episode (<code>id</code> on <code>/audit/episodes</code>)</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "episode", "findings", "events", "reproduce" }</code></td>
+<td>The episode</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>No episode with this id in the snapshot</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditgraph"><code>GET /api/v1/audit/graph</code><a class="headerlink" href="#get-apiv1auditgraph" title="Permanent link">&para;</a></h3>
+<p>Purpose: the causal neighbourhood of one episode: the episodes within
+<code>depth</code> links of <code>root</code>, breadth first and at most <code>node_cap</code> (200), and the
+links among them, each with <code>relation</code>, <code>confidence</code>, <code>evidence</code> and
+<code>recorded</code> (stated by the records: <code>RECORDED</code>) or not (inferred by the
+replay: <code>CERTAIN</code>, <code>STRONG</code>, <code>HEURISTIC</code>). <code>recorded_only</code> follows recorded
+links only. Each node is an episode row with its <code>level</code> and <code>more</code>: the
+neighbours left out, beyond the depth or the cap; <code>omitted</code> counts them all
+and <code>truncated</code> says the cap was reached. Expand a node by asking for its
+own graph.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>root</code></td>
+<td><code>Int</code></td>
+<td>yes</td>
+<td>The episode to start from</td>
+</tr>
+<tr>
+<td><code>depth</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Links to follow, 1-3, default 1</td>
+</tr>
+<tr>
+<td><code>recorded_only</code></td>
+<td><code>Bool</code></td>
+<td>no</td>
+<td>Follow only recorded links (default false)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "root", "depth", "recorded_only", "node_cap", "truncated", "omitted", "nodes", "edges", "reproduce" }</code></td>
+<td>The bounded graph</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td><code>depth</code> out of 1-3, or another malformed value; <code>field</code> names it</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>No episode <code>root</code> in the snapshot</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apiv1auditanalyze"><code>POST /api/v1/audit/analyze</code><a class="headerlink" href="#post-apiv1auditanalyze" title="Permanent link">&para;</a></h3>
+<p>Purpose: the Explorer's Pivot. One enumerated measure over the admitted
+orders (order episodes that reached the book) that pass <code>q</code> (the episodes
+grammar) in the window, grouped by up to two enumerated dimensions; no
+expression or column name is accepted. Measures: <code>orders</code>;
+<code>owner_cancel_rate</code> (orders cancelled by their own gateway over admitted
+orders, with <code>numerator</code> and <code>denominator</code>); <code>median_lifetime</code> (ns, over
+orders that ended). Dimensions: <code>gateway</code>, <code>symbol</code>, <code>phase</code> (at admission),
+<code>type</code>, <code>side</code>, <code>end</code>, <code>run</code>. Each cell has <code>keys</code>, <code>value</code>, <code>n</code> (the rows
+it is over) and <code>drill</code>: the <code>/audit/episodes</code> filter (<code>q</code>, with the window)
+whose rows the cell was computed over, null when a key is unknown. <code>measure</code>
+carries its definition and population; <code>total</code> is the population. <code>q</code> may
+not name <code>kind</code> (the population is orders) nor a field a dimension groups by
+with <code>:</code>.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>measure</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td><code>orders</code>, <code>owner_cancel_rate</code> or <code>median_lifetime</code></td>
+</tr>
+<tr>
+<td><code>dimensions</code></td>
+<td><code>List[Str]</code></td>
+<td>no</td>
+<td>Up to two, different</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>An episodes filter</td>
+</tr>
+<tr>
+<td><code>from_ns</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>Window start, epoch ns, as decimal digits</td>
+</tr>
+<tr>
+<td><code>to_ns</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>Window end, exclusive, as decimal digits</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "generation", "measure", "dimensions", "filter", "total", "cells", "reproduce" }</code></td>
+<td>The pivot; <code>reproduce.api</code> is the <code>POST</code> and its body</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>An unknown measure (<code>field: "measure"</code>) or dimension (<code>dimensions.N</code>), too many or repeated dimensions or a dimension also filtered (<code>dimensions</code>), <code>kind</code> or an unparsable filter (<code>q</code>), an unknown field</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The cursor's generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditmarketsymbolquality"><code>GET /api/v1/audit/market/{symbol}/quality</code><a class="headerlink" href="#get-apiv1auditmarketsymbolquality" title="Permanent link">&para;</a></h3>
+<p>Purpose: the symbol's market quality in the window, from its recorded book
+observations (each valid until the next one, a phase change, an uncross,
+lost records or the end of its run).</p>
+<ul>
+<li><code>coverage</code> cuts the window once: <code>eligible_ns</code> (continuous trading,
+  two-sided, outside gaps and halts) and <code>excluded</code> (<code>gap_ns</code>, <code>halt_ns</code>,
+  <code>unobserved_ns</code>: no valid observation, <code>other_phase_ns</code>, <code>one_sided_ns</code>),
+  which add up to <code>window_ns</code>.</li>
+<li><code>quoted_spread</code> and <code>depth</code> (displayed shares within <code>within_ticks</code> of the
+  best on each side) are weighted by eligible time, never averaged per
+  event; <code>presence</code> is the two-sided share of the observed continuous time;
+  <code>phases</code> gives each phase's own observed time and spread.</li>
+<li>Trades (<code>trades</code>) are benchmarked from the taker's side (<code>aggressor_side</code>,
+  BUY +1, SELL -1) against <code>mid(t-)</code>, the last eligible observation that
+  began strictly before the trade: <code>effective_spread</code>
+  <code>= 2 * side_sign * (price - mid(t-))</code>, and per horizon <code>price_impact</code>
+  <code>= 2 * side_sign * (mid(t + h) - mid(t-))</code> and <code>realized_spread</code>
+  <code>= 2 * side_sign * (price - mid(t + h))</code>, each per share, share-weighted
+  and trade-weighted, in ticks and money. Auction prints are counted
+  (<code>auction_prints</code>) and never benchmarked against the continuous market;
+  a trade with no eligible mid before (<code>no_mid_before</code>) or after
+  (<code>no_mid_after</code>), or whose horizon runs past the evidence
+  (<code>not_covered</code>), is excluded and counted.</li>
+</ul>
+<p>Times are on the receipt clock; <code>metrics</code> defines every measure.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Symbol</code></td>
+<td>yes (path)</td>
+<td>The symbol</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window start, epoch ns (default: the snapshot's first record)</td>
+</tr>
+<tr>
+<td><code>to</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Window end, exclusive (default: just after the last record)</td>
+</tr>
+<tr>
+<td><code>horizons</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>Comma list of <code>100ms</code>, <code>1s</code>, <code>5s</code>, <code>30s</code>, <code>60s</code> (default <code>1s,5s</code>)</td>
+</tr>
+<tr>
+<td><code>depth</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Depth within this many ticks of the best, 1-20 (default 5)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "symbol", "generation", "clock", "tick_decimals", "from_ns", "to_ns", "coverage", "quoted_spread", "depth", "presence", "phases", "trades", "effective_spread", "horizons", "metrics_version", "metrics", "reproduce" }</code></td>
+<td>The measures and their coverage</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>An unknown or repeated horizon (<code>field: "horizons"</code>), <code>depth</code> out of 1-20, a negative time, or <code>from</code> not before <code>to</code> (<code>field: "to"</code>)</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>The snapshot holds no record of this symbol</td>
+</tr>
+<tr>
+<td><code>CAPABILITY_UNAVAILABLE</code></td>
+<td><code>409</code></td>
+<td>No book observation was retained (<code>reason: NO_BOOK_OBSERVATIONS</code>)</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>The snapshot's read models are not built yet; <code>job_id</code> names the <code>prepare</code> job</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The generation was replaced and removed</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file the snapshot pinned is missing (<code>SOURCE_MISSING</code>) or changed (<code>SOURCE_CHANGED</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apiv1auditjobs"><code>POST /api/v1/audit/jobs</code><a class="headerlink" href="#post-apiv1auditjobs" title="Permanent link">&para;</a></h3>
+<p>Purpose: queue derivative work, run by the audit worker process (one at a
+time, started and watched by the gateway; it never runs in a request):</p>
+<ul>
+<li><code>prepare</code>: build the snapshot's read models (canonical events, the replay
+  episode index, the market model) into scratch and publish them as its next
+  generation in one step. Without <code>options.force</code> a prepared snapshot answers
+  with the job that prepared it; with it, a rebuild.</li>
+<li><code>verify</code>: check every pinned file against its source now (<code>ok</code>,
+  <code>changed</code>, <code>missing</code>) and the manifest and day inventory as they are now.</li>
+<li><code>forensics_import</code>: check the <code>pm-sim-forensics</code> report now beside the
+  collection against the snapshot (<code>inputs_match</code>, statuses). A report is
+  attached to a snapshot by pinning it; this job does not change the
+  snapshot. No report: <code>unavailable</code> (<code>NOT_ATTACHED</code>).</li>
+<li><code>export</code>: one zip archive, downloaded from <code>GET /api/v1/audit/exports/{job_id}</code>.
+  <code>options.format</code> <code>bundle</code> takes the basket's <code>items</code> (at most 100: <code>order</code>
+  <code>&lt;id&gt;:&lt;run&gt;</code>, <code>episode</code>, <code>finding</code> position, <code>gap</code> <code>&lt;run&gt;:&lt;eseq&gt;</code>,
+  <code>gateway</code>). It holds the pinned descriptor, one file per item with its
+  content and the API request that answers it again, and a Markdown
+  summary. <code>csv</code> and <code>parquet</code> take a scope (<code>symbol</code>, <code>from_ns</code>,
+  <code>to_ns</code>): the records, order lifecycles, trades and participant metrics,
+  with a <code>descriptor.json</code> of columns, units, tick scales and metric
+  definitions. Parquet needs <code>pyarrow</code>, the <code>audit</code> extra; without it the
+  job is <code>unavailable</code> (<code>PARQUET_UNAVAILABLE</code>). <code>generation</code> pins the
+  read model; a removed one is <code>unavailable</code> (<code>GENERATION_EXPIRED</code>).
+  Credentials, the recorded configuration text and host paths are
+  redacted, CSV cells that would start a formula are escaped, and every
+  archive carries <code>inventory.json</code>.</li>
+<li><code>debrief</code>: the session debrief, an archive like an export's, downloaded
+  the same way. It holds <code>report.md</code> and <code>report.html</code>: the timeline, market
+  quality per symbol, every gateway's page, and the notable episodes, each
+  by its stated rule and linking into Market Replay. With
+  <code>options.gateway</code> it holds that gateway's own page alone
+  (<code>gateway-&lt;id&gt;</code>), every other gateway under a stable alias
+  (<code>Counterparty 1</code>, ...), with no reserve or refill data and no other
+  gateway's records. <code>clips</code> adds SVG frame strips of the notable episodes
+  under the same rules, each with the snapshot id and the source badge,
+  marked as teaching material, not evidence. <code>true_value</code> adds the
+  simulator's true value on its own clock: <code>unavailable</code> without
+  simulator context (<code>NOT_ATTACHED</code>) or for a session that did not end
+  with its shutdown (<code>SESSION_NOT_FINISHED</code>).</li>
+<li><code>rerun</code>: re-execute the snapshot's recorded commands through a fresh
+  engine, in a private data directory in the job's scratch (no socket, no
+  production state), and compare what it publishes with what was recorded.</li>
+<li><code>queue</code>: over that re-run, one order's place in its level after every
+  change (<code>options.order</code>), or one price level's orders in priority order
+  (<code>options.symbol</code> and <code>price_ticks</code>, optionally <code>side</code>), or the whole book
+  of a symbol in priority order (<code>options.symbol</code> alone: the queue ladder's
+  blocks, at most 5,000 readings). <code>anonymise</code>
+  relabels the other gateways <code>gateway A</code>, <code>B</code>, ... and drops their order
+  ids.</li>
+<li><code>scan</code>: run a behavioural detector profile over the snapshot, or over
+  <code>options.symbol</code>, <code>from_ns</code> and <code>to_ns</code>. <code>options.profile</code> is required:
+  <code>{ "id", "version", "detectors": { "&lt;detector id&gt;": { ... } } }</code>, and
+  every detector named gives every one of its parameters (there are no
+  defaults): the framework's <code>window_ns</code>, <code>min_samples</code>, <code>min_baseline</code>,
+  <code>group_gap_ns</code> and <code>escalate_after</code> (a key's groups in one scan before
+  they are escalated), then the detector's own. <code>*_ns</code> parameters are
+  decimal strings, counts integers, ratios numbers. The detectors are
+  <code>layering</code>, <code>churn</code>, <code>paired_round_trips</code>, <code>circular_ring</code>,
+  <code>self_trade_smp</code>, <code>price_run_reversal</code>, <code>momentum_ignition</code>,
+  <code>stop_hunting</code>, <code>iceberg_pinging</code>, <code>breaker_gaming</code>, <code>auction_steering</code>,
+  <code>close_window</code>, <code>liquidity_withdrawal</code>, <code>counterparty_concentration</code>,
+  <code>adverse_selection</code>, <code>pre_publication</code> and <code>lead_lag</code>; another id is
+  refused (<code>field:
+  "options.profile.detectors.&lt;id&gt;"</code>). A calibrated example profile is
+  <code>docs/examples/detector-profiles/classroom-r2.json</code>; there is no default.</li>
+<li><code>threshold_sweep</code>: the threshold workbench. Re-run <code>options.detector</code> of
+  the base <code>options.profile</code> with each of <code>values</code> (2-12, distinct) of its
+  <code>parameter</code>, over this snapshot and up to 8 other <code>snapshots</code>, within the
+  scan's optional scope. Each value is a new profile version,
+  <code>&lt;version&gt;+&lt;parameter&gt;=&lt;value&gt;</code>, with the base's other parameters. Nothing
+  is rewritten: no <code>scan</code> result changes, and the sweep adds nothing to the
+  baseline store, so each session's baseline is its own earlier windows.
+  A snapshot pinned with scenario labels is scored as the corpus is: each
+  label of the detector's pattern found or missed, each group true or
+  false; an unlabelled snapshot's groups are counted, not judged.</li>
+</ul>
+<p>A snapshot the re-run cannot reproduce makes a <code>rerun</code> or <code>queue</code> job
+<code>unavailable</code> with the earliest missing prerequisite's reason
+(<code>NO_SEQUENCE</code>, <code>NO_ENGINE_START</code>, <code>NO_RECORDED_CONFIG</code>, <code>SEQUENCE_GAP</code>,
+<code>RECORDER_RESTART</code>; <code>RERUN_UNAVAILABLE</code> for the re-run's own refusal), and a
+<code>queue</code> about an order the trail does not hold, <code>UNKNOWN_ENTITY</code>.</p>
+<p>An identical request while one is active returns that job. A job ends
+<code>succeeded</code>, <code>failed</code>, <code>cancelled</code> or <code>unavailable</code>; a job ending other than
+by succeeding publishes nothing and leaves the last generation as it was, and
+its scratch directory is removed. A job whose worker died is <code>failed</code>
+(<code>WORKER_LOST</code>) on the next read of it. Limits: one hour per job, 4 GiB per
+worker, 512 MiB free disk for a build (<code>DISK_LOW</code>), <code>TIMEOUT</code> beyond.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kind</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td><code>prepare</code>, <code>verify</code>, <code>forensics_import</code>, <code>rerun</code>, <code>queue</code>, <code>export</code>, <code>debrief</code>, <code>scan</code> or <code>threshold_sweep</code></td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>options</code></td>
+<td><code>Object</code></td>
+<td>no</td>
+<td><code>force</code> (<code>prepare</code> only); for <code>queue</code> either <code>order</code> (a full order id) or <code>symbol</code> and <code>price_ticks</code> with an optional <code>side</code> (<code>BUY</code>, <code>SELL</code>), and <code>anonymise</code>. No other field is accepted</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>202 Accepted</code></td>
+<td><code>{ "job_id", "kind", "snapshot_id", "options", "state", "stage", "progress", "heartbeat_at", "created_at", "started_at", "finished_at", "reason", "detail", "result_id" }</code></td>
+<td>The job (<code>progress</code> is <code>{ "done", "total" }</code> once the total is known, else null)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>An unknown kind or option, <code>force</code> on another kind (<code>field: "options.force"</code>), a queue option on another kind, a queue naming both or neither an order and a level, a <code>scan</code> without a profile or with an unknown detector, a missing, unknown, mistyped or out-of-bounds parameter (<code>field</code> names it), <code>profile</code> on another kind, a <code>threshold_sweep</code> without a profile, detector, parameter or values, a detector the profile lacks, a parameter it does not have, repeated values or a value that is not a valid parameter (<code>field: "options.values[&lt;i&gt;]"</code>), its own or a repeated snapshot in <code>snapshots</code>, a sweep option on another kind, an unknown field</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id, or one of a sweep's <code>snapshots</code></td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>A level's symbol the snapshot holds no record of</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditjobsjob_id"><code>GET /api/v1/audit/jobs/{job_id}</code><a class="headerlink" href="#get-apiv1auditjobsjob_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: a job's state (<code>queued</code>, <code>running</code>, <code>succeeded</code>, <code>failed</code>,
+<code>cancelled</code>, <code>unavailable</code>), stage, measured <code>progress</code>, the worker's last
+<code>heartbeat_at</code> (it beats every second while running), timestamps, and
+<code>reason</code> when it ended other than by succeeding (<code>WORKER_LOST</code>, <code>TIMEOUT</code>,
+<code>CANCELLED</code>, <code>JOB_ERROR</code>, <code>DISK_LOW</code>, <code>NOT_ATTACHED</code>, or a source reason
+such as <code>SOURCE_CHANGED</code>). Reading a job also resolves stranded ones. Poll
+it only while a job is active.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The job</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "job_id", "kind", "snapshot_id", "options", "state", "stage", "progress", "heartbeat_at", "created_at", "started_at", "finished_at", "reason", "detail", "result_id" }</code></td>
+<td>The job</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>The id is malformed</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_JOB</code></td>
+<td><code>404</code></td>
+<td>No job with this id</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apiv1auditjobsjob_idcancel"><code>POST /api/v1/audit/jobs/{job_id}/cancel</code><a class="headerlink" href="#post-apiv1auditjobsjob_idcancel" title="Permanent link">&para;</a></h3>
+<p>Purpose: cancel derivative work, never an exchange order. A queued job ends
+<code>cancelled</code> now; a running one is asked to stop and does so at its next
+progress report, publishing nothing and removing its scratch. An ended job is
+returned unchanged.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The job</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>202 Accepted</code></td>
+<td><code>{ "job_id", "kind", "snapshot_id", "options", "state", "stage", "progress", "heartbeat_at", "created_at", "started_at", "finished_at", "reason", "detail", "result_id" }</code></td>
+<td>The job: cancelled, or asked to stop</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>The id is malformed</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_JOB</code></td>
+<td><code>404</code></td>
+<td>No job with this id</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditexportsjob_id"><code>GET /api/v1/audit/exports/{job_id}</code><a class="headerlink" href="#get-apiv1auditexportsjob_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: a succeeded <code>export</code> or <code>debrief</code> job's archive, as <code>application/zip</code>. It holds
+the job's members and <code>inventory.json</code>, which lists each member's SHA-256
+and size, the redactions (<code>credential</code>, <code>configuration_text</code>, <code>host_path</code>,
+with counts) and the truncations (what was cut, how much was kept of how
+much). The archive's own SHA-256 and the member list are in the job's
+result (<code>GET /api/v1/audit/results/{job_id}</code>). The key is sent as a header,
+never in the URL.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The <code>export</code> job (path)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>application/zip</code></td>
+<td>The archive</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed job id</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_JOB</code></td>
+<td><code>404</code></td>
+<td>No job with this id</td>
+</tr>
+<tr>
+<td><code>JOB_NOT_SUCCEEDED</code></td>
+<td><code>409</code></td>
+<td>The job is not a succeeded <code>export</code> or <code>debrief</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditresultsjob_id"><code>GET /api/v1/audit/results/{job_id}</code><a class="headerlink" href="#get-apiv1auditresultsjob_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: a succeeded job's typed result: for <code>prepare</code>, the published
+<code>generation</code>, whether an existing one was <code>reused</code>, and what was built
+(<code>records</code>, <code>built_at</code>, <code>detection</code>, <code>version</code>); for <code>verify</code>, <code>checked_at</code>,
+each pinned file's <code>state</code>, the <code>manifest</code> and <code>days</code> now; for
+<code>forensics_import</code>, the report's <code>sha256</code>, <code>inputs_match</code>, <code>differing</code>,
+<code>statuses</code> and the snapshot's own <code>pinned_sha256</code>; for <code>rerun</code>, the
+<code>verdict</code> (<code>agree</code>, <code>differ</code>), each check's <code>count</code> and <code>samples</code> (<code>E1</code>
+outputs with no recorded input, <code>E2</code> differing outputs, <code>E4</code> the final
+book), the <code>first_divergence</code>, <code>commands</code>, <code>book</code> (compared or why not:
+the engine book pinned with the snapshot), <code>versions</code> and <code>note</code>; for
+<code>queue</code>, the <code>target</code>, the <code>rows</code> (position, orders and shares ahead with
+their gateways; or the level's orders in priority order), the <code>verdict</code>
+and <code>validity</code>. From the first divergence on the question's symbol (or an
+input the re-run cannot reproduce, for every symbol) every reading and the
+verdict are withheld: <code>validity.state</code> is <code>invalidated</code>, with
+<code>invalid_from</code> and the number <code>withheld</code>. A reproduced queue is the re-run's,
+never recorded truth past a divergence. For <code>scan</code>, the <code>profile</code> and one
+entry per detector: its full <code>detector</code> declaration (rule, required
+records, phases, order types, formulas, parameters with units, baseline,
+clock, gap policy), the <code>thresholds</code> it ran with, the <code>scope</code>, its <code>state</code>
+(<code>completed</code>, <code>insufficient_data</code>: <code>NO_COMPARABLE_WINDOW</code>; <code>unsupported</code>:
+<code>MISSING_EVENTS</code>, <code>TOO_MANY_WINDOWS</code> (over 50,000), or for <code>pre_publication</code>
+<code>CLOCK_OFFSET_UNKNOWN</code>, <code>CLOCK_OFFSET_EXCEEDS_WINDOW</code> or <code>NOT_ATTACHED</code>; <code>failed</code>:
+<code>DETECTOR_ERROR</code>) with <code>reason</code> and <code>detail</code>, the <code>windows</code> (<code>size_ns</code>, <code>total</code>, <code>eligible</code>, <code>evaluated</code>,
+<code>insufficient</code>, and <code>excluded</code> spans with their reason: <code>gap</code>, a recording
+gap touches it, or <code>partial</code>), the number of <code>comparisons</code>, the
+<code>baseline</code>'s sources and sample counts (the same key's earlier windows in
+this snapshot, and windows other snapshots' scans recorded that end before
+this session's first record), and the <code>candidates</code> grouped per
+key (each group's components with their inputs and evidence, and <code>escalated</code> when its key recurs <code>escalate_after</code> times; the declaration's <code>privileged</code> inputs, such as stop owners and iceberg refills, are operator-only), with the detector's <code>counter_explanations</code> (its own, then any the scope raises: recording gaps, halts). Only a
+<code>completed</code> detector has a candidate list; <code>no_candidates</code> is true only
+when that list is empty. For <code>threshold_sweep</code>, the <code>detector</code>
+declaration, the <code>parameter</code>, the <code>base</code> (profile <code>id</code>, <code>version</code> and the
+parameter's <code>value</code>) and one entry per value: its <code>profile</code> (the new
+version, ready for a <code>scan</code>), per snapshot its <code>state</code> and <code>reason</code>, the
+labelled <code>scenario</code>, <code>comparisons</code>, <code>groups</code>, <code>escalated</code>, and for a
+labelled snapshot <code>labels</code>, <code>found</code>, <code>missed</code>, <code>true_groups</code> and
+<code>false_groups</code> (null otherwise), and their <code>totals</code> with
+<code>sessions_not_completed</code>. A snapshot it could not read is <code>unavailable</code>
+with its reason (<code>UNKNOWN_SNAPSHOT</code>, <code>NOT_PREPARED</code>, a source reason).</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>job_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The job</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "job_id", "kind", "snapshot_id", "finished_at", "content" }</code></td>
+<td>The result</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>The id is malformed</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_JOB</code></td>
+<td><code>404</code></td>
+<td>No job with this id</td>
+</tr>
+<tr>
+<td><code>JOB_NOT_SUCCEEDED</code></td>
+<td><code>409</code></td>
+<td>Not finished, or ended other than by succeeding; <code>state</code> and <code>reason</code> say how</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apiv1auditdispositions"><code>POST /api/v1/audit/dispositions</code><a class="headerlink" href="#post-apiv1auditdispositions" title="Permanent link">&para;</a></h3>
+<p>Purpose: a reviewer's disposition (design §4.3) of a finding or a
+behavioural candidate: <code>unreviewed</code>, <code>in_review</code>, <code>explained</code>,
+<code>needs_follow_up</code> or <code>escalated</code>, with a reason. It supersedes the subject's
+current disposition, which is kept (<code>superseded_by</code>); nothing is deleted,
+and <code>explained</code> changes no detector threshold, profile or result. The
+reviewer is the calling ADMIN gateway. Review state is the Audit GUI's own
+(<code>review.db</code> in its store), never the audit files or read models.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>subject</code></td>
+<td><code>Object</code></td>
+<td>yes</td>
+<td><code>{ "kind": "finding" or "candidate", "ref" }</code>: a finding's <code>ref</code> (<code>/findings</code>), or a candidate's <code>&lt;detector&gt;:&lt;group id&gt;</code> (<code>/results</code> of a <code>scan</code>)</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>One of the five</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>Why (1-2,000 characters)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>201 Created</code></td>
+<td><code>{ "id", "snapshot_id", "subject", "state", "reason", "reviewer", "at", "superseded_by" }</code></td>
+<td>The new, current disposition</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>No such finding in the snapshot, or no such candidate in a succeeded <code>scan</code> of it</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>A finding was named and the read models are not built yet</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The read-model generation was replaced while reading</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file went or changed since the pin</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditdispositions"><code>GET /api/v1/audit/dispositions</code><a class="headerlink" href="#get-apiv1auditdispositions" title="Permanent link">&para;</a></h3>
+<p>Purpose: with <code>kind</code> and <code>ref</code>, one subject's current <code>state</code> (<code>unreviewed</code>
+without a disposition) and its <code>history</code>, newest first; without, each
+reviewed subject's current disposition in the snapshot (<code>subjects</code>).</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td><code>finding</code> or <code>candidate</code>, with <code>ref</code></td>
+</tr>
+<tr>
+<td><code>ref</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>The subject, with <code>kind</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "subject", "state", "history" }</code> or <code>{ "snapshot_id", "subjects" }</code></td>
+<td>One subject, or every reviewed one</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>The snapshot's evidence went or changed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apiv1auditcases"><code>POST /api/v1/audit/cases</code><a class="headerlink" href="#post-apiv1auditcases" title="Permanent link">&para;</a></h3>
+<p>Purpose: open a review case (design §9.8) with its title and investigation
+question; the calling ADMIN gateway owns it. A case is not a legal hold:
+preserving its evidence needs a retention policy.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>title</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>1-200 characters</td>
+</tr>
+<tr>
+<td><code>question</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The investigation question, 1-2,000 characters</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>201 Created</code></td>
+<td><code>{ "case_id", "title", "question", "owner", "status", "created_at", "updated_at", "items", "snapshots", "notes" }</code></td>
+<td>The case, empty</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditcases"><code>GET /api/v1/audit/cases</code><a class="headerlink" href="#get-apiv1auditcases" title="Permanent link">&para;</a></h3>
+<p>Purpose: every case, newest first, with its title, question, owner, status
+and the number of items not removed.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "cases" }</code></td>
+<td>The cases</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditcasescase_id"><code>GET /api/v1/audit/cases/{case_id}</code><a class="headerlink" href="#get-apiv1auditcasescase_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: a case: its <code>items</code> (each with the snapshot it comes from, who
+added it, and for a finding or candidate its current <code>disposition</code>; a
+removed item stays, with <code>removed_by</code> and <code>removed_at</code>), the <code>snapshots</code> its
+items come from, and its <code>notes</code>.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The case</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "case_id", "title", "question", "owner", "status", "created_at", "updated_at", "items", "snapshots", "notes" }</code></td>
+<td>The case</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_CASE</code></td>
+<td><code>404</code></td>
+<td>No case with this id</td>
+</tr>
+</tbody>
+</table>
+<h3 id="patch-apiv1auditcasescase_id"><code>PATCH /api/v1/audit/cases/{case_id}</code><a class="headerlink" href="#patch-apiv1auditcasescase_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: change a case's <code>title</code>, <code>question</code> or <code>status</code> (<code>open</code>,
+<code>closed</code>). A closed case takes no new items or notes until it is reopened.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The case</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>1-200 characters</td>
+</tr>
+<tr>
+<td><code>question</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>1-2,000 characters</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td><code>open</code> or <code>closed</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>The case, as <code>GET</code></td>
+<td>The case after the change</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_CASE</code></td>
+<td><code>404</code></td>
+<td>No case with this id</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apiv1auditcasescase_iditems"><code>POST /api/v1/audit/cases/{case_id}/items</code><a class="headerlink" href="#post-apiv1auditcasescase_iditems" title="Permanent link">&para;</a></h3>
+<p>Purpose: add an evidence-basket item (<code>order</code>, <code>episode</code>, <code>finding</code>, <code>gap</code>,
+<code>gateway</code>, with the basket's <code>ref</code>) or a behavioural <code>candidate</code> to a case,
+with the snapshot it comes from, which is then linked to the case. A finding
+or candidate must exist in the snapshot; the other kinds are references, as
+the basket holds them.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The case</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot the item comes from</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>One of the six</td>
+</tr>
+<tr>
+<td><code>ref</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The item</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>201 Created</code></td>
+<td><code>{ "item_id", "snapshot_id", "kind", "ref", "added_by", "added_at", "removed_by", "removed_at", "disposition" }</code></td>
+<td>The item</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>No such finding in the snapshot, or no such candidate in a succeeded <code>scan</code> of it</td>
+</tr>
+<tr>
+<td><code>NOT_PREPARED</code></td>
+<td><code>409</code></td>
+<td>A finding was named and the read models are not built yet</td>
+</tr>
+<tr>
+<td><code>GENERATION_EXPIRED</code></td>
+<td><code>409</code></td>
+<td>The read-model generation was replaced while reading</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>A retained file went or changed since the pin</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_CASE</code></td>
+<td><code>404</code></td>
+<td>No case with this id</td>
+</tr>
+<tr>
+<td><code>CASE_CLOSED</code></td>
+<td><code>409</code></td>
+<td>The case is closed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="delete-apiv1auditcasescase_iditemsitem_id"><code>DELETE /api/v1/audit/cases/{case_id}/items/{item_id}</code><a class="headerlink" href="#delete-apiv1auditcasescase_iditemsitem_id" title="Permanent link">&para;</a></h3>
+<p>Purpose: remove an item from a case. It is marked removed, by whom and
+when, and stays in the case's record: nothing is deleted.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The case</td>
+</tr>
+<tr>
+<td><code>item_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The item</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>The case, as <code>GET</code></td>
+<td>The case, the item marked removed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_CASE</code></td>
+<td><code>404</code></td>
+<td>No case with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ITEM</code></td>
+<td><code>404</code></td>
+<td>No such item, or it was already removed</td>
+</tr>
+<tr>
+<td><code>CASE_CLOSED</code></td>
+<td><code>409</code></td>
+<td>The case is closed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="post-apiv1auditcasescase_idnotes"><code>POST /api/v1/audit/cases/{case_id}/notes</code><a class="headerlink" href="#post-apiv1auditcasescase_idnotes" title="Permanent link">&para;</a></h3>
+<p>Purpose: a reviewer's note on a case; the calling ADMIN gateway is its
+author.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case_id</code></td>
+<td><code>Str</code></td>
+<td>yes (path)</td>
+<td>The case</td>
+</tr>
+<tr>
+<td><code>body</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>1-10,000 characters</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>201 Created</code></td>
+<td><code>{ "note_id", "author", "body", "at" }</code></td>
+<td>The note</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_CASE</code></td>
+<td><code>404</code></td>
+<td>No case with this id</td>
+</tr>
+<tr>
+<td><code>CASE_CLOSED</code></td>
+<td><code>409</code></td>
+<td>The case is closed</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditreview-log"><code>GET /api/v1/audit/review-log</code><a class="headerlink" href="#get-apiv1auditreview-log" title="Permanent link">&para;</a></h3>
+<p>Purpose: every review change, newest first: who (<code>actor</code>), when, what
+(<code>disposition.set</code>, <code>case.create</code>, <code>case.update</code>, <code>case.item_add</code>,
+<code>case.item_remove</code>, <code>case.note</code>), its target, and the state <code>before</code> and
+<code>after</code>. Each change and its entry are written in one transaction. A
+case's log (<code>case_id</code>) also holds the dispositions set on the findings and
+candidates it holds or held, in their snapshots.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case_id</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>One case's changes</td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>One snapshot's changes</td>
+</tr>
+<tr>
+<td><code>limit</code></td>
+<td><code>Int</code></td>
+<td>no</td>
+<td>Entries (1-1,000, default 100)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "entries" }</code></td>
+<td>The changes</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or body</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="get-apiv1auditbehaviour"><code>GET /api/v1/audit/behaviour</code><a class="headerlink" href="#get-apiv1auditbehaviour" title="Permanent link">&para;</a></h3>
+<p>Purpose: the behavioural lane (design §4.3, §9.6). <code>scan</code> is the latest
+<code>scan</code> job of the snapshot, in any state; <code>result</code> the latest succeeded
+one (null without one: <code>NO_SCAN</code>, never "no candidates"), whose
+<code>detectors</code> are shown. Each detector has its <code>detector</code> declaration (its
+rule and version), the <code>profile</code> id and version, every <code>thresholds</code>
+value, its <code>state</code>, <code>reason</code> and <code>detail</code>, <code>windows</code>, <code>comparisons</code>,
+<code>baseline</code>, <code>truncated</code> and <code>counter_explanations</code>, and its candidate
+groups in the scope (<code>groups</code>, <code>escalated</code>, <code>no_candidates</code> true only for
+a completed detector without one). A candidate has its <code>ref</code>
+(<code>&lt;detector&gt;:&lt;id&gt;</code>, what a disposition or case names), <code>key</code>, the
+<code>gateways</code> and <code>symbols</code> the key names, its interval, per-rule <code>strength</code>
+and <code>escalated</code> (review priority), never a severity, its first 20
+<code>components</code> (<code>components_total</code>), and its current <code>disposition</code> (null
+when unreviewed). A detector lists its first 200 candidates by time;
+<code>groups</code> counts them all, and <code>GET /results/{job_id}</code> has every candidate
+and component.</p>
+<p><strong>Arguments</strong></p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type</th>
+<th>Req</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_id</code></td>
+<td><code>Str</code></td>
+<td>yes</td>
+<td>The snapshot</td>
+</tr>
+<tr>
+<td><code>symbol</code></td>
+<td><code>Str</code></td>
+<td>no</td>
+<td>Only candidates whose key names this symbol (Market's Patterns tab)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reply</strong></p>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td><code>{ "snapshot_id", "symbol", "scan", "result", "detectors" }</code></td>
+<td>The lane</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Errors</strong></p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Status</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>VALIDATION</code></td>
+<td><code>400</code></td>
+<td>A malformed id or symbol</td>
+</tr>
+<tr>
+<td><code>READ_ONLY</code></td>
+<td><code>403</code></td>
+<td>Read-only key</td>
+</tr>
+<tr>
+<td><code>ROLE_DENIED</code></td>
+<td><code>403</code></td>
+<td>Caller is not ADMIN</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_SNAPSHOT</code></td>
+<td><code>404</code></td>
+<td>No snapshot with this id</td>
+</tr>
+<tr>
+<td><code>UNKNOWN_ENTITY</code></td>
+<td><code>404</code></td>
+<td>A symbol the snapshot holds no record of</td>
+</tr>
+<tr>
+<td><code>AUDIT_SOURCE_UNAVAILABLE</code></td>
+<td><code>503</code></td>
+<td>The snapshot's evidence went or changed</td>
 </tr>
 </tbody>
 </table>

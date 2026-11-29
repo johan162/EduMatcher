@@ -3713,6 +3713,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8006,7 +8062,7 @@ doing. If you are not sure, use the first.</p>
 <tbody>
 <tr>
 <td><strong>The whole stack</strong></td>
-<td>The exchange and the six web applications started by default (<code>terminal-gui</code>, <code>log-gui</code>, <code>trader-gui</code>, <code>book-gui</code>, <code>dash-gui</code>, <code>clearing-gui</code>) — a seventh, <code>config-gui</code>, is opt-in (<code>CONFIG_GUI=1</code>) since it talks to no exchange — together as containers</td>
+<td>The exchange and the seven web applications started by default (<code>terminal-gui</code>, <code>log-gui</code>, <code>trader-gui</code>, <code>book-gui</code>, <code>dash-gui</code>, <code>clearing-gui</code>, <code>audit-gui</code>) — an eighth, <code>config-gui</code>, is opt-in (<code>CONFIG_GUI=1</code>) since it talks to no exchange — together as containers</td>
 <td><a href="http://localhost:8093">http://localhost:8093</a></td>
 <td>You want a working system. This is almost always the right answer</td>
 </tr>
@@ -8041,8 +8097,9 @@ network, with no addresses to configure:</p>
 <p>The other applications come up at the same time: the trader terminal on
 <a href="../../../participant-guide/part-6-front-ends/010-trading-info-terminal/">8090</a>, the log console on
 <a href="../../part-6-observe-and-recover/050-log-console/">8091</a>, the order book viewer on 8094, the
-<a href="../../part-6-observe-and-recover/070-operator-dashboard/">operator dashboard</a> on 8095 and the
-<a href="../../../participant-guide/part-6-front-ends/040-clearing-gui/">Clearing GUI</a> on 8096.</p>
+<a href="../../part-6-observe-and-recover/070-operator-dashboard/">operator dashboard</a> on 8095, the
+<a href="../../../participant-guide/part-6-front-ends/040-clearing-gui/">Clearing GUI</a> on 8096 and the
+<a href="../../part-6-observe-and-recover/090-audit-gui/">Audit GUI</a> on 8097.</p>
 <p>Everyday commands, from <code>deployment/docker</code> (or with <code>./edumatcher.sh</code> in a
 released install):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>make<span class="w"> </span>status<span class="w">      </span><span class="c1"># is every exchange process up?</span>
@@ -8214,8 +8271,8 @@ time. Copy <code>web-apps/trader-gui/.env.example</code> to <code>.env</code> an
 </tr>
 <tr>
 <td><code>VITE_APP_TITLE</code></td>
-<td><code>EduMatcher Trading</code></td>
-<td>Title on the login screen, shown as <code>&lt;title&gt; · pm-trading-ui</code>. The browser tab title is fixed in <code>apps/web/index.html</code>, and the top bar always shows <code>EduMatcher pm-trader</code>.</td>
+<td><code>MarketSim Trading</code></td>
+<td>Title on the login screen, shown as <code>&lt;title&gt; · pm-trading-ui</code>. The browser tab title is fixed in <code>apps/web/index.html</code>, and the top bar always shows <code>MarketSim pm-trader</code>.</td>
 </tr>
 <tr>
 <td><code>VITE_MAX_OVERVIEW_SYMBOLS</code></td>

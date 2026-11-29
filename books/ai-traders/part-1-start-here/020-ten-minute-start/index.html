@@ -3536,6 +3536,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8002,6 +8058,11 @@ closing state. To see trading right now, whatever the time, use
 <td><a href="http://localhost:8096">http://localhost:8096</a></td>
 <td>Positions, P&amp;L, trades and EOD settlement per participant — log in with a desk's key (read-only)</td>
 </tr>
+<tr>
+<td><strong>audit-gui</strong></td>
+<td><a href="http://localhost:8097">http://localhost:8097</a></td>
+<td>Review the recorded session: evidence banner, depth heatmap, order lifelines and each order's story — ADMIN key (<code>OPS01</code>) only, read-only</td>
+</tr>
 </tbody>
 </table>
 <p>The trader-gui asks for an API key. The simulation's desks and their keys:</p>
@@ -8148,7 +8209,7 @@ it. If you only read one more chapter, read
 </tr>
 <tr>
 <td><code>port is already allocated</code></td>
-<td>Another EduMatcher stack (or anything else) holds 5560–5600, 8080–8082 or 8090–8096. Stop it first; only one stack can run at a time</td>
+<td>Another EduMatcher stack (or anything else) holds 5560–5600, 8080–8082 or 8090–8097. Stop it first; only one stack can run at a time</td>
 </tr>
 <tr>
 <td>The process table shows <code>dead</code></td>

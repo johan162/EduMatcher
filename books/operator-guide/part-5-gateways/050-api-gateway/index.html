@@ -4008,6 +4008,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8360,6 +8416,10 @@ the existing CALF and RALF gateway pattern.</p>
 <tr>
 <td><code>eod_db</code></td>
 <td><code>pm-eod</code>'s settlement ledger, read-only, for <code>/clearing/settlements</code> and <code>/clearing/balances</code>; opening balances come from <code>ref_data/roster.yaml</code> in the same directory, as <code>pm-eod --datapath</code> finds it. Optional: until <code>pm-eod</code> first writes it, those two routes answer <code>eod_db_available: false</code> (nothing settled); an unreadable file is <code>503 EOD_DB</code></td>
+</tr>
+<tr>
+<td><code>audit_collections</code></td>
+<td>Audit evidence the Audit GUI routes may read, read-only: a list of <code>{id, path}</code>, each <code>path</code> a directory holding <code>audit.log</code> and its <code>audit/</code> parts and archives. Browsers name a collection by its <code>id</code> (1-32 letters, digits, <code>_</code> or <code>-</code>), never by a path. Optional: omitted, there is one collection, <code>default</code>, the data directory</td>
 </tr>
 <tr>
 <td><code>order_retention_sec</code></td>

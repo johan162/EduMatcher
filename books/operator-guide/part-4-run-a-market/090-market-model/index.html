@@ -3713,6 +3713,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8151,7 +8207,11 @@ real life so that a class sees a few each day (see
 (<code>news_events</code>), the history that <code>pm-news past</code> lists. <code>pm-market-sim</code> drops the headlines older than
 <code>retention_days</code> (1–3650, default 90) on each session phase change,
 including the first one after it starts. The <code>value_jumps</code> table in the same
-file is not pruned.</p>
+file is not pruned. Nor is <code>engine_observations</code>: when <code>pm-market-sim</code>
+receives each engine <code>session.state</code>, it records the message's id at its own
+clock's time. The audit trail holds the same messages, so the Audit GUI
+measures the offset between the two clocks from them, which places the news
+on the engine's timeline (pre-publication analysis needs it).</p>
 <h3 id="publishing-news-yourself-pm-news">Publishing news yourself: <code>pm-news</code><a class="headerlink" href="#publishing-news-yourself-pm-news" title="Permanent link">&para;</a></h3>
 <p><code>pm-news</code> sends commands to the running <code>pm-market-sim</code> as an ADMIN
 participant (<code>--id</code>) and prints what happened:</p>

@@ -3536,6 +3536,62 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/090-audit-gui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audit GUI (`pm-audit-ui`)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../operator-guide/part-6-observe-and-recover/095-behavioural-detectors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Behavioural detectors: what they find
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -8686,6 +8742,12 @@ for the formal grammar and validation rules, see
 <td>Whether every symbol must seed <code>market_maker_quotes</code> when a <code>MARKET_MAKER</code> gateway is configured</td>
 </tr>
 <tr>
+<td><code>simulation</code></td>
+<td style="text-align: right;">No</td>
+<td>Engine (announced), <code>pm-sim-scenarios</code></td>
+<td>Marks the deployment as a simulation</td>
+</tr>
+<tr>
 <td><code>auction_indicative_interval_sec</code></td>
 <td style="text-align: right;">No</td>
 <td>Engine</td>
@@ -8812,7 +8874,7 @@ section.</p>
 <tr>
 <td><code>pm-engine</code></td>
 <td><code>engine/config_loader.py</code></td>
-<td><code>symbols</code>, <code>participants</code>, <code>participant_defaults</code>, <code>sessions_enabled</code>, <code>enforce_collars</code>, <code>enforce_circuit_breakers</code>, <code>require_mm_seed_quotes</code>, <code>auction_indicative_interval_sec</code>, <code>engine_tuning</code>, <code>mm_obligation_defaults</code>, <code>risk_controls</code>, <code>circuit_breaker_defaults</code>, <code>market_maker_combos</code>, <code>schedule</code>, <code>locale</code>, <code>indices</code></td>
+<td><code>symbols</code>, <code>participants</code>, <code>participant_defaults</code>, <code>sessions_enabled</code>, <code>enforce_collars</code>, <code>enforce_circuit_breakers</code>, <code>require_mm_seed_quotes</code>, <code>simulation</code>, <code>auction_indicative_interval_sec</code>, <code>engine_tuning</code>, <code>mm_obligation_defaults</code>, <code>risk_controls</code>, <code>circuit_breaker_defaults</code>, <code>market_maker_combos</code>, <code>schedule</code>, <code>locale</code>, <code>indices</code></td>
 <td>Symbol universe, allowed order-entry gateways, session/collar/order-limit/circuit-breaker policy, runtime tuning, MM obligations, startup combo seeds, session schedule, and index definitions</td>
 </tr>
 <tr>
@@ -9363,6 +9425,9 @@ engine reply waits are applied. In the current implementation:</p>
 <li><code>eod_db</code> is <code>pm-eod</code>'s read-only settlement ledger, used by
   <code>/clearing/settlements</code> and <code>/clearing/balances</code> (absent: <code>eod_db_available: false</code>);
   the opening balances come from <code>ref_data/roster.yaml</code> in the same directory</li>
+<li><code>audit_collections</code> lists the audit evidence directories (<code>id</code>, <code>path</code>) the
+  Audit GUI routes may read, read-only; omitted, there is one collection,
+  <code>default</code>, the data directory</li>
 <li><code>order_retention_sec</code> bounds how long a terminal order stays in the
   in-memory order cache; <code>0</code> disables eviction</li>
 <li><code>market_data_cache_sec</code> is the TTL for the per-symbol market-data cache
@@ -11048,6 +11113,14 @@ Ranges use mathematical interval notation: <code>(a, b)</code> is open (exclusiv
 <td><code>true</code></td>
 <td><code>true</code>, <code>false</code></td>
 <td>If <code>false</code>, a <code>MARKET_MAKER</code> gateway may exist with no <code>market_maker_quotes</code> (see <a href="#mandatory-fields">Mandatory Fields</a>)</td>
+</tr>
+<tr>
+<td><code>simulation</code></td>
+<td>bool</td>
+<td style="text-align: right;">No</td>
+<td><code>false</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>This deployment is a simulation. The engine behaves the same and announces the value in <code>system.startup</code> (every audit trail records it); <code>pm-sim-scenarios</code> refuses a configuration without <code>true</code></td>
 </tr>
 <tr>
 <td><code>locale</code></td>
