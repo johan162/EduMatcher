@@ -18,14 +18,7 @@ So far the exchange has been open for continuous trading all the time. Real
 exchanges are not: they open and close on a timetable, and they use
 **auctions** to start and end the day. EduMatcher follows the same pattern.
 
-```mermaid
-flowchart LR
-    C1["CLOSED"] --> P["PRE_OPEN\norders accepted,\nnothing trades"]
-    P --> OA["OPENING_AUCTION\norders collected"]
-    OA -->|"uncross:\none price for all"| CT["CONTINUOUS\nnormal matching"]
-    CT --> CA["CLOSING_AUCTION\norders collected"]
-    CA -->|"uncross"| C2["CLOSED"]
-```
+![The weekday timetable shipped in s3-nominal-nomm, in Europe/Stockholm time: CLOSED until 09:00, PRE_OPEN until 09:25, OPENING_AUCTION until 09:30, when the auction uncrosses at one opening price, CONTINUOUS until 16:00, CLOSING_AUCTION until 16:05, when it uncrosses at one closing price, then CLOSED.](../../../assets/quick-start/trading-day-phases-small.png)
 
 | Phase | What happens to orders |
 |---|---|

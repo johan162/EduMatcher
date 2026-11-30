@@ -34,54 +34,7 @@ as you need any of the following:
 EduMatcher distributes work across processes connected by a **ZeroMQ message
 bus**. The engine owns three sockets:
 
-```mermaid
-flowchart LR
-    subgraph producers["Producers (PUSH → 5555)"]
-        GW["pm-alf-console\n(ALF order entry)"]
-        ALFGWY["pm-alf-gwy\n(ALF TCP gateway)"]
-        SCH["pm-scheduler\n(session transitions)"]
-        ADM["pm-admin / pm-admin-cli\n(admin commands)"]
-        AI["pm-ai-trader / pm-ai-swarm\n(AI bots)"]
-        MMB["pm-mm-bot\n(MM bot)"]
-    end
-
-    subgraph engine["pm-engine"]
-        PULL["PULL :5555"]
-        PUB["PUB :5556"]
-        DC["PUB :5557\n(drop-copy)"]
-    end
-
-    subgraph subscribers["Subscribers (SUB from 5556)"]
-        VW["pm-viewer"]
-        ORD["pm-orders"]
-        AUD["pm-audit"]
-        CLR["pm-clearing"]
-        STS["pm-stats"]
-        TKR["pm-ticker"]
-        BRD["pm-board"]
-    end
-
-    GW -->|PUSH| PULL
-    ALFGWY -->|PUSH| PULL
-    SCH -->|PUSH| PULL
-    ADM -->|PUSH| PULL
-    AI -->|PUSH| PULL
-    MMB -->|PUSH| PULL
-    PUB -->|SUB| GW
-    PUB -->|SUB| ALFGWY
-    PUB -->|SUB| VW
-    PUB -->|SUB| ORD
-    PUB -->|SUB| AUD
-    PUB -->|SUB| CLR
-    PUB -->|SUB| STS
-    PUB -->|SUB| TKR
-    PUB -->|SUB| BRD
-    PUB -->|SUB| AI
-    PUB -->|SUB| MMB
-    DC -.->|drop-copy SUB| EXT["External risk /\ncompliance systems\n(direct ZMQ)"]
-    DC -.->|drop-copy SUB| DCGWY["pm-dc-gwy\n(TCP :5590)"]
-    DCGWY -->|TCP| EXT2["External risk /\ncompliance systems\n(no ZeroMQ)"]
-```
+![The engine owns three sockets. Gateways, bots, automation and displays push commands and requests to PULL :5555 and subscribe to the events on PUB :5556; some processes only read those events; the drop-copy feed on PUB :5557 carries each gateway's fills to the ALF gateways, to pm-dc-gwy and to external risk and compliance systems. AI traders enter their orders through pm-alf-gwy.](../../../assets/reference-manual/processes-message-bus-small.png)
 
 The engine is the only process that writes to the order book.  Every other
 process is either a **producer** (sends commands via PUSH) or a **subscriber**

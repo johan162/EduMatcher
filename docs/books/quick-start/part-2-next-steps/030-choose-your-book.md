@@ -12,18 +12,7 @@ Training Guide is meant to be worked through from start to finish.
 
 ## The library at a glance
 
-```mermaid
-flowchart TD
-    QS(["You are here:\nQuick Start Guide"]) --> Q{"What do you\nwant to do next?"}
-    Q -->|"learn by doing,\nstep by step"| TG["Training Guide"]
-    Q -->|"trade, make markets,\nrun bots"| PG["Participant Guide"]
-    Q -->|"run an exchange\nfor a class"| OG["Operator's Guide"]
-    Q -->|"connect my own\nprogram"| PC["Protocols and Clients"]
-    Q -->|"understand or change\nthe code"| AD["Architecture and\nDeveloper Guide"]
-    Q -->|"leave a market\nrunning on its own"| AI["AI Traders and\nMarket Simulation"]
-    PG & OG & PC & AD -.->|"look up details"| RM["Reference Manual"]
-    TG -.->|"background reading"| PG & OG
-```
+![From the Quick Start Guide, pick the book that matches what you want to do: learn by doing (Training Guide), trade (Participant Guide), run an exchange (Operator's Guide), connect your own program (Protocols and Clients), understand or change the code (Architecture and Developer Guide), or leave a market running on its own (AI Traders and Market Simulation). The Reference Manual is for looking up details from any of them, and How an Exchange Works explains exchanges without any software.](../../../assets/quick-start/library-overview-small.png)
 
 | Book | Open it when you want to… |
 |---|---|
