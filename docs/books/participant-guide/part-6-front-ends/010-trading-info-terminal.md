@@ -6,7 +6,8 @@
     - What the Trader Information Terminal is for, and when to use it instead
       of a trading or administration tool
     - How to open it, and what it needs from the exchange
-    - What each of the seven screens is meant to help a viewer understand
+    - What each of the seven screens and the overview's quick-inspection
+      drawer help a viewer understand
     - How to recognise normal disconnected, missing-history, and no-index
       states without mistaking them for broken screens
 
@@ -26,7 +27,8 @@ operator check that the market-data feed is alive. Use the trading client for
 placing orders, and the administration tools for changing exchange state.
 
 The terminal shows live data from the [CALF market-data feed](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)
-and reads historical bars and index history through the [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md).
+and reads historical bars, index history, company profiles and recorded news
+through the [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md).
 The browser never sees an API key; the small bridge process running beside the
 web UI holds the upstream connections.
 
@@ -39,8 +41,9 @@ login. It starts with the rest of the exchange in the container setup
 (`./edumatcher.sh start`, or `make up-all` from a source checkout).
 
 The page needs the market-data gateway (`pm-md-gwy`) for live prices, and the
-API gateway (`pm-api-gwy`) for charts, previous close and index history; with
-only the first, live prices tick and the history panels stay empty.
+API gateway (`pm-api-gwy`) for charts, previous close, index history, company
+profiles and recorded news. With only the first, live prices tick but this
+REST-backed content is unavailable.
 
 How to install, start and configure TapeDeck — on its own, on a separate
 display server, or for development — is in the Operator's Guide chapter
@@ -48,14 +51,11 @@ display server, or for development — is in the Operator's Guide chapter
 
 ## A tour of the interface
 
-![The Market Overview: the top bar, the first page of the symbol grid and the status strip.](../../../assets/terminal-gui/terminal-overview.png)
+![Market Overview on pm-terminal v0.86.1, with the symbol grid, watchlist and status strip.](../../../assets/terminal-gui/terminal-overview.png)
 
-*Page 1 of 20 on a 300-symbol exchange, advancing every 8 seconds. AAPL and ADBE
-are starred into the watchlist (the toggle counts five pinned symbols), ADBE
-carries a `HALT` badge, and the status strip reports `2 symbols halted` and
-the age of the last tick beside the CALF state. Every `%CHG` has its `*`: this
-exchange has no previous close on record yet, so change is measured from
-today's open.*
+*The seeded exchange with five pinned symbols and a halted ADBE row. The
+top bar shows the current app version and connection; the footer separately
+shows the symbol and halt counts, CALF connection and last-tick age.*
 
 ### Top bar
 
@@ -63,16 +63,20 @@ A single row (not a collapsible sidebar — seven destinations is small enough
 for one row, and a data-dense terminal wants its horizontal space for
 numbers, not navigation chrome) holding:
 
-- **`EduMatcher pm-terminal v<version>`** — the app name and the release it
+- **`MarketSim pm-terminal v<version>`** — the app name and the release it
   was built from.
 - The seven view tabs: **Overview**, **Symbol**, **Index**, **Tape**,
   **Movers**, **Session**, **News**.
+- A **session indicator**: the current phase, the next scheduled phase and
+  countdown when the feed provides one, and the exchange-local clock. It
+  reads **Unknown** until a live phase arrives, or while CALF is disconnected;
+  a manually driven session with no scheduled transition has no countdown.
 - A **density** control (gauge icon) that cycles **Lobby → Standard →
-  Dense**. This is a display preference, not a mode — every route and every
-  data point stays reachable at every setting; only defaults change (larger
-  type and a longer page delay under Lobby, tighter rows and shorter delay
-  under Dense). It persists to the browser's `localStorage`, so a different
-  browser or profile always starts on **Standard**.
+  Dense**. This is a display preference, not a market mode. It changes table
+  row density and the Overview's default page delay; Lobby also shows a
+  reduced four-column Overview, while Standard and Dense show the full
+  columns. Every route remains available. It persists to the browser's
+  `localStorage`, so a different browser or profile starts on **Standard**.
 - A **theme** toggle (dark by default — the working default for a trading
   screen — with a full light palette for bright rooms and projectors).
 - A **settings** cog holding **Font size** — XS, S, M, L, XL or XXL, XS by
@@ -86,15 +90,10 @@ numbers, not navigation chrome) holding:
 
 ### Status strip (footer)
 
-A single-line summary meant to be readable from across a room. It opens with
-the session indicator every EduMatcher GUI shows, exactly as the Trading GUI
-does in its top bar: the session phase as a coloured badge, the next phase and
-the time left to it when the feed has named one (`Continuous → Closing
-Auction in 03:08`), and the clock in the exchange session timezone. The badge
-reads `Unknown` until the feed has reported the phase, and whenever the CALF
-connection is not live. Then the number of currently-halted symbols, the
-total symbol count, the CALF connection state and **the age of the last
-market-data tick**.
+A single-line summary meant to be readable from across a room: the number of
+currently halted symbols, the total symbol count, the CALF connection state
+and **the age of the last market-data tick**. The session phase, next
+scheduled phase and exchange-local clock are shown separately in the top bar.
 
 !!! note "Connection state and data age are two different readings, on purpose"
     "CALF connected" only says the pipe is open — it says nothing about
@@ -132,6 +131,10 @@ Key behaviors:
   symbol and paging through only pinned ones. This is client-only,
   `localStorage`-persisted state — there is no server-side watchlist and
   nothing to log into.
+- **Quick symbol inspection.** Click a row to open its order-book drawer:
+  the Overview tab shows the current quote and today's trading activity; the
+  Company tab shows the company's profile, valuation and financials. Use
+  **Symbol detail** for the full chart and optional depth ladder.
 - **A row fades after a configurable silence threshold** (`fade …` control —
   choices from 1 minute to 1 hour, or off). The right value is a property of
   the exchange, not of the terminal: a busy, liquid book and a thin classroom
@@ -150,6 +153,16 @@ Key behaviors:
   measured from today's open instead, and marked with a small `*`) or if the
   history service itself is unreachable (Open/Volume/Turnover columns go
   blank; live prices are unaffected).
+
+![The Overview's order-book drawer with live quote figures and today's trading activity.](../../../assets/terminal-gui/terminal-overview-drawer.png)
+
+*Click a row to inspect its quote and per-minute trading activity without
+leaving the Overview.*
+
+![The Company tab in the order-book drawer, showing a company profile, valuation and financials.](../../../assets/terminal-gui/terminal-company-profile.png)
+
+*Company reference data is read through the bridge from the API Gateway; it
+is separate from the live CALF quote stream.*
 
 ### Symbol Detail
 
@@ -248,16 +261,29 @@ all, the tab still exists and shows an explicit empty state rather than
 being hidden, so the tab row never shifts between differently-configured
 classroom exchanges.
 
+![Index View showing the live EDU50 level, intraday chart and aggregate cap.](../../../assets/terminal-gui/terminal-index-view.png)
+
+*The live level comes from CALF; intraday history and daily Open/High/Low
+come from the API Gateway. Daily figures are blank in this capture because
+the new session has not yet produced a daily index row.*
+
 ### Trade Tape / Time & Sales
 
-Every print on the exchange, newest first, filterable by symbol.
+The most recent prints on the exchange, newest first, filterable by symbol.
+The browser retains up to 500 prints and displays at most 200 at a time; it is
+a live viewing buffer, not a complete trade archive.
 
 The symbol filter narrows what is *displayed*; the bridge's underlying
 `SYM=*` wildcard subscription means every symbol's prints are already
 arriving regardless of the filter, so switching it is instant and free.
-`Pause` freezes the visible rows without losing anything — the tape keeps
-recording underneath, and `Resume` shows the current state rather than a
-gap where the pause was.
+`Pause` freezes the current snapshot while live updates continue in the
+background. `Resume` returns to the current retained buffer, so prints that
+arrived during the pause may appear then; prints older than the buffer limit
+are not an archive.
+
+![Trade Tape showing recent prints, the symbol filter and pause control.](../../../assets/terminal-gui/terminal-trade-tape.png)
+
+*The symbol selector filters the display, not the incoming wildcard stream.*
 
 !!! note "Gap markers are a real, shipped feature, not a hypothetical"
     If the bridge's CALF connection drops and cannot fully repair a symbol's
@@ -282,19 +308,21 @@ traded) instead — a common third view on real market boards, and cheap here
 since Overview already computes turnover per symbol. Each row's bar is
 scaled relative to the largest value currently shown on that tab.
 
+![Movers view with Gainers selected and the Losers and Active rankings available as tabs.](../../../assets/terminal-gui/terminal-movers.png)
+
+*The board reuses Overview's calculated rows; switching rankings does not
+open another market-data subscription.*
+
 ### Session & Halt Status Board
 
 Three panels in one view: the exchange-wide session phase, every symbol
-currently halted with its full circuit-breaker detail, and the auctions that
-have uncrossed since the tab was opened.
+currently halted with its full circuit-breaker detail, and recent auctions
+received by this browser connection.
 
-![The Session & Halt Status Board just after an opening auction.](../../../assets/terminal-gui/terminal-session-board.png)
+![Session & Halt Status Board with the exchange timetable, a halted symbol and recent auction results.](../../../assets/terminal-gui/terminal-session-board.png)
 
-*Two operator halts (ADBE, AMZN): level `ADMIN_SYMBOL`, no trigger or
-reference price, resuming only when the operator clears them. Below, the
-opening auction's results, newest first: the equilibrium price, the matched
-quantity, the number of trades and the residual imbalance per symbol, and
-`(no cross)` where nothing could match.*
+*The capture includes ADBE's operator halt and opening-auction results.
+Auction results can be filtered by symbol, reason and whether they crossed.*
 
 - **Session status** names the current phase and places it in the
   exchange's timetable, all in the exchange's time zone:
@@ -316,13 +344,12 @@ quantity, the number of trades and the residual imbalance per symbol, and
   neither), how and when it resumes (a converted wall-clock time for a timed
   halt, or `Manual` for one that only ends on an explicit operator action),
   and how long it has been halted.
-- **Recent auction results** is a session-scoped, client-side ring buffer of
-  every auction uncross seen since the tab opened — not a durable audit
-  trail (that is `pm-index`'s own structural log, surfaced separately via the
-  Index View's "Recent changes" strip). An omitted equilibrium price is
-  labelled `(no cross)` rather than shown as a blank, since "no crossable
-  interest at all" is a meaningfully different outcome from a price, just an
-  unusual one.
+- **Recent auction results** is a client-side ring buffer of up to 200
+  uncrosses received since this browser connected — not a durable audit trail
+  (that is `pm-index`'s own structural log, surfaced separately via the Index
+  View's "Recent changes" strip). Filter by symbol, auction reason, or
+  crossed-only; an omitted equilibrium price is labelled `(no cross)` rather
+  than shown as a blank.
 - Opening this view is itself one of the two triggers for the bridge to hold
   a per-symbol `CB` subscription (the other is opening that symbol's own
   Symbol Detail view) — closing the tab releases every subscription it was
@@ -361,6 +388,11 @@ CALF carries no news, so this view reads it through the bridge's
 key as the charts — every 20 seconds while it is open. Without `pm-api-gwy`
 it says the news is unavailable; if `pm-market-sim` has never run, the list
 is empty.
+
+![News view with market-wide and symbol headlines, status and sentiment filters.](../../../assets/terminal-gui/terminal-news.png)
+
+*The view combines market-wide and symbol-specific headlines from the
+API Gateway, including rumour resolutions.*
 
 ## Troubleshooting
 
