@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>EduMatcher — @@COVER_PLAIN_TITLE@@</title>
+<title>MarketSim — @@COVER_PLAIN_TITLE@@</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Playfair+Display:ital,wght@0,700;1,400;1,700&family=DM+Mono:wght@300;400;500&family=Barlow+Condensed:wght@300;400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -101,13 +101,23 @@ body {
 
 .header-mid { flex: 1; }
 
-.header-tag {
+/* .header-tag {
   font-family: 'DM Mono', monospace;
   font-size: 4mm;
   color: rgba(0, 212, 255, 0.65);
   letter-spacing: 0.55mm;
   text-transform: uppercase;
   border: 0.28mm solid rgba(0, 212, 255, 0.28);
+  padding: 0.9mm 2.4mm;
+} */
+
+.header-tag {
+  font-family: 'DM Mono', monospace;
+  font-size: 4mm;
+  color: rgba(255, 181, 71, 0.85);
+  letter-spacing: 0.55mm;
+  text-transform: uppercase;
+  border: 0.28mm solid rgba(255, 181, 71, 0.40);
   padding: 0.9mm 2.4mm;
 }
 
@@ -317,9 +327,9 @@ body {
 
   <!-- Header -->
   <div class="header">
-    <div class="brand">EDU<em>MATCHER</em></div>
+    <div class="brand">MARKET<em>SIM</em></div>
     <div class="header-mid"></div>
-    <div class="header-tag">User Guide</div>
+    <div class="header-tag">Valuation Guide</div>
   </div>
 
   <!-- Ticker bar -->
@@ -354,7 +364,7 @@ body {
     </div>
     <div class="subtitle">
 Value a Company, Price the IPO<br>
-      and List It on the EduMatcher Exchange
+      and List It on the MarketSim Exchange
     </div>
   </div>
 
@@ -453,7 +463,7 @@ Value a Company, Price the IPO<br>
 
   <!-- Footer -->
   <div class="footer">
-    <div class="f-left">EduMatcher User-Guide</div>
+    <div class="f-left">MarketSim User-Guide</div>
     <div class="f-center">Grokking Trading</div>
     <div class="f-right">@@VERSION@@</div>
   </div>
@@ -660,6 +670,34 @@ Value a Company, Price the IPO<br>
       ctx.fillStyle = 'rgba(200,230,255,0.88)';
       ctx.fillText(e.label, x, y);
     });
+
+    // Valuation focal point
+    const vx = CW_CSS * 0.50, vy = CH_CSS * 0.61;
+    ctx.fillStyle = 'rgba(2,12,27,0.88)';
+    ctx.fillRect(vx + 31, vy - 24, 178, 48);
+    ctx.strokeStyle = 'rgba(255,201,108,0.78)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(vx + 31, vy - 24, 178, 48);
+    ctx.strokeStyle = 'rgba(255,201,108,0.92)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.arc(vx, vy, 21, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,201,108,0.56)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(vx, vy, 28, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(vx - 10, vy + 7);
+    ctx.lineTo(vx - 2, vy - 3);
+    ctx.lineTo(vx + 4, vy + 2);
+    ctx.lineTo(vx + 12, vy - 9);
+    ctx.strokeStyle = '#ffc96c';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+    ctx.font = `500 ${Math.round(CW_CSS * 0.019)}px 'DM Mono', monospace`;
+    ctx.fillStyle = '#ffc96c';
+    ctx.fillText('COMPANY VALUE', vx + 43, vy - 3);
+    ctx.font = `400 ${Math.round(CW_CSS * 0.012)}px 'DM Mono', monospace`;
+    ctx.fillStyle = 'rgba(255,201,108,0.78)';
+    ctx.fillText('DCF / PEERS / GROWTH', vx + 43, vy + 14);
 
     // ── Bottom gradient wipe (blends into title zone)
     const wipe = ctx.createLinearGradient(0, CH_CSS * 0.72, 0, CH_CSS);
