@@ -5,32 +5,7 @@ the other EduMatcher terminal programs (`pm-viewer`, `pm-board`): the
 EduMatcher badge, program and version in the top bar, and a rounded box
 around each area.
 
-```text
- EduMatcher   pm-valuation x.yy.z   │   Tornfalk Security AB (TORN)   │   Page 3/11   │   Level Intermediate
-╭─ Pages ────────────────────────╮╭─ 3 Customers & pricing ────────────────────────────────────╮╭─ Live preview ───────╮
-│  1 Company               ✎4    ││ Last FY revenue             1.4mdr        ✎ you           ^││ Fair value           │
-│  2 Market                      ││ Customers now               2,600         ✎ you            ││       117.45         │
-│▶ 3 Customers & pricing   ✎2    ││ ARPU per year                             600,000 · preset ││ DCF        92.09     │
-│  4 People                      ││ Annual churn                              8% · preset      ││ Comps     176.62     │
-│  5 Costs                       ││ Customer growth, year 1                   50% · preset     ││                      │
-│  6 Capital & tax         ✎1    ││                                                            ││ Range 94.50–105.00   │
-│  7 Discount rates              ││                                                            ││ Offer 105.00 at 11.9×│
-│  8 Offering              ✎2    ││                                                            ││                      │
-│  9 Investors & sentiment ✎4    ││                                                            ││ PROCEED              │
-│ 11 Management                  ││                                                            ││                      │
-│ 12 Simulation                  ││                                                            ││                      │
-│                                ││                                                           v││                      │
-╰────────────────────────────────╯╰─ F3 → Advanced: 1 more field here · 1 answer hidden ───────╯╰─ F4 explain ─────────╯
-╭─ Field description ──────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ Annual churn — The share of customers lost each year. At 8% the average customer stays 1 / 0.08 = 12.5 years; at 35% │
-│ (typical for consumer apps) less than 3. Churn sets a customer's lifetime value, the profit it brings before         │
-│ leaving: ARPU × gross margin (the share of revenue left after the direct cost of serving customers) / churn.         │
-│ Business software often churns 5-15% a year.                                                                         │
-│                                                                                                                      │
-│                                                                                                                      │
-╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
- Tab next · PgDn page · Enter pick · Ctrl-D clear · F1 glossary · F2 review · F3 level · F5 calculate · F9 save · Esc qu
-```
+![The Tornfalk interview at Intermediate level, with annual churn selected.](../../../assets/valuation-guide/interview.png)
 
 - **Top bar:** the company, the page and the [level](#levels-how-much-the-interview-asks).
 - **Pages:** the pages at the current level; ✎ counts your answers on each.
@@ -109,8 +84,12 @@ also section 3 of the report.
 | Optional fields | `none` | "Not given", e.g. no last private round |
 
 An empty field goes back to its automatic value (Ctrl-D does the same). A
-value out of range turns the field red and the error replaces the field description.
-F5 refuses to calculate while any field has a problem, and lists them.
+value that cannot be parsed or is out of range turns the field red and the
+error replaces the field description. The preview shows the number of
+problems instead of a valuation; F5 refuses to calculate and reports the first
+problem. Correct the answer or use Ctrl-D to clear it.
+
+![An invalid churn answer prevents the preview and calculation.](../../../assets/valuation-guide/invalid-answer.png)
 
 ## Keys
 

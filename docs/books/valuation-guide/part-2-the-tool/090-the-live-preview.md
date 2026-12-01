@@ -4,9 +4,13 @@ The box on the right of the interview is the **live preview**. It values the
 company again after every keystroke, so you see at once what an answer does.
 It shows the deterministic base case: one forecast with every answer at its
 value, without the bear and bull scenarios or the Monte Carlo simulation
-(those need F5). Every number is per share, in the market's currency, and is
-the same number the report shows after F5. F4 opens the same explanations as
-below, with the values on your screen.
+(those need F5). Valuations and prices are per share, in the market's currency;
+coverage is a multiple and notes are a count. The values match the base case
+in the report after F5. An invalid answer temporarily replaces the preview
+with a problem count. F4 opens the same explanations as below, with the
+values on your screen.
+
+![F4 explains the current live preview for Tornfalk.](../../../assets/valuation-guide/live-preview-explained.png)
 
 | Line | What it is | Computed from |
 |---|---|---|
@@ -149,9 +153,10 @@ $0.95 \times 99.83 = 94.84$ rounds down to 94.50, and $1.05 \times 99.83 =
 
 If management has a **minimum market cap** (page 11), its price, the floor,
 is $(\text{minimum market cap} - R) / S_\text{pre}$. A range below the floor
-is moved up to start there, keeping its width, and the preview adds "(moved
-by the floor)". If the moved range leaves the banks less than the minimum
-IPO discount (5%) below fair value, the IPO is postponed: the Halvard case.
+is moved up to start at the floor rounded up to the price step, keeping its
+width, and the preview adds "(moved by the floor)". If the moved range's
+midpoint leaves less than the minimum IPO discount (5% by default) below
+fair value, the IPO is postponed: the Halvard case.
 
 **Weight and importance.** The range is fixed by fair value and the
 discount; nothing about investors enters it. It matters because it limits
@@ -163,8 +168,8 @@ how the step widens at 100: a 10% discount gives Tornfalk a midpoint of
 
 **Meaning.** "Offer 105.00 at 11.9×" is the price IPO buyers pay, and the
 **coverage** at that price: orders for 11.9 times the value of the shares on
-offer. Coverage above 1 means investors receive less than they asked for,
-and the unfilled ones buy on the first day.
+offer. Coverage above 1 means investors receive less than they asked for; unfilled
+investors may buy on the first day.
 
 **Calculation.** The model builds the book: the demand at every price on the
 step grid, from the bottom of the band, 80% of the range's low (or the
@@ -177,8 +182,9 @@ $$
 
 Institutional demand is the number of institutions × their average order ×
 the interest level (0.3× to 2.2×) × small factors for the lock-up, the index
-prospects, dual-class shares and hype, all × $(\text{fair value}/P)^{3}$, so
-it falls quickly as the price rises above fair value. Retail demand is the
+prospects, dual-class shares and hype, all × $(\text{fair value}/P)^{e}$,
+where institutional price elasticity $e$ is 3 by default. Demand therefore
+falls quickly as the price rises above fair value. Retail demand is the
 applicants × their average application × their interest × $(1 + 0.25 \times
 \text{hype})$, and falls more slowly with the price. The deal is priced at
 the **highest price whose coverage is at least the target** (3× by default,
@@ -191,9 +197,10 @@ $(117.45/105)^{0.6}$ gives 1,805 mkr. Together 47,693 mkr against a 4 mdr
 offer: 11.92×. Every price in the band is covered more than 3 times, so the
 deal is priced at the highest, the maximum price 105.00.
 
-**Weight and importance.** The offer price is what the company actually
-receives per share, so it decides the money raised, the dilution and the
-market capitalisation at listing. It depends on fair value through the
+**Weight and importance.** The offer price determines how many new shares
+are issued for the specified primary raise, and therefore the dilution and
+market capitalisation at listing. The company receives the offer price per
+new share before fees and expenses. The price depends on fair value through the
 range, and on the investor answers through the book. Investor interest and
 hype move coverage a lot but the offer price little, because the price
 cannot leave the band. Coverage is not value: a hot book (12×) says that
@@ -210,8 +217,8 @@ is the cost of the discount.
   covered at least once; the deal is priced there, with a real risk of
   trading below its offer price.
 - **POSTPONE**: the book is not covered even once at the bottom of the band,
-  or management's floor leaves the banks less than the minimum discount. The
-  preview shows the reason under F4.
+  management's floor leaves the banks less than the minimum discount, or
+  fair value is not positive. The preview shows the reason under F4.
 
 **Weight and importance.** The only line about *whether* the IPO happens;
 every other line is about *how much*. A POSTPONE has no offer price, and

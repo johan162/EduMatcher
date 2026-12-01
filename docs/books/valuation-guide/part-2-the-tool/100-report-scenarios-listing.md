@@ -4,6 +4,8 @@
 
 F5 opens the report in a scrollable viewer with a section index on the left.
 
+![The report viewer shows Tornfalk's verdict and its section index.](../../../assets/valuation-guide/report.png)
+
 | Key | Action |
 |---|---|
 | ↑ / ↓, PgUp / PgDn, Space, Home / End | Scroll |
@@ -15,6 +17,10 @@ F5 opens the report in a scrollable viewer with a section index on the left.
 | `q` | Quit |
 
 `b`, change one answer, F5, `c` is the what-if loop the exercise is built on.
+The comparison is against the immediately preceding calculation. Here,
+raising annual churn from 8% to 10% lowers fair value from 117.45 to 110.78:
+
+![The report compares Tornfalk before and after increasing churn.](../../../assets/valuation-guide/report-comparison.png)
 
 The sections, in order:
 
@@ -38,6 +44,7 @@ The sections, in order:
 
 Scenarios appear with `--mode deterministic` or `both`, Monte Carlo with
 `montecarlo` or `both`; the section numbers close up when one is left out.
+The screenshots use deterministic mode, so the Monte Carlo section is absent.
 
 ### How the offer price is chosen
 
@@ -85,6 +92,12 @@ out: "Beta" for β, "correlation" for ρ, "met" and "not met" for ✓ and ✗.
 A scenario file holds only what you typed. Defaults are recomputed when it is
 loaded, so a change to a sector preset shows up.
 
+Press F9 in the interview to choose the file name; Enter saves it and Esc
+cancels. Invalid answers are left out of the saved file, and the status
+message reports how many were skipped.
+
+![F9 prompts for the scenario file name.](../../../assets/valuation-guide/save-scenario.png)
+
 ```yaml
 pm_valuation: 1
 company:   {name: Tornfalk Security AB, ticker: TORN, sector: b2b_saas, market: se}
@@ -106,6 +119,10 @@ fall back to a default.
 | `--save FILE --with-defaults` | Write every value, each commented with its source: a fully specified case to hand out |
 | `--load FILE` | Start from a file |
 | `--case NAME` | Start from a classroom case shipped with the tool |
+
+With `--with-defaults`, the saved values become explicit answers when the file
+is reloaded; the source comments are informational and those values no longer
+follow changes to presets.
 
 The classroom cases are `tornfalk` (Tornfalk Security AB, a hot deal) and
 `halvard` (Halvard Robotics AB, a hard one), both Swedish. The

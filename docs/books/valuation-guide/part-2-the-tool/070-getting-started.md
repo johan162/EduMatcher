@@ -7,17 +7,7 @@
 fictive company, values it with the methods of Part I, and simulates the IPO
 that sells its shares:
 
-```mermaid
-flowchart LR
-    A[Interview\n12 pages] --> B[Forecast\ncustomers, costs, cash]
-    B --> C[Two-stage DCF\n+ comparables]
-    C --> D[Fair value\nper share]
-    D --> E[Price range\nand book-building]
-    E --> F{Verdict}
-    F -- PROCEED --> G[pm-new-symbol\ncommand]
-    F -- POSTPONE --> H[Why not]
-    G --> I[Opening auction\non EduMatcher]
-```
+![The 12-page interview leads to a forecast of customers, costs and cash, a two-stage DCF and comparables, fair value per share, and a price range and book-building. A PROCEED verdict produces a pm-new-symbol command followed by an opening auction on EduMatcher; POSTPONE explains why not.](../../../assets/valuation-guide/valuation-workflow-small.png)
 
 The tool is a teaching model, not a pricing engine. Every rate, multiple and
 sector preset is an assumption, and the demand and first-day-pop formulas are
