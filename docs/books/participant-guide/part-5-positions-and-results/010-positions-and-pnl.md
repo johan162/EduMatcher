@@ -22,13 +22,16 @@
 ## What this page covers
 
 **P&L** stands for **Profit and Loss** — the running tally of how much money
-each trader has made or lost. **Clearing** is the process of settling trades
-after they execute: confirming who owes what to whom, updating account
-balances, and recording the transaction history.
+each trader has made or lost. **Clearing** in an exchange context follows
+executed trades, establishes the participants' obligations and records
+their positions and transaction history.
 
 In a real exchange, clearing involves counterparty risk management, margin
-calls, and settlement cycles (T+1 or T+2). During the day EduMatcher simplifies this to
-real-time P&L accounting with no credit risk — every trade settles instantly.
+calls, and settlement cycles (T+1 or T+2). EduMatcher instead records
+trades and maintains positions and P&L during the day, without credit risk.
+After a close, `pm-eod` separately records settlement of the change in
+close-to-close P&L. This is a simulation, not a transfer of real money;
+see [Your End-of-Day Statement](020-your-end-of-day-statement.md).
 
 EduMatcher v2 uses a **two-component clearing system**:
 

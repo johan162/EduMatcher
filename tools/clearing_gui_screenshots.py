@@ -1,9 +1,9 @@
-"""Capture participant-guide screenshots for pm-clearing-gui.
+"""Capture participant and ADMIN screenshots for pm-clearing-gui.
 
     poetry run python tools/clearing_gui_screenshots.py
 
 The script uses the clearing API fixture and the production web build, then
-drives the participant workflows in headless Chrome. It writes deterministic
+drives participant and ADMIN workflows in headless Chrome. It writes deterministic
 screenshots to ``docs/assets/clearing-gui``.
 """
 
@@ -36,6 +36,7 @@ if str(REPO) not in sys.path:
 # Load the isolated test data path before importing application modules.
 import tests.conftest as test_conftest  # noqa: E402  # pyright: ignore[reportMissingImports]
 from tests.clearing_api_fixture import (  # noqa: E402  # pyright: ignore[reportMissingImports]
+    ADMIN_KEY,
     MM_KEY,
     TRADER_KEY,
     FakeEngine,
@@ -154,7 +155,7 @@ class Screenshots:
             f"the {label} field",
         )
 
-    def shot(self, name: str) -> None:
+    def shot(self, name: str, max_height: int | None = None) -> None:
         self.page.wait("document.fonts.status === 'loaded'", "web fonts")
         time.sleep(0.5)
         metrics = self.page._call("Page.getLayoutMetrics", {}, self.page.session)
@@ -168,7 +169,11 @@ class Screenshots:
                     "x": 0,
                     "y": 0,
                     "width": size["width"],
-                    "height": size["height"],
+                    "height": (
+                        min(size["height"], max_height)
+                        if max_height
+                        else size["height"]
+                    ),
                     "scale": 1,
                 },
             },
@@ -214,8 +219,8 @@ def _login(shots: Screenshots, gui: str, key: str, route: str) -> None:
     )
 
 
-def _capture(page: Page, gui: str, out: Path) -> None:
-    shots = Screenshots(page, out)
+def _capture(shots: Screenshots, gui: str) -> None:
+    page = shots.page
     page.goto(gui + "/login")
     shots.wait_text("Read-only positions, P&L and settlement", "the login page")
     shots.shot("login")
@@ -269,6 +274,36 @@ def _capture(page: Page, gui: str, out: Path) -> None:
     shots.click_text("My Quote Obligations")
     shots.wait_text("5 ticks (0.0005)", "the market-maker obligation settings")
     shots.shot("quote-obligations")
+    shots.click_selector('button[aria-label="Log out"]', "Log out")
+
+
+def _capture_admin(shots: Screenshots, gui: str) -> None:
+    _login(shots, gui, ADMIN_KEY, "/overview")
+    shots.wait_text("Feed gap on 2026-11-03", "the feed gap alert")
+    shots.wait_text("pm-clearing process:", "clearing health")
+    shots.shot("admin-overview", max_height=980)
+
+    shots.click_text("Participants")
+    shots.wait_text("TRADER01", "the participant list")
+    shots.page.wait(
+        """(() => {
+          const row = [...document.querySelectorAll('tr[data-row-key]')]
+            .find((r) => r.dataset.rowKey === 'TRADER01');
+          if (!row) return false;
+          row.click();
+          return true;
+        })()""",
+        "the TRADER01 participant drawer",
+    )
+    shots.wait_text("TRADER01 positions", "the participant drawer positions")
+    shots.shot("admin-participant", max_height=740)
+
+    shots.click_text("Reconciliation")
+    shots.fill("From", "2026-11-02")
+    shots.fill("To", "2026-11-03")
+    shots.click_text("Run")
+    shots.wait_text("No discrepancy in the queried retained data", "reconciliation")
+    shots.shot("admin-reconciliation", max_height=320)
 
 
 def main() -> None:
@@ -278,6 +313,9 @@ def main() -> None:
         type=Path,
         default=REPO / "docs" / "assets" / "clearing-gui",
         help="directory for PNG screenshots",
+    )
+    parser.add_argument(
+        "--admin-only", action="store_true", help="capture only the ADMIN screens"
     )
     args = parser.parse_args()
     if CHROME is None:
@@ -324,7 +362,10 @@ def main() -> None:
 
             until(gui_ready, "the clearing GUI to listen", 30)
             page = Page(CHROME, Path(tmp) / "chrome-profile")
-            _capture(page, gui_url, args.out)
+            shots = Screenshots(page, args.out)
+            if not args.admin_only:
+                _capture(shots, gui_url)
+            _capture_admin(shots, gui_url)
         finally:
             if page is not None:
                 page.close()

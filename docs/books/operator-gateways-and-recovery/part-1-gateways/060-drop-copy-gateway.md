@@ -1,4 +1,4 @@
-# Drop-Copy Gateway (`pm-dc-gwy`)
+# DC1 Drop-Copy Gateway (`pm-dc-gwy`)
 
 <a id="config-file-location"></a>
 <a id="pm-dc-gwy-drop-copy-tcp-gateway"></a>

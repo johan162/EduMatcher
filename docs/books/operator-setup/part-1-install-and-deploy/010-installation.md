@@ -90,7 +90,7 @@ no Node, no checkout. The only requirement is Podman or Docker.
 | Trading GUI (`pm-trading-ui`) | <http://localhost:8093> | Submit and manage orders as a trading participant |
 | Order Book Viewer (`pm-book`) | <http://localhost:8094> | One symbol's full order book, session statistics and trade tape — the browser companion to `pm-viewer` |
 | Operator Dashboard (`pm-dash`) | <http://localhost:8095> | The health of every process, trading activity, participants, books and gateways, live and over time — see [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) |
-| Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> | Read-only positions, P&L, trades, close history and EOD settlement — see [Clearing GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/080-clearing-gui.md) |
+| Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> | Read-only positions, P&L, trades, close history and EOD settlement — see [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md) |
 | Audit GUI (`pm-audit-ui`) | <http://localhost:8097> | Read-only review of the recorded audit trail, ADMIN keys only — see [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) |
 | REST API docs | <http://localhost:8080/docs> | Swagger UI for the `desk` API gateway |
 
