@@ -45,7 +45,7 @@ set.
 ## Why not `ralf_subscriber.py`?
 
 `docs/examples/ralf/ralf_subscriber.py` (see
-[Post-Trade Dissemination — Python subscriber example](../../operator-guide/part-5-gateways/040-ralf-gateway.md))
+[Post-Trade Dissemination — Python subscriber example](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md))
 is a *library-style* example meant to be read and adapted: it demonstrates
 gap detection, dedup, and a specific role/channel selection for a tutorial
 walkthrough. `pm-ralf-spy` is a *general-purpose inspection tool*: any role,
@@ -258,7 +258,7 @@ independently per session.
 
 **Operator's Guide:**
 
-- [Post-Trade Dissemination (RALF)](../../operator-guide/part-5-gateways/040-ralf-gateway.md) — operational guide, wire examples, and the Python/C example subscribers
+- [Post-Trade Dissemination (RALF)](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) — operational guide, wire examples, and the Python/C example subscribers
 
 **Reference Manual:**
 

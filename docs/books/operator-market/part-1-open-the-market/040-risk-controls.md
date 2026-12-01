@@ -88,7 +88,7 @@ flowchart TD
     with the top-level `enforce_collars` / `enforce_circuit_breakers` boolean
     config fields (both default to `true`). These are blunt, engine-startup
     switches intended for tests, not per-symbol controls — see
-    [Configuration - Engine Behavior Flags](../part-2-configure/010-the-configuration-workflow.md#engine-behavior-flags).
+    [Configuration - Engine Behavior Flags](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#engine-behavior-flags).
 
 
 
@@ -167,7 +167,7 @@ during circuit breaker halt"`.
 
 Quote eligibility by participant role (for example, `MARKET_MAKER` vs
 `TRADER`) is described in
-[Configuration - Role Privileges](../part-2-configure/010-the-configuration-workflow.md#role-privileges).
+[Configuration - Role Privileges](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#role-privileges).
 
 ### Interaction with auctions
 
@@ -222,7 +222,7 @@ static band is checked first.
 !!! warning "Tick-based prices"
     All prices in EduMatcher are stored as integer tick counts.  The collar
     boundaries are in ticks, not display prices.  See
-    [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) for the relationship between ticks and
+    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) for the relationship between ticks and
     display prices.
 
 ### Validation logic
@@ -566,7 +566,7 @@ Notes and edge cases:
   collar stays inactive and the circuit breaker has no reference until trades
   build up.  This is why an opening reference price is required when listing a
   symbol — see
-  [Configuration - Symbol Universe](../part-2-configure/010-the-configuration-workflow.md#symbol-universe).
+  [Configuration - Symbol Universe](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#symbol-universe).
 
 ### Why a halt always reopens with an uncross
 
@@ -874,8 +874,8 @@ abnormally large executed move. In practice, collars reduce bad inputs and
 circuit breakers contain fast market dislocations.
 
 For field-level schema and merge precedence details, see
-[Configuration - Circuit Breakers](../part-2-configure/010-the-configuration-workflow.md#circuit-breakers) and
-[Configuration - Risk Controls and Collars](../part-2-configure/010-the-configuration-workflow.md#risk-controls-and-collars).
+[Configuration - Circuit Breakers](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#circuit-breakers) and
+[Configuration - Risk Controls and Collars](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#risk-controls-and-collars).
 
 
 
@@ -1054,7 +1054,7 @@ participants:
 The gateway connects to the engine via the standard PUSH socket (port 5555) and
 subscribes to the PUB socket (port 5556) to receive ack messages.
 
-See [Role Privileges](../part-2-configure/010-the-configuration-workflow.md#role-privileges)
+See [Role Privileges](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#role-privileges)
 for the full permissions matrix.
 
 !!! note "Not available from the ALF terminal"
@@ -1066,7 +1066,7 @@ for the full permissions matrix.
     `REOPEN|SYM=[|PRICE=][|DRY_RUN=1]`, `KILL|GW=[|SYM=]`), or send the raw
     ZMQ frames shown below directly. The per-symbol halt/resume and the
     symbol-level mass cancel are also reachable over REST (see
-    [API Gateway](../part-5-gateways/050-api-gateway.md)); the **exchange-wide**
+    [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)); the **exchange-wide**
     `risk.circuit_breaker_halt_all` / `risk.circuit_breaker_resume_all` have
     no REST endpoint — `pm-admin` or a raw ZMQ frame are the only ways to
     reach them.
@@ -1245,7 +1245,7 @@ Alongside the exchange-wide `risk.circuit_breaker_halt_all` / `risk.circuit_brea
 pair, an `ADMIN` gateway can halt or resume **one symbol at a time** using
 `risk.symbol_halt` / `risk.symbol_resume`. This is the command used by the
 `/api/v1/admin/symbols/{symbol}/halt` and `/api/v1/admin/symbols/{symbol}/resume`
-REST endpoints (see [API Gateway](../part-5-gateways/050-api-gateway.md)) and is the mechanism behind
+REST endpoints (see [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)) and is the mechanism behind
 the "Per-symbol operator halt" row in the
 [Market-maker interaction](#market-maker-interaction) table below.
 
@@ -1299,7 +1299,7 @@ the requested symbol isn't in it.
 switch. It does not halt the symbol; trading continues immediately with an
 empty book (aside from any order that arrives afterward). It is `ADMIN`-only
 and is the command behind the `/api/v1/admin/symbols/{symbol}/cancel-orders` REST endpoint
-(see [API Gateway](../part-5-gateways/050-api-gateway.md)).
+(see [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)).
 
 ```
 Frame 0 (topic):   b"risk.cancel_symbol"
@@ -1547,7 +1547,7 @@ any other cancellation and the owning gateway receives a normal
 message. On the binary BALF protocol, an exchange-originated cancel is delivered
 as a `CANCEL_ACK` whose `cancel_reason` names the cause: `1` for self-match
 prevention, `254` for an expiry, `255` when the engine gave none (see the
-[BALF Gateway](../part-5-gateways/020-balf-gateway.md#cancel_ack) table). ALF (text) clients
+[BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md#cancel_ack) table). ALF (text) clients
 receive `CANCEL_REASON=SELF_MATCH_PREVENTED` on the cancelled event, and REST
 WebSocket clients receive a `cancel_reason` field (see above).
 
@@ -1762,7 +1762,7 @@ would ever be reached, since none of those orders get as far as the sweep.
 
 ### Configuration reference
 
-See [Configuration — Participant Fields](../part-2-configure/010-the-configuration-workflow.md#participant-fields)
+See [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields)
 for the full `participants[].smp_action` field definition and
 [Configuration Spec §5.2](../../reference-manual/part-3-configuration/030-formal-specification.md#52-participants-required)
 for the normative schema entry, including how the same default extends to
@@ -1771,7 +1771,7 @@ definitions live alongside each protocol's `NEW`/`COMBO`/`QUOTE` command
 reference: [ALF Console — `NEW`](../../participant-guide/part-2-orders/010-the-trader-console.md#new-submit-an-order),
 [ALF Console — `NEW (Combo)`](../../participant-guide/part-2-orders/010-the-trader-console.md#new-combo-submit-a-multi-leg-order),
 [Combos — `SMP=`](../../participant-guide/part-2-orders/030-combo-and-oco-orders.md), and
-[API Gateway](../part-5-gateways/050-api-gateway.md) for the REST field.
+[API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) for the REST field.
 
 ##  Market-maker interaction
 
@@ -1791,7 +1791,7 @@ When a symbol resumes, market makers are expected to submit fresh quotes at upda
 
 **In this book:**
 
-- [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) — full `engine_config.yaml` reference including collar, CB ladder, and `smp_action` config
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — full `engine_config.yaml` reference including collar, CB ladder, and `smp_action` config
 - [Auctions & Session Scheduling](030-sessions-and-scheduling.md) — the equilibrium-price uncross algorithm that timed circuit-breaker resumption always runs
 
 **Participant Guide:**

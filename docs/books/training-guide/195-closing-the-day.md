@@ -11,7 +11,7 @@ Close a trading day the way an exchange operator does, using `pm-eod`:
   roster file, and trading after the close
 
 !!! abstract "Background reading"
-    - [Closing the Day: Settlement, Statements and Housekeeping](../operator-guide/part-4-run-a-market/100-closing-the-day.md)
+    - [Closing the Day: Settlement, Statements and Housekeeping](../operator-market/part-2-measure-and-close/100-closing-the-day.md)
       — the concepts (equity, settlement, the central pool, zero-sum) and every
       message `pm-eod` can print
     - [Your End-of-Day Statement](../participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md)
@@ -134,7 +134,7 @@ means there was no backlog.
     `--pending` stops at the first day that fails and says
     `stopping: later dates wait for <date>`, because days are settled in order.
     Look the `[FAIL]` message up in the operator chapter's
-    [Troubleshooting](../operator-guide/part-4-run-a-market/100-closing-the-day.md#troubleshooting)
+    [Troubleshooting](../operator-market/part-2-measure-and-close/100-closing-the-day.md#troubleshooting)
     table. On a training machine, an old day whose clearing data is damaged
     can be cleared away with `pm-opctl-cli clear --state` (with everything
     stopped). That deletes all working state (clearing history, GTC orders,
@@ -472,7 +472,7 @@ You can now:
 1. Settlement pays out *paper* profits every day, not only profits locked in
    by selling. Why is that safer for an exchange than waiting until each
    position is closed? (The operator chapter's
-   [Why settle paper profits at all?](../operator-guide/part-4-run-a-market/100-closing-the-day.md#settlement)
+   [Why settle paper profits at all?](../operator-market/part-2-measure-and-close/100-closing-the-day.md#settlement)
    box is a hint.)
 2. The engine announces `CLOSED` when it starts. Why must `pm-eod` *not* treat
    that as the day's close? What would a trader's statement say if the
@@ -482,7 +482,7 @@ You can now:
 
 ## Further Reading
 
-- [Closing the Day](../operator-guide/part-4-run-a-market/100-closing-the-day.md)
+- [Closing the Day](../operator-market/part-2-measure-and-close/100-closing-the-day.md)
   — the scheduler hook, running without a scheduler, backups and restore,
   troubleshooting
 - [Your End-of-Day Statement](../participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md)

@@ -99,7 +99,7 @@ api_gateways:
 | `api_gateways.<NAME>` | Named API gateway process configuration selected with `--instance NAME` when needed |
 | `host` / `port` | HTTP server bind address and port |
 | `swagger_enabled` | Enables `/docs` and `/openapi.json` when true |
-| `credentials_file` | Optional file holding the `credentials` list, for configurations with many keys; see [The Configuration File](../part-2-configure/005-the-configuration-file.md#step-8-the-access-points) |
+| `credentials_file` | Optional file holding the `credentials` list, for configurations with many keys; see [The Configuration File](../../operator-setup/part-2-configure/005-the-configuration-file.md#step-8-the-access-points) |
 | `credentials[].api_key` | Bearer token clients use for REST and WebSocket auth |
 | `credentials[].gateway_id` | Engine gateway identity; `null` means read-only market-data access; non-null values must be unique across `api_gateways` entries |
 | `stats_db` | `pm-stats`' SQLite file, read-only, for `/history/*` |
@@ -492,7 +492,7 @@ Lists are paginated with an opaque cursor; see the spec's
 
 `/clearing/*` serves `pm-clearing`'s ledger (`clearing_db`) and `pm-eod`'s
 settlement ledger (`eod_db`) read-only, for the
-[Clearing GUI](../part-6-observe-and-recover/080-clearing-gui.md) and for
+[Clearing GUI](../part-2-observe-and-recover/080-clearing-gui.md) and for
 participants' own records. The identity is the gateway: an `ADMIN` key reads
 the whole venue, a `TRADER` or `MARKET_MAKER` key only its own gateway (naming
 another is `403 SCOPE_DENIED`), and a read-only key nothing (`403 READ_ONLY`).
@@ -598,7 +598,7 @@ about.
 updates, validated as a whole before any is applied, and republishes the level
 once. A refusal is `409 REBALANCE_REJECTED` with the reason. Splits, dividends,
 constituent additions and delistings are not exposed over REST: use
-[`pm-index-admin-cli`](../part-4-run-a-market/080-index-administration.md).
+[`pm-index-admin-cli`](../../operator-market/part-2-measure-and-close/080-index-administration.md).
 Adding a symbol to the engine mid-session is not possible at all; the engine
 loads its symbol universe at startup.
 
@@ -635,7 +635,7 @@ sources:
     index is a snapshot as of its last `pm-audit-cli index` run: the response's
     `indexed_through` says how far it reaches, and a `404 UNKNOWN_ORDER`
     names it. See
-    [Audit Trail](../part-6-observe-and-recover/020-audit-trail.md) for building
+    [Audit Trail](../part-2-observe-and-recover/020-audit-trail.md) for building
     and refreshing the index.
 
 ### Order cache retention

@@ -14,9 +14,9 @@ In addition you have become familiar with the three tools:
 
 
 !!! abstract "Background reading"
-    - [The Configuration Workflow](../operator-guide/part-2-configure/010-the-configuration-workflow.md)
-    - [Config Verifier](../operator-guide/part-2-configure/020-config-verifier.md)
-    - [Running the Exchange](../operator-guide/part-3-run/010-running-the-exchange.md)
+    - [The Configuration Workflow](../operator-setup/part-2-configure/010-the-configuration-workflow.md)
+    - [Config Verifier](../operator-setup/part-2-configure/020-config-verifier.md)
+    - [Running the Exchange](../operator-setup/part-3-run/010-running-the-exchange.md)
 
 ## Prerequisites
 
@@ -644,7 +644,7 @@ block: `content_sha256` (the artifact against itself) and `source_sha256`
 exercise reproduces both failures on purpose, so you recognise the real
 message the first time you see it instead of the first time it costs you an
 afternoon. See [Configuration — Verifying the Deployed
-Artifact](../operator-guide/part-2-configure/010-the-configuration-workflow.md#verifying-the-deployed-artifact)
+Artifact](../operator-setup/part-2-configure/010-the-configuration-workflow.md#verifying-the-deployed-artifact)
 for the full explanation this exercise is drilling.
 
 **Part A — trip the content-digest check (an error).**
@@ -899,7 +899,7 @@ and operator consoles, and reopen the market with `SESSION|STATE=PRE_OPEN` and
     `pm-config-gen` flag for giving Saturday and Sunday *different* hours —
     that requires hand-editing the generated `sat:`/`sun:` keys directly in
     `engine_config.yaml` (see [Session Scheduling — Configuring the
-    schedule](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#configuring-the-schedule)).
+    schedule](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#configuring-the-schedule)).
     A config that sets both `weekend:` and an individual `sat:`/`sun:` block
     is rejected at load — they say two different things about the same day.
 
@@ -953,12 +953,12 @@ getting `locale.country` wrong versus getting the schedule times wrong?
 
 ## Further Reading
 
-- [The Configuration Workflow](../operator-guide/part-2-configure/010-the-configuration-workflow.md)
-- [Configuration — Verifying the Deployed Artifact](../operator-guide/part-2-configure/010-the-configuration-workflow.md#verifying-the-deployed-artifact)
-- [Config Verifier (`pm-cverifier`)](../operator-guide/part-2-configure/020-config-verifier.md)
-- [Session Scheduling and Auctions](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md)
-- [Session Scheduling — Bank holidays and weekends](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#bank-holidays-and-weekends)
-- [Running the Engine](../operator-guide/part-3-run/010-running-the-exchange.md)
+- [The Configuration Workflow](../operator-setup/part-2-configure/010-the-configuration-workflow.md)
+- [Configuration — Verifying the Deployed Artifact](../operator-setup/part-2-configure/010-the-configuration-workflow.md#verifying-the-deployed-artifact)
+- [Config Verifier (`pm-cverifier`)](../operator-setup/part-2-configure/020-config-verifier.md)
+- [Session Scheduling and Auctions](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)
+- [Session Scheduling — Bank holidays and weekends](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#bank-holidays-and-weekends)
+- [Running the Engine](../operator-setup/part-3-run/010-running-the-exchange.md)
 - [Gateways and How You Connect](../participant-guide/part-1-trading-basics/010-gateways-and-how-you-connect.md)
 - [ALF Console (pm-alf-console)](../participant-guide/part-2-orders/010-the-trader-console.md)
 - [Message Types (system.symbols)](../protocols-and-clients/part-5-message-reference/010-message-reference.md)

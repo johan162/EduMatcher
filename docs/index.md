@@ -29,7 +29,7 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment
 
 ## The library
 
-The documentation is a library of nine books. Each is written for one kind
+The documentation is a library of twelve books. Each is written for one kind
 of reader and one kind of task, so most people need only two or three of
 them.
 
@@ -39,7 +39,8 @@ flowchart TD
     QS["Quick Start Guide\ninstall, first trade, next steps"]
     TG["Training Guide\nhands-on exercises"]
     PG["Participant Guide\ntrade, make markets, run bots"]
-    OG["Operator's Guide\ninstall, configure, run, recover"]
+    OG["Operator's Guide, 3 volumes\nsetup, running a market,\ngateways and recovery"]
+    VG["IPO Valuation Guide\nprice a company before it lists"]
     PC["Protocols and Clients\nconnect your own program"]
     AD["Architecture and Developer Guide\nhow it is built, how to change it"]
     RM["Reference Manual\nevery command, field and term"]
@@ -50,6 +51,7 @@ flowchart TD
     QS --> TG
     QS --> PG
     QS --> OG
+    OG -.->|"price a listing"| VG
     QS --> PC
     QS --> AD
     TG -.->|"background"| PG
@@ -70,7 +72,10 @@ flowchart TD
 | [Quick Start Guide](books/quick-start/00-front/010-how-to-use-this-book.md) — install, first trade, first session | ● | ● | ● | ● |
 | [Training Guide](books/training-guide/index.md) — 29 chapters of hands-on exercises | ● | ● | ○ | ○ |
 | [Participant Guide](books/participant-guide/part-1-trading-basics/010-gateways-and-how-you-connect.md) — orders, auctions, market making, bots, P&L, trading screens | ● | ● | ○ | ○ |
-| [Operator's Guide](books/operator-guide/part-1-install-and-deploy/010-installation.md) — install, configure, run, supervise and recover an exchange | ○ | ● | ○ | ○ |
+| [Operator's Guide, Volume 1: Platform Setup](books/operator-setup/00-front/010-how-to-use-this-book.md) — install, configure and start an exchange | ○ | ● | ○ | ○ |
+| [Operator's Guide, Volume 2: Running a Market](books/operator-market/00-front/010-how-to-use-this-book.md) — symbols, sessions, risk controls, reporting, the index and closing the day | ○ | ● | ○ | ○ |
+| [Operator's Guide, Volume 3: Gateways, Audit and Recovery](books/operator-gateways-and-recovery/00-front/010-how-to-use-this-book.md) — the gateways, the audit trail, monitoring and recovery | ○ | ● | ○ | ○ |
+| [IPO Valuation Guide](books/valuation-guide/00-front/010-how-to-use-this-book.md) — the finance of an IPO and the `pm-valuation` tool | ○ | ● | | |
 | [Protocols and Clients](books/protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) — the wire protocols, APIs and client examples | | ○ | ● | ○ |
 | [Architecture and Developer Guide](books/architecture-and-development/part-1-architecture/010-architecture-overview.md) — the design, the code and how to change it | | | ○ | ● |
 | [Reference Manual](books/reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — commands, configuration fields, glossary | ○ | ● | ● | ● |
@@ -85,9 +90,10 @@ flowchart TD
 | learn by doing, step by step | [Training Guide](books/training-guide/index.md) | the chapters in order |
 | trade or make markets | [Participant Guide: The Order Book](books/participant-guide/part-1-trading-basics/020-the-order-book.md) | [Order Types](books/participant-guide/part-2-orders/020-order-types.md) |
 | leave a live, simulated market running for a class | [AI Traders: Ten-Minute Start](books/ai-traders/part-1-start-here/020-ten-minute-start.md) | [The True Value](books/ai-traders/part-2-how-it-works/030-the-true-value.md) |
-| run an exchange for a class | [Operator's Guide: Installation](books/operator-guide/part-1-install-and-deploy/010-installation.md) | [Running the Exchange](books/operator-guide/part-3-run/010-running-the-exchange.md) |
-| find out why an order was rejected | [Participant Guide: The Trader Console](books/participant-guide/part-2-orders/010-the-trader-console.md) | [Operator's Guide: Risk Controls](books/operator-guide/part-4-run-a-market/040-risk-controls.md) |
-| fix a configuration or startup problem | [Quick Start: When Something Does Not Work](books/quick-start/90-backmatter/020-when-something-does-not-work.md) | [Operator's Guide: Configuration Verifier](books/operator-guide/part-2-configure/020-config-verifier.md) |
+| run an exchange for a class | [Operator's Guide, Vol. 1: Installation](books/operator-setup/part-1-install-and-deploy/010-installation.md) | [Running the Exchange](books/operator-setup/part-3-run/010-running-the-exchange.md) |
+| price a new company before listing it | [IPO Valuation Guide](books/valuation-guide/00-front/010-how-to-use-this-book.md) | [Listing a New Symbol](books/operator-market/part-1-open-the-market/010-new-symbols.md) |
+| find out why an order was rejected | [Participant Guide: The Trader Console](books/participant-guide/part-2-orders/010-the-trader-console.md) | [Operator's Guide, Vol. 2: Risk Controls](books/operator-market/part-1-open-the-market/040-risk-controls.md) |
+| fix a configuration or startup problem | [Quick Start: When Something Does Not Work](books/quick-start/90-backmatter/020-when-something-does-not-work.md) | [Operator's Guide, Vol. 1: Configuration Verifier](books/operator-setup/part-2-configure/020-config-verifier.md) |
 | connect my own program | [Protocols and Clients: Protocols Overview](books/protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) | the protocol's specification in Part II |
 | understand or change the code | [Architecture](books/architecture-and-development/part-1-architecture/010-architecture-overview.md) | [Development Practice](books/architecture-and-development/part-4-developing/010-development-practice.md) |
 | look up a command, field or term | [Reference Manual](books/reference-manual/part-1-command-line/010-processes-environment-and-ports.md) | [Glossary](books/reference-manual/90-backmatter/010-glossary.md) |
@@ -101,7 +107,10 @@ adjustable text size:
 |---|---|
 | 📖 Quick Start Guide | [⬇️ Download](downloads/edumatcher_quick_start.epub) |
 | 📖 Participant Guide | [⬇️ Download](downloads/edumatcher_participant_guide.epub) |
-| 📖 Operator's Guide | [⬇️ Download](downloads/edumatcher_operator_guide.epub) |
+| 📖 Operator's Guide, Volume 1: Platform Setup | [⬇️ Download](downloads/edumatcher_operator_setup.epub) |
+| 📖 Operator's Guide, Volume 2: Running a Market | [⬇️ Download](downloads/edumatcher_operator_market.epub) |
+| 📖 Operator's Guide, Volume 3: Gateways, Audit and Recovery | [⬇️ Download](downloads/edumatcher_operator_gateways_and_recovery.epub) |
+| 📖 IPO Valuation Guide | [⬇️ Download](downloads/edumatcher_valuation_guide.epub) |
 | 📖 Reference Manual | [⬇️ Download](downloads/edumatcher_reference_manual.epub) |
 | 📖 Protocols and Clients | [⬇️ Download](downloads/edumatcher_protocols_and_clients.epub) |
 | 📖 Architecture and Developer Guide | [⬇️ Download](downloads/edumatcher_architecture_and_development.epub) |

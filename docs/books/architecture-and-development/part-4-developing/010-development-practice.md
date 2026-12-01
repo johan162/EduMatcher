@@ -35,7 +35,7 @@ three levels:
 If you are new to the code base, start by reading these pages in order:
 
 1. [How an Exchange Works](../../../how-exchange-works.md)
-2. [Running the Exchange](../../operator-guide/part-3-run/010-running-the-exchange.md)
+2. [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md)
 3. [Architecture Overview](../part-1-architecture/010-architecture-overview.md)
 4. [Verification](030-verification.md)
 
@@ -220,7 +220,7 @@ but the standard way to run all checks and a full build is the `mkbld.sh` script
   contract and if the committed scripts drift from what the factories
   currently produce. After adding a command or changing a flag, subcommand,
   `choices=` list or help text, run `make completion` and commit the
-  result -- see [Installation → Shell completion](../../operator-guide/part-1-install-and-deploy/010-installation.md#shell-completion).
+  result -- see [Installation → Shell completion](../../operator-setup/part-1-install-and-deploy/010-installation.md#shell-completion).
 - **REST contract**: `spec/rest/openapi.json` is the committed v1 contract,
   exactly what `pm-api-gwy` serves at `/openapi.json`. `make openapi-check`
   (part of `make check` and CI) fails, with a diff, when a route, model,
@@ -347,7 +347,7 @@ symbols:
         quote_id: MM-AAPL-SEED
 ```
 
-See [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) for the full schema.
+See [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) for the full schema.
 
 ### Recommended startup order
 
@@ -634,8 +634,8 @@ poetry run mkdocs build
 
 If you change:
 
-- **configuration semantics** → update `../../operator-guide/part-2-configure/010-the-configuration-workflow.md`
-- **runtime commands or startup behavior** → update `../../operator-guide/part-3-run/010-running-the-exchange.md`
+- **configuration semantics** → update `../../operator-setup/part-2-configure/010-the-configuration-workflow.md`
+- **runtime commands or startup behavior** → update `../../operator-setup/part-3-run/010-running-the-exchange.md`
 - **gateway commands** → update `../../participant-guide/part-2-orders/010-the-trader-console.md` (and `../../participant-guide/part-1-trading-basics/010-gateways-and-how-you-connect.md` for general gateway concepts)
 - **message payloads or topics** → update `../../protocols-and-clients/part-5-message-reference/010-message-reference.md`
 - **risk, MM quotes, persistence, or drop copy** → update the corresponding user-guide page

@@ -115,7 +115,7 @@ transition.
 
 Saturday, Sunday and bank holidays can each be given their own block too
 (`weekend:`/`sat:`/`sun:`/`holidays:`) instead of defaulting to CLOSED — see
-[Session Scheduling → Configuring the schedule](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#configuring-the-schedule)
+[Session Scheduling → Configuring the schedule](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#configuring-the-schedule)
 for the full set of keys and worked examples.
 
 `sessions_enabled` must be `true` for the scheduler-driven schedule to take
@@ -190,7 +190,7 @@ leaving only GW01's 500-share ATO bid on the buy side. **Equilibrium price =
 $149.80**: both 149.80 and 150.00 reach the same maximum executable quantity
 (500 shares) and the same surplus (200), so the tie goes to the lower price.
 (The full tie-break rule minimises surplus first and only then prefers the
-lower price — see [Session Scheduling → Equilibrium Price](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#equilibrium-price).
+lower price — see [Session Scheduling → Equilibrium Price](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#equilibrium-price).
 Here surplus happens to be tied too, so the lower price decides directly.)
 
 All crossable orders execute at $149.80:

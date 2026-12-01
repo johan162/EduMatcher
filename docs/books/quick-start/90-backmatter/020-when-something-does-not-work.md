@@ -121,7 +121,7 @@ which one owns the ports.
 
 The [FAQ](010-faq.md) answers the next layer of questions, and the Operator's
 Guide has a full troubleshooting section in
-[Running the Exchange](../../operator-guide/part-3-run/010-running-the-exchange.md).
+[Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md).
 If something in this guide does not work as written, that is a documentation
 bug — please report it on GitHub, at
 <https://github.com/johan162/EduMatcher/issues>.

@@ -14,7 +14,7 @@
     - How to actively manage an exchange
 
     **Prerequisites**: [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) for the raw two-frame format.
-    [Risk Controls](../part-4-run-a-market/040-risk-controls.md#admin-role-operator-controls) for
+    [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md#admin-role-operator-controls) for
     the halt/resume operational flow.
 
 
@@ -800,7 +800,7 @@ the running `pm-index` to confirm it is alive.
     subcommand. For index level ticks or daily OHLC history, use
     `pm-stats-cli index-snapshots` / `index-daily` instead, which reads from
     pm-stats' SQLite database. See
-    [Statistics and Reporting](../part-4-run-a-market/060-statistics-and-reporting.md#index-level-history).
+    [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md#index-level-history).
 
 ```bash
 pm-index-cli [--config PATH] [--data-dir DIR] [--format table|json|csv] [--no-header] COMMAND [options]
@@ -1105,7 +1105,7 @@ Under the hood this tool is built on the same `ExchangeCommandClient` class
 described below — specifically its `index_corp_action()`, `index_delist()`,
 `index_add_constituent()`, and `index_history()` methods. For the full
 subcommand reference, worked examples, and the confirmation-prompt/`--dry-run`
-behaviour, see [Index Administration (`pm-index-admin-cli`)](../part-4-run-a-market/080-index-administration.md).
+behaviour, see [Index Administration (`pm-index-admin-cli`)](../../operator-market/part-2-measure-and-close/080-index-administration.md).
 
 
 
@@ -1216,7 +1216,7 @@ subscribed for the client's whole life; one keyed by a symbol or a target
 idle client never queues market data. Every request first drops whatever
 queued since the last one.
 
-The four `index_*` methods talk to `pm-index`'s PUSH/PUB pair (ports 5559/5558), not the engine's — see [Index Admin CLI — Why there is no connect() step](../part-4-run-a-market/080-index-administration.md#why-there-is-no-connect-authentication-step) for why they carry no auth.
+The four `index_*` methods talk to `pm-index`'s PUSH/PUB pair (ports 5559/5558), not the engine's — see [Index Admin CLI — Why there is no connect() step](../../operator-market/part-2-measure-and-close/080-index-administration.md#why-there-is-no-connect-authentication-step) for why they carry no auth.
 
 !!! warning "PUSH socket has no authentication"
     The engine does not verify *who* placed a message on the PUSH socket — it
@@ -1639,9 +1639,9 @@ To add a new command:
 
 **In this book:**
 
-- [Risk Controls](../part-4-run-a-market/040-risk-controls.md) — how halt state affects order matching
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — how halt state affects order matching
 - [Configuration — Role Privileges](../part-2-configure/010-the-configuration-workflow.md#role-privileges) — the permissions matrix
-- [Auctions & Scheduling](../part-4-run-a-market/030-sessions-and-scheduling.md) — valid session-state transitions
+- [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — valid session-state transitions
 
 **Participant Guide:**
 

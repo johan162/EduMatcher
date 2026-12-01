@@ -315,7 +315,7 @@ Sent by a gateway to submit a new order for matching.
 | `visible_qty` | integer \| null | Peak size for ICEBERG orders |
 | `displayed_qty` | integer \| null | Current visible slice (ICEBERG) |
 | `trail_offset_ticks` | integer (ticks) \| null | Distance **in ticks** to trail the market price (`TRAILING_STOP`) |
-| `smp_action` | string \| null | Self-match prevention: `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`. `null` when the client omitted `SMP=`, in which case the engine resolves it to the gateway's configured `participants[].smp_action` default (else `"NONE"`) before the order reaches the book — see [Configuration — Participant Fields](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
+| `smp_action` | string \| null | Self-match prevention: `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`. `null` when the client omitted `SMP=`, in which case the engine resolves it to the gateway's configured `participants[].smp_action` default (else `"NONE"`) before the order reaches the book — see [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
 | `client_tag` | string \| absent | Optional client-supplied tag echoed back on every lifecycle event for this order (ack, fill, cancelled, expired). When present, subscribers can map events back to their submission without a FIFO scheme. |
 | `request_tag` | string \| absent | Optional amend/cancel request tag echoed on the resulting `order.amended`, `order.cancelled`, or rejected `order.ack`. Unlike `client_tag`, it identifies one request against an order, not the order itself. |
 | `oco_group_id` | string \| null | Set once this order is linked into an OCO pair via `order.oco`; `null` on a plain submission |
@@ -398,7 +398,7 @@ field is never used by the book to determine queue position.
 
 Sent by a market-maker gateway to submit or replace a two-sided quote.
 Role requirements and MM obligation controls are documented in
-[Configuration - Role Privileges](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#role-privileges).
+[Configuration - Role Privileges](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#role-privileges).
 
 | Field | Type | Description |
 |---|---|---|
@@ -515,7 +515,7 @@ Four behaviours are easy to get wrong from the table alone:
 The full protocol — every field table, the `WELCOME`/`SNAP` handshake,
 sequence-gap detection and `RESUME` recovery, subscription limits, and the
 complete error-code table — is maintained in one place to avoid drift:
-[Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md), with the normative
+[Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md), with the normative
 wire-format specification in the
 [CALF Protocol Reference](../part-2-specifications/030-calf.md).
 
@@ -533,8 +533,8 @@ wire-format specification in the
 
 **Operator's Guide:**
 
-- [The Admin Console and Exchange Commands](../../operator-guide/part-3-run/020-admin-console-and-commands.md) — `ExchangeCommandClient` methods and their underlying message topics
-- [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) — `risk.*` message payloads in detail
+- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md) — `ExchangeCommandClient` methods and their underlying message topics
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — `risk.*` message payloads in detail
 
 **Reference Manual:**
 
@@ -4468,7 +4468,7 @@ Engine to all subscribers, the first message of every start, before the restore:
 
 **Since:** 1.1
 
-Engine to all subscribers, once, right after `_restore_gtc()` and before the config-seed step runs: how much of the previous session's resting state came back. Every one of these counts previously only reached `log.info`/`log.error` — invisible to `pm-audit`, which is a bare PUB subscriber and sees nothing that is not published (see ../../docs/books/operator-guide/part-6-observe-and-recover/020-audit-trail.md). A post-mortem investigating "why does the book look different after a restart" needs this the same way it needs `order.cancelled` for a live cancel.
+Engine to all subscribers, once, right after `_restore_gtc()` and before the config-seed step runs: how much of the previous session's resting state came back. Every one of these counts previously only reached `log.info`/`log.error` — invisible to `pm-audit`, which is a bare PUB subscriber and sees nothing that is not published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). A post-mortem investigating "why does the book look different after a restart" needs this the same way it needs `order.cancelled` for a live cancel.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4495,7 +4495,7 @@ Engine to all subscribers, once, right after `_restore_gtc()` and before the con
 
 **Since:** 1.2
 
-Engine to all subscribers: one restored, discarded or failed entity from `_restore_gtc()` (AR-0.5). `startup_recovery`'s order and combo counts say *how many*; this says *which ones* — "which order failed to restore?" was unanswerable from either the counts alone or the process log, since a post-mortem investigating a startup only sees what was published (see ../../docs/books/operator-guide/part-6-observe-and-recover/020-audit-trail.md). Published once per entity, before the single summary `startup_recovery` broadcast, so the counts there are the cross-check: `restored_orders + discarded_stale_day_orders + discarded_unconfigured_orders + failed_orders` must equal the number of ORDER-kind recovery_item lines whose outcome is RESTORED, DISCARDED_STALE_DAY, DISCARDED_UNCONFIGURED or FAILED respectively, and `restored_combos` must equal the number of COMBO-kind lines.
+Engine to all subscribers: one restored, discarded or failed entity from `_restore_gtc()` (AR-0.5). `startup_recovery`'s order and combo counts say *how many*; this says *which ones* — "which order failed to restore?" was unanswerable from either the counts alone or the process log, since a post-mortem investigating a startup only sees what was published (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md). Published once per entity, before the single summary `startup_recovery` broadcast, so the counts there are the cross-check: `restored_orders + discarded_stale_day_orders + discarded_unconfigured_orders + failed_orders` must equal the number of ORDER-kind recovery_item lines whose outcome is RESTORED, DISCARDED_STALE_DAY, DISCARDED_UNCONFIGURED or FAILED respectively, and `restored_combos` must equal the number of COMBO-kind lines.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4542,7 +4542,7 @@ Engine to all subscribers: a configured seed quote the engine did not inject at 
 
 **Since:** 1.1
 
-Engine to all subscribers: an internal failure or anomaly that the engine absorbed and kept running past, so trading was not interrupted but the event still happened and a post-mortem needs to see it. Before this existed, a maintenance-flush exception, a handler crash, an undecodable inbound message, or a message on an unhandled topic reached only the process log — `pm-audit`'s bare PUB subscription on the engine's :5556 socket (see ../../docs/books/operator-guide/part-6-observe-and-recover/020-audit-trail.md) never saw any of them, so a bug that only ever showed up as "the book snapshot stopped updating" or "an order silently never got a reply" had no trail to replay. This does not replace logging (the process log keeps the full traceback); it is the wire-visible marker that something in `component` happened, with enough detail to go find the log line.
+Engine to all subscribers: an internal failure or anomaly that the engine absorbed and kept running past, so trading was not interrupted but the event still happened and a post-mortem needs to see it. Before this existed, a maintenance-flush exception, a handler crash, an undecodable inbound message, or a message on an unhandled topic reached only the process log — `pm-audit`'s bare PUB subscription on the engine's :5556 socket (see ../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) never saw any of them, so a bug that only ever showed up as "the book snapshot stopped updating" or "an order silently never got a reply" had no trail to replay. This does not replace logging (the process log keeps the full traceback); it is the wire-visible marker that something in `component` happened, with enough detail to go find the log line.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -4655,7 +4655,7 @@ Engine to caller: every piece of static venue configuration in one round trip --
 
     Sanctioned, and the better JSON in both cases -- a list of objects each carrying its own `symbol` is what a client can iterate without knowing the keys.
 
-    `../../docs/books/operator-guide/part-5-gateways/050-api-gateway.md` moves with it.
+    `../../docs/books/operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md` moves with it.
 
 **See also:** `system.reference_request`, `system.reference_reload_ack.{GW_ID}`, `system.symbols.{GW_ID}`
 

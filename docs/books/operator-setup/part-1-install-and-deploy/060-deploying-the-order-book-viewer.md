@@ -20,7 +20,7 @@ this chapter covers running and configuring it. Its source code lives in
 
 Running the viewer starts one server process, `pm-book-bridge`, which also
 serves the web page. The bridge reads its market data from the
-[API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md) — it never talks to the engine or to
+[API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — it never talks to the engine or to
 `pm-stats` directly:
 
 | From `pm-api-gwy` | Used for |
@@ -55,9 +55,9 @@ flowchart LR
 
 | Requirement | Notes |
 |---|---|
-| **`pm-api-gwy`** ([API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md)), `dashboards` instance, with a **read-only API key** | Required for everything. The key is the credential with `gateway_id: null`; it is issued on the `dashboards` instance (port 8081 in the bundled configurations), not on `desk` (8080). Without the key the viewer has nothing to show. |
-| **`pm-stats`** ([Statistics](../../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md)) | Strongly recommended. The history endpoints read its database. Without it the viewer still works, but the statistics cover only the trades seen since the book was opened, and the header says so. |
-| **`pm-log-srv`** ([Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md)) — optional | Used only for the bridge's own operational logs. If it is unavailable the bridge logs to stdout, or to a local failover file. |
+| **`pm-api-gwy`** ([API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)), `dashboards` instance, with a **read-only API key** | Required for everything. The key is the credential with `gateway_id: null`; it is issued on the `dashboards` instance (port 8081 in the bundled configurations), not on `desk` (8080). Without the key the viewer has nothing to show. |
+| **`pm-stats`** ([Statistics](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)) | Strongly recommended. The history endpoints read its database. Without it the viewer still works, but the statistics cover only the trades seen since the book was opened, and the header says so. |
+| **`pm-log-srv`** ([Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)) — optional | Used only for the bridge's own operational logs. If it is unavailable the bridge logs to stdout, or to a local failover file. |
 | **Podman ≥ 4** or **Docker ≥ 24** with a Compose plugin | Needed for the container run paths. |
 | **Node.js ≥ 20** and **npm ≥ 10** | Needed only for local development without a container. |
 
@@ -120,7 +120,7 @@ Then open **<http://localhost:8094>**. It opens on the first listed symbol; pres
     `compose.yaml`, so an older install does not gain the viewer from an
     update. Re-run the one-line installer: it keeps your `.env` and `data/`
     and fetches the current `compose.yaml` and `edumatcher.sh`. See
-    [Installation](../../operator-guide/part-1-install-and-deploy/010-installation.md).
+    [Installation](010-installation.md).
 
 Useful commands on this path:
 
@@ -388,7 +388,7 @@ with `VM_BACKEND_IP`, or a [separate display server](#running-on-a-separate-disp
 pass it as `PM_BOOK_API_KEY`.
 
 **A configuration without one.** Add a credential with `gateway_id: null` to the
-`dashboards` instance — in the [Configuration GUI](../../operator-guide/part-2-configure/030-config-gui.md)'s gateway
+`dashboards` instance — in the [Configuration GUI](../part-2-configure/030-config-gui.md)'s gateway
 settings, by hand, or by regenerating with `--api-gateway-readonly-key` — and
 redeploy. Every configuration has its own key, so after switching
 configuration restart through a path that looks it up again; a key copied from
@@ -444,7 +444,7 @@ Points worth knowing:
   `./edumatcher.sh start` start the exchange first, read the key from the
   deployed configuration inside it, and export it for this service — the same
   key TapeDeck gets as `PM_TERMINAL_API_KEY`. See
-  [The read-only API key](../../operator-guide/part-1-install-and-deploy/010-installation.md#the-read-only-api-key).
+  [The read-only API key](010-installation.md#the-read-only-api-key).
 - **`BIND_ADDR`** (default `127.0.0.1`) decides who can open the page. Set it
   to `0.0.0.0` in `.env` to serve the viewer to other machines, and consider
   restricting `CORS_ORIGIN` when you do.
@@ -557,5 +557,5 @@ curl -s localhost:8094/api/bridge/status
 
 - [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) — the screen and how to read it
 - [Deploying TapeDeck](040-deploying-tapedeck.md) — the sibling display, which uses the same read-only key
-- [API Gateway](../part-5-gateways/050-api-gateway.md) — the market-data WebSocket and history endpoints
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the market-data WebSocket and history endpoints
 - [Installation](010-installation.md) — the container stack and `.env`

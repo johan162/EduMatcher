@@ -11,7 +11,7 @@ DC1 has no SUB step: the `ID` in `HELLO` is the whole subscription, and
 fills start arriving straight after `WELCOME`. A risk system watching several
 participants opens one connection per ID.
 
-See docs/books/operator-guide/part-5-gateways/060-drop-copy-gateway.md for
+See docs/books/operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md for
 the wire contract and
 docs/books/protocols-and-clients/part-3-session-behaviour/060-drop-copy.md
 for where the feed comes from. The session rules it relies on are the same in

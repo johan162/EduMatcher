@@ -1323,7 +1323,7 @@ flag that only adds a per-file size/count breakdown to the `stats` output.)
 **In this book:**
 
 - [Persistence](010-persistence.md) — which files each process writes and where they live
-- [Statistics and Reporting](../part-4-run-a-market/060-statistics-and-reporting.md) — `pm-stats` and `pm-stats-cli` for structured market data queries
+- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) — `pm-stats` and `pm-stats-cli` for structured market data queries
 
 **Participant Guide:**
 

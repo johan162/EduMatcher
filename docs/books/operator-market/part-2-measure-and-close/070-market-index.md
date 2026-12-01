@@ -40,7 +40,7 @@ order or session commands to the engine — it only listens and publishes.
 
 - `pm-engine` running
 - At least one index defined in `engine_config.yaml`, compiled and installed
-  with `pm-config-deploy` (see [Engine Configuration](../part-2-configure/010-the-configuration-workflow.md#compile-configs-with-pm-config-deploy))
+  with `pm-config-deploy` (see [Engine Configuration](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#compile-configs-with-pm-config-deploy))
 - Every constituent symbol listed in `symbols:` with `outstanding_shares` set
   and at least one of `last_buy_price` / `last_sell_price` (its reference price)
 
@@ -103,7 +103,7 @@ be calculated. Run pm-config-deploy to install one.`) and calculates nothing.
 
 All index configuration lives in the top-level `indices:` section of
 `engine_config.yaml` (deployed with `pm-config-deploy`). See
-[Engine Configuration](../part-2-configure/010-the-configuration-workflow.md#configuring-pm-index)
+[Engine Configuration](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-index)
 for the full field reference; a complete YAML example is shown below.
 
 ### Minimal example
@@ -171,7 +171,7 @@ Constraints:
 !!! note "Index eligibility is set at listing (IPO)"
     `outstanding_shares` is what makes a symbol index-eligible, and it is part
     of the symbol's [initial listing
-    (IPO)](../part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols). Set it when you list
+    (IPO)](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols). Set it when you list
     the symbol; a constituent without a positive `outstanding_shares` is
     rejected at startup. Share counts change only through corporate actions
     (splits, issuance), not intra-day trading.
@@ -424,7 +424,7 @@ remaining constituents continue smoothly.
 
 Every corporate action and constituent change is written to the `history_file`
 as a `CORP_ACTION`, `ADD_CONSTITUENT`, or `DELIST` record — queryable with
-[`pm-index-cli`](../part-3-run/020-admin-console-and-commands.md#pm-index-cli-index-structuralaudit-history-query-tool).
+[`pm-index-cli`](../../operator-setup/part-3-run/020-admin-console-and-commands.md#pm-index-cli-index-structuralaudit-history-query-tool).
 
 
 ## State and History
@@ -494,7 +494,7 @@ divisor are appended (one JSON object per line):
 
 Unlike the other four record types, `REBALANCE` has no `pm-index-admin-cli`
 subcommand — the only way to trigger one is the REST API's batch endpoint,
-[`POST /admin/indexes/{id}/rebalance`](../part-5-gateways/050-api-gateway.md#index-administration-pm-index-bridge).
+[`POST /admin/indexes/{id}/rebalance`](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md#index-administration-pm-index-bridge).
 It applies several symbols' `new_shares_outstanding` in one atomic step
 (`index.rebalance` on `pm-index`'s PULL socket), unlike the single-symbol
 `shares` subcommand.
@@ -633,7 +633,7 @@ the wire is as shown, but clients should parse by key.
 
 `pm-index-cli` queries the structural/audit JSONL files directly from the
 command line — no running `pm-index` process is needed, except for its
-[`health`](../part-3-run/020-admin-console-and-commands.md#health-process-and-index-file-health)
+[`health`](../../operator-setup/part-3-run/020-admin-console-and-commands.md#health-process-and-index-file-health)
 command, which pings the running process. It does **not** have level or EOD
 subcommands; use `pm-stats-cli` for that (next section).
 
@@ -668,7 +668,7 @@ pm-index-cli --config engine_config.yaml indices
 pm-index-cli --data-dir /custom/path/indexes events --index EDU100
 ```
 
-See the [pm-index-cli reference](../part-3-run/020-admin-console-and-commands.md) for all subcommands, column
+See the [pm-index-cli reference](../../operator-setup/part-3-run/020-admin-console-and-commands.md) for all subcommands, column
 descriptions, and output-format options.
 
 ### Querying level/EOD history with `pm-stats-cli`
@@ -710,7 +710,7 @@ curl -s -H "Authorization: Bearer key-trader-demo" \
   "http://127.0.0.1:8080/api/v1/history/index-events?index_id=EDU100&from=1750000000&to=1760000000"
 ```
 
-See [API Gateway — History endpoints](../part-5-gateways/050-api-gateway.md#history-endpoints)
+See [API Gateway — History endpoints](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md#history-endpoints)
 for the full parameter reference, pagination rules, and the note that
 `index-events` is the one history endpoint that is not served from
 `pm-stats` and has no pagination cursor.

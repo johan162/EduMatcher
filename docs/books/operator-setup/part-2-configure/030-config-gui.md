@@ -280,16 +280,16 @@ remembered in this browser.*
 
 | Tab | Persona | Configures | Reference chapter |
 |---|---|---|---|
-| **Basics** | Beginner | The locale (country, session time zone), the symbol universe, and the participants list | [Participants](010-the-configuration-workflow.md#participants), [ALF gateway](../part-5-gateways/010-alf-gateway.md) |
-| **Sessions & Schedule** | Beginner | Whether the scheduler drives the trading day, and the phase times | [Auctions & Session Scheduling](../part-4-run-a-market/030-sessions-and-scheduling.md) |
-| **Risk & Collars** | Intermediate | The global collar band, named risk levels, and collar enforcement | [Price collars](../part-4-run-a-market/040-risk-controls.md#price-collars) |
-| **Circuit Breakers** | Intermediate | The halt ladder, reference window, reopening auction (ACE), and CB enforcement | [Circuit breakers](../part-4-run-a-market/040-risk-controls.md#circuit-breakers) |
+| **Basics** | Beginner | The locale (country, session time zone), the symbol universe, and the participants list | [Participants](010-the-configuration-workflow.md#participants), [ALF gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) |
+| **Sessions & Schedule** | Beginner | Whether the scheduler drives the trading day, and the phase times | [Auctions & Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) |
+| **Risk & Collars** | Intermediate | The global collar band, named risk levels, and collar enforcement | [Price collars](../../operator-market/part-1-open-the-market/040-risk-controls.md#price-collars) |
+| **Circuit Breakers** | Intermediate | The halt ladder, reference window, reopening auction (ACE), and CB enforcement | [Circuit breakers](../../operator-market/part-1-open-the-market/040-risk-controls.md#circuit-breakers) |
 | **Market Maker** | Beginner¹ | Obligation defaults and startup quote seeding | [Market Making](../../participant-guide/part-3-market-making/020-market-making.md) |
 | **Symbols** | Intermediate | Per-symbol overrides for every setting, plus MM quotes | [Symbol universe](010-the-configuration-workflow.md#symbol-universe) |
-| **Indices** | Intermediate | Cap-weighted index definitions and constituents | [Market Index](../part-4-run-a-market/070-market-index.md) |
+| **Indices** | Intermediate | Cap-weighted index definitions and constituents | [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md) |
 | **Combos** | Expert | Multi-leg startup seed orders | [Combo Orders](../../participant-guide/part-2-orders/030-combo-and-oco-orders.md) |
-| **Auxiliary Gateways** | Intermediate | Post-Trade, Market-Data, BALF, and API gateway processes | [RALF](../part-5-gateways/040-ralf-gateway.md), [CALF](../part-5-gateways/030-calf-gateway.md), [BALF](../part-5-gateways/020-balf-gateway.md), [API](../part-5-gateways/050-api-gateway.md) |
-| **Health Monitoring** | Intermediate | Health beacons and `pm-monitor`: liveness timing, history, alert thresholds (network at Expert) | [Health Monitoring](../part-6-observe-and-recover/060-health-monitor.md) |
+| **Auxiliary Gateways** | Intermediate | Post-Trade, Market-Data, BALF, and API gateway processes | [RALF](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md), [CALF](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md), [BALF](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md), [API](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) |
+| **Health Monitoring** | Intermediate | Health beacons and `pm-monitor`: liveness timing, history, alert thresholds (network at Expert) | [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md) |
 | **Engine Tuning** | Expert | Low-level runtime retention and throttling knobs, and the auction indicative-price interval | [`engine_tuning`](010-the-configuration-workflow.md#engine_tuning) |
 | **Review & Export** | Beginner | Diagnostics summary, YAML preview, download, and verify | [Config Verifier](020-config-verifier.md) |
 
@@ -320,10 +320,10 @@ The **Basics** tab is the mandatory foundation: at least one **symbol** and one
   **role** — `TRADER`, `MARKET_MAKER`, or `ADMIN`. Roles determine which
   commands a session may send; see
   [Role Privileges](010-the-configuration-workflow.md#role-privileges) and the
-  [ALF gateway](../part-5-gateways/010-alf-gateway.md) chapter. A `MARKET_MAKER` gateway unlocks the
+  [ALF gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) chapter. A `MARKET_MAKER` gateway unlocks the
   Market Maker tab and quote seeding; an `ADMIN` gateway can issue exchange-wide
   halt/resume commands (see
-  [ADMIN-role operator controls](../part-4-run-a-market/040-risk-controls.md#admin-role-operator-controls)).
+  [ADMIN-role operator controls](../../operator-market/part-1-open-the-market/040-risk-controls.md#admin-role-operator-controls)).
   Each row also sets the session's **disconnect behaviour** and **SMP** action,
   and a description.
 - **Participant defaults** — an SMP action and a disconnect behaviour applied
@@ -346,10 +346,10 @@ Clicking **"+ Add symbol"** on the Basics or Symbols tab opens the
 **"List a new symbol (IPO)"** dialog rather than a plain name field.
 
 The mental model is that adding a symbol is like an
-[initial public offering](../part-4-run-a-market/040-risk-controls.md#day-one-ipo-behaviour): on the
+[initial public offering](../../operator-market/part-1-open-the-market/040-risk-controls.md#day-one-ipo-behaviour): on the
 very first tick the engine has no trade history, so you must supply the starting
 prices explicitly — otherwise the collar and circuit-breaker
-[reference prices](../part-4-run-a-market/040-risk-controls.md#rolling-reference-window) have nothing to
+[reference prices](../../operator-market/part-1-open-the-market/040-risk-controls.md#rolling-reference-window) have nothing to
 anchor to. The dialog captures a single **reference price** and derives
 everything that must agree with it (last-trade prices, and the market maker's
 opening quote) in one place, so the book, the last price, and the risk anchors
@@ -363,7 +363,7 @@ The dialog collects:
 | **Symbol name** | Uppercased automatically; must be unique. |
 | **IPO reference price** | The opening mid-price. Derives `last_buy_price` / `last_sell_price` and becomes the collar's static reference on day one. |
 | **Tick decimals** (Intermediate+) | Price precision (0–8). Defaults to the global value. See [tick size](../../participant-guide/part-2-orders/020-order-types.md). |
-| **Outstanding shares** | Always required to save, with a sensible default pre-filled; matters most if the symbol will be an [index](../part-4-run-a-market/070-market-index.md) constituent. |
+| **Outstanding shares** | Always required to save, with a sensible default pre-filled; matters most if the symbol will be an [index](../../operator-market/part-2-measure-and-close/070-market-index.md) constituent. |
 | **Primary market maker** | Which `MARKET_MAKER` gateway receives the auto-derived opening quote. Shown, and required, whenever at least one `MARKET_MAKER` gateway is configured — at any persona. |
 | **Opening spread (ticks)** | Spread, in ticks, used to auto-derive the primary market maker's opening bid/ask around the reference price. Shown alongside **Primary market maker**. |
 | **Quote size** | Quantity used for the auto-derived primary market maker quote. Shown alongside **Primary market maker**. |
@@ -552,7 +552,7 @@ A **collar** rejects orders priced too far from a reference price, protecting th
 book from fat-finger errors. The static band anchors to a session reference; the
 dynamic band tracks near-live prices. The full mechanism — band definitions,
 which orders are checked, and how it differs from circuit breakers — is
-described in [Price collars](../part-4-run-a-market/040-risk-controls.md#price-collars); order-level
+described in [Price collars](../../operator-market/part-1-open-the-market/040-risk-controls.md#price-collars); order-level
 behaviour is covered in [Order Types](../../participant-guide/part-2-orders/020-order-types.md).
 
 On the **Risk & Collars** tab (Intermediate+) you can:
@@ -561,7 +561,7 @@ On the **Risk & Collars** tab (Intermediate+) you can:
   symbol that does not specify its own.
 - Define **named risk levels** (e.g. `CORE`, `HIGH_BETA`) that symbols reference
   by name — see
-  [Global level profiles](../part-4-run-a-market/040-risk-controls.md#global-level-profiles-l1l2l3-style)
+  [Global level profiles](../../operator-market/part-1-open-the-market/040-risk-controls.md#global-level-profiles-l1l2l3-style)
   and [per-symbol risk-level assignment](010-the-configuration-workflow.md#per-symbol-risk-level-assignment).
 - Toggle **collar enforcement** globally (`enforce_collars`). Because this tab is
   Intermediate, a Beginner draft keeps enforcement at its safe default (on).
@@ -587,7 +587,7 @@ the auction may end: the symbol reopens only if the indicative price falls
 inside a corridor around the reference price; otherwise the corridor widens
 and another call phase begins. The complete model — the rolling reference
 window, day-one behaviour, and ACE — is in
-[Circuit breakers](../part-4-run-a-market/040-risk-controls.md#circuit-breakers).
+[Circuit breakers](../../operator-market/part-1-open-the-market/040-risk-controls.md#circuit-breakers).
 
 The **Circuit Breakers** tab (Intermediate+) has four parts:
 
@@ -596,7 +596,7 @@ The **Circuit Breakers** tab (Intermediate+) has four parts:
   the file, so a symbol without a circuit-breaker override of its own has no
   circuit breaker at all.
 - **Reference window** — the
-  [rolling reference window](../part-4-run-a-market/040-risk-controls.md#rolling-reference-window),
+  [rolling reference window](../../operator-market/part-1-open-the-market/040-risk-controls.md#rolling-reference-window),
   in minutes.
 - **Ladder** — Level, Shift %, Call phase min (min), and Rest of day. At
   **Expert** persona you can add or remove levels.
@@ -622,14 +622,14 @@ and L3 at 20% for the rest of the day. ACE reopens inside ±10%, widening to ±2
 ### Sessions and schedule
 
 A trading day moves through phases — pre-open, opening auction, continuous
-trading, closing auction — driven by the [`pm-scheduler`](../part-4-run-a-market/030-sessions-and-scheduling.md#the-session-scheduler-pm-scheduler)
+trading, closing auction — driven by the [`pm-scheduler`](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#the-session-scheduler-pm-scheduler)
 process. The **Sessions & Schedule** tab (Beginner) toggles
 [`sessions_enabled`](010-the-configuration-workflow.md#sessions_enabled) and, from Intermediate,
-edits the [phase times](../part-4-run-a-market/030-sessions-and-scheduling.md#configuring-the-schedule).
+edits the [phase times](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#configuring-the-schedule).
 
 The GUI enforces that phase times are strictly increasing as you type — the same
 rule the engine applies — so an out-of-order schedule is caught immediately
-rather than at export. See [Session phases](../part-4-run-a-market/030-sessions-and-scheduling.md#session-phases)
+rather than at export. See [Session phases](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#session-phases)
 for what each phase means.
 
 ![The Sessions & Schedule tab.](../../../assets/config-gui/config-sessions-schedule.png)
@@ -814,7 +814,7 @@ AAPL's rows into "✓ seeded from mid-range".*
 The **Indices** tab (Intermediate+) defines cap-weighted indices and their
 constituents. Each constituent must be a configured symbol with
 `outstanding_shares` set (the GUI flags any that are missing). The calculation
-model and field reference are in [Market Index](../part-4-run-a-market/070-market-index.md).
+model and field reference are in [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md).
 
 ![The Indices tab with one index.](../../../assets/config-gui/config-indices.png)
 
@@ -845,13 +845,13 @@ advanced tuning — only appear at Expert:
 
 | Sub-tab | Persona | Process | Reference |
 |---|---|---|---|
-| ALF | Expert | ALF — the primary text order-entry gateway's own tuning (heartbeat/handshake/idle timeouts, connection and rate limits) | [ALF Gateway](../part-5-gateways/010-alf-gateway.md) |
-| Post-Trade | Intermediate | RALF — fills, drop-copy, audit | [Post-Trade (RALF)](../part-5-gateways/040-ralf-gateway.md) |
-| Market-Data | Intermediate | CALF — top-of-book, trades, index | [Market Data Feed (CALF)](../part-5-gateways/030-calf-gateway.md) |
-| BALF | Expert | Binary ALF gateway | [BALF Gateway](../part-5-gateways/020-balf-gateway.md) |
-| Drop-Copy | Expert | DC1 — a lightweight TCP relay of live fill notifications, independent of RALF | [Drop-Copy Gateway](../part-5-gateways/060-drop-copy-gateway.md) |
-| Log Server | Expert | `pm-log-srv` — the centralized log collector every other process connects to, plus its optional LALF-PS live-distribution socket pair | [Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) |
-| API | Expert | REST/WebSocket gateway | [API Gateway](../part-5-gateways/050-api-gateway.md) |
+| ALF | Expert | ALF — the primary text order-entry gateway's own tuning (heartbeat/handshake/idle timeouts, connection and rate limits) | [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) |
+| Post-Trade | Intermediate | RALF — fills, drop-copy, audit | [Post-Trade (RALF)](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) |
+| Market-Data | Intermediate | CALF — top-of-book, trades, index | [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) |
+| BALF | Expert | Binary ALF gateway | [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) |
+| Drop-Copy | Expert | DC1 — a lightweight TCP relay of live fill notifications, independent of RALF | [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) |
+| Log Server | Expert | `pm-log-srv` — the centralized log collector every other process connects to, plus its optional LALF-PS live-distribution socket pair | [Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) |
+| API | Expert | REST/WebSocket gateway | [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) |
 
 ![The API sub-tab of Auxiliary Gateways.](../../../assets/config-gui/config-aux-gateways-api.png)
 
@@ -901,7 +901,7 @@ own name/bind/port/database-path/retention/batching settings, a **"LALF-PS —
 log distribution"** section (its own on/off toggle) exposes the ZeroMQ PUB/PULL
 pair that lets `pm-log-console` and other live viewers subscribe to rows as
 they are written — lease duration, subscriber and backfill limits, and the
-PUB socket's send high-water mark. See [LALF-PS](../../operator-guide/part-6-observe-and-recover/040-log-server.md)
+PUB socket's send high-water mark. See [LALF-PS](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)
 for what each setting controls at the protocol level.
 
 At Expert the **Log Server** sub-tab ends with **Log client — every
@@ -923,14 +923,14 @@ in-memory cache. That cache backs `GET /orders` and the cross-gateway admin
 order table, so the setting decides how far back those views reach. Resting
 orders are never evicted whatever their age. `0` disables eviction entirely,
 letting the cache grow for the lifetime of the process. See
-[API Gateway → Order cache retention](../part-5-gateways/050-api-gateway.md#order-cache-retention).
+[API Gateway → Order cache retention](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md#order-cache-retention).
 
 ### Health monitoring
 
 The **Health Monitoring** tab (Intermediate+) edits the `monitor` block read
 by every process (its health beacon) and by `pm-monitor`, which judges each
 process and the exchange from those beacons — see
-[Health Monitoring](../part-6-observe-and-recover/060-health-monitor.md).
+[Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md).
 
 **Write monitor section** off leaves the block out of the file; monitoring
 then still runs, on the defaults the tab shows. To turn monitoring off, write
@@ -1301,9 +1301,9 @@ server can also serve the built UI, collapsing the two into one container.
 
 - [Engine Configuration](010-the-configuration-workflow.md) — the `engine_config.yaml` format and the `pm-config-gen` CLI
 - [Config Verifier (`pm-cverifier`)](020-config-verifier.md) — the authoritative validator behind the Verify button
-- [Risk Controls](../part-4-run-a-market/040-risk-controls.md) — collars, circuit breakers, and day-one (IPO) behaviour
-- [Auctions & Session Scheduling](../part-4-run-a-market/030-sessions-and-scheduling.md) — session phases and `pm-scheduler`
-- [Market Index](../part-4-run-a-market/070-market-index.md) — the Indices tab
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — collars, circuit breakers, and day-one (IPO) behaviour
+- [Auctions & Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — session phases and `pm-scheduler`
+- [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md) — the Indices tab
 - [Example Engine Configs](040-example-configs.md) — reference configurations to import and study
 - [Running the Engine](../part-3-run/010-running-the-exchange.md) — using the file you exported
 

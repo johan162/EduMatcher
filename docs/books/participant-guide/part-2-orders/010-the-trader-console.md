@@ -14,7 +14,7 @@
 
     **Prerequisites**: [Gateways and How You Connect](../part-1-trading-basics/010-gateways-and-how-you-connect.md) — what a gateway
     is, why real exchanges have several, and why this process is not one.
-    [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) — you need a valid `engine_config.yaml`
+    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — you need a valid `engine_config.yaml`
     with your gateway ID and role configured before connecting.
     [Order Types](020-order-types.md) comes right after this chapter, not before
     it — a genuine circular dependency: this chapter needs its command syntax,
@@ -42,7 +42,7 @@ engine's PULL port and a SUB socket to the engine's PUB port — exactly like
     manual testing on the same machine as the engine.
 
     For programmatic clients or any client running on a **different host**, use
-    [`pm-alf-gwy`](../../operator-guide/part-5-gateways/010-alf-gateway.md) instead.  That process is the real ALF
+    [`pm-alf-gwy`](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) instead.  That process is the real ALF
     *gateway*: it binds a TCP port (default `5565`), accepts multiple ALF
     connections over the network, and bridges them to the engine's ZMQ bus —
     without any client needing ZMQ access.
@@ -104,7 +104,7 @@ flowchart LR
   GWY -->|"TCP ALF lines"| BOT
 ```
 
-See [ALF TCP Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md) for full documentation of `pm-alf-gwy`.
+See [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) for full documentation of `pm-alf-gwy`.
 
 
 ## When to use ALF — protocol comparison
@@ -351,10 +351,10 @@ already traded.
     column semantics described below, but forwards the request to the engine
     (`system.quote_legs_request`) and renders the engine's authoritative
     reply instead of a local cache — see
-    [ALF TCP Gateway → QLEGS](../../operator-guide/part-5-gateways/010-alf-gateway.md#qlegs-quote-leg-snapshot-active-recent).
+    [ALF TCP Gateway → QLEGS](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#qlegs-quote-leg-snapshot-active-recent).
     The `RECENT`/`ALL` history in both cases is real and current; it is kept
     in memory only and does not survive an engine restart — see
-    [Persistence → What is deliberately not persisted](../../operator-guide/part-6-observe-and-recover/010-persistence.md#data-files-at-a-glance).
+    [Persistence → What is deliberately not persisted](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#data-files-at-a-glance).
 
 ```
 QLEGS[|SYM=<symbol>][|SHOW=ACTIVE|RECENT|ALL]
@@ -490,7 +490,7 @@ feed and does not send a request to the engine or `pm-index` — if no
 history table (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST` records) —
 it is not a level/EOD time series. For level and EOD history, use
 `pm-stats-cli index-daily` / `index-snapshots` instead; see
-[Statistics and Reporting](../../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md).
+[Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md).
 
 If `INDEX=` is omitted and no `index.update` has been seen yet, `INDEX|HISTORY`
 prints `INDEX|HISTORY requires INDEX=<id> or prior index.update.` and sends
@@ -570,7 +570,7 @@ pm-alf-console --id GW01 --drop-copy
     of the same execution.
     `pm-alf-gwy` supports the identical `DC|STATE=ON`/`DC|STATE=OFF`
     command for external TCP clients — see
-    [ALF TCP Gateway → DC](../../operator-guide/part-5-gateways/010-alf-gateway.md#dc-toggle-drop-copy-relay).
+    [ALF TCP Gateway → DC](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#dc-toggle-drop-copy-relay).
 
 ### NEW — Submit an Order
 
@@ -583,9 +583,9 @@ SMP prevents you from accidentally trading against your own resting orders. If
 `SMP` is omitted, the engine falls back to the gateway's configured
 `participants[].smp_action` (or `NONE` if none is configured) rather than a
 fixed default — see
-[Configuration — Participant Fields](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#participant-fields) for the
+[Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) for the
 config field, and
-[Risk Controls — Self-Match Prevention](../../operator-guide/part-4-run-a-market/040-risk-controls.md#self-match-prevention-smp)
+[Risk Controls — Self-Match Prevention](../../operator-market/part-1-open-the-market/040-risk-controls.md#self-match-prevention-smp)
 for a full explanation of how SMP is enforced during matching and how the
 per-order value and the gateway default interact.
 
@@ -647,7 +647,7 @@ NEW|TYPE=COMBO|COMBO_ID=<label>|COMBO_TYPE=AON|TIF=<DAY|GTC>|LEG_COUNT=<n>|LEG0.
 | `LEG<i>.PRICE`     | Yes*     | Limit price (*required for LIMIT, FOK, IOC and STOP_LIMIT legs; refused on MARKET and STOP legs) |
 | `LEG<i>.STOP`      | Yes*     | Stop price (*required for STOP and STOP_LIMIT legs; refused on the others) |
 | `LEG<i>.TYPE`      | No       | `LIMIT` (default), `MARKET`, `STOP`, `STOP_LIMIT`, `FOK` or `IOC`; an `ICEBERG` or `TRAILING_STOP` leg is refused |
-| `SMP=<action>`     | No       | Self-match prevention, applied to every leg; same values as `NEW`'s `SMP`. If omitted, falls back to the gateway's configured `participants[].smp_action` (else `NONE`) — see [Configuration — Participant Fields](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
+| `SMP=<action>`     | No       | Self-match prevention, applied to every leg; same values as `NEW`'s `SMP`. If omitted, falls back to the gateway's configured `participants[].smp_action` (else `NONE`) — see [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
 
 #### Examples
 

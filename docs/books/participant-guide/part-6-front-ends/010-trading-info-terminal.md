@@ -25,8 +25,8 @@ for a classroom wallboard, a demo display, an observer workstation, or a quick
 operator check that the market-data feed is alive. Use the trading client for
 placing orders, and the administration tools for changing exchange state.
 
-The terminal shows live data from the [CALF market-data feed](../../operator-guide/part-5-gateways/030-calf-gateway.md)
-and reads historical bars and index history through the [API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md).
+The terminal shows live data from the [CALF market-data feed](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)
+and reads historical bars and index history through the [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md).
 The browser never sees an API key; the small bridge process running beside the
 web UI holds the upstream connections.
 
@@ -44,7 +44,7 @@ only the first, live prices tick and the history panels stay empty.
 
 How to install, start and configure TapeDeck — on its own, on a separate
 display server, or for development — is in the Operator's Guide chapter
-[Deploying TapeDeck](../../operator-guide/part-1-install-and-deploy/040-deploying-tapedeck.md).
+[Deploying TapeDeck](../../operator-setup/part-1-install-and-deploy/040-deploying-tapedeck.md).
 
 ## A tour of the interface
 
@@ -232,7 +232,7 @@ mirrored) while a percentage reads the same distance from 50% either way.
 ### Index View
 
 Headline level and a historical chart for a configured exchange index (see
-[Market Index](../../operator-guide/part-4-run-a-market/070-market-index.md)).
+[Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md)).
 
 The headline level, change, and session badge always come from the **live**
 CALF `INDEX` stream, never from a historical REST row for the current date —
@@ -331,7 +331,7 @@ quantity, the number of trades and the residual imbalance per symbol, and
 ### News
 
 The headlines `pm-market-sim` publishes (see
-[The market model](../../operator-guide/part-4-run-a-market/090-market-model.md)),
+[The market model](../../operator-market/part-2-measure-and-close/090-market-model.md)),
 newest first, with the same badges as the trading GUI's
 [News](020-trading-platform-gui.md#news) screen: `RUMOUR` with its
 credibility, and `CONFIRMED`/`RETRACTED` when a rumour resolves. A retracted
@@ -374,17 +374,17 @@ is empty.
 | Prices show the wrong number of decimal places | The market-data gateway is older than TapeDeck | Tell your operator |
 
 Problems with starting or configuring TapeDeck are covered in
-[Deploying TapeDeck → Troubleshooting](../../operator-guide/part-1-install-and-deploy/040-deploying-tapedeck.md#troubleshooting).
+[Deploying TapeDeck → Troubleshooting](../../operator-setup/part-1-install-and-deploy/040-deploying-tapedeck.md#troubleshooting).
 
 ## Related documentation
 
-- [CALF Gateway — Market Data](../../operator-guide/part-5-gateways/030-calf-gateway.md) — the protocol
+- [CALF Gateway — Market Data](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — the protocol
   TapeDeck's bridge speaks upstream
-- [API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md) — the REST history endpoints the bridge
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the REST history endpoints the bridge
   proxies
-- [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) — the bridge's optional
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — the bridge's optional
   operational-logging destination
-- [Configuration GUI (`config-gui`)](../../operator-guide/part-2-configure/030-config-gui.md) — the sibling
+- [Configuration GUI (`config-gui`)](../../operator-setup/part-2-configure/030-config-gui.md) — the sibling
   application TapeDeck shares its monorepo shape and deployment conventions
   with
 - `docs-design/EduMatcher-Terminal-GUI.md` — the full design document (repository checkout only)

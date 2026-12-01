@@ -24,7 +24,10 @@ docs/
 ├── books/                   one directory per book, each with a book.toml manifest
 │   ├── quick-start/                    Quick Start Guide
 │   ├── participant-guide/              Participant Guide
-│   ├── operator-guide/                 Operator's Guide
+│   ├── operator-setup/                 Operator's Guide, Volume 1: Platform Setup
+│   ├── operator-market/                Operator's Guide, Volume 2: Running a Market
+│   ├── operator-gateways-and-recovery/ Operator's Guide, Volume 3: Gateways, Audit and Recovery
+│   ├── valuation-guide/                IPO Valuation Guide
 │   ├── reference-manual/               Reference Manual
 │   ├── protocols-and-clients/          Protocols and Clients
 │   ├── architecture-and-development/   Architecture and Developer Guide

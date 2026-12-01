@@ -242,7 +242,7 @@ instead of creating duplicates.
     engine restored it and re-registered it in its own `QuoteIndex`. Only a
     business-day rollover (or an explicit `QUOTE_CANCEL`/fill) clears a
     `TIF=DAY` quote slot. See
-    [Persistence — Impact of a Business-Day Change](../operator-guide/part-6-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
+    [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
     for the full mechanics.
 
 The reply is a `Quote bootstrap` table, one row per active quote:

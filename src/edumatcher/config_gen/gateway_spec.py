@@ -20,7 +20,7 @@ class GatewaySpec:
     description: str = ""
     # Gateway-level self-match-prevention default, applied by the engine to
     # any order/quote from this gateway that doesn't specify its own SMP=
-    # (see participants[].smp_action in ../../../docs/books/operator-guide/part-4-run-a-market/040-risk-controls.md).
+    # (see participants[].smp_action in ../../../docs/books/operator-market/part-1-open-the-market/040-risk-controls.md).
     # Set via the separate, repeatable --participant-smp GW_ID:SMP_ACTION flag.
     smp_action: SmpAction = SmpAction.NONE
     # True when the spec named the value itself (rather than taking the role

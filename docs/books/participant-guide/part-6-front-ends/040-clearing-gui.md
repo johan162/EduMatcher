@@ -40,7 +40,7 @@ reloading the page asks for it again.
 |---|---|---|
 | A `TRADER` gateway | My Positions | My Positions, My Trades, Daily & Close History, EOD Settlement, Gateway Sessions |
 | A `MARKET_MAKER` gateway | My Positions | The same, plus My Quote Obligations |
-| An `ADMIN` gateway | Clearing Overview | The whole venue — see the [operator chapter](../../operator-guide/part-6-observe-and-recover/080-clearing-gui.md) |
+| An `ADMIN` gateway | Clearing Overview | The whole venue — see the [operator chapter](../../operator-gateways-and-recovery/part-2-observe-and-recover/080-clearing-gui.md) |
 | A read-only key | — | Nothing: a read-only key has no gateway, so it has no clearing record |
 
 Every screen shows **your gateway only**. The API enforces that, not the

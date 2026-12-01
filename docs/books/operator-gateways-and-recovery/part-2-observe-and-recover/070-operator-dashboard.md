@@ -65,10 +65,10 @@ The dashboard starts with the exchange and the other web GUIs, and opens on
 <http://localhost:8095>:
 
 - **A released install** (no checkout, no toolchain): the one-command
-  install in [Installation](../part-1-install-and-deploy/010-installation.md)
+  install in [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md)
   starts it; `./edumatcher.sh urls` lists it as "Operator Dashboard".
 - **From a source checkout**: `make up-all` in `deployment/docker/` (see
-  [Container Deployment Walkthrough](../part-1-install-and-deploy/030-container-deployment-walkthrough.md)).
+  [Container Deployment Walkthrough](../../operator-setup/part-1-install-and-deploy/030-container-deployment-walkthrough.md)).
 
 In both, the dashboard reaches `pm-monitor` over the container network and
 reads `metrics.db` and the deployed configuration from the exchange's data
@@ -291,7 +291,7 @@ demonstrations, where a few hundred microseconds do not matter.
 same machine also runs heavy work, such as a test suite, builds or the AI
 trader swarm, that work evicts the engine's data from the CPU cache and
 pushes it from core to core. The whole exchange runs in one container
-([why](../part-1-install-and-deploy/030-container-deployment-walkthrough.md#why-the-whole-exchange-is-one-container)),
+([why](../../operator-setup/part-1-install-and-deploy/030-container-deployment-walkthrough.md#why-the-whole-exchange-is-one-container)),
 so pin the engine process itself rather than the container. This example
 pins it to core 3:
 
@@ -404,4 +404,4 @@ needed when you open the GUIs from another machine.
   states, thresholds, rates and `metrics.db` the dashboard draws
 - [Log Operator Console (`pm-log-ui`)](050-log-console.md) — what a process logged
 - [Order Book Viewer (`pm-book`)](../../participant-guide/part-6-front-ends/030-order-book-gui.md) — one book in full depth
-- [Running the Exchange](../part-3-run/010-running-the-exchange.md) — `pm-opctl-cli` profiles
+- [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md) — `pm-opctl-cli` profiles

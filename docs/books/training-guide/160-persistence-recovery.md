@@ -9,8 +9,8 @@ state across restart scenarios.
 
 
 !!! abstract "Background reading"
-    - [Persistence](../operator-guide/part-6-observe-and-recover/010-persistence.md)
-    - [Audit Trail](../operator-guide/part-6-observe-and-recover/020-audit-trail.md)
+    - [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)
+    - [Audit Trail](../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md)
 
 ## Prerequisites
 
@@ -41,7 +41,7 @@ files include:
     resting `TIF=DAY` orders across an **engine restart**, as long as the
     restart happens on the same business day the order was placed. The
     day-vs-restart distinction is the subject of Exercise 3 below — see
-    [Persistence — Impact of a Business-Day Change](../operator-guide/part-6-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
+    [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
     for the full rule.
 
  
@@ -137,7 +137,7 @@ order came back because the restart did not cross a business-day boundary.
       restore — logged at `INFO`, but with **no** `order.expired` published.
       There is no live sweep for this; it is only checked once, at the next
       startup. See
-      [Persistence — Impact of a Business-Day Change](../operator-guide/part-6-observe-and-recover/010-persistence.md#impact-of-a-business-day-change).
+      [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change).
 
     If you want to see the second case instead of the first, you would need
     to actually cross a calendar date between shutdown and restart — not
@@ -177,8 +177,8 @@ since it was placed"?
 
 ## Further Reading
 
-- [Persistence](../operator-guide/part-6-observe-and-recover/010-persistence.md)
-- [Statistics and Reporting](../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md)
+- [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)
+- [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
 - [A Full Trading Day](../participant-guide/part-1-trading-basics/030-the-trading-day-and-auctions.md)
 

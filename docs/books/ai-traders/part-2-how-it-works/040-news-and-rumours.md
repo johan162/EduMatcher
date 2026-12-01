@@ -247,7 +247,7 @@ Four scenarios ship with EduMatcher — `earnings-surprise`,
 `rumour-confirmed`, `rumour-retracted` and `chip-race` (a chip breakthrough,
 then a rumoured fire at a rival's fab) — and fit `s300-sim` as they fit
 the `s150-*` examples. Their format, and how to write your own, is in
-[The Market Model](../../operator-guide/part-4-run-a-market/090-market-model.md#scenarios);
+[The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md#scenarios);
 the [AI Traders & News](../../training-guide/140-ai-traders.md) exercises
 use them in class.
 
@@ -275,6 +275,6 @@ use them in class.
 
 ## See also
 
-- [The Market Model](../../operator-guide/part-4-run-a-market/090-market-model.md#news) — the reference for `pm-news` and scenarios
+- [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md#news) — the reference for `pm-news` and scenarios
 - [How the AI Traders Decide](../../participant-guide/part-4-automated-trading/020-how-the-bots-decide.md) — the `news` and `value` strategies in full
 - [AI Traders & News](../../training-guide/140-ai-traders.md) — classroom exercises with news

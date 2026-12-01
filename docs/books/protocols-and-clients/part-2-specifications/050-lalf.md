@@ -4,7 +4,7 @@
 > `1` wire contract (`PROTO=LALF1`) as implemented by `pm-log-srv`
 > (`edumatcher.log_srv`). For an operational, tutorial-style guide — how to
 > start the server, how to use `pm-log-cli`, and worked query examples — see
-> [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md). The key words MUST, MUST NOT,
+> [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md). The key words MUST, MUST NOT,
 > SHOULD, SHOULD NOT, and MAY are used per RFC 2119. This appendix follows the
 > same conventions as the normative [ALF Protocol Reference](010-alf.md)
 > and [CALF Protocol Reference](030-calf.md), to which it should
@@ -71,7 +71,7 @@ one queryable place (`log.db`).
 - Any read/query path on the LALF socket itself. A LALF server MUST NOT
   expose a mechanism for retrieving previously stored records over this
   protocol — that is `pm-log-cli`'s job, reading `log.db` directly. See
-  [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md).
+  [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md).
 - Authentication, authorization, and transport encryption. LALF assumes the
   same trusted-network posture as CALF (see the normative
   [CALF Protocol Reference](030-calf.md)).
@@ -447,7 +447,7 @@ load-shedding mechanism.
 
 LALF's wire-level parameters are exposed as `pm-log-srv` configuration, read
 from an optional top-level `log_server` block in `engine_config.yaml`. See
-[Configuration — Configuring pm-log-srv](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
+[Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
 for the full field reference and example. They are not negotiated on the
 wire beyond `WELCOME.HBINT`:
 
@@ -541,8 +541,8 @@ truths are:
 
 **Operator's Guide:**
 
-- [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) — operational guide: starting `pm-log-srv`, using `pm-log-cli`, and query cookbook
-- [Configuration — Configuring pm-log-srv](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — `log_server` field law
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — operational guide: starting `pm-log-srv`, using `pm-log-cli`, and query cookbook
+- [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — `log_server` field law
 
 **Reference Manual:**
 

@@ -7,7 +7,7 @@ practice advanced `pm-mm-bot` runtime tuning for startup and reconciliation.
 
  
 !!! abstract "Background reading"
-    - [The Admin Console and Exchange Commands](../operator-guide/part-3-run/020-admin-console-and-commands.md)
+    - [The Admin Console and Exchange Commands](../operator-setup/part-3-run/020-admin-console-and-commands.md)
     - [Market-Maker Bot](../participant-guide/part-3-market-making/030-the-market-maker-bot.md)
 
 ## Prerequisites
@@ -248,7 +248,7 @@ engineer reruns a non-idempotent halt/clear/resume script by mistake?
 
 ## Further Reading
 
-- [Controlling the Exchange](../operator-guide/part-3-run/020-admin-console-and-commands.md)
+- [Controlling the Exchange](../operator-setup/part-3-run/020-admin-console-and-commands.md)
 - [The Market-Maker Bot (`pm-mm-bot`)](../participant-guide/part-3-market-making/030-the-market-maker-bot.md)
 - [Market-Maker Bot CLI Reference](../participant-guide/part-3-market-making/030-the-market-maker-bot.md#cli-reference)
 - [Market-Maker Bot — Per-symbol failure isolation](../participant-guide/part-3-market-making/030-the-market-maker-bot.md#per-symbol-failure-isolation)

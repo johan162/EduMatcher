@@ -20,7 +20,7 @@ You will practise:
 
 
 !!! abstract "Background reading"
-    - [ALF Gateway](../operator-guide/part-5-gateways/010-alf-gateway.md)
+    - [ALF Gateway](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md)
     - [ALF Protocol](../protocols-and-clients/part-2-specifications/010-alf.md)
 
 ## Prerequisites
@@ -103,7 +103,7 @@ Inspect the section:
 grep -A10 '^alf_gateway:' engine_config.yaml
 ```
 
-See [ALF TCP Gateway → Configuration](../operator-guide/part-5-gateways/010-alf-gateway.md#configuration)
+See [ALF TCP Gateway → Configuration](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#configuration)
 for the full field reference and defaults (the section is optional — omitting
 it entirely still works, using every default shown there).
 
@@ -678,7 +678,7 @@ chapter.
 
 ## Further Reading
 
-- [ALF TCP Gateway](../operator-guide/part-5-gateways/010-alf-gateway.md) — configuration, session lifecycle, command reference, and troubleshooting
+- [ALF TCP Gateway](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — configuration, session lifecycle, command reference, and troubleshooting
 - [ALF Protocol Reference](../protocols-and-clients/part-2-specifications/010-alf.md) — formal wire syntax and full field/enum definitions
 - [ALF Console (pm-alf-console)](../participant-guide/part-2-orders/010-the-trader-console.md) — interactive command reference for `pm-alf-console`
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)

@@ -76,12 +76,12 @@ flowchart TD
 
 Nothing is written until the edited file has passed the same four
 verification layers as `pm-config-deploy` (see
-[Config Verifier](../part-2-configure/020-config-verifier.md)). A refusal at any step leaves both
+[Config Verifier](../../operator-setup/part-2-configure/020-config-verifier.md)). A refusal at any step leaves both
 the YAML and the deployed artifact exactly as they were.
 
 ## Which file is edited
 
-[The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) separates the YAML you **author** from
+[The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) separates the YAML you **author** from
 the compiled artifact the exchange **runs**. Every artifact records the file
 it was compiled from in `meta.source_path`. `pm-new-symbol` edits that
 source, never the artifact.
@@ -229,7 +229,7 @@ unchanged, and exits with code 1 (a usage error exits with 2).
 | `exceeds …'s obligation` / `below …'s obligation` | The explicit quote breaks the market maker's obligation | Tighten the spread or raise the quantities |
 | `… has a bid of …` | The default spread would push the bid to zero or below (penny stocks) | Give `--mm-bid-price` / `--mm-ask-price`, or more `--tick-decimals` |
 | `holds saved state for …` | `book_stats.json`, `gtc_orders.json` or `gtc_combos.json` still holds data for this symbol name | Run again with `--discard-saved-state` (see below) |
-| `would make … invalid`, followed by check codes | The edited file fails validation (for example a bad `--field` value) | Fix what the listed codes describe (see [Config Verifier](../part-2-configure/020-config-verifier.md)) |
+| `would make … invalid`, followed by check codes | The edited file fails validation (for example a bad `--field` value) | Fix what the listed codes describe (see [Config Verifier](../../operator-setup/part-2-configure/020-config-verifier.md)) |
 | `rewrite 'symbols' in block style` / `cannot be appended …` | The YAML layout cannot be edited safely | Add the symbol by hand |
 
 !!! warning "Saved state wins over the listing"
@@ -248,7 +248,7 @@ unchanged, and exits with code 1 (a usage error exits with 2).
     touched. The heavy alternative, `pm-opctl-cli clear --state`, also
     deletes every other symbol's resting orders and last prices,
     `clearing.db` (all positions and P&L), `stats.db`, the index state and
-    the market model's values. See [Persistence](../part-6-observe-and-recover/010-persistence.md).
+    the market model's values. See [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md).
 
 ## The IPO-day checklist
 
@@ -256,7 +256,7 @@ The command handles the configuration. These steps are yours:
 
 1. **Before**: agree the offer price, shares outstanding, tick size, and which
    market maker will support the stock. `pm-valuation` works out the first two
-   for a fictive company (see [IPO Valuation](020-valuation.md)). Decide on day-one risk settings. A
+   for a fictive company (see [IPO Valuation Guide](../../valuation-guide/00-front/010-how-to-use-this-book.md)). Decide on day-one risk settings. A
    tighter collar and an `order_limits` cap are common for a new listing.
 2. **Stop the exchange**: all of it, not just `pm-engine`. Every process reads
    the configuration only when it starts. A gateway restarted on its own
@@ -276,8 +276,8 @@ The command handles the configuration. These steps are yours:
    seed quote is then sized against it.
 8. **Index membership** is a separate decision. The symbol does not join any
    index. Add it later as a constituent (see
-   [Market Index](070-market-index.md) and
-   [Index Administration (`pm-index-admin-cli`)](080-index-administration.md)).
+   [Market Index](../part-2-measure-and-close/070-market-index.md) and
+   [Index Administration (`pm-index-admin-cli`)](../part-2-measure-and-close/080-index-administration.md)).
 9. **Start** the exchange. With `sessions_enabled: true`, the new symbol takes
    part in the opening auction like every other symbol. That is where a real
    IPO's opening price is discovered (see
@@ -312,11 +312,11 @@ The command handles the configuration. These steps are yours:
 
 ## Where to go next
 
-- [IPO Valuation](020-valuation.md) - finding the offer price with `pm-valuation`
-- [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) - authored YAML, the compiled artifact and `pm-config-deploy`
-- [Config Verifier](../part-2-configure/020-config-verifier.md) - what the validation codes mean
-- [Running the Exchange](../part-3-run/010-running-the-exchange.md) - stopping and starting with `pm-opctl-cli`
+- [IPO Valuation Guide](../../valuation-guide/00-front/010-how-to-use-this-book.md) - finding the offer price with `pm-valuation`
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) - authored YAML, the compiled artifact and `pm-config-deploy`
+- [Config Verifier](../../operator-setup/part-2-configure/020-config-verifier.md) - what the validation codes mean
+- [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md) - stopping and starting with `pm-opctl-cli`
 - [Market Making](../../participant-guide/part-3-market-making/020-market-making.md) - seed quotes and obligations
 - [Risk Controls](040-risk-controls.md) - collars and circuit breakers around the IPO price
-- [Market Index](070-market-index.md) - adding the new symbol to an index
-- [Persistence](../part-6-observe-and-recover/010-persistence.md) - the saved state that can override a listing
+- [Market Index](../part-2-measure-and-close/070-market-index.md) - adding the new symbol to an index
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) - the saved state that can override a listing

@@ -26,7 +26,7 @@ and the REST API:
 
 This chapter does not cover the ready-to-use engine configuration templates
 under `docs/examples/ref_data` — see
-[Example Engine Configs](../../operator-guide/part-2-configure/040-example-configs.md) for those.
+[Example Engine Configs](../../operator-setup/part-2-configure/040-example-configs.md) for those.
 
 See also: [Protocol Overview](../part-1-choosing-and-connecting/010-protocols-overview.md)
 
@@ -344,7 +344,7 @@ ORDERS
 
 See also:
 
-- [ALF Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md)
+- [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md)
 - [ALF Protocol Reference](../part-2-specifications/010-alf.md)
 
 
@@ -488,7 +488,7 @@ SUB|CH=TOP,TRADE|SYM=AAPL
 
 See also:
 
-- [Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md)
+- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)
 - [CALF Protocol Reference](../part-2-specifications/030-calf.md)
 
 
@@ -639,7 +639,7 @@ SUB|CH=CLEARING|SYM=*
 
 See also:
 
-- [Post-Trade Dissemination (RALF)](../../operator-guide/part-5-gateways/040-ralf-gateway.md)
+- [Post-Trade Dissemination (RALF)](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md)
 - [RALF Protocol Reference](../part-2-specifications/040-ralf.md)
 
 
@@ -762,7 +762,7 @@ HELLO|CLIENT=manual01|PROTO=DC1|ID=TRADER01
 
 See also:
 
-- [Drop-Copy TCP Gateway](../../operator-guide/part-5-gateways/060-drop-copy-gateway.md)
+- [Drop-Copy TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md)
 - [Drop Copy](../part-3-session-behaviour/060-drop-copy.md)
 
 
@@ -947,7 +947,7 @@ library or a binary client tool to verify connectivity.
 
 See also:
 
-- [BALF Gateway](../../operator-guide/part-5-gateways/020-balf-gateway.md)
+- [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md)
 - [BALF Protocol Reference](../part-2-specifications/020-balf.md)
 
 
@@ -1161,7 +1161,7 @@ curl -s -X POST \
 
 See also:
 
-- [API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md)
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)
 
 
 ---

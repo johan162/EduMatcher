@@ -3,7 +3,7 @@
 This chapter is the field-by-field reference for `engine_config.yaml`: every
 top-level key, which process reads it, and the settings of each section. For
 how to write, check and deploy a configuration, read the Operator's Guide
-chapter [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md);
+chapter [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md);
 for the formal grammar and validation rules, see
 [Engine Configuration Specification](030-formal-specification.md).
 
@@ -13,7 +13,7 @@ The current parser recognizes these top-level keys:
 
 | Key                        | Required when file exists? | Used by                         | Purpose                                                                   |
 |----------------------------|---------------------------:|---------------------------------|---------------------------------------------------------------------------|
-| `include`                  |                         No | Every tool that reads the authored file | List of files merged into the configuration; see [Splitting the file](../../operator-guide/part-2-configure/005-the-configuration-file.md#splitting-the-file-with-include) |
+| `include`                  |                         No | Every tool that reads the authored file | List of files merged into the configuration; see [Splitting the file](../../operator-setup/part-2-configure/005-the-configuration-file.md#splitting-the-file-with-include) |
 | `symbols`                  |                        Yes | Engine                          | Accepted symbols and per-symbol settings                                  |
 | `participants`             |                        Yes | Engine                          | Participant identities allowed to connect, with per-participant settings |
 | `participant_defaults`     |                         No | Engine                          | Values a `participants` entry inherits when it omits them                 |
@@ -78,8 +78,8 @@ section.
     and cross-validates the whole file, and the viewer displays all of it,
     including sections no runtime process consumes on its own. Neither is a
     "reader" in the operational sense above — see
-    [Verify Configs with `pm-cverifier`](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#verify-configs-with-pm-cverifier) and
-    [Inspect Configs with `pm-config-show`](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show).
+    [Verify Configs with `pm-cverifier`](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#verify-configs-with-pm-cverifier) and
+    [Inspect Configs with `pm-config-show`](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show).
 
 Two practical consequences follow from this split:
 
@@ -190,12 +190,12 @@ want abandoned sessions released quickly.
 - Changing the block takes effect when `pm-alf-gwy` is restarted; `pm-engine`
   does not need to be restarted, since it never reads this block.
 - `pm-config-gen` emits the block with `--alf-gateway` and the `--alf-*`
-  overrides listed under [ALF gateway options](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#option-reference).
+  overrides listed under [ALF gateway options](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#option-reference).
 - `pm-cverifier` validates every field above and reports an unrecognised key in
   the block (`S121`), which would otherwise be ignored and leave the default in
   force.
 
-See [ALF Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md) for operating the gateway and
+See [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) for operating the gateway and
 [ALF Protocol](../../protocols-and-clients/part-2-specifications/010-alf.md) for the message formats.
 
 
@@ -332,7 +332,7 @@ balf_gateway:
 
 If you prefer to generate this block instead of writing it by hand,
 `pm-config-gen` can emit it with `--balf-gateway` and optional `--balf-*`
-overrides.  See [BALF TCP Gateway](../../operator-guide/part-5-gateways/020-balf-gateway.md) for the full
+overrides.  See [BALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) for the full
 client-facing documentation.
 
 
@@ -374,7 +374,7 @@ address for one run.
 
 If you prefer to generate this block instead of writing it by hand,
 `pm-config-gen` can emit it with `--dc-gateway` and optional `--dc-*`
-overrides. See [Drop-Copy Gateway](../../operator-guide/part-5-gateways/060-drop-copy-gateway.md) for the full
+overrides. See [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) for the full
 client-facing documentation.
 
 
@@ -523,7 +523,7 @@ specified.
 `pm-log-srv` reads an optional top-level `log_server` block from the same
 `engine_config.yaml` file. This block is not consumed by `pm-engine`; it is
 consumed by the centralized LALF log-collector process. See
-[Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) for the operational guide (starting
+[Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) for the operational guide (starting
 the server, using `pm-log-cli`) and [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md)
 for the normative wire specification.
 
@@ -564,7 +564,7 @@ Everything above configures how logging gets *in* to `pm-log-srv`. The
 fields below configure how it gets back *out*: `pm-log-srv` also binds a
 ZeroMQ `PUB`/`PULL` pair so live log viewers can be pushed rows as they are
 committed, rather than polling `log.db` on a timer. See
-[LALF-PS](../../operator-guide/part-6-observe-and-recover/040-log-server.md#lalf-ps-the-zeromq-log-distribution-interface) for
+[LALF-PS](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md#lalf-ps-the-zeromq-log-distribution-interface) for
 the full interface.
 
 ```yaml
@@ -616,7 +616,7 @@ If you prefer to generate this block instead of writing it by hand,
 `pm-config-gen` can emit it with `--log-server` and the associated
 `--log-server-*` options — see "Log server options" and "Log server LALF-PS
 options" in
-[Generate Configs with pm-config-gen](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#generate-configs-with-pm-config-gen).
+[Generate Configs with pm-config-gen](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#generate-configs-with-pm-config-gen).
 
 ### `log_server.client` — read by every other process
 
@@ -635,7 +635,7 @@ log records to the server.
 
 `pm-monitor` and every process that sends a health beacon read an optional
 top-level `monitor` block. An absent block means every default below, with
-monitoring on. See [Health Monitoring](../../operator-guide/part-6-observe-and-recover/060-health-monitor.md) for the
+monitoring on. See [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md) for the
 operational guide.
 
 ```yaml
@@ -683,7 +683,7 @@ reaching `bind_address`) and the two ports against every other listener
 (`M018`, counted even when the block is absent). `pm-config-gen` writes the
 block with `--monitor` and the `--monitor-*` options — see "Monitor options"
 in
-[Generate Configs with pm-config-gen](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#generate-configs-with-pm-config-gen).
+[Generate Configs with pm-config-gen](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#generate-configs-with-pm-config-gen).
 
 
 ## Engine Behavior Flags
@@ -1010,8 +1010,8 @@ Only symbols declared under `symbols` are accepted by the configured engine.
     opening quote up front, and those values seed the book and both risk-control
     references. The symbol universe is fixed at startup — the engine does
     **not** support adding symbols intra-day. See
-    [Adding or Removing Symbols](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols) and
-    [Risk Controls - Day one (IPO) behaviour](../../operator-guide/part-4-run-a-market/040-risk-controls.md#day-one-ipo-behaviour).
+    [Adding or Removing Symbols](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols) and
+    [Risk Controls - Day one (IPO) behaviour](../../operator-market/part-1-open-the-market/040-risk-controls.md#day-one-ipo-behaviour).
 
 ```yaml
 symbols:
@@ -1064,7 +1064,7 @@ its `level`, or `risk_controls.default_level` — see
 the collar's static-band `reference_price` at startup as follows:
 
 1. Persisted `<DATA_DIR>/book_stats.json` values are restored first (see
-  [Startup and Persistence Order](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#startup-and-persistence-order)). If the
+  [Startup and Persistence Order](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#startup-and-persistence-order)). If the
    symbol has a persisted `last_buy_price`, it is used.
 2. Otherwise, if the symbol has a persisted `last_sell_price`, it is used.
 3. Otherwise, fall back to the config file's `last_buy_price`.
@@ -1186,7 +1186,7 @@ Meaning of collar values:
 - `dynamic_band_pct` is an incremental guard around the latest trade price.
   A value of `0.02` means allow prices within ±2% of the latest fill.
 
-This is the same behavior described in [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md)
+This is the same behavior described in [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md)
 and implemented in `src/edumatcher/engine/collar.py`.
 
 Validation rules:
@@ -1219,7 +1219,7 @@ set; they never create a collar on their own.
 `circuit_breaker` sections merge over it field by field.
 
 For an operational comparison of symbol-level circuit breakers versus symbol
-price collars, see [Risk Controls - Price collars vs circuit breakers](../../operator-guide/part-4-run-a-market/040-risk-controls.md#price-collars-vs-circuit-breakers).
+price collars, see [Risk Controls - Price collars vs circuit breakers](../../operator-market/part-1-open-the-market/040-risk-controls.md#price-collars-vs-circuit-breakers).
 
 ```yaml
 circuit_breaker_defaults:
@@ -1326,7 +1326,7 @@ restored on the next start. `seed_once: true` skips injection when the gateway
 already has a restored live quote on the symbol; a quote that was fully traded
 away or expired is not restored, so its seed fires again. `seed_once: false`
 injects on every startup, replacing any restored quote. See
-[Persistence](../../operator-guide/part-6-observe-and-recover/010-persistence.md).
+[Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md).
 
 
 ## Startup Market-Maker Combo Seeds
@@ -1393,7 +1393,7 @@ weekday (`mon`..`sun`) resolves to its own five-time block, or CLOSED if
 unconfigured; `weekdays:`/`weekend:` are shortcuts for repeating one block
 across Monday-Friday or Saturday+Sunday, and `holidays:` gives bank holidays
 their own schedule instead of defaulting to CLOSED. See
-[Session Scheduling → Configuring the schedule](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#configuring-the-schedule)
+[Session Scheduling → Configuring the schedule](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#configuring-the-schedule)
 for the full set of keys, precedence rules, and worked examples.
 
 ```yaml
@@ -1459,7 +1459,7 @@ Under `--daily`, a CLOSED day is skipped and the scheduler sleeps through to
 the next day that resolves to a schedule, rather than the next calendar day.
 In single-shot mode (the default, no `--daily`), the scheduler simply sends
 no transitions and exits if today is CLOSED. See
-[Session Scheduling → Bank holidays and weekends](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#bank-holidays-and-weekends)
+[Session Scheduling → Bank holidays and weekends](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#bank-holidays-and-weekends)
 for the full behavior breakdown by run mode.
 
 `locale.session_timezone` — the IANA timezone (e.g. `"Europe/Stockholm"`,
@@ -1522,7 +1522,7 @@ Ranges use mathematical interval notation: `(a, b)` is open (exclusive),
 | `balf_gateway`             | mapping |       No | —                                                     | —                      | `pm-balf-gwy` settings; see [Configuring `pm-balf-gwy`](#configuring-pm-balf-gwy) |
 | `market_data_gateway`      | mapping |       No | —                                                     | —                      | `pm-md-gwy` settings; see [Configuring `pm-md-gwy`](#configuring-pm-md-gwy) |
 | `post_trade_gateway`       | mapping |       No | —                                                     | —                      | `pm-ralf-gwy` settings; see [Configuring `pm-ralf-gwy`](#configuring-pm-ralf-gwy) |
-| `dc_gateway`               | mapping |       No | —                                                     | —                      | `pm-dc-gwy` settings; see [Drop-Copy Gateway](../../operator-guide/part-5-gateways/060-drop-copy-gateway.md) |
+| `dc_gateway`               | mapping |       No | —                                                     | —                      | `pm-dc-gwy` settings; see [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) |
 | `log_server`               | mapping |       No | —                                                     | —                      | `pm-log-srv` settings; see [Configuring `pm-log-srv`](#configuring-pm-log-srv) |
 | `api_gateways`             | mapping |       No | —                                                     | —                      | Named `pm-api-gwy` instances; see [Configuring `pm-api-gwy`](#configuring-pm-api-gwy) |
 | `monitor`                  | mapping |       No | —                                                     | —                      | `pm-monitor` and health-beacon settings; an absent block means defaults, with the monitor enabled; see [Configuring `pm-monitor`](#configuring-pm-monitor) |
@@ -1543,7 +1543,7 @@ Ranges use mathematical interval notation: `(a, b)` is open (exclusive),
 
 | Field | Type | Required | Default | Allowed values / range | Constraint |
 |---|---|---:|---|---|---|
-| `country` | str | No | `"Sweden"` | Country name or ISO 3166-1 alpha-2 code | Unrecognized value falls back to the default (see `M026` in [Config Verifier](../../operator-guide/part-2-configure/020-config-verifier.md)) |
+| `country` | str | No | `"Sweden"` | Country name or ISO 3166-1 alpha-2 code | Unrecognized value falls back to the default (see `M026` in [Config Verifier](../../operator-setup/part-2-configure/020-config-verifier.md)) |
 | `session_timezone` | str | No | `"Europe/Stockholm"` | `"UTC"` or an IANA timezone name | Unrecognized value is rejected |
 
 ---
@@ -1625,7 +1625,7 @@ Ranges use mathematical interval notation: `(a, b)` is open (exclusive),
 ### `circuit_breaker_defaults.reopening` and `symbols.<SYMBOL>.circuit_breaker.reopening` fields
 
 Governs how a circuit-breaker halt ends — see
-[Risk Controls - Automated Corridor Expansion](../../operator-guide/part-4-run-a-market/040-risk-controls.md#automated-corridor-expansion-ace).
+[Risk Controls - Automated Corridor Expansion](../../operator-market/part-1-open-the-market/040-risk-controls.md#automated-corridor-expansion-ace).
 
 | Field | Type | Required | Default | Allowed values / range | Constraint |
 |---|---|---:|---|---|---|

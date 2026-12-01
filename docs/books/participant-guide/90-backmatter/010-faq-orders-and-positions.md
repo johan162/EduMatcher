@@ -5,7 +5,7 @@ was rejected or did not trigger, how average cost and saved orders behave, and
 what self-match prevention does. The first-day questions are in the Quick Start
 Guide's [FAQ & Common Mistakes](../../quick-start/90-backmatter/010-faq.md);
 how the exchange is installed, configured and operated is in the Operator's
-Guide's [FAQ: Setup and Operation](../../operator-guide/90-backmatter/010-faq-setup-and-operation.md).
+Guide's [FAQ: Setup and Operation](../../operator-setup/90-backmatter/010-faq-setup-and-operation.md).
 
 ## Order types
 

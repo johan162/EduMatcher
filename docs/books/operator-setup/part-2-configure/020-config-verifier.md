@@ -520,7 +520,7 @@ The rules that relate two `monitor` fields are semantic checks (`M029`,
 `M030`, `M031`); a `monitor` port that collides with another listener, or
 `pull_port` equal to `pub_port`, is `M018`.
 
-See [Health Monitoring](../part-6-observe-and-recover/060-health-monitor.md#configuration)
+See [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md#configuration)
 for what these fields do.
 
 ### Layer 3 — Semantic (`M001`–`M033`)

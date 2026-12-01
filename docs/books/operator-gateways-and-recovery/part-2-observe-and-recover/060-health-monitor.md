@@ -347,10 +347,10 @@ monitor:
 
 `pm-config-gen --monitor` writes the whole block, and the `--monitor-*`
 options set its fields (see "Monitor options" in
-[Generate Configs with `pm-config-gen`](../part-2-configure/010-the-configuration-workflow.md#generate-configs-with-pm-config-gen)).
+[Generate Configs with `pm-config-gen`](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#generate-configs-with-pm-config-gen)).
 `pm-cverifier` checks the block's shape (`S124`–`S131`), its cross-field
 rules (`M029`–`M031`) and its ports against every other listener (`M018`); see
-[Config Verifier](../part-2-configure/020-config-verifier.md). Changing
+[Config Verifier](../../operator-setup/part-2-configure/020-config-verifier.md). Changing
 `locale.session_timezone` on an exchange with history makes `pm-monitor`
 refuse to start (see above).
 
@@ -480,9 +480,9 @@ pm-monitor-cli --format json status | jq '.processes[] | {key, state}'
 
 - [Operator Dashboard (`pm-dash`)](070-operator-dashboard.md) — the same
   snapshot and history in a browser
-- [Running the Exchange](../part-3-run/010-running-the-exchange.md) — `pm-opctl-cli` profiles
+- [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md) — `pm-opctl-cli` profiles
 - [Centralized Log Server](040-log-server.md) — where `pm-monitor`'s
   breach and state-change lines go
-- [Config Verifier](../part-2-configure/020-config-verifier.md) — `S124`–`S131`, `M029`–`M031`
+- [Config Verifier](../../operator-setup/part-2-configure/020-config-verifier.md) — `S124`–`S131`, `M029`–`M031`
 - [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — `health.beacon`, `health.snapshot`, `health.event`
 - [SQLite Schemas](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md) — `metrics.db` in full

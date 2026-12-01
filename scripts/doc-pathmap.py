@@ -12,7 +12,10 @@ from pathlib import Path
 BOOKS = {
     "quick-start",
     "participant-guide",
-    "operator-guide",
+    "operator-setup",
+    "operator-market",
+    "operator-gateways-and-recovery",
+    "valuation-guide",
     "reference-manual",
     "protocols-and-clients",
     "architecture-and-development",

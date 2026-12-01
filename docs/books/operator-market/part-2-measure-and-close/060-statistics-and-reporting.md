@@ -801,7 +801,7 @@ takes exactly one of the five values from the engine's session model:
 | `CLOSING_AUCTION` | Auction collection before the closing uncross |
 | `CLOSED` | Market closed — **the only value that makes `close_level` final** |
 
-See [Session Scheduling and Auctions](030-sessions-and-scheduling.md#session-phases)
+See [Session Scheduling and Auctions](../part-1-open-the-market/030-sessions-and-scheduling.md#session-phases)
 for the full phase model.
 
 **Use case**: Intraday index charting, index-level history queries for `pm-terminal`-style viewers, reconstructing an index's level trajectory over any time window.
@@ -2103,8 +2103,8 @@ If the figures disagree, check in this order:
 
 **In this book:**
 
-- [Audit Trail](../part-6-observe-and-recover/020-audit-trail.md) — `pm-audit-cli` for querying the full event log
-- [Persistence](../part-6-observe-and-recover/010-persistence.md) — where all data files are stored
+- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) — `pm-audit-cli` for querying the full event log
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) — where all data files are stored
 
 **Reference Manual:**
 

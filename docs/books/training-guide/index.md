@@ -37,7 +37,7 @@ taken early:
 ### What you need
 
 - **EduMatcher installed.** Any of the routes in the Operator's Guide
-  [Installation](../operator-guide/part-1-install-and-deploy/010-installation.md)
+  [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md)
   chapter works; chapter 00 walks through them and helps you pick.
 - **Several terminals.** The exchange is a set of processes, and this guide
   asks you to watch them side by side. A multiplexer (`tmux`, `screen`) or
@@ -142,8 +142,8 @@ is reading the chapters in order.
 
 | # | Chapter | You will be able to | Background reading |
 |---|---------|---------------------|-------------|
-| 00 | [Installation & Setup](000-installation.md) | Install EduMatcher and know where its files live | [Installation](../operator-guide/part-1-install-and-deploy/010-installation.md), [Quick Start Guide](../quick-start/part-1-see-it-run/020-install-and-start.md) |
-| 01 | [Configuring & Starting Up](010-configuring-startup.md) | Author, verify, deploy a configuration; start the engine, scheduler and both consoles | [The Configuration Workflow](../operator-guide/part-2-configure/010-the-configuration-workflow.md), [Config Verifier](../operator-guide/part-2-configure/020-config-verifier.md), [Running the Exchange](../operator-guide/part-3-run/010-running-the-exchange.md) |
+| 00 | [Installation & Setup](000-installation.md) | Install EduMatcher and know where its files live | [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md), [Quick Start Guide](../quick-start/part-1-see-it-run/020-install-and-start.md) |
+| 01 | [Configuring & Starting Up](010-configuring-startup.md) | Author, verify, deploy a configuration; start the engine, scheduler and both consoles | [The Configuration Workflow](../operator-setup/part-2-configure/010-the-configuration-workflow.md), [Config Verifier](../operator-setup/part-2-configure/020-config-verifier.md), [Running the Exchange](../operator-setup/part-3-run/010-running-the-exchange.md) |
 | 02 | [Setting Up Market-Maker Liquidity](020-setting-up-MM-bots.md) | Seed a two-sided book so there is something to trade against | [Market Making](../participant-guide/part-3-market-making/020-market-making.md), [Market-Maker Bot](../participant-guide/part-3-market-making/030-the-market-maker-bot.md) |
 | 03 | [The First Trade](030-the-first-trade.md) | Submit orders, read fills, follow an order's lifecycle | [ALF Console](../participant-guide/part-2-orders/010-the-trader-console.md), [Order Types](../participant-guide/part-2-orders/020-order-types.md) |
 
@@ -153,9 +153,9 @@ is reading the chapters in order.
 |---|---------|---------------------|-------------|
 | 04 | [Amending Orders](040-amending-orders.md) | Change price and quantity, and predict the effect on queue priority | [Order Amendment](../participant-guide/part-2-orders/020-order-types.md#order-amendment-amend) |
 | 05 | [Order Types Deep Dive](050-order-types.md) | Use MARKET, STOP, STOP_LIMIT, FOK, IOC, ICEBERG and TRAILING_STOP | [Order Types](../participant-guide/part-2-orders/020-order-types.md) |
-| 06 | [Time-in-Force & Sessions](060-time-in-force-sessions.md) | Choose a TIF and predict how each session phase treats it | [Auctions & Scheduling](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md) |
-| 07 | [Auctions](070-auctions.md) | Run an auction and compute the equilibrium price by hand | [Auctions & Scheduling — Equilibrium price](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#equilibrium-price) |
-| 08 | [Cancelling & Managing Orders](080-cancelling-orders.md) | Inspect and cancel resting orders; use the operator's bulk-cancel tools | [ALF Console](../participant-guide/part-2-orders/010-the-trader-console.md), [The Admin Console and Exchange Commands](../operator-guide/part-3-run/020-admin-console-and-commands.md) |
+| 06 | [Time-in-Force & Sessions](060-time-in-force-sessions.md) | Choose a TIF and predict how each session phase treats it | [Auctions & Scheduling](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) |
+| 07 | [Auctions](070-auctions.md) | Run an auction and compute the equilibrium price by hand | [Auctions & Scheduling — Equilibrium price](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#equilibrium-price) |
+| 08 | [Cancelling & Managing Orders](080-cancelling-orders.md) | Inspect and cancel resting orders; use the operator's bulk-cancel tools | [ALF Console](../participant-guide/part-2-orders/010-the-trader-console.md), [The Admin Console and Exchange Commands](../operator-setup/part-3-run/020-admin-console-and-commands.md) |
 
 ### Part III — Liquidity, risk and results
 
@@ -163,21 +163,21 @@ is reading the chapters in order.
 |---|---------|---------------------|-------------|
 | 09 | [Market Making](090-market-making.md) | Run a two-sided quote by hand and inspect its legs | [Market Making](../participant-guide/part-3-market-making/020-market-making.md) |
 | 10 | [Combo Orders](100-combo-orders.md) | Size and close pairs/baskets; test OCO exits, conditional legs, failure cascades and recovery | [Combo Orders](../participant-guide/part-2-orders/030-combo-and-oco-orders.md) |
-| 11 | [Risk Controls](110-risk-controls.md) | Configure and trigger collars, circuit breakers, halts and the kill switch | [Risk Controls](../operator-guide/part-4-run-a-market/040-risk-controls.md) |
+| 11 | [Risk Controls](110-risk-controls.md) | Configure and trigger collars, circuit breakers, halts and the kill switch | [Risk Controls](../operator-market/part-1-open-the-market/040-risk-controls.md) |
 | 12 | [P&L & Clearing](120-pnl-clearing.md) | Read positions, VWAP cost and realized/unrealized P&L | [Positions and P&L](../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md) |
-| 13 | [Market Data & Drop Copy](130-market-data-drop-copy.md) | Explain the market-data and drop-copy feeds and watch them | [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md), [DC Gateway](../operator-guide/part-5-gateways/060-drop-copy-gateway.md) |
+| 13 | [Market Data & Drop Copy](130-market-data-drop-copy.md) | Explain the market-data and drop-copy feeds and watch them | [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md), [DC Gateway](../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) |
 | 14 | [AI Traders & News](140-ai-traders.md) | Run an AI market with a hidden true value and move it with news | [AI Traders](../participant-guide/part-4-automated-trading/010-ai-traders.md) |
 
 ### Part IV — Running a full session
 
 | # | Chapter | You will be able to | Background reading |
 |---|---------|---------------------|-------------|
-| 15 | [Statistics & Reporting](150-statistics-reporting.md) | Query OHLCV, trades and snapshots for analysis | [Statistics and Reporting](../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md) |
-| 16 | [Persistence & Recovery](160-persistence-recovery.md) | Say what survives a restart, and verify it | [Persistence](../operator-guide/part-6-observe-and-recover/010-persistence.md), [Audit Trail](../operator-guide/part-6-observe-and-recover/020-audit-trail.md) |
-| 17 | [Capstone Scenario](170-capstone-scenario.md) | Run a full session end to end, combining everything above | [Running the Exchange](../operator-guide/part-3-run/010-running-the-exchange.md) |
+| 15 | [Statistics & Reporting](150-statistics-reporting.md) | Query OHLCV, trades and snapshots for analysis | [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) |
+| 16 | [Persistence & Recovery](160-persistence-recovery.md) | Say what survives a restart, and verify it | [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md), [Audit Trail](../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) |
+| 17 | [Capstone Scenario](170-capstone-scenario.md) | Run a full session end to end, combining everything above | [Running the Exchange](../operator-setup/part-3-run/010-running-the-exchange.md) |
 | 18 | [Exchange Observer Processes](180-exchange-observer-processes.md) | Compare the book, tape, order monitor, audit trail, stats and clearing views side by side | [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) |
-| 19 | [Advanced Admin Operations](190-advanced-admin-operations.md) | Use `KICK`, `QCANCEL`, `CANCEL_SYM` and manual session overrides | [The Admin Console and Exchange Commands](../operator-guide/part-3-run/020-admin-console-and-commands.md) |
-| 20 | [Closing the Day](195-closing-the-day.md) | Settle a trading day with `pm-eod`, read the statements, and recover from a missed day, a broken roster and trading after the close | [Closing the Day](../operator-guide/part-4-run-a-market/100-closing-the-day.md) |
+| 19 | [Advanced Admin Operations](190-advanced-admin-operations.md) | Use `KICK`, `QCANCEL`, `CANCEL_SYM` and manual session overrides | [The Admin Console and Exchange Commands](../operator-setup/part-3-run/020-admin-console-and-commands.md) |
+| 20 | [Closing the Day](195-closing-the-day.md) | Settle a trading day with `pm-eod`, read the statements, and recover from a missed day, a broken roster and trading after the close | [Closing the Day](../operator-market/part-2-measure-and-close/100-closing-the-day.md) |
 
 ### Part V — Integration and advanced topics
 
@@ -188,18 +188,18 @@ and 29 prices an IPO.
 | # | Chapter | You will be able to | Background reading |
 |---|---------|---------------------|-------------|
 | 21 | [Drop-Copy Replay & Recovery](200-drop-copy-replay-recovery.md) | Detect sequence gaps and recover a consumer | [Drop Copy — Replay](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#replay) |
-| 22 | [Automation & MM Bot Tuning](210-automation-commandclient-mm-bot.md) | Script operator workflows and tune `pm-mm-bot` | [The Admin Console and Exchange Commands](../operator-guide/part-3-run/020-admin-console-and-commands.md), [Market-Maker Bot](../participant-guide/part-3-market-making/030-the-market-maker-bot.md) |
-| 23 | [RALF Post-Trade Protocol](220-ralf.md) | Write a clearing, drop-copy or audit consumer | [RALF Gateway](../operator-guide/part-5-gateways/040-ralf-gateway.md), [RALF Protocol](../protocols-and-clients/part-2-specifications/040-ralf.md) |
-| 24 | [CALF Market-Data Protocol](230-calf.md) | Write a market-data consumer with snapshots and replay | [CALF Gateway](../operator-guide/part-5-gateways/030-calf-gateway.md), [CALF Protocol](../protocols-and-clients/part-2-specifications/030-calf.md) |
-| 25 | [API Gateway REST/WebSocket](240-api-gwy.md) | Trade and query over REST, and stream over WebSocket | [API Gateway](../operator-guide/part-5-gateways/050-api-gateway.md), [REST API Reference](../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md) |
-| 26 | [Market Index (`pm-index`)](250-index.md) | Run an index and apply corporate actions without disturbing its level | [Market Index](../operator-guide/part-4-run-a-market/070-market-index.md), [Index Administration (`pm-index-admin-cli`)](../operator-guide/part-4-run-a-market/080-index-administration.md) |
-| 27 | [ALF TCP Gateway](260-alf-gwy.md) | Speak ALF over a raw socket | [ALF Gateway](../operator-guide/part-5-gateways/010-alf-gateway.md), [ALF Protocol](../protocols-and-clients/part-2-specifications/010-alf.md) |
-| 28 | [BALF TCP Gateway](270-balf-gwy.md) | Speak the binary order-entry protocol | [BALF Gateway](../operator-guide/part-5-gateways/020-balf-gateway.md), [BALF Protocol](../protocols-and-clients/part-2-specifications/020-balf.md) |
-| 29 | [IPO Valuation](280-ipo-valuation.md) | Price an IPO, then list it and let the opening auction judge the price | [IPO Valuation](../operator-guide/part-4-run-a-market/020-valuation.md), [Listing a New Symbol](../operator-guide/part-4-run-a-market/010-new-symbols.md) |
+| 22 | [Automation & MM Bot Tuning](210-automation-commandclient-mm-bot.md) | Script operator workflows and tune `pm-mm-bot` | [The Admin Console and Exchange Commands](../operator-setup/part-3-run/020-admin-console-and-commands.md), [Market-Maker Bot](../participant-guide/part-3-market-making/030-the-market-maker-bot.md) |
+| 23 | [RALF Post-Trade Protocol](220-ralf.md) | Write a clearing, drop-copy or audit consumer | [RALF Gateway](../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md), [RALF Protocol](../protocols-and-clients/part-2-specifications/040-ralf.md) |
+| 24 | [CALF Market-Data Protocol](230-calf.md) | Write a market-data consumer with snapshots and replay | [CALF Gateway](../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md), [CALF Protocol](../protocols-and-clients/part-2-specifications/030-calf.md) |
+| 25 | [API Gateway REST/WebSocket](240-api-gwy.md) | Trade and query over REST, and stream over WebSocket | [API Gateway](../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md), [REST API Reference](../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md) |
+| 26 | [Market Index (`pm-index`)](250-index.md) | Run an index and apply corporate actions without disturbing its level | [Market Index](../operator-market/part-2-measure-and-close/070-market-index.md), [Index Administration (`pm-index-admin-cli`)](../operator-market/part-2-measure-and-close/080-index-administration.md) |
+| 27 | [ALF TCP Gateway](260-alf-gwy.md) | Speak ALF over a raw socket | [ALF Gateway](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md), [ALF Protocol](../protocols-and-clients/part-2-specifications/010-alf.md) |
+| 28 | [BALF TCP Gateway](270-balf-gwy.md) | Speak the binary order-entry protocol | [BALF Gateway](../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md), [BALF Protocol](../protocols-and-clients/part-2-specifications/020-balf.md) |
+| 29 | [IPO Valuation](280-ipo-valuation.md) | Price an IPO, then list it and let the opening auction judge the price | [IPO Valuation Guide](../valuation-guide/00-front/010-how-to-use-this-book.md), [Listing a New Symbol](../operator-market/part-1-open-the-market/010-new-symbols.md) |
 
 ## After the training
 
 Use the [Participant Guide](../participant-guide/00-front/010-how-to-use-this-book.md),
-the [Operator's Guide](../operator-guide/00-front/010-how-to-use-this-book.md), the
+the [Operator's Guide](../operator-setup/00-front/010-how-to-use-this-book.md), the
 [Reference Manual](../reference-manual/00-front/010-how-to-use-this-book.md)
 and the [Glossary](../reference-manual/90-backmatter/010-glossary.md) for day-to-day reference.

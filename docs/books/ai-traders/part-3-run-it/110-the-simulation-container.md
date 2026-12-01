@@ -291,7 +291,7 @@ database.
 
 ### End of day
 
-After each close the scheduler starts [`pm-eod`](../../operator-guide/part-4-run-a-market/100-closing-the-day.md),
+After each close the scheduler starts [`pm-eod`](../../operator-market/part-2-measure-and-close/100-closing-the-day.md),
 which turns the day's gains and losses into a **statement for every trader**
 (AI001–AI100, MM01 and the desks), keeps a running **balance** for each, and
 backs up the databases. Nothing needs configuring. The fictional currency
@@ -315,7 +315,7 @@ Ask for the current standings at any time, from inside the container:
 There is no `roster.yaml`, so statements carry the gateway names (`AI042`)
 rather than people's names. To label the desks `TRADER01`–`TRADER10` for a
 class, add a `ref_data/roster.yaml` in the data directory (see
-[Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md#the-roster-file)).
+[Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md#the-roster-file)).
 A day settles only when the market has actually closed, so a weekend or a
 holiday produces no statements.
 

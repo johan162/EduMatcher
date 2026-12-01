@@ -21,8 +21,8 @@ You will practice:
 
 
 !!! abstract "Background reading"
-    - [IPO Valuation](../operator-guide/part-4-run-a-market/020-valuation.md)
-    - [Listing a New Symbol](../operator-guide/part-4-run-a-market/010-new-symbols.md)
+    - [IPO Valuation Guide](../valuation-guide/00-front/010-how-to-use-this-book.md)
+    - [Listing a New Symbol](../operator-market/part-1-open-the-market/010-new-symbols.md)
 
 ## Prerequisites
 
@@ -80,7 +80,7 @@ Nasdaq Stockholm, and their amounts are in SEK:
     tax and bank fees, and pricing up to 20% above the range. A case file's
     amounts are in its own market's currency, so `--market us` on a Swedish
     case reads its kronor as dollars. See
-    [Sweden or the United States](../operator-guide/part-4-run-a-market/020-valuation.md#sweden-or-the-united-states).
+    [Sweden or the United States](../valuation-guide/part-2-the-tool/070-getting-started.md#sweden-or-the-united-states).
 
  
 
@@ -319,7 +319,7 @@ out of two?
     `--discard-saved-state`, as Exercise 8 does), or the
     configuration has several market-maker gateways and one must be chosen for
     the seed quote. See
-    [Why it refused](../operator-guide/part-4-run-a-market/010-new-symbols.md#why-it-refused). For the
+    [Why it refused](../operator-market/part-1-open-the-market/010-new-symbols.md#why-it-refused). For the
     last one, run the command from the report's Next step section yourself,
     adding `--mm-gateway-id`.
 

@@ -20,11 +20,11 @@ this chapter covers running and configuring it. Its source code lives in
 
 Running TapeDeck starts one server process, `pm-terminal-bridge`, and serves
 the web page from that same process in the container setup. The bridge opens
-one live CALF connection to [`pm-md-gwy`](../../operator-guide/part-5-gateways/030-calf-gateway.md), shares that
+one live CALF connection to [`pm-md-gwy`](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md), shares that
 single feed across every open browser tab, and opens history requests to
-[`pm-api-gwy`](../../operator-guide/part-5-gateways/050-api-gateway.md) when charts or previous-close data are
+[`pm-api-gwy`](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) when charts or previous-close data are
 needed. Optional operational logs go to
-[the centralized log server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) when it is available.
+[the centralized log server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) when it is available.
 
 Most users do not need the following diagram to operate the terminal, but it
 is useful when deciding which host names and ports to put in the container
@@ -46,9 +46,9 @@ flowchart LR
 
 | Requirement | Notes |
 |---|---|
-| **`pm-md-gwy`** ([CALF gateway](../../operator-guide/part-5-gateways/030-calf-gateway.md)) | Required for live prices, trades, session state, auctions, halts, indexes, and depth. The terminal can start without it, but it will show `RECONNECTING`/`OFFLINE` until the feed is reachable. |
-| **`pm-api-gwy`** ([API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md)) with a read-only API key | Required for charts, previous-close data, index history, and Overview/Movers `Open`/`Volume` columns. Live prices still tick without it. |
-| **`pm-log-srv`** ([Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md)) — optional | Used only for operational logs. If it is unavailable, the terminal still starts and writes to stdout or the local failover log directory. |
+| **`pm-md-gwy`** ([CALF gateway](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)) | Required for live prices, trades, session state, auctions, halts, indexes, and depth. The terminal can start without it, but it will show `RECONNECTING`/`OFFLINE` until the feed is reachable. |
+| **`pm-api-gwy`** ([API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)) with a read-only API key | Required for charts, previous-close data, index history, and Overview/Movers `Open`/`Volume` columns. Live prices still tick without it. |
+| **`pm-log-srv`** ([Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)) — optional | Used only for operational logs. If it is unavailable, the terminal still starts and writes to stdout or the local failover log directory. |
 | **Podman ≥ 4** or **Docker ≥ 24** with a Compose plugin | Needed for the recommended container run path. |
 | **Node.js ≥ 20** and **npm ≥ 10** | Needed only for local development without a container. |
 
@@ -84,11 +84,11 @@ make up-all
 ```
 
 Then open **<http://localhost:8090>**. The log console comes up on
-[8091](../../operator-guide/part-6-observe-and-recover/050-log-console.md), the trading GUI on [8093](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md),
+[8091](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md), the trading GUI on [8093](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md),
 the [order book viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) on 8094, the
-[operator dashboard](../../operator-guide/part-6-observe-and-recover/070-operator-dashboard.md) on 8095, the
+[operator dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) on 8095, the
 [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md) on 8096 and the
-[Audit GUI](../../operator-guide/part-6-observe-and-recover/090-audit-gui.md) on 8097 at the same time.
+[Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) on 8097 at the same time.
 
 There are no addresses to configure because every container shares one
 Compose network, on which the exchange answers to the hostname `edumatcher`.
@@ -96,7 +96,7 @@ The API key is the one part that cannot be a fixed default — it is generated
 per engine configuration — so `up-all` reads it from the deployed
 configuration and injects it. See
 [Where the read-only API key comes from](#where-the-read-only-api-key-comes-from)
-and [Installation](../../operator-guide/part-1-install-and-deploy/010-installation.md).
+and [Installation](010-installation.md).
 
 ### This app alone, in a container
 
@@ -342,7 +342,7 @@ never reaches the browser; only the bridge holds it.
 prices work, because they come from `pm-md-gwy` and need no key, but the charts,
 previous close and Open/Volume columns stay empty. To fix it, add a credential
 with `gateway_id: null` to the `dashboards` instance — in the
-[Configuration GUI](../../operator-guide/part-2-configure/030-config-gui.md)'s gateway settings, by hand in
+[Configuration GUI](../part-2-configure/030-config-gui.md)'s gateway settings, by hand in
 `engine_config.yaml`, or by regenerating with `--api-gateway-readonly-key` —
 and redeploy.
 
@@ -391,7 +391,7 @@ default host names, `CALF_HOST`, `API_GATEWAY_URL`, and `LOG_SRV_HOST`.
 | Every screen shows the red "Disconnected from pm-terminal-bridge" banner | The browser's own WebSocket to the bridge is down | Confirm the bridge process is running and reachable at `HOST:PORT`; check the browser console for the WS connection error |
 | Connection indicator shows `RECONNECTING` and never returns to `LIVE` | The bridge cannot reach `pm-md-gwy` | Confirm `CALF_HOST`/`CALF_PORT` point at a running gateway, and that nothing (e.g. a firewall) blocks that TCP connection from the bridge's host |
 | Charts and Open/Volume columns are empty or show an "unavailable" banner, but live prices still tick | The bridge cannot reach `pm-api-gwy`, or `PM_TERMINAL_API_KEY` is missing/invalid | Check the bridge's startup log for a `PM_TERMINAL_API_KEY is unset` warning; confirm `API_GATEWAY_URL` is correct and the key is a valid read-only history key |
-| A container started with `make up` shows live prices but no history, and its log shows requests to `127.0.0.1:8081` failing | `API_GATEWAY_URL=http://127.0.0.1:8081` was left in the shell by `eval "$(make dev-env …)"` | `unset API_GATEWAY_URL PM_TERMINAL_API_KEY` and run `make up` again — see [Local development](../../operator-guide/part-1-install-and-deploy/040-deploying-tapedeck.md#local-development) |
+| A container started with `make up` shows live prices but no history, and its log shows requests to `127.0.0.1:8081` failing | `API_GATEWAY_URL=http://127.0.0.1:8081` was left in the shell by `eval "$(make dev-env …)"` | `unset API_GATEWAY_URL PM_TERMINAL_API_KEY` and run `make up` again — see [Local development](040-deploying-tapedeck.md#local-development) |
 | Index tab shows "This exchange has no index configured" | Expected, not an error, when no index is configured for this exchange | Set `INDEX_IDS` if an index should be shown |
 | A tape gap marker appears | The bridge's CALF connection dropped for long enough that the gateway's replay window rolled past the missed trades | Expected behavior under a real disconnect — see [Trade Tape](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md#trade-tape-time-sales); not itself a bug to fix |
 | Prices render to the wrong number of decimal places | The connected `pm-md-gwy` predates the `REF=` per-symbol precision field | Upgrade the gateway; TapeDeck falls back to two decimal places when `REF=` is absent, which is a compatibility fallback, not a defect in TapeDeck |
@@ -400,6 +400,6 @@ default host names, `CALF_HOST`, `API_GATEWAY_URL`, and `LOG_SRV_HOST`.
 ## See also
 
 - [Trader Information Terminal — "TapeDeck"](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md) — the screens and how to read them
-- [Market Data Feed (CALF)](../part-5-gateways/030-calf-gateway.md) — the feed the bridge reads
-- [API Gateway](../part-5-gateways/050-api-gateway.md) — the history endpoints and the read-only key
+- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — the feed the bridge reads
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the history endpoints and the read-only key
 - [Installation](010-installation.md) — the container stack and `.env`

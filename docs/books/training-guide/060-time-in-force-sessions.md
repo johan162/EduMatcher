@@ -9,7 +9,7 @@ and how to use the scheduler to drive the exchange through a full trading day.
 
 
 !!! abstract "Background reading"
-    - [Auctions & Scheduling](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md)
+    - [Auctions & Scheduling](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)
 
 ## Prerequisites
 
@@ -49,7 +49,7 @@ Different TIF values control when orders are active and when they expire.
     recovery) while still on the same business day, a resting `DAY` order
     now survives that restart, exactly like a `GTC` order would — it is only
     discarded, at the *next* startup, once its own timestamp is from a prior
-    business day. See [Persistence](../operator-guide/part-6-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
+    business day. See [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
     for the full restart-vs-session-close distinction, and chapter
     [16 — Persistence & Recovery](160-persistence-recovery.md) for a hands-on
     exercise.
@@ -319,8 +319,8 @@ were accidentally submitted as DAY instead of GTC?
 
 ## Further Reading
 
-- [Auctions & Scheduling](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md)
-- [Persistence](../operator-guide/part-6-observe-and-recover/010-persistence.md)
+- [Auctions & Scheduling](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)
+- [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)
 - [A Full Trading Day](../participant-guide/part-1-trading-basics/030-the-trading-day-and-auctions.md)
 
  

@@ -52,7 +52,7 @@ The gateway keeps its derivative files (pinned copies, the replay index of
 each snapshot, jobs, exports and review state) under `data/audit-gui/`.
 The pinned copies and read models can be deleted; they are rebuilt on the
 next read. `review.db` there holds dispositions and cases: deleting it
-loses them. See [API Gateway](../part-5-gateways/050-api-gateway.md) for
+loses them. See [API Gateway](../part-1-gateways/050-api-gateway.md) for
 `audit_collections` and the routes.
 
 `pm-audit` need not be stopped: a snapshot copies the active file's complete

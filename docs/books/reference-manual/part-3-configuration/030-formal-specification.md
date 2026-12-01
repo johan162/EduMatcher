@@ -4,7 +4,7 @@
 `engine_config.yaml`, the single reference-data file for an EduMatcher exchange.
 It is the authoritative schema; where it and any tutorial disagree, this document
 governs. For worked examples, recipes, and rationale, see
-[The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) (informative).
+[The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) (informative).
 
 The schema described here is derived from and MUST match the runtime loaders:
 `engine/config_loader.py`, `alf_gwy/config.py`, `balf_gwy/config.py`,
@@ -532,7 +532,7 @@ Unlike most sections, an unrecognised key under `participant_defaults` is **reje
 
 > NOTE — `sessions_enabled` default: the engine loader applies `true` when the key
 > is omitted from a *present* file. (A completely absent config file runs
-> unrestricted with sessions disabled — see [Auctions & Scheduling](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md).)
+> unrestricted with sessions disabled — see [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md).)
 
 ### 5.3a `auction_indicative_interval_sec` and `engine_tuning` (OPTIONAL)
 
@@ -667,7 +667,7 @@ calendar day's own entry applies right now — and to list the coming year's
 bank holidays in `upcoming_holidays`. `pm-scheduler` uses
 `locale.country` for the same bank-holiday lookup to decide which block of
 the resolved `schedule` (§5.9) — if any — to run today — see
-[Session Scheduling → Bank holidays and weekends](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#bank-holidays-and-weekends).
+[Session Scheduling → Bank holidays and weekends](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#bank-holidays-and-weekends).
 
 `locale.session_timezone` is read by `pm-stats` and `pm-clearing` to decide
 which calendar date, in that timezone, a UTC-timestamped event falls into —
@@ -683,7 +683,7 @@ existing database under a new boundary.
 
 Each block below is read **only** by its own process; `pm-engine` ignores them.
 The one exception is `log_server.client` (§6.7), which every `pm-*` process reads.
-See [Configuration → Which Process Reads What](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#which-process-reads-what).
+See [Configuration → Which Process Reads What](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#which-process-reads-what).
 The named spec type of each block (`AlfGwyProcSpec`, …) is defined in the schema
 tree (§3); the tables below give the field law.
 
@@ -873,13 +873,13 @@ to point at a non-default engine address.
 | `failover_dir` | `Path` | – | resolved `<data dir>/logs` | directory for the local failover log files; `~` expanded |
 
 The `pubsub_*`/`pub_*`/`pull_*`/`lease_*`/`backfill_*` fields configure LALF-PS,
-described in full in [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md#lalf-ps-the-zeromq-log-distribution-interface).
+described in full in [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md#lalf-ps-the-zeromq-log-distribution-interface).
 
 This block has no interaction with `participants` or any other engine section —
 `pm-log-srv` is a standalone LALF collector, unrelated to the ZeroMQ bus, and does
 not consume any engine-section fields. The `client` sub-block is the only part
-read by other processes. See [Configuring pm-log-srv](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
-for worked examples and [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) for the operational
+read by other processes. See [Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
+for worked examples and [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) for the operational
 guide; the wire protocol it serves is normatively specified in the
 [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md).
 
@@ -909,7 +909,7 @@ block means every default below.
 | `thresholds.<rule>` | `ThresholdBandSpec` | – | see §3 | rule ∈ the seven of `MonitorThresholdsSpec`; `warn`/`crit` `>= 0`, `warn < crit` except `disk_free_pct` (`warn > crit`) |
 
 The semantics — how health is judged, what each threshold watches, what is
-stored — are in [Health Monitoring](../../operator-guide/part-6-observe-and-recover/060-health-monitor.md); the
+stored — are in [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md); the
 messages are `health.beacon`, `health.snapshot` and `health.event` in the
 [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md).
 
@@ -1002,12 +1002,12 @@ block on every symbol, unless `require_mm_seed_quotes: false` is also set.
 
 **Operator's Guide:**
 
-- [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) — informative reference, generator, recipes
-- [Config Verifier (`pm-cverifier`)](../../operator-guide/part-2-configure/020-config-verifier.md) — the reference validator
-- [Inspect Configs (`pm-config-show`)](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show) — read-only viewer for a deployed document, including the effective port map
-- [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) — collar and circuit-breaker behaviour
-- [Market Index (`pm-index`)](../../operator-guide/part-4-run-a-market/070-market-index.md) — index calculation using `indices`
-- [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) — `pm-log-srv`/`pm-log-cli` operational guide
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — informative reference, generator, recipes
+- [Config Verifier (`pm-cverifier`)](../../operator-setup/part-2-configure/020-config-verifier.md) — the reference validator
+- [Inspect Configs (`pm-config-show`)](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show) — read-only viewer for a deployed document, including the effective port map
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — collar and circuit-breaker behaviour
+- [Market Index (`pm-index`)](../../operator-market/part-2-measure-and-close/070-market-index.md) — index calculation using `indices`
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — `pm-log-srv`/`pm-log-cli` operational guide
 
 **Protocols and Clients:**
 

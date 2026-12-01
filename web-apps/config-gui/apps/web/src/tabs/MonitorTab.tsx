@@ -14,7 +14,7 @@ import { NumberInput, TextInput } from "@/components/fields/inputs";
 import { Switch } from "@/components/ui/Switch";
 
 const DOC =
-  "../docs/books/operator-guide/part-6-observe-and-recover/060-health-monitor.md";
+  "../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md";
 
 /** What each threshold rule watches, and its unit, for the table. */
 const RULE_INFO: Record<

@@ -1092,7 +1092,7 @@ Expected output ends with `BYE` or a clean connection close immediately after `W
 
 **In this book:**
 
-- [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) — `alf_gateway:` section and `participants` allowlist
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — `alf_gateway:` section and `participants` allowlist
 
 **Participant Guide:**
 

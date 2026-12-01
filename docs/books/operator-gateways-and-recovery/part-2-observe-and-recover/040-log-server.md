@@ -150,7 +150,7 @@ pm-log-srv [options]
 The `log_server:` block is read from the deployed configuration
 (`pm-config-deploy`). CLI flags override the corresponding field for that
 invocation only. See
-[Configuration — Configuring pm-log-srv](../part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
+[Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
 for the full config field reference.
 
 ```bash
@@ -1136,9 +1136,9 @@ subcommand reads (or, for `prune`, writes) it directly.
 
 **In this book:**
 
-- [Configuration — Configuring pm-log-srv](../part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — the `log_server:` config block field reference
+- [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — the `log_server:` config block field reference
 - [Audit Trail](020-audit-trail.md) — the equivalent dedicated-collector pattern for trading events (`pm-audit`/`pm-audit-cli`)
-- [Statistics and Reporting](../part-4-run-a-market/060-statistics-and-reporting.md) — the equivalent dedicated-collector pattern for market data (`pm-stats`/`pm-stats-cli`)
+- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) — the equivalent dedicated-collector pattern for market data (`pm-stats`/`pm-stats-cli`)
 
 **Reference Manual:**
 

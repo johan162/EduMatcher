@@ -117,7 +117,7 @@ Every event carries a precise UTC timestamp, but daily statistics and profit
 summaries are grouped by the exchange's own **trading date** in its local time
 zone. A session that runs across midnight UTC can therefore have one trading
 date and two UTC dates. This only matters when you compare daily reports, and
-the [Sessions and Scheduling](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#the-trading-date)
+the [Sessions and Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#the-trading-date)
 chapter explains it in full.
 
 ## Where to go next

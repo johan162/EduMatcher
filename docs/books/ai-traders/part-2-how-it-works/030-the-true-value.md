@@ -230,5 +230,5 @@ maker or stop it;
 ## See also
 
 - [News and Rumours](040-news-and-rumours.md) — the other way values move
-- [The Market Model](../../operator-guide/part-4-run-a-market/090-market-model.md) — the reference: the formula, the sockets, `--init`
+- [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md) — the reference: the formula, the sockets, `--init`
 - [How the AI Traders Decide](../../participant-guide/part-4-automated-trading/020-how-the-bots-decide.md) — the `value` strategy in detail

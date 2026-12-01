@@ -45,7 +45,7 @@ client addition.
 
 ## Why not `pm-index-cli`?
 
-[`pm-index-cli`](../part-3-run/020-admin-console-and-commands.md) already exists as a **read-only** query
+[`pm-index-cli`](../../operator-setup/part-3-run/020-admin-console-and-commands.md) already exists as a **read-only** query
 tool over `pm-index`'s history/state JSONL files — it never touches the live
 ZMQ bus. Corporate actions are a live, mutating operation against a running
 process, which is a different responsibility, so it lives in a separate
@@ -68,7 +68,7 @@ ZAP/CURVE, no gateway allowlist, and no role check. It only verifies that the
 `gateway_id` field on an inbound message is non-empty before processing it —
 the field is used purely as an ack-routing key (which SUB topic to reply on),
 never as an identity or permission check. This is documented in
-[Exchange Commands — PUSH socket has no authentication](../part-3-run/020-admin-console-and-commands.md) for
+[Exchange Commands — PUSH socket has no authentication](../../operator-setup/part-3-run/020-admin-console-and-commands.md) for
 the engine's own socket, and the index socket has even less: it doesn't even
 have the engine's payload-level `role: ADMIN` check.
 
@@ -414,6 +414,6 @@ pm-index-admin-cli --id BATCH01 --yes dividend --index TECH10 --sym MSFT --amoun
 - [Market Index](070-market-index.md) — `pm-index` process, corporate-action
   semantics, divisor math, and the state/history file formats this tool
   writes to
-- [The Admin Console and Exchange Commands](../part-3-run/020-admin-console-and-commands.md) — `pm-admin-cli`, `ExchangeCommandClient`,
+- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md) — `pm-admin-cli`, `ExchangeCommandClient`,
   and the sibling `pm-index-cli` read-only query tool
 - [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — full process/command reference table

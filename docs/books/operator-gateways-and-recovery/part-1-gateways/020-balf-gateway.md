@@ -926,7 +926,7 @@ EOF
 **In this book:**
 
 - [ALF TCP Gateway](010-alf-gateway.md) — text-protocol alternative for Python/any-language clients where binary parsing is not required
-- [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) — `balf_gateway:` section and `participants` allowlist
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — `balf_gateway:` section and `participants` allowlist
 
 **Reference Manual:**
 

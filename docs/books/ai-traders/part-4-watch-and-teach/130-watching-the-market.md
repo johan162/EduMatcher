@@ -149,7 +149,7 @@ pm-stats-cli index-daily --index-id EDU50       # open, high, low, close per day
 pm-index-cli indices                            # the index and its constituents
 ```
 
-`pm-index` calculates it ([The Market Index](../../operator-guide/part-4-run-a-market/070-market-index.md)).
+`pm-index` calculates it ([The Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md)).
 
 ## Who made money
 
@@ -213,7 +213,7 @@ refused.
 - [TapeDeck](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md),
   [the Trading GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md),
   [the Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md),
-  [the Log Operator Console](../../operator-guide/part-6-observe-and-recover/050-log-console.md),
-  [the Operator Dashboard](../../operator-guide/part-6-observe-and-recover/070-operator-dashboard.md)
+  [the Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md),
+  [the Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md)
 - [AI Traders & News](../../training-guide/140-ai-traders.md) — classroom exercises
-- [Running the AI-Trader Swarm](../../operator-guide/part-3-run/030-ai-trader-swarm.md#logs-and-daily-summaries) — the swarm's logs and summaries in full
+- [Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md#logs-and-daily-summaries) — the swarm's logs and summaries in full

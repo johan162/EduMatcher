@@ -879,8 +879,8 @@ any of these changes.
 **In this book:**
 
 - [Centralized Log Server](040-log-server.md) — `pm-log-srv` and `pm-log-cli`, the data this console displays
-- [Configuration — Configuring pm-log-srv](../part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — the `log_server:` block, including the LALF-PS ports
-- [Configuration GUI (`config-gui`)](../part-2-configure/030-config-gui.md) — the sibling browser application, same deployment pattern
+- [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — the `log_server:` block, including the LALF-PS ports
+- [Configuration GUI (`config-gui`)](../../operator-setup/part-2-configure/030-config-gui.md) — the sibling browser application, same deployment pattern
 
 **Participant Guide:**
 

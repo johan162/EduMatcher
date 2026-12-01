@@ -118,7 +118,7 @@ A complete EduMatcher session is built from the processes below: the core engine
 
     See the Quick Start's [Install and Start](../../quick-start/part-1-see-it-run/020-install-and-start.md)
     for a first installation, and the Operator's Guide
-    [Installation](../../operator-guide/part-1-install-and-deploy/010-installation.md)
+    [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md)
     chapter for every installation mode and the `pm-setup` bootstrap command.
 
 ## Environment variables
@@ -316,8 +316,8 @@ process's own `config.py`.
 | `pm-alf-gwy` | connects out to `5555`, `5556`, `5557` | `5565` | ALF over TCP | External ALF order-entry gateway for bots/remote clients (same protocol as `pm-alf-console`, over TCP instead of stdin/stdout). |
 | `pm-balf-gwy` | connects out to `5555`, `5556` | `5560` | BALF (binary) over TCP | External binary order-entry gateway for low-latency programmatic clients. |
 | `pm-index` | `5558` PUB (bind) · `5559` PULL (bind) · `5564` REP (bind); connects out to `5556` | – | ZeroMQ (PUB/PULL/REP) | Real-time cap-weighted index calculation. `5558` broadcasts `index.update`; `5559` receives operator commands and history requests; `5564` only answers `pm-index-cli health` pings (`EDUMATCHER_INDEX_BIND_HOST`, `EDUMATCHER_INDEX_HEALTH_PORT`). No external protocol of its own — external consumers reach index data via `pm-md-gwy`/CALF. |
-| `pm-monitor` | `5610` PULL (bind) · `5611` PUB (bind); connects out to `5556` | – | ZeroMQ (PULL/PUB/SUB) | Health collector. `5610` receives the `health.beacon` every long-running process pushes every 2 s; `5611` publishes `health.snapshot` (1 Hz) and `health.event` to `pm-monitor-cli` and the [Operator Dashboard](../../operator-guide/part-6-observe-and-recover/070-operator-dashboard.md). Loopback by default (`monitor.bind_address`, `EDUMATCHER_GATEWAY_BIND_HOST`). See [Health Monitoring](../../operator-guide/part-6-observe-and-recover/060-health-monitor.md). |
-| `pm-market-sim` | `5553` PUB (bind) · `5554` PULL (bind); connects out to `5555`, `5556` | – | ZeroMQ (PUB/PULL) | The market model: every symbol's true value, and news. `5553` publishes `sim.value`, the `sim.state` heartbeat and `news.event`; `5554` takes `sim.command` from ADMIN participants. Loopback only by default (`EDUMATCHER_SIM_BIND_HOST`). See [The Market Model](../../operator-guide/part-4-run-a-market/090-market-model.md). |
+| `pm-monitor` | `5610` PULL (bind) · `5611` PUB (bind); connects out to `5556` | – | ZeroMQ (PULL/PUB/SUB) | Health collector. `5610` receives the `health.beacon` every long-running process pushes every 2 s; `5611` publishes `health.snapshot` (1 Hz) and `health.event` to `pm-monitor-cli` and the [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md). Loopback by default (`monitor.bind_address`, `EDUMATCHER_GATEWAY_BIND_HOST`). See [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md). |
+| `pm-market-sim` | `5553` PUB (bind) · `5554` PULL (bind); connects out to `5555`, `5556` | – | ZeroMQ (PUB/PULL) | The market model: every symbol's true value, and news. `5553` publishes `sim.value`, the `sim.state` heartbeat and `news.event`; `5554` takes `sim.command` from ADMIN participants. Loopback only by default (`EDUMATCHER_SIM_BIND_HOST`). See [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md). |
 
 Besides the connections listed, every process in the table (and the bots
 `pm-mm-bot` and `pm-ai-swarm`) connects a ZeroMQ PUSH socket to `pm-monitor`
@@ -341,7 +341,7 @@ the beacons are dropped and counted.
     outside clients — by default bound to `0.0.0.0`. Every port shown is a
     default; production or multi-host deployments should bind internal ports
     to a private interface and firewall external ports as appropriate. See
-    [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) for how to override any of these.
+    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) for how to override any of these.
 
 !!! tip "The same table, for the config you actually deployed"
     This table lists the shipped defaults. To see the ports *one particular
@@ -359,13 +359,13 @@ uses the web and bridge ports. They follow one scheme: `809N`, `819N`, `519N`.
 | Application | Container port | Dev web / bridge | Talks to | Guide |
 |---|---|---|---|---|
 | TapeDeck (`pm-terminal`) | `8090` | `8190` / `5190` | `pm-md-gwy` `5570`, `pm-api-gwy` `8081` | [TapeDeck](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md) |
-| Log Operator Console (`pm-log-ui`) | `8091` | `8191` / `5191` | `pm-log-srv` `5601`/`5602`, `log.db` read-only | [Log Operator Console](../../operator-guide/part-6-observe-and-recover/050-log-console.md) |
-| Configuration GUI (`config-gui`) | `8092` | `8192` / `5192` | nothing | [Configuration GUI](../../operator-guide/part-2-configure/030-config-gui.md) |
+| Log Operator Console (`pm-log-ui`) | `8091` | `8191` / `5191` | `pm-log-srv` `5601`/`5602`, `log.db` read-only | [Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md) |
+| Configuration GUI (`config-gui`) | `8092` | `8192` / `5192` | nothing | [Configuration GUI](../../operator-setup/part-2-configure/030-config-gui.md) |
 | Trading GUI (`pm-trading-ui`) | `8093` | `8193` / – | `pm-api-gwy` `8080` | [Trading Platform GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md) |
 | Order Book Viewer (`pm-book`) | `8094` | `8194` / `5194` | `pm-api-gwy` `8081` | [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) |
-| Operator Dashboard (`pm-dash`) | `8095` | `8195` / `5195` | `pm-monitor` `5611`, `metrics.db` read-only | [Operator Dashboard](../../operator-guide/part-6-observe-and-recover/070-operator-dashboard.md) |
-| Clearing GUI (`pm-clearing-ui`) | `8096` | `8196` / – | `pm-api-gwy` `8080` | [Clearing GUI](../../operator-guide/part-6-observe-and-recover/080-clearing-gui.md) |
-| Audit GUI (`pm-audit-ui`) | `8097` | `8197` / – | `pm-api-gwy` `8080` (ADMIN keys only) | [Audit GUI](../../operator-guide/part-6-observe-and-recover/090-audit-gui.md) |
+| Operator Dashboard (`pm-dash`) | `8095` | `8195` / `5195` | `pm-monitor` `5611`, `metrics.db` read-only | [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) |
+| Clearing GUI (`pm-clearing-ui`) | `8096` | `8196` / – | `pm-api-gwy` `8080` | [Clearing GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/080-clearing-gui.md) |
+| Audit GUI (`pm-audit-ui`) | `8097` | `8197` / – | `pm-api-gwy` `8080` (ADMIN keys only) | [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) |
 
 **Setup and configuration tools:**
 
@@ -411,7 +411,7 @@ uses the web and bridge ports. They follow one scheme: `809N`, `819N`, `519N`.
          ```
          Then use `pm-opctl-cli list` to list the status of each process, and
          `pm-opctl-cli stop` to shut the profile down again. See
-         [Running the Exchange](../../operator-guide/part-3-run/010-running-the-exchange.md#starting-the-stack-with-pm-opctl-cli).
+         [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md#starting-the-stack-with-pm-opctl-cli).
      4. Start remaining optional observers/tools as needed (`pm-board`, `pm-viewer`, `pm-ticker`).
 
 
@@ -436,7 +436,7 @@ pm-engine [-v|-vv] [--log-level LEVEL] [-q] [--log-target TARGET] [--log-file PA
 | `--log-failover-timeout` | `30` (from config) | Grace window in seconds before falling back to a local log file once `pm-log-srv` becomes unreachable |
 | `--version`         | —          | Print version and exit                                                  |
 
-See [Running the Engine → Logging levels](../../operator-guide/part-3-run/010-running-the-exchange.md#logging-levels)
+See [Running the Engine → Logging levels](../../operator-setup/part-3-run/010-running-the-exchange.md#logging-levels)
 for the full flag reference and example output.
 
 **Expected runtime input arguments:**
@@ -708,7 +708,7 @@ No terminal input.  External clients connect over TCP and send ALF lines:
 | `circuit_breaker.halt.*`                 | Symbol halt events (broadcast)        |
 | `circuit_breaker.resume.*`               | Symbol resume events (broadcast)      |
 
-See [ALF TCP Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md) for operational usage, command reference, and client examples.
+See [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) for operational usage, command reference, and client examples.
 
 
 
@@ -1047,7 +1047,7 @@ range, an option the subcommand does not take, an ambiguous `queue --order`, a
 re-run (it does not begin at an engine start with an empty book, has a proven
 hole, or holds a line that does not parse).
 
-See [Audit Replay](../../operator-guide/part-6-observe-and-recover/030-audit-replay.md) for how causality is
+See [Audit Replay](../../operator-gateways-and-recovery/part-2-observe-and-recover/030-audit-replay.md) for how causality is
 recovered, what each anomaly means and worked examples.
 
 
@@ -1311,7 +1311,7 @@ day-to-day reporting), plus `instruments` and `stats_meta` (reference/meta),
 `feed_gaps` and `order_events` (private-event and gap tracking), and
 `index_daily_stats` / `index_level_snapshots` (index history, fed by
 `pm-index`). See
-[Statistics and Reporting — The Statistics Database Schema](../../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md#the-statistics-database-schema)
+[Statistics and Reporting — The Statistics Database Schema](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md#the-statistics-database-schema)
 for the complete reference, including those five tables.
 
 All three tables below store prices as **integer ticks**, with a per-row
@@ -1467,8 +1467,8 @@ subcommand — pass the cursor value from that call's last row to fetch the next
 
 `index-daily`, `index-snapshots`, and `index-ids` query the level/EOD history
 that `pm-index`'s own JSONL file no longer stores — see
-[Statistics and Reporting](../../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md#index-level-history)
-for the full reference and [Market Index](../../operator-guide/part-4-run-a-market/070-market-index.md#state-and-history) for
+[Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md#index-level-history)
+for the full reference and [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md#state-and-history) for
 why this data moved here.
 
 **Examples:**
@@ -1504,7 +1504,7 @@ pm-stats-cli dates --symbol AAPL
 - `csv`: prints only header row unless `--no-header` is set
 
 For schema details, see the `pm-stats` section above and
-[Statistics and Reporting](../../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md).
+[Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md).
 
 
 
@@ -1529,7 +1529,7 @@ pm-scheduler [--now] [--delay 3] [--daily] [--speed F] [--start YYYY-MM-DDTHH:MM
 | `--speed F`           | `$EDUMATCHER_SCHEDULER_SPEED`, else off | Compressed mode (with `--daily`): simulated time runs *F* times faster than the wall clock, so a whole trading day fits in minutes |
 | `--start YYYY-MM-DDTHH:MM` | `$EDUMATCHER_SCHEDULER_START`, else now | Compressed mode: the session-local time the simulated clock starts at |
 | `--no-confirm`        | off                  | Do not ask the engine its state, confirm transitions or follow an engine restart; with no answer the engine is assumed `CLOSED` |
-| `--on-close COMMAND`  | off                  | Start this command after each day's `CLOSED` transition and once at start-up (for example `pm-eod run --pending`). It runs detached, one at a time (a trigger while it runs starts it once more afterwards), with its output in the scheduler's log; ignored in `--now` mode. See [Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md) |
+| `--on-close COMMAND`  | off                  | Start this command after each day's `CLOSED` transition and once at start-up (for example `pm-eod run --pending`). It runs detached, one at a time (a trigger while it runs starts it once more afterwards), with its output in the scheduler's log; ignored in `--now` mode. See [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md) |
 | `--on-close-delay SEC` | `30`                | Seconds (≥ 0) to wait after `CLOSED` before starting `--on-close`, so `pm-clearing` can save its close snapshot first |
 | `--log-level`         | `WARNING`            | Explicit log level: `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG`                 |
 | `--verbose` / `-v`    | off                  | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`)                                 |
@@ -1559,7 +1559,7 @@ None.
 | `system.session_status.SCHEDULER` | The engine's answer to the state request |
 | `system.startup`     | The engine started: the scheduler brings it back to the scheduled phase |
 
-See [Auctions & Scheduling](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md) for the full schedule configuration
+See [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) for the full schedule configuration
 and session-phase documentation.
 
 
@@ -1572,7 +1572,7 @@ really closed and the books reconcile (**gate**), turns each trader's change in
 mark-to-market equity into a cash amount against the exchange (**settle**),
 writes statements and a summary (**report**), and runs the housekeeping steps
 (**audit**, **logs**, **backup**). The concepts, setup and troubleshooting are
-in [Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md).
+in [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md).
 
 ```bash
 pm-eod [--datapath DIR] [--format table|json|csv] [--no-header] run \
@@ -1705,7 +1705,7 @@ opening balance. The full DDL is in the generated
 - The gate requires: the date has closed (skipped by `--force`); a close
   snapshot; and an empty `pm-clearing-cli reconcile` for the date.
 
-See [Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md)
+See [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md)
 for the worked example, the troubleshooting table and the housekeeping details.
 
 
@@ -1918,7 +1918,7 @@ Runs many AI traders: a supervisor process splits them into contiguous ID
 blocks and runs each block in one worker process, restarting a worker that
 dies. Each trader is its own ALF session. Settings come from a `swarm.yaml`
 (`--swarm`), overridden by flags. See
-[Running the AI-Trader Swarm](../../operator-guide/part-3-run/030-ai-trader-swarm.md).
+[Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md).
 
 ```bash
 pm-ai-swarm --swarm swarm.yaml [options]
@@ -1962,7 +1962,7 @@ seconds after each close.
 ## pm-market-sim — Market Model
 
 Publishes every symbol's true value from a seeded market model, and news.
-See [The Market Model](../../operator-guide/part-4-run-a-market/090-market-model.md).
+See [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md).
 
 ```bash
 pm-market-sim [options]
@@ -1991,7 +1991,7 @@ headline and value jump in `<DATA_DIR>/market_sim_news.db`.
 
 The instructor's news desk: sends commands to the running `pm-market-sim` as
 an ADMIN participant. See
-[The Market Model — News](../../operator-guide/part-4-run-a-market/090-market-model.md#news).
+[The Market Model — News](../../operator-market/part-2-measure-and-close/090-market-model.md#news).
 
 ```bash
 pm-news --id ADMIN_ID inject (--symbol SYM | --sector SECTOR | --market) \
@@ -2602,7 +2602,7 @@ names any other `pm-*` process still running on the old configuration
 
 **Exit codes:** `0` listed; `1` refused, nothing changed; `2` usage error.
 
-See [Listing a New Symbol](../../operator-guide/part-4-run-a-market/010-new-symbols.md) for the full
+See [Listing a New Symbol](../../operator-market/part-1-open-the-market/010-new-symbols.md) for the full
 list of refusals, how the seed quote is priced and the IPO-day checklist.
 
 
@@ -2823,7 +2823,7 @@ pm-valuation --load my_scenario.yaml --no-tui --export report.md
 | `--discard-saved-state` | off | With `--list`: passed on to `pm-new-symbol`, which removes the ticker's saved engine state instead of refusing |
 | `--version` | — | Print version and exit |
 
-See [IPO Valuation](../../operator-guide/part-4-run-a-market/020-valuation.md) for the finance behind
+See [IPO Valuation Guide](../../valuation-guide/00-front/010-how-to-use-this-book.md) for the finance behind
 the model and the interview, and the Training Guide's IPO chapter for the
 classroom exercise.
 
@@ -2883,7 +2883,7 @@ No terminal input. External parties connect over TCP and send RALF lines:
 | `ERR`        | Protocol/entitlement/replay errors  |
 | `EXIT`       | Gateway-initiated close (`auth_timeout`, `idle_timeout`, `shutdown`) |
 
-For external usage and examples see [Post-Trade Dissemination](../../operator-guide/part-5-gateways/040-ralf-gateway.md)
+For external usage and examples see [Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md)
 and [RALF Protocol Reference](../../protocols-and-clients/part-2-specifications/040-ralf.md).
 
 
@@ -2988,7 +2988,7 @@ requested by connected clients):
 | `ERR`        | Protocol errors                     |
 
 For external usage and examples see
-[Drop-Copy TCP Gateway](../../operator-guide/part-5-gateways/060-drop-copy-gateway.md).
+[Drop-Copy TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md).
 
 
 ## pm-dc-spy (Drop-Copy Spy)
@@ -3099,7 +3099,7 @@ None. `pm-index` is a long-running background process after startup.
 | `data/indexes/<ID>_state.json`    | Divisor, last prices, and intraday OHLC checkpoint — rewritten after each EOD and corporate action                |
 | `data/indexes/<ID>_history.jsonl` | Append-only JSONL **structural/audit trail** with `INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, and `DELIST` records only — level and EOD history is recorded by `pm-stats` in `data/stats.db` instead (see the pm-stats section) |
 
-See [Market Index (pm-index)](../../operator-guide/part-4-run-a-market/070-market-index.md) for configuration details, calculation explanation, and corporate action procedures.
+See [Market Index (pm-index)](../../operator-market/part-2-measure-and-close/070-market-index.md) for configuration details, calculation explanation, and corporate action procedures.
 
 
 
@@ -3212,7 +3212,7 @@ all of it to the admin monitor (see the
 It also subscribes to `pm-index` and `pm-market-sim` for index history and the
 simulator's state, values and news.
 
-See [API Gateway (REST/WebSocket)](../../operator-guide/part-5-gateways/050-api-gateway.md) for configuration, keys, caches and operation, and [Protocol Support Library Examples](../../protocols-and-clients/part-4-writing-clients/030-example-libraries.md#rest-api-support-library-and-examples) for client code.
+See [API Gateway (REST/WebSocket)](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) for configuration, keys, caches and operation, and [Protocol Support Library Examples](../../protocols-and-clients/part-4-writing-clients/030-example-libraries.md#rest-api-support-library-and-examples) for client code.
 
 
 
@@ -3485,7 +3485,7 @@ masked, so it stays safe to run on a projector. Note that a PDF produced with
 `--all` contains live credentials — masking is per-run, not per-file.
 
 For the panel-by-panel walkthrough and a worked example, see
-[Inspect Configs with `pm-config-show`](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show).
+[Inspect Configs with `pm-config-show`](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show).
 
 This tool is local inspection logic and does not participate in the ZeroMQ
 runtime message bus.
@@ -3755,7 +3755,7 @@ Use cases:
 Like `pm-setup`, this is a local tooling command and does not subscribe/publish
 on the runtime ZeroMQ sockets.
 
-For more details on the options see [Configuration Chapter](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#option-reference)
+For more details on the options see [Configuration Chapter](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#option-reference)
 
 
 
@@ -3801,7 +3801,7 @@ Like `pm-stats-cli`, this is a read-only tool that works offline. The only
 ZeroMQ connection it ever makes is `health`'s ping to `pm-index` on port
 `5564`.
 
-See [pm-index-cli in the commands reference](../../operator-guide/part-3-run/020-admin-console-and-commands.md)
+See [pm-index-cli in the commands reference](../../operator-setup/part-3-run/020-admin-console-and-commands.md)
 for the full option reference, output column descriptions, and examples
 including CSV export and Python plotting.
 
@@ -3867,7 +3867,7 @@ This tool has no `connect()`/authentication step, unlike `pm-admin-cli`:
 `pm-index`'s PULL socket accepts any non-empty `gateway_id`, using it only as
 an ack-routing key.
 
-See [Index Administration (`pm-index-admin-cli`)](../../operator-guide/part-4-run-a-market/080-index-administration.md) for the full subcommand
+See [Index Administration (`pm-index-admin-cli`)](../../operator-market/part-2-measure-and-close/080-index-administration.md) for the full subcommand
 reference, confirmation-prompt behaviour, and worked examples.
 
 ## pm-opctl-cli — Operational Process Control
@@ -3875,7 +3875,7 @@ reference, confirmation-prompt behaviour, and worked examples.
 Start, stop, and monitor a named group of `pm-*` processes together. This is
 the recommended way to bring up (or tear down) a full EduMatcher stack,
 instead of launching each process by hand in its own terminal — see
-[Running the Exchange → Starting the stack with pm-opctl-cli](../../operator-guide/part-3-run/010-running-the-exchange.md#starting-the-stack-with-pm-opctl-cli).
+[Running the Exchange → Starting the stack with pm-opctl-cli](../../operator-setup/part-3-run/010-running-the-exchange.md#starting-the-stack-with-pm-opctl-cli).
 
 ```bash
 pm-opctl-cli start [PROFILE] [-d]
@@ -3971,7 +3971,7 @@ This tool is local orchestration logic — it starts other `pm-*` processes as
 subprocesses and reads their PID/log files, but binds no ZeroMQ or TCP port
 of its own and does not participate in the runtime message bus.
 
-See [Running the Exchange](../../operator-guide/part-3-run/010-running-the-exchange.md) and
+See [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md) and
 the Quick Start's [Install and Start](../../quick-start/part-1-see-it-run/020-install-and-start.md) for the recommended startup sequence.
 
 
@@ -4006,7 +4006,7 @@ without its `pm-` prefix, so `pm-help viewer` finds `pm-viewer`.
 | `--format table\|text` | `table` | `table` uses UTF-8 box-drawing characters; `text` is plain aligned columns with no box-drawing -- friendly to `grep`, redirects, and non-UTF-8 terminals |
 | `-v`, `--verbose` | off | In the command-index view, show extra detail (and a worked example, where one exists) under each command |
 | `--no-color` | off | Disable ANSI colour |
-| `--completion bash\|zsh` | — | Print the tab-completion script for every `pm-*` command and exit -- see [Shell completion](../../operator-guide/part-1-install-and-deploy/010-installation.md#shell-completion) |
+| `--completion bash\|zsh` | — | Print the tab-completion script for every `pm-*` command and exit -- see [Shell completion](../../operator-setup/part-1-install-and-deploy/010-installation.md#shell-completion) |
 | `--version` | — | Print version and exit |
 
 **Expected runtime input arguments:**
@@ -4068,7 +4068,7 @@ from the single PUB socket — none of them coordinate with each other.
 It accepts BALF binary frames from low-latency programmatic clients and
 translates them into the same engine order flow as the ALF gateways.
 
-See [BALF TCP Gateway](../../operator-guide/part-5-gateways/020-balf-gateway.md) for operational usage and
+See [BALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) for operational usage and
 [BALF Protocol Reference](../../protocols-and-clients/part-2-specifications/020-balf.md) for the wire-level contract.
 
 ```bash
@@ -4123,7 +4123,7 @@ pm-md-gwy [--bind 0.0.0.0] [--port 5570] [--engine-pub tcp://127.0.0.1:5556] [--
 | `--log-failover-timeout` | `30` (from config) | Grace window in seconds before falling back to a local log file once `pm-log-srv` becomes unreachable |
 | `--version`        | —                       | Print version and exit                                               |
 
-See [Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md) for operational usage and
+See [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) for operational usage and
 [CALF Protocol Reference](../../protocols-and-clients/part-2-specifications/030-calf.md) for the wire-level contract.
 
 ## pm-calf-spy (CALF Protocol Spy)
@@ -4222,7 +4222,7 @@ troubleshooting heuristics with concrete recommendations), `prune`
 explanation and suggested actions) and `ledger` (browse and check the log
 ledger).
 
-See [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) for the full operational guide
+See [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) for the full operational guide
 — starting the server, every `pm-log-cli` subcommand, and a workflow
 cookbook — and [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) for the
 normative wire specification.
@@ -4263,7 +4263,7 @@ false`); `1` cannot bind its ports or open `metrics.db` (held by another
 `pm-monitor`, or recorded with another session timezone); `2` usage error or
 an unknown session timezone.
 
-See [Health Monitoring](../../operator-guide/part-6-observe-and-recover/060-health-monitor.md) for how health is judged,
+See [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md) for how health is judged,
 the thresholds, `metrics.db` and troubleshooting.
 
 ## pm-monitor-cli — Health Query CLI
@@ -4282,7 +4282,7 @@ pm-monitor-cli [--host HOST] [--port PORT] [--db PATH]
 | `status` | Exchange status, trading summary, every process, active breaches. Exit `0` OPERATIONAL, `1` DEGRADED, `3` IMPAIRED, `4` DOWN, `5` `pm-monitor` unreachable |
 | `events [--since TS] [--kind K] [--subject TEXT] [--limit N] [--follow [--count N]]` | The event log, then live events with `--follow` |
 
-See [`pm-monitor-cli`](../../operator-guide/part-6-observe-and-recover/060-health-monitor.md#pm-monitor-cli) for every option and a cookbook.
+See [`pm-monitor-cli`](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md#pm-monitor-cli) for every option and a cookbook.
 
 ## pm-msgen — Message Binding Generator
 
@@ -4350,16 +4350,16 @@ See [Messages](../../protocols-and-clients/part-5-message-reference/010-message-
 
 **Operator's Guide:**
 
-- [Running the Exchange](../../operator-guide/part-3-run/010-running-the-exchange.md) — startup order, launch scripts, and verification
-- [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) — how each process is configured via `engine_config.yaml`
+- [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md) — startup order, launch scripts, and verification
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — how each process is configured via `engine_config.yaml`
 - [Inspect Configs (pm-config-show)](#pm-config-show-config-viewer) — read-only viewer for the deployed config and its port map
-- [Persistence](../../operator-guide/part-6-observe-and-recover/010-persistence.md) — which process writes which data file
-- [RALF Gateway — Post-Trade Dissemination](../../operator-guide/part-5-gateways/040-ralf-gateway.md) — external RALF gateway usage
-- [CALF Gateway — Market Data](../../operator-guide/part-5-gateways/030-calf-gateway.md) — external CALF gateway usage
-- [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) — pm-log-srv/pm-log-cli operational guide
-- [ALF Gateway — Order Entry](../../operator-guide/part-5-gateways/010-alf-gateway.md) — external ALF order-entry gateway usage
-- [API Gateway (REST/WebSocket)](../../operator-guide/part-5-gateways/050-api-gateway.md) — running and operating the REST/WebSocket gateway; the endpoint contract is the [REST API Reference](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md) and the [WebSocket API Reference](../../protocols-and-clients/part-2-specifications/070-websocket.md)
-- [Market Index (pm-index)](../../operator-guide/part-4-run-a-market/070-market-index.md) — index configuration, calculation, and corporate actions
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) — which process writes which data file
+- [RALF Gateway — Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) — external RALF gateway usage
+- [CALF Gateway — Market Data](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — external CALF gateway usage
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — pm-log-srv/pm-log-cli operational guide
+- [ALF Gateway — Order Entry](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — external ALF order-entry gateway usage
+- [API Gateway (REST/WebSocket)](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — running and operating the REST/WebSocket gateway; the endpoint contract is the [REST API Reference](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md) and the [WebSocket API Reference](../../protocols-and-clients/part-2-specifications/070-websocket.md)
+- [Market Index (pm-index)](../../operator-market/part-2-measure-and-close/070-market-index.md) — index configuration, calculation, and corporate actions
 
 **Protocols and Clients:**
 

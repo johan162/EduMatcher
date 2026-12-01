@@ -12,7 +12,7 @@ consumption, heartbeats, replay checkpoints, and recovery/error behavior.
 
 
 !!! abstract "Background reading"
-    - [CALF Gateway](../operator-guide/part-5-gateways/030-calf-gateway.md)
+    - [CALF Gateway](../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)
     - [CALF Protocol](../protocols-and-clients/part-2-specifications/030-calf.md)
 
 ## Prerequisites
@@ -379,7 +379,7 @@ observe:
     running at the close ends with `STATUS=ACTIVE|REASON=CLOSING_BACKSTOP|CLAMPED=1|PRINTPX=…`:
     the exchange printed at the corridor's edge, not at a price the book
     found. This needs a breaker and a lopsided book to see live; the
-    [Risk Controls](../operator-guide/part-4-run-a-market/040-risk-controls.md)
+    [Risk Controls](../operator-market/part-1-open-the-market/040-risk-controls.md)
     chapter of the Operator's Guide describes it in full. A client that
     ignores `EXP` and the corridor will report a halted symbol as overdue
     to reopen.
@@ -553,7 +553,7 @@ events vs. price/quote state) rather than just their names.
 
 ## Further Reading
 
-- [Market Data Feed (CALF)](../operator-guide/part-5-gateways/030-calf-gateway.md)
+- [Market Data Feed (CALF)](../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)
 - [CALF Protocol Spy (pm-calf-spy)](../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-calf.md)
 - [CALF Protocol Appendix](../protocols-and-clients/part-2-specifications/030-calf.md)
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)

@@ -473,7 +473,7 @@ that sends a `health.beacon` to `pm-monitor` every two seconds — memory, CPU,
 how long ago its main loop last completed an iteration, and its counters.
 Sent from a thread rather than the loop, so a hung loop still reports (with a
 growing loop age), and sent without blocking, so a missing `pm-monitor` costs
-nothing. See [Health Monitoring](../../operator-guide/part-6-observe-and-recover/060-health-monitor.md).
+nothing. See [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md).
 
 
 
@@ -1411,7 +1411,7 @@ subscriber **data stores**, written continuously during the session.
 | `indexes/<ID>_state.json` | pm-index | on EOD / corporate action | rewritten | divisor, last prices, and intraday OHLC checkpoint for restart |
 
 (Full field-level detail is in the Operator's Guide's
-[Persistence chapter](../../operator-guide/part-6-observe-and-recover/010-persistence.md#data-files-at-a-glance).)
+[Persistence chapter](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#data-files-at-a-glance).)
 
 **Shutdown is an ordered sequence**, not a hard stop — this is what makes GTC
 recovery and clean consumer flush possible:

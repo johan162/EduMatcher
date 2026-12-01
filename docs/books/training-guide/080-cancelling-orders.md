@@ -10,7 +10,7 @@ state, inspecting resting orders, and managing the order lifecycle.
 
 !!! abstract "Background reading"
     - [ALF Console](../participant-guide/part-2-orders/010-the-trader-console.md)
-    - [The Admin Console and Exchange Commands](../operator-guide/part-3-run/020-admin-console-and-commands.md)
+    - [The Admin Console and Exchange Commands](../operator-setup/part-3-run/020-admin-console-and-commands.md)
 
 ## Prerequisites
 

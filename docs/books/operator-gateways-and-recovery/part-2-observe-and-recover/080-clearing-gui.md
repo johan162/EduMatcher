@@ -54,7 +54,7 @@ browser ──/api──▶ pm-clearing-ui-serve (8096) ──▶ pm-api-gwy (80
 
 Keys: participants log in with their trading gateway's key, operators with an
 ADMIN gateway's key (`OPS01` in the bundled configurations). A read-only key
-cannot log in. See [API Gateway](../part-5-gateways/050-api-gateway.md) for
+cannot log in. See [API Gateway](../part-1-gateways/050-api-gateway.md) for
 the routes, the `clearing_db` / `eod_db` settings and the access rules.
 
 

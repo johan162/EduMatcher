@@ -156,7 +156,7 @@ a client:
     `pm-alf-console` prints it on the cancel line:
     `CANCELLED <order-id> reason=INSUFFICIENT_LIQUIDITY`. Over the ALF TCP
     gateway (`pm-alf-gwy`) it is the `CANCEL_REASON` field, and over REST the
-    `cancel_reason` field — see [ALF TCP Gateway — Unsolicited cancels](../../operator-guide/part-5-gateways/010-alf-gateway.md#unsolicited-cancels).
+    `cancel_reason` field — see [ALF TCP Gateway — Unsolicited cancels](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#unsolicited-cancels).
 
 | Situation | What you receive |
 |---|---|

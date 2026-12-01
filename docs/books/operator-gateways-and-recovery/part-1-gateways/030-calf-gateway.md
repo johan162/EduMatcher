@@ -188,7 +188,7 @@ market_data_gateway:
 
 All keys are optional; the defaults below apply when the block (or a key) is
 omitted. `pm-md-gwy` reads only this `market_data_gateway` block — see
-[Configuration → Which Process Reads What](../part-2-configure/010-the-configuration-workflow.md#which-process-reads-what).
+[Configuration → Which Process Reads What](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#which-process-reads-what).
 
 | Key | Default | Purpose |
 |-----|---------|---------|
@@ -641,7 +641,7 @@ CB|CH=CB|SYM=AAPL|SEQ=3|TS=2026-07-20T10:20:00.000Z|STATUS=ACTIVE|SRC=CB
 A halt does not necessarily end when `RESUMEAT` arrives. If the indicative
 uncross price falls outside `[CORRLO, CORRHI]` the symbol stays halted, the
 corridor widens one rung, and a fresh call phase begins — see
-[Risk Controls - Automated Corridor Expansion](../part-4-run-a-market/040-risk-controls.md#automated-corridor-expansion-ace).
+[Risk Controls - Automated Corridor Expansion](../../operator-market/part-1-open-the-market/040-risk-controls.md#automated-corridor-expansion-ace).
 
 ```text
 CB|CH=CB|SYM=AAPL|SEQ=4|TS=2026-07-20T13:30:00.010Z|STATUS=HALTED|LEVEL=L1|TRIGGERPX=122.00|REFPX=100.00|RESUMEAT=2026-07-20T13:35:00.000Z|CORRLO=90.00|CORRHI=110.00|EXP=0|SRC=CB
@@ -1417,7 +1417,7 @@ ws.onmessage = (e) => {
 **In this book:**
 
 - `docs/examples/calf/README.md` — the examples directory's own guide to what's there and which client to start from
-- [Risk Controls](../part-4-run-a-market/040-risk-controls.md) — circuit-breaker mechanics behind the `CB` channel and `STATE` halt/resume events
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — circuit-breaker mechanics behind the `CB` channel and `STATE` halt/resume events
 - [API Gateway](050-api-gateway.md) — REST and WebSocket market data alternative
 - [Post-Trade Dissemination (RALF)](040-ralf-gateway.md) — fills and post-trade events
 

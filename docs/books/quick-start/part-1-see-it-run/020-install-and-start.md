@@ -46,7 +46,7 @@ There are two ways in. Both give you the same exchange.
 
 If you are unsure, use containers: nothing is installed outside one directory
 you can delete again, and you get the browser applications for free. The
-Operator's Guide [Installation](../../operator-guide/part-1-install-and-deploy/010-installation.md)
+Operator's Guide [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md)
 chapter describes these and three more routes (a Multipass VM, building the
 containers from source, and a developer checkout) in full detail.
 
@@ -204,7 +204,7 @@ the slow way, and the best way to see what every process does.
     ```
 
     The addresses are the same as on the container route. The Operator's Guide
-    chapter [Installation](../../operator-guide/part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange)
+    chapter [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange)
     explains what it sets up and what to check if a GUI stays empty.
 
 ## Where your data lives
@@ -247,7 +247,7 @@ The deployed configuration is inside it, at `ref_data/engine_config.json`.
 The Reference Manual's
 [Environment variables](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#environment-variables)
 section explains exactly how the directory is chosen, and the Operator's Guide
-chapter [Persistence](../../operator-guide/part-6-observe-and-recover/010-persistence.md)
+chapter [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)
 lists every file in it.
 
 ## Removing EduMatcher

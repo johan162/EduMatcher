@@ -90,28 +90,28 @@ dedicated query tool.
 
 | File | Written by | When | Purpose | Read / extract with |
 |------|------------|------|---------|---------------------|
-| `stats.db` (SQLite) | `pm-stats` | Per trade · a price snapshot every 15 min · at EOD · every `index.update` tick | OHLCV daily stats, intraday price snapshots, per-trade log, index level snapshots and daily OHLC | **`pm-stats-cli`** or SQL — see [Statistics & Reporting](../part-4-run-a-market/060-statistics-and-reporting.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#statsdb) |
+| `stats.db` (SQLite) | `pm-stats` | Per trade · a price snapshot every 15 min · at EOD · every `index.update` tick | OHLCV daily stats, intraday price snapshots, per-trade log, index level snapshots and daily OHLC | **`pm-stats-cli`** or SQL — see [Statistics & Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#statsdb) |
 | `clearing.db` (SQLite) | `pm-clearing` | Every 100 trades or 5 seconds · on gateway connect/disconnect · at the close and at EOD | Positions, VWAP cost, realized/unrealized P&L, daily summaries, trade events, sessions | **`pm-clearing-cli`** or SQL — see [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#clearingdb) |
-| `eod.db` (SQLite) | `pm-eod` | Once per trading date, after the close | The settlement ledger: each trader's amount per trading date and the log of `pm-eod` runs | **`pm-eod balances`** / **`status`** / **`show`** — see [Closing the Day](../part-4-run-a-market/100-closing-the-day.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#eoddb) |
-| `settlement/<date>/` | `pm-eod` | Once per trading date | Trader statements, `instructions.csv`, leaderboard and the exchange summary | Plain files — see [Closing the Day](../part-4-run-a-market/100-closing-the-day.md#the-files-pm-eod-writes) |
-| `backup/<date>/` | `pm-eod` | Once per trading date | Verified, zstd-compressed copies of `clearing.db`, `stats.db` and `eod.db` | `zstd -d`; see [Restoring a backup](../part-4-run-a-market/100-closing-the-day.md#restoring-a-backup) |
+| `eod.db` (SQLite) | `pm-eod` | Once per trading date, after the close | The settlement ledger: each trader's amount per trading date and the log of `pm-eod` runs | **`pm-eod balances`** / **`status`** / **`show`** — see [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#eoddb) |
+| `settlement/<date>/` | `pm-eod` | Once per trading date | Trader statements, `instructions.csv`, leaderboard and the exchange summary | Plain files — see [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md#the-files-pm-eod-writes) |
+| `backup/<date>/` | `pm-eod` | Once per trading date | Verified, zstd-compressed copies of `clearing.db`, `stats.db` and `eod.db` | `zstd -d`; see [Restoring a backup](../../operator-market/part-2-measure-and-close/100-closing-the-day.md#restoring-a-backup) |
 | `audit.log`, `audit/` | `pm-audit` | Continuously (buffered flush); `audit.log` holds today and is closed as `audit/audit-DATE.N.log` at midnight or 10 MB; each past day is compressed to `audit/audit-DATE.log.zst` | Full chronological trail of every message on the bus | **`pm-audit-cli`** — see [Audit Trail](020-audit-trail.md) |
 | `audit_index.db` (SQLite) | `pm-audit-cli` | On demand, when you run an indexed query | Fast lookup index built over the audit trail; rebuildable | **`pm-audit-cli`** — see [Audit Trail](020-audit-trail.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#audit_indexdb) |
-| `indexes/<ID>_history.jsonl` | `pm-index` (triggered by [`pm-index-admin-cli`](../part-4-run-a-market/080-index-administration.md) for `CORP_ACTION`/`ADD_CONSTITUENT`/`DELIST`, or the API gateway's rebalance endpoint for `REBALANCE`) | On structural events only (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`, `REBALANCE`) | Structural/corporate-action audit trail — **not** level or EOD history (that lives in `stats.db`, written by `pm-stats`) | **`pm-index-cli`** (read-only) — see [Market Index](../part-4-run-a-market/070-market-index.md) |
-| `indexes/<ID>_state.json` | `pm-index` | On startup, every trade update, EOD finalization, and every corporate action/constituent change (EOD does **not** also append to `_history.jsonl`) | Divisor, constituent list, per-symbol last prices, day OHLC and last level, so the index resumes correctly after a restart | JSON; loaded by `pm-index` at startup — rejects a mismatched constituent list (use `--reset`); see [Market Index — State file](../part-4-run-a-market/070-market-index.md#state-file) |
+| `indexes/<ID>_history.jsonl` | `pm-index` (triggered by [`pm-index-admin-cli`](../../operator-market/part-2-measure-and-close/080-index-administration.md) for `CORP_ACTION`/`ADD_CONSTITUENT`/`DELIST`, or the API gateway's rebalance endpoint for `REBALANCE`) | On structural events only (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`, `REBALANCE`) | Structural/corporate-action audit trail — **not** level or EOD history (that lives in `stats.db`, written by `pm-stats`) | **`pm-index-cli`** (read-only) — see [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md) |
+| `indexes/<ID>_state.json` | `pm-index` | On startup, every trade update, EOD finalization, and every corporate action/constituent change (EOD does **not** also append to `_history.jsonl`) | Divisor, constituent list, per-symbol last prices, day OHLC and last level, so the index resumes correctly after a restart | JSON; loaded by `pm-index` at startup — rejects a mismatched constituent list (use `--reset`); see [Market Index — State file](../../operator-market/part-2-measure-and-close/070-market-index.md#state-file) |
 | `audit_replay.db` (SQLite) | `pm-audit-replay` | On demand, when an episode index is built or refreshed | Derived episodes, causal links, anomalies and actors reconstructed from the audit trail; rebuildable | **`pm-audit-replay`** — see [Audit Replay](030-audit-replay.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#audit_replaydb) |
 | `log.db` (SQLite) | `pm-log-srv` | Continuously, one row per log event, connection and counter sample; old events pruned per `log_server.retention_days` (default 30) | Log events from every process, their connection sessions and server counters | **`pm-log-cli`** or SQL — see [Log Server](040-log-server.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#logdb) |
-| `logs/<name>.log`, `*.log.zst` | every `pm-*` process; compressed by `pm-eod` | Only while a process cannot reach the log server | Fallback log files; `pm-eod` compresses idle ones and removes old archives | Plain text, `zstd -d` — see [Log Server](040-log-server.md) and [Closing the Day](../part-4-run-a-market/100-closing-the-day.md#logs-compressing-and-tidying-the-fallback-logs) |
+| `logs/<name>.log`, `*.log.zst` | every `pm-*` process; compressed by `pm-eod` | Only while a process cannot reach the log server | Fallback log files; `pm-eod` compresses idle ones and removes old archives | Plain text, `zstd -d` — see [Log Server](040-log-server.md) and [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md#logs-compressing-and-tidying-the-fallback-logs) |
 | `metrics.db` (SQLite) | `pm-monitor` | Continuously: raw samples and 1-minute rollups, daily totals, health events | History behind the operator dashboard | **`pm-monitor-cli`** or SQL — see [Health Monitoring](060-health-monitor.md#metricsdb) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#metricsdb) |
 | `log-ui-acks.db` (SQLite) | the log-gui bridge | When an operator acknowledges an issue | Acknowledgements and acknowledgement history of the log console | The log console — see [Log Console](050-log-console.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#log-ui-acksdb) |
-| `market_sim_state.json` | `pm-market-sim` | Periodically while running | Value-model state, so a restart continues where the simulation left off | JSON; loaded by `pm-market-sim` at startup — see [Market Model](../part-4-run-a-market/090-market-model.md) |
-| `market_sim_news.db` (SQLite) | `pm-market-sim` | Per published news event and value jump; never pruned | History of the simulated market's news and jumps | SQL — see [Market Model](../part-4-run-a-market/090-market-model.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#market_sim_newsdb) |
+| `market_sim_state.json` | `pm-market-sim` | Periodically while running | Value-model state, so a restart continues where the simulation left off | JSON; loaded by `pm-market-sim` at startup — see [Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md) |
+| `market_sim_news.db` (SQLite) | `pm-market-sim` | Per published news event and value jump; never pruned | History of the simulated market's news and jumps | SQL — see [Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#market_sim_newsdb) |
 | `companies.db` (SQLite) | `pm-compdb-cli` | When you run `pm-compdb-cli init` / `build` / `add` / `update` | Made-up company profiles of the simulated tickers | **`pm-compdb-cli`**, the REST API — see [REST and WebSocket](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#companiesdb) |
 | `eod/<date>/` | `pm-engine` | At each close | Copies of `gtc_orders.json`, `gtc_combos.json` and `book_stats.json` — **not** `settlement/` | Plain JSON — see [At the Close](#at-the-close-every-trading-day) |
 | `ai_swarm/<date>-<name>.jsonl` | the AI traders | At each session close | One summary file per trader and trading day | JSON Lines — see [Running It for Weeks](../../ai-traders/part-4-watch-and-teach/150-running-it-for-weeks.md) |
-| `ref_data/` | `pm-setup`, `pm-config-gen`, you | When configuration is deployed or edited | `engine_config.yaml`/`.json`, the simulation file and `roster.yaml` — configuration, never cleared by `pm-opctl clear` | See [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) and [The roster file](../part-4-run-a-market/100-closing-the-day.md#the-roster-file) |
+| `ref_data/` | `pm-setup`, `pm-config-gen`, you | When configuration is deployed or edited | `engine_config.yaml`/`.json`, the simulation file and `roster.yaml` — configuration, never cleared by `pm-opctl clear` | See [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) and [The roster file](../../operator-market/part-2-measure-and-close/100-closing-the-day.md#the-roster-file) |
 | `emo/` | `pm-opctl` | While it starts and stops processes | Per-process stdout/stderr (`<name>.log`) and the active profile name | Plain text |
-| `.container-config` | the container entrypoint | At container start | Name of the example the data directory was set up for | Plain text — see [Container Deployment Walkthrough](../part-1-install-and-deploy/030-container-deployment-walkthrough.md) |
+| `.container-config` | the container entrypoint | At container start | Name of the example the data directory was set up for | Plain text — see [Container Deployment Walkthrough](../../operator-setup/part-1-install-and-deploy/030-container-deployment-walkthrough.md) |
 
 !!! note "Reading the *When* column for accumulating stores"
     **Per trade** = on every `trade.executed` event. **EOD** (end of day) = when
@@ -163,7 +163,7 @@ orders, and the same-day-vs-stale decision is made once, at the next
 startup (see below). True end-of-day `DAY` expiry is driven separately by
 the session scheduler's transition to `CLOSED` (see
 [Impact of a Business-Day Change](#impact-of-a-business-day-change) and
-[Auctions & Scheduling](../part-4-run-a-market/030-sessions-and-scheduling.md)), not by the engine
+[Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)), not by the engine
 process exiting.
 
 1. The engine collects all **resting** orders (status `NEW` or `PARTIAL`) from every order book with `TIF = GTC` or `TIF = DAY`.
@@ -220,7 +220,7 @@ day's closing state, so the next morning's book can be compared with it
     `<DATA_DIR>/eod/<date>/` is the **engine's** archive of its own persistence
     files. The end-of-day *statements* written by `pm-eod` go to a different
     directory, `<DATA_DIR>/settlement/<date>/`, so the two can never overwrite
-    each other. See [Closing the Day](../part-4-run-a-market/100-closing-the-day.md).
+    each other. See [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md).
 
 ## Impact of a Business-Day Change
 
@@ -300,7 +300,7 @@ The practical consequences of the "rolled over" branch:
     The engine does **not** watch for midnight and does not halt trading to
     purge stale DAY orders while it is running — the business-day check above
     only runs at startup. In a classroom setting with `sessions_enabled: false`
-    (no [`pm-scheduler`](../part-4-run-a-market/030-sessions-and-scheduling.md)), a stale TIF=DAY order from
+    (no [`pm-scheduler`](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)), a stale TIF=DAY order from
     a previous business day is only discarded the next time the engine
     restarts. If you deliberately want to clear all resting DAY orders between
     sessions in a classroom setup that does not run `pm-scheduler`, restart
@@ -312,7 +312,7 @@ The practical consequences of the "rolled over" branch:
     When `pm-scheduler` **is** running, true end-of-day `DAY` expiry is
     additionally driven live by the session's transition to `CLOSED`,
     independent of any engine restart — see
-    [Auctions & Scheduling](../part-4-run-a-market/030-sessions-and-scheduling.md).
+    [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md).
 
 
 
@@ -490,12 +490,12 @@ This file is never day-sensitive — see
 
 !!! note "Config seeds are the IPO price; persisted stats are the carried-over close"
     The `last_buy_price` / `last_sell_price` in `engine_config.yaml` are the
-    symbol's opening ([IPO](../part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols))
+    symbol's opening ([IPO](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols))
     reference, used **only** on the very first startup. On every later restart
     the persisted `book_stats.json` value wins, so a symbol re-opens from where
     it last traded rather than snapping back to a now-stale config price. Both
     the collar and circuit-breaker references use this same resolved value — see
-    [Risk Controls - Day one (IPO) behaviour](../part-4-run-a-market/040-risk-controls.md#day-one-ipo-behaviour).
+    [Risk Controls - Day one (IPO) behaviour](../../operator-market/part-1-open-the-market/040-risk-controls.md#day-one-ipo-behaviour).
 
 ### The `gtc_combos.json` File
 
@@ -745,7 +745,7 @@ from it:
 This SQLite database holds nine tables in total — seven data tables plus an
 instrument reference table and a metadata table; this page covers the three
 most relevant to session-to-session persistence. See
-[Statistics & Reporting — The Statistics Database Schema](../part-4-run-a-market/060-statistics-and-reporting.md#the-statistics-database-schema)
+[Statistics & Reporting — The Statistics Database Schema](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md#the-statistics-database-schema)
 for the complete schema, including `feed_gaps`, `order_events`,
 `index_daily_stats`, and `index_level_snapshots`. The schema is created
 automatically by `pm-stats` using `CREATE TABLE IF NOT EXISTS` on startup; it
@@ -785,7 +785,7 @@ CREATE TABLE IF NOT EXISTS daily_stats (
     [Internal representations in the JSON](#the-gtc_ordersjson-file) above).
     `vwap` is the one exception: it's `turnover / volume`, a derived ratio
     stored as `REAL`. See
-    [Statistics & Reporting — The conversion rule](../part-4-run-a-market/060-statistics-and-reporting.md#the-conversion-rule)
+    [Statistics & Reporting — The conversion rule](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md#the-conversion-rule)
     for the full rationale and every table's exceptions.
 
 Example row:
@@ -889,7 +889,7 @@ For the full per-table column reference, the complete conversion rule and
 its exceptions (`vwap`, `turnover`, `order_events.price`/`fill_price`), and
 the other six tables (`stats_meta`, `instruments`, `feed_gaps`,
 `order_events`, `index_daily_stats`, `index_level_snapshots`), see
-[Statistics & Reporting](../part-4-run-a-market/060-statistics-and-reporting.md#the-statistics-database-schema).
+[Statistics & Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md#the-statistics-database-schema).
 
 ---
 
@@ -912,8 +912,8 @@ engine state files (`gtc_orders.json`, `gtc_combos.json`, `book_stats.json`,
 
 **In this book:**
 
-- [Auctions & Scheduling](../part-4-run-a-market/030-sessions-and-scheduling.md) — how ATO/ATC orders expire at phase transitions
-- [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) — `last_buy_price`/`last_sell_price` config seeds vs persisted values
+- [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — how ATO/ATC orders expire at phase transitions
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — `last_buy_price`/`last_sell_price` config seeds vs persisted values
 
 **Participant Guide:**
 

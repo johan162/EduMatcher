@@ -29,13 +29,40 @@
       "blurb": "The order book, every order type, auctions, market making, bots, P&L and the trading screens."
     },
     {
-      "slug": "operator-guide",
-      "stem": "operator_guide",
-      "title": "Operator's Guide",
-      "cover": "operator-guide.jpg",
-      "entry": "books/operator-guide/00-front/010-how-to-use-this-book",
+      "slug": "operator-setup",
+      "stem": "operator_setup",
+      "title": "Operator's Guide, Vol. 1: Platform Setup",
+      "cover": "operator-setup.jpg",
+      "entry": "books/operator-setup/00-front/010-how-to-use-this-book",
       "audience": "Exchange operators",
-      "blurb": "Install, configure, run, supervise and recover an exchange — gateways, risk, audit, persistence."
+      "blurb": "Install, configure and start an exchange — containers, configuration files, the verifier and the admin console."
+    },
+    {
+      "slug": "operator-market",
+      "stem": "operator_market",
+      "title": "Operator's Guide, Vol. 2: Running a Market",
+      "cover": "operator-market.jpg",
+      "entry": "books/operator-market/00-front/010-how-to-use-this-book",
+      "audience": "Exchange operators",
+      "blurb": "List symbols, schedule sessions and auctions, set risk controls, run the index, report and close the day."
+    },
+    {
+      "slug": "operator-gateways-and-recovery",
+      "stem": "operator_gateways_and_recovery",
+      "title": "Operator's Guide, Vol. 3: Gateways, Audit and Recovery",
+      "cover": "operator-gateways-and-recovery.jpg",
+      "entry": "books/operator-gateways-and-recovery/00-front/010-how-to-use-this-book",
+      "audience": "Exchange operators",
+      "blurb": "Run the ALF, BALF, CALF, RALF, API and drop-copy gateways; audit, replay, persistence, logs and monitoring."
+    },
+    {
+      "slug": "valuation-guide",
+      "stem": "valuation_guide",
+      "title": "IPO Valuation Guide",
+      "cover": "valuation-guide.jpg",
+      "entry": "books/valuation-guide/00-front/010-how-to-use-this-book",
+      "audience": "Instructors & students",
+      "blurb": "The finance of an IPO from compounding to book-building, and pm-valuation: interview, report and listing."
     },
     {
       "slug": "protocols-and-clients",

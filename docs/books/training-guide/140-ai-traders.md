@@ -12,8 +12,8 @@ see how a breakthrough and a factory fire move two rival chipmakers.
 
 !!! abstract "Background reading"
     - [AI Traders](../participant-guide/part-4-automated-trading/010-ai-traders.md)
-    - [Running the AI-Trader Swarm](../operator-guide/part-3-run/030-ai-trader-swarm.md)
-    - [The Market Model (`pm-market-sim`)](../operator-guide/part-4-run-a-market/090-market-model.md)
+    - [Running the AI-Trader Swarm](../operator-setup/part-3-run/030-ai-trader-swarm.md)
+    - [The Market Model (`pm-market-sim`)](../operator-market/part-2-measure-and-close/090-market-model.md)
 
 ## Prerequisites
 
@@ -328,7 +328,7 @@ The engine places the chapter 02 seed quotes again.
 - A larger `--anchor-sim` (up to 1) makes the market maker follow the true
   value faster; then the AI traders, and the students, have less of a gap
   to trade.
-- [Running the AI-Trader Swarm](../operator-guide/part-3-run/030-ai-trader-swarm.md)
+- [Running the AI-Trader Swarm](../operator-setup/part-3-run/030-ai-trader-swarm.md)
   covers sizing, logs and daily summaries for longer runs.
 
  
@@ -348,8 +348,8 @@ what you did on the AMD rumour?
 ## Further Reading
 
 - [AI Traders](../participant-guide/part-4-automated-trading/010-ai-traders.md)
-- [Running the AI-Trader Swarm](../operator-guide/part-3-run/030-ai-trader-swarm.md)
-- [The Market Model (`pm-market-sim`)](../operator-guide/part-4-run-a-market/090-market-model.md)
+- [Running the AI-Trader Swarm](../operator-setup/part-3-run/030-ai-trader-swarm.md)
+- [The Market Model (`pm-market-sim`)](../operator-market/part-2-measure-and-close/090-market-model.md)
 - [The Market-Maker Bot (`pm-mm-bot`)](../participant-guide/part-3-market-making/030-the-market-maker-bot.md)
 - [AI Traders and Market Simulation](../ai-traders/00-front/010-how-to-use-this-book.md) — a simulated market that runs for weeks, with the AI traders and news on all the time
 

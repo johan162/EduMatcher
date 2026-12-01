@@ -157,7 +157,7 @@ pm-engine --verbose
 ```
 
 For the complete file map, see
-[Persistence -> Data files at a glance](../part-6-observe-and-recover/010-persistence.md#data-files-at-a-glance).
+[Persistence -> Data files at a glance](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#data-files-at-a-glance).
 
 !!! note "Where this is in a container install"
     `EDUMATCHER_DATA_DIR` is `/data` inside the container, bind-mounted from a
@@ -380,7 +380,7 @@ flowchart TD
 |---:|---|---|---|---|
 | 0 | Preflight | `pm-config-deploy --check engine_config.yaml` then `pm-config-deploy engine_config.yaml` | `EDUMATCHER_DATA_DIR` set consistently | Every later process reads the deployed artifact; do this before anything long-running starts. |
 | 1 | `pm-log-srv` | `pm-log-srv` | Optional `--host`, `--port`, `--db`; usually none | Operational logs should have somewhere to go before other long-running services start. No process fails to start without it — each one queues log records and falls back to a local log file after a 30-second grace window — but starting it first keeps every process's logs centralized instead of scattered on disk. |
-| 2 | `pm-monitor` | `pm-monitor` | None; everything comes from the deployed config's `monitor` section | Health collector. After the log server so it can log, before the engine so the engine's first beacons are received. Nothing depends on it: every process sends its beacon without waiting, and without `pm-monitor` the beacons are simply dropped. Check it with `pm-monitor-cli health`, and the whole exchange with `pm-monitor-cli status` — see [Health Monitoring](../part-6-observe-and-recover/060-health-monitor.md). |
+| 2 | `pm-monitor` | `pm-monitor` | None; everything comes from the deployed config's `monitor` section | Health collector. After the log server so it can log, before the engine so the engine's first beacons are received. Nothing depends on it: every process sends its beacon without waiting, and without `pm-monitor` the beacons are simply dropped. Check it with `pm-monitor-cli health`, and the whole exchange with `pm-monitor-cli status` — see [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md). |
 | 3 | `pm-audit` | `pm-audit --terminal` | Optional `--audit-log-file`; use `--terminal` when watching live | Audit is the durable event trail. Start it before the engine so initial session, seed and trade events are not missed. |
 | 4 | `pm-stats` | `pm-stats` | Optional `--snapshot-interval`; the session timezone comes from the deployed config's `locale.session_timezone` | Statistics powers reports, history and many displays. Start it before trades so OHLCV and history are complete. |
 | 5 | `pm-clearing` | `pm-clearing` | Reads the same `locale.session_timezone` as `pm-stats` from the deployed config, so the two always agree | Clearing records trades, positions and P&L. Start it before trading; daily reconciliation depends on timezone consistency. |
@@ -459,7 +459,7 @@ that matter for a long-running exchange:
 | `pm-clearing` | `--flush-size N`, `--flush-interval SEC` | `100`, `5.0` | Write the buffered trades to SQLite when N have accumulated (1–100) or SEC seconds (≥ 0.1) have passed |
 | `pm-clearing` | `--datapath PATH`, `--db-name NAME` | data directory, `clearing.db` | Where the database lives |
 
-See [Statistics and Reporting](../part-4-run-a-market/060-statistics-and-reporting.md#retention)
+See [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md#retention)
 for the `pm-stats` retention rules.
 
 ### Session scheduler
@@ -548,7 +548,7 @@ pm-log-cli query --limit 20
 
 `pm-log-srv` records operational logging, not trading events. Use it alongside
 `pm-audit`, not instead of it. Every `pm-*` process ships its log lines to it;
-see [Centralized Log Server](../part-6-observe-and-recover/040-log-server.md) for
+see [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) for
 the CLI workflows.
 
 ### TapeDeck trader information terminal
@@ -622,7 +622,7 @@ trading activity, participants, books and gateways, live and over time, in
 
 The container stack starts it with the other applications; open
 <http://localhost:8095>. See
-[Operator Dashboard](../part-6-observe-and-recover/070-operator-dashboard.md)
+[Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md)
 for running it against an exchange you started by hand, and for reading it.
 
 
@@ -1323,9 +1323,9 @@ configuration.
 **In this book:**
 
 - [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md) - authored YAML and deployed artifact
-- [Auctions & Scheduling](../part-4-run-a-market/030-sessions-and-scheduling.md) - session phases and trading date
-- [Risk Controls](../part-4-run-a-market/040-risk-controls.md) - collars, circuit breakers and halts
-- [Persistence](../part-6-observe-and-recover/010-persistence.md) - all files written by the exchange
+- [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) - session phases and trading date
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) - collars, circuit breakers and halts
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) - all files written by the exchange
 - [Installation](../part-1-install-and-deploy/010-installation.md) - the container stack, its networking and every directory it uses
 
 **Quick Start Guide:**

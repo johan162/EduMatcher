@@ -44,7 +44,7 @@ the seller demands.)
     reference (`last_buy_price` / `last_sell_price`, set when the symbol is
     listed) acts as the starting point until the first opening auction or trade
     establishes a real market price. See
-    [Configuration - Adding or Removing Symbols](../part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols)
+    [Configuration - Adding or Removing Symbols](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols)
     and [Risk Controls - Day one (IPO) behaviour](040-risk-controls.md#day-one-ipo-behaviour).
 
 ### EduMatcher's auction model
@@ -275,7 +275,7 @@ poetry run pm-scheduler --daily --speed 600 --start 2026-11-02T08:55
 
 # pm-scheduler always reads the deployed compiled artifact (like pm-engine) --
 # there is no flag to point it at a different config file; see
-# [Configuration -- Missing-file Behavior](../part-2-configure/010-the-configuration-workflow.md) for why.
+# [Configuration -- Missing-file Behavior](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) for why.
 poetry run pm-scheduler
 ```
 
@@ -289,7 +289,7 @@ poetry run pm-scheduler
 | `--speed F`              | off                 | Compressed mode (needs `--daily`): simulated time runs F times faster than the wall clock; see [Compressed mode](#compressed-mode) |
 | `--start YYYY-MM-DDTHH:MM` | now               | Compressed mode: local time the simulated clock starts at                    |
 | `--no-confirm`           | off                 | Do not ask the engine its state, confirm transitions on its `session.state` broadcast, or follow an engine restart (see [If the engine restarts](#if-the-engine-restarts)) |
-| `--on-close COMMAND`     | off                 | Start `COMMAND` after each day's `CLOSED` transition and once at start-up; detached, one at a time (a trigger while it runs starts it once more afterwards), output in the scheduler log. Typically `"pm-eod run --pending"` — see [Closing the Day](100-closing-the-day.md) |
+| `--on-close COMMAND`     | off                 | Start `COMMAND` after each day's `CLOSED` transition and once at start-up; detached, one at a time (a trigger while it runs starts it once more afterwards), output in the scheduler log. Typically `"pm-eod run --pending"` — see [Closing the Day](../part-2-measure-and-close/100-closing-the-day.md) |
 | `--on-close-delay SECONDS` | `30`              | Wait this long after `CLOSED` before starting `--on-close`, so `pm-clearing` has saved its close snapshot |
 | `--log-level {CRITICAL,ERROR,WARNING,INFO,DEBUG}` | `WARNING` | Explicit logging level override                                    |
 | `--verbose` / `-v`       | off (WARNING)       | Increase log verbosity; repeatable (`-v` = INFO, `-vv` = DEBUG)              |
@@ -317,7 +317,7 @@ so no closed day is left waiting for a trigger that may never come. A
 single-shot run waits for the command before it exits. Its output and exit code appear in the scheduler's log. The
 30-second default pause (`--on-close-delay`) lets `pm-clearing` save its close
 snapshot first. What `pm-eod` does is explained, from scratch, in
-[Closing the Day](100-closing-the-day.md).
+[Closing the Day](../part-2-measure-and-close/100-closing-the-day.md).
 
 ### If the engine restarts
 
@@ -511,7 +511,7 @@ time-based session control.
 !!! note "Default value"
     With a config file present, omitting `sessions_enabled` enables sessions
     (`true`). It is only `false` when you set it explicitly or run with no config
-    file. See [Configuration → `sessions_enabled`](../part-2-configure/010-the-configuration-workflow.md#sessions_enabled)
+    file. See [Configuration → `sessions_enabled`](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#sessions_enabled)
     for the full scenario table.
 
 ### Bank holidays and weekends
@@ -871,10 +871,10 @@ expired if they did *not* fill.
 
 **In this book:**
 
-- [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md#session-schedule) — `schedule:` YAML keys, `locale.country`, and `sessions_enabled`
-- [Running the Engine](../part-3-run/010-running-the-exchange.md) — the `--now` shortcut for rapid session cycling
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#session-schedule) — `schedule:` YAML keys, `locale.country`, and `sessions_enabled`
+- [Running the Engine](../../operator-setup/part-3-run/010-running-the-exchange.md) — the `--now` shortcut for rapid session cycling
 - [Risk Controls](040-risk-controls.md) — circuit-breaker resumption modes that re-use the uncross algorithm
-- [Closing the Day](100-closing-the-day.md) — settlement, statements and housekeeping after `CLOSED`
+- [Closing the Day](../part-2-measure-and-close/100-closing-the-day.md) — settlement, statements and housekeeping after `CLOSED`
 
 **Participant Guide:**
 

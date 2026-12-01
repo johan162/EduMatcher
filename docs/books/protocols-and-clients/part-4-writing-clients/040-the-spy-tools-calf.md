@@ -44,7 +44,7 @@ and each `pm-calf-spy` process has its own independent subscription set.
 ## Why not the example subscriber?
 
 `docs/examples/calf/calf_subscriber.py` (see
-[Market Data Feed — Python subscriber example](../../operator-guide/part-5-gateways/030-calf-gateway.md#run-the-bundled-examples))
+[Market Data Feed — Python subscriber example](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md#run-the-bundled-examples))
 is a *library-style* example meant to be read and adapted: it hard-codes a
 fixed channel set (`TOP`, `TRADE`, `STATE`, `DEPTH`, optionally `INDEX`) and
 formats output for a specific demo. `pm-calf-spy` is a *general-purpose
@@ -78,7 +78,7 @@ handshake to succeed, but you will not see any live data until it is.
 
 | Flag | Default | Description |
 |---|---|---|
-| `--channels` | `*` | Comma-separated channels, e.g. `TOP,TRADE,CB`. `*` subscribes to every channel in `WELCOME\|CH_SUPPORTED=` (falling back to `TOP,TRADE,STATE` if that field is absent — see [pre-1.0.0 gateway note](../../operator-guide/part-5-gateways/030-calf-gateway.md#step-1-send-hello)) |
+| `--channels` | `*` | Comma-separated channels, e.g. `TOP,TRADE,CB`. `*` subscribes to every channel in `WELCOME\|CH_SUPPORTED=` (falling back to `TOP,TRADE,STATE` if that field is absent — see [pre-1.0.0 gateway note](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md#step-1-send-hello)) |
 | `--symbols` | `*` | Comma-separated symbols, e.g. `AAPL,MSFT`. `*` requests the wildcard for every channel that allows it (`TOP`, `TRADE`, `STATE`, `AUCTION`) |
 | `--resume` | *(none)* | One-shot `CH:SYM:LASTSEQ:EPOCH`, e.g. `TRADE:AAPL:1042:3f9a01bc` — requests single-stream replay just after the handshake (sends `RESUME\|CH=..\|SYM=..\|LASTSEQ=..\|EPOCH=..`). `EPOCH` is the `WELCOME\|EPOCH=` of the gateway run `LASTSEQ` was seen on (shown on the spy's `WELCOME` line); a restarted gateway answers `REPLAY_MISS` |
 
@@ -111,7 +111,7 @@ handshake it has nothing more to say. **This is fine, and needs no help from
 you.** `pm-md-gwy`'s idle timer counts traffic in either direction, and the
 gateway's own heartbeats keep the session alive, so a receive-only client
 stays connected indefinitely without sending a thing (see
-[Market Data Feed — Configuration](../../operator-guide/part-5-gateways/030-calf-gateway.md)).
+[Market Data Feed — Configuration](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)).
 
 > Earlier gateway builds advanced the idle timer only on *inbound* bytes, so
 > a silent listener really was dropped every `idle_timeout_sec`. The
@@ -243,7 +243,7 @@ same gateway — `pm-md-gwy` fans out independently per session.
 
 **Operator's Guide:**
 
-- [Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md) — operational guide, wire examples, and the Python/C example subscribers
+- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — operational guide, wire examples, and the Python/C example subscribers
 
 **Reference Manual:**
 

@@ -345,7 +345,7 @@ says so.
 read-only), `MONITOR_HOST`, and the log-gui and book-gui addresses for the
 drawers' links. `make test-e2e` at the repository root runs the built page in
 headless Chrome against a real exchange — see
-[Operator Dashboard](../../operator-guide/part-6-observe-and-recover/070-operator-dashboard.md)
+[Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md)
 for what each part shows.
 
 

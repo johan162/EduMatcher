@@ -648,7 +648,7 @@ Every place that has to change, in order:
    host port
 7. `deployment/curl/edumatcher.sh` — the `urls` output
 8. Docs — the port tables in
-   `../../operator-guide/part-1-install-and-deploy/010-installation.md`, `deployment/docker/README.md` and
+   `../../operator-setup/part-1-install-and-deploy/010-installation.md`, `deployment/docker/README.md` and
    `deployment/curl/README.md`
 
 Steps 2 and 3 are the pair that will drift.
@@ -869,7 +869,7 @@ discovers its address, nothing orchestrates the three hosts as one unit.
 
 - `deployment/docker/README.md` — day-to-day usage of the source-built stack
 - `deployment/curl/README.md` — the released, pull-only deployment
-- [Installation](../../operator-guide/part-1-install-and-deploy/010-installation.md) — the user-facing view of
+- [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md) — the user-facing view of
   the same material, including every flag and directory
 - [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — what each `pm-*` process does
   and what the profiles contain

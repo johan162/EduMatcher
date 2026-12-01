@@ -20,9 +20,9 @@
     shopping receipt, you can follow this page.
 
     **Prerequisites**: you can start the exchange and run a trading day
-    ([Running the Exchange](../part-3-run/010-running-the-exchange.md)), and
+    ([Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md)), and
     you have read how sessions work
-    ([Sessions and Scheduling](030-sessions-and-scheduling.md)). The
+    ([Sessions and Scheduling](../part-1-open-the-market/030-sessions-and-scheduling.md)). The
     clearing process `pm-clearing` must be running during the day — it is part
     of the `default` profile.
 
@@ -94,7 +94,7 @@ warning, and the statements are still written.
 - It **does not touch the engine's own end-of-day files.** The engine keeps its
   own archive in `<data>/eod/`. `pm-eod` writes to a different place,
   `<data>/settlement/`, on purpose. (See
-  [Persistence](../part-6-observe-and-recover/010-persistence.md#at-the-close-every-trading-day).)
+  [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#at-the-close-every-trading-day).)
 
 ## The ideas, from scratch
 
@@ -260,7 +260,7 @@ exactly zero.
 
 Each trading day belongs to a **trading date** — the calendar date *in the
 exchange's own timezone* (`locale.session_timezone` in the
-[configuration](../part-2-configure/005-the-configuration-file.md); default
+[configuration](../../operator-setup/part-2-configure/005-the-configuration-file.md); default
 `Europe/Stockholm`). It is not the date on the server's clock and not the UTC
 date. Why it matters: a market that runs into the late evening can straddle
 midnight in UTC. All the exchange's daily figures — statistics, clearing,
@@ -277,7 +277,7 @@ settlement — use this one definition so they always agree.
 | **Leaderboard** | Traders ranked by balance, best first. |
 | **Gate** | A checkpoint that must pass before work continues. |
 | **Idempotent** | Safe to repeat: running it twice gives the same result as running it once. `pm-eod` is idempotent. |
-| **Audit trail** | The exchange's complete, timestamped record of every message ([Audit Trail](../part-6-observe-and-recover/020-audit-trail.md)). |
+| **Audit trail** | The exchange's complete, timestamped record of every message ([Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md)). |
 | **Retention** | How long old files are kept before they are deleted. |
 | **Compression** | Storing a file in less space (here with the `zstd` format; typically 10× smaller for these files). |
 | **Backup** | A second copy kept in case the original is lost or damaged. |
@@ -548,7 +548,7 @@ date that *was* settled, so it covers both days in one amount.
 ### Where everything lives
 
 Everything is under the **data directory** (`EDUMATCHER_DATA_DIR`, see
-[Installation](../part-1-install-and-deploy/010-installation.md)). Pass
+[Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md)). Pass
 `--datapath DIR` to `pm-eod` to use another one.
 
 | Path (under the data directory) | What it is | Who writes it |
@@ -895,7 +895,7 @@ The message `nothing pending` is the normal outcome. Note that the day that has
 
 When a process cannot reach the log server for 30 seconds it falls back to
 writing its own file `logs/<name>.log` (see
-[Log Server](../part-6-observe-and-recover/040-log-server.md)). These files only
+[Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)). These files only
 exist after an outage, but they can grow. The step:
 
 1. Looks at each `logs/*.log` that has **not been written to for at least one
@@ -1252,15 +1252,15 @@ and `pm-help pm-eod`. The words used here are collected in the
 - [Training Guide, chapter 20: Closing the Day](../../training-guide/195-closing-the-day.md)
   — hands-on exercises: settle a day, read the statements, recover from a
   missed day, a broken roster and trading after the close
-- [Sessions and Scheduling](030-sessions-and-scheduling.md) — what drives the
+- [Sessions and Scheduling](../part-1-open-the-market/030-sessions-and-scheduling.md) — what drives the
   market to `CLOSED`, and the `--on-close` option
 - [Statistics and Reporting](060-statistics-and-reporting.md) — the other daily
   figures
 - [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md)
   — how positions, average cost and profit are calculated
-- [Persistence](../part-6-observe-and-recover/010-persistence.md) — every file
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) — every file
   the exchange writes
-- [Audit Trail](../part-6-observe-and-recover/020-audit-trail.md) — the day-by-day
+- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) — the day-by-day
   archive the `audit` step safeguards
-- [Health Monitor](../part-6-observe-and-recover/060-health-monitor.md) — watching
+- [Health Monitor](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md) — watching
   the exchange's processes

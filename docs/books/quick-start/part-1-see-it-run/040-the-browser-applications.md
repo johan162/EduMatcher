@@ -122,8 +122,8 @@ the [Trading GUI](../../participant-guide/part-6-front-ends/020-trading-platform
 the [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md)
 and the [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md)
 — and the Operator's Guide covers the
-[Log Operator Console](../../operator-guide/part-6-observe-and-recover/050-log-console.md),
-the [Operator Dashboard](../../operator-guide/part-6-observe-and-recover/070-operator-dashboard.md)
-and the [Configuration GUI](../../operator-guide/part-2-configure/030-config-gui.md).
+[Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md),
+the [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md)
+and the [Configuration GUI](../../operator-setup/part-2-configure/030-config-gui.md).
 Part II of this guide continues with
 [Run a Trading Session](../part-2-next-steps/010-run-a-trading-session.md).

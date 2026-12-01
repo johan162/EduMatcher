@@ -314,7 +314,7 @@ NEW|TYPE=COMBO|COMBO_ID=PAIR-001|COMBO_TYPE=AON|TIF=GTC|LEG_COUNT=2|LEG0.SYM=MSF
 | `LEG<i>.QTY`        | Quantity for leg *i*                                                           |
 | `LEG<i>.PRICE`      | Limit price for leg *i* — required for legs typed `LIMIT`, `IOC`, `FOK` or `STOP_LIMIT`; refused on `MARKET` and `STOP` |
 | `LEG<i>.STOP`       | Stop price for leg *i* — required for legs typed `STOP` or `STOP_LIMIT`; refused on other types |
-| `SMP=`              | Optional self-match-prevention action — `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, or `CANCEL_BOTH`. One value for the *whole combo*, applied identically to every leg (there is no per-leg `LEG<i>.SMP` on this protocol). If omitted, falls back to the gateway's configured `participants[].smp_action` (else `NONE`) — see [Risk Controls — Self-Match Prevention](../../operator-guide/part-4-run-a-market/040-risk-controls.md#self-match-prevention-smp) for the full mechanics and precedence rules |
+| `SMP=`              | Optional self-match-prevention action — `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, or `CANCEL_BOTH`. One value for the *whole combo*, applied identically to every leg (there is no per-leg `LEG<i>.SMP` on this protocol). If omitted, falls back to the gateway's configured `participants[].smp_action` (else `NONE`) — see [Risk Controls — Self-Match Prevention](../../operator-market/part-1-open-the-market/040-risk-controls.md#self-match-prevention-smp) for the full mechanics and precedence rules |
 
 !!! note "One field rule for every entry point"
     The price/stop requirements above are the same for a live combo from any
@@ -566,7 +566,7 @@ problems real exchanges spend years solving.
 
 **Operator's Guide:**
 
-- [Persistence](../../operator-guide/part-6-observe-and-recover/010-persistence.md) — how GTC combos are saved and restored across sessions
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) — how GTC combos are saved and restored across sessions
 
 **Protocols and Clients:**
 

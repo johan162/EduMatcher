@@ -15,7 +15,7 @@ would: a running per-symbol tally of fills, executed quantity, VWAP and the
 tally, not a net position. Both examples also check the drop-copy `SEQ` for
 gaps and restarts, and shut down cleanly on Ctrl-C with a final summary.
 
-See [Drop-Copy TCP Gateway](../../books/operator-guide/part-5-gateways/060-drop-copy-gateway.md)
+See [Drop-Copy TCP Gateway](../../books/operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md)
 for the wire contract both clients follow, and
 [Drop Copy](../../books/protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)
 for where the feed comes from.

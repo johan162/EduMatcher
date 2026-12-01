@@ -304,7 +304,7 @@ Sent by a gateway to submit a new order for matching.
 | `visible_qty` | integer \| null | Peak size for ICEBERG orders |
 | `displayed_qty` | integer \| null | Current visible slice (ICEBERG) |
 | `trail_offset_ticks` | integer (ticks) \| null | Distance **in ticks** to trail the market price (`TRAILING_STOP`) |
-| `smp_action` | string \| null | Self-match prevention: `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`. `null` when the client omitted `SMP=`, in which case the engine resolves it to the gateway's configured `participants[].smp_action` default (else `"NONE"`) before the order reaches the book — see [Configuration — Participant Fields](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
+| `smp_action` | string \| null | Self-match prevention: `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`. `null` when the client omitted `SMP=`, in which case the engine resolves it to the gateway's configured `participants[].smp_action` default (else `"NONE"`) before the order reaches the book — see [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
 | `client_tag` | string \| absent | Optional client-supplied tag echoed back on every lifecycle event for this order (ack, fill, cancelled, expired). When present, subscribers can map events back to their submission without a FIFO scheme. |
 | `request_tag` | string \| absent | Optional amend/cancel request tag echoed on the resulting `order.amended`, `order.cancelled`, or rejected `order.ack`. Unlike `client_tag`, it identifies one request against an order, not the order itself. |
 | `oco_group_id` | string \| null | Set once this order is linked into an OCO pair via `order.oco`; `null` on a plain submission |
@@ -387,7 +387,7 @@ field is never used by the book to determine queue position.
 
 Sent by a market-maker gateway to submit or replace a two-sided quote.
 Role requirements and MM obligation controls are documented in
-[Configuration - Role Privileges](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#role-privileges).
+[Configuration - Role Privileges](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#role-privileges).
 
 | Field | Type | Description |
 |---|---|---|
@@ -504,7 +504,7 @@ Four behaviours are easy to get wrong from the table alone:
 The full protocol — every field table, the `WELCOME`/`SNAP` handshake,
 sequence-gap detection and `RESUME` recovery, subscription limits, and the
 complete error-code table — is maintained in one place to avoid drift:
-[Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md), with the normative
+[Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md), with the normative
 wire-format specification in the
 [CALF Protocol Reference](../part-2-specifications/030-calf.md).
 
@@ -522,8 +522,8 @@ wire-format specification in the
 
 **Operator's Guide:**
 
-- [The Admin Console and Exchange Commands](../../operator-guide/part-3-run/020-admin-console-and-commands.md) — `ExchangeCommandClient` methods and their underlying message topics
-- [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) — `risk.*` message payloads in detail
+- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md) — `ExchangeCommandClient` methods and their underlying message topics
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — `risk.*` message payloads in detail
 
 **Reference Manual:**
 

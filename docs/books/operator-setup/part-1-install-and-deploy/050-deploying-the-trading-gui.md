@@ -19,7 +19,7 @@ specification is `docs-design/EduMatcher-Trading-GUI.md`; it is served on port
 
 | Requirement | Notes |
 |---|---|
-| **`pm-api-gwy`** ([API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md)) | Required — this is the only upstream service the Trading GUI talks to. It must be reachable on `localhost:8080` (or wherever `VITE_API_BASE`/`API_PROXY_TARGET` points). |
+| **`pm-api-gwy`** ([API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)) | Required — this is the only upstream service the Trading GUI talks to. It must be reachable on `localhost:8080` (or wherever `VITE_API_BASE`/`API_PROXY_TARGET` points). |
 | **`pm-engine`** | Required indirectly — `pm-api-gwy` authenticates your gateway against it at login, so a running gateway with a stopped engine still fails login. |
 | An API key bound to a `TRADER`, `MARKET_MAKER`, or `ADMIN` gateway identity | Defined under `api_gateways.<name>.credentials` in `engine_config.yaml`. See [Logging in](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md#logging-in) below. |
 | **Podman ≥ 4** or **Docker ≥ 24** with a Compose plugin | Needed for the container run path. |
@@ -63,10 +63,10 @@ Then open **<http://localhost:8093>**. The exchange's REST API is reachable at
 
 The other applications come up at the same time: the trader terminal on
 [8090](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md), the log console on
-[8091](../../operator-guide/part-6-observe-and-recover/050-log-console.md), the order book viewer on 8094, the
-[operator dashboard](../../operator-guide/part-6-observe-and-recover/070-operator-dashboard.md) on 8095, the
+[8091](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md), the order book viewer on 8094, the
+[operator dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) on 8095, the
 [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md) on 8096 and the
-[Audit GUI](../../operator-guide/part-6-observe-and-recover/090-audit-gui.md) on 8097.
+[Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) on 8097.
 
 Everyday commands, from `deployment/docker` (or with `./edumatcher.sh` in a
 released install):
@@ -78,7 +78,7 @@ make down-all    # stop everything
 ```
 
 Full detail — including how to change which configuration the exchange trades
-— is in [Installation](../../operator-guide/part-1-install-and-deploy/010-installation.md).
+— is in [Installation](010-installation.md).
 
 ### This app alone, in a container
 
@@ -246,5 +246,5 @@ outside that network, and it has to be told how to get back in.
 ## See also
 
 - [Trading GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md) — logging in, the screens and every role's actions
-- [API Gateway](../part-5-gateways/050-api-gateway.md) — the REST and WebSocket surface the app is built on, and its credentials
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the REST and WebSocket surface the app is built on, and its credentials
 - [Installation](010-installation.md) — the container stack and `.env`

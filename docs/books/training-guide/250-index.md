@@ -23,8 +23,8 @@ You will practice:
 
 
 !!! abstract "Background reading"
-    - [Market Index](../operator-guide/part-4-run-a-market/070-market-index.md)
-    - [Index Administration (`pm-index-admin-cli`)](../operator-guide/part-4-run-a-market/080-index-administration.md)
+    - [Market Index](../operator-market/part-2-measure-and-close/070-market-index.md)
+    - [Index Administration (`pm-index-admin-cli`)](../operator-market/part-2-measure-and-close/080-index-administration.md)
 
 ## Prerequisites
 
@@ -272,9 +272,9 @@ was destroyed.
     changes have **no** `pm-alf-console` command, no `pm-admin`/`pm-admin-cli`
     subcommand, and no ALF/CALF wire message — there is no `CORP_ACTION|...`
     line you can type at a gateway prompt. Instead, use the dedicated
-    [`pm-index-admin-cli`](../operator-guide/part-4-run-a-market/080-index-administration.md) tool, which
+    [`pm-index-admin-cli`](../operator-market/part-2-measure-and-close/080-index-administration.md) tool, which
     talks directly to `pm-index`'s PULL socket (port 5559). See
-    [Market Index → Applying corporate actions](../operator-guide/part-4-run-a-market/070-market-index.md#applying-corporate-actions).
+    [Market Index → Applying corporate actions](../operator-market/part-2-measure-and-close/070-market-index.md#applying-corporate-actions).
 
 Apply the split:
 
@@ -387,7 +387,7 @@ is adjusted to compensate so the index level is preserved.
 
 ## Exercise 7: Add and Remove a Constituent
 
-Constituent changes also use [`pm-index-admin-cli`](../operator-guide/part-4-run-a-market/080-index-administration.md)
+Constituent changes also use [`pm-index-admin-cli`](../operator-market/part-2-measure-and-close/080-index-administration.md)
 — no gateway command exists for these either.
 
 ### Add AMZN to the index

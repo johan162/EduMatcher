@@ -10,7 +10,7 @@ where the engine's drop-copy feed fits into the architecture.
 
 !!! abstract "Background reading"
     - [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)
-    - [DC Gateway](../operator-guide/part-5-gateways/060-drop-copy-gateway.md)
+    - [DC Gateway](../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md)
     - [DC Spy CLI](../protocols-and-clients/part-4-writing-clients/040-the-spy-tools.md)
 
 ## Prerequisites
@@ -190,7 +190,7 @@ high-volume book/viewer traffic?
 
 - [Messages](../protocols-and-clients/part-5-message-reference/010-message-reference.md)
 - [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)
-- [Drop-Copy Gateway (`pm-dc-gwy`)](../operator-guide/part-5-gateways/060-drop-copy-gateway.md)
+- [Drop-Copy Gateway (`pm-dc-gwy`)](../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md)
 - [Drop-Copy Spy CLI (`pm-dc-spy`)](../protocols-and-clients/part-4-writing-clients/040-the-spy-tools.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
 - [CALF Protocol Reference](../protocols-and-clients/part-2-specifications/030-calf.md)

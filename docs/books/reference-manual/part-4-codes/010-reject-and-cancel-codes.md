@@ -69,7 +69,7 @@ request reaches the engine.
 
 | Code | Where | When |
 |---|---|---|
-| `COLLAR_BREACH` | engine | The price (new or amended) is outside the static or dynamic price collar. `reason` starts `STATIC_COLLAR_BREACH:` or `DYNAMIC_COLLAR_BREACH:` and gives the band. See [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) |
+| `COLLAR_BREACH` | engine | The price (new or amended) is outside the static or dynamic price collar. `reason` starts `STATIC_COLLAR_BREACH:` or `DYNAMIC_COLLAR_BREACH:` and gives the band. See [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) |
 | `MAX_ORDER_QTY` | engine | The quantity is above the symbol's `order_limits.max_order_qty` |
 | `MAX_ORDER_VALUE` | engine | Quantity × price is above `order_limits.max_order_value`. An order without a price (`MARKET`) is not checked against it |
 
@@ -165,4 +165,4 @@ cancel.
 - [Reject codes at a glance](../../participant-guide/part-2-orders/025-risk-controls-you-meet.md#reject-codes-at-a-glance) — what to do about the common ones
 - [Order Types](../../participant-guide/part-2-orders/020-order-types.md) — how each type ends when the book runs out
 - [REST: unsolicited cancels](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md#unsolicited-cancels-and-cancel_reason)
-- [ALF gateway: unsolicited cancels](../../operator-guide/part-5-gateways/010-alf-gateway.md#unsolicited-cancels)
+- [ALF gateway: unsolicited cancels](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#unsolicited-cancels)

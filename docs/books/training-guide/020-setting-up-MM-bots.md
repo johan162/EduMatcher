@@ -794,7 +794,7 @@ someone at 09:29 on a trading morning?
 - [Market-Maker Bot — Per-symbol failure isolation](../participant-guide/part-3-market-making/030-the-market-maker-bot.md#per-symbol-failure-isolation)
 - [ALF Console (pm-alf-console)](../participant-guide/part-2-orders/010-the-trader-console.md)
 - [ALF Protocol Reference](../protocols-and-clients/part-2-specifications/010-alf.md)
-- [Config Verifier (`pm-cverifier`)](../operator-guide/part-2-configure/020-config-verifier.md)
+- [Config Verifier (`pm-cverifier`)](../operator-setup/part-2-configure/020-config-verifier.md)
 - [22 — Automation with CommandClient & MM Bot Tuning](210-automation-commandclient-mm-bot.md)
 
 **Next:** [03 — The First Trade](030-the-first-trade.md)

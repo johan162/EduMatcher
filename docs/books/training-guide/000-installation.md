@@ -14,7 +14,7 @@ holds your trades and logs.
 
 
 !!! abstract "Background reading"
-    - [Installation](../operator-guide/part-1-install-and-deploy/010-installation.md)
+    - [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md)
     - [Quick Start Guide](../quick-start/part-1-see-it-run/020-install-and-start.md)
 
 ## Exercise 0: Read [How an Exchange Works](../../how-exchange-works.md)
@@ -344,7 +344,7 @@ not just the one where you ran `pm-setup`.
     `EDUMATCHER_GATEWAY_BIND_HOST=0.0.0.0 pm-opctl-cli start`, then
     `curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --guis`.
     The Operator's Guide chapter
-    [Installation](../operator-guide/part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange)
+    [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange)
     has the details.
 
 ### Route C: Multipass VM — a disposable Linux sandbox
@@ -505,7 +505,7 @@ EduMatcher ships thirty ready-made configurations: 1, 3, 10, 30 or 150 order
 books (`s1` … `s150`), each as a `basic`, `nominal` or `complex` variant, and
 each of those also as a `-nomm` variant whose books start empty, with no
 market-maker quotes. See
-[Example Engine Configs](../operator-guide/part-2-configure/040-example-configs.md) for what each
+[Example Engine Configs](../operator-setup/part-2-configure/040-example-configs.md) for what each
 contains.
 
 :material-checkbox-blank-outline: **Checkpoint:** you can display the deployed
@@ -588,7 +588,7 @@ pulls images after changing `EM_VERSION`.
     inside the container's private network, where the only route in is a port
     `BIND_ADDR` published. Widening it lets the GUI containers reach the
     exchange and nothing else. [The installation
-    chapter](../operator-guide/part-1-install-and-deploy/010-installation.md#what-0000-does-and-does-not-expose)
+    chapter](../operator-setup/part-1-install-and-deploy/010-installation.md#what-0000-does-and-does-not-expose)
     works through all three places an address appears.
 
 :material-checkbox-blank-outline: **Checkpoint:** you have switched to a
@@ -641,7 +641,7 @@ handled in full:
 
 If something goes wrong that is not on this list, `./edumatcher.sh logs` (container
 route) or the relevant process's own `--verbose` output is the next place to
-look, and [Running the Exchange](../operator-guide/part-3-run/010-running-the-exchange.md) has
+look, and [Running the Exchange](../operator-setup/part-3-run/010-running-the-exchange.md) has
 a fuller troubleshooting section for problems that show up after startup.
 
 
@@ -690,10 +690,10 @@ more confusing?
 
 ## Further Reading
 
-- [Installation](../operator-guide/part-1-install-and-deploy/010-installation.md) — the reference version of
+- [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md) — the reference version of
   this chapter, with every flag, directory and build option
 - [Quick Start Guide](../quick-start/part-1-see-it-run/020-install-and-start.md) — the short version of this chapter
-- [Running the Exchange](../operator-guide/part-3-run/010-running-the-exchange.md)
+- [Running the Exchange](../operator-setup/part-3-run/010-running-the-exchange.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
 
 **Next:** [01 — Configuring & Starting Up](010-configuring-startup.md)

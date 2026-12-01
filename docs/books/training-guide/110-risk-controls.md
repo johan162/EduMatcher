@@ -10,8 +10,8 @@ breakers, symbol halts, and the kill switch. You will use both the interactive
 
 
 !!! abstract "Background reading"
-    - [Risk Controls](../operator-guide/part-4-run-a-market/040-risk-controls.md)
-    - [The Admin Console and Exchange Commands](../operator-guide/part-3-run/020-admin-console-and-commands.md)
+    - [Risk Controls](../operator-market/part-1-open-the-market/040-risk-controls.md)
+    - [The Admin Console and Exchange Commands](../operator-setup/part-3-run/020-admin-console-and-commands.md)
 
 ## Prerequisites
 
@@ -129,7 +129,7 @@ ticks of 0.01).
 Circuit-breaker trigger percentages and halt durations come from a global
 ladder, `circuit_breaker_defaults`, applied to every symbol unless a symbol
 defines its own `circuit_breaker.levels` override (see the `TSLA` pattern in
-[Risk Controls — Circuit breakers](../operator-guide/part-4-run-a-market/040-risk-controls.md#circuit-breakers)).
+[Risk Controls — Circuit breakers](../operator-market/part-1-open-the-market/040-risk-controls.md#circuit-breakers)).
 Add a one-level ladder:
 
 ```yaml
@@ -414,7 +414,7 @@ only the *static* band is being tested:
 MSFT's 290.00 would have been rejected under L2 as well, and AAPL's 142.00 would
 have passed under L1: the level is the whole difference. An inline `collar:` on
 a symbol still overrides its level field by field, which is how `TSLA` in
-[Risk Controls — Price collars](../operator-guide/part-4-run-a-market/040-risk-controls.md#price-collars)
+[Risk Controls — Price collars](../operator-market/part-1-open-the-market/040-risk-controls.md#price-collars)
 sets only a tighter `dynamic_band_pct`.
 
 Three of the six orders were accepted and are still resting. Remove them
@@ -469,8 +469,8 @@ designed to stop that per-order collars cannot?
 
 ## Further Reading
 
-- [Risk Controls](../operator-guide/part-4-run-a-market/040-risk-controls.md)
-- [Controlling the Exchange](../operator-guide/part-3-run/020-admin-console-and-commands.md)
+- [Risk Controls](../operator-market/part-1-open-the-market/040-risk-controls.md)
+- [Controlling the Exchange](../operator-setup/part-3-run/020-admin-console-and-commands.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
 - [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)
 - [A Full Trading Day](../participant-guide/part-1-trading-basics/030-the-trading-day-and-auctions.md)

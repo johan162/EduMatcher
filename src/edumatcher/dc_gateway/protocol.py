@@ -6,7 +6,7 @@ subscription grammar), the drop-copy feed has exactly one thing a client can
 ask for -- "give me fills for gateway ID X" -- so the wire grammar is just
 HELLO/WELCOME, unsolicited DC_FILL/HB lines, PING/PONG, EXIT in either
 direction and ERR. See
-../../../docs/books/operator-guide/part-5-gateways/060-drop-copy-gateway.md for the full protocol reference.
+../../../docs/books/operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md for the full protocol reference.
 """
 
 from __future__ import annotations

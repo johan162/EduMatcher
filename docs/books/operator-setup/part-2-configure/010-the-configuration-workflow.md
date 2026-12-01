@@ -101,11 +101,11 @@ Each protocol's configuration lives in a different part of `engine_config.yaml`:
 
 - **ALF** — two parts. *Who may connect* is configured under `participants`; `pm-engine` uses it to authenticate order-entry connections from `pm-alf-console` and `pm-alf-gwy`, as well as `pm-balf-gwy` (the gateway id used in the BALF configurations must exist under `participants`). *How the TCP gateway behaves* (port, timeouts, rate limits) is configured under the top-level `alf_gateway` key and read by `pm-alf-gwy`; see [Configuring `pm-alf-gwy`](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md#configuring-pm-alf-gwy).
   Uses a pipe-delimited text format (`FIELD=VALUE|FIELD=VALUE`).
-- **BALF** — configured under the top-level `balf_gateway` key; used by `pm-balf-gwy`. Uses fixed-width binary frames with sequence numbers and integer-scaled prices, targeting programmatic clients where text-parsing overhead is undesirable. See [BALF Gateway](../part-5-gateways/020-balf-gateway.md) for more usage and [BALF Protocol](../../protocols-and-clients/part-2-specifications/020-balf.md) for the full specification.
-- **CALF** — configured under the top-level `market_data_gateway` key; used by `pm-md-gwy`. Provides a subscribe/unsubscribe market-data feed delivering order-book snapshots, trade prints, and session-state changes over a persistent TCP connection with sequence-based gap detection. See [Market Data Feed](../part-5-gateways/030-calf-gateway.md) for usage and [CALF Protocol](../../protocols-and-clients/part-2-specifications/030-calf.md) for the full protocol specification.
-- **RALF** — configured under the top-level `post_trade_gateway` key; used by `pm-ralf-gwy`. Provides a replayable audit feed of all executed trades, including the original order details, over a persistent TCP connection with sequence-based gap detection. See [Post Trade](../part-5-gateways/040-ralf-gateway.md) for usage and [RALF Protocol](../../protocols-and-clients/part-2-specifications/040-ralf.md) for the full protocol specification.
-- **DC1** — configured under the top-level `dc_gateway` key; used by `pm-dc-gwy`. Relays the engine's internal drop-copy feed to plain TCP clients that cannot speak ZeroMQ, using the lightweight DC1 text protocol. See [Drop-Copy Gateway](../part-5-gateways/060-drop-copy-gateway.md) for full usage and protocol details.
-- **LALF** — configured under the top-level `log_server` key; used by `pm-log-srv`. Collects operational `logging`-module output from every other `pm-*` process over a persistent TCP connection into a queryable SQLite database. The same key also configures **LALF-PS**, the ZeroMQ `PUB`/`PULL` interface that distributes those rows back out to live log viewers. See [Centralized Log Server](../part-6-observe-and-recover/040-log-server.md) for usage and [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) for the full protocol specification.
+- **BALF** — configured under the top-level `balf_gateway` key; used by `pm-balf-gwy`. Uses fixed-width binary frames with sequence numbers and integer-scaled prices, targeting programmatic clients where text-parsing overhead is undesirable. See [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) for more usage and [BALF Protocol](../../protocols-and-clients/part-2-specifications/020-balf.md) for the full specification.
+- **CALF** — configured under the top-level `market_data_gateway` key; used by `pm-md-gwy`. Provides a subscribe/unsubscribe market-data feed delivering order-book snapshots, trade prints, and session-state changes over a persistent TCP connection with sequence-based gap detection. See [Market Data Feed](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) for usage and [CALF Protocol](../../protocols-and-clients/part-2-specifications/030-calf.md) for the full protocol specification.
+- **RALF** — configured under the top-level `post_trade_gateway` key; used by `pm-ralf-gwy`. Provides a replayable audit feed of all executed trades, including the original order details, over a persistent TCP connection with sequence-based gap detection. See [Post Trade](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) for usage and [RALF Protocol](../../protocols-and-clients/part-2-specifications/040-ralf.md) for the full protocol specification.
+- **DC1** — configured under the top-level `dc_gateway` key; used by `pm-dc-gwy`. Relays the engine's internal drop-copy feed to plain TCP clients that cannot speak ZeroMQ, using the lightweight DC1 text protocol. See [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) for full usage and protocol details.
+- **LALF** — configured under the top-level `log_server` key; used by `pm-log-srv`. Collects operational `logging`-module output from every other `pm-*` process over a persistent TCP connection into a queryable SQLite database. The same key also configures **LALF-PS**, the ZeroMQ `PUB`/`PULL` interface that distributes those rows back out to live log viewers. See [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) for usage and [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) for the full protocol specification.
 - A Full overview of all protocol and their intended usage can be found in [Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md).
 
 ## File Location
@@ -164,7 +164,7 @@ podman run -d --name config-gui -p 8092:8092 ghcr.io/johan162/edumatcher-config-
 ```
 
 and open <http://localhost:8092/>. Other ways to run it, and how to use it, are
-in [Configuration GUI](./030-config-gui.md).
+in [Configuration GUI](030-config-gui.md).
 
 ## Verify Configs with `pm-cverifier`
 
@@ -270,7 +270,7 @@ Required inputs:
 | `--symbols SYM [SYM ...]`          | Repeatable tokens | Symbol universe (uppercased on parse; a name given twice is an error). Repeating the option adds to the list |
 | `--participants GW_SPEC [GW_SPEC ...]` | Repeatable tokens | Gateway specs as `ID[:ROLE[:DISCONNECT]]`; see the `--participants` format below. Repeating the option adds to the list |
 | `--participant-desc GW_ID:TEXT`        | Repeatable        | Sets `participants[<GW_ID>].description`; `GW_ID` must be one of `--participants`. Quote it when `TEXT` has spaces |
-| `--participant-smp GW_ID:SMP_ACTION`   | Repeatable        | Sets `participants[<GW_ID>].smp_action` (`NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`); `GW_ID` must be one of `--participants`; omitted gateways inherit `--participant-default-smp`, else `NONE`. `GW_ID:NONE` is written when it overrides a non-`NONE` default. See [Risk Controls — Self-Match Prevention](../part-4-run-a-market/040-risk-controls.md#self-match-prevention-smp) |
+| `--participant-smp GW_ID:SMP_ACTION`   | Repeatable        | Sets `participants[<GW_ID>].smp_action` (`NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH`); `GW_ID` must be one of `--participants`; omitted gateways inherit `--participant-default-smp`, else `NONE`. `GW_ID:NONE` is written when it overrides a non-`NONE` default. See [Risk Controls — Self-Match Prevention](../../operator-market/part-1-open-the-market/040-risk-controls.md#self-match-prevention-smp) |
 | `--participant-default-smp SMP_ACTION` | Choice            | Writes `participant_defaults.smp_action`, inherited by every gateway without its own `smp_action`. See [Participant Defaults](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md#participant-defaults) |
 | `--participant-default-disconnect DISCONNECT` | Choice     | Writes `participant_defaults.disconnect_behaviour` (`CANCEL_ALL`, `CANCEL_QUOTES_ONLY`, `LEAVE_ALL`). Gateways whose `--participants` spec does not name a disconnect behaviour inherit it instead of the per-role default; this includes `ADMIN` and `MARKET_MAKER` gateways. See [Participant Defaults](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md#participant-defaults) |
 
@@ -468,7 +468,7 @@ Log server options:
 | `--log-server-heartbeat-interval-sec` | int (`> 0`) | `5` | `log_server.heartbeat_interval_sec` |
 
 Log server LALF-PS options — the ZeroMQ log-distribution interface, see
-[LALF-PS](../part-6-observe-and-recover/040-log-server.md#lalf-ps-the-zeromq-log-distribution-interface):
+[LALF-PS](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md#lalf-ps-the-zeromq-log-distribution-interface):
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -506,7 +506,7 @@ pm-config-gen --symbols AAPL --participants GW01 \
 ```
 
 Monitor options — health beacons and `pm-monitor`, see
-[Health Monitoring](../part-6-observe-and-recover/060-health-monitor.md#configuration):
+[Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md#configuration):
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -772,7 +772,7 @@ pm-config-gen \
 The caps are equivalent to
 `--symbol-opts "AAPL:max_order_qty=50000,max_order_value=2500000"`, and like
 every order limit they apply to that symbol alone — there is no risk-level or
-global form of them (see [Risk Controls](../part-4-run-a-market/040-risk-controls.md)).
+global form of them (see [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md)).
 
 Per-symbol risk-level assignment can also use an explicit flag:
 
@@ -1247,7 +1247,7 @@ edits a bundled example, so a configuration deployed by `pm-setup` or
 pm-new-symbol --symbol NEWCO --ipo-price 20.00 --outstanding-shares 50000000
 ```
 
-See [Listing a New Symbol](../part-4-run-a-market/010-new-symbols.md) for the full procedure.
+See [Listing a New Symbol](../../operator-market/part-1-open-the-market/010-new-symbols.md) for the full procedure.
 
 ### Deploying example configurations
 
@@ -1653,7 +1653,7 @@ you define the instrument together with its opening reference price
 quote. Those opening values seed the book's last prices and both the collar and
 circuit-breaker references, so the symbol is priced and protected from its very
 first order (see
-[Risk Controls - Day one (IPO) behaviour](../part-4-run-a-market/040-risk-controls.md#day-one-ipo-behaviour)).
+[Risk Controls - Day one (IPO) behaviour](../../operator-market/part-1-open-the-market/040-risk-controls.md#day-one-ipo-behaviour)).
 
 !!! warning "The symbol universe is fixed at startup"
     `pm-engine` reads `symbols` once, at startup. There is **no** command to
@@ -1881,8 +1881,8 @@ beside it is by construction the exact bytes that were last compiled.
 **In this book:**
 
 - [Running the Engine](../part-3-run/010-running-the-exchange.md) - startup order and common runtime workflows
-- [Risk Controls](../part-4-run-a-market/040-risk-controls.md) - collar and circuit-breaker behavior in depth
-- [Persistence](../part-6-observe-and-recover/010-persistence.md) - how GTC orders, book stats, and combos are saved and restored
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) - collar and circuit-breaker behavior in depth
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) - how GTC orders, book stats, and combos are saved and restored
 
 **Participant Guide:**
 

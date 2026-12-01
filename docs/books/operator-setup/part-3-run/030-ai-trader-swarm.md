@@ -12,8 +12,8 @@
     - Run a compressed multi-day soak
 
     **Prerequisites**: [Running the Exchange](010-running-the-exchange.md),
-    [ALF Gateway](../part-5-gateways/010-alf-gateway.md),
-    [Session Scheduling](../part-4-run-a-market/030-sessions-and-scheduling.md).
+    [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md),
+    [Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md).
 
 ## What runs
 
@@ -68,7 +68,7 @@ pm-ai-swarm --swarm swarm.yaml --count 100 --budget 200 -v
 
 Under `pm-opctl-cli`, the `ai-swarm` profile is `mm-demo` with its market
 maker anchored to the true values (`pm-mm-bot --anchor-sim 0.3`), plus
-[`pm-market-sim`](../part-4-run-a-market/090-market-model.md) and
+[`pm-market-sim`](../../operator-market/part-2-measure-and-close/090-market-model.md) and
 `pm-ai-swarm --count 20 --budget 40 --symbols-per-agent 1000`. The `ai-sim`
 profile runs the `s300-sim` example's swarm (`AI001`–`AI100`) and is set up to
 run for weeks; it is what the `edumatcher-ai-sim` container image starts — see
@@ -187,7 +187,7 @@ AI participants). Workers get 10 seconds before they are killed.
 ## Compressed soak
 
 `pm-scheduler --daily --speed F` runs the trading calendar F times faster
-(see [Compressed mode](../part-4-run-a-market/030-sessions-and-scheduling.md#compressed-mode)).
+(see [Compressed mode](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#compressed-mode)).
 At `--speed 1200` a trading day takes about a minute of wall time, so 30
 trading days — weekends and holidays included — pass in under an hour:
 

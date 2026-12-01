@@ -11,8 +11,8 @@
     - Tell how a compressed trading day relates to a real one
     - Publish news with `pm-news`, by hand or from a scenario
 
-    **Prerequisites**: [Session Scheduling](030-sessions-and-scheduling.md),
-    [Running the AI-Trader Swarm](../part-3-run/030-ai-trader-swarm.md).
+    **Prerequisites**: [Session Scheduling](../part-1-open-the-market/030-sessions-and-scheduling.md),
+    [Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md).
 
 ## What it does
 

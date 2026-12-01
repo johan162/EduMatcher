@@ -334,7 +334,9 @@ def _read(*parts: str) -> str:
 
 
 def test_the_operator_guide_names_every_clearing_route() -> None:
-    text = _read("operator-guide", "part-5-gateways", "050-api-gateway.md")
+    text = _read(
+        "operator-gateways-and-recovery", "part-1-gateways", "050-api-gateway.md"
+    )
     for path in MATRIX:
         assert f"/clearing{path}" in text, path
 
@@ -358,8 +360,8 @@ def test_the_participant_guide_names_the_self_service_routes() -> None:
             "part-3-configuration",
             "010-schema-and-process-blocks.md",
         ),
-        ("operator-guide", "part-2-configure", "005-the-configuration-file.md"),
-        ("operator-guide", "part-5-gateways", "050-api-gateway.md"),
+        ("operator-setup", "part-2-configure", "005-the-configuration-file.md"),
+        ("operator-gateways-and-recovery", "part-1-gateways", "050-api-gateway.md"),
     ],
 )
 def test_the_eod_db_key_is_documented(parts: tuple[str, ...]) -> None:

@@ -10,7 +10,7 @@
  * DC1 has no SUB step: the ID in HELLO is the whole subscription, and fills
  * start arriving straight after WELCOME.
  *
- * See docs/books/operator-guide/part-5-gateways/060-drop-copy-gateway.md for
+ * See docs/books/operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md for
  * the wire contract this client follows. The session rules it relies on are
  * the same in all three line gateways (pm-ralf-gwy, pm-md-gwy, pm-dc-gwy):
  * send HELLO straight after connecting (no HELLO within 5 s ends in

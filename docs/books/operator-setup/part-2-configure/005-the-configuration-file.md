@@ -276,7 +276,7 @@ written as a bare key, as above.
 The symbol universe is fixed when the engine starts. To list a new symbol, edit
 the file, redeploy and restart — see
 [Adding or Removing Symbols](010-the-configuration-workflow.md#adding-or-removing-symbols)
-and [Listing a New Symbol](../part-4-run-a-market/010-new-symbols.md).
+and [Listing a New Symbol](../../operator-market/part-1-open-the-market/010-new-symbols.md).
 
 ### `participants`
 
@@ -370,7 +370,7 @@ participants:
     restored price **replaces** `last_buy_price` / `last_sell_price` from the
     file. The values in the YAML only matter on the first start, or after you
     delete `book_stats.json`. See
-    [Persistence](../part-6-observe-and-recover/010-persistence.md).
+    [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md).
 
 The collar reference is chosen in this order: persisted `last_buy_price`,
 persisted `last_sell_price`, then the YAML `last_buy_price`, then the YAML
@@ -430,7 +430,7 @@ The block names say which days a block applies to:
 | `holidays` | Bank holidays of `locale.country`. |
 
 A day with no block is `CLOSED` all day. See
-[Session Scheduling and Auctions](../part-4-run-a-market/030-sessions-and-scheduling.md)
+[Session Scheduling and Auctions](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)
 for worked examples, including how a closed day is skipped.
 
 ### `locale`
@@ -454,7 +454,7 @@ Two independent mechanisms guard prices:
 - A **circuit breaker** *halts a symbol* when trades move the price too far, too
   fast, and reopens it through an auction.
 
-The full behaviour is in [Risk Controls](../part-4-run-a-market/040-risk-controls.md).
+The full behaviour is in [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md).
 Step 4 adds the global switches, named collar levels, the halt ladder, and
 per-symbol exceptions.
 
@@ -809,7 +809,7 @@ and MM01 is further held to a 300-share minimum there; every other symbol uses
 | `seed_once` | boolean | `true` | `true`: skip this seed if the gateway already has a live quote on the symbol restored from the previous run, so a restart does not replace it. A quote that was fully traded away or expired is not restored, so the seed fires again. `false`: always inject, replacing any restored quote. |
 
 Live quote legs are saved with the resting orders and restored on restart; that is
-why `seed_once` exists. See [Persistence](../part-6-observe-and-recover/010-persistence.md).
+why `seed_once` exists. See [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md).
 
 ### `market_maker_combos`
 
@@ -1024,7 +1024,7 @@ Who may log in, and as what role, comes from `participants`, not from this block
 | `max_errors_before_disconnect` | `50` | Protocol errors tolerated within `error_window_sec`. |
 | `error_window_sec` | `60` | Length of the sliding error window. |
 
-All values are integers greater than zero. See [ALF Gateway](../part-5-gateways/010-alf-gateway.md).
+All values are integers greater than zero. See [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md).
 
 ### `balf_gateway` — binary order entry (`pm-balf-gwy`)
 
@@ -1042,7 +1042,7 @@ All values are integers greater than zero. See [ALF Gateway](../part-5-gateways/
 | `error_window_sec` | `60` | |
 | `duplicate_session_policy` | `REJECT_NEW` | A second `LOGON` for a gateway ID already connected: `REJECT_NEW` refuses the newcomer, `EVICT_OLD` drops the existing session. |
 
-See [BALF Gateway](../part-5-gateways/020-balf-gateway.md).
+See [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md).
 
 ### `market_data_gateway` — market data (`pm-md-gwy`, CALF)
 
@@ -1058,7 +1058,7 @@ See [BALF Gateway](../part-5-gateways/020-balf-gateway.md).
 | `max_client_queue` | `10000` | |
 | `depth_levels` | `10` | Aggregated price levels per side sent on the `DEPTH` channel. |
 
-All values are integers greater than zero. See [Market Data Feed](../part-5-gateways/030-calf-gateway.md).
+All values are integers greater than zero. See [Market Data Feed](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md).
 
 ### `post_trade_gateway` — post-trade feed (`pm-ralf-gwy`, RALF)
 
@@ -1072,7 +1072,7 @@ All values are integers greater than zero. See [Market Data Feed](../part-5-gate
 | `max_client_queue` | `10000` | |
 | `allowed_roles` | `CLEARING`, `DROP_COPY`, `AUDIT` | Which `HELLO ROLE=` values a subscriber may present. |
 
-See [Post-Trade Dissemination](../part-5-gateways/040-ralf-gateway.md).
+See [Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md).
 
 ### `dc_gateway` — drop copy (`pm-dc-gwy`)
 
@@ -1084,7 +1084,7 @@ See [Post-Trade Dissemination](../part-5-gateways/040-ralf-gateway.md).
 | `max_connections` | `64` | |
 | `max_client_queue` | `10000` | |
 
-See [Drop-Copy Gateway](../part-5-gateways/060-drop-copy-gateway.md).
+See [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md).
 
 ### `api_gateways` — REST and WebSocket (`pm-api-gwy`)
 
@@ -1169,7 +1169,7 @@ creates it with mode `0600`).
     null`). Keep at least one: without it `pm-cverifier` warns (`M032`) and
     `pm-dash`, the terminal GUI and the book GUI have nothing to read with.
 
-See [API Gateway](../part-5-gateways/050-api-gateway.md).
+See [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md).
 
 ## Step 9: operations — logging and health
 
@@ -1268,7 +1268,7 @@ but by every other process, for how it ships its own log lines:
 | `client.failover_dir` | `<data dir>/logs` | Where those local failover files go. |
 
 `port`, `pub_port` and `pull_port` must all differ. See
-[Centralized Log Server](../part-6-observe-and-recover/040-log-server.md).
+[Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md).
 
 ### `monitor` — health beacons (`pm-monitor`)
 
@@ -1304,7 +1304,7 @@ The seven threshold rules and their defaults:
 | `heap_bloat_ratio` | 1.5 | 3 | Book heap size over the size compaction tolerates (1 = at the limit) |
 
 A rule you leave out keeps its default. See
-[Health Monitoring](../part-6-observe-and-recover/060-health-monitor.md).
+[Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md).
 
 ## The complete file
 

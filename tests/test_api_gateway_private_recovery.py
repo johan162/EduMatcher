@@ -131,7 +131,7 @@ def test_events_without_an_order_are_unchanged() -> None:
     """The order argument stays optional, so existing callers still work."""
     assert _payload(make_cancelled_msg("GW01", "ORD-1")) == {"order_id": "ORD-1"}
     # is_seed is always present (default false, not omit_when_none) -- see
-    # ../docs/books/operator-guide/part-6-observe-and-recover/020-audit-trail.md's audit-completeness section -- so it
+    # ../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md's audit-completeness section -- so it
     # rides along even when no order detail was supplied.
     ack = _payload(make_ack_msg("GW01", "ORD-1", True))
     assert isinstance(ack.pop("ts_ns"), int)  # the engine clock, A7
