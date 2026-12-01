@@ -1,4 +1,4 @@
-# Clearing GUI (`pm-clearing-ui`)
+# Clearing GUI (`pm-clearing-gui`)
 
 !!! note "Learning objectives"
     After reading this page you will understand:
@@ -43,6 +43,13 @@ reloading the page asks for it again.
 | An `ADMIN` gateway | Clearing Overview | The whole venue — see the [operator chapter](../../operator-gateways-and-recovery/part-2-observe-and-recover/080-clearing-gui.md) |
 | A read-only key | — | Nothing: a read-only key has no gateway, so it has no clearing record |
 
+The screenshots below show **pm-clearing-gui v0.86.1** and deterministic
+demonstration data; the names, dates and amounts are examples.
+
+![The pm-clearing login screen, showing the API-key field and Connect button.](../../../assets/clearing-gui/login.png)
+
+*The key field is empty; the example key is never included in the capture.*
+
 Every screen shows **your gateway only**. The API enforces that, not the
 browser: asking it for another gateway's data is refused with
 `SCOPE_DENIED`, and typing an ADMIN address into the address bar just takes
@@ -58,15 +65,23 @@ size), realized, unrealized and total P&L, and what you bought and sold. The
 line above the table says when clearing last committed your data. It
 refreshes every 5 seconds.
 
+![My Positions for the logged-in trader, with the AAPL Explain card expanded.](../../../assets/clearing-gui/my-positions.png)
+
+*The example trader is long 110 AAPL and short 500 EURUSD; the expanded AAPL row writes out the mark-to-market calculation.*
+
 **My Trades** — every execution clearing still holds for you, newest first.
 The server sends them a page at a time; the pager under the table fetches the
 next page when you move past the ones loaded (*Rows 1–30 of 200+* means more
 are waiting), and the columns do not sort. *Exchange time* is when the
 exchange printed the trade; *Clearing ingest* is when clearing wrote it. You
-see your own side of each trade: the other side's gateway and order id are
-blank. *Match type* says how the trade came about (continuous trading, an
-auction), and *Audit msg id* links the row to the exchange's audit trail.
-Filter by symbol and by day.
+see your own side of each trade; the counterparty gateway is hidden and
+order IDs are not shown. *Match type* says how the trade came about
+(continuous trading, an auction), and *Audit msg id* links the row to the
+exchange's audit trail. Filter by symbol and by date.
+
+![A trade's Explain timeline, from its exchange match through its clearing row to EOD settlement.](../../../assets/clearing-gui/trade-timeline.png)
+
+*The selected AAPL closing-auction trade is followed through its position, daily row and the day's settlement.*
 
 **Daily & Close History** — per day and symbol: what you traded, the day's
 realized P&L and your position after the day's last trade; and your
@@ -74,16 +89,32 @@ cumulative P&L at every session close, as a table and a chart. The chart has
 one point per close: the exchange keeps no intraday history, and the GUI
 does not draw one.
 
+![Daily activity and close-to-close P&L history, including the money-in-and-out panel.](../../../assets/clearing-gui/daily-close-history.png)
+
+*The chart has two close snapshots; the cash summary is separate from the P&L history.*
+
 **EOD Settlement** — your daily settlement amounts and the balance they add
 up to (see below), with the run status of each day's `pm-eod`.
 
+![EOD Settlement, showing cash netting separately from settlement and the derived balance.](../../../assets/clearing-gui/eod-settlement.png)
+
+*The 3 November example shows a `report-failed` run alongside its recorded settlement; a settlement row is not payment confirmation.*
+
 **Gateway Sessions** — when clearing saw your gateway connect and
 disconnect, and why it disconnected.
+
+![The participant's Gateway Sessions table with the connection observed by clearing.](../../../assets/clearing-gui/gateway-sessions.png)
+
+*This market-maker example shows a disconnect and its reason as clearing observed them.*
 
 **My Quote Obligations** (market makers) — for each symbol, whether the
 engine enforces a quoting obligation for you, the widest spread and the
 smallest size that satisfy it. This is the configuration the engine checks
 your quotes against, not a score of how you quoted.
+
+![My Quote Obligations for a market maker, showing the enforced EURUSD spread and minimum size.](../../../assets/clearing-gui/quote-obligations.png)
+
+*This example market maker has a five-tick EURUSD spread limit and a 1,000-unit minimum size.*
 
 
 ## Working with the tables
@@ -93,8 +124,8 @@ your quotes against, not a score of how you quoted.
 - **Sorting.** Click a header marked ↕ to sort by it; click again for the
   other direction.
 - **Pages.** A table of more than 10 rows has a pager underneath, with 10,
-  30, 50, 100 or all rows per page. Your choice is remembered for every
-  table.
+  30, 50, 100 or all rows per page. The selected page size is shared by all
+  tables and remembered.
 - **Symbol filters** list the venue's symbols as you type; pick one with
   the arrow keys and Enter, or click it. A symbol that is not listed still
   filters. **Apply** (or Enter) applies the filters.
@@ -123,6 +154,11 @@ made. Switch it off for the plain tables.
   now 110 long.* The replay is made by the clearing server with
   `pm-clearing`'s own rules, so it ends exactly where your position is; if
   it ever does not, a red warning shows both values — report it.
+
+  ![AAPL's position replay, with the selected sale reducing the long position from 150 to 110.](../../../assets/clearing-gui/position-replay.png)
+
+  *The selected 40-share sale realizes 26.67; the replay ends at the stored 110-share position.*
+
 - **My Trades.** The arrow on a trade follows it: when the exchange matched
   it, when clearing received it, what it did to your position, your day's
   row, and `pm-eod`'s settlement of that day (or *not settled yet*).
@@ -156,8 +192,11 @@ display currency (minor units), always shown with 2 decimals, and exact.
 tells you when the shown data was committed.
 
 **Retention.** Raw trades are kept for a retention window (90 days by
-default). My Trades states the oldest day still held. Older days are gone
-from the trade list but stay in Daily & Close History.
+default, unless the operator changes it). My Trades states the oldest day
+still held. Daily activity aggregates remain after raw trades are pruned,
+but close snapshots use the same retention window (the newest close is
+always kept). Older close points disappear, and Explain replay cannot
+reconstruct a day whose raw trades are gone.
 
 **Empty is zero; an error says so.** An empty table means there really is
 nothing to show — you have not traded, or nothing matches the filter. When a
