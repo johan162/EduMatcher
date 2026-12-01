@@ -2,7 +2,7 @@
 
 > **Status: Normative.** This appendix is the single source of truth for the RALF
 > wire contract as implemented by `pm-ralf-gwy` (`ralf_gateway/`). For an operational,
-> tutorial-style guide see [Post-Trade Dissemination](../../operator-guide/part-5-gateways/040-ralf-gateway.md); for the
+> tutorial-style guide see [Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md); for the
 > gateway's configuration block see
 > [Engine Config Specification §6.4](../../reference-manual/part-3-configuration/030-formal-specification.md#64-post_trade_gateway-pm-ralf-gwy-ralf).
 
@@ -315,7 +315,7 @@ the corresponding engine events become available; they are **not** part of `RALF
 
 **Operator's Guide:**
 
-- [Post-Trade Dissemination](../../operator-guide/part-5-gateways/040-ralf-gateway.md) — operational guide and client examples
+- [Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) — operational guide and client examples
 
 **Reference Manual:**
 

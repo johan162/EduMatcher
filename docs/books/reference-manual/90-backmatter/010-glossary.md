@@ -41,7 +41,7 @@ armed stops in trigger order, trailing stops, and the last prices) at startup
 and at other defined moments, so that a replay can start from a known state
 rather than from the first message of the day.
 
-**Central pool:** How `pm-eod` settles. Every trader settles with the exchange itself (acting as the one counterparty to everybody) rather than with other traders: a gain is *owed by the exchange* to the trader, a loss is *owed by the trader to the exchange*. The amounts of a day sum to exactly zero. See [Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md).
+**Central pool:** How `pm-eod` settles. Every trader settles with the exchange itself (acting as the one counterparty to everybody) rather than with other traders: a gain is *owed by the exchange* to the trader, a loss is *owed by the trader to the exchange*. The amounts of a day sum to exactly zero. See [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md).
 
 **Close snapshot:** The copy of every position — quantity, cumulative realized and unrealized P&L and the closing mark — that `pm-clearing` saves into `position_close_snapshot` when the session reaches `CLOSED` (or, if no `CLOSED` was ever announced, at the engine's graceful shutdown). Settlement is the difference between two consecutive close snapshots. View it with `pm-clearing-cli snapshots`.
 
@@ -62,7 +62,7 @@ owns every order book and decides every trade.
 facts with one business meaning: one order, one trade, one quote or one command,
 together with its outcome. Episodes sit between the raw events and the narrated
 story, and are kept in the episode index (`audit_replay.db`). See [Audit
-Replay](../../operator-guide/part-6-observe-and-recover/030-audit-replay.md).
+Replay](../../operator-gateways-and-recovery/part-2-observe-and-recover/030-audit-replay.md).
 
 **Equity (settlement sense):** In the settlement documentation, a position's *cumulative realized plus unrealized P&L*. Not to be confused with *equity* meaning shares; the general-terms entry below describes that sense.
 
@@ -76,7 +76,7 @@ messages and protocols call it `gateway_id`. See also *Gateway*.
 to `pm-monitor` every two seconds (`monitor.beacon_interval_sec`). `pm-monitor`
 judges each process from its beacons and publishes `health.snapshot` and
 `health.event`. A process whose beacons stop is first SILENT, then DEAD. See
-[Health Monitoring](../../operator-guide/part-6-observe-and-recover/060-health-monitor.md).
+[Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md).
 
 **Lazy deletion:** How an order book removes an order from the middle of a heap
 without searching for it: the entry is only marked invalid (`valid = False`),
@@ -90,7 +90,7 @@ that the length of a heap is not the number of resting orders.
 **Operator Dashboard (`pm-dash`):** The browser view of `pm-monitor`'s
 health snapshot and history: every process's state, trading activity,
 participants, order books and events, live and over time. See
-[Operator Dashboard](../../operator-guide/part-6-observe-and-recover/070-operator-dashboard.md).
+[Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md).
 
 **Participant:** Anyone configured to connect to the exchange — a student, a
 bot or the operator — with an ID and a role. Listed under `participants:` in
@@ -100,7 +100,7 @@ then trader or user, with connectivity as a separate session layer, and
 clients or accounts for clearing); EduMatcher keeps a single level to stay
 simple for teaching.
 
-**`pm-eod`:** The end-of-day command: settles a closed trading date, writes the statements and runs the housekeeping (audit archive, log compression, database backups). See [Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md).
+**`pm-eod`:** The end-of-day command: settles a closed trading date, writes the statements and runs the housekeeping (audit archive, log compression, database backups). See [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md).
 
 **Process profile:** A named set of `pm-*` processes that `pm-opctl-cli` starts
 and stops together: `micro`, `mini`, `default`, `mm-demo` (the default set
@@ -297,7 +297,7 @@ price by trading. Shallow books are easier to move.
 
 **ECN (Electronic Communication Network):** An electronic trading system that automatically matches buy and sell orders, typically with narrower spreads than exchanges but less regulatory oversight.
 
-**Equilibrium Price (Auction Price):** The single price at which the maximum volume can trade in a call auction. See [Auctions & Session Scheduling](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md).
+**Equilibrium Price (Auction Price):** The single price at which the maximum volume can trade in a call auction. See [Auctions & Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md).
 
 **Equity:** Ownership stake in a company. Equity holders (shareholders) have a residual claim on the company's assets and earnings after all creditors are paid.
 

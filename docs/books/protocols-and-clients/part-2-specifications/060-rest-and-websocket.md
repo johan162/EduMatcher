@@ -2,7 +2,7 @@
 
 > **Status: Normative.** This appendix is the single source of truth for the
 > `pm-api-gwy` REST contract as exposed under `/api/v1`. For an operational,
-> tutorial-style guide see [API Gateway (REST/WebSocket)](../../operator-guide/part-5-gateways/050-api-gateway.md).
+> tutorial-style guide see [API Gateway (REST/WebSocket)](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md).
 > The key words MUST, MUST NOT, SHOULD, and MAY are used per RFC 2119.
 
 ## Scope & conventions
@@ -1014,7 +1014,7 @@ every transport.
 
 Prices are refused rather than rounded to the nearest tick: rounding would rest
 the order at a price the client never sent. See
-[Tick precision](../../operator-guide/part-5-gateways/050-api-gateway.md#tick-precision).
+[Tick precision](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md#tick-precision).
 
 ### `DELETE /api/v1/orders/{order_id}`
 

@@ -22,13 +22,16 @@
 ## What this page covers
 
 **P&L** stands for **Profit and Loss** — the running tally of how much money
-each trader has made or lost. **Clearing** is the process of settling trades
-after they execute: confirming who owes what to whom, updating account
-balances, and recording the transaction history.
+each trader has made or lost. **Clearing** in an exchange context follows
+executed trades, establishes the participants' obligations and records
+their positions and transaction history.
 
 In a real exchange, clearing involves counterparty risk management, margin
-calls, and settlement cycles (T+1 or T+2). During the day EduMatcher simplifies this to
-real-time P&L accounting with no credit risk — every trade settles instantly.
+calls, and settlement cycles (T+1 or T+2). EduMatcher instead records
+trades and maintains positions and P&L during the day, without credit risk.
+After a close, `pm-eod` separately records settlement of the change in
+close-to-close P&L. This is a simulation, not a transfer of real money;
+see [Your End-of-Day Statement](020-your-end-of-day-statement.md).
 
 EduMatcher v2 uses a **two-component clearing system**:
 
@@ -350,7 +353,7 @@ One row per position at each session close, **whether or not it traded that
 day**. It exists because `gateway_daily_summary` only has rows for symbols a
 gateway *traded*, so a position that was merely held while the price moved would
 otherwise be invisible to the end-of-day settlement
-([Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md)).
+([Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md)).
 It is written when the session reaches `CLOSED` (after the buffered trades are
 flushed) and on `system.eod` when the engine shuts down gracefully, replacing
 that date's rows — **unless the date's snapshot is final**: the date's latest
@@ -846,7 +849,7 @@ themselves do not accept them.
 | `eod` | `session_events` | End-of-day sentinel rows written on `system.eod`, including mark prices applied | `--from`, `--to`, `--limit` |
 | `gaps` | `session_events` | Trade-feed gaps: trades the engine executed that never reached `pm-clearing`, so were never booked | `--from`, `--to`, `--limit` |
 | `prune` | `trade_events`, `position_close_snapshot` | Deletes rows older than N days (default 90; the newest close snapshot is kept); write-access verb (does not VACUUM) | `--days`, `--dry-run` |
-| `rebuild` | pm-audit's trail → a new database | Replays every `trade.executed` from the audit trail into a **new** `clearing.db` and lists the positions that differ from the live one (exit 0 none, 3 some, 1 refused); the live file is only read. See [Repairing `clearing.db`](../../operator-guide/part-6-observe-and-recover/010-persistence.md#repairing-clearingdb-after-a-feed-gap) | `--from-audit DATA_DIR`, `--output PATH` |
+| `rebuild` | pm-audit's trail → a new database | Replays every `trade.executed` from the audit trail into a **new** `clearing.db` and lists the positions that differ from the live one (exit 0 none, 3 some, 1 refused); the live file is only read. See [Repairing `clearing.db`](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#repairing-clearingdb-after-a-feed-gap) | `--from-audit DATA_DIR`, `--output PATH` |
 
 
 ### gateways — live gateway P&L totals
@@ -1321,7 +1324,7 @@ trades can be looked up in `pm-stats-cli trades` or `pm-audit-cli trades`.
 Returns the rows of `position_close_snapshot`: every position at the moment the
 session closed, valued at the closing price. This is the data the end-of-day
 settlement is calculated from (see
-[Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md)),
+[Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md)),
 so it is the place to look when someone asks "which closing positions did the
 settlement use?". Values are normalised to display currency unless
 `--raw-output` is given.
@@ -1554,8 +1557,8 @@ pm-clearing-cli pnl  # reads morning/clearing.db
 
 **Operator's Guide:**
 
-- [Statistics and Reporting](../../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md) — `pm-stats-cli` for market data queries
-- [Audit Trail](../../operator-guide/part-6-observe-and-recover/020-audit-trail.md) — `pm-audit-cli` for querying the full event log
+- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) — `pm-stats-cli` for market data queries
+- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) — `pm-audit-cli` for querying the full event log
 
 **Reference Manual:**
 

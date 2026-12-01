@@ -16,7 +16,7 @@ replay checkpoints, and recovery/error behavior.
 
 
 !!! abstract "Background reading"
-    - [RALF Gateway](../operator-guide/part-5-gateways/040-ralf-gateway.md)
+    - [RALF Gateway](../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md)
     - [RALF Protocol](../protocols-and-clients/part-2-specifications/040-ralf.md)
 
 ## Prerequisites
@@ -400,7 +400,7 @@ incidents versus routine noise.
 
 ## Further Reading
 
-- [Post-Trade Dissemination](../operator-guide/part-5-gateways/040-ralf-gateway.md)
+- [Post-Trade Dissemination](../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md)
 - [RALF Protocol Spy (pm-ralf-spy)](../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-ralf.md)
 - [RALF Protocol Appendix](../protocols-and-clients/part-2-specifications/040-ralf.md)
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)

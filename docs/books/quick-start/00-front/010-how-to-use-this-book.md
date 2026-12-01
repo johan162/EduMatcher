@@ -44,7 +44,7 @@ finish an earlier one.
 
 ## The EduMatcher library
 
-This guide is one of nine books. You do not have to read them all — most
+This guide is one of twelve books. You do not have to read them all — most
 people read this one, then one or two others that match their role.
 
 ```mermaid
@@ -53,7 +53,8 @@ flowchart TD
     QS["Quick Start Guide\ninstall, first trade, next steps"]
     TG["Training Guide\nhands-on exercises, 30 chapters"]
     PG["Participant Guide\ntrade, make markets, run bots"]
-    OG["Operator's Guide\ninstall, configure, run, recover"]
+    OG["Operator's Guide, 3 volumes\nsetup, running a market,\ngateways and recovery"]
+    VG["IPO Valuation Guide\nprice a company before it lists"]
     PC["Protocols and Clients\nwire protocols and client code"]
     AD["Architecture and Developer Guide\nhow it is built, how to change it"]
     RM["Reference Manual\nevery command, field and term"]
@@ -62,6 +63,7 @@ flowchart TD
     B0 -.->|"new to markets?"| QS
     QS --> PG
     QS --> OG
+    OG -.->|"price a listing"| VG
     QS --> PC
     QS --> AD
     QS -->|"learn by doing"| TG
@@ -80,7 +82,10 @@ flowchart TD
 | **Quick Start Guide** (this book) | get started | everyone, first |
 | **Training Guide** | learn by doing, one exercise at a time | students, self-learners, classes |
 | **Participant Guide** | trade, quote as a market maker, run trading bots, use the trading screens | traders and students |
-| **Operator's Guide** | install, configure, run, supervise and recover an exchange | instructors and operators |
+| **Operator's Guide, Volume 1: Platform Setup** | install, configure and start an exchange | instructors and operators |
+| **Operator's Guide, Volume 2: Running a Market** | list symbols, schedule sessions, set risk controls, report and close the day | instructors and operators |
+| **Operator's Guide, Volume 3: Gateways, Audit and Recovery** | run the gateways, keep the audit trail, monitor and recover | instructors and operators |
+| **IPO Valuation Guide** | value a company and price its IPO before listing it | instructors and students |
 | **Protocols and Clients** | connect your own program to the exchange | client and tool developers |
 | **Architecture and Developer Guide** | understand or change how EduMatcher is built | contributors |
 | **Reference Manual** | look up one command, option, configuration field or term | everyone, mid-task |

@@ -202,4 +202,4 @@ the day is re-done and a corrected statement is written.
 
 For the full mechanics see [Positions and P&L](010-positions-and-pnl.md). How
 the exchange produces this statement is described in the operator's chapter
-[Closing the Day](../../operator-guide/part-4-run-a-market/100-closing-the-day.md).
+[Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md).

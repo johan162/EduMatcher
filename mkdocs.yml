@@ -99,7 +99,7 @@ nav:
   - "Quick Start Guide":
     - "How to Use This Book": books/quick-start/00-front/010-how-to-use-this-book.md
     - "Part I: See it run":
-      - "What EduMatcher Is": books/quick-start/part-1-see-it-run/010-what-is-edumatcher.md
+      - "What MarketSim/EduMatcher Is": books/quick-start/part-1-see-it-run/010-what-is-edumatcher.md
       - "Install and Start": books/quick-start/part-1-see-it-run/020-install-and-start.md
       - "Your First Trade": books/quick-start/part-1-see-it-run/030-your-first-trade.md
       - "The Browser Applications": books/quick-start/part-1-see-it-run/040-the-browser-applications.md
@@ -138,55 +138,75 @@ nav:
       - "Order Book Viewer (`pm-book`)": books/participant-guide/part-6-front-ends/030-order-book-gui.md
       - "Clearing GUI (`pm-clearing-ui`)": books/participant-guide/part-6-front-ends/040-clearing-gui.md
     - "FAQ: Orders, Sessions and Positions": books/participant-guide/90-backmatter/010-faq-orders-and-positions.md
-  - "Operator's Guide":
-    - "How to Use This Book": books/operator-guide/00-front/010-how-to-use-this-book.md
+  - "Operator's Guide, Volume 1: Platform Setup":
+    - "How to Use This Book": books/operator-setup/00-front/010-how-to-use-this-book.md
     - "Part I: Install and deploy":
-      - "Installation": books/operator-guide/part-1-install-and-deploy/010-installation.md
-      - "VM Runtime Image with Pinned PyPI Release": books/operator-guide/part-1-install-and-deploy/020-vm-runtime-image.md
-      - "Inside the Container Deployment": books/operator-guide/part-1-install-and-deploy/030-container-deployment-walkthrough.md
-      - "Deploying TapeDeck (`pm-terminal`)": books/operator-guide/part-1-install-and-deploy/040-deploying-tapedeck.md
-      - "Deploying the Trading GUI (`pm-trading-ui`)": books/operator-guide/part-1-install-and-deploy/050-deploying-the-trading-gui.md
-      - "Deploying the Order Book Viewer (`pm-book`)": books/operator-guide/part-1-install-and-deploy/060-deploying-the-order-book-viewer.md
+      - "Installation": books/operator-setup/part-1-install-and-deploy/010-installation.md
+      - "VM Runtime Image with Pinned PyPI Release": books/operator-setup/part-1-install-and-deploy/020-vm-runtime-image.md
+      - "Inside the Container Deployment": books/operator-setup/part-1-install-and-deploy/030-container-deployment-walkthrough.md
+      - "Deploying TapeDeck (`pm-terminal`)": books/operator-setup/part-1-install-and-deploy/040-deploying-tapedeck.md
+      - "Deploying the Trading GUI (`pm-trading-ui`)": books/operator-setup/part-1-install-and-deploy/050-deploying-the-trading-gui.md
+      - "Deploying the Order Book Viewer (`pm-book`)": books/operator-setup/part-1-install-and-deploy/060-deploying-the-order-book-viewer.md
     - "Part II: Configure":
-      - "The Configuration File, Block by Block": books/operator-guide/part-2-configure/005-the-configuration-file.md
-      - "The Configuration Workflow": books/operator-guide/part-2-configure/010-the-configuration-workflow.md
-      - "Configuration Verifier (`pm-cverifier`)": books/operator-guide/part-2-configure/020-config-verifier.md
-      - "Configuration GUI (`config-gui`)": books/operator-guide/part-2-configure/030-config-gui.md
-      - "Example Engine Configs": books/operator-guide/part-2-configure/040-example-configs.md
+      - "The Configuration File, Block by Block": books/operator-setup/part-2-configure/005-the-configuration-file.md
+      - "The Configuration Workflow": books/operator-setup/part-2-configure/010-the-configuration-workflow.md
+      - "Configuration Verifier (`pm-cverifier`)": books/operator-setup/part-2-configure/020-config-verifier.md
+      - "Configuration GUI (`config-gui`)": books/operator-setup/part-2-configure/030-config-gui.md
+      - "Example Engine Configs": books/operator-setup/part-2-configure/040-example-configs.md
     - "Part III: Run":
-      - "Running the Exchange": books/operator-guide/part-3-run/010-running-the-exchange.md
-      - "The Admin Console and Exchange Commands": books/operator-guide/part-3-run/020-admin-console-and-commands.md
-      - "Running the AI-Trader Swarm": books/operator-guide/part-3-run/030-ai-trader-swarm.md
-    - "Part IV: Run a market":
-      - "Listing a New Symbol (`pm-new-symbol`)": books/operator-guide/part-4-run-a-market/010-new-symbols.md
-      - "IPO Valuation (`pm-valuation`)": books/operator-guide/part-4-run-a-market/020-valuation.md
-      - "Session Scheduling and Auctions": books/operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md
-      - "Risk Controls": books/operator-guide/part-4-run-a-market/040-risk-controls.md
-      - "Statistics and Reporting": books/operator-guide/part-4-run-a-market/060-statistics-and-reporting.md
-      - "Market Index (`pm-index`)": books/operator-guide/part-4-run-a-market/070-market-index.md
-      - "Index Administration (`pm-index-admin-cli`)": books/operator-guide/part-4-run-a-market/080-index-administration.md
-      - "The Market Model (`pm-market-sim`)": books/operator-guide/part-4-run-a-market/090-market-model.md
-      - "Closing the Day: Settlement, Statements and Housekeeping": books/operator-guide/part-4-run-a-market/100-closing-the-day.md
-    - "Part V: Gateways":
-      - "ALF Gateway — Order Entry": books/operator-guide/part-5-gateways/010-alf-gateway.md
-      - "BALF Gateway — Binary Order Entry": books/operator-guide/part-5-gateways/020-balf-gateway.md
-      - "CALF Gateway — Market Data": books/operator-guide/part-5-gateways/030-calf-gateway.md
-      - "RALF Gateway — Post-Trade Dissemination": books/operator-guide/part-5-gateways/040-ralf-gateway.md
-      - "API Gateway (REST/WebSocket)": books/operator-guide/part-5-gateways/050-api-gateway.md
-      - "Drop-Copy Gateway (`pm-dc-gwy`)": books/operator-guide/part-5-gateways/060-drop-copy-gateway.md
-    - "Part VI: Observe and recover":
-      - "Persistence — Data Across Trading Sessions": books/operator-guide/part-6-observe-and-recover/010-persistence.md
-      - "Audit Trail": books/operator-guide/part-6-observe-and-recover/020-audit-trail.md
-      - "Audit Replay (pm-audit-replay)": books/operator-guide/part-6-observe-and-recover/030-audit-replay.md
-      - "Answering a Dispute": books/operator-guide/part-6-observe-and-recover/035-answering-a-dispute.md
-      - "Centralized Log Server": books/operator-guide/part-6-observe-and-recover/040-log-server.md
-      - "Log Operator Console (`pm-log-ui`)": books/operator-guide/part-6-observe-and-recover/050-log-console.md
-      - "Health Monitoring (`pm-monitor`)": books/operator-guide/part-6-observe-and-recover/060-health-monitor.md
-      - "Operator Dashboard (`pm-dash`)": books/operator-guide/part-6-observe-and-recover/070-operator-dashboard.md
-      - "Clearing GUI (`pm-clearing-ui`)": books/operator-guide/part-6-observe-and-recover/080-clearing-gui.md
-      - "Audit GUI (`pm-audit-ui`)": books/operator-guide/part-6-observe-and-recover/090-audit-gui.md
-      - "Behavioural detectors: what they find": books/operator-guide/part-6-observe-and-recover/095-behavioural-detectors.md
-    - "FAQ: Setup and Operation": books/operator-guide/90-backmatter/010-faq-setup-and-operation.md
+      - "Running the Exchange": books/operator-setup/part-3-run/010-running-the-exchange.md
+      - "The Admin Console and Exchange Commands": books/operator-setup/part-3-run/020-admin-console-and-commands.md
+      - "Running the AI-Trader Swarm": books/operator-setup/part-3-run/030-ai-trader-swarm.md
+    - "FAQ: Setup and Operation": books/operator-setup/90-backmatter/010-faq-setup-and-operation.md
+  - "Operator's Guide, Volume 2: Running a Market":
+    - "How to Use This Book": books/operator-market/00-front/010-how-to-use-this-book.md
+    - "Part I: Open the market":
+      - "Listing a New Symbol (`pm-new-symbol`)": books/operator-market/part-1-open-the-market/010-new-symbols.md
+      - "Session Scheduling and Auctions": books/operator-market/part-1-open-the-market/030-sessions-and-scheduling.md
+      - "Risk Controls": books/operator-market/part-1-open-the-market/040-risk-controls.md
+    - "Part II: Measure and close":
+      - "Statistics and Reporting": books/operator-market/part-2-measure-and-close/060-statistics-and-reporting.md
+      - "Market Index (`pm-index`)": books/operator-market/part-2-measure-and-close/070-market-index.md
+      - "Index Administration (`pm-index-admin-cli`)": books/operator-market/part-2-measure-and-close/080-index-administration.md
+      - "The Market Model (`pm-market-sim`)": books/operator-market/part-2-measure-and-close/090-market-model.md
+      - "Closing the Day: Settlement, Statements and Housekeeping": books/operator-market/part-2-measure-and-close/100-closing-the-day.md
+  - "Operator's Guide, Volume 3: Gateways, Audit and Recovery":
+    - "How to Use This Book": books/operator-gateways-and-recovery/00-front/010-how-to-use-this-book.md
+    - "Part I: Gateways":
+      - "ALF Gateway — Order Entry": books/operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md
+      - "BALF Gateway — Binary Order Entry": books/operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md
+      - "CALF Gateway — Market Data": books/operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md
+      - "RALF Gateway — Post-Trade Dissemination": books/operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md
+      - "API Gateway (REST/WebSocket)": books/operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md
+      - "DC1 Drop-Copy Gateway (`pm-dc-gwy`)": books/operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md
+    - "Part II: Observe and recover":
+      - "Persistence — Data Across Trading Sessions": books/operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md
+      - "Audit Trail": books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md
+      - "Audit Replay (pm-audit-replay)": books/operator-gateways-and-recovery/part-2-observe-and-recover/030-audit-replay.md
+      - "Answering a Dispute": books/operator-gateways-and-recovery/part-2-observe-and-recover/035-answering-a-dispute.md
+      - "Centralized Log Server": books/operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md
+      - "Log Operator Console (`pm-log-ui`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md
+      - "Health Monitoring (`pm-monitor`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md
+      - "Operator Dashboard (`pm-dash`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md
+      - "Clearing GUI (`pm-clearing-ui`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/080-clearing-gui.md
+      - "Audit GUI (`pm-audit-ui`)": books/operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md
+      - "Behavioural detectors: what they find": books/operator-gateways-and-recovery/part-2-observe-and-recover/095-behavioural-detectors.md
+  - "IPO Valuation Guide":
+    - "How to Use This Book": books/valuation-guide/00-front/010-how-to-use-this-book.md
+    - "Part I: The finance of an IPO":
+      - "Going Public and the Pricing Dilemma": books/valuation-guide/part-1-the-finance/010-going-public.md
+      - "Money has a time value": books/valuation-guide/part-1-the-finance/020-time-value-of-money.md
+      - "Company Value and the Forecast": books/valuation-guide/part-1-the-finance/030-company-value-and-forecast.md
+      - "The DCF, Comparables and Uncertainty": books/valuation-guide/part-1-the-finance/040-dcf-comparables-uncertainty.md
+      - "The IPO process": books/valuation-guide/part-1-the-finance/050-the-ipo-process.md
+      - "The black magic: what the formulas cannot tell you": books/valuation-guide/part-1-the-finance/060-the-black-magic.md
+    - "Part II: Using pm-valuation":
+      - "Getting Started with `pm-valuation`": books/valuation-guide/part-2-the-tool/070-getting-started.md
+      - "The interview": books/valuation-guide/part-2-the-tool/080-the-interview.md
+      - "The live preview": books/valuation-guide/part-2-the-tool/090-the-live-preview.md
+      - "The Report, Scenario Files and Listing": books/valuation-guide/part-2-the-tool/100-report-scenarios-listing.md
+      - "Exit Status and Options": books/valuation-guide/part-2-the-tool/110-exit-status-and-options.md
+      - "Field reference": books/valuation-guide/part-2-the-tool/120-field-reference.md
   - "Reference Manual":
     - "How to Use This Book": books/reference-manual/00-front/010-how-to-use-this-book.md
     - "Part I: Command line":
@@ -295,8 +315,8 @@ nav:
       - "Tuning the Traders": books/ai-traders/part-2-how-it-works/060-tuning-the-traders.md
     - "Part III: Run it":
       - "AI Traders": books/participant-guide/part-4-automated-trading/010-ai-traders/
-      - "Running the AI-Trader Swarm": books/operator-guide/part-3-run/030-ai-trader-swarm/
-      - "The Market Model (`pm-market-sim`)": books/operator-guide/part-4-run-a-market/090-market-model/
+      - "Running the AI-Trader Swarm": books/operator-setup/part-3-run/030-ai-trader-swarm/
+      - "The Market Model (`pm-market-sim`)": books/operator-market/part-2-measure-and-close/090-market-model/
       - "A Complete Set-up by Hand": books/ai-traders/part-3-run-it/100-a-complete-setup-by-hand.md
       - "The Simulation Container": books/ai-traders/part-3-run-it/110-the-simulation-container.md
       - "Accelerated Time": books/ai-traders/part-3-run-it/120-accelerated-time.md

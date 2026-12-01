@@ -160,5 +160,5 @@ rest of the site (`localStorage["em-theme"]`). `docs/` itself and the normal `mk
   Learn page (`#obd` in `site.js`) is a scripted replay of the worked example in *The Order Book:
   Deep Dive*; if that example changes, update its `STEPS` to match.
 * The Training Guide cover in `assets/img/covers/` was rendered from the Quick Start cover template
-  so that all eight covers share the look of the print books.
+  so that all the guide-book covers share the look of the print books.
 * Fonts (Bebas Neue, Barlow, DM Mono, Playfair Display) load from Google Fonts with system fallbacks.

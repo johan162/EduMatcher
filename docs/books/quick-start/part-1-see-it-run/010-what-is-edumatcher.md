@@ -1,4 +1,4 @@
-# What EduMatcher Is
+# What MarketSim/EduMatcher Is
 
 !!! note "Learning objectives"
     After reading this chapter you will know:
@@ -49,49 +49,7 @@ order books and decides what trades. Every other program sends instructions
 to the engine, listens to what it announces, or passes that information on to
 someone else.
 
-```mermaid
-flowchart LR
-    subgraph entry["Send orders and commands"]
-        ALF["pm-alf-console\ntrader console"]
-        ADM["pm-admin\noperator console"]
-        BOTS["pm-mm-bot, pm-ai-trader\ntrading bots"]
-        EXT["pm-alf-gwy, pm-balf-gwy\nexternal trading programs"]
-    end
-
-    ENG["pm-engine\nmatching engine\nowns the order books"]
-
-    subgraph record["Record what happened"]
-        CLR["pm-clearing\npositions and P&L"]
-        STATS["pm-stats\nprices and volumes"]
-        AUDIT["pm-audit\nfull event log"]
-        IDX["pm-index\nmarket index"]
-    end
-
-    subgraph share["Share it with the outside world"]
-        API["pm-api-gwy\nREST and WebSocket"]
-        CALF["pm-md-gwy\nmarket-data feed"]
-        RALF["pm-ralf-gwy\npost-trade feed"]
-        DC["pm-dc-gwy\ndrop copy"]
-        WEB["browser applications\ntrading screen, market display,\norder book viewer"]
-    end
-
-    LOG["pm-log-srv\ncollects every program's log"]
-
-    ALF --> ENG
-    ADM --> ENG
-    BOTS --> ENG
-    EXT --> ENG
-    ENG --> CLR
-    ENG --> STATS
-    ENG --> AUDIT
-    ENG --> IDX
-    ENG --> API
-    ENG --> CALF
-    ENG --> RALF
-    ENG --> DC
-    API --> WEB
-    CALF --> WEB
-```
+![Consoles, bots and external trading programs send orders and commands to the engine, which alone owns the order books. What the engine announces is recorded (clearing, statistics, audit log, index) and shared with the outside world through gateways; the browser applications read pm-api-gwy and pm-md-gwy, and the trading screen sends its orders back through pm-api-gwy. pm-log-srv collects every program's log.](../../../assets/quick-start/system-one-picture-small.png)
 
 The first idea to take away is that **the exchange is not one program**. It is
 a small operating environment. A five-minute demonstration needs only the
@@ -159,7 +117,7 @@ Every event carries a precise UTC timestamp, but daily statistics and profit
 summaries are grouped by the exchange's own **trading date** in its local time
 zone. A session that runs across midnight UTC can therefore have one trading
 date and two UTC dates. This only matters when you compare daily reports, and
-the [Sessions and Scheduling](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#the-trading-date)
+the [Sessions and Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#the-trading-date)
 chapter explains it in full.
 
 ## Where to go next

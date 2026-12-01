@@ -12,24 +12,16 @@ Training Guide is meant to be worked through from start to finish.
 
 ## The library at a glance
 
-```mermaid
-flowchart TD
-    QS(["You are here:\nQuick Start Guide"]) --> Q{"What do you\nwant to do next?"}
-    Q -->|"learn by doing,\nstep by step"| TG["Training Guide"]
-    Q -->|"trade, make markets,\nrun bots"| PG["Participant Guide"]
-    Q -->|"run an exchange\nfor a class"| OG["Operator's Guide"]
-    Q -->|"connect my own\nprogram"| PC["Protocols and Clients"]
-    Q -->|"understand or change\nthe code"| AD["Architecture and\nDeveloper Guide"]
-    Q -->|"leave a market\nrunning on its own"| AI["AI Traders and\nMarket Simulation"]
-    PG & OG & PC & AD -.->|"look up details"| RM["Reference Manual"]
-    TG -.->|"background reading"| PG & OG
-```
+![From the Quick Start Guide, pick the book that matches what you want to do: learn by doing (Training Guide), trade (Participant Guide), run an exchange (Operator's Guide), connect your own program (Protocols and Clients), understand or change the code (Architecture and Developer Guide), or leave a market running on its own (AI Traders and Market Simulation). The Reference Manual is for looking up details from any of them, and How an Exchange Works explains exchanges without any software.](../../../assets/quick-start/library-overview-small.png)
 
 | Book | Open it when you want to… |
 |---|---|
 | [Training Guide](../../training-guide/index.md) | learn every feature through exercises with checkpoints |
 | [Participant Guide](../../participant-guide/part-1-trading-basics/010-gateways-and-how-you-connect.md) | trade: order types, auctions, combo orders, market making, bots, P&L, the trading screens |
-| [Operator's Guide](../../operator-guide/part-1-install-and-deploy/010-installation.md) | install, configure, run, supervise and recover an exchange |
+| [Operator's Guide, Volume 1: Platform Setup](../../operator-setup/00-front/010-how-to-use-this-book.md) | install, configure and start an exchange |
+| [Operator's Guide, Volume 2: Running a Market](../../operator-market/00-front/010-how-to-use-this-book.md) | list symbols, schedule sessions, set risk controls, report and close the day |
+| [Operator's Guide, Volume 3: Gateways, Audit and Recovery](../../operator-gateways-and-recovery/00-front/010-how-to-use-this-book.md) | run the gateways, keep the audit trail, monitor and recover |
+| [IPO Valuation Guide](../../valuation-guide/00-front/010-how-to-use-this-book.md) | value a company and price its IPO before listing it |
 | [Protocols and Clients](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) | write a program that trades on, or listens to, the exchange |
 | [Architecture and Developer Guide](../../architecture-and-development/part-1-architecture/010-architecture-overview.md) | understand how EduMatcher is built, or change it |
 | [Reference Manual](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) | look up one command, option, configuration field or term |
@@ -49,10 +41,10 @@ flowchart TD
 
 ### Instructor running a class
 
-1. Operator's Guide, Parts I–III: installation, configuration and
-   [Running the Exchange](../../operator-guide/part-3-run/010-running-the-exchange.md).
-2. Operator's Guide, [Session Scheduling and Auctions](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md)
-   and [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md).
+1. Operator's Guide, Volume 1: installation, configuration and
+   [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md).
+2. Operator's Guide, [Session Scheduling and Auctions](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)
+   and [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md).
 3. Training Guide, chapters 00–19, to know exactly what your students will do.
 4. [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md),
    to make a classroom market look alive — or leave one running all term.
@@ -66,17 +58,18 @@ flowchart TD
 
 ### Operator or supervisor
 
-1. Operator's Guide, [Running the Exchange](../../operator-guide/part-3-run/010-running-the-exchange.md)
-   and [The Admin Console and Exchange Commands](../../operator-guide/part-3-run/020-admin-console-and-commands.md).
-2. [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md),
-   then Part VI: persistence, the audit trail and the log server.
+1. Operator's Guide, [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md)
+   and [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md).
+2. [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md),
+   then Volume 3: persistence, the audit trail and the log server
+   ([Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)).
 
 ### Analyst or auditor
 
 1. Participant Guide, [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md).
-2. Operator's Guide, [Statistics and Reporting](../../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md),
-   [Audit Trail](../../operator-guide/part-6-observe-and-recover/020-audit-trail.md)
-   and [Audit Replay](../../operator-guide/part-6-observe-and-recover/030-audit-replay.md).
+2. Operator's Guide, [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md),
+   [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md)
+   and [Audit Replay](../../operator-gateways-and-recovery/part-2-observe-and-recover/030-audit-replay.md).
 
 ### Developer of a client, feed handler or dashboard
 

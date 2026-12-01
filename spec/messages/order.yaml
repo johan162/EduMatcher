@@ -1630,7 +1630,7 @@ messages:
   # own resting orders); this pair is the admin-only, all-gateway analogue,
   # used by pm-admin's LEVEL command (see docs-design/EduMatcher-
   # engine-price-ticks.md's sibling investigation and
-  # docs/books/operator-guide/part-3-run/020-admin-console-and-commands.md for the operational motivation:
+  # docs/books/operator-setup/part-3-run/020-admin-console-and-commands.md for the operational motivation:
   # book.* and order.orders_request only ever show aggregate {price, qty,
   # count} per level, never which orders and which gateways make it up).
   # --------------------------------------------------------------------------

@@ -14,7 +14,7 @@ DEFAULT_DYNAMIC_BAND_PCT = 0.02
 
 DEFAULT_CB_WINDOW_NS = 300_000_000_000
 
-# Automated Corridor Expansion (ACE) — see ../../../docs/books/operator-guide/part-4-run-a-market/040-risk-controls.md.
+# Automated Corridor Expansion (ACE) — see ../../../docs/books/operator-market/part-1-open-the-market/040-risk-controls.md.
 DEFAULT_ACE_ENABLED = True
 DEFAULT_ACE_INITIAL_BAND_PCT = 0.10
 DEFAULT_ACE_RANDOM_END_MAX_NS = 30_000_000_000

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1040" viewBox="0 0 900 1040">
+<rect width="900" height="1040" fill="white"/>
+<defs><marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2b6cb0"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f855a"/></marker><marker id="a-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dd6b20"/></marker></defs>
+<rect x="130.0" y="20.0" width="640.0" height="80.0" rx="10" fill="#2b6cb0" fill-opacity="0.08" stroke="#2b6cb0" stroke-width="2.5"/>
+<text x="450.0" y="54.0" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="bold" font-style="normal" fill="#2b6cb0" text-anchor="middle">Interview</text>
+<text x="450.0" y="85.0" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="normal" font-style="normal" fill="#4a5568" text-anchor="middle">12 pages</text>
+<line x1="450.0" y1="124.0" x2="450.0" y2="136.0" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#a-blue)"/>
+<rect x="130.0" y="140.0" width="640.0" height="80.0" rx="10" fill="#2b6cb0" fill-opacity="0.08" stroke="#2b6cb0" stroke-width="2.5"/>
+<text x="450.0" y="174.0" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="bold" font-style="normal" fill="#2b6cb0" text-anchor="middle">Forecast</text>
+<text x="450.0" y="205.0" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="normal" font-style="normal" fill="#4a5568" text-anchor="middle">customers, costs, cash</text>
+<line x1="450.0" y1="244.0" x2="450.0" y2="256.0" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#a-blue)"/>
+<rect x="130.0" y="260.0" width="640.0" height="80.0" rx="10" fill="#2b6cb0" fill-opacity="0.08" stroke="#2b6cb0" stroke-width="2.5"/>
+<text x="450.0" y="294.0" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="bold" font-style="normal" fill="#2b6cb0" text-anchor="middle">Two-stage DCF</text>
+<text x="450.0" y="325.0" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="normal" font-style="normal" fill="#4a5568" text-anchor="middle">+ comparables</text>
+<line x1="450.0" y1="364.0" x2="450.0" y2="376.0" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#a-blue)"/>
+<rect x="130.0" y="380.0" width="640.0" height="80.0" rx="10" fill="#2b6cb0" fill-opacity="0.08" stroke="#2b6cb0" stroke-width="2.5"/>
+<text x="450.0" y="414.0" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="bold" font-style="normal" fill="#2b6cb0" text-anchor="middle">Fair value</text>
+<text x="450.0" y="445.0" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="normal" font-style="normal" fill="#4a5568" text-anchor="middle">per share</text>
+<line x1="450.0" y1="484.0" x2="450.0" y2="496.0" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#a-blue)"/>
+<rect x="130.0" y="500.0" width="640.0" height="80.0" rx="10" fill="#2b6cb0" fill-opacity="0.08" stroke="#2b6cb0" stroke-width="2.5"/>
+<text x="450.0" y="534.0" font-family="Helvetica, Arial, sans-serif" font-size="27" font-weight="bold" font-style="normal" fill="#2b6cb0" text-anchor="middle">Price range</text>
+<text x="450.0" y="565.0" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="normal" font-style="normal" fill="#4a5568" text-anchor="middle">and book-building</text>
+<line x1="450.0" y1="604.0" x2="450.0" y2="616.0" stroke="#2b6cb0" stroke-width="3.5" marker-end="url(#a-blue)"/>
+<path d="M450,620 L540,675 L450,730 L360,675 Z" fill="white" stroke="#1a202c" stroke-width="2.5"/>
+<text x="450.0" y="684.0" font-family="Helvetica, Arial, sans-serif" font-size="26" font-weight="bold" font-style="normal" fill="#1a202c" text-anchor="middle">Verdict</text>
+<path d="M360,675 H230 V790" fill="none" stroke="#2f855a" stroke-width="3.5" marker-end="url(#a-green)"/>
+<path d="M540,675 H670 V790" fill="none" stroke="#dd6b20" stroke-width="3.5" marker-end="url(#a-orange)"/>
+<text x="230.0" y="650.0" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="bold" font-style="normal" fill="#2f855a" text-anchor="middle">PROCEED</text>
+<text x="670.0" y="650.0" font-family="Helvetica, Arial, sans-serif" font-size="24" font-weight="bold" font-style="normal" fill="#dd6b20" text-anchor="middle">POSTPONE</text>
+<rect x="55.0" y="800.0" width="350.0" height="80.0" rx="10" fill="#2f855a" fill-opacity="0.08" stroke="#2f855a" stroke-width="2.5"/>
+<text x="230.0" y="835.0" font-family="Helvetica, Arial, sans-serif" font-size="25" font-weight="bold" font-style="normal" fill="#2f855a" text-anchor="middle">pm-new-symbol</text>
+<text x="230.0" y="865.0" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="normal" font-style="normal" fill="#4a5568" text-anchor="middle">command</text>
+<rect x="495.0" y="800.0" width="350.0" height="80.0" rx="10" fill="#dd6b20" fill-opacity="0.08" stroke="#dd6b20" stroke-width="2.5"/>
+<text x="670.0" y="849.0" font-family="Helvetica, Arial, sans-serif" font-size="25" font-weight="bold" font-style="normal" fill="#dd6b20" text-anchor="middle">Why not</text>
+<line x1="230.0" y1="886.0" x2="230.0" y2="914.0" stroke="#2f855a" stroke-width="3.5" marker-end="url(#a-green)"/>
+<rect x="55.0" y="920.0" width="350.0" height="80.0" rx="10" fill="#2f855a" fill-opacity="0.08" stroke="#2f855a" stroke-width="2.5"/>
+<text x="230.0" y="955.0" font-family="Helvetica, Arial, sans-serif" font-size="25" font-weight="bold" font-style="normal" fill="#2f855a" text-anchor="middle">Opening auction</text>
+<text x="230.0" y="985.0" font-family="Helvetica, Arial, sans-serif" font-size="23" font-weight="normal" font-style="normal" fill="#4a5568" text-anchor="middle">on EduMatcher</text>
+</svg>

@@ -11,7 +11,7 @@ one-shot CLI.
 
 
 !!! abstract "Background reading"
-    - [The Admin Console and Exchange Commands](../operator-guide/part-3-run/020-admin-console-and-commands.md)
+    - [The Admin Console and Exchange Commands](../operator-setup/part-3-run/020-admin-console-and-commands.md)
 
 ## Prerequisites
 
@@ -168,8 +168,8 @@ choice available?
 
 ## Further Reading
 
-- [Controlling the Exchange](../operator-guide/part-3-run/020-admin-console-and-commands.md)
+- [Controlling the Exchange](../operator-setup/part-3-run/020-admin-console-and-commands.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
-- [Risk Controls](../operator-guide/part-4-run-a-market/040-risk-controls.md)
+- [Risk Controls](../operator-market/part-1-open-the-market/040-risk-controls.md)
 
 **Next:** [20 — Closing the Day](195-closing-the-day.md)

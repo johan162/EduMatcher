@@ -9,7 +9,7 @@ trading, risk controls, clearing, market data, persistence, and reporting.
 
 
 !!! abstract "Background reading"
-    - [Running the Exchange](../operator-guide/part-3-run/010-running-the-exchange.md)
+    - [Running the Exchange](../operator-setup/part-3-run/010-running-the-exchange.md)
     - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
 
 ## Prerequisites
@@ -342,15 +342,15 @@ Review map:
 - Q3: [MM Quotes Concept](../participant-guide/part-3-market-making/010-market-maker-quotes.md)
 - Q4: [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)
 - Q5: [Order Types](../participant-guide/part-2-orders/020-order-types.md)
-- Q6: [Time-in-Force & Session Lifecycle](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md)
-- Q7: [Controlling the Exchange](../operator-guide/part-3-run/020-admin-console-and-commands.md)
+- Q6: [Time-in-Force & Session Lifecycle](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)
+- Q7: [Controlling the Exchange](../operator-setup/part-3-run/020-admin-console-and-commands.md)
 
  
 
 ## Further Reading
 
 - [How an Exchange Works](../../how-exchange-works.md)
-- [Operator's Guide — Running the Exchange](../operator-guide/part-3-run/010-running-the-exchange.md)
+- [Operator's Guide — Running the Exchange](../operator-setup/part-3-run/010-running-the-exchange.md)
 - [Architecture Overview](../architecture-and-development/part-1-architecture/010-architecture-overview.md)
 - [Glossary](../reference-manual/90-backmatter/010-glossary.md)
 - [Exchange Observer Processes](180-exchange-observer-processes.md)

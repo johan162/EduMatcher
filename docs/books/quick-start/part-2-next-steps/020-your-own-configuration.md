@@ -143,9 +143,9 @@ new symbols, and `NOKIA` has a market maker's quote on it.
 
 | Topic | Read |
 |---|---|
-| The whole configuration workflow, with complete examples | Operator's Guide, [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) |
-| Every check the verifier makes | Operator's Guide, [Configuration Verifier](../../operator-guide/part-2-configure/020-config-verifier.md) |
-| A form-based editor instead of YAML | Operator's Guide, [Configuration GUI](../../operator-guide/part-2-configure/030-config-gui.md) |
-| Ready-made configurations to copy | Operator's Guide, [Example Engine Configs](../../operator-guide/part-2-configure/040-example-configs.md) |
+| The whole configuration workflow, with complete examples | Operator's Guide, [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) |
+| Every check the verifier makes | Operator's Guide, [Configuration Verifier](../../operator-setup/part-2-configure/020-config-verifier.md) |
+| A form-based editor instead of YAML | Operator's Guide, [Configuration GUI](../../operator-setup/part-2-configure/030-config-gui.md) |
+| Ready-made configurations to copy | Operator's Guide, [Example Engine Configs](../../operator-setup/part-2-configure/040-example-configs.md) |
 | Every field, its type and its default | Reference Manual, [Configuration Schema](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md) |
 | Why a market maker must quote, and how to opt out | Participant Guide, [Market-Maker Quotes](../../participant-guide/part-3-market-making/010-market-maker-quotes.md) |

@@ -2,7 +2,7 @@
 
 > **Status: Normative.** This appendix is the single source of truth for the CALF
 > `1.0.0` wire contract as implemented by `pm-md-gwy` (`md_gateway/`). For an
-> operational, tutorial-style guide see [Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md);
+> operational, tutorial-style guide see [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md);
 > for the gateway's configuration block see
 > [Engine Config Specification §6.3](../../reference-manual/part-3-configuration/030-formal-specification.md#63-market_data_gateway-pm-md-gwy-calf).
 > The key words MUST, MUST NOT, SHOULD, and MAY are used per RFC 2119.
@@ -1002,7 +1002,7 @@ resume) gets resume events: `STATE` to the current phase and
 A halt does not necessarily end when `RESUMEAT` arrives. If the indicative
 uncross price falls outside `[CORRLO, CORRHI]`, the symbol stays halted, the
 corridor widens by one ladder rung and a fresh call phase begins — see
-[Risk Controls - Automated Corridor Expansion](../../operator-guide/part-4-run-a-market/040-risk-controls.md#automated-corridor-expansion-ace).
+[Risk Controls - Automated Corridor Expansion](../../operator-market/part-1-open-the-market/040-risk-controls.md#automated-corridor-expansion-ace).
 
 The gateway publishes this as a further `CB` event with `STATUS=HALTED` and an
 updated `RESUMEAT`, `CORRLO`, `CORRHI` and `EXP`. **A client that ignores these
@@ -1493,10 +1493,10 @@ If you are implementing a CALF client, the most important protocol truths are:
 
 **Operator's Guide:**
 
-- [Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md) — operational guide and client examples
-- [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) — circuit-breaker engine behavior behind the `CB` channel
-- [Session Scheduling and Auctions](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md) — auction uncross mechanics behind the `AUCTION` channel
-- [Market Index](../../operator-guide/part-4-run-a-market/070-market-index.md) — the index levels behind the `INDEX` channel
+- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — operational guide and client examples
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — circuit-breaker engine behavior behind the `CB` channel
+- [Session Scheduling and Auctions](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — auction uncross mechanics behind the `AUCTION` channel
+- [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md) — the index levels behind the `INDEX` channel
 
 **Reference Manual:**
 

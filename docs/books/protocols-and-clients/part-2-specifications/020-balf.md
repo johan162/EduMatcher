@@ -2,7 +2,7 @@
 
 > **Status: Normative.** This appendix is the single source of truth for the BALF
 > `1.1.0` wire contract as implemented by `pm-balf-gwy` (`balf_gwy/`). For an
-> operational, tutorial-style guide see [BALF TCP Gateway](../../operator-guide/part-5-gateways/020-balf-gateway.md); for
+> operational, tutorial-style guide see [BALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md); for
 > the gateway's configuration block see
 > [Engine Config Specification §6.2](../../reference-manual/part-3-configuration/030-formal-specification.md#62-balf_gateway-pm-balf-gwy).
 > The key words MUST, MUST NOT, SHOULD, and MAY are used per RFC 2119.
@@ -632,7 +632,7 @@ sequenceDiagram
 BALF settings are part of the main engine configuration file
 (`engine_config.yaml`). BALF has no config block of its own for gateway
 identity — it reuses `participants` (the same allowlist ALF uses, see
-[ALF TCP Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md#configuration-reference)) for identity,
+[ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#configuration-reference)) for identity,
 role, and `disconnect_behaviour`, and adds only its own TCP listener/runtime
 parameters under `balf_gateway`.
 
@@ -722,8 +722,8 @@ If you are writing another BALF client, the most important exact behaviors are:
 
 **Operator's Guide:**
 
-- [BALF Gateway — Binary Order Entry](../../operator-guide/part-5-gateways/020-balf-gateway.md) — setup, configuration, session lifecycle, Python client example, and troubleshooting
-- [ALF Gateway — Order Entry](../../operator-guide/part-5-gateways/010-alf-gateway.md) — text-protocol alternative when binary parsing is not required
+- [BALF Gateway — Binary Order Entry](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) — setup, configuration, session lifecycle, Python client example, and troubleshooting
+- [ALF Gateway — Order Entry](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — text-protocol alternative when binary parsing is not required
 
 **Reference Manual:**
 

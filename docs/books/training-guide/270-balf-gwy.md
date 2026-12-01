@@ -20,7 +20,7 @@ You will practise:
 
 
 !!! abstract "Background reading"
-    - [BALF Gateway](../operator-guide/part-5-gateways/020-balf-gateway.md)
+    - [BALF Gateway](../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md)
     - [BALF Protocol](../protocols-and-clients/part-2-specifications/020-balf.md)
 
 ## Prerequisites
@@ -613,8 +613,8 @@ can stop them and start fresh for the next chapter.
 
 ## Further Reading
 
-- [BALF TCP Gateway](../operator-guide/part-5-gateways/020-balf-gateway.md) — configuration, lifecycle, and troubleshooting
+- [BALF TCP Gateway](../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) — configuration, lifecycle, and troubleshooting
 - [BALF Protocol Reference](../protocols-and-clients/part-2-specifications/020-balf.md) — formal frame layouts and enum/reference tables
-- [The Configuration Workflow](../operator-guide/part-2-configure/010-the-configuration-workflow.md) — `balf_gateway:` generation with `pm-config-gen`
+- [The Configuration Workflow](../operator-setup/part-2-configure/010-the-configuration-workflow.md) — `balf_gateway:` generation with `pm-config-gen`
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)

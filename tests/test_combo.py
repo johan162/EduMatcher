@@ -496,7 +496,7 @@ class TestComboValidation:
         """The parent combo.ack, then each child leg's own order.ack.
 
         No combo leg used to publish order.ack at all -- see
-        ../docs/books/operator-guide/part-6-observe-and-recover/020-audit-trail.md and Engine._accept_combo's leg-creation
+        ../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md and Engine._accept_combo's leg-creation
         loop. The combo.ack comes first (X21), so every leg event and combo
         status follows it.
         """

@@ -553,7 +553,8 @@ VERSION_NUMBER=${LATEST_TAG#v}
 FILE_VERSION_NUMBER=${VERSION_NUMBER//-rc/rc}
 
 # One "all formats" archive per book, versioned with the project.
-DOC_BOOKS=(architecture_and_development operator_guide participant_guide \
+DOC_BOOKS=(architecture_and_development operator_setup operator_market \
+           operator_gateways_and_recovery valuation_guide participant_guide \
            protocols_and_clients quick_start reference_manual training_guide ai_traders)
 DOC_ARTIFACTS=()
 for book in "${DOC_BOOKS[@]}"; do

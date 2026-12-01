@@ -9,8 +9,8 @@ observe how auction orders are collected and matched in a single uncrossing even
 
 
 !!! abstract "Background reading"
-    - [Equilibrium price](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#equilibrium-price)
-    - [What are auctions?](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md#what-are-auctions)
+    - [Equilibrium price](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#equilibrium-price)
+    - [What are auctions?](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#what-are-auctions)
 
 ## Prerequisites
 
@@ -265,7 +265,7 @@ order filled at its own price instead?
 
 ## Further Reading
 
-- [Auctions & Scheduling](../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md)
+- [Auctions & Scheduling](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)
 - [Auction Equilibrium Concepts](../participant-guide/part-1-trading-basics/030-the-trading-day-and-auctions.md)
 - [Order Types](../participant-guide/part-2-orders/020-order-types.md)
 

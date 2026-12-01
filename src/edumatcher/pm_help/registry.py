@@ -68,7 +68,7 @@ class CommandInfo:
 # Shared option groups
 #
 # Every long-running process that connects to the ZeroMQ bus shares the same
-# six logging flags (see ../../../docs/books/operator-guide/part-3-run/010-running-the-exchange.md#logging-levels).
+# six logging flags (see ../../../docs/books/operator-setup/part-3-run/010-running-the-exchange.md#logging-levels).
 # Factoring them out here keeps each CommandInfo focused on what is actually
 # distinctive about that command, and keeps the two docs from drifting apart
 # on wording.
@@ -392,7 +392,7 @@ _CORE_RUNTIME: tuple[CommandInfo, ...] = (
         has_common_log_options=True,
         related=("pm-stats-cli", "pm-clearing", "pm-index", "pm-ticker", "pm-board"),
         doc_anchor="pm-stats-statistics-recorder",
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/060-statistics-and-reporting.md",
+        doc_page="../../../docs/books/operator-market/part-2-measure-and-close/060-statistics-and-reporting.md",
         notes=(
             "Opens two independent PUB/SUB connections: pm-engine (:5556) for "
             "trade.*/book.*/system.eod, and pm-index (:5558) for index.update.",
@@ -422,7 +422,7 @@ _CORE_RUNTIME: tuple[CommandInfo, ...] = (
         messages=("health.beacon", "health.snapshot", "health.event"),
         related=("pm-monitor-cli", "pm-opctl-cli", "pm-log-srv"),
         doc_anchor="pm-monitor-health-collector",
-        doc_page="../../../docs/books/operator-guide/part-6-observe-and-recover/060-health-monitor.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md",
         notes=(
             "With monitor.enabled: false it idles until stopped (exit 0) instead of "
             "exiting, so a profile's restart loop does not restart it every minute.",
@@ -609,7 +609,7 @@ _CORE_RUNTIME: tuple[CommandInfo, ...] = (
         has_common_log_options=True,
         related=("pm-engine", "pm-admin", "pm-eod"),
         doc_anchor="pm-scheduler-session-scheduler",
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md",
+        doc_page="../../../docs/books/operator-market/part-1-open-the-market/030-sessions-and-scheduling.md",
     ),
 )
 
@@ -644,7 +644,7 @@ _EXTERNAL_GATEWAYS: tuple[CommandInfo, ...] = (
         ports="Listens on TCP 5565 (ALF); connects out to 5555, 5556, 5557",
         related=("pm-alf-console", "pm-engine", "pm-balf-gwy"),
         doc_anchor="pm-alf-gwy-alf-tcp-gateway",
-        doc_page="../../../docs/books/operator-guide/part-5-gateways/010-alf-gateway.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md",
     ),
     CommandInfo(
         name="pm-balf-gwy",
@@ -669,7 +669,7 @@ _EXTERNAL_GATEWAYS: tuple[CommandInfo, ...] = (
         ports="Listens on TCP 5560 (BALF binary); connects out to 5555, 5556",
         related=("pm-alf-gwy", "pm-engine"),
         doc_anchor="pm-balf-gwy-balf-tcp-gateway",
-        doc_page="../../../docs/books/operator-guide/part-5-gateways/020-balf-gateway.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md",
     ),
     CommandInfo(
         name="pm-md-gwy",
@@ -703,7 +703,7 @@ _EXTERNAL_GATEWAYS: tuple[CommandInfo, ...] = (
         ports="Listens on TCP 5570 (CALF); connects out to 5556, 5558",
         related=("pm-calf-spy", "pm-index", "pm-engine"),
         doc_anchor="pm-md-gwy-calf-market-data-gateway",
-        doc_page="../../../docs/books/operator-guide/part-5-gateways/030-calf-gateway.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md",
     ),
     CommandInfo(
         name="pm-ralf-gwy",
@@ -730,7 +730,7 @@ _EXTERNAL_GATEWAYS: tuple[CommandInfo, ...] = (
         ports="Listens on TCP 5580 (RALF); connects out to 5556",
         related=("pm-ralf-spy", "pm-engine"),
         doc_anchor="pm-ralf-gwy-post-trade-dissemination-gateway",
-        doc_page="../../../docs/books/operator-guide/part-5-gateways/040-ralf-gateway.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md",
     ),
     CommandInfo(
         name="pm-dc-gwy",
@@ -759,7 +759,7 @@ _EXTERNAL_GATEWAYS: tuple[CommandInfo, ...] = (
         ports="Listens on TCP 5590 (DC1); connects out to 5557",
         related=("pm-dc-spy", "pm-engine"),
         doc_anchor="pm-dc-gwy-drop-copy-tcp-gateway",
-        doc_page="../../../docs/books/operator-guide/part-5-gateways/060-drop-copy-gateway.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md",
     ),
     CommandInfo(
         name="pm-api-gwy",
@@ -806,7 +806,7 @@ _EXTERNAL_GATEWAYS: tuple[CommandInfo, ...] = (
         ports="Listens on HTTP/WS at its configured port (e.g. 8080 desk, 8081 dashboards); connects out to 5555, 5556",
         related=("pm-alf-console", "pm-stats"),
         doc_anchor="pm-api-gwy-restwebsocket-api-gateway",
-        doc_page="../../../docs/books/operator-guide/part-5-gateways/050-api-gateway.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md",
         notes=(
             "Browse http://127.0.0.1:<PORT>/docs for interactive Swagger docs when swagger_enabled: true.",
         ),
@@ -1228,7 +1228,7 @@ _AI_AND_BOTS: tuple[CommandInfo, ...] = (
         ports="5553 PUB (sim.value, sim.state, news.event), 5554 PULL (sim.command)",
         related=("pm-ai-swarm", "pm-mm-bot", "pm-news", "pm-scheduler"),
         doc_anchor="pm-market-sim-market-model",
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/090-market-model.md",
+        doc_page="../../../docs/books/operator-market/part-2-measure-and-close/090-market-model.md",
     ),
     CommandInfo(
         name="pm-news",
@@ -1264,7 +1264,7 @@ _AI_AND_BOTS: tuple[CommandInfo, ...] = (
         ports="connects to 5553 (SUB) and 5554 (PUSH); play also to 5555/5556",
         related=("pm-market-sim", "pm-ai-swarm"),
         doc_anchor="pm-news",
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/090-market-model.md",
+        doc_page="../../../docs/books/operator-market/part-2-measure-and-close/090-market-model.md",
         examples=(
             "pm-news --id OPS01 inject --symbol AAPL --kind EARNINGS --sentiment 0.8 --impact 0.08",
             "pm-news --id OPS01 play docs/examples/news/rumour-confirmed.yaml",
@@ -1302,7 +1302,7 @@ _INDEX: tuple[CommandInfo, ...] = (
         ports="Binds 5558 (PUB, index.update), 5559 (PULL, operator commands); connects out to 5556",
         related=("pm-index-cli", "pm-index-admin-cli", "pm-stats-cli", "pm-md-gwy"),
         doc_anchor="pm-index-index-calculation-process",
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/070-market-index.md",
+        doc_page="../../../docs/books/operator-market/part-2-measure-and-close/070-market-index.md",
     ),
     CommandInfo(
         name="pm-index-cli",
@@ -1342,7 +1342,7 @@ _INDEX: tuple[CommandInfo, ...] = (
         ),
         related=("pm-index", "pm-index-admin-cli", "pm-stats-cli"),
         doc_anchor="pm-index-cli-index-structuralaudit-history-query-tool",
-        doc_page="../../../docs/books/operator-guide/part-3-run/020-admin-console-and-commands.md",
+        doc_page="../../../docs/books/operator-setup/part-3-run/020-admin-console-and-commands.md",
         examples=("pm-index-cli events --index MYIDX --days 30",),
     ),
     CommandInfo(
@@ -1393,7 +1393,7 @@ _INDEX: tuple[CommandInfo, ...] = (
         ),
         related=("pm-index", "pm-index-cli"),
         doc_anchor="pm-index-admin-cli-index-corporate-action-constituent-change-cli",
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/080-index-administration.md",
+        doc_page="../../../docs/books/operator-market/part-2-measure-and-close/080-index-administration.md",
         notes=(
             'Every mutating subcommand prompts "Continue? [y/N]" unless -y/--yes is given.',
         ),
@@ -1848,7 +1848,7 @@ _QUERY_CLIS: tuple[CommandInfo, ...] = (
         ),
         related=("pm-stats", "pm-clearing-cli", "pm-index-cli"),
         doc_anchor="pm-stats-cli-statistics-query-cli",
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/060-statistics-and-reporting.md",
+        doc_page="../../../docs/books/operator-market/part-2-measure-and-close/060-statistics-and-reporting.md",
         examples=(
             "pm-stats-cli daily --date 2026-06-14 --symbol AAPL",
             "pm-stats-cli snapshots --symbol MSFT --from 2026-06-14T09:00:00+00:00 --to 2026-06-14T16:30:00+00:00",
@@ -1904,7 +1904,7 @@ _QUERY_CLIS: tuple[CommandInfo, ...] = (
         ),
         related=("pm-monitor", "pm-opctl-cli", "pm-log-cli"),
         doc_anchor="pm-monitor-cli-health-query-cli",
-        doc_page="../../../docs/books/operator-guide/part-6-observe-and-recover/060-health-monitor.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md",
         examples=(
             "pm-monitor-cli status",
             "pm-monitor-cli health --extended -v",
@@ -2111,7 +2111,7 @@ _ADMIN_AND_OPS: tuple[CommandInfo, ...] = (
         ),
         related=("pm-scheduler", "pm-clearing", "pm-clearing-cli", "pm-audit-cli"),
         doc_anchor="pm-eod-end-of-day-settlement",
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/100-closing-the-day.md",
+        doc_page="../../../docs/books/operator-market/part-2-measure-and-close/100-closing-the-day.md",
         examples=(
             "pm-eod run --date 2026-11-02 --dry-run",
             "pm-eod run --pending",
@@ -2212,7 +2212,7 @@ _ADMIN_AND_OPS: tuple[CommandInfo, ...] = (
         ),
         related=("pm-admin-cli", "pm-opctl-cli", "pm-engine"),
         doc_anchor="pm-admin-interactive-admin-console",
-        doc_page="../../../docs/books/operator-guide/part-3-run/020-admin-console-and-commands.md",
+        doc_page="../../../docs/books/operator-setup/part-3-run/020-admin-console-and-commands.md",
         examples=("pm-admin --id GW_ADMIN",),
         notes=(
             "Most commands require the ADMIN gateway role; see the full risk-control flow in Risk Controls.",
@@ -2300,7 +2300,7 @@ _ADMIN_AND_OPS: tuple[CommandInfo, ...] = (
         ),
         related=("pm-admin", "pm-opctl-cli"),
         doc_anchor="pm-admin-cli-cli-admin-commands",
-        doc_page="../../../docs/books/operator-guide/part-3-run/020-admin-console-and-commands.md",
+        doc_page="../../../docs/books/operator-setup/part-3-run/020-admin-console-and-commands.md",
         examples=("pm-admin-cli --id ADMIN_CLI halt-sym --sym AAPL",),
     ),
     CommandInfo(
@@ -2367,7 +2367,7 @@ _ADMIN_AND_OPS: tuple[CommandInfo, ...] = (
         ),
         related=("pm-engine", "pm-config-deploy", "pm-setup", "pm-admin"),
         doc_anchor="pm-opctl-cli-operational-process-control",
-        doc_page="../../../docs/books/operator-guide/part-3-run/010-running-the-exchange.md",
+        doc_page="../../../docs/books/operator-setup/part-3-run/010-running-the-exchange.md",
         examples=(
             "pm-opctl-cli init                # write editable emo-config.yaml",
             "pm-opctl-cli start                # start the default profile",
@@ -2523,7 +2523,7 @@ _SETUP_AND_CONFIG: tuple[CommandInfo, ...] = (
         ),
         related=("pm-cverifier", "pm-config-deploy", "pm-config-show"),
         doc_anchor="pm-config-gen-engine-config-generator",
-        doc_page="../../../docs/books/operator-guide/part-2-configure/010-the-configuration-workflow.md",
+        doc_page="../../../docs/books/operator-setup/part-2-configure/010-the-configuration-workflow.md",
         examples=(
             "pm-config-gen --symbols AAPL MSFT --participants TRADER01 TRADER02 OPS01:ADMIN "
             "--sessions-enabled --output engine_config.yaml",
@@ -2588,7 +2588,7 @@ _SETUP_AND_CONFIG: tuple[CommandInfo, ...] = (
         ),
         related=("pm-cverifier", "pm-config-gen", "pm-config-show", "pm-opctl-cli"),
         doc_anchor="pm-config-deploy-compile-and-install-a-configuration",
-        doc_page="../../../docs/books/operator-guide/part-2-configure/010-the-configuration-workflow.md",
+        doc_page="../../../docs/books/operator-setup/part-2-configure/010-the-configuration-workflow.md",
         notes=(
             "Local bootstrap logic; does not participate in the ZeroMQ runtime message bus.",
         ),
@@ -2650,7 +2650,7 @@ _SETUP_AND_CONFIG: tuple[CommandInfo, ...] = (
             "configuration; restart every process of the exchange after a listing.",
         ),
         related=("pm-config-deploy", "pm-cverifier", "pm-opctl-cli", "pm-valuation"),
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/010-new-symbols.md",
+        doc_page="../../../docs/books/operator-market/part-1-open-the-market/010-new-symbols.md",
     ),
     CommandInfo(
         name="pm-valuation",
@@ -2715,7 +2715,7 @@ _SETUP_AND_CONFIG: tuple[CommandInfo, ...] = (
             ),
         ),
         related=("pm-new-symbol", "pm-index-admin-cli", "pm-opctl-cli"),
-        doc_page="../../../docs/books/operator-guide/part-4-run-a-market/020-valuation.md",
+        doc_page="../../../docs/books/valuation-guide/part-1-the-finance/010-going-public.md",
         examples=(
             "pm-valuation --case tornfalk                  # interview a classroom case",
             "pm-valuation --market us                      # a US IPO, in USD",
@@ -2772,7 +2772,7 @@ _SETUP_AND_CONFIG: tuple[CommandInfo, ...] = (
         ),
         related=("pm-cverifier", "pm-config-deploy", "pm-config-gen"),
         doc_anchor="pm-config-show-config-viewer",
-        doc_page="../../../docs/books/operator-guide/part-2-configure/010-the-configuration-workflow.md",
+        doc_page="../../../docs/books/operator-setup/part-2-configure/010-the-configuration-workflow.md",
         notes=(
             "Exit 2: config file missing/unreadable. Exit 3: not valid YAML "
             "(points at pm-cverifier). Local inspection logic; not on the ZeroMQ bus.",
@@ -2848,7 +2848,7 @@ _LOGGING: tuple[CommandInfo, ...] = (
         ports="Listens on TCP 5600 (LALF collection), binds ZMQ 5601 (PUB) and 5602 (PULL) unless --no-pubsub",
         related=("pm-log-cli",),
         doc_anchor="pm-log-srv-centralized-log-server",
-        doc_page="../../../docs/books/operator-guide/part-6-observe-and-recover/040-log-server.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md",
         notes=(
             "Every other pm-* process probes for pm-log-srv at start-up and ships its log there when it answers (unless --log-target says otherwise); a process started while it is down logs to its console.",
         ),
@@ -2888,7 +2888,7 @@ _LOGGING: tuple[CommandInfo, ...] = (
         ),
         related=("pm-log-srv",),
         doc_anchor="pm-log-cli-log-server-querytroubleshooting-cli",
-        doc_page="../../../docs/books/operator-guide/part-6-observe-and-recover/040-log-server.md",
+        doc_page="../../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md",
     ),
 )
 

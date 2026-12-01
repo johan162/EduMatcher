@@ -11,7 +11,7 @@ and does not exist in the current EduMatcher runtime.
 
 !!! abstract "Background reading"
     - [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)
-    - [DC Gateway](../operator-guide/part-5-gateways/060-drop-copy-gateway.md)
+    - [DC Gateway](../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md)
 
 ## Prerequisites
 
@@ -201,6 +201,6 @@ subscriber's socket briefly dropped messages?
 
 - [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)
 - [Messages](../protocols-and-clients/part-5-message-reference/010-message-reference.md)
-- [Persistence](../operator-guide/part-6-observe-and-recover/010-persistence.md)
+- [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)
 
 **Next:** [22 - Automation with CommandClient & MM Bot Tuning](210-automation-commandclient-mm-bot.md)

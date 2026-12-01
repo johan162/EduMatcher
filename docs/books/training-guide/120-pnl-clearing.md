@@ -787,7 +787,7 @@ run to tell them apart.
 
 - [Positions and P&L](../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md)
 - [Messages](../protocols-and-clients/part-5-message-reference/010-message-reference.md)
-- [Statistics and Reporting](../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md)
+- [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
 - [Your First Trade](../quick-start/part-1-see-it-run/030-your-first-trade.md)
 - [20 — Closing the Day](195-closing-the-day.md) — turning these numbers into a
   daily settlement with `pm-eod`

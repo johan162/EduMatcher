@@ -1,3 +1,21 @@
+## [v0.86.2] - 2026-12-01
+
+Release Type: minor
+
+### 📋 Summary
+This release reorganizes the documentation library into smaller, focused books and expands the illustrated guides for valuation, market observation and clearing.
+
+### 📚 Documentation
+- Split the Operator's Guide into Operator Setup, Operator Market, and Operator Gateways and Recovery, and added a separate Valuation Guide
+- Consolidated the Clearing GUI reference in the Participant Guide, with participant and ADMIN walkthroughs, screenshots and explanations of settlement and reconciliation
+- Expanded the Terminal GUI guide with updated explanations and screenshots of market data, news and trading activity
+- Updated the valuation tool guide with terminal screenshots and guidance on the interview, live preview, reports, scenarios and exit status
+- Replaced selected diagrams with hand-drawn illustrations and refreshed book covers, navigation and cross-references
+
+### 🛠 Internal
+- Added reproducible screenshot generators for the Clearing GUI, Terminal GUI and valuation tool
+- Updated book-building, documentation path mapping and release packaging for the reorganized library
+
 ## [v0.86.1] - 2026-11-29
 
 Release Type: major

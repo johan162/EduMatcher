@@ -19,7 +19,7 @@ price, an extra zero on a quantity, a price that runs away in seconds, a bot
 that will not stop. EduMatcher has the same safeguards. The operator sets
 them in the exchange configuration; this page explains what they do to *your*
 orders. How they are configured is in the Operator's Guide chapter
-[Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md).
+[Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md).
 
 | Control | Acts on | You see |
 |---|---|---|
@@ -273,6 +273,6 @@ lists every code.
 
 ## See also
 
-- [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) — how the operator configures all of the above
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — how the operator configures all of the above
 - [Order Types](020-order-types.md) — how each type behaves when it meets these controls
 - [Market-Maker Quotes](../part-3-market-making/010-market-maker-quotes.md) — what halts and disconnects do to quotes

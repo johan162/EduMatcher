@@ -11,7 +11,7 @@
     - Why Market-Maker Protection (MMP) is a data model today, not an enforced engine feature
     - How `disconnect_behaviour` determines what happens to your quotes if your gateway drops
 
-    **Prerequisites**: [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) — you need a gateway configured
+    **Prerequisites**: [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — you need a gateway configured
     with `role: MARKET_MAKER` before the engine accepts quotes.
     [ALF Console](../part-2-orders/010-the-trader-console.md) — understand how to connect a gateway terminal.
 
@@ -354,7 +354,7 @@ price discovery can begin from a known starting point.
     empty book)")` and the engine refuses to start. Set `require_mm_seed_quotes:
     false` at the top level of `engine_config.yaml` to opt out and allow a
     MARKET_MAKER-configured symbol to start with an empty book — see
-    [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) for this flag. Each seed's
+    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) for this flag. Each seed's
     `gateway_id` must also reference a gateway that is actually configured
     with `role: MARKET_MAKER` — a seed pointing at a `TRADER` gateway is
     rejected at load time too.
@@ -366,8 +366,8 @@ price discovery can begin from a known starting point.
     the book and both risk-control references agree at the open. With
     `seed_once: true` (the default) the MM effectively “takes over” from day 2
     onwards. See
-    [Configuration - Adding or Removing Symbols](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols)
-    and [Risk Controls - Day one (IPO) behaviour](../../operator-guide/part-4-run-a-market/040-risk-controls.md#day-one-ipo-behaviour).
+    [Configuration - Adding or Removing Symbols](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols)
+    and [Risk Controls - Day one (IPO) behaviour](../../operator-market/part-1-open-the-market/040-risk-controls.md#day-one-ipo-behaviour).
 
 This is done with the `market_maker_quotes` key under each symbol in
 `engine_config.yaml`:
@@ -515,7 +515,7 @@ quote seeding.
     to the same `TIF=GTC`-unconditional / `TIF=DAY`-same-business-day rule.
     See `docs-design/EduMatcher-Revised-Quote-Persistence.md` (repository
     checkout only) for the full design rationale, and
-    [Persistence](../../operator-guide/part-6-observe-and-recover/010-persistence.md) for the general GTC/DAY persistence
+    [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) for the general GTC/DAY persistence
     mechanics this relies on.
 
 ### Choosing `tif` for seed quotes
@@ -1655,9 +1655,9 @@ sequenceDiagram
 
 **Operator's Guide:**
 
-- [Configuration](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) — full gateway and `mm_obligation_defaults` config schema
-- [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) — how circuit breakers cancel quotes during a halt
-- [Persistence](../../operator-guide/part-6-observe-and-recover/010-persistence.md) — GTC and same-day DAY quotes survive restarts; MM seeds are injected at startup for whatever didn't restore
+- [Configuration](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — full gateway and `mm_obligation_defaults` config schema
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — how circuit breakers cancel quotes during a halt
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) — GTC and same-day DAY quotes survive restarts; MM seeds are injected at startup for whatever didn't restore
 
 **Protocols and Clients:**
 

@@ -3245,7 +3245,7 @@ class Engine:
         rows report the quote's identity, final state, removal reason, and
         removal time instead of reconstructing per-leg fill detail. The
         history is in-memory only, bounded, and does not survive an engine
-        restart — see ../../../docs/books/operator-guide/part-6-observe-and-recover/010-persistence.md.
+        restart — see ../../../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md.
 
         ``complete`` is ``True`` whenever the reply honestly reflects what
         was asked for: ``ACTIVE`` is always complete, and ``RECENT``/``ALL``

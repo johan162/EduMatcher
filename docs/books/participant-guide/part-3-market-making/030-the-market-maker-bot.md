@@ -19,7 +19,7 @@
 
     **Prerequisites**: [Market Making](020-market-making.md) — understand the `QUOTE` command,
     `quote_refresh_policy`, and `disconnect_behaviour` before using the bot.
-    [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) — each bot instance needs a pre-registered
+    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — each bot instance needs a pre-registered
     `MARKET_MAKER` gateway in the engine config.
 
 ---
@@ -492,7 +492,7 @@ Rules:
 | `--max-position N`                 | per-symbol   | *unset*                | Net position at which inventory skewing saturates — required with `--strategy inventory_skew`, rejected otherwise |
 | `--qty N`                          | per-symbol   | `500`                  | Quote size on each leg                                             |
 | `--drift-ticks N`                  | per-symbol   | `3`                    | Reprice when mid moves by more than this many ticks (`passive`: when a side's target price does) |
-| `--anchor-sim W`                   | per-symbol   | `0` (off)              | Quote around [`pm-market-sim`](../../operator-guide/part-4-run-a-market/090-market-model.md#anchoring-a-market-maker)'s true value: each model step closes `W` (0–1) of the gap, and the book stops setting the mid |
+| `--anchor-sim W`                   | per-symbol   | `0` (off)              | Quote around [`pm-market-sim`](../../operator-market/part-2-measure-and-close/090-market-model.md#anchoring-a-market-maker)'s true value: each model step closes `W` (0–1) of the gap, and the book stops setting the mid |
 | `--retreat-ticks N`                | per-symbol   | `5`                    | `passive` only: how far beyond home each side may step back (see [The control knobs](#the-control-knobs)) |
 | `--behind-ticks N`                 | per-symbol   | `1`                    | `passive` only: ticks behind other traders' best price on a covered side |
 | `--min-cover-qty N`                | per-symbol   | `1`                    | `passive` only: others' quantity inside the band before a side counts as covered |
@@ -1144,7 +1144,7 @@ without an interactive console session. It reads the same
 so both surfaces always agree.
 
 A fourth surface,
-[`pm-admin-cli position --gw MM_AAPL_01`](../../operator-guide/part-3-run/020-admin-console-and-commands.md#position-show-a-gateways-net-position-and-live-quote),
+[`pm-admin-cli position --gw MM_AAPL_01`](../../operator-setup/part-3-run/020-admin-console-and-commands.md#position-show-a-gateways-net-position-and-live-quote),
 adds the bot's **live quote** to the same net-position figures — bid, ask,
 spread, and mid derived from its currently resting quote order, alongside
 `net_qty`/`avg_cost` — in one command, with a `--format json` option for
@@ -1223,7 +1223,7 @@ these automatically for every symbol, so this is only a concern when writing
   [Configuration Spec §5.2](../../reference-manual/part-3-configuration/030-formal-specification.md#52-participants-required)
   for the full `SmpAction` value list and how this default also applies to
   `NEW`/combo orders from other gateway roles when they omit `SMP=`. See
-  [Risk Controls — Self-Match Prevention](../../operator-guide/part-4-run-a-market/040-risk-controls.md#self-match-prevention-smp)
+  [Risk Controls — Self-Match Prevention](../../operator-market/part-1-open-the-market/040-risk-controls.md#self-match-prevention-smp)
   for the full conceptual explanation, including a worked example of exactly
   this stale-quote-leg scenario
 
@@ -1462,8 +1462,8 @@ ticks, with one more digit (`book mid=150.520`).
 
 **Operator's Guide:**
 
-- [Configuration](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) — engine and gateway configuration
-- [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) — the kill switch
+- [Configuration](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — engine and gateway configuration
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — the kill switch
 
 **Reference Manual:**
 

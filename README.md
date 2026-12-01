@@ -1,4 +1,4 @@
-# EduMatcher
+# MarketSim / EduMatcher
 
 **Learn how market microstructure end exchanges works through simulation.**
 
@@ -117,7 +117,7 @@ applications are not in the package, but they are published as ready-built
 containers and can be run next to your pipx exchange (plain or simulation) with
 `curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --guis`.
 Both routes, and three more, are covered in
-**[Installation](https://johan162.github.io/EduMatcher/books/operator-guide/part-1-install-and-deploy/010-installation/)**.
+**[Installation](https://johan162.github.io/EduMatcher/books/operator-setup/part-1-install-and-deploy/010-installation/)**.
 
 New here? The **[Quick Start Guide](https://johan162.github.io/EduMatcher/books/quick-start/00-front/010-how-to-use-this-book/)**
 takes you from the command above to a first trade, a full trading day and a
@@ -131,7 +131,8 @@ Main documentation site [EduMatcher Documentation](https://johan162.github.io/Ed
 - **[How an Exchange Works](https://johan162.github.io/EduMatcher/how-exchange-works/)**: a primer on exchange mechanics and market microstructure concepts aimed at software developers with no prior financial experience
 - **[Exchange Concepts](https://johan162.github.io/EduMatcher/books/participant-guide/part-1-trading-basics/020-the-order-book/)**: deep dive in core technical concept of an exchange
 - **[Quick Start Guide](https://johan162.github.io/EduMatcher/books/quick-start/00-front/010-how-to-use-this-book/)**: install, first trade, a full trading day and your own configuration, step by step
-- **[Participant Guide](https://johan162.github.io/EduMatcher/books/participant-guide/part-1-trading-basics/010-gateways-and-how-you-connect/)**, **[Operator's Guide](https://johan162.github.io/EduMatcher/books/operator-guide/part-1-install-and-deploy/010-installation/)**, **[Protocols and Clients](https://johan162.github.io/EduMatcher/books/protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview/)** and **[Reference Manual](https://johan162.github.io/EduMatcher/books/reference-manual/part-1-command-line/010-processes-environment-and-ports/)**: trading, running an exchange, connecting clients, and looking things up
+- **[Participant Guide](https://johan162.github.io/EduMatcher/books/participant-guide/part-1-trading-basics/010-gateways-and-how-you-connect/)**, **Operator's Guide** (**[Platform Setup](https://johan162.github.io/EduMatcher/books/operator-setup/00-front/010-how-to-use-this-book/)**, **[Running a Market](https://johan162.github.io/EduMatcher/books/operator-market/00-front/010-how-to-use-this-book/)**, **[Gateways, Audit and Recovery](https://johan162.github.io/EduMatcher/books/operator-gateways-and-recovery/00-front/010-how-to-use-this-book/)**), **[Protocols and Clients](https://johan162.github.io/EduMatcher/books/protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview/)** and **[Reference Manual](https://johan162.github.io/EduMatcher/books/reference-manual/part-1-command-line/010-processes-environment-and-ports/)**: trading, running an exchange, connecting clients, and looking things up
+- **[IPO Valuation Guide](https://johan162.github.io/EduMatcher/books/valuation-guide/00-front/010-how-to-use-this-book/)**: the finance of an IPO, and the `pm-valuation` tool that prices a company before it is listed
 - **[Training Material](https://johan162.github.io/EduMatcher/books/training-guide/)**: self-paced exercises to learn how to setup and manage the Exchange
 - **[AI Traders and Market Simulation](https://johan162.github.io/EduMatcher/books/ai-traders/00-front/010-how-to-use-this-book/)**: an exchange that trades itself — AI traders, hidden true values, news and rumours — in one container that runs for weeks
 - **[Architecture](https://johan162.github.io/EduMatcher/books/architecture-and-development/part-1-architecture/010-architecture-overview/)**: an overview of the SW architecture
@@ -186,7 +187,7 @@ If you use this tool in teaching or courses, please cite:
   author = {Johan Persson},
   year = {2026},
   url = {https://github.com/johan162/EduMatcher},
-  version = {0.86.1}
+  version = {0.86.2}
 }
 ```
 

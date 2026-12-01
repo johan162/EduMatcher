@@ -66,7 +66,7 @@ pm-opctl-cli stop
     | bash -s -- --guis
     ```
 
-    See [Web applications with a pipx exchange](../../operator-guide/part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange).
+    See [Web applications with a pipx exchange](../../operator-setup/part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange).
     The trading and read-only keys are the ones in your `s300-sim`
     configuration. Do not run the container simulation at the same time:
     both use the same ports.

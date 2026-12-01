@@ -1885,7 +1885,7 @@ one is visible to `decode()`:
   (under [Why ZeroMQ Specifically?](#why-zeromq-specifically)) and in the
   [Causal envelope](010-architecture-overview.md#causal-envelope) reference in
   the architecture overview; how `pm-audit` records it in each log line is in
-  the [Audit Trail](../../operator-guide/part-6-observe-and-recover/020-audit-trail.md#log-format) chapter.
+  the [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md#log-format) chapter.
 
 Reading the frame back is symmetric with writing it, and no reader raises on a
 message that does not have it — a test double standing in for a publisher

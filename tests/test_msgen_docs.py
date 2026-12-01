@@ -84,7 +84,7 @@ class TestTheAppendixDocumentsEveryMessage:
         added so pm-audit's bare PUB subscription can see a
         maintenance-flush exception, a dispatch-handler crash, an
         undecodable inbound message, an unrouted topic, and a GTC-restore
-        summary -- see ../docs/books/operator-guide/part-6-observe-and-recover/020-audit-trail.md. Bump the literal here
+        summary -- see ../docs/books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md. Bump the literal here
         alongside any spec addition; the real regression this test (and
         test_every_topic_has_a_section above it) guards against is the
         generated reference page silently omitting a message, not the total

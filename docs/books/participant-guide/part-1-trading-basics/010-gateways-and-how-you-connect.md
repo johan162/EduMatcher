@@ -19,7 +19,7 @@
     [Your First Trade](../../quick-start/part-1-see-it-run/030-your-first-trade.md).
     Your participant ID and role are set by the operator in the exchange's
     configuration before you can connect; the Operator's Guide chapter
-    [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md)
+    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md)
     explains how.
 
 ## What is a gateway?
@@ -83,13 +83,13 @@ matching engine and of every other gateway.
 
 | Protocol | Process | Direction | Purpose | Operational guide |
 |---|---|---|---|---|
-| **ALF** | `pm-alf-gwy` | Order entry (in) | Text order entry for external bots and remote clients, over a plain TCP socket | [ALF TCP Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md) |
-| **BALF** | `pm-balf-gwy` | Order entry (in) | Binary, low-latency order entry for programmatic clients | [BALF TCP Gateway](../../operator-guide/part-5-gateways/020-balf-gateway.md) |
-| **CALF** | `pm-md-gwy` | Market data (out) | Subscribe/unsubscribe market-data feed: order-book snapshots, trade prints, session-state changes | [Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md) |
-| **RALF** | `pm-ralf-gwy` | Post-trade (out) | Replayable audit feed of executed trades for clearing, drop-copy, and audit consumers | [Post-Trade Dissemination (RALF)](../../operator-guide/part-5-gateways/040-ralf-gateway.md) |
-| **DC1** | `pm-dc-gwy` | Drop copy (out) | Relays the engine's internal drop-copy feed to plain TCP clients that cannot speak ZeroMQ | [Drop-Copy TCP Gateway](../../operator-guide/part-5-gateways/060-drop-copy-gateway.md) |
-| **LALF** | `pm-log-srv` | Logging (in), LALF-PS (out) | Collects operational logs from every other `pm-*` process; also distributes them to live log viewers | [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) |
-| **REST/WebSocket** | `pm-api-gwy` | Order entry + market data | HTTP/JSON and WebSocket interface for browser and API-native clients | [API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md) |
+| **ALF** | `pm-alf-gwy` | Order entry (in) | Text order entry for external bots and remote clients, over a plain TCP socket | [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) |
+| **BALF** | `pm-balf-gwy` | Order entry (in) | Binary, low-latency order entry for programmatic clients | [BALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) |
+| **CALF** | `pm-md-gwy` | Market data (out) | Subscribe/unsubscribe market-data feed: order-book snapshots, trade prints, session-state changes | [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) |
+| **RALF** | `pm-ralf-gwy` | Post-trade (out) | Replayable audit feed of executed trades for clearing, drop-copy, and audit consumers | [Post-Trade Dissemination (RALF)](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) |
+| **DC1** | `pm-dc-gwy` | Drop copy (out) | Relays the engine's internal drop-copy feed to plain TCP clients that cannot speak ZeroMQ | [Drop-Copy TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) |
+| **LALF** | `pm-log-srv` | Logging (in), LALF-PS (out) | Collects operational logs from every other `pm-*` process; also distributes them to live log viewers | [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) |
+| **REST/WebSocket** | `pm-api-gwy` | Order entry + market data | HTTP/JSON and WebSocket interface for browser and API-native clients | [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) |
 
 !!! note "`pm-alf-console` is not in this table"
     `pm-alf-console`, the interactive trader console used throughout this
@@ -97,7 +97,7 @@ matching engine and of every other gateway.
     directly to the engine's internal ZeroMQ bus instead of terminating a TCP
     port, so it does not fit the definition of a gateway above. See
     [The Trader Console (`pm-alf-console`)](../part-2-orders/010-the-trader-console.md)
-    for what it is instead, and [ALF TCP Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md) for the
+    for what it is instead, and [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) for the
     process that *is* the real ALF gateway.
 
 Each protocol's configuration lives in a different part of `engine_config.yaml`:
@@ -111,7 +111,7 @@ Each protocol's configuration lives in a different part of `engine_config.yaml`:
 - **LALF** — configured under the top-level `log_server` key; used by `pm-log-srv`. Collects operational `logging`-module output from every other `pm-*` process over a persistent TCP connection into a queryable SQLite database. The same key also configures **LALF-PS**, the ZeroMQ `PUB`/`PULL` interface that distributes those rows back out to live log viewers.
 - **REST/WebSocket** — configured under the top-level `api_gateways` key, one block per instance (the bundled configurations define `desk` on 8080 and `dashboards` on 8081); used by `pm-api-gwy`. Each instance lists the API keys it accepts and the participant each key trades as.
 
-See [The Configuration Workflow](../../operator-guide/part-2-configure/010-the-configuration-workflow.md) for the full field-by-field schema of
+See [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) for the full field-by-field schema of
 each gateway's configuration block, and [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md)
 for a protocol-centric comparison of ALF, BALF, CALF, and RALF.
 
@@ -197,14 +197,14 @@ regulated venue it would be a *compliance failure*.
 
 **Operator's Guide:**
 
-- [ALF TCP Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md) — the real ALF gateway for external bots and remote clients
-- [BALF TCP Gateway](../../operator-guide/part-5-gateways/020-balf-gateway.md)
-- [Market Data Feed (CALF)](../../operator-guide/part-5-gateways/030-calf-gateway.md)
-- [Post-Trade Dissemination (RALF)](../../operator-guide/part-5-gateways/040-ralf-gateway.md)
-- [Drop-Copy TCP Gateway (pm-dc-gwy)](../../operator-guide/part-5-gateways/060-drop-copy-gateway.md)
-- [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md)
-- [API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md)
-- [Configuration — Participant Fields](../../operator-guide/part-2-configure/010-the-configuration-workflow.md#participant-fields) — how gateway IDs, roles, and disconnect behavior are configured
+- [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — the real ALF gateway for external bots and remote clients
+- [BALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md)
+- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)
+- [Post-Trade Dissemination (RALF)](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md)
+- [Drop-Copy TCP Gateway (pm-dc-gwy)](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md)
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)
+- [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) — how gateway IDs, roles, and disconnect behavior are configured
 
 **Protocols and Clients:**
 

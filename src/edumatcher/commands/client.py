@@ -27,7 +27,7 @@ Adding a new command
     subscribed by _ask for the one request.
 4.  Add a method that calls self._ask(request_frames, reply_topic).
 5.  Add tests in tests/test_commands.py.
-6.  Document it in docs/books/operator-guide/part-3-run/020-admin-console-and-commands.md.
+6.  Document it in docs/books/operator-setup/part-3-run/020-admin-console-and-commands.md.
 """
 
 from __future__ import annotations

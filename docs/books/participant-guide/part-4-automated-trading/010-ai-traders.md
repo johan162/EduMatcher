@@ -11,8 +11,8 @@
     - How to run one AI trader, a swarm of them, and your own preset
     - Which traders need the market model (`pm-market-sim`) and why
 
-    **Prerequisites**: [Running the Exchange](../../operator-guide/part-3-run/010-running-the-exchange.md),
-    [ALF Gateway](../../operator-guide/part-5-gateways/010-alf-gateway.md) — AI
+    **Prerequisites**: [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md),
+    [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — AI
     traders log on through `pm-alf-gwy` like any ALF client, so their IDs must
     be participants in the deployed configuration.
 
@@ -79,7 +79,7 @@ TRAILING_STOP, OCO, COMBO; DAY, GTC, ATO, ATC.
 ### Value and news need the market model
 
 The `value` and `news` strategies trade on what
-[`pm-market-sim`](../../operator-guide/part-4-run-a-market/090-market-model.md)
+[`pm-market-sim`](../../operator-market/part-2-measure-and-close/090-market-model.md)
 publishes: a hidden *true value* per symbol, and news. Without it running,
 `value-investor`, `institutional` and `news-trader` stand idle — they log on
 but send nothing. The true values never reach students: only the AI traders,
@@ -140,7 +140,7 @@ composition:          # preset: weight
 
 Command-line flags override the file (`--count`, `--budget`, `--workers`,
 `--presets noise-retail:3,scalper:1`, `--symbols-per-agent`, `--duration`).
-The operator's [swarm runbook](../../operator-guide/part-3-run/030-ai-trader-swarm.md)
+The operator's [swarm runbook](../../operator-setup/part-3-run/030-ai-trader-swarm.md)
 has every key, how to size a swarm, the logs, the daily summaries and what
 happens when a process goes down.
 
@@ -190,8 +190,8 @@ fills, position, P&L — see the runbook.
 ## See also
 
 - [How the AI Traders Decide](020-how-the-bots-decide.md) — strategies, execution styles, tempo and risk in detail
-- [Running the AI-Trader Swarm](../../operator-guide/part-3-run/030-ai-trader-swarm.md) — the operator's runbook
-- [The Market Model (`pm-market-sim`)](../../operator-guide/part-4-run-a-market/090-market-model.md) — true values and news
+- [Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md) — the operator's runbook
+- [The Market Model (`pm-market-sim`)](../../operator-market/part-2-measure-and-close/090-market-model.md) — true values and news
 - [The Market-Maker Bot (`pm-mm-bot`)](../part-3-market-making/030-the-market-maker-bot.md) — liquidity for the AI traders to trade against
 - [Order Types](../part-2-orders/020-order-types.md)
 - [AI Traders & News](../../training-guide/140-ai-traders.md) — classroom exercises

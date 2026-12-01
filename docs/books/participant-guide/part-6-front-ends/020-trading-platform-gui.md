@@ -55,7 +55,7 @@ full per-screen matrix.
 ## How it talks to the exchange
 
 The app connects to exactly one upstream service,
-[`pm-api-gwy`](../../operator-guide/part-5-gateways/050-api-gateway.md), over REST and WebSocket. There is no
+[`pm-api-gwy`](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md), over REST and WebSocket. There is no
 separate bridge process — the browser talks to the API gateway directly
 (through a Vite dev proxy in development, or a same-origin reverse proxy /
 built-in proxy in production).
@@ -114,7 +114,7 @@ optional, powers the ADMIN cross-gateway order drill-down.
 
 How to install, start and configure it — on its own, as a development server,
 or as a production build — is in the Operator's Guide chapter
-[Deploying the Trading GUI](../../operator-guide/part-1-install-and-deploy/050-deploying-the-trading-gui.md).
+[Deploying the Trading GUI](../../operator-setup/part-1-install-and-deploy/050-deploying-the-trading-gui.md).
 
 ## Logging in
 
@@ -392,7 +392,7 @@ persisted between sessions.
 ![News: a market headline, an earnings beat, a takeover rumour and its confirmation, and a lawsuit rumour struck through with its retraction.](../../../assets/trader-gui/trader-news.png)
 
 The headlines `pm-market-sim` publishes (see
-[The market model](../../operator-guide/part-4-run-a-market/090-market-model.md)),
+[The market model](../../operator-market/part-2-measure-and-close/090-market-model.md)),
 newest first: time, status, what the headline is about (symbols, a sector, or
 `MARKET`) and the headline itself, green for good news and red for bad. The
 screen loads the latest headlines when the market-data socket connects (and
@@ -1067,7 +1067,7 @@ Rebalancing **does** exist at the API level
 (`POST /admin/indexes/{id}/rebalance`, via the live `pm-index` bridge) but is
 deliberately not surfaced as a UI control in this read-only phase — a
 corporate-action rebalance UI is out of scope. Use
-[`pm-index-admin-cli`](../../operator-guide/part-4-run-a-market/080-index-administration.md) for write operations.
+[`pm-index-admin-cli`](../../operator-market/part-2-measure-and-close/080-index-administration.md) for write operations.
 
 Without the stats database the history table shows *"Index history
 unavailable — the stats database is not running."*
@@ -1630,20 +1630,20 @@ occasion. `tools/trader_gui_screenshots.py` takes them again.
 
 ## Related documentation
 
-- [API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md) — the REST + WebSocket surface the
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the REST + WebSocket surface the
   Trading GUI is built entirely on
 - [Order Types](../part-2-orders/020-order-types.md) — the engine-level reference for every
   type the ticket offers, including amendment priority rules
 - [Combo Orders](../part-2-orders/030-combo-and-oco-orders.md) — the engine's multi-leg semantics
-- [Session Scheduling](../../operator-guide/part-4-run-a-market/030-sessions-and-scheduling.md) — the phases Session
+- [Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — the phases Session
   Control transitions between
 - [Market Making](../part-3-market-making/020-market-making.md) — quoting obligations and the engine's
   quote model
-- [Risk Controls](../../operator-guide/part-4-run-a-market/040-risk-controls.md) — the collar and circuit-breaker
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — the collar and circuit-breaker
   concepts shown read-only in the ADMIN Risk Controls screen
-- [Index Administration (`pm-index-admin-cli`)](../../operator-guide/part-4-run-a-market/080-index-administration.md) — the write path for index
+- [Index Administration (`pm-index-admin-cli`)](../../operator-market/part-2-measure-and-close/080-index-administration.md) — the write path for index
   rebalancing, which this UI deliberately does not expose
-- [Audit](../../operator-guide/part-6-observe-and-recover/020-audit-trail.md) — the trail behind the ADMIN cross-gateway order
+- [Audit](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) — the trail behind the ADMIN cross-gateway order
   drill-down
 - [Trader Information Terminal ("TapeDeck")](010-trading-info-terminal.md) —
   the sibling read-only market display; use it for a classroom wallboard or

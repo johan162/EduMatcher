@@ -9,7 +9,7 @@ profit, and using the trading screens. It is written from the trader's seat.
 |---|---|
 | **Who it is for** | Students and traders, and instructors playing a participant in a class |
 | **What it assumes** | You have finished the [Quick Start Guide](../../quick-start/00-front/010-how-to-use-this-book.md): you can start the exchange and connect a trader console |
-| **What it leaves to other books** | Configuring symbols, risk limits and schedules ([Operator's Guide](../../operator-guide/00-front/010-how-to-use-this-book.md)); wire formats ([Protocols and Clients](../../protocols-and-clients/00-front/010-how-to-use-this-book.md)); every command-line option ([Reference Manual](../../reference-manual/00-front/010-how-to-use-this-book.md)) |
+| **What it leaves to other books** | Configuring symbols, risk limits and schedules ([Operator's Guide, Volume 2](../../operator-market/00-front/010-how-to-use-this-book.md)); wire formats ([Protocols and Clients](../../protocols-and-clients/00-front/010-how-to-use-this-book.md)); every command-line option ([Reference Manual](../../reference-manual/00-front/010-how-to-use-this-book.md)) |
 
 ## How the book is organized
 

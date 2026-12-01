@@ -9,7 +9,7 @@ trade history for analysis and reporting.
 
 
 !!! abstract "Background reading"
-    - [Statistics and Reporting](../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md)
+    - [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
 
 ## Prerequisites
 
@@ -166,7 +166,7 @@ Each row shows, per symbol: `open_price`, `high_price`, `low_price`,
 ## What Gets Recorded
 
 `pm-stats` writes to four tables (see
-[Statistics and Reporting](../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md)
+[Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
 for the full column reference):
 
 | Table | Stored Fields |
@@ -208,9 +208,9 @@ queries itself, in-process, for every connected client?
 
 ## Further Reading
 
-- [Statistics and Reporting](../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md)
+- [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
-- [Persistence](../operator-guide/part-6-observe-and-recover/010-persistence.md)
+- [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)
 - [Market Data Feed](../protocols-and-clients/part-3-session-behaviour/030-calf-market-data-feed.md)
 
 **Next:** [16 — Persistence & Recovery](160-persistence-recovery.md)

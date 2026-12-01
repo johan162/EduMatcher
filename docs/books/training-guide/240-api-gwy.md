@@ -20,7 +20,7 @@ You will practice:
 
 
 !!! abstract "Background reading"
-    - [API Gateway](../operator-guide/part-5-gateways/050-api-gateway.md)
+    - [API Gateway](../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)
     - [REST API Reference](../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md)
 
 ## Prerequisites
@@ -163,7 +163,7 @@ KEY_OPS=key-ops-demo          # OPS01's resolved engine role is ADMIN
 KEY_RO=key-readonly-demo
 ```
 
-You can also use the [Config GUI's API subtab](../operator-guide/part-2-configure/030-config-gui.md)
+You can also use the [Config GUI's API subtab](../operator-setup/part-2-configure/030-config-gui.md)
 to generate keys for selected participants and choose the generated key length.
 
 Exercise 10 uses `$KEY_OPS` for every admin REST call. Where a tool cannot

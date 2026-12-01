@@ -33,8 +33,8 @@ dir = "part-3-run-it"
 files = [
   # included: Participant Guide, Operator's Guide
   "../../participant-guide/part-4-automated-trading/010-ai-traders.md",
-  "../../operator-guide/part-3-run/030-ai-trader-swarm.md",
-  "../../operator-guide/part-4-run-a-market/090-market-model.md",
+  "../../operator-setup/part-3-run/030-ai-trader-swarm.md",
+  "../../operator-market/part-2-measure-and-close/090-market-model.md",
   "100-a-complete-setup-by-hand.md",
   "110-the-simulation-container.md",
   "120-accelerated-time.md",

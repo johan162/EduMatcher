@@ -15,7 +15,7 @@ log = logging.getLogger(__name__)
 # Every index.update tick (including end-of-day closes) is instead
 # recorded by pm-stats in the index_level_snapshots / index_daily_stats
 # SQLite tables, which are built for efficient time-range queries.
-# See ../../../docs/books/operator-guide/part-4-run-a-market/070-market-index.md and ../../../docs/books/operator-guide/part-4-run-a-market/060-statistics-and-reporting.md.
+# See ../../../docs/books/operator-market/part-2-measure-and-close/070-market-index.md and ../../../docs/books/operator-market/part-2-measure-and-close/060-statistics-and-reporting.md.
 STRUCTURAL_RECORD_TYPES: frozenset[str] = frozenset(
     {"INIT", "CORP_ACTION", "DELIST", "ADD_CONSTITUENT", "REBALANCE"}
 )

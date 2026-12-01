@@ -248,7 +248,7 @@ consumer has been disconnected long enough that its `from_seq` predates the
 oldest buffered message for that gateway, it will receive only the available
 subset. In
 production systems this gap would typically be filled from a persistent audit log (see
-[Persistence](../../operator-guide/part-6-observe-and-recover/010-persistence.md)).
+[Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md)).
 
 
 
@@ -370,7 +370,7 @@ DC|STATE=ON
 Once enabled, every fill for that gateway arrives asynchronously as a
 `DC_FILL` line — see
 [ALF Console → DC](../../participant-guide/part-2-orders/010-the-trader-console.md#dc-toggle-drop-copy-relay) and
-[ALF TCP Gateway → DC](../../operator-guide/part-5-gateways/010-alf-gateway.md#dc-toggle-drop-copy-relay) for the
+[ALF TCP Gateway → DC](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#dc-toggle-drop-copy-relay) for the
 full command reference. Internally this is exactly the same ZMQ SUB
 connection to `drop_copy.event.{gateway_id}` described above — `pm-alf-gwy`
 and `pm-alf-console` just do the subscribing for you and re-deliver it down
@@ -392,10 +392,10 @@ Both options above assume the recipient either has `pyzmq` available (direct
 port-5557 subscriber) or is already an ALF trading client (`DC` relay). If
 neither is true — an external risk system, clearing broker, or compliance
 monitor written in a language or environment where installing ZeroMQ isn't
-practical — [`pm-dc-gwy`](../../operator-guide/part-5-gateways/060-drop-copy-gateway.md) exposes the same feed over a
+practical — [`pm-dc-gwy`](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) exposes the same feed over a
 plain TCP text protocol (DC1). A client sends `HELLO|...|ID=<gateway_id>` and
 receives that gateway's fills as unsolicited `DC_FILL` lines, with no ZeroMQ
-dependency at all. See [Drop-Copy TCP Gateway](../../operator-guide/part-5-gateways/060-drop-copy-gateway.md) for the
+dependency at all. See [Drop-Copy TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) for the
 full protocol reference and setup instructions.
 
 
@@ -455,7 +455,7 @@ If you need a per-participant, sequenced, replayable fill feed for
 programmatic consumption, use the engine's drop copy feed on port 5557. If
 you need RALF's text-protocol trade feed with role-based entitlement
 checks, see [RALF protocol reference](../part-2-specifications/040-ralf.md) and
-[Post-trade](../../operator-guide/part-5-gateways/040-ralf-gateway.md).
+[Post-trade](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md).
 
 
 

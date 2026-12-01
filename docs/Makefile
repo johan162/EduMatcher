@@ -72,12 +72,16 @@ SHELL := $(shell which bash)
 # ============================================================================================
 # Book list and cover titles
 # ============================================================================================
-BOOKS := quick-start participant-guide operator-guide reference-manual \
+BOOKS := quick-start participant-guide operator-setup operator-market \
+		 operator-gateways-and-recovery valuation-guide reference-manual \
 		 protocols-and-clients architecture-and-development training-guide ai-traders
 
 COVER_TITLE_quick-start := QUICK<br><span class="accent">START</span><br>GUIDE
 COVER_TITLE_participant-guide := PARTICIPANT<br><span class="accent">GUIDE</span>
-COVER_TITLE_operator-guide := OPERATOR'S<br><span class="accent">GUIDE</span>
+COVER_TITLE_operator-setup := OPERATOR'S GUIDE<br><span class="accent">PLATFORM</span><br>SETUP
+COVER_TITLE_operator-market := OPERATOR'S GUIDE<br><span class="accent">RUNNING A</span><br>MARKET
+COVER_TITLE_operator-gateways-and-recovery := OPERATOR'S GUIDE<br><span class="accent">GATEWAYS AND</span><br>RECOVERY
+COVER_TITLE_valuation-guide := IPO<br><span class="accent">VALUATION</span><br>GUIDE
 COVER_TITLE_reference-manual := REFERENCE<br><span class="accent">MANUAL</span>
 COVER_TITLE_protocols-and-clients := PROTOCOLS<br><span class="accent">AND CLIENTS</span>
 COVER_TITLE_architecture-and-development := ARCHITECTURE<br><span class="accent">AND DEVELOPER</span><br>GUIDE

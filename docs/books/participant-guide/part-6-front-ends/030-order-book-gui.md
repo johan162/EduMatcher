@@ -46,7 +46,7 @@ from the market-data gateway (`pm-md-gwy`). Without `pm-stats` the statistics
 cover only the trades seen since the book was opened, and the header says so.
 
 How to install, start and configure it is in the Operator's Guide chapter
-[Deploying the Order Book Viewer](../../operator-guide/part-1-install-and-deploy/060-deploying-the-order-book-viewer.md).
+[Deploying the Order Book Viewer](../../operator-setup/part-1-install-and-deploy/060-deploying-the-order-book-viewer.md).
 
 ## A tour of the interface
 
@@ -219,7 +219,7 @@ when `pm-api-gwy` rejects the key, it shows `upstream DOWN`.
 **No trade is lost across a short outage.** On reconnect the bridge asks
 `pm-api-gwy` to resume each symbol's trades from the last one it saw. If the
 gap is longer than the gateway retains (`market_data_cache_sec`, 60 seconds by
-default — see [API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md)), the bridge rebuilds that
+default — see [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)), the bridge rebuilds that
 symbol's statistics and tape from history instead, and logs that it did.
 
 
@@ -236,16 +236,16 @@ symbol's statistics and tape from history instead, and logs that it did.
 | A ladder ends before the book does | More levels exist than fit the window, or **Max levels** caps them | Read the footer (`asks 9/15`); make the window taller or set Max levels to Fit |
 
 Problems with starting or configuring the viewer are covered in
-[Deploying the Order Book Viewer → Troubleshooting](../../operator-guide/part-1-install-and-deploy/060-deploying-the-order-book-viewer.md#troubleshooting).
+[Deploying the Order Book Viewer → Troubleshooting](../../operator-setup/part-1-install-and-deploy/060-deploying-the-order-book-viewer.md#troubleshooting).
 
 
 ## Related documentation
 
 - [`pm-viewer` — Order Book Viewer](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-viewer-order-book-viewer) — the terminal application this one mirrors
-- [API Gateway](../../operator-guide/part-5-gateways/050-api-gateway.md) — the market-data WebSocket and history endpoints the bridge reads
-- [Statistics and Reporting](../../operator-guide/part-4-run-a-market/060-statistics-and-reporting.md) — `pm-stats`, which records the history
-- [Installation](../../operator-guide/part-1-install-and-deploy/010-installation.md) — the container stack, `.env` and the read-only API key
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the market-data WebSocket and history endpoints the bridge reads
+- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) — `pm-stats`, which records the history
+- [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md) — the container stack, `.env` and the read-only API key
 - [Trader Information Terminal](010-trading-info-terminal.md) — the sibling read-only display, with which it shares its structure and deployment conventions
-- [Centralized Log Server](../../operator-guide/part-6-observe-and-recover/040-log-server.md) — the bridge's optional logging destination
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — the bridge's optional logging destination
 - `docs-design/EduMatcher-Book-GUI.md` — the design document (repository checkout only)
 - `web-apps/book-gui/README.md` — the implementation's own reference (repository checkout only)

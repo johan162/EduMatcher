@@ -5,7 +5,7 @@
 > the REST API under `/api/v1` and follows the same
 > [compatibility policy](060-rest-and-websocket.md#compatibility-and-deprecation-policy).
 > For a tutorial with worked client code see
-> [API Gateway (REST/WebSocket)](../../operator-guide/part-5-gateways/050-api-gateway.md#websocket-endpoints).
+> [API Gateway (REST/WebSocket)](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md#websocket-endpoints).
 > The key words MUST, MUST NOT, SHOULD and MAY are used per RFC 2119.
 > `tests/test_ws_spec_matches_code.py` holds the catalogues below to the code.
 
