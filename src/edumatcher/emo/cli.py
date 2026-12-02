@@ -161,7 +161,7 @@ import yaml
 
 from edumatcher.cli_pipe import pipe_safe
 from edumatcher.cli_version import package_version
-from edumatcher.examples import examples_root
+from edumatcher.examples import SIM_TRADER_COUNTS, examples_root
 from edumatcher.config import (
     AUDIT_INDEX_DB_FILE,
     AUDIT_LOG_FILE,
@@ -541,10 +541,34 @@ def active_profile_path() -> Path:
     return resolve_data_path(f"{RUNTIME_DIR_NAME}/{ACTIVE_PROFILE_FILE}")
 
 
+SIM_TRADERS_ENV = "EDUMATCHER_SIM_TRADERS"
+
+
+def _builtin_profiles() -> dict[str, list[dict[str, Any]]]:
+    """The built-in profiles; ai-sim runs the swarm file of the configured
+    trader count (``EDUMATCHER_SIM_TRADERS``, default 100)."""
+    profiles = {name: list(processes) for name, processes in BUILTIN_PROFILES.items()}
+    raw = os.environ.get(SIM_TRADERS_ENV, "").strip()
+    if raw and raw != "100":
+        if not raw.isdigit() or int(raw) not in SIM_TRADER_COUNTS:
+            valid = ", ".join(str(n) for n in SIM_TRADER_COUNTS)
+            raise ValueError(f"{SIM_TRADERS_ENV}={raw!r} is not one of {valid}")
+        swarm = str(examples_root() / "s300-sim-setup" / f"swarm-{raw}.yaml")
+        profiles["ai-sim"] = [
+            (
+                {**p, "command": [*p["command"][:2], swarm, *p["command"][3:]]}
+                if p["name"] == "ai-swarm"
+                else p
+            )
+            for p in profiles["ai-sim"]
+        ]
+    return profiles
+
+
 def load_profiles() -> dict[str, list[dict[str, Any]]]:
     path = config_path()
     if not path.exists():
-        return {name: list(processes) for name, processes in BUILTIN_PROFILES.items()}
+        return _builtin_profiles()
 
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if raw is None:

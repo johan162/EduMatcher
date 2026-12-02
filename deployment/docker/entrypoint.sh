@@ -32,6 +32,51 @@ stop_timeout() {
 }
 STOP_TIMEOUT="$(stop_timeout)"
 
+SIM_SIZES="100, 150, 200, 250, 300, 350, 400, 450 or 500"
+
+# The example to deploy: s300-sim with EDUMATCHER_SIM_TRADERS (the AI-trader
+# count, default 100) names s300-sim-N. Any other example is left alone.
+sim_config() {
+    local n="${EDUMATCHER_SIM_TRADERS:-}"
+    if [ "${CONFIG}" != "s300-sim" ] || [ -z "${n}" ] || [ "${n}" = "100" ]; then
+        printf '%s\n' "${CONFIG}"
+        return
+    fi
+    case "${n}" in
+        150|200|250|300|350|400|450|500) printf 's300-sim-%s\n' "${n}" ;;
+        *)
+            echo "error: EM_NUM_TRADERS=${n} is not supported; use ${SIM_SIZES}" >&2
+            return 1
+            ;;
+    esac
+}
+
+# The AI-trader count of an example name (100 for s300-sim), empty for others.
+sim_traders_of() {
+    case "$1" in
+        s300-sim) echo 100 ;;
+        s300-sim-[0-9]*) echo "${1#s300-sim-}" ;;
+    esac
+}
+
+# Fewer traders than the data directory was built with would leave history of
+# AI ids that are no longer registered: refuse, unless the data is wiped.
+refuse_shrink() {
+    local old new
+    [ -f "${CONFIG_STAMP}" ] || return 0
+    old="$(sim_traders_of "$(cat "${CONFIG_STAMP}")")"
+    new="$(sim_traders_of "$1")"
+    if [ -n "${old}" ] && [ -n "${new}" ] && [ "${new}" -lt "${old}" ]; then
+        echo "error: the data directory was built for $(cat "${CONFIG_STAMP}") (${old} AI traders); $1 has ${new}." >&2
+        echo "       Wipe the data with './edumatcher.sh uninstall --data' and install again, or keep ${old} or more." >&2
+        return 1
+    fi
+}
+
+wants_company_db() {
+    case "$1" in s300-sim*) return 0 ;; *) return 1 ;; esac
+}
+
 setup_data_dir() {
     mkdir -p "${DATA_DIR}"
     # An engine configuration supplied as a file wins over the example name.
@@ -44,10 +89,12 @@ setup_data_dir() {
         rm -f "${CONFIG_STAMP}"
         return
     fi
+    CONFIG="$(sim_config)" || exit 1
     # pm-setup keeps an already-deployed configuration, which is what you want
     # across restarts — but not when EM_CONFIG now names a different example
     # than the one this data directory was built from.
     if [ -f "${CONFIG_STAMP}" ] && [ "$(cat "${CONFIG_STAMP}")" != "${CONFIG}" ]; then
+        refuse_shrink "${CONFIG}" || exit 1
         log "engine config changed: $(cat "${CONFIG_STAMP}") -> ${CONFIG} (redeploying)"
         pm-setup --config "${CONFIG}" --force
     else
@@ -56,7 +103,7 @@ setup_data_dir() {
     printf '%s\n' "${CONFIG}" > "${CONFIG_STAMP}"
     # The company profiles of the s300 tickers (pm-compdb-cli). Built once and
     # never overwritten, so companies added in the container survive restarts.
-    if [ "${CONFIG}" = "s300-sim" ] && [ ! -f "${DATA_DIR}/companies.db" ]; then
+    if wants_company_db "${CONFIG}" && [ ! -f "${DATA_DIR}/companies.db" ]; then
         log "building the company database"
         pm-compdb-cli --db "${DATA_DIR}/companies.db" init \
             || log "warning: could not build ${DATA_DIR}/companies.db"
@@ -91,6 +138,11 @@ shutdown() {
     pm-opctl-cli stop --timeout "${STOP_TIMEOUT}" || true
     exit 0
 }
+
+# Sourced by the tests for the functions above.
+if [ "${BASH_SOURCE[0]}" != "$0" ]; then
+    return 0
+fi
 
 setup_data_dir
 

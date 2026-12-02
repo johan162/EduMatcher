@@ -1229,3 +1229,36 @@ def test_start_profile_does_not_start_engine_until_audit_is_healthy(
     assert emo_cli.start_profile("demo") == 1
     assert spawned == ["audit"]
     assert checked[0]["healthcheck"] == ["pm-audit-cli", "health", "-q"]
+
+
+def _sim_swarm_file(monkeypatch: pytest.MonkeyPatch, value: str | None) -> str:
+    if value is None:
+        monkeypatch.delenv("EDUMATCHER_SIM_TRADERS", raising=False)
+    else:
+        monkeypatch.setenv("EDUMATCHER_SIM_TRADERS", value)
+    command = {p["name"]: p for p in load_profiles()["ai-sim"]}["ai-swarm"]["command"]
+    return Path(command[command.index("--swarm") + 1]).name
+
+
+@pytest.mark.parametrize(
+    ("value", "swarm"),
+    [
+        (None, "swarm.yaml"),
+        ("", "swarm.yaml"),
+        ("100", "swarm.yaml"),
+        ("150", "swarm-150.yaml"),
+        ("500", "swarm-500.yaml"),
+    ],
+)
+def test_ai_sim_swarm_file_follows_the_trader_count(
+    monkeypatch: pytest.MonkeyPatch, value: str | None, swarm: str
+) -> None:
+    assert _sim_swarm_file(monkeypatch, value) == swarm
+
+
+@pytest.mark.parametrize("value", ["125", "50", "550", "abc"])
+def test_ai_sim_rejects_an_unsupported_trader_count(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    with pytest.raises(ValueError, match="EDUMATCHER_SIM_TRADERS.*100, 150"):
+        _sim_swarm_file(monkeypatch, value)

@@ -20,6 +20,7 @@ from edumatcher.ai_trader.swarm import (
     build_specs,
     default_worker_count,
     missing_participants,
+    unused_participants,
     split_blocks,
     resolve_settings,
     select_symbols,
@@ -31,6 +32,7 @@ from edumatcher.ai_trader.worker import AgentSpec
 def _all_bots_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     """main() checks bot ids against the deployed config; tests have none."""
     monkeypatch.setattr(swarm_main, "missing_participants", lambda _ids, _cfg: [])
+    monkeypatch.setattr(swarm_main, "unused_participants", lambda _i, _p, _c: [])
 
 
 def _fake_parser(namespace: argparse.Namespace) -> argparse.ArgumentParser:
@@ -127,6 +129,24 @@ class TestSwarmHelpers:
         monkeypatch.setattr(swarm_main, "load_engine_config", lambda _p: _Cfg())
         missing = missing_participants(["AI001", "AI002"], tmp_path / "cfg.yaml")
         assert missing == ["AI002"]
+
+    def test_unused_participants(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        # Artifact deployed for 150 traders, swarm started for 100.
+        class _Cfg:
+            allowed_participants = frozenset(
+                {"TRADER01", "MM01"} | {f"AI{i:03d}" for i in range(1, 151)}
+            )
+
+        monkeypatch.setattr(swarm_main, "load_engine_config", lambda _p: _Cfg())
+        ids = build_gateway_ids("AI", 1, 100)
+        unused = unused_participants(ids, "AI", tmp_path / "cfg.yaml")
+        assert unused == [f"AI{i:03d}" for i in range(101, 151)]
+        assert unused_participants(ids[:100], "AI", tmp_path / "x") == unused
+        assert (
+            unused_participants(build_gateway_ids("AI", 1, 150), "AI", tmp_path) == []
+        )
 
     @pytest.mark.parametrize(
         ("agents", "cpus", "expected"),
