@@ -619,3 +619,125 @@ class TestIncludes:
         config = compile_config(main)
         (main.parent / "symbols.yaml").unlink()
         assert "no longer loads" in (staleness(config) or "")
+
+
+SIM_SETUP = (
+    Path(__file__).resolve().parent.parent
+    / "docs"
+    / "examples"
+    / "ref_data"
+    / "s300-sim-setup"
+)
+SIM_SIZES = list(range(100, 501, 50))
+
+
+def _sim_main(n: int) -> Path:
+    return SIM_SETUP / ("engine_config.yaml" if n == 100 else f"engine_config-{n}.yaml")
+
+
+@pytest.fixture(scope="module")
+def sim_compiled() -> dict:
+    return {n: compile_config(_sim_main(n)) for n in SIM_SIZES}
+
+
+class TestSimTraderSizes:
+    """One include-based engine config per AI-trader count (design WP-1)."""
+
+    @pytest.mark.parametrize("n", SIM_SIZES)
+    def test_participants_are_the_fixed_set_plus_n_ai_traders(
+        self, sim_compiled: dict, n: int
+    ) -> None:
+        gateways = sim_compiled[n].engine.participants
+        ai = sorted(gw for gw in gateways if gw.startswith("AI"))
+        assert ai == [f"AI{i:03d}" for i in range(1, n + 1)]
+        fixed = sorted(gw for gw in gateways if not gw.startswith("AI"))
+        assert fixed == sorted(
+            [f"TRADER{i:02d}" for i in range(1, 11)] + ["MM01", "MON01", "OPS01"]
+        )
+
+    def test_only_the_participants_differ_between_sizes(
+        self, sim_compiled: dict
+    ) -> None:
+        import dataclasses
+
+        def stripped(n: int) -> object:
+            return dataclasses.replace(sim_compiled[n].engine, participants={})
+
+        assert all(stripped(n) == stripped(100) for n in SIM_SIZES)
+        assert all(
+            sim_compiled[n].api_gateways == sim_compiled[100].api_gateways
+            for n in SIM_SIZES
+        )
+
+    @pytest.mark.parametrize("n", SIM_SIZES)
+    def test_main_file_is_a_bare_include_list(self, n: int) -> None:
+        import yaml
+
+        data = yaml.safe_load(_sim_main(n).read_text())
+        assert list(data) == ["include"]
+        blocks = n // 50
+        assert data["include"] == ["engine_base.yaml"] + [
+            f"ai-traders/AI{50 * b - 49:03d}-{50 * b:03d}.yaml"
+            for b in range(1, blocks + 1)
+        ]
+
+    def test_base_has_no_ai_participants_and_blocks_hold_fifty(self) -> None:
+        import yaml
+
+        base = yaml.safe_load((SIM_SETUP / "engine_base.yaml").read_text())
+        assert not [p for p in base["participants"] if p["id"].startswith("AI")]
+        for b in range(1, 11):
+            path = SIM_SETUP / "ai-traders" / f"AI{50*b-49:03d}-{50*b:03d}.yaml"
+            data = yaml.safe_load(path.read_text())
+            assert list(data) == ["participants"]
+            assert [p["id"] for p in data["participants"]] == [
+                f"AI{i:03d}" for i in range(50 * b - 49, 50 * b + 1)
+            ]
+
+    def test_deploy_installs_the_include_tree_and_tracks_blocks(
+        self, tmp_path: Path
+    ) -> None:
+        dest = tmp_path / "ref_data" / "engine_config.json"
+        deploy(_sim_main(250), dest)
+        config = compile_config(dest.parent / "engine_config.yaml")
+        assert staleness(config) is None
+        block = dest.parent / "ai-traders" / "AI201-250.yaml"
+        assert block.is_file()
+        block.write_text(block.read_text() + "\n# edit\n")
+        assert "has changed" in (staleness(config) or "")
+
+
+def _bash43() -> str | None:
+    import shutil
+    import subprocess
+
+    for cand in ("/opt/homebrew/bin/bash", "/usr/local/bin/bash", shutil.which("bash")):
+        if not cand:
+            continue
+        out = subprocess.run(
+            [cand, "-c", "echo ${BASH_VERSINFO[0]}${BASH_VERSINFO[1]}"],
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        if out.isdigit() and int(out) >= 43:
+            return cand
+    return None
+
+
+class TestMks300Generator:
+    SCRIPT = SIM_SETUP.parent / "mks300.sh"
+
+    def test_old_bash_fails_early_with_a_clear_message(self) -> None:
+        import subprocess
+
+        old = "/bin/bash"
+        v = subprocess.run(
+            [old, "-c", "echo ${BASH_VERSINFO[0]}"], capture_output=True, text=True
+        ).stdout.strip()
+        if v != "3":
+            pytest.skip("no old bash available")
+        r = subprocess.run(
+            [old, str(self.SCRIPT), "s300-sim"], capture_output=True, text=True
+        )
+        assert r.returncode != 0
+        assert "bash 4.3" in r.stderr

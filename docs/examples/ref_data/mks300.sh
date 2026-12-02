@@ -2,9 +2,19 @@
 # Generates the 300-symbol examples, chosen by SETUP_DIR's name:
 #   s300-load-setup  the design-limit test bed for the AI traders: 500 AI
 #                    participants, MM01 and MM02 (docs-design/EduMatcher-AI-Traders-v3-Plan.md, WP-A3)
-#   s300-sim-setup   the long-running simulation: 100 AI participants, MM01
-#                    (docs-design/EduMatcher-AI-Sim-Book-Plan.md, WP-B1)
+#   s300-sim-setup   the long-running simulation, MM01 and 100-500 AI participants
+#                    (docs-design/EduMatcher-AI-Sim-Book-Plan.md, WP-B1). The
+#                    generic settings go to engine_base.yaml, the AI traders
+#                    to ai-traders/ blocks of 50, and engine_config[-N].yaml
+#                    are include lists for each size
+#                    (docs-design/EduMatcher-Sim-Trader-Count.md, WP-1)
 set -euo pipefail
+
+# mapfile and ${array[-1]} below need bash 4.3 (macOS ships 3.2: brew install bash)
+if (( BASH_VERSINFO[0] * 100 + BASH_VERSINFO[1] < 403 )); then
+  echo "Error: mks300.sh needs bash 4.3 or newer, found $BASH_VERSION" >&2
+  exit 1
+fi
 
 setup_dir="${1:?usage: mks300.sh SETUP_DIR [--seed INTEGER]}"
 shift
@@ -19,12 +29,12 @@ cd "$setup_dir"
 # The sim's outstanding shares follow companies.db, and its 50 largest
 # companies form the EDU50 index; the load test bed has neither.
 case "$(basename "$(pwd)")" in
-  s300-load-setup) ai_count=500; market_makers=(MM01 MM02); long_run=()
+  s300-load-setup) ai_count=500; out=engine_config.yaml; market_makers=(MM01 MM02); long_run=()
     risk=(--no-collars); monitor_admin=""; company_db="" ;;
   # The sim runs with collars and circuit breakers a news-driven move can
   # reach, so the forensics see band rejects, halts and reopening auctions
   # (sim forensics S27).
-  s300-sim-setup) ai_count=100; market_makers=(MM01)
+  s300-sim-setup) ai_count=0; out=engine_base.yaml; market_makers=(MM01)
     long_run=(--api-gateway-order-retention-sec 300 --post-trade-gateway
               --post-trade-replay-retention-sec 900)
     risk=(--static-band 0.20 --dynamic-band 0.03
@@ -47,14 +57,14 @@ if [[ -n "$seed" && ! "$seed" =~ ^-?[0-9]+$ ]]; then
   exit 1
 fi
 if [[ -z "$seed" ]]; then
-  # Reuse the seed recorded in an existing engine_config.yaml's header
+  # Reuse the seed recorded in an existing $out header
   # comment, if there is one, instead of drawing a new random seed -- a
   # re-run with no --seed should reproduce the same book.
-  existing_seed=$(awk '/^#/{sub(/^#/,""); sub(/\\$/,""); printf "%s ", $0; next} {exit}' engine_config.yaml 2>/dev/null \
+  existing_seed=$(awk '/^#/{sub(/^#/,""); sub(/\\$/,""); printf "%s ", $0; next} {exit}' "$out" 2>/dev/null \
     | grep -oE -- '--seed +-?[0-9]+' | head -1 | awk '{print $2}')
   if [[ -n "$existing_seed" ]]; then
     seed="$existing_seed"
-    echo "[INFO] Reusing seed $seed from existing engine_config.yaml -- pass --seed to override." >&2
+    echo "[INFO] Reusing seed $seed from existing $out -- pass --seed to override." >&2
   else
     seed=$(( RANDOM * 32768 + RANDOM ))
     echo "[INFO] Auto-generated seed $seed -- re-run with --seed $seed for identical output." >&2
@@ -118,7 +128,7 @@ for mm in "${market_makers[@]}"; do
   participants+=("${mm}:MARKET_MAKER:CANCEL_QUOTES_ONLY")
   desc_args+=(--participant-desc "${mm}:${mm_desc}")
 done
-for n in $(seq 1 "$ai_count"); do
+for ((n = 1; n <= ai_count; n++)); do
   ai_id=$(printf 'AI%03d' "$n")
   participants+=("${ai_id}:TRADER:CANCEL_ALL")
   desc_args+=(--participant-desc "${ai_id}:AI trader ${n}")
@@ -206,25 +216,54 @@ PY
               --index-constituents "EDU50:${shares[-1]}")
 fi
 
-generate engine_config.yaml "${outstanding_args[@]}" "${index_args[@]+"${index_args[@]}"}"
+generate "$out" "${outstanding_args[@]}" "${index_args[@]+"${index_args[@]}"}"
 
 if [[ -n "$monitor_admin" ]]; then
   # The browser sends the one key it was given to every socket; 'desk' reads it
   # as OPS01 and 'monitor' as ${monitor_admin} (the engine refuses one id
   # connected twice). So the monitor's key is OPS01's. Rotate them together.
-  python3 -I - "$monitor_admin" <<'PY'
+  python3 -I - "$monitor_admin" "$out" <<'PY'
 import re
 import sys
 
 admin = sys.argv[1]
-text = open("engine_config.yaml", encoding="utf-8").read()
+text = open(sys.argv[2], encoding="utf-8").read()
 ops_key = re.search(r"- api_key: (\S+)\n\s+gateway_id: OPS01\n", text)
 monitor_key = re.search(rf"- api_key: (\S+)\n\s+gateway_id: {admin}\n", text)
 if ops_key is None or monitor_key is None:
-    sys.exit(f"Error: no OPS01 / {admin} credential in engine_config.yaml")
+    sys.exit(f"Error: no OPS01 / {admin} credential in {sys.argv[2]}")
 text = text.replace(monitor_key.group(1), ops_key.group(1))
-open("engine_config.yaml", "w", encoding="utf-8").write(text)
+open(sys.argv[2], "w", encoding="utf-8").write(text)
 PY
 fi
 
-echo "Generated $(pwd)/engine_config.yaml"
+if [[ "$out" == engine_base.yaml ]]; then
+  # 50 AI traders a block; engine_config.yaml is the 100 trader default and
+  # engine_config-N.yaml the other sizes. Blocks are cumulative.
+  mkdir -p ai-traders
+  for ((b = 1; b <= 10; b++)); do
+    first=$((b * 50 - 49)); last=$((b * 50))
+    block=$(printf 'ai-traders/AI%03d-%03d.yaml' "$first" "$last")
+    {
+      echo "# AI traders $first-$last. Generated by mks300.sh; edit there."
+      echo "participants:"
+      for ((n = first; n <= last; n++)); do
+        printf -- '  - id: AI%03d\n    role: TRADER\n    disconnect_behaviour: CANCEL_ALL\n    description: AI trader %d\n' "$n" "$n"
+      done
+    } > "$block"
+  done
+  for ((size = 100; size <= 500; size += 50)); do
+    main=engine_config-$size.yaml
+    [[ $size -eq 100 ]] && main=engine_config.yaml
+    {
+      echo "# The simulation with $size AI traders. Generated by mks300.sh; edit there."
+      echo "include:"
+      echo "  - engine_base.yaml"
+      for ((b = 1; b <= size / 50; b++)); do
+        printf '  - ai-traders/AI%03d-%03d.yaml\n' $((b * 50 - 49)) $((b * 50))
+      done
+    } > "$main"
+  done
+fi
+
+echo "Generated $(pwd)/$out"
