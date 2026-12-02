@@ -9,7 +9,7 @@ BLUE='\033[0;34m'
 WHITE='\033[1;37m'
 TEAL='\033[0;36m'
 GRAY='\033[0;37m'
-DARK_GREY='\033[90m'
+DARK_GRAY='\033[90m'
 LIGHT_GRAY='\033[0;37m'
 NC='\033[0m'
 
@@ -45,16 +45,18 @@ Options:
   --cpus <count>               CPU count (default: $VM_CPUS)
   --memory <size>              RAM size, ex: 2G (default: $VM_MEMORY)
   --disk <size>                Disk size, ex: 12G (default: $VM_DISK)
-  --version <pypi-version>     EduMatcher version (default: $DEFAULT_VERSION)
-  --dev                        Install the local wheel file from /tmp/*.whl instead of downloading from PyPI.
-  --snapshot                   Create a snapshot after provisioning (default: $CREATE_SNAPSHOT)
+  --version <pypi-version>     EduMatcher version, 'latest' for the newest PyPI release, or
+                                'dev' for the local wheel (default: $DEFAULT_VERSION)
+  --dev                        Install the local wheel matching pyproject.toml's version from
+                                <repo>/dist/ instead of downloading from PyPI (same as --version dev).
+  --snapshot                   Snapshot after provisioning. Always on; the flag only makes it explicit
   --snapshot-name <name>       Snapshot name (default: $SNAPSHOT_NAME)
   --ssh-key <path>             Private key whose public half is installed for passwordless
                                 login (default: \$HOME/.ssh/<vm-name>_ed25519)
   --help                       Show this help text
 
 Example:
-  $0 --name ems --version 0.20.1 --snapshot
+  $0 --name ems --version 0.86.2
   $0 --name ems --ssh-key ~/.ssh/id_ed25519
 EOF
 }
@@ -87,13 +89,6 @@ while [[ $# -gt 0 ]]; do
       ;;
     --dev)
       EDUMATCHER_VERSION="dev"
-      echo -e "${BLUE}Checking for local wheel file in $REPO_ROOT/dist/*.whl.${NC}"
-      count=$(ls -1 "$REPO_ROOT/dist/"*.whl 2> /dev/null | wc -l)
-      if [ $count -eq 0 ]; then
-        echo -e "${RED}No local wheel file found in $REPO_ROOT/dist/*.whl for --dev installation.${NC}" 
-        exit 1
-      fi
-      echo -e "${GREEN}Found $count wheel file(s) in $REPO_ROOT/dist/*.whl.${NC}"
       shift
       ;;
     --snapshot)
@@ -120,6 +115,19 @@ while [[ $# -gt 0 ]]; do
       ;;
   esac
 done
+
+# The wheel must match the checked-out version: dist/ keeps wheels from earlier
+# builds, and installing a stale one would silently provision the wrong release.
+if [[ "$EDUMATCHER_VERSION" == "dev" ]]; then
+  LOCAL_VERSION=$(grep '^version' "$REPO_ROOT/pyproject.toml" 2>/dev/null | head -1 | cut -d'"' -f2)
+  LOCAL_WHEEL="$REPO_ROOT/dist/edumatcher-${LOCAL_VERSION}-py3-none-any.whl"
+  if [[ -z "$LOCAL_VERSION" || ! -f "$LOCAL_WHEEL" ]]; then
+    echo -e "${RED}Local wheel not found: $LOCAL_WHEEL${NC}" >&2
+    echo -e "${RED}Run 'poetry build' first, or pass --version <x.y.z|latest>.${NC}" >&2
+    exit 1
+  fi
+  echo -e "${GREEN}Using local wheel $LOCAL_WHEEL${NC}"
+fi
 
 if [[ "$SSH_KEY_PATH_SET" != "true" ]]; then
   SSH_KEY_PATH="${HOME}/.ssh/${VM_NAME}_ed25519"
@@ -187,27 +195,23 @@ if [[ $? -ne 0 ]]; then
 fi
 
 echo -e "${BLUE}Installing provisioning script...${NC}"
-multipass transfer "$SCRIPT_DIR/$INSTALL_SCRIPT" "$VM_NAME:/opt/$INSTALL_SCRIPT"
+# /opt is root-owned, so stage the script in /tmp and install it with sudo.
+multipass transfer "$SCRIPT_DIR/$INSTALL_SCRIPT" "$VM_NAME:/tmp/$INSTALL_SCRIPT"
+multipass exec "$VM_NAME" -- sudo install -m 755 /tmp/"$INSTALL_SCRIPT" /opt/"$INSTALL_SCRIPT"
 
 echo -e "${BLUE}Now provisioning EduMatcher $EDUMATCHER_VERSION...${NC}"
-
-# Start by upgrading the VM's packages
-multipass exec "$VM_NAME" -- sudo apt-get upgrade -y
 
 # Run the provisioning script with the specified version. 
 # The script will install Python, create a virtual environment, 
 # install the specified version of edumatcher, and symlink the console scripts.
-multipass exec "$VM_NAME" -- sudo chmod +x /opt/"$INSTALL_SCRIPT"
 if [[ "$EDUMATCHER_VERSION" == "latest" ]]; then
-  multipass exec "$VM_NAME" -- sudo /opt/"$INSTALL_SCRIPT"
+  multipass exec "$VM_NAME" -- sudo /opt/"$INSTALL_SCRIPT" --update
 elif [[ "$EDUMATCHER_VERSION" == "dev" ]]; then
   echo -e "${BLUE}Transferring local wheel file to VM for dev installation...${NC}"
-  echo -e "${BLUE}Looking for wheel file in \"$REPO_ROOT/dist/*.whl\" to \"$VM_NAME:/tmp/\"...${NC}"
-  multipass transfer $REPO_ROOT/dist/*.whl $VM_NAME:/tmp/
-  echo -e "${GREEN}Installing local wheel file DONE.${NC}"
-  multipass exec "$VM_NAME" -- sudo /opt/"$INSTALL_SCRIPT" --dev
+  multipass transfer "$LOCAL_WHEEL" "$VM_NAME:/tmp/"
+  multipass exec "$VM_NAME" -- sudo /opt/"$INSTALL_SCRIPT" --update --dev
 else
-  multipass exec "$VM_NAME" -- sudo /opt/"$INSTALL_SCRIPT" --version "$EDUMATCHER_VERSION"
+  multipass exec "$VM_NAME" -- sudo /opt/"$INSTALL_SCRIPT" --update --version "$EDUMATCHER_VERSION"
 fi
 
 if [[ $? -ne 0 ]]; then
@@ -240,6 +244,7 @@ fi
 
 sleep 2 # Give the VM a moment to start and get an IP address
 
+INSTALLED_VERSION=$(multipass exec "$VM_NAME" -- cat /opt/edumatcher/EDUMATCHER_VERSION)
 VM_IP=$(multipass info "$VM_NAME" | grep IP |  grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+')
 
 # Exatract the ADMIN (operator) API_KEY from the VM's .local/share/edumatcher directory. This is the key that can be used to access the API Gateway.
@@ -250,7 +255,7 @@ TRADER02_API_KEY=$(multipass exec "$VM_NAME" -- bash -c "cat /home/ubuntu/.local
 MM01_API_KEY=$(multipass exec "$VM_NAME" -- bash -c "cat /home/ubuntu/.local/share/edumatcher/ref_data/engine_config.yaml | grep -E '^[ ]+\- api_key: [a-z0-9-]+' | grep 'mm01' | awk -F ':' '{print \$2}' | cut -c 2-")
 
 echo -e "--------------------------------------------------------------------------"
-echo -e "${GREEN}VM '$VM_NAME' is ready with EduMatcher $EDUMATCHER_VERSION installed.${NC}"
+echo -e "${GREEN}VM '$VM_NAME' is ready with EduMatcher $INSTALLED_VERSION installed.${NC}"
 echo ""
 echo -e "${DARK_GRAY}Open a shell into the VM:${NC}" "\t\t${WHITE}multipass shell $VM_NAME${NC}"
 echo -e "${DARK_GRAY}Change to the session directory:${NC}" "\t${WHITE}cd /home/ubuntu/session${NC}"

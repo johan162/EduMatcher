@@ -38,5 +38,16 @@ curl -fsSL "${BASE_URL}/mknode.sh" -o "$BUILD_SCRIPT_PATH"
 curl -fsSL "${BASE_URL}/install_edumatcher.sh" -o "$INSTALL_SCRIPT_PATH"
 chmod +x "$BUILD_SCRIPT_PATH" "$INSTALL_SCRIPT_PATH"
 
+# There is no checkout (and so no dist/ wheel) behind a curl install, so mknode.sh's
+# default of 'dev' cannot work: install the newest PyPI release unless told otherwise.
+args=("$@")
+want_source=0
+for arg in "$@"; do
+  case "$arg" in --version|--dev) want_source=1 ;; esac
+done
+if [[ "$want_source" -eq 0 ]]; then
+  args+=(--version latest)
+fi
+
 echo "Starting VM build..."
-"$BUILD_SCRIPT_PATH" "$@"
+"$BUILD_SCRIPT_PATH" "${args[@]}"

@@ -402,14 +402,12 @@ mp-build: ## Build wheel and install into the local multipass VM (requires multi
 
 mp-dev: ## Install the current dev snapshot into the multipass VM (requires multipass)
 	@echo -e "$(DARKYELLOW)- Installing package into multipass VM...$(NC)"
-	@if ! multipass list | grep -q edumatcher-dev; then \
+	@if ! multipass info edumatcher-dev >/dev/null 2>&1; then \
 		echo -e "$(YELLOW)⚠ Multipass VM 'edumatcher-dev' not found. Building it from scratch...$(NC)"; \
 		./deployment/vm/mknode.sh --name edumatcher-dev --dev --snapshot; \
 	else \
 		echo -e "$(BLUE)Multipass VM 'edumatcher-dev' already exists. Updating edumatcher to current dev-build ...$(NC)"; \
-		multipass exec edumatcher-dev -- bash -c "rm /tmp/*.whl"; \
-		multipass transfer dist/*.whl edumatcher-dev:/tmp/; \
-		multipass exec edumatcher-dev -- bash -c "cd /home/ubuntu/session && sudo /opt/edumatcher/.venv/bin/pip install --upgrade --force-reinstall /tmp/*.whl"; \
+		./deployment/vm/mkupd.sh --vm-name edumatcher-dev; \
 	fi
 	@echo -e "$(GREEN)✓ Package installed into multipass VM$(NC)"
 
@@ -465,11 +463,11 @@ clean-gh: ## Clean GitHub Actions artefacts (runs clean + removes .github/workfl
 	@echo -e "$(GREEN)✓ GitHub Actions artefacts cleaned$(NC)"
 
 # ============================================================================================
-# VM
+# VM - Launch and manage multipass VMs
 # ============================================================================================
 NODE_NAME := ems
 node: ## Launch the multipass VM (requires multipass)
-	@if ! multipass list | grep -q $(NODE_NAME); then \
+	@if ! multipass info $(NODE_NAME) >/dev/null 2>&1; then \
 		echo -e "$(YELLOW)⚠ Multipass VM '$(NODE_NAME)' not found. Building it from scratch...$(NC)"; \
 		bash ./deployment/vm/mknode.sh --name $(NODE_NAME); \
 	else \
@@ -478,7 +476,7 @@ node: ## Launch the multipass VM (requires multipass)
 	fi
 
 rebuild_node: ## Rebuild the multipass VM from scratch (requires multipass)
-	@if multipass list | grep -q $(NODE_NAME); then \
+	@if multipass info $(NODE_NAME) >/dev/null 2>&1; then \
 		echo -e "$(BLUE)Multipass VM '$(NODE_NAME)' already exists. Deleting it...$(NC)"; \
 		multipass delete --purge $(NODE_NAME); \
 	fi
@@ -486,22 +484,22 @@ rebuild_node: ## Rebuild the multipass VM from scratch (requires multipass)
 	@bash ./deployment/vm/mknode.sh --name $(NODE_NAME)
 
 DEVNODE_NAME := dev-ems
-devnode: ## Launch the multipass VM in dev mode (requires multipass)
-	@if ! multipass list | grep -q $(DEVNODE_NAME); then \
+devnode: ## Launch the multipass development-workstation VM (requires multipass)
+	@if ! multipass info $(DEVNODE_NAME) >/dev/null 2>&1; then \
 		echo -e "$(YELLOW)⚠ Multipass VM '$(DEVNODE_NAME)' not found. Building it from scratch...$(NC)"; \
-		bash deployment/vm/mknode.sh --name $(DEVNODE_NAME); \
+		bash deployment/vm/mkdevnode.sh --name $(DEVNODE_NAME); \
 	else \
 		echo -e "$(BLUE)Multipass VM '$(DEVNODE_NAME)' already exists. Starting it...$(NC)"; \
 		multipass start $(DEVNODE_NAME); \
 	fi
 
-rebuild_devnode: ## Rebuild the multipass VM in dev mode from scratch (requires multipass)
-	@if multipass list | grep -q $(DEVNODE_NAME); then \
+rebuild_devnode: ## Rebuild the multipass development-workstation VM from scratch (requires multipass)
+	@if multipass info $(DEVNODE_NAME) >/dev/null 2>&1; then \
 		echo -e "$(BLUE)Multipass VM '$(DEVNODE_NAME)' already exists. Deleting it...$(NC)"; \
 		multipass delete --purge $(DEVNODE_NAME); \
 	fi
 	@echo -e "$(YELLOW)⚠ Building multipass VM '$(DEVNODE_NAME)' from scratch...$(NC)"
-	@bash deployment/vm/mknode.sh --name $(DEVNODE_NAME) --dev
+	@bash deployment/vm/mkdevnode.sh --name $(DEVNODE_NAME)
 
 
 

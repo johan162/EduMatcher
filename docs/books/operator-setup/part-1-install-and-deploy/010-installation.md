@@ -671,7 +671,7 @@ pm-opctl-cli start
 | Option | Default | Purpose |
 |---|---|---|
 | `--name <vm>` | `ems` | Name the VM |
-| `--version X.Y.Z` | `dev` | Install a specific EduMatcher release. The default installs a local wheel, so pass this unless you have a checkout |
+| `--version X.Y.Z` | latest release | Install a specific EduMatcher release. Run from a checkout, `mknode.sh` instead defaults to the local wheel |
 | `--dev` | — | Install the wheel from the repository's `dist/` instead of PyPI |
 | `--cpus` / `--memory` / `--disk` | `4` / `4G` / `6G` | Size the VM |
 | `--image <name>` | `lts` | Base Multipass image |

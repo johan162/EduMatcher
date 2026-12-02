@@ -15,14 +15,14 @@ UPDATE="false"
 usage() {
   cat <<'EOF'
 Usage:
-  sudo ./install_edumatcher.sh [--version <pypi-version>]
+  sudo ./install_edumatcher.sh [--version <pypi-version> | --dev] [--update]
 
 Options:
   --version   Optional. PyPI version to install, for example 0.7.1
               If omitted, installs latest available release.
   --dev       Optional. Install the local wheel file from /tmp/*.whl
               instead of downloading from PyPI.
-  --update    Optional. Update the existing installation with latest system updates.
+  --update    Optional. Also upgrade the VM's apt packages.
   --help      Show this help text
 EOF
 }

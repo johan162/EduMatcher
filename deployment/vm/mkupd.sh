@@ -17,7 +17,7 @@ WHEEL_SOURCE="$REPO_ROOT/dist/${PACKAGE_NAME}-${VERSION}-py3-none-any.whl"
 usage() {
   echo "Usage: $0 [--vm-name <name>] [--help]"
   echo ""
-  echo "Update the Edu´Matcher release in the given VM to latest build of version $VERSION."
+  echo "Update the EduMatcher release in the given VM to latest build of version $VERSION."
   echo ""
 }
 
@@ -71,7 +71,9 @@ echo "Wheel file transferred to VM. Installing the package..."
 # the transferred wheel and refreshes the /usr/local/bin/pm-* symlinks, so
 # commands added by a new build become available.
 # We always re-install the INSTALL_SCRIPT so we pick up any changes to it.
-multipass transfer "$SCRIPT_DIR/$INSTALL_SCRIPT" "$VM_NAME:/opt/$INSTALL_SCRIPT"
+# /opt is root-owned, so stage the script in /tmp and install it with sudo.
+multipass transfer "$SCRIPT_DIR/$INSTALL_SCRIPT" "$VM_NAME:/tmp/$INSTALL_SCRIPT"
+multipass exec "$VM_NAME" -- sudo install -m 755 /tmp/"$INSTALL_SCRIPT" /opt/"$INSTALL_SCRIPT"
 
 if ! multipass exec "$VM_NAME" -- sudo bash /opt/"$INSTALL_SCRIPT" --dev; then
   echo "Failed to update the package in the VM."
