@@ -560,9 +560,10 @@ def main() -> None:
         gateway_ids, str(args.prefix).upper(), ENGINE_CONFIG_FILE
     )
     if unused:
-        log.warning(
-            "%d registered %s* participant(s) will not be started (%s..%s): "
-            "the swarm file and the deployed config disagree on the trader count",
+        # INFO, not WARNING: a swarm may run part of the registered traders
+        # on purpose (the ai-swarm profile's 20 on s300-load, split swarms).
+        log.info(
+            "%d registered %s* participant(s) are not run by this swarm (%s..%s)",
             len(unused),
             str(args.prefix).upper(),
             unused[0],

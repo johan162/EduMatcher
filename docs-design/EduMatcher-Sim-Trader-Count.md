@@ -154,7 +154,7 @@ install.sh --sim --num-traders300
 - **Startup check, in `pm-ai-swarm`.** The profile is only a command list and cannot check
   anything. At startup `pm-ai-swarm` reads the deployed artifact's participants and refuses to
   run (exit non-zero, naming both counts) unless every agent id it is about to start is a
-  registered participant, and warns if the artifact registers `AI*` ids it will not start. This
+  registered participant, and logs (INFO) the registered `AI*` ids it will not start. This
   one check covers the container, hand use, the restart-dead loop and a frozen `emo-config.yaml`.
 
 ### 3.5 Installer and control script
@@ -344,7 +344,14 @@ Order: WP-1 → WP-2 → WP-3 → WP-4; WP-5 after WP-3 (can run beside WP-4); W
 5. **Docs that cite the 100 traders or `engine_config.yaml` line content** (the examples book,
    screenshots, `pm-config-show` excerpts) must be re-checked: the default main file is now thin.
 6. **Swarm/engine mismatch** (§3.4), including a frozen `emo-config.yaml` — covered by the
-   `pm-ai-swarm` startup check (WP-3).
+   `pm-ai-swarm` startup check (WP-3). Hardened after the WP-1–WP-4 review: the entrypoint
+   exports the count of the example it deployed (so `EM_CONFIG=s300-sim-N` also gets swarm-N);
+   `pm-opctl-cli start` records the count for later `list`/`stop` without the env, and `init`
+   writes the matching swarm path; the unused-id message is INFO with neutral wording, because
+   partial swarms (the `ai-swarm` profile on `s300-load`, split swarms) are legitimate.
+   `<data>/.container-sim-traders` keeps the largest count the data has run; the entrypoint,
+   `edumatcher.sh traders` and `install.sh` refuse to shrink below it even after a detour
+   through an own configuration removed `.container-config`.
 7. **Seed in the README.** `s300-sim-setup/README.md` says the file was generated with
    `--seed 300100`; the committed header records `--seed 844021561`. Correct the README in WP-6.
 

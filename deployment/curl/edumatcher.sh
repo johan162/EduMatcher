@@ -499,6 +499,12 @@ cmd_traders() {
                 old="${deployed#s300-sim-}" ;;
         esac
     fi
+    # The largest count this data has run, kept across a configuration of your own.
+    local largest
+    largest=$(cat data/.container-sim-traders 2>/dev/null || true)
+    if [[ "$largest" =~ ^[0-9]+$ ]] && [[ -z "$old" || "$largest" -gt "$old" ]]; then
+        old="$largest"
+    fi
     if [[ -n "$old" && "$1" -lt "$old" ]]; then
         die "Cannot shrink from $old to $1 AI traders. To shrink, wipe the data with './edumatcher.sh uninstall --data' and install again."
     fi

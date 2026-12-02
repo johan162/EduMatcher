@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+from unittest.mock import MagicMock
 from collections import Counter
 from pathlib import Path
 from typing import Any
@@ -293,6 +294,21 @@ class TestSwarmMain:
 
     def test_main_count_must_be_positive(self, monkeypatch: pytest.MonkeyPatch) -> None:
         assert self._run(monkeypatch, _args(count=0)) == "--count must be > 0"
+
+    def test_unused_participants_are_reported_without_a_warning(
+        self, monkeypatch: pytest.MonkeyPatch, jobs: list[list[WorkerJob]]
+    ) -> None:
+        _deployed(monkeypatch, ["AAPL"])
+        monkeypatch.setattr(
+            swarm_main, "unused_participants", lambda _i, _p, _c: ["AI021", "AI500"]
+        )
+        log = MagicMock()
+        monkeypatch.setattr(swarm_main, "log", log)
+        self._run(monkeypatch, _args(count=20))
+        log.warning.assert_not_called()
+        (message, *values), _ = log.info.call_args_list[0]
+        assert "not run by this swarm" in message
+        assert values[:1] == [2]
 
     def test_main_no_symbols(self, monkeypatch: pytest.MonkeyPatch) -> None:
         _deployed(monkeypatch, [])

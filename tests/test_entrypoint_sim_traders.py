@@ -54,6 +54,7 @@ def test_an_unsupported_count_names_the_valid_ones(
     )
     assert r.returncode != 0
     assert "100, 150, 200, 250, 300, 350, 400, 450 or 500" in r.stderr
+    assert f"EDUMATCHER_SIM_TRADERS={traders}" in r.stderr
 
 
 def test_other_examples_ignore_the_count(tmp_path: Path) -> None:
@@ -114,3 +115,53 @@ def test_own_config_runs_the_default_swarm(tmp_path: Path, traders: str) -> None
     assert r.returncode == 0, r.stderr
     assert "count=100" in r.stdout
     assert ("ignored" in r.stdout) is (traders == "300")
+
+
+_STUBS = "pm-setup() { :; }; pm-config-deploy() { :; }; pm-compdb-cli() { :; }"
+
+
+@pytest.mark.parametrize(
+    ("config", "traders", "count", "warned"),
+    [
+        ("s300-sim-300", "", "300", False),
+        ("s300-sim-300", "500", "300", True),
+        ("s300-sim", "", "100", False),
+        ("s300-sim", "250", "250", False),
+    ],
+)
+def test_the_swarm_count_follows_the_deployed_example(
+    tmp_path: Path, config: str, traders: str, count: str, warned: bool
+) -> None:
+    r = _run(
+        f'{_STUBS}; setup_data_dir; echo "count=$EDUMATCHER_SIM_TRADERS"',
+        tmp_path,
+        EM_CONFIG=config,
+        EDUMATCHER_SIM_TRADERS=traders,
+    )
+    assert r.returncode == 0, r.stderr
+    assert f"count={count}" in r.stdout
+    assert ("ignored" in r.stdout) is warned
+
+
+def test_other_examples_leave_the_count_alone(tmp_path: Path) -> None:
+    r = _run(
+        f'{_STUBS}; setup_data_dir; echo "count=${{EDUMATCHER_SIM_TRADERS-unset}}"',
+        tmp_path,
+        EM_CONFIG="s10-basic",
+    )
+    assert r.returncode == 0, r.stderr
+    assert "count=unset" in r.stdout
+
+
+def test_largest_count_is_remembered_across_own_config(tmp_path: Path) -> None:
+    def start(**env: str) -> subprocess.CompletedProcess[str]:
+        return _run(f"{_STUBS}; setup_data_dir", tmp_path, EM_CONFIG="s300-sim", **env)
+
+    assert start(EDUMATCHER_SIM_TRADERS="300").returncode == 0
+    assert start(EM_CONFIG_FILE="/config/engine_config.yaml").returncode == 0
+    assert not (tmp_path / ".container-config").exists()
+    r = start(EDUMATCHER_SIM_TRADERS="100")
+    assert r.returncode != 0
+    assert "300" in r.stderr and "uninstall --data" in r.stderr
+    assert start(EDUMATCHER_SIM_TRADERS="350").returncode == 0
+    assert (tmp_path / ".container-sim-traders").read_text().strip() == "350"

@@ -14,6 +14,9 @@ CONFIG="${EM_CONFIG:-s10-basic}"
 CONFIG_FILE="${EM_CONFIG_FILE:-}"
 PROFILE="${EM_PROFILE:-default}"
 CONFIG_STAMP="${DATA_DIR}/.container-config"
+# The largest AI-trader count the bundled simulation has run on this data;
+# kept when a configuration of your own removes CONFIG_STAMP.
+SIM_TRADERS_STAMP="${DATA_DIR}/.container-sim-traders"
 
 log() { printf '==> %s\n' "$*"; }
 
@@ -45,7 +48,7 @@ sim_config() {
     case "${n}" in
         150|200|250|300|350|400|450|500) printf 's300-sim-%s\n' "${n}" ;;
         *)
-            echo "error: EM_NUM_TRADERS=${n} is not supported; use ${SIM_SIZES}" >&2
+            echo "error: EDUMATCHER_SIM_TRADERS=${n} (EM_NUM_TRADERS in .env) is not supported; use ${SIM_SIZES}" >&2
             return 1
             ;;
     esac
@@ -62,14 +65,38 @@ sim_traders_of() {
 # Fewer traders than the data directory was built with would leave history of
 # AI ids that are no longer registered: refuse, unless the data is wiped.
 refuse_shrink() {
-    local old new
-    [ -f "${CONFIG_STAMP}" ] || return 0
-    old="$(sim_traders_of "$(cat "${CONFIG_STAMP}")")"
+    local old="" new built="an earlier run" largest
+    if [ -f "${CONFIG_STAMP}" ]; then
+        built="$(cat "${CONFIG_STAMP}")"
+        old="$(sim_traders_of "${built}")"
+    fi
+    largest="$(cat "${SIM_TRADERS_STAMP}" 2>/dev/null || true)"
+    if [[ "${largest}" =~ ^[0-9]+$ ]] && { [ -z "${old}" ] || [ "${largest}" -gt "${old}" ]; }; then
+        old="${largest}"
+        built="an earlier run"
+    fi
     new="$(sim_traders_of "$1")"
     if [ -n "${old}" ] && [ -n "${new}" ] && [ "${new}" -lt "${old}" ]; then
-        echo "error: the data directory was built for $(cat "${CONFIG_STAMP}") (${old} AI traders); $1 has ${new}." >&2
+        echo "error: the data directory was built for ${built} (${old} AI traders); $1 has ${new}." >&2
         echo "       Wipe the data with './edumatcher.sh uninstall --data' and install again, or keep ${old} or more." >&2
         return 1
+    fi
+}
+
+# The ai-sim profile picks its swarm from EDUMATCHER_SIM_TRADERS, so set it
+# to the deployed example's count (EM_CONFIG=s300-sim-N works too), and
+# remember the largest count for refuse_shrink.
+use_sim_traders() {
+    local n largest
+    n="$(sim_traders_of "$1")"
+    [ -n "${n}" ] || return 0
+    if [ -n "${EDUMATCHER_SIM_TRADERS:-}" ] && [ "${EDUMATCHER_SIM_TRADERS}" != "${n}" ]; then
+        log "warning: EDUMATCHER_SIM_TRADERS=${EDUMATCHER_SIM_TRADERS} (EM_NUM_TRADERS in .env) is ignored; $1 has ${n} AI traders"
+    fi
+    export EDUMATCHER_SIM_TRADERS="${n}"
+    largest="$(cat "${SIM_TRADERS_STAMP}" 2>/dev/null || true)"
+    if ! [[ "${largest}" =~ ^[0-9]+$ ]] || [ "${n}" -gt "${largest}" ]; then
+        printf '%s\n' "${n}" > "${SIM_TRADERS_STAMP}"
     fi
 }
 
@@ -86,7 +113,7 @@ setup_data_dir() {
         # The trader count sizes the bundled simulation only; a configuration
         # of your own runs the default swarm (AI001-AI100).
         if [ -n "${EDUMATCHER_SIM_TRADERS:-}" ] && [ "${EDUMATCHER_SIM_TRADERS}" != "100" ]; then
-            log "warning: EM_NUM_TRADERS=${EDUMATCHER_SIM_TRADERS} is ignored with your own configuration; running 100 AI traders"
+            log "warning: EDUMATCHER_SIM_TRADERS=${EDUMATCHER_SIM_TRADERS} (EM_NUM_TRADERS in .env) is ignored with your own configuration; running 100 AI traders"
         fi
         export EDUMATCHER_SIM_TRADERS=100
         log "deploying engine config from ${CONFIG_FILE}"
@@ -96,17 +123,18 @@ setup_data_dir() {
         return
     fi
     CONFIG="$(sim_config)" || exit 1
+    refuse_shrink "${CONFIG}" || exit 1
     # pm-setup keeps an already-deployed configuration, which is what you want
     # across restarts — but not when EM_CONFIG now names a different example
     # than the one this data directory was built from.
     if [ -f "${CONFIG_STAMP}" ] && [ "$(cat "${CONFIG_STAMP}")" != "${CONFIG}" ]; then
-        refuse_shrink "${CONFIG}" || exit 1
         log "engine config changed: $(cat "${CONFIG_STAMP}") -> ${CONFIG} (redeploying)"
         pm-setup --config "${CONFIG}" --force
     else
         pm-setup --config "${CONFIG}"
     fi
     printf '%s\n' "${CONFIG}" > "${CONFIG_STAMP}"
+    use_sim_traders "${CONFIG}"
     # The company profiles of the s300 tickers (pm-compdb-cli). Built once and
     # never overwritten, so companies added in the container survive restarts.
     if wants_company_db "${CONFIG}" && [ ! -f "${DATA_DIR}/companies.db" ]; then

@@ -113,14 +113,19 @@ if [[ -n "$NUM_TRADERS" && -n "${EM_CONFIG_FILE-$installed_config}" ]]; then
 fi
 # The container refuses to start with fewer traders than its data was built
 # for, so refuse here instead of leaving it restarting.
-if [[ -n "$NUM_TRADERS" && -f "$INSTALL_DIR/data/.container-config" ]]; then
-    deployed=$(cat "$INSTALL_DIR/data/.container-config")
+if [[ -n "$NUM_TRADERS" ]]; then
+    deployed=$(cat "$INSTALL_DIR/data/.container-config" 2>/dev/null || true)
     deployed_traders=""
     case "$deployed" in
         s300-sim) deployed_traders=100 ;;
         s300-sim-100|s300-sim-150|s300-sim-200|s300-sim-250|s300-sim-300|s300-sim-350|s300-sim-400|s300-sim-450|s300-sim-500)
             deployed_traders="${deployed#s300-sim-}" ;;
     esac
+    # The largest count this data has run, kept across a configuration of your own.
+    largest=$(cat "$INSTALL_DIR/data/.container-sim-traders" 2>/dev/null || true)
+    if [[ "$largest" =~ ^[0-9]+$ ]] && [[ -z "$deployed_traders" || "$largest" -gt "$deployed_traders" ]]; then
+        deployed_traders="$largest"
+    fi
     if [[ -n "$deployed_traders" && "$NUM_TRADERS" -lt "$deployed_traders" ]]; then
         die "Cannot shrink from $deployed_traders to $NUM_TRADERS AI traders. To shrink, wipe the data with './edumatcher.sh uninstall --data' and install again."
     fi

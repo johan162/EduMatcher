@@ -1262,3 +1262,25 @@ def test_ai_sim_rejects_an_unsupported_trader_count(
 ) -> None:
     with pytest.raises(ValueError, match="EDUMATCHER_SIM_TRADERS.*100, 150"):
         _sim_swarm_file(monkeypatch, value)
+
+
+def test_ai_sim_count_is_kept_for_commands_run_without_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EDUMATCHER_SIM_TRADERS", "300")
+    monkeypatch.setattr(emo_cli, "spawn_process", lambda *_a, **_k: None)
+    emo_cli.start_profile("ai-sim")
+    assert _sim_swarm_file(monkeypatch, None) == "swarm-300.yaml"
+
+    emo_cli.stop_profile()
+    assert _sim_swarm_file(monkeypatch, None) == "swarm.yaml"
+
+
+def test_init_writes_the_swarm_of_the_configured_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EDUMATCHER_SIM_TRADERS", "250")
+    assert emo_cli.create_config() == 0
+    monkeypatch.delenv("EDUMATCHER_SIM_TRADERS")
+    assert "swarm-250.yaml" in emo_cli.config_path().read_text(encoding="utf-8")
+    assert _sim_swarm_file(monkeypatch, None) == "swarm-250.yaml"

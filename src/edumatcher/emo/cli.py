@@ -544,11 +544,32 @@ def active_profile_path() -> Path:
 SIM_TRADERS_ENV = "EDUMATCHER_SIM_TRADERS"
 
 
+def sim_traders_path() -> Path:
+    """The trader count ``start`` ran with, for later commands without the env."""
+    return runtime_dir() / "sim-traders"
+
+
+def _sim_traders() -> str:
+    raw = os.environ.get(SIM_TRADERS_ENV, "").strip()
+    if raw:
+        return raw
+    try:
+        return sim_traders_path().read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        return ""
+
+
+def _forget_active_profile() -> None:
+    active_profile_path().unlink(missing_ok=True)
+    sim_traders_path().unlink(missing_ok=True)
+
+
 def _builtin_profiles() -> dict[str, list[dict[str, Any]]]:
     """The built-in profiles; ai-sim runs the swarm file of the configured
-    trader count (``EDUMATCHER_SIM_TRADERS``, default 100)."""
+    trader count (``EDUMATCHER_SIM_TRADERS``, else the count ``start`` ran
+    with, default 100)."""
     profiles = {name: list(processes) for name, processes in BUILTIN_PROFILES.items()}
-    raw = os.environ.get(SIM_TRADERS_ENV, "").strip()
+    raw = _sim_traders()
     if raw and raw != "100":
         if not raw.isdigit() or int(raw) not in SIM_TRADER_COUNTS:
             valid = ", ".join(str(n) for n in SIM_TRADER_COUNTS)
@@ -599,7 +620,7 @@ def create_config() -> int:
     path.parent.mkdir(parents=True, exist_ok=True)
     document = {
         profile_name: {"processes": processes}
-        for profile_name, processes in BUILTIN_PROFILES.items()
+        for profile_name, processes in _builtin_profiles().items()
     }
     text = yaml.safe_dump(document, sort_keys=False, allow_unicode=False)
     try:
@@ -1076,6 +1097,11 @@ def wait_for_health(process: dict[str, Any], pid: int, timeout_sec: float) -> bo
 
 
 def start_profile(profile_name: str, *, debug: bool = False) -> int:
+    # The count comes from this start's environment alone; it is recorded
+    # below so list/stop in a shell without the variable see the same swarm.
+    sim_traders = os.environ.get(SIM_TRADERS_ENV, "").strip()
+    if not sim_traders:
+        sim_traders_path().unlink(missing_ok=True)
     profiles = load_profiles()
     if profile_name not in profiles:
         available = ", ".join(sorted(profiles))
@@ -1093,6 +1119,8 @@ def start_profile(profile_name: str, *, debug: bool = False) -> int:
             for process in processes
         ]
     write_active_profile(profile_name)
+    if sim_traders:
+        sim_traders_path().write_text(f"{sim_traders}\n", encoding="utf-8")
     source = config_path() if config_path().exists() else "the built-in profiles"
     print(f"Starting pm-opctl configuration {profile_name!r} from {source}")
     print(f"Data directory: {DATA_DIR}")
@@ -1241,7 +1269,7 @@ def stop_profile(budget_sec: float | None = None) -> int:
             waves.setdefault(stop_wave(name, programs), {})[name] = pid
     if not waves:
         print("No pm-opctl-managed processes are running.")
-        active_profile_path().unlink(missing_ok=True)
+        _forget_active_profile()
         return 0
 
     failed = False
@@ -1281,7 +1309,7 @@ def stop_profile(budget_sec: float | None = None) -> int:
                 print(f"  stopped {name} (pid {pid})")
                 pid_path(name).unlink(missing_ok=True)
     if not failed:
-        active_profile_path().unlink(missing_ok=True)
+        _forget_active_profile()
     return 1 if failed else 0
 
 
@@ -1337,7 +1365,7 @@ def kill_all_processes() -> int:
             file=sys.stderr,
         )
         return 1
-    active_profile_path().unlink(missing_ok=True)
+    _forget_active_profile()
     return 0
 
 

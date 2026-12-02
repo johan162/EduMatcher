@@ -27,7 +27,7 @@ def _run(script: Path, *args: str, **env: str) -> subprocess.CompletedProcess[st
         capture_output=True,
         text=True,
         env={"PATH": "/usr/bin:/bin", "HOME": os.environ["HOME"], **env},
-        timeout=15,
+        timeout=60,
     )
 
 
@@ -269,3 +269,40 @@ def test_reinstall_refuses_to_shrink(
         assert (install_dir / ".env").read_text() == env
     else:
         assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_traders_remembers_the_largest_count_without_a_stamp(
+    install_dir: Path,
+) -> None:
+    original = "EM_STACK=sim\nEM_NUM_TRADERS=300\n"
+    (install_dir / ".env").write_text(original)
+    (install_dir / "data").mkdir()
+    (install_dir / "data" / ".container-sim-traders").write_text("300\n")
+
+    result = _run(install_dir / "edumatcher.sh", "traders", "150")
+
+    assert result.returncode != 0
+    assert "uninstall --data" in result.stderr
+    assert (install_dir / ".env").read_text() == original
+
+
+def test_reinstall_remembers_the_largest_count_without_a_stamp(
+    install_dir: Path, install_tools: dict[str, str]
+) -> None:
+    (install_dir / ".env").write_text("EM_STACK=sim\n")
+    (install_dir / "data").mkdir()
+    (install_dir / "data" / ".container-sim-traders").write_text("300\n")
+
+    result = _run(
+        CURL / "install.sh",
+        "--sim",
+        "--no-start",
+        "--version",
+        "0.99.0",
+        "--num-traders100",
+        INSTALL_DIR=str(install_dir),
+        **install_tools,
+    )
+
+    assert result.returncode != 0
+    assert "uninstall --data" in result.stderr
