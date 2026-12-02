@@ -13,6 +13,7 @@
 #
 #   curl -fsSL .../install.sh | bash -s -- --sim
 #   curl -fsSL .../install.sh | bash -s -- --sim --speed 10 --start 2026-11-02T08:58
+#   curl -fsSL .../install.sh | bash -s -- --sim --num-traders300
 #
 # With --guis it installs only the seven web GUIs, for an exchange you run
 # yourself with pipx (plain or simulation), into ~/.edumatcher-guis.
@@ -39,6 +40,8 @@ SIM=0
 GUIS=0
 SPEED=""
 SIM_START=""
+NUM_TRADERS=""
+TRADER_OPTIONS="--num-traders100, --num-traders150, --num-traders200, --num-traders250, --num-traders300, --num-traders350, --num-traders400, --num-traders450, --num-traders500"
 
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; NC='\033[0m'
 info() { echo -e "${BLUE}- $*${NC}"; }
@@ -59,6 +62,8 @@ Options:
   --speed N         --sim only: run the calendar N times faster than real time
   --start TS        --sim only: where an accelerated calendar starts,
                     e.g. 2026-11-02T08:58
+  --num-tradersN    --sim only, with the bundled config: N = 100 (default),
+                    150, 200, 250, 300, 350, 400, 450 or 500 (e.g. --num-traders300)
   --dir PATH        Install location (default: ~/.edumatcher,
                     or ~/.edumatcher-sim with --sim)
   --no-start        Download the files and the container images, start nothing
@@ -75,6 +80,9 @@ while [[ $# -gt 0 ]]; do
         --guis)    GUIS=1; shift ;;
         --speed)   SPEED="${2:-}"; shift 2 ;;
         --start)   SIM_START="${2:-}"; shift 2 ;;
+        --num-traders100|--num-traders150|--num-traders200|--num-traders250|--num-traders300|--num-traders350|--num-traders400|--num-traders450|--num-traders500)
+            NUM_TRADERS="${1#--num-traders}"; shift ;;
+        --num-traders*) die "Unknown option: $1. Use one of: $TRADER_OPTIONS." ;;
         --no-start) START=0; shift ;;
         --help|-h) usage; exit 0 ;;
         *) die "Unknown option: $1  (try --help)" ;;
@@ -84,6 +92,10 @@ done
 if [[ "$SIM" -eq 0 && ( -n "$SPEED" || -n "$SIM_START" ) ]]; then
     die "--speed and --start apply to the simulation only; add --sim."
 fi
+if [[ -n "$NUM_TRADERS" ]]; then
+    [[ "$SIM" -eq 1 ]] || die "--num-traders applies to the simulation only; add --sim."
+    [[ -z "$CONFIG" ]] || die "--num-traders cannot be combined with --config; it sizes the bundled simulation."
+fi
 if [[ "$GUIS" -eq 1 && ( "$SIM" -eq 1 || -n "$CONFIG" ) ]]; then
     die "--guis installs no exchange, so it takes neither --sim nor --config."
 fi
@@ -91,6 +103,13 @@ if [[ -z "$INSTALL_DIR" ]]; then
     if [[ "$SIM" -eq 1 ]]; then INSTALL_DIR="$HOME/.edumatcher-sim"
     elif [[ "$GUIS" -eq 1 ]]; then INSTALL_DIR="$HOME/.edumatcher-guis"
     else INSTALL_DIR="$HOME/.edumatcher"; fi
+fi
+installed_config=""
+if [[ -f "$INSTALL_DIR/.env" ]]; then
+    installed_config=$(sed -n 's/^EM_CONFIG_FILE=//p' "$INSTALL_DIR/.env" | tail -1)
+fi
+if [[ -n "$NUM_TRADERS" && -n "${EM_CONFIG_FILE-$installed_config}" ]]; then
+    die "--num-traders requires the bundled simulation; this installation uses its own configuration."
 fi
 
 # --- Preflight -------------------------------------------------------------
@@ -130,6 +149,14 @@ FETCH_REF="${REPO_REF:-$TAG}"
 [[ -n "$REPO_REF" ]] && warn "Fetching support files from '${REPO_REF}', not from tag ${TAG}"
 BASE_URL="https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${FETCH_REF}/deployment/curl"
 
+# Check the image's release tag even if REPO_REF fetches newer support files.
+if [[ -n "$NUM_TRADERS" ]]; then
+    release_compose=$(curl -fsSL "https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/${TAG}/deployment/curl/compose.ai-sim.yaml") \
+        || die "Could not verify AI-trader count support in release ${TAG}."
+    grep -q '^[[:space:]]*EDUMATCHER_SIM_TRADERS:' <<< "$release_compose" \
+        || die "Release ${TAG} does not support --num-traders; choose a newer release."
+fi
+
 # --- Fetch ---------------------------------------------------------------
 mkdir -p "$INSTALL_DIR"
 cd "$INSTALL_DIR"
@@ -152,7 +179,7 @@ chmod +x edumatcher.sh
 [[ "$GUIS" -eq 1 ]] || mkdir -p data config
 
 # --- Configure -------------------------------------------------------------
-# An existing .env is the user's; keep it and only re-pin the version.
+# An existing .env is the user's; keep settings unless explicitly changed.
 if [[ -f .env ]]; then
     info "Keeping your existing .env"
 else
@@ -174,6 +201,7 @@ if [[ "$SIM" -eq 1 ]]; then
     set_env EM_STACK sim
     [[ -n "$SPEED" ]]     && set_env EM_SPEED "$SPEED"
     [[ -n "$SIM_START" ]] && set_env EM_START "$SIM_START"
+    [[ -n "$NUM_TRADERS" ]] && set_env EM_NUM_TRADERS "$NUM_TRADERS"
 fi
 
 if [[ -n "$CONFIG" ]]; then
@@ -191,6 +219,14 @@ if [[ -n "$CONFIG" ]]; then
 fi
 
 ok "Installed in $INSTALL_DIR"
+
+if [[ "$SIM" -eq 1 && -z "${EM_CONFIG_FILE-$(sed -n 's/^EM_CONFIG_FILE=//p' .env | tail -1)}" ]]; then
+    count="${EM_NUM_TRADERS-$(sed -n 's/^EM_NUM_TRADERS=//p' .env | tail -1)}"
+    info "Configured simulation: ${count:-100} AI traders"
+    case "$count" in
+        300|350|400|450|500) warn "A multi-week run at this size can use tens of GB of disk space." ;;
+    esac
+fi
 
 if [[ "$GUIS" -eq 1 ]]; then
     cat <<EOF

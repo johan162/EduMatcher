@@ -7,6 +7,7 @@
 #   ./edumatcher.sh mounts
 #   ./edumatcher.sh config <example-name | path/to/engine_config.yaml>
 #   ./edumatcher.sh speed <N> [start-time]      (AI-sim installs only)
+#   ./edumatcher.sh traders <N>                (bundled AI-sim only)
 #   ./edumatcher.sh share on [host-ip] | off
 #   ./edumatcher.sh pull                       (download the images, start nothing)
 #   ./edumatcher.sh upgrade [-y]               (newest release; --upgrade works too)
@@ -260,6 +261,7 @@ cmd_restart() { cmd_stop; cmd_start; }
 cmd_status() {
     detect_engine
     $COMPOSE $COMPOSE_FILES ps
+    show_sim_traders
     echo
     info "Exchange process table:"
     if [[ "$(stack)" == "guis" ]]; then
@@ -310,7 +312,15 @@ cmd_shell() {
     fi
 }
 
+show_sim_traders() {
+    if [[ "$(stack)" == "sim" && -z "${EM_CONFIG_FILE-$(env_value EM_CONFIG_FILE)}" ]]; then
+        local count="${EM_NUM_TRADERS-$(env_value EM_NUM_TRADERS)}"
+        echo "Configured simulation: ${count:-100} AI traders"
+    fi
+}
+
 cmd_urls() {
+    show_sim_traders
     # shellcheck disable=SC1091
     [[ -f .env ]] && source .env
     echo "Open:"
@@ -433,6 +443,33 @@ cmd_speed() {
     set_env EM_SPEED "$1"
     set_env EM_START "${2:-}"
     ok "Speed ${1}x${2:+, starting $2}"
+    echo "Apply it with: ./edumatcher.sh restart"
+}
+
+cmd_traders() {
+    [[ "$(stack)" == "sim" ]] || die "'traders' applies to an AI-sim install only (EM_STACK=sim)."
+    [[ $# -eq 1 ]] || die "Usage: ./edumatcher.sh traders <N>"
+    case "$1" in
+        100|150|200|250|300|350|400|450|500) ;;
+        *) die "AI-trader count must be 100, 150, 200, 250, 300, 350, 400, 450 or 500." ;;
+    esac
+    [[ -z "${EM_CONFIG_FILE-$(env_value EM_CONFIG_FILE)}" ]] \
+        || die "'traders' sizes the bundled simulation, not a configuration of your own."
+
+    local old="" deployed
+    if [[ -f data/.container-config ]]; then
+        deployed=$(cat data/.container-config)
+        case "$deployed" in
+            s300-sim) old=100 ;;
+            s300-sim-100|s300-sim-150|s300-sim-200|s300-sim-250|s300-sim-300|s300-sim-350|s300-sim-400|s300-sim-450|s300-sim-500)
+                old="${deployed#s300-sim-}" ;;
+        esac
+    fi
+    if [[ -n "$old" && "$1" -lt "$old" ]]; then
+        die "Cannot shrink from $old to $1 AI traders. To shrink, wipe the data with './edumatcher.sh uninstall --data' and install again."
+    fi
+    set_env EM_NUM_TRADERS "$1"
+    ok "Configured simulation: $1 AI traders"
     echo "Apply it with: ./edumatcher.sh restart"
 }
 
@@ -603,6 +640,7 @@ case "${1:-}" in
     mounts)    shift; cmd_mounts "$@" ;;
     config)    shift; cmd_config "$@" ;;
     speed)     shift; cmd_speed "$@" ;;
+    traders)   shift; cmd_traders "$@" ;;
     share)     shift; cmd_share "$@" ;;
     pull)      shift; cmd_pull "$@" ;;
     upgrade|--upgrade) shift; cmd_upgrade "$@" ;;

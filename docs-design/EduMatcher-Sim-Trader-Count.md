@@ -244,7 +244,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 | 1 | WP-1 | Split config into base + AI blocks + ten mains; golden equivalence tests; `mks300.sh` generation | — | ☑ | 2026-11-19 |
 | 2 | WP-2 | Example names (`s300-sim-N`), `swarm-N.yaml`, resolution tests | WP-1 | ☑ | 2026-12-02 |
 | 3 | WP-3 | Runtime selection: `entrypoint.sh` (size mapping, `companies.db` match, shrink refusal), ai-sim profile env var, `pm-ai-swarm` startup check | WP-2 | ☑ | 2026-12-02 |
-| 4 | WP-4 | `install.sh --num-tradersN`, `edumatcher.sh traders`, compose files, `.env.sim.example` | WP-3 | ☐ | |
+| 4 | WP-4 | `install.sh --num-tradersN`, `edumatcher.sh traders`, compose files, `.env.sim.example` | WP-3 | ☑ | 2026-12-02 |
 | 5 | WP-5 | Measurement soak at N = 100, 300, 500; confirm 400 orders/s cap and retention | WP-3 | ☐ | |
 | 6 | WP-6 | Docs, READMEs, changelog | WP-4, WP-5 | ☐ | |
 
@@ -299,9 +299,9 @@ Order: WP-1 → WP-2 → WP-3 → WP-4; WP-5 after WP-3 (can run beside WP-4); W
    obligations; the sim runs with all three. WP-5 must pass before the docs promise 500.
 2. **Disk.** Linear in orders; see §3.3. The host needs tens of GB for a multi-week 500-trader run.
    The installer should print a one-line warning for N ≥ 300.
-3. **Older releases.** `--num-tradersN` only works with images from the release that ships the
-   env handling. `install.sh --version X --num-traders300` with an older X would set an ignored
-   variable: reject when the resolved version predates the feature (needs the release number).
+3. **Older releases.** `--num-tradersN` only works with images from a release that ships the
+   env handling. The installer checks the Compose file at the selected release tag for support
+   before changing the install, even when `REPO_REF` overrides the support files it downloads.
 4. **Config includes and `edumatcher.sh config <file>`.** Own configs that use `include:` are not
    mounted beside the main file today (only `market_sim.yaml` is copied). Pre-existing, not
    introduced here, not fixed here; mentioned because the bundled example now relies on includes.
