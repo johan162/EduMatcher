@@ -741,3 +741,30 @@ class TestMks300Generator:
         )
         assert r.returncode != 0
         assert "bash 4.3" in r.stderr
+
+
+class TestSimTraderExamples:
+    """`s300-sim-N` examples and their swarm files (design WP-2)."""
+
+    @pytest.mark.parametrize("n", SIM_SIZES)
+    def test_every_size_resolves_to_its_main_file(self, n: int) -> None:
+        name = "s300-sim" if n == 100 else f"s300-sim-{n}"
+        assert resolve_example(name) == _sim_main(n)
+        if n == 100:
+            assert resolve_example("s300-sim-100") == _sim_main(100)
+
+    @pytest.mark.parametrize("n", SIM_SIZES)
+    def test_swarm_matches_the_engine_config_and_budget(self, n: int) -> None:
+        path = SIM_SETUP / ("swarm.yaml" if n == 100 else f"swarm-{n}.yaml")
+        swarm = load_swarm_config(path)
+        assert (swarm.values["prefix"], swarm.values["start_index"]) == ("AI", 1)
+        assert swarm.values["count"] == n
+        assert swarm.values["budget"] == min(round(1.56 * n), 400)
+        reference = load_swarm_config(SIM_SETUP / "swarm.yaml")
+        assert swarm.composition == reference.composition
+        assert swarm.values["symbols_per_agent"] == 30
+        assert swarm.exclude_symbols == reference.exclude_symbols
+
+    def test_unknown_size_lists_the_valid_names(self) -> None:
+        with pytest.raises(ValueError, match="s300-sim-500"):
+            resolve_example("s300-sim-125")

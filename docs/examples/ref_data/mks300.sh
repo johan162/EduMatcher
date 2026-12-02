@@ -264,6 +264,22 @@ if [[ "$out" == engine_base.yaml ]]; then
       done
     } > "$main"
   done
+
+  # swarm-N.yaml: swarm.yaml with N agents and budget min(round(1.56 N), 400)
+  for ((size = 150; size <= 500; size += 50)); do
+    budget=$(( size * 156 / 100 ))
+    (( size * 156 % 100 >= 50 )) && budget=$((budget + 1))
+    (( budget > 400 )) && budget=400
+    sed -e "s/AI001-AI100/AI001-AI$size/" \
+        -e "s/^# pm-ai-swarm --swarm .*/# pm-ai-swarm --swarm docs\/examples\/ref_data\/s300-sim-setup\/swarm-$size.yaml/" \
+        -e "s/count: 100}/count: $size}/" \
+        -e "s/ceil(100 \/ 100)/ceil($size \/ 100)/" \
+        -e "s/^budget: 156 /budget: $budget /" \
+        -e "s/about 10 agents/about $((size / 10)) agents/" \
+        -e "s/about 2.8 million/about $((budget * 18 / 1000)).$((budget * 18 / 100 % 10)) million/" \
+        -e "s/ = 1\$//" \
+        swarm.yaml > "swarm-$size.yaml"
+  done
 fi
 
 echo "Generated $(pwd)/$out"

@@ -242,7 +242,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 | # | WP | Content | Depends on | Status | Done on |
 |---|----|---------|------------|--------|---------|
 | 1 | WP-1 | Split config into base + AI blocks + ten mains; golden equivalence tests; `mks300.sh` generation | — | ☑ | 2026-11-19 |
-| 2 | WP-2 | Example names (`s300-sim-N`), `swarm-N.yaml`, resolution tests | WP-1 | ☐ | |
+| 2 | WP-2 | Example names (`s300-sim-N`), `swarm-N.yaml`, resolution tests | WP-1 | ☑ | 2026-12-02 |
 | 3 | WP-3 | Runtime selection: `entrypoint.sh` (size mapping, `companies.db` match, shrink refusal), ai-sim profile env var, `pm-ai-swarm` startup check | WP-2 | ☐ | |
 | 4 | WP-4 | `install.sh --num-tradersN`, `edumatcher.sh traders`, compose files, `.env.sim.example` | WP-3 | ☐ | |
 | 5 | WP-5 | Measurement soak at N = 100, 300, 500; confirm 400 orders/s cap and retention | WP-3 | ☐ | |
