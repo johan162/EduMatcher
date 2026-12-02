@@ -12,8 +12,8 @@
     if (!inner || inner.querySelector(".em-home")) return;
     var r = root();
     var a = document.createElement("a");
-    a.className = "em-home"; a.href = r + "index.html"; a.setAttribute("aria-label", "EduMatcher home");
-    a.innerHTML = "EDU<em>MATCHER</em>";
+    a.className = "em-home"; a.href = r + "index.html"; a.setAttribute("aria-label", "MarketSim home");
+    a.innerHTML = "MARKET<em>SIM</em>";
     var nav = document.createElement("nav"); nav.className = "em-sitenav"; nav.setAttribute("aria-label", "Site");
     [["Platform", "platform.html"], ["Applications", "apps.html"], ["Learn", "learn.html"], ["Library", "docs.html"], ["Download", "download.html"]].forEach(function (l) {
       var x = document.createElement("a"); x.href = r + l[1]; x.textContent = l[0]; nav.appendChild(x);
