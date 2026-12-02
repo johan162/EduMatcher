@@ -1,3 +1,22 @@
+## [v0.87.0] - 2026-12-02
+
+Release Type: minor
+
+### 📋 Summary
+This release makes the AI-trader count configurable for the bundled long-running simulation, while keeping 100 as the default.
+
+### ✨ Additions
+- Added discrete simulation sizes from 100 to 500 AI traders in steps of 50, selectable during installation or later with `./edumatcher.sh traders N`
+- Added matching engine configurations and swarm files for each supported size
+
+### 📚 Documentation
+- Updated the installation guides, simulation books, example references and website for selecting the trader count
+- Documented that full-week capacity and retention validation remains in progress
+
+### 🛠 Internal
+- Added configuration and deployment coverage for trader-count selection, matching swarm sizes and shrink protection
+- Recorded preliminary pilot measurements; the full-week capacity soak remains outstanding
+
 ## [v0.86.2] - 2026-12-01
 
 Release Type: minor

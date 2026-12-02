@@ -26,6 +26,19 @@ pm-setup --config s300-sim                      # deploy the example
 pm-opctl-cli start ai-sim                       # start the 17 processes
 ```
 
+The bundled configuration defaults to 100 AI traders. To run 300 by hand,
+deploy the matching engine configuration and start the profile with the same
+count:
+
+```bash
+pm-setup --config s300-sim-300
+EDUMATCHER_SIM_TRADERS=300 pm-opctl-cli start ai-sim
+```
+
+Other supported counts are 100, 150, 200, 250, 350, 400, 450 and 500. The
+deployed configuration and `EDUMATCHER_SIM_TRADERS` must match. Full-week
+capacity and retention validation is still in progress.
+
 `pm-setup --config s300-sim` creates the data directory and deploys the
 bundled `s300-sim` example into it: the engine configuration and the market
 model's `market_sim.yaml`. `pm-opctl-cli start ai-sim` starts the process

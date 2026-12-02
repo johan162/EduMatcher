@@ -245,8 +245,8 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 | 2 | WP-2 | Example names (`s300-sim-N`), `swarm-N.yaml`, resolution tests | WP-1 | ☑ | 2026-12-02 |
 | 3 | WP-3 | Runtime selection: `entrypoint.sh` (size mapping, `companies.db` match, shrink refusal), ai-sim profile env var, `pm-ai-swarm` startup check | WP-2 | ☑ | 2026-12-02 |
 | 4 | WP-4 | `install.sh --num-tradersN`, `edumatcher.sh traders`, compose files, `.env.sim.example` | WP-3 | ☑ | 2026-12-02 |
-| 5 | WP-5 | Measurement soak at N = 100, 300, 500; confirm 400 orders/s cap and retention | WP-3 | ☐ | |
-| 6 | WP-6 | Docs, READMEs, changelog | WP-4, WP-5 | ☐ | |
+| 5 | WP-5 | Measurement soak at N = 100, 300, 500; confirm 400 orders/s cap and retention | WP-3 | ◐ | |
+| 6 | WP-6 | Docs, READMEs, changelog | WP-4, WP-5 | ◐ | |
 
 ### Details
 
@@ -284,11 +284,42 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
   `EM_SPEED=24` for one simulated week: orders/s delivered vs budget, engine CPU, RSS, rejected
   logons, `pm-forensics` result, disk growth per trading day. Result goes in the setup README table
   and decides whether D1's 400 orders/s cap and the retention settings stand.
+
+  **Pilot sample (2026-12-02; preliminary, not a WP-5 pass).** The container image build timed
+  out fetching Python from Docker Hub, so these short samples ran directly from the checkout with
+  isolated Poetry data directories, not in the container. `EM_SPEED=24`,
+  `EDUMATCHER_SCHEDULER_START=2026-12-07T08:55`; N=100 ran for about 5 minutes, N=300 and N=500
+  for about 2 minutes each. All profile processes passed health checks, the swarm reported the
+  requested number of agents, and gateway authentication failures were zero.
+
+  | N | Budget / opening target¹ | Approx. AI actions/s² | Summed process CPU avg / peak | Summed process RSS avg / peak³ | Data after sample | Forensics FAIL / skipped | Audit missing messages | Stats feed gaps |
+  |---:|---:|---:|---:|---:|---:|---:|---:|---:|
+  | 100 | 156 / 326 | 269 | 128% / 374% | 1.61 / 1.94 GB | 471 MB | 11 / 7 | 540 | 0 |
+  | 300 | 400 / 836 | 842 | 250% / 590% | 2.10 / 4.28 GB | 336 MB | 24 / 7 | 82,407 | 48,778 |
+  | 500 | 400 / 836 | 802 | 242% / 590% | 2.04 / 4.11 GB | 322 MB | 25 / 7 | 84,215 | 40,298 |
+
+  ¹ Opening target applies the swarm's 2.09× opening multiplier. ² Approximate engine
+  `orders_in + cancels_in + amends_in` deltas for AI participants over these short samples; the
+  minute-bucketed counters and compound actions make this indicative only. ³ Sum of per-process
+  RSS samples; this can count shared pages more than once. Runs were on the local host, not under
+  the container's resource limits.
+
+  **Stop gate:** the N=300 and N=500 reports show thousands of missing audit messages, tens of
+  thousands of stats feed gaps, and trade-store mismatches (8,588 and 9,612 trades respectively).
+  The N=100 report also has 540 missing audit messages. These samples do not establish whether
+  this is a runtime throughput limit or a measurement/setup issue; do not infer data integrity,
+  retention, or full-week capacity from them. WP-5 remains in progress. Investigate the feed gaps
+  and rerun the full-week container soak before changing the cap or promising support for 500.
 - **WP-6 — docs and changelog.** `s300-sim-setup/README.md`; `docs/books/operator-setup`
   (installation ch. 010, example configs ch. 040, AI swarm ch. 030, running the exchange ch. 010);
   `ai-traders` book wording "100 AI traders"; participant-guide ch. on AI traders; reference
   manual env table (`EM_NUM_TRADERS`, `EDUMATCHER_SIM_TRADERS`); `deployment/curl/README.md`;
   `docs/examples/ref_data/README.md`; web site install snippet; `CHANGELOG.md`.
+
+  **Documentation pass (2026-12-02).** Updated these guides, references, READMEs and the
+  v0.87.0 changelog draft to describe the supported sizes and controls. They distinguish
+  configurable counts from validated capacity. WP-6 remains in progress because its WP-5
+  dependency is still open; do not treat the documentation pass as a capacity sign-off.
 
 Order: WP-1 → WP-2 → WP-3 → WP-4; WP-5 after WP-3 (can run beside WP-4); WP-6 last.
 

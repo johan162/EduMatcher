@@ -246,6 +246,7 @@ compose file (the installer writes one) or on the command line, as in
 | `EM_SPEED` | `1` | How many times faster than real time the trading calendar runs ([Accelerated Time](120-accelerated-time.md)) |
 | `EM_START` | — | Where an accelerated calendar starts, local time, e.g. `2026-11-02T08:55` |
 | `TZ` | `Europe/Stockholm` | The time zone of the trading hours |
+| `EM_NUM_TRADERS` | `100` | AI-trader count for the bundled simulation. Choose 100, 150, 200, 250, 300, 350, 400, 450 or 500 |
 | `EM_CONFIG_FILE` | — | Your own engine configuration, as a path inside the container (below) |
 | `EM_VERSION` | `latest` | Which release of all six images to run, e.g. `0.51.0` |
 | `GHCR_OWNER` | `johan162` | Whose published images to pull |
@@ -254,6 +255,14 @@ compose file (the installer writes one) or on the command line, as in
 | `INDEX_IDS` | `EDU50` | The indexes TapeDeck's Index view follows; change it only with your own configuration |
 | `PM_READONLY_API_KEY` | the `s300-sim` key | The read-only key the GUIs use; change it only with your own configuration |
 | `AISIM_IMAGE` | the GHCR image | A different backend image, e.g. one you built |
+
+Compose passes `EM_NUM_TRADERS` into the exchange container as
+`EDUMATCHER_SIM_TRADERS`; the entry point selects the matching engine
+configuration and `ai-sim` selects the matching swarm. The installer accepts
+the same values through `--num-tradersN`. After installation, change the
+bundled simulation with `./edumatcher.sh traders N`; shrinking an existing
+data set is refused. Full-week capacity and retention validation is still in
+progress.
 
 !!! tip "Pin a version for a course"
     `latest` moves with every release. For a course that runs for weeks,
