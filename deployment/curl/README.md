@@ -53,7 +53,8 @@ point the exchange at the file:
 ./edumatcher.sh restart
 ```
 
-The file is copied into `~/.edumatcher/config/` and deployed on every start, so
+The file, and any files its `include:` list names, is copied into
+`~/.edumatcher/config/` and deployed on every start, so
 editing it and restarting is the whole edit-test loop. Switching back to a
 bundled example is `./edumatcher.sh config s10-basic`.
 

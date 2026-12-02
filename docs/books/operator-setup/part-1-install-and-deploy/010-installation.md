@@ -184,7 +184,7 @@ needs an image pull to take effect:
 
 ```bash
 ./edumatcher.sh config s10-nominal    # sets EM_CONFIG, clears EM_CONFIG_FILE
-./edumatcher.sh config ./mine.yaml    # copies the file, sets EM_CONFIG_FILE
+./edumatcher.sh config ./mine.yaml    # copies the file and its includes, sets EM_CONFIG_FILE
 ./edumatcher.sh update 0.26.2         # sets EM_VERSION, pulls, restarts
 ```
 

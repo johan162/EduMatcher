@@ -333,10 +333,14 @@ Order: WP-1 → WP-2 → WP-3 → WP-4; WP-5 after WP-3 (can run beside WP-4); W
 3. **Older releases.** `--num-tradersN` only works with images from a release that ships the
    env handling. The installer checks the Compose file at the selected release tag for support
    before changing the install, even when `REPO_REF` overrides the support files it downloads.
-4. **Config includes and `edumatcher.sh config <file>`.** Own configs that use `include:` are not
-   mounted beside the main file today (only `market_sim.yaml` is copied). Pre-existing, not
-   introduced here, not fixed here; mentioned because the bundled example now relies on includes.
-   The bundled path (`EM_CONFIG`) is unaffected — the files live in the image.
+4. **Config includes and `edumatcher.sh config <file>`.** Fixed after the WP-1–WP-4 review:
+   the split made the documented "copy the deployed config" recipe fail, because `config` copied
+   only the main file and `market_sim.yaml`. `config` now also copies the files the `include:`
+   list names (relative, no `..`), and the recipe copies the whole `ref_data` directory. An own
+   configuration always runs the default 100-trader swarm: `config` resets `EM_NUM_TRADERS` and
+   the entrypoint forces `EDUMATCHER_SIM_TRADERS=100` when `EM_CONFIG_FILE` is set. `install.sh`
+   applies the same shrink check as `edumatcher.sh traders`, so a reinstall cannot leave the
+   container restarting on a refused shrink.
 5. **Docs that cite the 100 traders or `engine_config.yaml` line content** (the examples book,
    screenshots, `pm-config-show` excerpts) must be re-checked: the default main file is now thin.
 6. **Swarm/engine mismatch** (§3.4), including a frozen `emo-config.yaml` — covered by the

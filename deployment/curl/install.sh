@@ -111,6 +111,20 @@ fi
 if [[ -n "$NUM_TRADERS" && -n "${EM_CONFIG_FILE-$installed_config}" ]]; then
     die "--num-traders requires the bundled simulation; this installation uses its own configuration."
 fi
+# The container refuses to start with fewer traders than its data was built
+# for, so refuse here instead of leaving it restarting.
+if [[ -n "$NUM_TRADERS" && -f "$INSTALL_DIR/data/.container-config" ]]; then
+    deployed=$(cat "$INSTALL_DIR/data/.container-config")
+    deployed_traders=""
+    case "$deployed" in
+        s300-sim) deployed_traders=100 ;;
+        s300-sim-100|s300-sim-150|s300-sim-200|s300-sim-250|s300-sim-300|s300-sim-350|s300-sim-400|s300-sim-450|s300-sim-500)
+            deployed_traders="${deployed#s300-sim-}" ;;
+    esac
+    if [[ -n "$deployed_traders" && "$NUM_TRADERS" -lt "$deployed_traders" ]]; then
+        die "Cannot shrink from $deployed_traders to $NUM_TRADERS AI traders. To shrink, wipe the data with './edumatcher.sh uninstall --data' and install again."
+    fi
+fi
 
 # --- Preflight -------------------------------------------------------------
 command -v curl >/dev/null 2>&1 || die "curl is required but not installed."

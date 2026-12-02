@@ -9,6 +9,10 @@ This release makes the AI-trader count configurable for the bundled long-running
 - Added discrete simulation sizes from 100 to 500 AI traders in steps of 50, selectable during installation or later with `./edumatcher.sh traders N`
 - Added matching engine configurations and swarm files for each supported size
 
+### 🚀 Improvements
+- Improved `./edumatcher.sh config <file>` to also copy the files a configuration includes; a configuration of your own runs the default 100-trader swarm
+- Improved the installer to refuse reducing the AI-trader count of an existing simulation instead of leaving the container restarting
+
 ### 📚 Documentation
 - Updated the installation guides, simulation books, example references and website for selecting the trader count
 - Documented that full-week capacity and retention validation remains in progress

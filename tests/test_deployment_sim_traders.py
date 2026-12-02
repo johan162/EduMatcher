@@ -158,3 +158,114 @@ def test_traders_changes_only_the_count_when_allowed(
         urls = _run(control, "urls")
         assert urls.returncode == 0
         assert f"{requested} AI traders" in urls.stdout
+
+
+def _write_own_config(directory: Path) -> Path:
+    """A main file with block- and flow-style includes in a subdirectory."""
+    (directory / "ai-traders").mkdir(parents=True)
+    (directory / "engine_base.yaml").write_text("symbols: {}\n")
+    (directory / "ai-traders" / "AI001-050.yaml").write_text("participants: []\n")
+    (directory / "market_sim.yaml").write_text("version: 1\n")
+    main = directory / "engine_config.yaml"
+    main.write_text(
+        "# own\ninclude:\n  - engine_base.yaml\n  - 'ai-traders/AI001-050.yaml'\n"
+    )
+    return main
+
+
+def test_config_copies_included_files(install_dir: Path, tmp_path: Path) -> None:
+    (install_dir / ".env").write_text("EM_STACK=sim\nEM_NUM_TRADERS=100\n")
+    main = _write_own_config(tmp_path / "my-sim")
+
+    result = _run(install_dir / "edumatcher.sh", "config", str(main))
+
+    assert result.returncode == 0, result.stderr
+    config = install_dir / "config"
+    assert (config / "engine_config.yaml").read_text() == main.read_text()
+    assert (config / "engine_base.yaml").read_text() == "symbols: {}\n"
+    assert (config / "ai-traders" / "AI001-050.yaml").is_file()
+    assert (config / "market_sim.yaml").is_file()
+
+
+def test_config_copies_flow_style_includes(install_dir: Path, tmp_path: Path) -> None:
+    (install_dir / ".env").write_text("EM_STACK=sim\n")
+    main = _write_own_config(tmp_path / "my-sim")
+    main.write_text('include: [engine_base.yaml, "ai-traders/AI001-050.yaml"]\n')
+
+    result = _run(install_dir / "edumatcher.sh", "config", str(main))
+
+    assert result.returncode == 0, result.stderr
+    assert (install_dir / "config" / "ai-traders" / "AI001-050.yaml").is_file()
+
+
+@pytest.mark.parametrize(
+    ("entry", "message"),
+    [("../outside.yaml", "relative path"), ("missing.yaml", "not found")],
+)
+def test_config_refuses_bad_includes(
+    install_dir: Path, tmp_path: Path, entry: str, message: str
+) -> None:
+    env = "EM_STACK=sim\n"
+    (install_dir / ".env").write_text(env)
+    (tmp_path / "outside.yaml").write_text("symbols: {}\n")
+    main = _write_own_config(tmp_path / "my-sim")
+    main.write_text(f"include:\n  - {entry}\n")
+
+    result = _run(install_dir / "edumatcher.sh", "config", str(main))
+
+    assert result.returncode != 0
+    assert message in result.stderr
+    assert (install_dir / ".env").read_text() == env
+
+
+def test_own_config_resets_the_trader_count(install_dir: Path, tmp_path: Path) -> None:
+    (install_dir / ".env").write_text("EM_STACK=sim\nEM_NUM_TRADERS=300\n")
+    main = _write_own_config(tmp_path / "my-sim")
+
+    result = _run(install_dir / "edumatcher.sh", "config", str(main))
+
+    assert result.returncode == 0, result.stderr
+    env = (install_dir / ".env").read_text().splitlines()
+    assert "EM_NUM_TRADERS=100" in env
+    assert "EM_CONFIG_FILE=/config/engine_config.yaml" in env
+    assert "100 AI traders" in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("stamp", "option", "refused"),
+    [
+        ("s300-sim-300", "--num-traders100", True),
+        ("s300-sim-300", "--num-traders150", True),
+        ("s300-sim-300", "--num-traders300", False),
+        ("s300-sim", "--num-traders500", False),
+    ],
+)
+def test_reinstall_refuses_to_shrink(
+    install_dir: Path,
+    install_tools: dict[str, str],
+    stamp: str,
+    option: str,
+    refused: bool,
+) -> None:
+    env = "EM_STACK=sim\nEM_NUM_TRADERS=300\n"
+    (install_dir / ".env").write_text(env)
+    (install_dir / "data").mkdir()
+    (install_dir / "data" / ".container-config").write_text(stamp + "\n")
+
+    result = _run(
+        CURL / "install.sh",
+        "--sim",
+        "--no-start",
+        "--version",
+        "0.99.0",
+        option,
+        INSTALL_DIR=str(install_dir),
+        **install_tools,
+    )
+
+    if refused:
+        assert result.returncode != 0
+        assert "uninstall --data" in result.stderr
+        assert (install_dir / ".env").read_text() == env
+    else:
+        assert result.returncode == 0, result.stdout + result.stderr

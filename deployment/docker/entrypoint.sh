@@ -83,6 +83,12 @@ setup_data_dir() {
     # pm-config-deploy overwrites unconditionally, so there is no stamp to
     # keep: the file mounted now is the configuration that runs now.
     if [ -n "${CONFIG_FILE}" ]; then
+        # The trader count sizes the bundled simulation only; a configuration
+        # of your own runs the default swarm (AI001-AI100).
+        if [ -n "${EDUMATCHER_SIM_TRADERS:-}" ] && [ "${EDUMATCHER_SIM_TRADERS}" != "100" ]; then
+            log "warning: EM_NUM_TRADERS=${EDUMATCHER_SIM_TRADERS} is ignored with your own configuration; running 100 AI traders"
+        fi
+        export EDUMATCHER_SIM_TRADERS=100
         log "deploying engine config from ${CONFIG_FILE}"
         pm-setup --no-config
         pm-config-deploy "${CONFIG_FILE}"

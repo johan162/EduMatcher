@@ -361,20 +361,26 @@ accelerated run.
 ### Your own configuration
 
 The container deploys a configuration of your own when `EM_CONFIG_FILE`
-names one. Start from the deployed one:
+names one. Start from the deployed one. The bundled configuration is a main
+file that includes `engine_base.yaml` and the `ai-traders/` blocks, so copy
+the whole directory (`./data` is the install's data directory):
 
 ```bash
 mkdir -p my-sim
-./edumatcher.sh shell cat /data/ref_data/engine_config.yaml > my-sim/engine_config.yaml
-./edumatcher.sh shell cat /data/ref_data/market_sim.yaml    > my-sim/market_sim.yaml
-# edit my-sim/market_sim.yaml (or engine_config.yaml), then:
+cp -R data/ref_data/. my-sim/
+# edit my-sim/market_sim.yaml (or engine_config.yaml and its includes), then:
 ./edumatcher.sh config ./my-sim/engine_config.yaml
 ./edumatcher.sh restart
 ```
 
-`config` copies both files into the install's `./config`, which is mounted
+`config` copies the main file, the files its `include:` list names and
+`market_sim.yaml` into the install's `./config`, which is mounted
 read-only at `/config`, and sets `EM_CONFIG_FILE=/config/engine_config.yaml`
-in `.env` so it stays set. If the configuration is refused, the container log
+in `.env` so it stays set. It also sets `EM_NUM_TRADERS` back to 100: a
+configuration of your own runs the default swarm of 100 AI traders
+(`AI001`–`AI100`), whatever count the bundled simulation used, so it must
+register at least those participants. To run more, change the swarm in the
+process profile (below). If the configuration is refused, the container log
 says why (`./edumatcher.sh logs edumatcher`) — check it first with
 `./edumatcher.sh shell pm-cverifier /config/engine_config.yaml`.
 

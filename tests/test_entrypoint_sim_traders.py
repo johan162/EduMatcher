@@ -99,3 +99,18 @@ def test_company_db_is_built_for_every_sim_size(
 ) -> None:
     r = _run(f"wants_company_db {config}", tmp_path)
     assert (r.returncode == 0) is builds
+
+
+@pytest.mark.parametrize("traders", ["", "100", "300"])
+def test_own_config_runs_the_default_swarm(tmp_path: Path, traders: str) -> None:
+    stubs = "pm-setup() { :; }; pm-config-deploy() { :; }"
+    r = _run(
+        f'{stubs}; setup_data_dir; echo "count=${{EDUMATCHER_SIM_TRADERS-unset}}"',
+        tmp_path,
+        EM_CONFIG="s300-sim",
+        EM_CONFIG_FILE="/config/engine_config.yaml",
+        EDUMATCHER_SIM_TRADERS=traders,
+    )
+    assert r.returncode == 0, r.stderr
+    assert "count=100" in r.stdout
+    assert ("ignored" in r.stdout) is (traders == "300")
