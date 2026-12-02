@@ -1,0 +1,324 @@
+Version: 0.2.0
+
+Date: 2026-12-02
+
+Status: DRAFT, reviewed 2026-12-02 (findings folded in). No code yet.
+
+# EduMatcher — configurable number of AI traders in the simulation
+
+## 1. Goal
+
+The `--sim` install starts 100 AI traders (`AI001`–`AI100`). Make that number
+selectable in steps of 50, from 100 (the default) to 500:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh \
+  | bash -s -- --sim --num-traders300
+```
+
+Nine discrete flags, no free number: `--num-traders100`, `150`, … `500`. Each
+step has its own, reviewed configuration, so every size is one we have
+measured and can document.
+
+Non-goals: any number that is not a multiple of 50; changing the symbol
+universe (stays 300); changing the human participants, `OPS01`, `MON01`, `MM01`.
+
+## 2. Findings that shape the design
+
+What depends on the trader count, and what does not:
+
+| Item | Depends on N? | Where |
+|---|---|---|
+| `participants:` — one entry per `AIxxx` | **yes** | `s300-sim-setup/engine_config.yaml` (100 of 113 entries) |
+| Swarm: `agents.count`, `budget` | **yes** | `s300-sim-setup/swarm.yaml`; `emo/cli.py` ai-sim profile hard-codes the file |
+| Everything else in the engine config (300 symbols, sessions, collars, circuit breakers, MM obligations, gateways, `EDU50`, API keys) | no | same file, ~5 700 lines |
+| `market_sim.yaml`, `companies.db` | no | per symbol, not per trader |
+| API gateway credentials | no | AI traders connect over ALF; none of `AIxxx` is in `api_gateways` |
+| Ports, compose files, GUIs | no | |
+
+Mechanisms that already exist and are reused:
+
+- **Config `include:`** (`config_include.py`, `EduMatcher-Config-Include-Workplan.md`): a list of
+  relative paths, one level deep, no `..`, no absolute paths; lists concatenate (main file first,
+  then includes in order). `pm-config-deploy` copies the include tree beside the artifact.
+- **`market_sim.yaml` beside the main file** is deployed with it (`config_deploy.deploy`).
+- **Config stamp** (`entrypoint.sh`, `.container-config`): a changed `EM_CONFIG` redeploys with
+  `pm-setup --config … --force`.
+- **`pm-ai-swarm`**: explicit flag, then `--swarm` file, then default (`resolve_settings`).
+
+Constraint that drives the layout: an include may not contain `..`, so a shared base file must sit
+*above or beside* every main file that uses it. Nine separate example directories would each need
+their own copy of the 5 700-line base — exactly what we want to avoid.
+
+### Verified (prototype, 2026-12-02, thrown away)
+
+The existing `s300-sim` `engine_config.yaml` was cut into a base file (everything except the 100
+`AIxxx` entries) and ten 50-participant block files; thin main files only list includes.
+
+- N=100: `compile_config(...).engine` and `.api_gateways` compare **equal** to the current
+  single-file compile.
+- N=150 → 163 participants, N=500 → 513 participants; compile time 1.9 s → 2.6 s.
+
+So the include mechanism carries the whole idea; no loader change is needed.
+
+A second check regenerated the example with `mks300.sh` and `ai_count=0`. Apart from the missing
+AI participants, the output is identical to the committed file: API keys (including the read-only
+`key-readonly-9vaho7` the compose files hard-code), seeded quotes, outstanding shares and `EDU50`.
+The 100 `--participants` do not consume random draws that anything else depends on.
+
+Also checked: every swarm agent opens its own ALF session; `alf_gateway.max_connections` defaults
+to 1024 and the sim config does not lower it, so 510 sessions fit.
+
+## 3. Design
+
+### 3.1 Example layout — one directory, nine thin main files
+
+```
+docs/examples/ref_data/s300-sim-setup/
+  engine_config.yaml          # N=100 (default):  include: base + AI001-050 + AI051-100
+  engine_config-150.yaml      # include: base + blocks 1–3
+  …
+  engine_config-500.yaml      # include: base + blocks 1–10
+  engine_base.yaml            # all generic settings; TRADER01-10, OPS01, MON01, MM01
+  ai-traders/AI001-050.yaml   # `participants:` — 50 entries each, ten files
+  …/AI451-500.yaml
+  swarm.yaml                  # N=100 (unchanged name)
+  swarm-150.yaml … swarm-500.yaml
+  market_sim.yaml  companies.db  README.md  mkrefdata.sh   # shared, unchanged
+```
+
+- Blocks are cumulative: a bigger N only adds blocks, so `AI001`–`AI100` are byte-identical in
+  every size. Nothing lists a participant twice and nothing is generated per size.
+- `engine_base.yaml` keeps the 13 fixed participants; it contains no `AIxxx`. The main files contain
+  only `include:`. (Alternative: also move the 13 into a `participants.yaml`; rejected — they are
+  generic settings and `desk`/`monitor` gateway instances name them.)
+- The default stays `engine_config.yaml`, so the example name `s300-sim`, `EM_CONFIG=s300-sim`, the
+  Dockerfile, tools and tests are unchanged for N=100.
+- Wheel/sdist already ship `docs/examples/**/*.yaml`; subdirectories are covered.
+
+### 3.2 Example names and resolution
+
+`s300-sim` (= 100) plus `s300-sim-150` … `s300-sim-500`. `examples._STANDALONE_EXAMPLES` maps
+name → folder and always appends `engine_config.yaml`; change it to map name → main-file path
+(`s300-sim-300` → `s300-sim-setup/engine_config-300.yaml`). `pm-config-deploy --example`,
+`pm-setup --config` and `pm-config-show --example` pick the names up through `resolve_example`.
+`pm-config-deploy` installs the main file as `engine_config.yaml` whatever its source name
+(`_install_source`), so the deployed layout is identical for every N.
+
+### 3.3 Swarm file per size
+
+Nine files, because the request is one reviewed config per size. `swarm-N.yaml` differs from
+`swarm.yaml` only in `agents.count`, `budget` and the header comment. `composition` and
+`symbols.per_agent: 30` stay, so a symbol is traded by about N/10 agents.
+
+**Budget (decision D1, decided: sub-linear, capped).** `budget = min(round(1.56 × N), 400)`
+orders/s: 156, 234, 312, 390, 400, 400, 400, 400, 400 for N = 100…500. Up to 250 traders each agent
+behaves as today; beyond that the extra traders share a fixed total, so per-agent activity falls
+(N=500: 0.8 orders/s each) and agents per symbol still grow (N/10). This bounds disk growth: at 100
+traders the sim writes about 1.2 GB/hour of audit and ~1.2 GB/trading day of stats events
+(`emo/cli.py` ai-sim comments); at the 400 cap expect ≈×2.6, not ×5. The cap (400) is a starting
+value to be confirmed or moved by WP-5, and the retention settings in `_AI_SIM_COMMANDS` (audit 7
+days, stats 7/2 days) are not changed unless the soak shows they must be.
+
+### 3.4 Selecting the size at runtime
+
+```
+install.sh --sim --num-traders300
+   └─ .env                EM_NUM_TRADERS=300
+      └─ compose          environment: EDUMATCHER_SIM_TRADERS: ${EM_NUM_TRADERS:-100}
+         │                (curl + docker compose.ai-sim.yaml)
+         ├─ entrypoint.sh  CONFIG=s300-sim-300  (only when EM_CONFIG=s300-sim and EM_CONFIG_FILE empty)
+         └─ emo ai-sim profile  pm-ai-swarm --swarm …/swarm-300.yaml
+```
+
+- The variable is set in the compose `environment:`, **not exported by `entrypoint.sh`**. A
+  variable the entrypoint exports reaches only the processes it starts; `./edumatcher.sh shell`
+  and every other `docker exec` see only the compose environment. A `pm-opctl-cli start ai-sim`
+  typed in the shell would otherwise start 100 agents against a 300-trader config.
+- `entrypoint.sh` maps N≠100 to `CONFIG=s300-sim-N`; the existing stamp logic redeploys when N
+  changes. A value outside {100,150,…,500} stops the container with a message naming the valid set.
+- `entrypoint.sh` builds `companies.db` only when `CONFIG = "s300-sim"`. That test becomes a
+  `s300-sim*` match (`case`), or `s300-sim-N` starts without company profiles.
+- The ai-sim profile builds its swarm path at load time from `EDUMATCHER_SIM_TRADERS` (default 100),
+  validated against the same set. **Decision D2, decided: env var.** Alternatives: (a) `pm-config-deploy` copies a
+  sibling `swarm.yaml` next to the artifact like `market_sim.yaml`, and the profile reads the
+  deployed copy — self-consistent with the deployed config, but needs a rule for `swarm-N.yaml`
+  naming and a loader change; (b) one `swarm.yaml` plus `--count`/`--budget` flags computed in the
+  profile — no new files, but the per-size budget lives in code, not in a reviewable file.
+  Chosen: the env var (smallest change); (a) remains a possible follow-up.
+- Hand use without a container: `pm-config-deploy --example s300-sim-300` then
+  `EDUMATCHER_SIM_TRADERS=300 pm-opctl-cli start ai-sim`. If the two disagree the swarm starts the
+  wrong number of agents (too many: logons rejected for unregistered ids; too few: idle ids).
+- An `emo-config.yaml` written by `pm-opctl-cli init` freezes the profiles, including the swarm
+  path, so the env var is then ignored. The container never runs `init`, but a user may.
+- **Startup check, in `pm-ai-swarm`.** The profile is only a command list and cannot check
+  anything. At startup `pm-ai-swarm` reads the deployed artifact's participants and refuses to
+  run (exit non-zero, naming both counts) unless every agent id it is about to start is a
+  registered participant, and warns if the artifact registers `AI*` ids it will not start. This
+  one check covers the container, hand use, the restart-dead loop and a frozen `emo-config.yaml`.
+
+### 3.5 Installer and control script
+
+`install.sh`:
+
+- accept `--num-traders100|150|…|500` as nine literal cases (glued form, as requested), setting
+  `NUM_TRADERS`; any other `--num-traders…` is `Unknown option` with the valid list;
+- `--num-traders…` without `--sim` → `die` (same rule as `--speed`/`--start`);
+- with `--config FILE` (own config) → `die` (the count belongs to the bundled example);
+- `set_env EM_NUM_TRADERS "$NUM_TRADERS"`; usage text, header comment and the "after install"
+  message state the count.
+- Re-running the installer with a different flag changes `.env`; the stamp redeploys on `restart`.
+
+`edumatcher.sh`: add `./edumatcher.sh traders <N>` (validates, `set_env EM_NUM_TRADERS`, "apply
+with restart"), modelled on `speed`. Not strictly required by the request, but without it a change
+means re-running the installer. **Decision D3, decided: include it**, ~15 lines.
+`status`/`urls` output prints the configured count. Own-config guidance (`config <file>`) is
+unchanged.
+
+`.env.sim.example`: document `EM_NUM_TRADERS=100` and the valid values.
+
+### 3.6 Changing N on an existing install
+
+`pm-setup --force` redeploys the config but the data directory keeps clearing/EOD/stats history.
+Growing N is safe (new ids simply appear). Shrinking N would leave history for `AIxxx` that are no
+longer registered. **Decision D4, decided: block it unless the data is wiped.** `entrypoint.sh`
+already records the deployed example name in `.container-config`; when the new `s300-sim-N` has a
+smaller N than the stamp, it refuses to start (container exits non-zero) with a message naming both
+sizes and the fix, `./edumatcher.sh uninstall --data` and then install again. `./edumatcher.sh
+traders N` performs the same check up front so the user sees it before `restart`. It can, because
+`./data` is bind-mounted and the stamp is readable from the host. Growing, and an unchanged N,
+are not blocked.
+
+Known limits:
+
+- Running an own config (`EM_CONFIG_FILE`) deletes the stamp. Switching back later to a smaller
+  `s300-sim-N` is then not detected. Accepted.
+- Changing N redeploys the bundled example. Symbols added with `pm-new-symbol` disappear from the
+  configuration while their history stays. This is already the case when switching examples; the
+  docs (WP-6) say so next to the shrink rule.
+
+## 4. Generation (`mks300.sh`)
+
+`mks300.sh` already generates the sim config from one `pm-config-gen` call. Extend the
+`s300-sim-setup` branch:
+
+1. Run `pm-config-gen` with `ai_count=0` and `--output engine_base.yaml`. It keeps the header
+   comment, the field documentation and the seed.
+2. Three places in the script name `engine_config.yaml` and must move to `engine_base.yaml`,
+   because the main file becomes a bare include list with no header:
+   - seed reuse, which parses the header comment;
+   - the `OPS01`→`MON01` key copy (the Python post-process);
+   - the final `Generated …` message.
+3. The AI loop uses `seq 1 "$ai_count"`. On macOS, `seq 1 0` prints `1 0`, which with `ai_count=0`
+   generates `AI001` and `AI000` (seen in the check of §2). Replace it with
+   `for ((n = 1; n <= ai_count; n++))`; `s300-load` keeps its 500.
+4. Emit `ai-traders/AInnn-mmm.yaml` blocks from a loop (entry format identical to config-gen's:
+   `id`, `role: TRADER`, `disconnect_behaviour: CANCEL_ALL`, `description: AI trader n`; the
+   `participant_defaults` supply `smp_action`).
+5. Emit nine `engine_config[-N].yaml` mains and nine `swarm[-N].yaml` from templates in the script
+   (budget = `min(round(1.56 × N), 400)`, composition copied from `swarm.yaml`).
+
+Removing the 100 `--participants` from the call does not change API keys, seeded quotes, shares
+or the index (verified, §2). WP-1's golden test keeps it that way: the regenerated N=100 must
+compile equal to the config committed today, **including the `key-readonly-9vaho7` key that the
+compose files hard-code**.
+
+The script needs bash 4.3 or later (`mapfile`, `${shares[-1]}`); the macOS default bash 3.2
+stops at `mapfile`. That is pre-existing and not fixed here, but WP-1's byte-for-byte check must
+run under a bash 4.3+ (Linux, CI, or Homebrew bash). The script should fail early with a clear
+message on an older bash.
+
+`docs/examples/ref_data/Makefile` treats `s300-sim-setup/engine_config.yaml` as the target of
+`mkrefdata.sh`; the extra outputs are not tracked, so a changed `mkrefdata.sh` regenerates them
+only because `engine_config.yaml` is also rewritten. Keep `engine_config.yaml` as the one target
+and note that in the Makefile comment; no extra rules.
+
+## 5. Work packages (test-first)
+
+### Status
+
+Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
+
+| # | WP | Content | Depends on | Status | Done on |
+|---|----|---------|------------|--------|---------|
+| 1 | WP-1 | Split config into base + AI blocks + ten mains; golden equivalence tests; `mks300.sh` generation | — | ☐ | |
+| 2 | WP-2 | Example names (`s300-sim-N`), `swarm-N.yaml`, resolution tests | WP-1 | ☐ | |
+| 3 | WP-3 | Runtime selection: `entrypoint.sh` (size mapping, `companies.db` match, shrink refusal), ai-sim profile env var, `pm-ai-swarm` startup check | WP-2 | ☐ | |
+| 4 | WP-4 | `install.sh --num-tradersN`, `edumatcher.sh traders`, compose files, `.env.sim.example` | WP-3 | ☐ | |
+| 5 | WP-5 | Measurement soak at N = 100, 300, 500; confirm 400 orders/s cap and retention | WP-3 | ☐ | |
+| 6 | WP-6 | Docs, READMEs, changelog | WP-4, WP-5 | ☐ | |
+
+### Details
+
+- **WP-1 — split and golden equivalence.** Generate `engine_base.yaml`, blocks, ten mains.
+  Tests (`tests/test_config_deploy.py`): for each N in 100…500 the compiled config has N `AI`
+  participants `AI001…AIN`, the 13 fixed ones, identical `api_gateways`; N=100 compiles equal to
+  the pre-split golden (committed fixture of the old compile digest, or compare against
+  `git show HEAD:` content in a one-off check, then drop the fixture). Include tree installs by
+  `pm-config-deploy` and `staleness` sees an edited block. `mks300.sh` changes of §4 (outputs to
+  `engine_base.yaml`, C-style AI loop, early bash-version check).
+  → verify: `pm-cverifier` clean for all nine; `make configs` under bash 4.3+ reproduces the files
+  byte-for-byte twice; `s300-load` regenerates unchanged.
+- **WP-2 — example names and swarm files.** `examples.py` mapping, `swarm-N.yaml`, tests: every
+  `s300-sim-N` resolves; each swarm `count` equals the AI count of its engine config; budget
+  matches the table; unknown size lists the valid names.
+  → verify: `test_examples`/`test_config_deploy` green, `pm-config-deploy --example s300-sim-500`.
+- **WP-3 — runtime selection.**
+  - `entrypoint.sh`: N → `s300-sim-N` mapping and validation, `companies.db` built for `s300-sim*`,
+    shrink refusal of §3.6 (stamp parse, N comparison).
+  - `emo` ai-sim profile reads `EDUMATCHER_SIM_TRADERS` (env from compose, §3.4).
+  - `pm-ai-swarm` startup check of §3.4 against the deployed artifact.
+  - Tests: `tests/test_emo_cli.py` (path per env value, bad value rejected, default unchanged);
+    `pm-ai-swarm` refuses unregistered ids and warns on unused `AI*` ids (multi-actor: artifact
+    with 150, swarm with 100 and with 300); shell logic with a table-driven dry run of the
+    entrypoint function (100→300 redeploys, 300→100 refused, `s300-sim-300` builds
+    `companies.db`).
+- **WP-4 — installer, control script, compose.** `install.sh`, `edumatcher.sh` (`traders`),
+  both `compose.ai-sim.yaml` (`deployment/curl`, `deployment/docker`), `.env.sim.example`.
+  → verify: `shellcheck`; run `install.sh --sim --num-traders300 --no-start` with `INSTALL_DIR` in
+  a temp dir and inspect `.env`; negative cases (`--num-traders125`, without `--sim`, with
+  `--config`); in a running container, `./edumatcher.sh shell` → `printenv
+  EDUMATCHER_SIM_TRADERS` shows the configured N; `./edumatcher.sh traders 100` after 300 is
+  refused.
+- **WP-5 — measurement (gates the docs' limits).** Container run for N = 100, 300, 500 at
+  `EM_SPEED=24` for one simulated week: orders/s delivered vs budget, engine CPU, RSS, rejected
+  logons, `pm-forensics` result, disk growth per trading day. Result goes in the setup README table
+  and decides whether D1's 400 orders/s cap and the retention settings stand.
+- **WP-6 — docs and changelog.** `s300-sim-setup/README.md`; `docs/books/operator-setup`
+  (installation ch. 010, example configs ch. 040, AI swarm ch. 030, running the exchange ch. 010);
+  `ai-traders` book wording "100 AI traders"; participant-guide ch. on AI traders; reference
+  manual env table (`EM_NUM_TRADERS`, `EDUMATCHER_SIM_TRADERS`); `deployment/curl/README.md`;
+  `docs/examples/ref_data/README.md`; web site install snippet; `CHANGELOG.md`.
+
+Order: WP-1 → WP-2 → WP-3 → WP-4; WP-5 after WP-3 (can run beside WP-4); WP-6 last.
+
+## 6. Risks and open points
+
+1. **Capacity beyond 100 is unmeasured for the sim profile.** `s300-load` proves the engine and
+   swarm at 500 agents / 1 000 orders/s *without* collars, circuit breakers and enforced MM
+   obligations; the sim runs with all three. WP-5 must pass before the docs promise 500.
+2. **Disk.** Linear in orders; see §3.3. The host needs tens of GB for a multi-week 500-trader run.
+   The installer should print a one-line warning for N ≥ 300.
+3. **Older releases.** `--num-tradersN` only works with images from the release that ships the
+   env handling. `install.sh --version X --num-traders300` with an older X would set an ignored
+   variable: reject when the resolved version predates the feature (needs the release number).
+4. **Config includes and `edumatcher.sh config <file>`.** Own configs that use `include:` are not
+   mounted beside the main file today (only `market_sim.yaml` is copied). Pre-existing, not
+   introduced here, not fixed here; mentioned because the bundled example now relies on includes.
+   The bundled path (`EM_CONFIG`) is unaffected — the files live in the image.
+5. **Docs that cite the 100 traders or `engine_config.yaml` line content** (the examples book,
+   screenshots, `pm-config-show` excerpts) must be re-checked: the default main file is now thin.
+6. **Swarm/engine mismatch** (§3.4), including a frozen `emo-config.yaml` — covered by the
+   `pm-ai-swarm` startup check (WP-3).
+7. **Seed in the README.** `s300-sim-setup/README.md` says the file was generated with
+   `--seed 300100`; the committed header records `--seed 844021561`. Correct the README in WP-6.
+
+## 7. Decisions (taken 2026-12-02)
+
+| # | Question | Decision |
+|---|---|---|
+| D1 | Budget per size | sub-linear: `min(round(1.56 × N), 400)` orders/s; confirm cap in WP-5 |
+| D2 | How the swarm file is chosen | env var `EDUMATCHER_SIM_TRADERS`, set in the compose environment, read by the ai-sim profile |
+| D3 | `./edumatcher.sh traders N` | include |
+| D4 | Shrinking N on an existing install | blocked unless the data is wiped |
+| D5 | Fixed participants | in `engine_base.yaml` |
