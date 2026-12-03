@@ -96,6 +96,19 @@ def test_receive_buffers_and_flushes_audit_lines(tmp_path: Path) -> None:
     assert '"order_id": "ORD-1"' in contents
 
 
+def test_audit_subscriber_receive_hwm_is_at_least_twenty_thousand(
+    tmp_path: Path,
+) -> None:
+    with patch("edumatcher.audit.main.make_replier"):
+        proc = AuditProcess(log_path=tmp_path / "audit.log", to_terminal=False)
+        opened(proc._file)
+        opened(proc.sub)
+
+    rcvhwm = proc.sub.getsockopt(zmq.RCVHWM)
+    assert isinstance(rcvhwm, int)
+    assert rcvhwm >= 20_000
+
+
 def test_terminal_prints_each_line_before_the_flush(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -60,6 +60,7 @@ _context: zmq.Context[Any] | None = None
 _PUSH_SEND_TIMEOUT_MS = 0
 _PUSH_SEND_HWM = 1000
 _PUSH_IMMEDIATE = 1
+_PUB_SNDHWM = 20_000
 
 
 def get_context() -> zmq.Context[Any]:
@@ -374,9 +375,13 @@ def make_publisher(addr: str) -> "CausalPublisher":
     stamps a per-topic sequence, a socket-wide one (``eseq``) *and* a causal
     envelope. A caller that only
     wants to publish needs to know none of it; a caller that attributes what it
-    publishes calls ``set_cause``.
+    publishes calls ``set_cause``. The send high-water mark has a 20,000-message
+    minimum to absorb short bursts and reduce silent subscriber drops.
     """
     sock = get_context().socket(zmq.PUB, socket_class=BusSocket)
+    current_hwm = sock.getsockopt(zmq.SNDHWM)
+    if current_hwm and current_hwm < _PUB_SNDHWM:
+        sock.setsockopt(zmq.SNDHWM, _PUB_SNDHWM)
     sock.bind(addr)
     return CausalPublisher(SequencedPublisher(sock))
 
