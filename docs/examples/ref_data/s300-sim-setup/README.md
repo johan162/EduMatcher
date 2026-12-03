@@ -18,5 +18,46 @@ book, and the default of the `edumatcher-ai-sim` container image.
 - Run it: `pm-config-deploy --example s300-sim`, then `pm-opctl-cli start ai-sim`
 - Regenerate: `./mkrefdata.sh [--seed INTEGER]` (this file was generated with `--seed 844021561`)
 
-The configurations are available, but full-week capacity and retention
-validation is still in progress.
+## Trader-count capacity soak (2026-12-02/03)
+
+Each size ran in the 0.86.2 container image for seven wall-clock hours at
+`EM_SPEED=24`. Rates are AI-only order intake (`engine.orders_in`) or combined
+order/cancel/amend actions, averaged over non-zero one-minute buckets; peaks
+are the largest one-minute bucket. CPU and RSS sum the profile processes.
+Disk values are decimal GB.
+
+| AI traders | Budget / opening target (orders/s) | Orders/s avg / peak | Actions/s avg / peak¹ | CPU % avg / peak | RSS GiB avg / peak² | Data GB peak / final |
+|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 156 / 326 | 111.78 / 482.23 | 164.11 / 662.25 | 91.77 / 331.3 | 2.31 / 2.76 | 7.85 / 3.78 |
+| 300 | 400 / 836 | 307.21 / 1,093.12 | 435.23 / 1,454.93 | 150.83 / 412.4 | 4.21 / 4.95 | 17.87 / 17.87 |
+| 500 | 400 / 836 | 323.94 / 1,771.18 | 457.47 / 2,359.52 | 164.61 / 453.7 | 4.38 / 5.05 | 18.66 / 18.66 |
+
+Approximate peak data-directory growth normalized over the seven simulated trading days was
+1.09 GB/day at 100 traders, 2.55 GB/day at 300, and 2.66 GB/day at 500. This uses the first
+periodic size sample as the baseline and the larger of the periodic high-water mark or post-stop
+size; the 100-trader figure includes its midnight archive and is not a linear growth or retention
+estimate.
+
+| AI traders | Rejected logons | Forensics FAIL / skipped³ | Missing audit messages | Stats trade-ID gaps (missing) | Stats publisher-sequence gaps (missing) |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 0 | 4 / 3 | 0 | 0 | 0 |
+| 300 | 0 | 21 / 3 | 0 | 90,235 | 521,744 |
+| 500 | 0 | 25 / 6 | 106 | 158,126 | 909,140 |
+
+¹ Combined order/cancel/amend actions are not order throughput and are not compared with the
+orders/s budget. ² Summed per-process RSS can count shared pages more than once. ³ The default
+forensics run skips slow checks E5-E7; at 500 traders, incomplete audit data also skipped E1, E2
+and E4. Stats publisher-sequence and trade-ID gaps are separate counters and can overlap.
+
+The average order-only rate stayed below each configured budget, but the peak one-minute rate
+exceeded the 400 orders/s cap at all three sizes (and exceeded each opening target). The 300- and
+500-trader runs also had substantial stats feed gaps and forensic failures; the 500-trader run
+had 106 missing audit messages. The 100-trader run had no stats feed or audit-sequence gaps, but
+four forensic checks failed. These results do not validate peak capacity or data integrity at any
+size; treat the configured counts and budgets as configuration, not a capacity guarantee.
+
+The seven simulated trading days elapsed in about seven wall-clock hours; stored trade and audit
+timestamps do not accelerate with `EM_SPEED`, so seven-day retention expiry was not exercised.
+The 100-trader run crossed local midnight and compressed 5.8 GB of audit parts to 438.8 MB. The
+300- and 500-trader runs did not cross midnight. This tests archive compression, not the configured
+retention period.

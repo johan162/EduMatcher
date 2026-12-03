@@ -116,9 +116,10 @@ orders/s: 156, 234, 312, 390, 400, 400, 400, 400, 400 for N = 100…500. Up to 2
 behaves as today; beyond that the extra traders share a fixed total, so per-agent activity falls
 (N=500: 0.8 orders/s each) and agents per symbol still grow (N/10). This bounds disk growth: at 100
 traders the sim writes about 1.2 GB/hour of audit and ~1.2 GB/trading day of stats events
-(`emo/cli.py` ai-sim comments); at the 400 cap expect ≈×2.6, not ×5. The cap (400) is a starting
-value to be confirmed or moved by WP-5, and the retention settings in `_AI_SIM_COMMANDS` (audit 7
-days, stats 7/2 days) are not changed unless the soak shows they must be.
+(`emo/cli.py` ai-sim comments); at the 400 cap expect ≈×2.6, not ×5. WP-5 measured one-minute
+order peaks above 400/s at every tested size, so the cap remains configured but is not a validated
+peak limit. Retention settings in `_AI_SIM_COMMANDS` (audit 7 days, stats 7/2 days) remain
+unchanged; the soak did not exercise retention expiry.
 
 ### 3.4 Selecting the size at runtime
 
@@ -245,7 +246,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 | 2 | WP-2 | Example names (`s300-sim-N`), `swarm-N.yaml`, resolution tests | WP-1 | ☑ | 2026-12-02 |
 | 3 | WP-3 | Runtime selection: `entrypoint.sh` (size mapping, `companies.db` match, shrink refusal), ai-sim profile env var, `pm-ai-swarm` startup check | WP-2 | ☑ | 2026-12-02 |
 | 4 | WP-4 | `install.sh --num-tradersN`, `edumatcher.sh traders`, compose files, `.env.sim.example` | WP-3 | ☑ | 2026-12-02 |
-| 5 | WP-5 | Measurement soak at N = 100, 300, 500; confirm 400 orders/s cap and retention | WP-3 | ◐ | |
+| 5 | WP-5 | Measurement soak at N = 100, 300, 500; evaluate the 400 orders/s cap and retention | WP-3 | ☑ | 2026-12-03 |
 | 6 | WP-6 | Docs, READMEs, changelog | WP-4, WP-5 | ◐ | |
 
 ### Details
@@ -304,12 +305,47 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
   RSS samples; this can count shared pages more than once. Runs were on the local host, not under
   the container's resource limits.
 
-  **Stop gate:** the N=300 and N=500 reports show thousands of missing audit messages, tens of
-  thousands of stats feed gaps, and trade-store mismatches (8,588 and 9,612 trades respectively).
-  The N=100 report also has 540 missing audit messages. These samples do not establish whether
-  this is a runtime throughput limit or a measurement/setup issue; do not infer data integrity,
-  retention, or full-week capacity from them. WP-5 remains in progress. Investigate the feed gaps
-  and rerun the full-week container soak before changing the cap or promising support for 500.
+  **Full container soaks (2026-12-02/03; WP-5 measurement complete).** Each size ran for seven
+  wall-clock hours in the 0.86.2 image at `EM_SPEED=24`. Rates are AI-only sums of
+  `engine.orders_in` (order-only) or `orders_in + cancels_in + amends_in` (actions), averaged over
+  non-zero one-minute buckets; peaks are the largest one-minute bucket. CPU and RSS are summed
+  across profile processes. Disk values are decimal GB.
+
+  | N | Budget / opening target (orders/s) | Orders/s avg / peak | Actions/s avg / peak¹ | CPU % avg / peak | RSS GiB avg / peak² | Data GB peak / final |
+  |---:|---:|---:|---:|---:|---:|---:|
+  | 100 | 156 / 326 | 111.78 / 482.23 | 164.11 / 662.25 | 91.77 / 331.3 | 2.31 / 2.76 | 7.85 / 3.78 |
+  | 300 | 400 / 836 | 307.21 / 1,093.12 | 435.23 / 1,454.93 | 150.83 / 412.4 | 4.21 / 4.95 | 17.87 / 17.87 |
+  | 500 | 400 / 836 | 323.94 / 1,771.18 | 457.47 / 2,359.52 | 164.61 / 453.7 | 4.38 / 5.05 | 18.66 / 18.66 |
+
+  Approximate peak data-directory growth normalized over the seven simulated trading days was
+  1.09 GB/day at N=100, 2.55 GB/day at N=300, and 2.66 GB/day at N=500. This uses the first
+  periodic size sample as the baseline and the larger of the periodic high-water mark or post-stop
+  size; N=100 includes its midnight archive and is not a linear growth or retention estimate.
+
+  | N | Rejected logons | Forensics FAIL / skipped³ | A5 missing audit messages | Stats trade-ID gaps (missing) | Stats publisher-sequence gaps (missing) |
+  |---:|---:|---:|---:|---:|---:|
+  | 100 | 0 | 4 / 3 | 0 | 0 | 0 |
+  | 300 | 0 | 21 / 3 | 0 | 90,235 | 521,744 |
+  | 500 | 0 | 25 / 6 | 106 | 158,126 | 909,140 |
+
+  ¹ Combined order/cancel/amend actions are not order throughput and are not compared to the
+  orders/s budget. ² Summed per-process RSS can count shared pages more than once. ³ The default
+  non-slow forensics run skips E5-E7; at N=500, incomplete audit data also caused E1, E2 and E4
+  to be skipped. Stats publisher-sequence and trade-ID gaps are separate counters and can overlap.
+
+  **Outcome (2026-12-03).** The seven-hour container measurements and forensic checks are complete,
+  but they do not pass capacity, integrity or retention sign-off. Average order-only rates were
+  below each configured budget, but every run exceeded the 400 orders/s cap in a one-minute
+  bucket; all also exceeded their opening target. N=300 and N=500 had substantial stats feed gaps
+  and forensic failures; N=500 additionally had 106 missing audit messages. N=100 had no stats
+  feed or audit-sequence gaps, but four forensic checks still failed.
+
+  Keep D1's configured budget formula for now, but do not describe 400 orders/s as a validated
+  peak limit or promise capacity/integrity at any of these sizes. The seven simulated trading
+  days elapsed in about seven wall-clock hours; audit and trade timestamps do not accelerate with
+  `EM_SPEED`, so seven-day retention expiry was not exercised. N=100 crossed local midnight and
+  compressed 5.8 GB of audit parts to 438.8 MB; N=300 and N=500 did not cross midnight. This
+  demonstrates archive compression, not the configured retention period.
 - **WP-6 — docs and changelog.** `s300-sim-setup/README.md`; `docs/books/operator-setup`
   (installation ch. 010, example configs ch. 040, AI swarm ch. 030, running the exchange ch. 010);
   `ai-traders` book wording "100 AI traders"; participant-guide ch. on AI traders; reference
@@ -318,16 +354,18 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 
   **Documentation pass (2026-12-02).** Updated these guides, references, READMEs and the
   v0.87.0 changelog draft to describe the supported sizes and controls. They distinguish
-  configurable counts from validated capacity. WP-6 remains in progress because its WP-5
-  dependency is still open; do not treat the documentation pass as a capacity sign-off.
+  configurable counts from validated capacity. WP-6 remains in progress; the full-run WP-5
+  measurements and their capacity/retention caveats are now recorded above and in the setup README.
 
 Order: WP-1 → WP-2 → WP-3 → WP-4; WP-5 after WP-3 (can run beside WP-4); WP-6 last.
 
 ## 6. Risks and open points
 
-1. **Capacity beyond 100 is unmeasured for the sim profile.** `s300-load` proves the engine and
+1. **Capacity beyond 100 is unvalidated for the sim profile.** `s300-load` proves the engine and
    swarm at 500 agents / 1 000 orders/s *without* collars, circuit breakers and enforced MM
-   obligations; the sim runs with all three. WP-5 must pass before the docs promise 500.
+   obligations; the sim runs with all three. WP-5 measurements exceeded the 400 orders/s cap and
+   found data-integrity gaps; do not promise 500 until follow-up work establishes capacity and
+   integrity.
 2. **Disk.** Linear in orders; see §3.3. The host needs tens of GB for a multi-week 500-trader run.
    The installer should print a one-line warning for N ≥ 300.
 3. **Older releases.** `--num-tradersN` only works with images from a release that ships the
@@ -359,7 +397,7 @@ Order: WP-1 → WP-2 → WP-3 → WP-4; WP-5 after WP-3 (can run beside WP-4); W
 
 | # | Question | Decision |
 |---|---|---|
-| D1 | Budget per size | sub-linear: `min(round(1.56 × N), 400)` orders/s; confirm cap in WP-5 |
+| D1 | Budget per size | sub-linear: `min(round(1.56 × N), 400)` orders/s; 400 remains configured but was exceeded by measured one-minute peaks, so it is not a validated peak limit (WP-5) |
 | D2 | How the swarm file is chosen | env var `EDUMATCHER_SIM_TRADERS`, set in the compose environment, read by the ai-sim profile |
 | D3 | `./edumatcher.sh traders N` | include |
 | D4 | Shrinking N on an existing install | blocked unless the data is wiped |
