@@ -1,9 +1,10 @@
-## [v0.87.0] - 2026-12-02
+## [v0.87.0] - 2026-12-04
 
-Release Type: minor
+Release Type: major
 
 ### 📋 Summary
-This release makes the AI-trader count configurable for the bundled long-running simulation, while keeping 100 as the default.
+This release makes the AI-trader count configurable for the bundled long-running simulation, while keeping 100 as the default. It also improves simulation deployment and documents capacity-test limitations. In addition
+refreshed the Multipass VM setup.
 
 ### ✨ Additions
 - Added discrete simulation sizes from 100 to 500 AI traders in steps of 50, selectable during installation or later with `./edumatcher.sh traders N`
@@ -11,15 +12,21 @@ This release makes the AI-trader count configurable for the bundled long-running
 
 ### 🚀 Improvements
 - Improved `./edumatcher.sh config <file>` to also copy the files a configuration includes; a configuration of your own runs the default 100-trader swarm
-- Improved the installer to refuse reducing the AI-trader count of an existing simulation instead of leaving the container restarting
+- Increased the publisher HWM send buffer to absorb short bursts and reduce subscriber message drops; this does not guarantee delivery
+- Improved Multipass VM setup, including local-wheel selection and repository-free installation of the latest release
+
+### 🐛 Bug Fixes
+- Fixed the AI-trader count becoming inconsistent between startup, process listing and redeployment
+- Fixed attempts to shrink an existing simulation by refusing the reduction rather than leaving the container restarting
+- Fixed Multipass provisioning failures caused by staging files directly into root-owned locations
 
 ### 📚 Documentation
 - Updated the installation guides, simulation books, example references and website for selecting the trader count
-- Documented that full-week capacity and retention validation remains in progress
+- Documented accelerated seven-day simulation soaks: higher trader counts showed substantial stats gaps and forensic failures, and retention expiry was not exercised
+- Refreshed the website and book covers
 
 ### 🛠 Internal
-- Added configuration and deployment coverage for trader-count selection, matching swarm sizes and shrink protection
-- Recorded preliminary pilot measurements; the full-week capacity soak remains outstanding
+- Added configuration and deployment coverage for trader-count selection, matching swarm sizes and shrink protection, and messaging buffer tests
 
 ## [v0.86.2] - 2026-12-01
 
