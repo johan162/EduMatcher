@@ -64,14 +64,21 @@ def install_tools(tmp_path: Path) -> dict[str, str]:
         'else cat "$FIXTURES/${2##*/}"; fi\n'
     )
     curl.chmod(0o755)
-    docker = bin_dir / "docker"
-    docker.write_text(
-        '#!/bin/sh\n[ "$1" = compose ] || exit 1\n'
-        '[ "$2" = version ] || { [ "$3" = compose.ai-sim.yaml ] && '
-        '{ [ "$4" = pull ] || [ "$4" = ps ]; }; }\n'
+    podman = bin_dir / "podman"
+    podman.write_text("#!/bin/sh\nexit 1\n")
+    podman.chmod(0o755)
+    compose = bin_dir / "podman-compose"
+    compose.write_text(
+        '#!/bin/sh\nprintf "%s\\n" "$*" >> "$COMPOSE_LOG"\n'
+        '[ "$1" = -f ] && [ "$2" = compose.ai-sim.yaml ] && '
+        '{ [ "$3" = pull ] || [ "$3" = ps ]; }\n'
     )
-    docker.chmod(0o755)
-    return {"PATH": f"{bin_dir}:/usr/bin:/bin", "FIXTURES": str(CURL)}
+    compose.chmod(0o755)
+    return {
+        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "FIXTURES": str(CURL),
+        "COMPOSE_LOG": str(tmp_path / "compose.log"),
+    }
 
 
 def test_no_start_install_sets_count_and_reinstall_preserves_it(
@@ -94,6 +101,10 @@ def test_no_start_install_sets_count_and_reinstall_preserves_it(
         assert (install_dir / ".env").read_text().splitlines().count(
             "EM_NUM_TRADERS=300"
         ) == 1
+    assert Path(install_tools["COMPOSE_LOG"]).read_text().splitlines() == [
+        "-f compose.ai-sim.yaml pull",
+        "-f compose.ai-sim.yaml pull",
+    ]
     status = _run(install_dir / "edumatcher.sh", "status", **install_tools)
     assert status.returncode == 0, status.stderr
     assert "300 AI traders" in status.stdout

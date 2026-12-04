@@ -29,6 +29,7 @@ from edumatcher.config import (
     EDUMATCHER_INDEX_HEALTH_PORT,
     EDUMATCHER_STATS_HEALTH_PORT,
 )
+from edumatcher.config_include import load_config_mapping
 from edumatcher.config_show.cli import main
 from edumatcher.config_show.extract import build_view, resolve_source
 from edumatcher.config_show.model import ConfigView, Source
@@ -68,8 +69,7 @@ CONFIGS = _config_files()
 
 def _view(path: Path) -> ConfigView:
     source = resolve_source(str(path), path)
-    with path.open("r", encoding="utf-8") as handle:
-        return build_view(yaml.safe_load(handle), source)
+    return build_view(load_config_mapping(path).data, source)
 
 
 def _render(
@@ -163,8 +163,7 @@ def test_masking_preserves_length_and_prefix() -> None:
 @pytest.mark.parametrize("path", CONFIGS, ids=lambda p: p.parent.name)
 def test_port_inventory_matches_shared_table(path: Path) -> None:
     """Every listener the shared table implies is present, and no others."""
-    with path.open("r", encoding="utf-8") as handle:
-        raw = yaml.safe_load(handle) or {}
+    raw = load_config_mapping(path).data
 
     expected: set[int] = {listener.port for listener in FIXED_LISTENERS}
     for spec in SINGLETON_GATEWAYS:

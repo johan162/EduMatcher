@@ -5,8 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import yaml
 
+from edumatcher.config_include import load_config_mapping
 from edumatcher.market_sim.config import (
     DEFAULT_SECTOR,
     SimConfigError,
@@ -104,9 +104,7 @@ EXAMPLES = Path(__file__).resolve().parents[1] / "docs" / "examples" / "ref_data
 )
 def test_shipped_files_match_their_engine_config(example: str) -> None:
     engine = set(
-        yaml.safe_load((EXAMPLES / example / "engine_config.yaml").read_text())[
-            "symbols"
-        ]
+        load_config_mapping(EXAMPLES / example / "engine_config.yaml").data["symbols"]
     )
     cfg = load_sim_config(EXAMPLES / example / "market_sim.yaml", engine)
     assert set(cfg.params) == engine
