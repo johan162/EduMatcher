@@ -61,3 +61,40 @@ timestamps do not accelerate with `EM_SPEED`, so seven-day retention expiry was 
 The 100-trader run crossed local midnight and compressed 5.8 GB of audit parts to 438.8 MB. The
 300- and 500-trader runs did not cross midnight. This tests archive compression, not the configured
 retention period.
+
+### Rerun with a larger publisher buffer (2026-12-03/04)
+
+The three seven-hour runs were repeated at `EM_SPEED=24` with the publisher send high-water mark
+raised to at least 20,000 messages; audit's receive high-water mark was 200,000. The requested
+100, 300 and 500 agents started, and all profile health checks passed at the end of each run.
+Rates use the same AI-only, non-zero one-minute buckets as above.
+
+| AI traders | Orders/s avg / peak | Actions/s avg / peak | Container CPU % avg / peak¹ | Container RSS GiB avg / peak¹ | Engine CPU % avg / peak² | Engine RSS MiB avg / peak² | Data GB peak / final |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 116.62 / 431.12 | 171.59 / 586.33 | 121.96 / 364.2 | 2.31 / 2.79 | 11.03 / 105.4 | 103.83 / 112.66 | 7.80 / 3.55 |
+| 300 | 305.49 / 1,484.62 | 432.67 / 1,991.97 | 190.73 / 518.2 | 4.21 / 4.99 | 21.60 / 149.8 | 187.51 / 223.45 | 18.13 / 18.11 |
+| 500 | 343.90 / 1,554.20 | 485.46 / 2,031.18 | 201.85 / 520.3 | 4.59 / 5.26 | 24.18 / 152.7 | 207.44 / 248.75 | 18.61 / 18.59 |
+
+| AI traders | Rejected logons | Forensics FAIL / skipped³ | Missing audit messages | Stats trade-ID gaps (missing) | Stats publisher-sequence gaps (missing) |
+|---:|---:|---:|---:|---:|---:|
+| 100 | 0 | 5 / 3 | 0 | 0 | 0 |
+| 300 | 0 | 20 / 3 | 0 | 81,617 | 482,529 |
+| 500 | 0 | 20 / 3 | 0 | 144,317 | 828,159 |
+
+¹ Sum across container processes, sampled once a minute. CPU is the sum of `ps` lifetime CPU
+percentages, not instantaneous utilization; RSS may count shared pages more than once.
+² Engine monitor metrics: average of one-minute averages and maximum individual sample.
+³ The rerun used `pm-sim-forensics` 0.86.2; the initial reports identified their tool as 0.86.1,
+so failure counts are not a controlled comparison. Skipped checks were the optional slow E5–E7.
+Stats publisher-sequence and trade-ID gaps can overlap.
+
+The audit check found no missing messages at any size, compared with 106 at 500 traders in the
+initial soak. One successful rerun does not guarantee loss-free delivery. Substantial stats-feed
+gaps and forensic failures remain at 300 and 500 traders, and every size again exceeded 400
+orders/s in a one-minute bucket. Peak capacity and integrity therefore remain unvalidated.
+
+Peak data growth from an initially empty directory was approximately 1.11, 2.59 and 2.66 GB per
+simulated day at 100, 300 and 500 traders respectively. These are footprint high-water marks,
+not retention estimates. The 100-trader run crossed midnight and archived approximately 6.21 GB
+of audit parts into 459 MB; the other runs did not cross midnight. As before, accelerated time
+did not exercise wall-clock retention expiry.

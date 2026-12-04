@@ -346,6 +346,48 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
   `EM_SPEED`, so seven-day retention expiry was not exercised. N=100 crossed local midnight and
   compressed 5.8 GB of audit parts to 438.8 MB; N=300 and N=500 did not cross midnight. This
   demonstrates archive compression, not the configured retention period.
+
+  **Buffer-change rerun (2026-12-03/04).** Repeated all three seven-hour container soaks at
+  `EM_SPEED=24`, using a 0.86.2 image built from commit `f7cb8e606` with the publisher's
+  20,000-message minimum send high-water mark; audit's receive high-water mark was 200,000.
+  The swarms reported 100, 300 and 500 agents on 1, 3 and 5 workers respectively, and all
+  profile health checks passed at the end of each run.
+
+  | N | Orders/s avg / peak | Actions/s avg / peak | Container CPU % avg / peak¹ | Container RSS GiB avg / peak¹ | Engine CPU % avg / peak² | Engine RSS MiB avg / peak² | Data GB peak / final |
+  |---:|---:|---:|---:|---:|---:|---:|---:|
+  | 100 | 116.62 / 431.12 | 171.59 / 586.33 | 121.96 / 364.2 | 2.31 / 2.79 | 11.03 / 105.4 | 103.83 / 112.66 | 7.80 / 3.55 |
+  | 300 | 305.49 / 1,484.62 | 432.67 / 1,991.97 | 190.73 / 518.2 | 4.21 / 4.99 | 21.60 / 149.8 | 187.51 / 223.45 | 18.13 / 18.11 |
+  | 500 | 343.90 / 1,554.20 | 485.46 / 2,031.18 | 201.85 / 520.3 | 4.59 / 5.26 | 24.18 / 152.7 | 207.44 / 248.75 | 18.61 / 18.59 |
+
+  Rates use the same non-zero AI-labelled one-minute buckets as the initial full soaks.
+  ¹ Sampled once a minute from all container processes, including startup and the sampling
+  process. CPU is the sum of `ps` lifetime CPU percentages, not instantaneous utilization;
+  RSS can count shared pages more than once. ² Monitor `proc.cpu_pct` and `proc.rss_bytes`
+  for the engine: average of one-minute averages and maximum individual sample. Peak data growth,
+  relative to the initially empty directory, was approximately 1.11, 2.59 and 2.66 GB per
+  simulated day at N=100, 300 and 500 respectively. These are footprint high-water marks,
+  not retention estimates.
+
+  | N | Rejected logons | Forensics FAIL / skipped³ | A5 missing audit messages | Stats trade-ID gaps (missing) | Stats publisher-sequence gaps (missing) |
+  |---:|---:|---:|---:|---:|---:|
+  | 100 | 0 | 5 / 3 | 0 | 0 | 0 |
+  | 300 | 0 | 20 / 3 | 0 | 81,617 | 482,529 |
+  | 500 | 0 | 20 / 3 | 0 | 144,317 | 828,159 |
+
+  ³ The rerun used the image's 0.86.2 `pm-sim-forensics`; the initial reports identified
+  their tool as 0.86.1, so failure counts are not a controlled comparison. The skipped checks
+  were the optional slow checks E5–E7. N=100 failed A4, D6, D9, D11 and G3; N=300 and N=500
+  each failed A1, A2, B1, B2, B7, C1–C7, C12, D1, D2, D6, D9, D11, D12 and G3.
+  Stats publisher-sequence and trade-ID gaps can overlap.
+
+  A5 found no audit gaps in any rerun, including N=500 where the initial run missed 106
+  messages. This is encouraging for the larger buffer but one rerun cannot guarantee loss-free
+  delivery. The 300- and 500-trader stats gaps and forensic failures remain substantial;
+  every size again exceeded 400 orders/s in a one-minute bucket. Capacity and integrity
+  remain unvalidated, and the budget and retention decisions above are unchanged. The
+  accelerated clock still does not exercise wall-clock retention expiry. The 100-trader
+  rerun crossed midnight and archived approximately 6.21 GB of audit parts into 459 MB;
+  the other two runs did not cross midnight.
 - **WP-6 — docs and changelog.** `s300-sim-setup/README.md`; `docs/books/operator-setup`
   (installation ch. 010, example configs ch. 040, AI swarm ch. 030, running the exchange ch. 010);
   `ai-traders` book wording "100 AI traders"; participant-guide ch. on AI traders; reference
