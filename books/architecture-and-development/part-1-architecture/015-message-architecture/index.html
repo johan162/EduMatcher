@@ -9687,8 +9687,14 @@ it. The measured 14 000 of <a href="#seeing-what-was-lost">Seeing what was lost<
 <tr>
 <td>Engine PUB :5556</td>
 <td><code>SNDHWM</code></td>
-<td>1000 per subscriber (default)</td>
-<td>The publisher never waits; the depth that protects a subscriber is its own <code>RCVHWM</code></td>
+<td>20 000 per subscriber</td>
+<td>The publisher never waits; this adds to each subscriber's own <code>RCVHWM</code>, so a short stall in a subscriber's I/O thread does not drop messages</td>
+</tr>
+<tr>
+<td>pm-stats SUB</td>
+<td><code>RCVHWM</code></td>
+<td>300 000</td>
+<td>It takes almost every engine topic and writes each to a multi-GB SQLite database; at a 300-trader opening it queued about 94 000 messages (WP-5 soak)</td>
 </tr>
 <tr>
 <td>pm-audit, pm-alf-gwy, pm-balf-gwy, <code>pm-alf-console</code>, AI-trader worker SUB</td>
@@ -9697,7 +9703,7 @@ it. The measured 14 000 of <a href="#seeing-what-was-lost">Seeing what was lost<
 <td>They must see every message they take (audit, everything; gateways, fills for their clients). Deep enough to ride out an open or a burst, bounded so a stuck process cannot grow without limit</td>
 </tr>
 <tr>
-<td>pm-clearing, pm-stats, pm-md-gwy, pm-ralf-gwy, pm-dc-gwy SUB</td>
+<td>pm-clearing, pm-md-gwy, pm-ralf-gwy, pm-dc-gwy SUB</td>
 <td><code>RCVHWM</code></td>
 <td>100 000</td>
 <td>Same reason; they take fewer topics, so the same depth covers a longer burst</td>
@@ -9705,7 +9711,7 @@ it. The measured 14 000 of <a href="#seeing-what-was-lost">Seeing what was lost<
 <tr>
 <td><code>pm-monitor</code>'s engine SUB</td>
 <td><code>RCVHWM</code></td>
-<td>10 000</td>
+<td>20 000</td>
 <td>It only counts and samples events; a lost one costs a figure, not a record</td>
 </tr>
 <tr>

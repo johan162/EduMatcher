@@ -8894,8 +8894,9 @@ runs one agent on its own.</p>
 <ol>
 <li>The deployed configuration must list every agent as a participant with role
    <code>TRADER</code>. The <code>s150-*</code> examples register <code>AI001</code>–<code>AI020</code>, <code>s300-load</code>
-   registers <code>AI001</code>–<code>AI500</code>, <code>s300-sim</code> <code>AI001</code>–<code>AI100</code>. The swarm checks
-   this before it starts.</li>
+   registers <code>AI001</code>–<code>AI500</code>, <code>s300-sim</code> <code>AI001</code>–<code>AI100</code>. The <code>s300-sim</code>
+   variants register matching ranges from 100 to 300 in steps of 50. The
+   swarm checks this before it starts.</li>
 <li><code>pm-engine</code>, <code>pm-scheduler</code> (if sessions are enabled) and <code>pm-alf-gwy</code> are
    running. <code>pm-alf-gwy</code> accepts up to <code>max_connections</code> sessions (default
    1024).</li>
@@ -8914,9 +8915,13 @@ defaults, so one file serves several runs:</p>
 maker anchored to the true values (<code>pm-mm-bot --anchor-sim 0.3</code>), plus
 <a href="../../../operator-market/part-2-measure-and-close/090-market-model/"><code>pm-market-sim</code></a> and
 <code>pm-ai-swarm --count 20 --budget 40 --symbols-per-agent 1000</code>. The <code>ai-sim</code>
-profile runs the <code>s300-sim</code> example's swarm (<code>AI001</code>–<code>AI100</code>) and is set up to
-run for weeks; it is what the <code>edumatcher-ai-sim</code> container image starts — see
-<a href="../../../ai-traders/00-front/010-how-to-use-this-book/">AI Traders and Market Simulation</a>.</p>
+profile runs the swarm matching <code>EDUMATCHER_SIM_TRADERS</code> (100 by default)
+and is what the <code>edumatcher-ai-sim</code> container image starts — see
+<a href="../../../ai-traders/00-front/010-how-to-use-this-book/">AI Traders and Market Simulation</a>.
+The bundled sizes are 100, 150, 200, 250 and 300. Set
+<code>EDUMATCHER_SIM_TRADERS</code> to the same size as the deployed <code>s300-sim-N</code>
+configuration. Full-week capacity and retention validation is still in
+progress.</p>
 <div class="admonition warning">
 <p class="admonition-title">Anchor the market maker</p>
 <p>A passive <code>pm-mm-bot</code> without <code>--anchor-sim</code> refills its quotes around

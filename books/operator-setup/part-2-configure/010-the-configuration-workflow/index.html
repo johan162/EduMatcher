@@ -11636,7 +11636,7 @@ supplied as examples in an easy way. </p>
 </tr>
 <tr>
 <td><code>s300-sim-setup</code></td>
-<td><code>s300-sim</code></td>
+<td><code>s300-sim</code> (100 traders by default; <code>s300-sim-150</code> through <code>s300-sim-300</code> in steps of 50)</td>
 <td>sim</td>
 <td>300</td>
 <td>yes</td>
@@ -11648,9 +11648,10 @@ supplied as examples in an easy way. </p>
 <code>3</code>, <code>10</code>, <code>30</code>, or <code>150</code> and <code>&lt;profile&gt;</code> is one of <code>basic</code>, <code>nominal</code>, or
 <code>complex</code>. The exceptions are <code>s300-load</code>, the AI-trader load test bed
 (300 symbols, participants <code>AI001</code>–<code>AI500</code>), and <code>s300-sim</code>, the long-running
-simulated market (300 symbols, <code>AI001</code>–<code>AI100</code>, with a <code>market_sim.yaml</code>); neither
-has a profile or a <code>-nomm</code> variant. Any other shorthand also accepts an optional trailing <code>-nomm</code>
-(<code>s&lt;count&gt;-&lt;profile&gt;-nomm</code>, e.g. <code>s3-basic-nomm</code>) to deploy the
+simulated market (300 symbols, 100 AI traders by default, with matching
+<code>s300-sim-N</code> variants and a <code>market_sim.yaml</code>). These special examples have
+no profile or <code>-nomm</code> variant. The standard profile shorthands also accept an
+optional trailing <code>-nomm</code> (<code>s&lt;count&gt;-&lt;profile&gt;-nomm</code>, e.g. <code>s3-basic-nomm</code>) to deploy the
 no-market-maker-quotes variant of that same example — the <code>MARKET_MAKER</code>
 gateway is still present so a market maker can connect and quote, but the
 book starts with no seeded <code>market_maker_quotes</code> at all, so the very first

@@ -4789,6 +4789,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#ai-simulation-trader-count" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI-simulation trader count
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#how-the-default-is-selected" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10103,6 +10114,31 @@ where every <em>client</em> connects.</p>
 <td>unset</td>
 <td><code>pm-scheduler</code></td>
 <td>Default for <code>--start</code>: the session-local time (<code>YYYY-MM-DDTHH:MM</code>) the compressed clock starts at</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ai-simulation-trader-count">AI-simulation trader count<a class="headerlink" href="#ai-simulation-trader-count" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Read by</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EDUMATCHER_SIM_TRADERS</code></td>
+<td><code>100</code></td>
+<td><code>ai-sim</code> profile</td>
+<td>Selects the bundled <code>s300-sim</code> configuration and matching swarm size. Valid values are 100, 150, 200, 250 and 300</td>
+</tr>
+<tr>
+<td><code>EM_NUM_TRADERS</code></td>
+<td><code>100</code></td>
+<td>Simulation Compose file</td>
+<td>Host-side <code>.env</code> setting passed to the container as <code>EDUMATCHER_SIM_TRADERS</code>; set by the installer or <code>./edumatcher.sh traders N</code></td>
 </tr>
 </tbody>
 </table>
@@ -18134,7 +18170,7 @@ that file exists:</p>
 </tr>
 <tr>
 <td><code>ai-sim</code></td>
-<td><code>ai-swarm</code> set up to run for weeks on the <code>s300-sim</code> example: <code>pm-ai-swarm --swarm &lt;examples&gt;/s300-sim-setup/swarm.yaml --verbose</code> (<code>AI001</code>–<code>AI100</code>, 120 order actions a second), the market maker with the <code>symmetric</code> strategy (the passive one re-quotes on every change in other traders' orders, which with a hundred traders was most of the exchange's load), <code>pm-engine</code> without <code>--verbose</code>, <code>pm-stats --keep-days 7 --keep-order-events-days 2 --human-gateways 'TRADER*' --keep-human-order-events-days 7</code>, <code>pm-clearing --print-every 0 --retention-days 7</code>, <code>pm-audit --max-file-mb 256 --keep-days 7</code>, <code>pm-scheduler --on-close 'pm-eod run --pending --backup-keep-days 2 --backup-skip stats.db'</code>, plus a third API gateway instance, <code>monitor</code> on <code>8082</code>, for the admin monitor feed. What the <code>edumatcher-ai-sim</code> image runs; needs <code>s300-sim</code> deployed. See <a href="../../../ai-traders/part-3-run-it/110-the-simulation-container/">AI Traders and Market Simulation</a></td>
+<td><code>ai-swarm</code> on the <code>s300-sim</code> example, 100 AI traders by default and configurable up to 300 in steps of 50: <code>pm-ai-swarm --swarm &lt;examples&gt;/s300-sim-setup/swarm.yaml --verbose</code> (default budget 156 order actions a second), the market maker with the <code>symmetric</code> strategy, quieter logs and bounded statistics. The <code>EDUMATCHER_SIM_TRADERS</code> setting selects matching engine and swarm configurations. What the <code>edumatcher-ai-sim</code> image runs; needs <code>s300-sim</code> deployed. See <a href="../../../ai-traders/part-3-run-it/110-the-simulation-container/">AI Traders and Market Simulation</a>; full-week capacity and retention validation is still in progress</td>
 </tr>
 </tbody>
 </table>

@@ -12543,7 +12543,7 @@ market-data throttle.</p>
 <tr>
 <td>ZeroMQ high-water marks</td>
 <td><code>messaging/bus.py</code> and each consumer</td>
-<td>PUSH <code>SNDHWM</code> 1000 (fail fast); recorder and gateway <code>RCVHWM</code> 100 000–200 000; PUB default 1000 per subscriber</td>
+<td>PUSH <code>SNDHWM</code> 1000 (fail fast); recorder and gateway <code>RCVHWM</code> 100 000–300 000; PUB <code>SNDHWM</code> 20 000 per subscriber</td>
 <td>Decide how large a burst a consumer survives before PUB drops for it. Constants in code, not configuration — see <a href="../015-message-architecture/#buffer-sizes-and-why-they-are-what-they-are">Buffer sizes</a>.</td>
 </tr>
 </tbody>

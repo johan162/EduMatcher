@@ -9289,6 +9289,11 @@ compose file (the installer writes one) or on the command line, as in
 <td>The time zone of the trading hours</td>
 </tr>
 <tr>
+<td><code>EM_NUM_TRADERS</code></td>
+<td><code>100</code></td>
+<td>AI-trader count for the bundled simulation. Choose 100, 150, 200, 250 or 300</td>
+</tr>
+<tr>
 <td><code>EM_CONFIG_FILE</code></td>
 <td>—</td>
 <td>Your own engine configuration, as a path inside the container (below)</td>
@@ -9330,6 +9335,13 @@ compose file (the installer writes one) or on the command line, as in
 </tr>
 </tbody>
 </table>
+<p>Compose passes <code>EM_NUM_TRADERS</code> into the exchange container as
+<code>EDUMATCHER_SIM_TRADERS</code>; the entry point selects the matching engine
+configuration and <code>ai-sim</code> selects the matching swarm. The installer accepts
+the same values through <code>--num-tradersN</code>. After installation, change the
+bundled simulation with <code>./edumatcher.sh traders N</code>; shrinking an existing
+data set is refused. Full-week capacity and retention validation is still in
+progress.</p>
 <div class="admonition tip">
 <p class="admonition-title">Pin a version for a course</p>
 <p><code>latest</code> moves with every release. For a course that runs for weeks,
@@ -9487,17 +9499,23 @@ accelerated run.</p>
 <h2 id="changing-what-it-runs">Changing what it runs<a class="headerlink" href="#changing-what-it-runs" title="Permanent link">&para;</a></h2>
 <h3 id="your-own-configuration">Your own configuration<a class="headerlink" href="#your-own-configuration" title="Permanent link">&para;</a></h3>
 <p>The container deploys a configuration of your own when <code>EM_CONFIG_FILE</code>
-names one. Start from the deployed one:</p>
+names one. Start from the deployed one. The bundled configuration is a main
+file that includes <code>engine_base.yaml</code> and the <code>ai-traders/</code> blocks, so copy
+the whole directory (<code>./data</code> is the install's data directory):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>mkdir<span class="w"> </span>-p<span class="w"> </span>my-sim
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>./edumatcher.sh<span class="w"> </span>shell<span class="w"> </span>cat<span class="w"> </span>/data/ref_data/engine_config.yaml<span class="w"> </span>&gt;<span class="w"> </span>my-sim/engine_config.yaml
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>./edumatcher.sh<span class="w"> </span>shell<span class="w"> </span>cat<span class="w"> </span>/data/ref_data/market_sim.yaml<span class="w">    </span>&gt;<span class="w"> </span>my-sim/market_sim.yaml
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># edit my-sim/market_sim.yaml (or engine_config.yaml), then:</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>./edumatcher.sh<span class="w"> </span>config<span class="w"> </span>./my-sim/engine_config.yaml
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>./edumatcher.sh<span class="w"> </span>restart
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>cp<span class="w"> </span>-R<span class="w"> </span>data/ref_data/.<span class="w"> </span>my-sim/
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="c1"># edit my-sim/market_sim.yaml (or engine_config.yaml and its includes), then:</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>./edumatcher.sh<span class="w"> </span>config<span class="w"> </span>./my-sim/engine_config.yaml
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>./edumatcher.sh<span class="w"> </span>restart
 </code></pre></div>
-<p><code>config</code> copies both files into the install's <code>./config</code>, which is mounted
+<p><code>config</code> copies the main file, the files its <code>include:</code> list names and
+<code>market_sim.yaml</code> into the install's <code>./config</code>, which is mounted
 read-only at <code>/config</code>, and sets <code>EM_CONFIG_FILE=/config/engine_config.yaml</code>
-in <code>.env</code> so it stays set. If the configuration is refused, the container log
+in <code>.env</code> so it stays set. It also sets <code>EM_NUM_TRADERS</code> back to 100: a
+configuration of your own runs the default swarm of 100 AI traders
+(<code>AI001</code>–<code>AI100</code>), whatever count the bundled simulation used, so it must
+register at least those participants. To run more, change the swarm in the
+process profile (below). If the configuration is refused, the container log
 says why (<code>./edumatcher.sh logs edumatcher</code>) — check it first with
 <code>./edumatcher.sh shell pm-cverifier /config/engine_config.yaml</code>.</p>
 <p>A deployed configuration stays deployed: clearing <code>EM_CONFIG_FILE</code> alone does

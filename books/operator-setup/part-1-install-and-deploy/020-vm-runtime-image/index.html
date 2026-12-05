@@ -8940,7 +8940,7 @@ directly.</p>
 <p>From a checkout, through the Makefile:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nb">cd</span><span class="w"> </span>deployment/vm
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>make<span class="w"> </span>build<span class="w">                              </span><span class="c1"># VM named 'ems', local wheel</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>make<span class="w"> </span>build<span class="w"> </span><span class="nv">NAME</span><span class="o">=</span>ems-026<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">0</span>.26.0<span class="w">  </span><span class="c1"># a pinned PyPI release</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>make<span class="w"> </span>build<span class="w"> </span><span class="nv">NAME</span><span class="o">=</span>ems-0862<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">0</span>.86.2<span class="w">  </span><span class="c1"># a pinned PyPI release</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>make<span class="w"> </span>build<span class="w"> </span><span class="nv">DEV</span><span class="o">=</span><span class="m">1</span><span class="w">                        </span><span class="c1"># explicitly the wheel in ../../dist</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>make<span class="w"> </span><span class="nb">help</span><span class="w">                               </span><span class="c1"># every target and variable</span>
 </code></pre></div>
@@ -8948,10 +8948,11 @@ directly.</p>
 <code>make status</code> and the rest need no arguments afterwards.</p>
 <p>Without a repository checkout:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.86.2
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">    </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.87.0
 </code></pre></div>
 <p><code>curl_setup_vm.sh</code> downloads <code>mknode.sh</code> and <code>install_edumatcher.sh</code> into a
-temporary directory and forwards everything after <code>--</code> to <code>mknode.sh</code>. Set
+temporary directory and forwards everything after <code>--</code> to <code>mknode.sh</code>. Without
+<code>--version</code> or <code>--dev</code> it installs the latest PyPI release. Set
 <code>REPO_OWNER</code>, <code>REPO_NAME</code> or <code>REPO_REF</code> to pull them from a fork or branch.</p>
 <h3 id="mknodesh-options"><code>mknode.sh</code> options<a class="headerlink" href="#mknodesh-options" title="Permanent link">&para;</a></h3>
 <table>
@@ -8991,12 +8992,12 @@ temporary directory and forwards everything after <code>--</code> to <code>mknod
 <tr>
 <td><code>--version &lt;x.y.z&gt;</code></td>
 <td><code>dev</code></td>
-<td>PyPI release to install</td>
+<td>PyPI release to install; <code>latest</code> takes the newest release</td>
 </tr>
 <tr>
 <td><code>--dev</code></td>
 <td>—</td>
-<td>Install the local wheel from the repository's <code>dist/</code>. This is what happens by default when no <code>--version</code> is given</td>
+<td>Install the local wheel from the repository's <code>dist/</code> that matches the version in <code>pyproject.toml</code>. This is what happens by default when no <code>--version</code> is given</td>
 </tr>
 <tr>
 <td><code>--snapshot</code></td>
@@ -9023,8 +9024,8 @@ temporary directory and forwards everything after <code>--</code> to <code>mknod
 <div class="admonition warning">
 <p class="admonition-title">The default is <code>--dev</code>, not a release</p>
 <p><code>DEFAULT_VERSION</code> is <code>dev</code>, so a bare <code>mknode.sh</code> or <code>make build</code> installs
-the wheel from the repository's <code>dist/</code> directory and fails if none is
-there. Run <code>poetry build</code> first, or pass <code>--version</code>/<code>VERSION=</code>.</p>
+the wheel for the current <code>pyproject.toml</code> version from the repository's
+<code>dist/</code> directory and stops before creating the VM if it is missing. Run <code>poetry build</code> first, or pass <code>--version</code>/<code>VERSION=</code>.</p>
 </div>
 <h2 id="what-provisioning-does">What provisioning does<a class="headerlink" href="#what-provisioning-does" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart TD
@@ -9117,13 +9118,15 @@ nonsense, one command puts the VM back to freshly-provisioned.</p>
 </code></pre></div>
 <p>For a new release, prefer an immutable rebuild under a new name so the old VM
 stays available:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>make<span class="w"> </span>build<span class="w"> </span><span class="nv">NAME</span><span class="o">=</span>ems-026<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">0</span>.26.0
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>make<span class="w"> </span>build<span class="w"> </span><span class="nv">NAME</span><span class="o">=</span>ems-0862<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">0</span>.86.2
 </code></pre></div>
 <p>To reprovision an existing VM in place with the wheel built from your
 checkout (<code>dist/edumatcher-&lt;version&gt;-py3-none-any.whl</code>, so run <code>poetry build</code>
 first):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>./mkupd.sh<span class="w"> </span>--vm-name<span class="w"> </span>ems
 </code></pre></div>
+<p><code>mkupd.sh</code> does not retake the <code>clean</code> snapshot, so <code>make restore</code> afterwards
+returns the VM to the release it was first built with.</p>
 <h2 id="development-nodes-are-a-different-thing">Development nodes are a different thing<a class="headerlink" href="#development-nodes-are-a-different-thing" title="Permanent link">&para;</a></h2>
 <p><code>mkdevnode.sh</code> builds a larger <em>development workstation</em> VM from a checkout,
 with SSH access and the toolchain <code>scripts/verify_setup.sh</code> checks for. It is

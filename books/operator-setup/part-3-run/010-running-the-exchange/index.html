@@ -9928,11 +9928,18 @@ reported as such, so it is safe to re-run after adding one by hand.</p>
 </tr>
 <tr>
 <td><code>ai-sim</code></td>
-<td><code>ai-swarm</code> on the <code>s300-sim</code> example, set up to run for weeks: <code>AI001</code>–<code>AI100</code>, a symmetric market maker, quieter logs and bounded statistics</td>
+<td><code>ai-swarm</code> on the <code>s300-sim</code> example (100 AI traders by default; configurable up to 500 in steps of 50), a symmetric market maker, quieter logs and bounded statistics</td>
 <td>The long-running simulation of the <a href="../../../ai-traders/00-front/010-how-to-use-this-book/">AI Traders and Market Simulation</a> book and the <code>edumatcher-ai-sim</code> image</td>
 </tr>
 </tbody>
 </table>
+<p>For the container installation, choose the count with
+<code>./edumatcher.sh traders N</code> or <code>install.sh --sim --num-tradersN</code>; both accept
+only 100, 150, 200, 250 or 300. For a manually started
+profile, deploy the matching <code>s300-sim-N</code> example and set
+<code>EDUMATCHER_SIM_TRADERS=N</code>. Full-week capacity and retention validation is
+still in progress; see the
+<a href="../../../ai-traders/part-3-run-it/110-the-simulation-container/">simulation container guide</a>.</p>
 <p>The built-ins are used as they are when no configuration file exists.
 <code>pm-opctl-cli init</code> writes all six to <code>&lt;DATA_DIR&gt;/emo-config.yaml</code>, and once
 that file exists <strong>its profiles replace the built-ins entirely</strong>. That is the
