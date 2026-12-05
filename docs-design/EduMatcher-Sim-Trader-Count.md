@@ -388,6 +388,16 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
   accelerated clock still does not exercise wall-clock retention expiry. The 100-trader
   rerun crossed midnight and archived approximately 6.21 GB of audit parts into 459 MB;
   the other two runs did not cross midnight.
+
+  **Stats-ingest fix and 300-trader soak (2026-12-05).** The stats loss was traced to
+  per-message SQLite commits on a multi-GB `stats.db` and fixed: group commit, pragmas,
+  stats `RCVHWM` 300 000, and feed-lag gauges
+  ([findings §6](EduMatcher-WP5-Soak-Findings-and-Actions.md#6-outcome-stats-ingest-fix-and-300-trader-soak-2026-12-05)).
+  A repeat seven-hour N=300 soak had no stats feed gaps, no dropped records and no missed
+  audit messages, and A1, A2, B1, B2, B7 and C1–C5 passed. The remaining forensic failures
+  are the engine/forensic-model items of the findings document. The engine main thread
+  (90% of a core) and the stats receive thread (96%) are near single-core saturation at each
+  opening. **300 is the supported maximum; 500 is not supported.**
 - **WP-6 — docs and changelog.** `s300-sim-setup/README.md`; `docs/books/operator-setup`
   (installation ch. 010, example configs ch. 040, AI swarm ch. 030, running the exchange ch. 010);
   `ai-traders` book wording "100 AI traders"; participant-guide ch. on AI traders; reference
@@ -403,11 +413,12 @@ Order: WP-1 → WP-2 → WP-3 → WP-4; WP-5 after WP-3 (can run beside WP-4); W
 
 ## 6. Risks and open points
 
-1. **Capacity beyond 100 is unvalidated for the sim profile.** `s300-load` proves the engine and
+1. **Capacity beyond 300 is unvalidated for the sim profile.** `s300-load` proves the engine and
    swarm at 500 agents / 1 000 orders/s *without* collars, circuit breakers and enforced MM
-   obligations; the sim runs with all three. WP-5 measurements exceeded the 400 orders/s cap and
-   found data-integrity gaps; do not promise 500 until follow-up work establishes capacity and
-   integrity.
+   obligations; the sim runs with all three. After the stats-ingest fix one N=300 soak was
+   loss-free (2026-12-05). At 500, the engine's single main thread saturates at the open and
+   the stats backlog is modelled at 140–200k messages; do not promise more than 300 until
+   follow-up work establishes capacity and integrity.
 2. **Disk.** Linear in orders; see §3.3. The host needs tens of GB for a multi-week 500-trader run.
    The installer should print a one-line warning for N ≥ 300.
 3. **Older releases.** `--num-tradersN` only works with images from a release that ships the

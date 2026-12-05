@@ -138,7 +138,8 @@ import sys
 import threading
 import time
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Generator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, timezone, tzinfo
 from pathlib import Path
@@ -149,7 +150,8 @@ import errno
 import zmq
 
 from edumatcher.config_artifact import exit_on_config_error
-from edumatcher.health import HealthReporter, counter
+from edumatcher.health import HealthReporter, counter, gauge
+from edumatcher.models.envelope import ulid_millis
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.config import (
     ENGINE_PULL_ADDR,
@@ -237,9 +239,10 @@ _DEBUG_SUMMARY_INTERVAL_SEC = 5.0
 
 # Receive high-water mark for both subscriber sockets. ZMQ's default of 1000
 # messages is shallow for a recorder that also writes to SQLite between reads:
-# a burst deeper than the mark is dropped silently at the socket. Matches the
-# order of magnitude pm-log-srv already uses for its publisher.
-_SUB_RCVHWM = 100_000
+# a burst deeper than the mark is dropped silently at the socket. The 300-trader
+# soak (WP-5) queued about 94 000 messages at an opening on a multi-GB stats.db;
+# 300 000 (about 200 MB at worst, held only during a burst) leaves ~3x headroom.
+_SUB_RCVHWM = 300_000
 _ENGINE_RETRY_SEC = 1.0
 
 
@@ -793,10 +796,18 @@ def _configure_sql_trace(conn: sqlite3.Connection, enabled: bool) -> None:
     conn.set_trace_callback(_trace)
 
 
+#: wal_autocheckpoint and mmap_size are for write throughput under a swarm.
+#: order_events' order_id index takes random UUIDs, so every insert dirties
+#: its own leaf page; checkpointing those every 1 000 pages (the default) and
+#: reading them through the page cache cost more than the inserts. Measured
+#: on a 3 GB stats.db replaying a 300-trader opening burst: 4 500 → 6 400
+#: messages a second. A checkpoint now copies up to ~160 MB of WAL.
 _PRAGMAS = """
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
 PRAGMA busy_timeout = 5000;
+PRAGMA wal_autocheckpoint = 40000;
+PRAGMA mmap_size = 4294967296;
 """
 
 
@@ -1020,6 +1031,13 @@ class StatsProcess:
         self._events_recorded = 0
         self._records_dropped = 0
         self._feed_gaps = 0
+        # Age of the oldest message received since the last metric sample:
+        # how far behind the publishers the recorder is running.
+        self._feed_lag_ms = 0.0
+        # Set while _receive_engine_batch holds one transaction open over a
+        # drained batch; _txn then isolates each message with a savepoint.
+        self._batch_open = False
+        self._batch_start_recorded = 0
         self._record_retention_meta()
         # Built once: the retention settings do not change while running.
         self._prune_plan = self._prune_statements()
@@ -1057,14 +1075,7 @@ class StatsProcess:
         self._trade_seq_disabled = False
         # Seeded from trade_log, so a restart compares the run's end and its
         # next trade with what was recorded before it (as pm-clearing does).
-        row = self._conn.execute(
-            "SELECT trade_id FROM trade_log"
-            " WHERE trade_id GLOB '[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9]*'"
-            " ORDER BY trade_id DESC LIMIT 1"
-        ).fetchone()
-        if row is not None:
-            run_text, suffix_text = str(row[0]).split("-", 1)
-            self._last_trade_id = (int(run_text), int(suffix_text))
+        self._last_trade_id = self._recorded_last_trade_id()
 
         # topic -> last publisher sequence seen, for detecting drops on every
         # subscribed stream. _unsequenced_topics latches topics with no
@@ -1138,6 +1149,95 @@ class StatsProcess:
         )
         if self._sql_trace:
             log.info("SQLite SQL trace enabled for stats writer connection")
+
+    def _recorded_last_trade_id(self) -> tuple[int, int] | None:
+        """The newest engine trade id in trade_log as (run_seq, suffix)."""
+        row = self._conn.execute(
+            "SELECT trade_id FROM trade_log"
+            " WHERE trade_id GLOB '[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9]*'"
+            " ORDER BY trade_id DESC LIMIT 1"
+        ).fetchone()
+        if row is None:
+            return None
+        run_text, suffix_text = str(row[0]).split("-", 1)
+        return int(run_text), int(suffix_text)
+
+    @contextmanager
+    def _txn(self) -> Generator[None]:
+        """One message's writes, all or nothing.
+
+        Outside a batch this is its own transaction, as ``with conn`` was.
+        Inside one (``_receive_engine_batch``) it is a savepoint, so a failing
+        message still undoes only its own writes while the batch pays for one
+        COMMIT instead of one per message.
+        """
+        if not self._batch_open:
+            with self._conn:
+                yield
+            return
+        self._conn.execute("SAVEPOINT msg")
+        try:
+            yield
+        except BaseException:
+            if self._conn.in_transaction:
+                self._conn.execute("ROLLBACK TO msg")
+                self._conn.execute("RELEASE msg")
+            else:
+                # SQLite rolled back the whole batch itself (disk full, I/O
+                # error): the messages before this one are gone as well.
+                self._batch_lost("the batch was rolled back by SQLite")
+                self._conn.execute("BEGIN")
+            raise
+        self._conn.execute("RELEASE msg")
+
+    def _receive_engine_batch(self) -> None:
+        """Record what is already queued on the engine SUB, in one transaction.
+
+        Takes up to ``_DRAIN_PER_WAKE`` messages before polling again: one
+        poll per message was a syscall, a prune check and a health tick for
+        every book update (P4). One COMMIT per message capped the recorder at
+        about 5 000 messages a second, under what a 300-trader opening burst
+        delivers, and ZeroMQ dropped the excess (WP-5 soak).
+        """
+        with self._lock:
+            self._conn.execute("BEGIN")
+        self._batch_open = True
+        self._batch_start_recorded = self._events_recorded
+        try:
+            self._receive_one_engine_message()
+            drained = 1
+            while drained < _DRAIN_PER_WAKE and self.sub.poll(0):
+                self._receive_one_engine_message()
+                drained += 1
+        finally:
+            self._batch_open = False
+            try:
+                with self._lock:
+                    self._conn.commit()
+            except sqlite3.Error as exc:
+                with self._lock:
+                    self._conn.rollback()
+                self._batch_lost(f"commit failed: {exc}")
+
+    def _batch_lost(self, reason: str) -> None:
+        """Account for a batch whose writes were rolled back, and resync.
+
+        The records counted as recorded since the batch began are dropped
+        instead. The in-memory state they advanced (rollups, snapshot
+        baselines, the trade-gap cursor) is discarded and rebuilt from the
+        database on next use, so it cannot run ahead of what is stored.
+        """
+        lost = self._events_recorded - self._batch_start_recorded
+        log.error("lost %d recorded event(s): %s", lost, reason)
+        self._events_recorded -= lost
+        self._records_dropped += lost
+        self._dbg_count("records_dropped", lost)
+        self._batch_start_recorded = self._events_recorded
+        self._accum.clear()
+        self._index_accum.clear()
+        self._last_snap_mid.clear()
+        self._instrument_written.clear()
+        self._last_trade_id = self._recorded_last_trade_id()
 
     def _dbg_count(self, key: str, amount: int = 1) -> None:
         """Count an event. Always counts; only the *summary* needs DEBUG.
@@ -1215,7 +1315,7 @@ class StatsProcess:
             seq,
         )
         self._feed_gaps += 1
-        with self._lock, self._conn:
+        with self._lock, self._txn():
             self._conn.execute(
                 INSERT_FEED_GAP,
                 (
@@ -1312,7 +1412,7 @@ class StatsProcess:
         )
         self._feed_gaps += 1
         ts = datetime.now(tz=timezone.utc).isoformat(timespec="milliseconds")
-        with self._conn:
+        with self._txn():
             self._conn.execute(
                 INSERT_FEED_GAP,
                 (
@@ -1342,7 +1442,7 @@ class StatsProcess:
         ):
             return
         now = datetime.now(tz=timezone.utc).isoformat(timespec="milliseconds")
-        with self._conn:
+        with self._txn():
             self._conn.execute(
                 UPSERT_INSTRUMENT,
                 (symbol, tick_decimals, 10.0**-tick_decimals, source, now),
@@ -1477,7 +1577,7 @@ class StatsProcess:
 
     def _flush_daily(self, acc: _DayAccum) -> None:
         """Persist *acc* in its own transaction."""
-        with self._conn:
+        with self._txn():
             self._write_daily(acc)
 
     def _write_daily(self, acc: _DayAccum) -> None:
@@ -1560,7 +1660,7 @@ class StatsProcess:
 
     def _flush_index_daily(self, acc: _IndexDayAccum) -> None:
         """Persist *acc* in its own transaction."""
-        with self._conn:
+        with self._txn():
             self._write_index_daily(acc)
 
     def _write_index_daily(self, acc: _IndexDayAccum) -> None:
@@ -1636,7 +1736,7 @@ class StatsProcess:
             # One transaction for both writes. The rollup is reconstructed
             # from trade_log on restart, so committing them separately would
             # let a crash in between leave the two permanently disagreeing.
-            with self._conn:
+            with self._txn():
                 # The insert decides first whether this is a new trade (K9 /
                 # S1): a repeated trade_id is dropped before it can touch the
                 # rollup or the gap tracker.
@@ -1759,7 +1859,7 @@ class StatsProcess:
                 snap_ts = datetime.fromtimestamp(now_epoch, tz=timezone.utc).isoformat(
                     timespec="seconds"
                 )
-                with self._conn:
+                with self._txn():
                     cursor = self._conn.execute(
                         INSERT_SNAPSHOT,
                         (
@@ -1846,7 +1946,7 @@ class StatsProcess:
             acc.on_update(level, aggregate_cap, session_state)
             # Single transaction — the rollup is reconstructed from these
             # snapshot rows on restart, so the two must not diverge.
-            with self._conn:
+            with self._txn():
                 self._write_index_daily(acc)
                 self._conn.execute(
                     INSERT_INDEX_SNAPSHOT,
@@ -1938,7 +2038,7 @@ class StatsProcess:
         if quantity is None:
             quantity = payload.get("qty")
 
-        with self._lock, self._conn:
+        with self._lock, self._txn():
             self._conn.execute(
                 INSERT_ORDER_EVENT,
                 (
@@ -2036,14 +2136,7 @@ class StatsProcess:
                 self._receive_one_index_message()
 
             if self.sub in socks:
-                # Take what is already queued, up to a bound, before polling
-                # again: one poll per message was a syscall, a prune check and
-                # a health tick for every book update (P4).
-                self._receive_one_engine_message()
-                drained = 1
-                while drained < _DRAIN_PER_WAKE and self.sub.poll(0):
-                    self._receive_one_engine_message()
-                    drained += 1
+                self._receive_engine_batch()
         self._drain()
 
     def _drain(self) -> None:
@@ -2073,6 +2166,12 @@ class StatsProcess:
 
         try:
             env = decode_envelope(frames)
+            if env is not None:
+                sent_ms = ulid_millis(env.msg_id)
+                if sent_ms is not None:
+                    lag = time.time() * 1000 - sent_ms
+                    if lag > self._feed_lag_ms:
+                        self._feed_lag_ms = lag
             recorded = self._dispatch(
                 topic, payload, env.msg_id if env is not None else None
             )
@@ -2169,7 +2268,7 @@ class StatsProcess:
             self._prune_deleted = 0
         still_pending = []
         for statement, params in self._prune_pending:
-            with self._lock, self._conn:
+            with self._lock, self._txn():
                 deleted = self._conn.execute(statement, params).rowcount
             self._prune_deleted += deleted
             if deleted >= _PRUNE_BATCH_ROWS:
@@ -2374,11 +2473,15 @@ class StatsProcess:
         self._reporter = reporter
 
     def metric_samples(self) -> list[MetricSample]:
-        """Design §8.5, plus records_dropped: events that failed to persist."""
+        """Design §8.5, plus records_dropped: events that failed to persist,
+        and feed_lag_ms: the age of the oldest message received since the
+        previous sample (0 when idle), how far behind the feed recording is."""
+        lag, self._feed_lag_ms = self._feed_lag_ms, 0.0
         return [
             counter("stats.events_recorded", self._events_recorded),
             counter("stats.records_dropped", self._records_dropped),
             counter("stats.feed_gaps", self._feed_gaps),
+            gauge("stats.feed_lag_ms", round(lag)),
         ]
 
     def close(self) -> None:

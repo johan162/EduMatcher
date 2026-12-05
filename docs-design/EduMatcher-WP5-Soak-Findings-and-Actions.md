@@ -2,7 +2,9 @@
 
 Date: 2026-12-04
 
-Status: investigation; actions proposed, not implemented
+Status: stats-ingest part of P0/P1 implemented and verified by one clean
+seven-hour 300-trader soak (2026-12-05, [§6](#6-outcome-stats-ingest-fix-and-300-trader-soak-2026-12-05));
+durable replay/repair (P1 items 3–4), the halt/reopen P1 and P2 remain open
 
 ## Summary
 
@@ -36,6 +38,15 @@ checks can report consequences of the same missing event.
    evidence for these recordings, not a guarantee of future audit
    completeness. Healthy containers do not establish data completeness.
    The 300- and 500-trader configurations are **not signed off**.
+
+**Update (2026-12-05).** The stats bottleneck was measured. It was
+per-message SQLite commits, plus WAL checkpointing and a random-key index on
+a multi-GB `stats.db`. It was fixed by group commit, tuned pragmas and a
+deeper subscriber buffer. A repeat seven-hour 300-trader soak then recorded
+**no stats feed gaps, no dropped records and no missed audit messages**, and
+every forensic check that depends on complete stats data passed. On this
+evidence the safe upper limit is **300 AI traders**; 500 is not supported.
+See [§6](#6-outcome-stats-ingest-fix-and-300-trader-soak-2026-12-05).
 
 ## 1. What a missing stats trade ID means
 
@@ -302,6 +313,20 @@ production business-date semantics to accommodate accelerated tests.
 incomplete; a normal healthy process cannot mask it. Operators can locate
 and preserve the exact source records and know when a repair is complete.
 
+**Outcome (2026-12-05).**
+- *Item 1:* the runs, including the new one, are retained in session
+  storage ([§5](#5-evidence-and-reproduction)); they are still not a
+  repository fixture.
+- *Item 2:* this already held. A gap writes a `feed_gaps` row, logs an
+  ERROR and makes pm-stats DEGRADED through the `stats_feed_gaps` rule
+  (seven times in the 2026-12-04 run). New: a batch SQLite could not
+  commit is counted in `stats.records_dropped` and logged as "lost N
+  recorded event(s)", so loss inside stats can no longer be silent.
+  `stats.feed_lag_ms` and `audit.feed_lag_ms` now show how far behind each
+  recorder is *before* it loses anything.
+- *Item 3:* superseded by the P1 fix and the clean soak in §6; the limit
+  is 300 traders.
+
 ### P1 — Measure, then make stats ingest and recovery reliable
 
 1. Measure subscribed arrival and persistence rates by topic, end-to-end
@@ -331,6 +356,15 @@ the seven-hour 100/300/500 runs with measured lag and resource use; require
 zero unexplained publisher or trade-ID gaps and exact cross-store equality
 through the verified common cut. Repeat enough runs to characterize
 variability; a single clean run is not a reliability guarantee.
+
+**Outcome (2026-12-05).**
+- *Items 1–2:* done (§6.1–6.3). Group commit, pragmas, a 300 000-message
+  `RCVHWM` and feed-lag gauges; one clean 300-trader soak.
+- *Items 3–4 (durable replay and repair):* **not done**. PUB/SUB is still
+  best effort. The fix removes the cause at 300 traders and makes any
+  remaining loss visible; it does not make loss recoverable.
+- *Acceptance:* only one run was made, at 300 traders only. 100 traders
+  had no loss before the fix. 500 is outside the supported limit (§6.5).
 
 ### P1 — Fix halt/reopen state publication and define dispatch semantics
 
@@ -397,3 +431,202 @@ Open SQLite databases read-only and close connections; do not modify the
 originals. For the archive comparison, run the retained `investigate_g3.py`
 against the same data. The forensic `report.md` and `findings.json` contain
 the full check results, samples, comparison cut and tool version.
+
+The run after the stats-ingest fix (§6) is retained alongside:
+
+```text
+/home/ljp/.copilot/session-state/4561740c-fb74-4d39-b617-e53fffe6c216/files/wp6-runs/
+  300/                      stopped-run data directory (all databases, audit, logs)
+  300-forensics/            report.md and findings.json
+  300-threads.csv           per-thread CPU ticks, every 10 s, every container process
+  300-container.log, 300-*-health.txt, 300-*-processes.txt, 300-resources.csv
+  300-analysis.txt          output of analyze.py
+  run.sh, thread_sampler.py, analyze.py
+../wp6-stats-bench/         bench2.py, bench_audit.py, burst300.pkl (replayed opening burst)
+```
+
+## 6. Outcome: stats ingest fix and 300-trader soak (2026-12-05)
+
+### 6.1 What the bottleneck was (measured)
+
+The measurement replayed a real 300-trader opening burst of 395,008
+messages, captured from the 2026-12-04 run's audit trail. It drove the real
+`StatsRecorder` receive path, using a fake socket in place of ZeroMQ. All
+rates are messages per second.
+
+| Configuration | Empty `stats.db` | Real 3.1 GB `stats.db` |
+|---|---:|---:|
+| Before: one transaction per message | 4,100 | **2,700** |
+| One transaction per drained batch (≤ 1000 messages) | 7,100 | 4,500 |
+| + `wal_autocheckpoint = 40000` | 13,800 | 5,600 |
+| + `mmap_size = 4 GiB` (shipped) | — | **6,400** |
+| Not shipped: + drop `idx_oe_order_id` | — | 8,900 |
+
+- **Commits.** With one transaction per message, `COMMIT` took about 71%
+  of the time.
+- **Large database.** On the large database the cost moves to page I/O.
+  One reason is the default WAL checkpoint, which runs every 1,000 pages.
+  The other is the `order_events(order_id)` index: order ids are random
+  UUID hex, so every insert dirties a random leaf page.
+- **No effect:** `cache_size` made no difference, and batches larger than
+  1,000 messages helped only marginally.
+
+pm-audit drained the same kind of burst at about 20,500 messages/s, well
+above the 12,800/s all-topic peak, so audit needed no throughput change.
+
+### 6.2 What changed
+
+- **Group commit** in `pm-stats`
+  ([`stats/main.py`](../src/edumatcher/stats/main.py)).
+  - The receive loop wraps each wake-up's drain (up to 1,000 messages) in
+    one transaction. Each message runs in its own `SAVEPOINT`, so a failing
+    message rolls back only itself, as before.
+  - If SQLite aborts the whole transaction, or the final `COMMIT` fails,
+    the batch's records are counted in `stats.records_dropped` and logged
+    once at ERROR. The in-memory rollups and the trade-id cursor are then
+    re-seeded from the database, so no later row builds on data that was
+    never stored.
+  - Shutdown drains unbatched, as before.
+- **Pragmas** `wal_autocheckpoint = 40000` and `mmap_size = 4 GiB`.
+- **`RCVHWM` 100 000 → 300 000** on both stats subscribers, and
+  pm-monitor's engine SUB 10 000 → 20 000. The buffer table in the
+  architecture book is corrected, including the engine PUB `SNDHWM`, which
+  was still shown as the default 1000.
+- **New gauges** `stats.feed_lag_ms` and `audit.feed_lag_ms`.
+  - Each is the largest age (wall clock, from the envelope's ULID) of any
+    message the recorder took since its previous sample.
+  - These measure backlog directly; `proc.loop_lag_ms` does not.
+- **Tests.** Five contract tests in `tests/test_stats_group_commit.py` and
+  one in `tests/test_audit_main_runtime.py`; all six failed before the
+  change. Full suite: 16,668 passed, 2 skipped.
+
+### 6.3 The soak
+
+The soak used image `0.87.0-wp6` (HEAD `8f4134f80` plus these changes),
+300 AI traders, `EM_SPEED=24`, and seven wall-clock hours (seven trading
+days). It used the same profile and orchestration as the 2026-12-04 run.
+It also sampled per-thread CPU every 10 s from `/proc/<pid>/task/*/stat`.
+All processes were healthy at the end.
+
+| Measure | 2026-12-04 (before) | 2026-12-05 (after) |
+|---|---:|---:|
+| Stats feed gaps: publisher seq / trade ids (missing) | 482,529 / 81,617 | **0 / 0** |
+| `stats.records_dropped` | 0 | **0** |
+| `audit.missed_messages` | 0 | **0** |
+| Stats events recorded | 11,074,227 | 11,373,556 |
+| ERROR log lines | 24,459 (stats gaps) | 2 (engine p99 CRIT) |
+| Forensics FAIL / PASS (E5–E7 skipped) | 20 / 30 | **13 / 37** |
+
+**Forensic checks now passing:** A1, A2, B1, B2, B7, C1, C3, C4 and C5,
+every check that compares stats with clearing or needs complete order
+lifecycles. A1's cross-store trade-id equality now holds exactly
+(1,470,758 trades).
+
+**Forensic checks still failing** (C2, C6, C7, C12, D1, D2, D6, D9, D11,
+D12, G3) are the engine/forensic-model findings of §3 and the P1/P2
+halt/reopen and forensic actions above. Their violation counts moved
+between runs, since this was a different random market, but none of them
+depends on stats completeness.
+
+**B4 and B6 newly fail.** Both are midnight-boundary artefacts, not data
+loss. This run crossed local midnight (Europe/Stockholm) inside the fourth
+simulated trading session; the 2026-12-04 run never crossed midnight.
+- **B6.** pm-monitor charges a counter delta to the date of the flush
+  that writes it. As a result, 379 `engine.trades` that clearing dates
+  12-04 were counted on 12-05. The run totals are equal (1,470,758 on each
+  side).
+- **B4.** Clearing's `gateway_daily_summary` row for 12-04 was last
+  updated 0.33 s after midnight, and its `end_net_qty` took the live
+  position, including the first 12-05 trade. AI199/JBHT shows −345 instead
+  of −358 (a 13-share buy at 00:00:00.04); AI121/HSY shows −184 instead of
+  −249 (65 shares). Buy and sell quantities per day are correct. This is
+  a small clearing defect that only appears when trading spans midnight,
+  which happens in accelerated simulations; it is a For-Later candidate.
+
+The scheduler logged one `--on-close command exited 3`. That is pm-eod's
+"warn" status: the 12-04 close snapshot changed after it was settled,
+because several accelerated closes fall on one wall date (as G3, §3.7). It
+also happened in the earlier 100-trader run.
+
+### 6.4 Headroom at 300 traders
+
+The worst stats lag came at each opening auction and continuous-trading
+start. The backlog is estimated from engine input × the burst's
+stats-records-per-engine-message ratio (≈ 2.45), minus the measured drain.
+
+| Day | Peak arrival (records/s) | Peak drain (records/s) | Peak `stats.feed_lag_ms` | Est. peak backlog | Peak `audit.feed_lag_ms` |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 7,160 | 8,550 | 631 | 10,000 | 703 |
+| 2 | 9,080 | 7,300 | 6,785 | 47,000 | 1,619 |
+| 3 | 10,310 | 7,100 | 15,852 | 93,000 | 2,438 |
+| 4 | 7,210 | 5,700 | 8,645 | 49,000 | 4,235 |
+| 5 | 7,810 | 6,300 | 12,569 | 62,000 | 2,265 |
+| 6 | 8,470 | 5,400 | 7,475 | 48,000 | 6,804 |
+| 7 | 9,020 | 5,700 | 18,811 | 94,000 | 3,592 |
+
+- **Stats.** The worst backlog, about 94,000 messages, used 78% of the
+  120,000 (RCVHWM + SNDHWM) budget the soak image had. That margin was too
+  thin, which is why the shipped `RCVHWM` is 300,000: about 3.4× headroom
+  for about 200 MB of memory, held only during a burst (about 0.7 kB per
+  message).
+- **Drain slows as the DB grows.** Peak drain fell from 8,550/s to
+  5,700/s as `stats.db` grew to 3.25 GB. Accelerated runs pack seven
+  trading days into seven hours, so wall-clock retention
+  (`--keep-order-events-days`) never prunes; in real-time operation the
+  database stays bounded by retention.
+- **Single-core use.** The stats receive thread reached 95.7% of one core
+  in the worst 10 s window (p99 82.8%). The engine main thread reached
+  89.8% (p99 78.1%); `engine.busy_pct` showed 100% in 95 samples, but it
+  is an estimate (sampled mean × count, clamped) and overstates load.
+  Audit's receive thread peaked at 85.2%. No other thread exceeded 76%,
+  apart from brief spikes in the AI worker processes.
+
+### 6.5 Safe upper limit and what would raise it
+
+The limiting resources are single Python threads, one core each, not the
+host, which has 36 hardware threads and 125 GB.
+
+| Thread | Peak use at 300 traders | Consequence when exceeded |
+|---|---|---|
+| pm-stats receive | 96% of a core at the open; drain 5.4–8.5k records/s | Backlog grows; data is lost once it passes the HWM |
+| pm-engine main | 90% of a core at the open; about 4,200 msgs/s in | Latency: p99 handle time reached 24 ms (two CRIT events); intake is the ceiling |
+| pm-audit receive | 85% of a core | Backlog; audit drains about 20k/s, so it is not the first limit |
+
+Engine input peaked at about 4,200 msgs/s (10 s) here, against 4,455/s at
+500 traders in the earlier run. The engine is therefore close to the most
+it can take in during an opening, and adding traders mainly stretches the
+burst. Modelling the earlier runs' arrival curves against this drain gives
+these stats backlogs:
+- 100 traders: none.
+- 300 traders: 60–95k.
+- 500 traders: about 140–200k, assuming drain stays at 5.7k/s.
+
+**Recommendation.**
+- **300 AI traders is the supported maximum.** It is validated by one
+  clean seven-hour run, with about 3× stats buffer headroom after the
+  `RCVHWM` change.
+- **350–400 is plausible but unverified.** The engine would run saturated
+  for longer at each open.
+- **500 is not supported.** The engine main thread saturates at the open,
+  and the stats backlog would approach even the new 300k HWM as the
+  database grows.
+
+**Steps that would raise the limit or the margin,** in order of value for
+cost:
+1. **A `stats_feed_lag_ms` threshold rule** (WARN, for example, at 30 s)
+   so an operator is warned before loss rather than after. The gauge
+   exists; the rule needs a `MonitorThresholds` band and its config,
+   verifier and documentation.
+2. **Replace or drop the `idx_oe_order_id` index.** Measured at 6.4k →
+   8.9k/s on the 3.1 GB database. This needs a decision, because order
+   lookups by `order_id` use the index.
+3. **Stagger the AI traders' opening activity,** or lower the opening
+   target. That flattens the burst both the engine and stats must absorb,
+   without code in either.
+4. **Split stats receive from persistence** (P1 item 2). This only helps
+   with a bounded, loss-reporting queue between them; it removes the GIL
+   contention between `recv` and SQLite.
+5. **Durable replay and repair** (P1 items 3–4). This is the only step
+   that makes loss *recoverable* rather than merely rare and visible.
+6. **Repeat the 300-trader soak** at least twice more, and run a 350/400
+   soak, before raising the documented limit.

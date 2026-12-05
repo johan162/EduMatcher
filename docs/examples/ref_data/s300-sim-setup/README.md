@@ -7,7 +7,7 @@ book, and the default of the `edumatcher-ai-sim` container image.
 - Symbols: 300 (the 150 `s150` tickers plus 150 more)
 - Participants: `TRADER01`–`TRADER10` (people), `OPS01` (instructor), `MON01` (the admin monitor feed's own API gateway instance `monitor` on port 8082, logged in to with `OPS01`'s key), `MM01` (the market-maker bot), and AI traders `AI001`–`AI100`
 - `swarm.yaml`: the default 100 AI traders, each trading 30 symbols (about 10 agents per symbol), with a configured budget of 156 order actions a second
-- The `s300-sim` example is the 100-trader default (`engine_config.yaml`, `swarm.yaml`); `s300-sim-150` through `s300-sim-500` select the other supported sizes in steps of 50, with matching `engine_config-N.yaml` and `swarm-N.yaml` files.
+- The `s300-sim` example is the 100-trader default (`engine_config.yaml`, `swarm.yaml`); `s300-sim-150` through `s300-sim-500` select the other configurable sizes in steps of 50 (300 is the largest supported; see the soak sections below), with matching `engine_config-N.yaml` and `swarm-N.yaml` files.
 - `market_sim.yaml`: the market model (hidden true values) with generated news and rumours on
 - `companies.db`: made-up company profiles for all 300 tickers, matching their sectors and industries, plus 100 Swedish and Nordic companies whose tickers the simulation does not trade; query with `pm-compdb-cli --db companies.db list`, rebuild with `pm-compdb-cli --db companies.db init --force` (the source is `src/edumatcher/compdb/companies/*.yaml`)
 - Sessions: enabled, the same 09:00–16:05 schedule on weekdays and weekends, Sweden's calendar and time zone; collars off; market-maker obligations enforced
@@ -98,3 +98,20 @@ simulated day at 100, 300 and 500 traders respectively. These are footprint high
 not retention estimates. The 100-trader run crossed midnight and archived approximately 6.21 GB
 of audit parts into 459 MB; the other runs did not cross midnight. As before, accelerated time
 did not exercise wall-clock retention expiry.
+
+### 300 traders after the stats-ingest fix (2026-12-04/05)
+
+`pm-stats` now commits each drained batch of up to 1,000 messages in one transaction, and its
+subscriber buffer holds 300,000 messages. A seven-hour 300-trader run at `EM_SPEED=24` then
+recorded **no stats feed gaps, no dropped stats records and no missed audit messages**, and all
+profile health checks passed at the end.
+
+- **Forensics:** 13 FAIL / 37 PASS. Every check that compares stats with clearing passed. The
+  remaining failures are engine/forensic-model findings and two midnight-boundary artefacts.
+- **Stats backlog:** the stats subscriber fell up to 19 s behind at the busiest opening, about
+  94,000 queued messages.
+- **CPU:** the engine's main thread reached 90% of one core at the opens.
+
+**300 AI traders is the largest supported size.** Sizes above 300 can be configured but are not
+supported: at 500 the engine and the stats recorder each saturate a core at the open. Details are
+in `docs-design/EduMatcher-WP5-Soak-Findings-and-Actions.md` §6.

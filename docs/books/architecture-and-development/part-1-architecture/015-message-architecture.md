@@ -536,10 +536,11 @@ it. The measured 14 000 of [Seeing what was lost](#seeing-what-was-lost) is roug
 | Every PUSH to the engine (`make_pusher`) | `SNDHWM` / `SNDTIMEO` / `IMMEDIATE` | 1000 / 0 / 1 | Fail fast: never block a reactor; queue only to a connected engine, so nothing is held for a peer that is not there |
 | `pm-scheduler` PUSH | `SNDTIMEO` / `LINGER` | 2000 ms / 1000 ms | A phase change is rare and important: wait up to 2 s for the engine rather than drop it, but never hang at exit |
 | Engine PULL :5555 | `RCVHWM` | 1000 per sender (default) | Fair-queued per gateway; a burst from one gateway cannot crowd out another's queue |
-| Engine PUB :5556 | `SNDHWM` | 1000 per subscriber (default) | The publisher never waits; the depth that protects a subscriber is its own `RCVHWM` |
+| Engine PUB :5556 | `SNDHWM` | 20 000 per subscriber | The publisher never waits; this adds to each subscriber's own `RCVHWM`, so a short stall in a subscriber's I/O thread does not drop messages |
+| pm-stats SUB | `RCVHWM` | 300 000 | It takes almost every engine topic and writes each to a multi-GB SQLite database; at a 300-trader opening it queued about 94 000 messages (WP-5 soak) |
 | pm-audit, pm-alf-gwy, pm-balf-gwy, `pm-alf-console`, AI-trader worker SUB | `RCVHWM` | 200 000 | They must see every message they take (audit, everything; gateways, fills for their clients). Deep enough to ride out an open or a burst, bounded so a stuck process cannot grow without limit |
-| pm-clearing, pm-stats, pm-md-gwy, pm-ralf-gwy, pm-dc-gwy SUB | `RCVHWM` | 100 000 | Same reason; they take fewer topics, so the same depth covers a longer burst |
-| `pm-monitor`'s engine SUB | `RCVHWM` | 10 000 | It only counts and samples events; a lost one costs a figure, not a record |
+| pm-clearing, pm-md-gwy, pm-ralf-gwy, pm-dc-gwy SUB | `RCVHWM` | 100 000 | Same reason; they take fewer topics, so the same depth covers a longer burst |
+| `pm-monitor`'s engine SUB | `RCVHWM` | 20 000 | It only counts and samples events; a lost one costs a figure, not a record |
 | Health beacon PUSH (`HealthReporter`) | `SNDHWM` / `LINGER` | 10 / 0, last beacon 500 ms | A beacon is stale in seconds; never queue more than a few, never delay exit — except the final beacon, which says "stopping on purpose" |
 | `pm-log-srv` PUB (LALF-PS) | `SNDHWM` | `max_pending_rows / backfill_chunk_rows`, capped by `log_server.pub_sndhwm` (10 000) | Sized so ZeroMQ holds about `max_pending_rows` rows per peer, whatever the chunk size |
 | Engine drop-copy ring | in memory | 10 000 records | The replay reach for drop-copy gap recovery |

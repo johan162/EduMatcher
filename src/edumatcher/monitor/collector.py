@@ -103,9 +103,10 @@ WARN_EVERY_SEC = 60.0
 FORGET_AFTER_SEC = 3600.0
 #: Engine bus messages read per drain at most.
 ENGINE_DRAIN_BUDGET = 1024
-#: The engine bus carries a few events a second at most on our topics; a
-#: modest buffer rides out a burst of connects at the open.
-ENGINE_SUB_RCVHWM = 10_000
+#: The engine bus carries a few events a second at most on our topics; the
+#: buffer rides out a burst of connects at the open, and is held to the
+#: exchange-wide minimum of 20 000 messages for any engine-bus subscriber.
+ENGINE_SUB_RCVHWM = 20_000
 #: The log level of a threshold change, by its new level.
 THRESHOLD_LOG_LEVEL = {
     "OK": logging.INFO,

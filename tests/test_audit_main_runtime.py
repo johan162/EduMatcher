@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import errno
 import logging
+import time
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -11,6 +12,7 @@ import zmq
 
 from edumatcher.audit.main import AuditProcess, main
 from edumatcher.audit.writer import AuditFile
+from edumatcher.models.envelope import Envelope
 from tests.conftest import opened
 
 
@@ -482,6 +484,32 @@ class TestMissedMessages:
         samples = _samples(proc)
         assert samples["audit.missed_messages"] == 0
         assert samples["audit.sequence_discontinuities"] == 1
+
+
+def test_feed_lag_reports_the_oldest_message_of_the_interval(tmp_path: Path) -> None:
+    """How far the trail runs behind the publishers: the age of the oldest
+    message recorded since the previous sample, from its ULID msg_id."""
+    with (
+        patch("edumatcher.audit.main.make_subscriber", return_value=_FakeSub(0)),
+        patch("edumatcher.audit.main.make_replier"),
+    ):
+        proc = AuditProcess(log_path=tmp_path / "audit.log", to_terminal=False)
+    opened(proc._file)
+    b32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+    now_ms = int(time.time() * 1000)
+    assert _samples(proc)["audit.feed_lag_ms"] == 0
+    for age in (5_000, 1_000):
+        ms = now_ms - age
+        ulid = "".join(b32[(ms >> (5 * (9 - i))) & 31] for i in range(10)) + "0" * 16
+        proc.sub = _FakeSub(frame_count=1)
+        env = Envelope.from_frame(f"{ulid}||".encode())
+        with (
+            patch("edumatcher.audit.main.decode", return_value=("trade.executed", {})),
+            patch("edumatcher.audit.main.decode_envelope", return_value=env),
+        ):
+            proc._receive_one_message()
+    assert 5_000 <= _samples(proc)["audit.feed_lag_ms"] < 6_000
+    assert _samples(proc)["audit.feed_lag_ms"] == 0
 
 
 # ---------------------------------------------------------------------------
