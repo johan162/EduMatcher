@@ -17,6 +17,10 @@ of 300 order books, all day, every trading day, whether anyone is watching or
 not. Students who log on find a market already moving — prices, spreads,
 queues, news — and trade in it next to the bots.
 
+The bundled simulation uses 100 AI traders by default. Its configuration can
+be selected from 100 to 300 in steps of 50; full-week capacity and retention
+validation is still in progress.
+
 The traders are not scripted. Each one follows a simple rule of its own —
 buy what looks cheap, follow a trend, fade a move, react to a headline, or
 just trade at random — and the prices you see are what those rules add up

@@ -1,6 +1,6 @@
 # How to Use This Book
 
-This book is about an exchange that trades on its own. A hundred AI traders,
+This book is about an exchange that trades on its own. By default, a hundred AI traders,
 a market maker and a hidden model of what every share is really worth keep
 300 order books busy all day, every trading day, for as long as you leave it
 running. You watch it, teach with it, trade against it, and change how it
@@ -73,7 +73,10 @@ profile, `ai-sim`:
 | **Market model** | A hidden true value per share, with random news and rumours |
 | **Hours** | 09:00–16:05, Monday to Friday, on the Swedish calendar and clock |
 
-The container image `edumatcher-ai-sim` is exactly this set-up, ready to run.
+The container image `edumatcher-ai-sim` is exactly this default set-up, ready
+to run. Its AI-trader count can be selected as 100, 150, 200, 250, 300, 350,
+400, 450 or 500; full-week capacity and retention validation is still in
+progress. See [The Simulation Container](../part-3-run-it/110-the-simulation-container.md).
 
 ## Conventions
 

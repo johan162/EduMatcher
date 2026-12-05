@@ -45,6 +45,11 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment
 cd ~/.edumatcher-sim
 ```
 
+The bundled simulation defaults to 100 AI traders. Choose another supported
+size in steps of 50, up to 300, with an installer option such as
+`--num-traders300`. Full-week capacity and retention validation is still in
+progress; a selectable size is not a capacity guarantee.
+
 ### A clean quet simulated exchange with only you as a trader
 
 With Podman or Docker installed, one command gets you a running simulation and
@@ -187,7 +192,7 @@ If you use this tool in teaching or courses, please cite:
   author = {Johan Persson},
   year = {2026},
   url = {https://github.com/johan162/EduMatcher},
-  version = {0.86.2}
+  version = {0.87.0}
 }
 ```
 

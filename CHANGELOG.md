@@ -1,3 +1,35 @@
+## [v0.87.0] - 2026-12-04
+
+Release Type: major
+
+### 📋 Summary
+This release makes the AI-trader count configurable for the bundled long-running simulation, while keeping 100 as the default. It also improves simulation deployment and documents capacity-test limitations. In addition refreshed the Multipass VM setup. Impoved internal capacity for handling data by stats process.
+
+### ✨ Additions
+- Added discrete simulation sizes from 100 to 300 AI traders in steps of 50, selectable during installation or later with `./edumatcher.sh traders N`
+- Added matching engine configurations and swarm files for each supported size
+
+### 🚀 Improvements
+- Improved `./edumatcher.sh config <file>` to also copy the files a configuration includes; a configuration of your own runs the default 100-trader swarm
+- Increased the publisher HWM send buffer to absorb short bursts and reduce subscriber message drops; this does not guarantee delivery
+- Improved Multipass VM setup, including local-wheel selection and repository-free installation of the latest release
+
+### 🐛 Bug Fixes
+- Fixed the AI-trader count becoming inconsistent between startup, process listing and redeployment
+- Fixed attempts to shrink an existing simulation by refusing the reduction rather than leaving the container restarting
+- Fixed Multipass provisioning failures caused by staging files directly into root-owned locations
+
+### 📚 Documentation
+- Updated the installation guides, simulation books, example references and website for selecting the trader count
+- Documented accelerated seven-day simulation soaks: higher trader counts showed substantial stats gaps and forensic failures, and retention expiry was not exercised
+- Refreshed the website and book covers
+
+### 🛠 Internal
+- Added configuration and deployment coverage for trader-count selection, matching swarm sizes and shrink protection, and messaging buffer tests
+- New stats.feed_lag_ms / audit.feed_lag_ms gauges (wall-clock from ULID)
+- commit each received stats in batch in one transaction (savepoint per message),  wal_autocheckpoint=40000, mmap_size=4GiB; resulted in stats write performance increased 3x from 2.7k -> 6.4k msgs/s on a 3 GB stats.db
+
+
 ## [v0.86.2] - 2026-12-01
 
 Release Type: minor

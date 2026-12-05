@@ -1,6 +1,6 @@
 ---
-title: The Platform — EduMatcher
-desc: Architecture, order types, auctions, risk controls, protocols and operations of EduMatcher — a full multi-process exchange written in Python.
+title: The Platform — MarketSim
+desc: Architecture, order types, auctions, risk controls, protocols and operations of MarketSim — a full multi-process exchange written in Python.
 nav: platform
 ---
 <!doctype html>
@@ -15,7 +15,7 @@ nav: platform
 <section class="page-head">
   <canvas class="net" aria-hidden="true"></canvas>
   <div class="wrap">
-    <div class="crumbs">EduMatcher / Platform</div>
+    <div class="crumbs">MarketSim / Platform</div>
     <div class="eyebrow">Underneath the simulation</div>
     <h1 class="display">Not a toy.<br><span class="accent">A venue.</span></h1>
     <p class="lede">The simulated market runs on a complete exchange: {{N_COMMANDS}} commands, a brokerless message bus, five order-entry and data protocols, auctions, risk controls, clearing and an audit trail. Every price you watch is made here, by the same rules a real venue applies.</p>
@@ -60,7 +60,7 @@ nav: platform
       <div class="copy-col rv">
         <div class="eyebrow">Architecture</div>
         <h2 class="display">Processes, not<br>functions</h2>
-        <p class="lede">Real exchanges are fleets of cooperating services. EduMatcher is built the same way: each process owns its state, talks only by message and can run on a different machine.</p>
+        <p class="lede">Real exchanges are fleets of cooperating services. MarketSim is built the same way: each process owns its state, talks only by message and can run on a different machine.</p>
         <ul class="checks">
           <li><b>Brokerless ZeroMQ</b> — PUSH/PULL for commands, PUB/SUB for events. The engine is the only process that binds.</li>
           <li><b>Private replies over PUB/SUB</b> — acks and fills ride topics only the sender subscribes to.</li>
@@ -226,7 +226,7 @@ nav: platform
     <div class="center rv" style="margin-bottom:44px">
       <div class="eyebrow">Wire protocols</div>
       <h2 class="display">Speak to it in six dialects</h2>
-      <p class="lede">EduMatcher defines its own readable protocol family — the ALF family, “ALmost Fix” — and documents every message. Write a client in any language over plain TCP.</p>
+      <p class="lede">MarketSim defines its own readable protocol family — the ALF family, “ALmost Fix” — and documents every message. Write a client in any language over plain TCP.</p>
     </div>
     <div class="tbl-wrap rv">
       <table class="tbl">
@@ -272,7 +272,7 @@ nav: platform
       <div class="copy-col rv">
         <div class="eyebrow">Engineering</div>
         <h2 class="display">Written like it<br>might matter</h2>
-        <p class="lede">An educational code base is only as good as its worst example. EduMatcher is held to production-style standards, so what you learn from it is worth learning.</p>
+        <p class="lede">An educational code base is only as good as its worst example. MarketSim is held to production-style standards, so what you learn from it is worth learning.</p>
         <ul class="checks">
           <li><b>{{N_TESTS}}+ tests</b> across {{N_LOC}}+ lines of source, with a deterministic verification harness for the matching engine.</li>
           <li><b>Static typing &amp; linting</b> — type hints throughout; black, flake8 and mypy gate every change in CI.</li>
@@ -299,7 +299,7 @@ nav: platform
     <div class="center rv" style="margin-bottom:34px">
       <div class="eyebrow">Straight talk</div>
       <h2 class="display">What it deliberately leaves out</h2>
-      <p class="lede">EduMatcher keeps the parts of an exchange that matter for learning and simplifies the rest. These are the limits, stated up front.</p>
+      <p class="lede">MarketSim keeps the parts of an exchange that matter for learning and simplifies the rest. These are the limits, stated up front.</p>
     </div>
     <div class="grid g2">
       <div class="callout rv"><b>Speed.</b> Roughly {{F_TPS}} orders/s and ~{{F_LATENCY_MEDIAN_US}} µs median engine latency, in Python. Real venues are far faster.</div>

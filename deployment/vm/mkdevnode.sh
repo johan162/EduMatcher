@@ -55,6 +55,7 @@ Options:
   --user <name>                Standard user inside the VM (default: $NODE_USER)
   --ssh-key <path>             Private key path to create/use (default: $SSH_KEY_PATH)
   --verify-script <path>       Host path to verify_setup.sh (default: $VERIFY_SETUP_SCRIPT)
+  --delete                     Delete the node named by --name (give --name first) and exit
   --help                       Show this help text
 
 Examples:
@@ -174,11 +175,10 @@ fi
 
 mkdir -p "$(dirname "$SSH_KEY_PATH")"
 
-# if [[ -f "$SSH_KEY_PATH" || -f "${SSH_KEY_PATH}.pub" ]]; then
-#   echo "❌ SSH key path already exists: $SSH_KEY_PATH" >&2
-#   echo "   Choose another --ssh-key path or remove the existing key files." >&2
-#   exit 1
-# fi
+if [[ ! -f "${SSH_KEY_PATH}.pub" ]]; then
+  print_plain "SSH public key not found: ${SSH_KEY_PATH}.pub. Creating it now."
+  ssh-keygen -t ed25519 -f "$SSH_KEY_PATH" -N "" -C "$SSH_KEY_COMMENT" || exit 1
+fi
 
 print_header "EduMatcher Multipass Dev Node Setup"
 print_plain ""

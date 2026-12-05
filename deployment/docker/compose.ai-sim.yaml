@@ -31,6 +31,7 @@ services:
     # entrypoint gives it 60 s in total (EM_STOP_TIMEOUT); the rest is margin.
     stop_grace_period: 70s
     environment:
+      EDUMATCHER_SIM_TRADERS: "${EM_NUM_TRADERS:-100}"
       # Accelerated time: N = the trading calendar runs N times faster than
       # the wall clock (24: one trading day an hour). 1 = real time.
       EM_SPEED: ${EM_SPEED:-1}

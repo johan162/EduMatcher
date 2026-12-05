@@ -191,6 +191,12 @@ can indicate a missed restart marker or duplicate/out-of-order publication; it
 does not reveal an exact number of missing messages. Check the trail and
 recorder health before treating the run as complete.
 
+`audit.feed_lag_ms` shows how far the trail runs behind the engine: the age of
+the oldest message recorded since the previous beacon, measured from the time
+in its message id. A healthy exchange keeps it well under a second. A lag that
+keeps growing means `pm-audit` is falling behind, and the receive queue is
+filling towards the point where it drops messages.
+
 ### Log format
 
 Every line is an independent record in this format:

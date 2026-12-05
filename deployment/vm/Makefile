@@ -5,6 +5,7 @@
 #   make up                start the VM
 #   make down               stop the VM
 #   make shell              interactive shell inside the VM
+#   make restore            roll back to the 'clean' snapshot
 #   make clean               delete the VM
 #
 # The VM name is chosen by 'make build' (NAME=... to override the default
@@ -33,7 +34,7 @@ endif
 # Override with SSH_KEY=<path> if the VM was built with 'mknode.sh --ssh-key'.
 SSH_KEY ?= $(HOME)/.ssh/$(VM_NAME)_ed25519
 
-.PHONY: help check build up down restart shell ssh status health info clean
+.PHONY: help check exists build up down restart shell ssh status health info restore clean
 
 help:
 	@echo "EduMatcher VM — targets:"
@@ -49,6 +50,7 @@ help:
 	@echo "  make status             pm-opctl-cli list — one row per process"
 	@echo "  make health             pm-opctl-cli health — exit code 0 when all OK"
 	@echo "  make info               Show the VM name and multipass state"
+	@echo "  make restore            Roll the VM back to the '$(SNAPSHOT_NAME)' snapshot"
 	@echo "  make clean              Delete the VM (multipass delete --purge)"
 	@echo ""
 	@echo "  vm: $(VM_NAME)"
@@ -128,7 +130,7 @@ clean: check
 restore: check
 	@echo "Restoring snapshot '$(SNAPSHOT_NAME)' for VM '$(VM_NAME)'..."
 	@multipass info "$(VM_NAME)" >/dev/null 2>&1 || { echo "ERROR: VM '$(VM_NAME)' does not exist — run 'make build'" >&2; exit 1; }
-	@multipass info "$(VM_NAME)" | grep -q "Snapshots:" || { echo "ERROR: VM '$(VM_NAME)' has no snapshots — run 'make build SNAPSHOT=1'" >&2; exit 1; }
+	@multipass info "$(VM_NAME)" | grep -q "Snapshots:" || { echo "ERROR: VM '$(VM_NAME)' has no snapshots — rebuild it with 'make build'" >&2; exit 1; }
 	@echo "Stopping VM '$(VM_NAME)' before restoring snapshot..."
 	@multipass stop "$(VM_NAME)"
 	@echo "Restoring snapshot '$(SNAPSHOT_NAME)' for VM '$(VM_NAME)'..."

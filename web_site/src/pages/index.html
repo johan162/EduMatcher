@@ -1,6 +1,6 @@
 ---
-title: EduMatcher — a living stock market you can study
-desc: EduMatcher is a market microstructure simulator: one command starts a complete stock market — 300 symbols, an index, a market maker and 100 AI traders — that you can watch from every angle, backed by thorough documentation that explains what you see.
+title: MarketSim — a living stock market you can study
+desc: MarketSim is a market microstructure simulator: one command starts a complete stock market — 300 symbols, an index, a market maker and 100 AI traders — that you can watch from every angle, backed by thorough documentation that explains what you see.
 nav: home
 ---
 <!doctype html>
@@ -27,6 +27,7 @@ nav: home
         <a class="btn ghost" href="{{REPO_URL}}" rel="noopener">★ Source on GitHub</a>
       </div>
       <div class="cmd" role="group" aria-label="Install command"><span class="prompt">$</span><code id="hero-cmd">curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --sim</code><button class="copy" data-copy="#hero-cmd">copy</button></div>
+      <p class="muted small">100 AI traders by default. To choose a supported count from 100 to 300 in steps of 50, add an option such as <code>--num-traders300</code>. Full-week capacity and retention validation is still in progress.</p>
       <div class="hero-meta"><span>Docker or Podman</span><span>Running in minutes</span><span>MIT licensed</span><span>Real exchange underneath</span></div>
     </div>
 
@@ -262,8 +263,8 @@ nav: home
     <div class="rv">
       <div class="eyebrow">Honest numbers</div>
       <h2 class="display">Fast <span class="accent">for Python.</span><br>Open about the rest.</h2>
-      <p class="lede">EduMatcher does not try to match NYSE or LSE. It was measured, though — with price-collar and circuit-breaker checks switched on, because those are what a real engine pays for.</p>
-      <div class="callout warn" style="margin-top:22px"><b>Why Python?</b> Because a matching engine you can read in an afternoon teaches more than one you cannot. Production venues use C++, Java or hardware and are orders of magnitude faster; EduMatcher trades raw speed for clarity — and keeps the architecture honest.</div>
+      <p class="lede">MarketSim does not try to match NYSE or LSE. It was measured, though — with price-collar and circuit-breaker checks switched on, because those are what a real engine pays for.</p>
+      <div class="callout warn" style="margin-top:22px"><b>Why Python?</b> Because a matching engine you can read in an afternoon teaches more than one you cannot. Production venues use C++, Java or hardware and are orders of magnitude faster; MarketSim trades raw speed for clarity — and keeps the architecture honest.</div>
     </div>
     <div class="rv d1">
       <div class="card flat">

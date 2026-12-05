@@ -134,6 +134,19 @@ def missing_participants(gateway_ids: list[str], config_path: Path) -> list[str]
     return [gw for gw in gateway_ids if gw not in allowed]
 
 
+def unused_participants(
+    gateway_ids: list[str], prefix: str, config_path: Path
+) -> list[str]:
+    """Registered ``prefix`` participants the swarm will not start.
+
+    A swarm file for fewer traders than the deployed config leaves them idle.
+    """
+    allowed = load_engine_config(config_path).allowed_participants
+    return sorted(
+        gw for gw in allowed if gw.startswith(prefix) and gw not in set(gateway_ids)
+    )
+
+
 def select_symbols(
     deployed: list[str], include: list[str], exclude: list[str]
 ) -> list[str]:
@@ -542,6 +555,19 @@ def main() -> None:
             f"{ENGINE_CONFIG_FILE}: {', '.join(missing)}. Add them to "
             "`participants:` with role TRADER (pm-config-gen --participants "
             f"{missing[0]}:TRADER:CANCEL_ALL ...) and redeploy."
+        )
+    unused = unused_participants(
+        gateway_ids, str(args.prefix).upper(), ENGINE_CONFIG_FILE
+    )
+    if unused:
+        # INFO, not WARNING: a swarm may run part of the registered traders
+        # on purpose (the ai-swarm profile's 20 on s300-load, split swarms).
+        log.info(
+            "%d registered %s* participant(s) are not run by this swarm (%s..%s)",
+            len(unused),
+            str(args.prefix).upper(),
+            unused[0],
+            unused[-1],
         )
     specs = build_specs(
         gateway_ids,

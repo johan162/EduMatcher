@@ -7,6 +7,7 @@
 #   ./edumatcher.sh mounts
 #   ./edumatcher.sh config <example-name | path/to/engine_config.yaml>
 #   ./edumatcher.sh speed <N> [start-time]      (AI-sim installs only)
+#   ./edumatcher.sh traders <N>                (bundled AI-sim only)
 #   ./edumatcher.sh share on [host-ip] | off
 #   ./edumatcher.sh pull                       (download the images, start nothing)
 #   ./edumatcher.sh upgrade [-y]               (newest release; --upgrade works too)
@@ -260,6 +261,7 @@ cmd_restart() { cmd_stop; cmd_start; }
 cmd_status() {
     detect_engine
     $COMPOSE $COMPOSE_FILES ps
+    show_sim_traders
     echo
     info "Exchange process table:"
     if [[ "$(stack)" == "guis" ]]; then
@@ -310,7 +312,15 @@ cmd_shell() {
     fi
 }
 
+show_sim_traders() {
+    if [[ "$(stack)" == "sim" && -z "${EM_CONFIG_FILE-$(env_value EM_CONFIG_FILE)}" ]]; then
+        local count="${EM_NUM_TRADERS-$(env_value EM_NUM_TRADERS)}"
+        echo "Configured simulation: ${count:-100} AI traders"
+    fi
+}
+
 cmd_urls() {
+    show_sim_traders
     # shellcheck disable=SC1091
     [[ -f .env ]] && source .env
     echo "Open:"
@@ -377,21 +387,55 @@ s1-basic-nomm s1-nominal-nomm s1-complex-nomm s3-basic-nomm s3-nominal-nomm s3-c
 s10-basic-nomm s10-nominal-nomm s10-complex-nomm s30-basic-nomm s30-nominal-nomm s30-complex-nomm
 s150-basic-nomm s150-nominal-nomm s150-complex-nomm s300-load s300-sim"
 
+# The files a configuration's top-level 'include:' list names, one per line
+# (block or flow style). Includes are one level deep, so this is all of them.
+config_includes() {
+    awk '
+        /^include:[[:space:]]*\[/ {
+            line = $0; sub(/^include:[[:space:]]*\[/, "", line); sub(/\].*$/, "", line)
+            n = split(line, items, ","); for (i = 1; i <= n; i++) print items[i]; exit
+        }
+        /^include:[[:space:]]*(#.*)?$/ { inlist = 1; next }
+        inlist && /^[[:space:]]*-/ { line = $0; sub(/^[[:space:]]*-[[:space:]]*/, "", line); print line; next }
+        inlist && /^[[:space:]]*(#.*)?$/ { next }
+        inlist { exit }
+    ' "$1" | sed -E "s/[[:space:]]+#.*$//; s/^[[:space:]]+//; s/[[:space:]]+$//; s/^['\"](.*)['\"]$/\\1/"
+}
+
 cmd_config() {
     [[ "$(stack)" == "guis" ]] && die "The exchange is yours (pipx): change its configuration with pm-config-gen / pm-cverifier / pm-setup."
     [[ $# -eq 1 ]] || die "Usage: ./edumatcher.sh config <example-name | path/to/engine_config.yaml>"
     local want="$1"
     if [[ -f "$want" ]]; then
+        local dir entry includes=()
+        dir="$(dirname "$want")"
+        # Check every include before copying anything, so a bad one changes nothing.
+        while IFS= read -r entry; do
+            [[ -n "$entry" ]] || continue
+            [[ "$entry" != /* && "/$entry/" != */../* ]] \
+                || die "Include '$entry' in $want must be a relative path without '..'."
+            [[ -f "$dir/$entry" ]] || die "Include file not found: $dir/$entry"
+            includes+=("$entry")
+        done < <(config_includes "$want")
         mkdir -p config
         [[ "$want" -ef config/engine_config.yaml ]] || cp "$want" config/engine_config.yaml
+        for entry in ${includes[@]+"${includes[@]}"}; do
+            mkdir -p "config/$(dirname "$entry")"
+            [[ "$dir/$entry" -ef "config/$entry" ]] || cp "$dir/$entry" "config/$entry"
+        done
         # The simulation's market model lives beside the engine configuration
         # and is deployed with it, so it has to be mounted with it.
-        local sim_yaml="$(dirname "$want")/market_sim.yaml"
+        local sim_yaml="$dir/market_sim.yaml"
         if [[ -f "$sim_yaml" && ! "$sim_yaml" -ef config/market_sim.yaml ]]; then
             cp "$sim_yaml" config/market_sim.yaml
         fi
         set_env EM_CONFIG_FILE /config/engine_config.yaml
         ok "Using your own configuration: $want"
+        if [[ "$(stack)" == "sim" ]]; then
+            # The trader count sizes the bundled simulation only.
+            set_env EM_NUM_TRADERS 100
+            info "Your own configuration runs the default swarm of 100 AI traders (AI001-AI100)."
+        fi
     elif [[ "$(stack)" == "sim" ]]; then
         die "The simulation runs the s300-sim example or a configuration of your own.
   Pass a path to an engine_config.yaml; '$want' is not a file."
@@ -433,6 +477,39 @@ cmd_speed() {
     set_env EM_SPEED "$1"
     set_env EM_START "${2:-}"
     ok "Speed ${1}x${2:+, starting $2}"
+    echo "Apply it with: ./edumatcher.sh restart"
+}
+
+cmd_traders() {
+    [[ "$(stack)" == "sim" ]] || die "'traders' applies to an AI-sim install only (EM_STACK=sim)."
+    [[ $# -eq 1 ]] || die "Usage: ./edumatcher.sh traders <N>"
+    case "$1" in
+        100|150|200|250|300) ;;
+        *) die "AI-trader count must be 100, 150, 200, 250 or 300." ;;
+    esac
+    [[ -z "${EM_CONFIG_FILE-$(env_value EM_CONFIG_FILE)}" ]] \
+        || die "'traders' sizes the bundled simulation, not a configuration of your own."
+
+    local old="" deployed
+    if [[ -f data/.container-config ]]; then
+        deployed=$(cat data/.container-config)
+        case "$deployed" in
+            s300-sim) old=100 ;;
+            s300-sim-100|s300-sim-150|s300-sim-200|s300-sim-250|s300-sim-300|s300-sim-350|s300-sim-400|s300-sim-450|s300-sim-500)
+                old="${deployed#s300-sim-}" ;;
+        esac
+    fi
+    # The largest count this data has run, kept across a configuration of your own.
+    local largest
+    largest=$(cat data/.container-sim-traders 2>/dev/null || true)
+    if [[ "$largest" =~ ^[0-9]+$ ]] && [[ -z "$old" || "$largest" -gt "$old" ]]; then
+        old="$largest"
+    fi
+    if [[ -n "$old" && "$1" -lt "$old" ]]; then
+        die "Cannot shrink from $old to $1 AI traders. To shrink, wipe the data with './edumatcher.sh uninstall --data' and install again."
+    fi
+    set_env EM_NUM_TRADERS "$1"
+    ok "Configured simulation: $1 AI traders"
     echo "Apply it with: ./edumatcher.sh restart"
 }
 
@@ -603,6 +680,7 @@ case "${1:-}" in
     mounts)    shift; cmd_mounts "$@" ;;
     config)    shift; cmd_config "$@" ;;
     speed)     shift; cmd_speed "$@" ;;
+    traders)   shift; cmd_traders "$@" ;;
     share)     shift; cmd_share "$@" ;;
     pull)      shift; cmd_pull "$@" ;;
     upgrade|--upgrade) shift; cmd_upgrade "$@" ;;

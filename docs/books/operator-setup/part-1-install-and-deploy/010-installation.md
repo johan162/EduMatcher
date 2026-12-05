@@ -117,6 +117,7 @@ describe different systems.
 | `--config FILE` | — | ...or a path to an `engine_config.yaml` of your own |
 | `--dir PATH` | `~/.edumatcher` | Where to install |
 | `--sim` | — | Install the AI-trader simulation instead, into `~/.edumatcher-sim` |
+| `--num-tradersN` | `100` | With `--sim` only: choose 100, 150, 200, 250 or 300 AI traders for the bundled simulation; requires a release that supports this option |
 | `--guis` | — | Install only the web GUIs, for an exchange run with pipx, into `~/.edumatcher-guis` ([details](#web-applications-with-a-pipx-exchange)) |
 | `--speed N` / `--start TS` | — | With `--sim` only: run the simulated calendar N times faster than real time, starting at `TS` (for example `2026-11-02T08:58`) |
 | `--no-start` | — | Fetch, configure and download the images, but do not start anything. `./edumatcher.sh start` then needs no network |
@@ -126,8 +127,19 @@ Because the script is read from a pipe, options need `bash -s --` so that the
 shell hands them to the script rather than consuming them itself:
 
 ```bash
-curl -fsSL .../install.sh | bash -s -- --config s10-nominal --version 0.86.2
+curl -fsSL .../install.sh | bash -s -- --config s10-nominal --version 0.87.0
 ```
+
+For example, to install the bundled simulation with 300 AI traders:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh \
+| bash -s -- --sim --num-traders300
+```
+
+The default remains 100. Counts are selectable only in steps of 50, up to
+500; the size option cannot be combined with a custom configuration.
+Full-week capacity and retention validation is still in progress.
 
 Two environment variables are also honoured: `REPO_OWNER` (which GitHub
 account and GHCR namespace to use) and `REPO_REF` (fetch the support files
@@ -172,7 +184,7 @@ needs an image pull to take effect:
 
 ```bash
 ./edumatcher.sh config s10-nominal    # sets EM_CONFIG, clears EM_CONFIG_FILE
-./edumatcher.sh config ./mine.yaml    # copies the file, sets EM_CONFIG_FILE
+./edumatcher.sh config ./mine.yaml    # copies the file and its includes, sets EM_CONFIG_FILE
 ./edumatcher.sh update 0.26.2         # sets EM_VERSION, pulls, restarts
 ```
 
@@ -661,7 +673,7 @@ deployed configuration and `pm-opctl-cli` ready to start the stack.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh | \
-    bash -s -- --version 0.86.2 --snapshot
+    bash -s -- --version 0.87.0 --snapshot
 
 multipass shell ems
 cd /home/ubuntu/session
@@ -671,7 +683,7 @@ pm-opctl-cli start
 | Option | Default | Purpose |
 |---|---|---|
 | `--name <vm>` | `ems` | Name the VM |
-| `--version X.Y.Z` | `dev` | Install a specific EduMatcher release. The default installs a local wheel, so pass this unless you have a checkout |
+| `--version X.Y.Z` | latest release | Install a specific EduMatcher release. Run from a checkout, `mknode.sh` instead defaults to the local wheel |
 | `--dev` | — | Install the wheel from the repository's `dist/` instead of PyPI |
 | `--cpus` / `--memory` / `--disk` | `4` / `4G` / `6G` | Size the VM |
 | `--image <name>` | `lts` | Base Multipass image |
@@ -684,7 +696,7 @@ To read the script before running it:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh -o curl_setup_vm.sh
 less curl_setup_vm.sh
-bash curl_setup_vm.sh --version 0.86.2 --snapshot
+bash curl_setup_vm.sh --version 0.87.0 --snapshot
 ```
 
 

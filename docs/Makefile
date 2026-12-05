@@ -258,7 +258,7 @@ help:
 # ============================================================================================
 mp-bump: ## Bump the version for the documented multipass bootstrap sctip to the current project version
 	@echo -e "$(DARKYELLOW)- Bumping multipass bootstrap script version to $(BRIGHTCYAN)$(VERSION)$(DARKYELLOW)...$(NC)"
-	@{ grep -rlE --include='*.md' -e '--version[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+' $(BOOKS_DIR) ../README.md || true; } | xargs -r perl -pi -e 's/(--version\s+)\d+\.\d+\.\d+/$${1}$(VERSION)/g'
+	@{ grep -rlE --include='*.md' -e '--version[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+' $(BOOKS_DIR) ../README.md ../deployment/vm/README.md || true; } | xargs -r perl -pi -e 's/(--version\s+)\d+\.\d+\.\d+/$${1}$(VERSION)/g'
 	@echo -e "$(GREEN)✓ All multipass bootstrap scripts version updated to $(BRIGHTCYAN)$(VERSION)$(GREEN)$(NC)"
 
 

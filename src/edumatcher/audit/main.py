@@ -79,6 +79,7 @@ from edumatcher.log_srv.config import (
 from edumatcher.logclient.discovery import resolve_handler
 from edumatcher.healthcheck import answer_health_ping
 from edumatcher.messaging.bus import make_replier, make_subscriber
+from edumatcher.models.envelope import ulid_millis
 from edumatcher.models.message import (
     decode,
     decode_envelope,
@@ -345,6 +346,9 @@ class AuditProcess:
         #: prove how many messages were lost, but do prove a discontinuity.
         self._sequence_discontinuities = 0
         self._last_eseq: int | None = None
+        #: Age of the oldest message recorded since the last metric sample:
+        #: how far behind the publishers the trail is running.
+        self._feed_lag_ms = 0.0
         # Subscribe to everything, with a deep receive buffer. Past the
         # high-water mark a SUB socket drops *silently*, and this is the one
         # process in the system whose whole job is to miss nothing: a hole in
@@ -631,6 +635,7 @@ class AuditProcess:
             ts = now.isoformat(timespec="milliseconds")
             day = now.astimezone(self._session_tz).date().isoformat()
             self._note_eseq(topic, decode_publisher_sequence(frames))
+            self._note_lag(frames, now)
             meta = _meta_section(frames)
             if meta is None:
                 self._dbg_count("messages_without_envelope")
@@ -657,6 +662,14 @@ class AuditProcess:
             elif eseq <= last:
                 self._sequence_discontinuities += 1
         self._last_eseq = eseq
+
+    def _note_lag(self, frames: list[bytes], now: datetime) -> None:
+        env = decode_envelope(frames)
+        sent_ms = None if env is None else ulid_millis(env.msg_id)
+        if sent_ms is not None:
+            lag = now.timestamp() * 1000 - sent_ms
+            if lag > self._feed_lag_ms:
+                self._feed_lag_ms = lag
 
     def _drain(self) -> None:
         """After a stop, keep recording until the engine's ``system.eod``.
@@ -736,7 +749,10 @@ class AuditProcess:
         self._reporter = reporter
 
     def metric_samples(self) -> list[MetricSample]:
-        """Design §8.5: records and bytes accepted for the audit file."""
+        """Design §8.5: records and bytes accepted for the audit file, and
+        feed_lag_ms: the age of the oldest message recorded since the
+        previous sample (0 when idle)."""
+        lag, self._feed_lag_ms = self._feed_lag_ms, 0.0
         return [
             counter("audit.records", self._records),
             counter("audit.bytes", self._bytes),
@@ -747,6 +763,7 @@ class AuditProcess:
             counter("audit.archives", self._archives),
             counter("audit.archive_errors", self._archive_errors),
             gauge("audit.archive_ratio", self._archive_ratio),
+            gauge("audit.feed_lag_ms", round(lag)),
         ]
 
 

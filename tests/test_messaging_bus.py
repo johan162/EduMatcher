@@ -384,3 +384,16 @@ class TestSendDoesNoFlagArithmetic:
             liquidity_flag="MAKER",
         )
         assert flag_or.calls == 0
+
+
+class TestPublisherQueueHwm:
+    def test_publisher_sets_send_hwm_to_twenty_thousand(self) -> None:
+        import uuid
+
+        import zmq
+
+        from edumatcher.messaging.bus import make_publisher
+
+        addr = f"inproc://pub-hwm-{uuid.uuid4().hex}"
+        pub = opened(make_publisher(addr))
+        assert pub.getsockopt(zmq.SNDHWM) == 20_000

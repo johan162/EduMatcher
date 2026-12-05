@@ -61,7 +61,7 @@ From a checkout, through the Makefile:
 ```bash
 cd deployment/vm
 make build                              # VM named 'ems', local wheel
-make build NAME=ems-026 VERSION=0.26.0  # a pinned PyPI release
+make build NAME=ems-0862 VERSION=0.86.2  # a pinned PyPI release
 make build DEV=1                        # explicitly the wheel in ../../dist
 make help                               # every target and variable
 ```
@@ -73,11 +73,12 @@ Without a repository checkout:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh \
-    | bash -s -- --version 0.86.2
+    | bash -s -- --version 0.87.0
 ```
 
 `curl_setup_vm.sh` downloads `mknode.sh` and `install_edumatcher.sh` into a
-temporary directory and forwards everything after `--` to `mknode.sh`. Set
+temporary directory and forwards everything after `--` to `mknode.sh`. Without
+`--version` or `--dev` it installs the latest PyPI release. Set
 `REPO_OWNER`, `REPO_NAME` or `REPO_REF` to pull them from a fork or branch.
 
 ### `mknode.sh` options
@@ -89,8 +90,8 @@ temporary directory and forwards everything after `--` to `mknode.sh`. Set
 | `--cpus <count>` | `4` | Virtual CPUs |
 | `--memory <size>` | `4G` | RAM |
 | `--disk <size>` | `6G` | Disk |
-| `--version <x.y.z>` | `dev` | PyPI release to install |
-| `--dev` | — | Install the local wheel from the repository's `dist/`. This is what happens by default when no `--version` is given |
+| `--version <x.y.z>` | `dev` | PyPI release to install; `latest` takes the newest release |
+| `--dev` | — | Install the local wheel from the repository's `dist/` that matches the version in `pyproject.toml`. This is what happens by default when no `--version` is given |
 | `--snapshot` | already enabled | Snapshot after provisioning. Snapshots are on by default, so this only makes it explicit — there is no `--no-snapshot` |
 | `--snapshot-name <name>` | `clean` | Snapshot name |
 | `--ssh-key <path>` | `~/.ssh/<vm-name>_ed25519` | Private key whose public half is installed for passwordless login |
@@ -98,8 +99,8 @@ temporary directory and forwards everything after `--` to `mknode.sh`. Set
 
 !!! warning "The default is `--dev`, not a release"
     `DEFAULT_VERSION` is `dev`, so a bare `mknode.sh` or `make build` installs
-    the wheel from the repository's `dist/` directory and fails if none is
-    there. Run `poetry build` first, or pass `--version`/`VERSION=`.
+    the wheel for the current `pyproject.toml` version from the repository's
+    `dist/` directory and stops before creating the VM if it is missing. Run `poetry build` first, or pass `--version`/`VERSION=`.
 
 
 ## What provisioning does
@@ -195,7 +196,7 @@ For a new release, prefer an immutable rebuild under a new name so the old VM
 stays available:
 
 ```bash
-make build NAME=ems-026 VERSION=0.26.0
+make build NAME=ems-0862 VERSION=0.86.2
 ```
 
 To reprovision an existing VM in place with the wheel built from your
@@ -205,6 +206,9 @@ first):
 ```bash
 ./mkupd.sh --vm-name ems
 ```
+
+`mkupd.sh` does not retake the `clean` snapshot, so `make restore` afterwards
+returns the VM to the release it was first built with.
 
 
 ## Development nodes are a different thing

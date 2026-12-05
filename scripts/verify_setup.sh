@@ -77,7 +77,11 @@ run_apt_bootstrap_once() {
 }
 
 install_pandoc_310_local() {
-    local pandoc_archive="pandoc-3.10.1-linux-amd64.tar.gz"
+    local pandoc_arch="amd64"
+    case "$(uname -m)" in
+        aarch64|arm64) pandoc_arch="arm64" ;;
+    esac
+    local pandoc_archive="pandoc-3.10.1-linux-${pandoc_arch}.tar.gz"
     local pandoc_dir="pandoc-3.10.1"
 
     if ! command -v curl >/dev/null 2>&1; then
@@ -475,9 +479,17 @@ if ! has_chrome; then
     elif is_ubuntu_based; then
         if confirm_action "Would you like to install Google Chrome now via apt package file?"; then
             run_apt_bootstrap_once
-            wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
-            mv google-chrome-stable_current_amd64.deb /tmp/
-            sudo apt install -y /tmp/google-chrome-stable_current_amd64.deb
+            case "$(uname -m)" in
+                aarch64|arm64)
+                    # Google publishes no arm64 Linux Chrome; Ubuntu's chromium-browser (snap) is the substitute
+                    sudo apt install -y chromium-browser
+                    ;;
+                *)
+                    wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+                    mv google-chrome-stable_current_amd64.deb /tmp/
+                    sudo apt install -y /tmp/google-chrome-stable_current_amd64.deb
+                    ;;
+            esac
         else
             echo "❌ Chrome/Chromium is required to continue"
             if [ "${NON_INTERACTIVE}" -eq 1 ]; then

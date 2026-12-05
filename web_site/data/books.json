@@ -1,5 +1,5 @@
 {
-  "_comment": "One entry per book. 'entry' is the docs/ page (without .md) the book opens on; 'stem' is the file stem used by the docs/Makefile for PDF/EPUB artifacts (edumatcher_<stem>_a4-<version>.pdf). Add a book here and the Learn, Documentation and Download pages pick it up on the next build. 'intro' is the one book that is NOT about EduMatcher; it lives in docs-exchange-intro/, has its own version (docs-exchange-intro/version.toml) and is shown and downloaded separately from the guide books. 'read_online' is the docs/ page of its online edition.",
+  "_comment": "One entry per book. 'entry' is the docs/ page (without .md) the book opens on; 'stem' is the file stem used by the docs/Makefile for PDF/EPUB artifacts (edumatcher_<stem>_a4-<version>.pdf). Add a book here and the Learn, Documentation and Download pages pick it up on the next build. 'intro' is the one book that is NOT about MarketSim; it lives in docs-exchange-intro/, has its own version (docs-exchange-intro/version.toml) and is shown and downloaded separately from the guide books. 'read_online' is the docs/ page of its online edition.",
   "books": [
     {
       "slug": "quick-start",

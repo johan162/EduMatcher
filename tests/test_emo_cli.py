@@ -1229,3 +1229,58 @@ def test_start_profile_does_not_start_engine_until_audit_is_healthy(
     assert emo_cli.start_profile("demo") == 1
     assert spawned == ["audit"]
     assert checked[0]["healthcheck"] == ["pm-audit-cli", "health", "-q"]
+
+
+def _sim_swarm_file(monkeypatch: pytest.MonkeyPatch, value: str | None) -> str:
+    if value is None:
+        monkeypatch.delenv("EDUMATCHER_SIM_TRADERS", raising=False)
+    else:
+        monkeypatch.setenv("EDUMATCHER_SIM_TRADERS", value)
+    command = {p["name"]: p for p in load_profiles()["ai-sim"]}["ai-swarm"]["command"]
+    return Path(command[command.index("--swarm") + 1]).name
+
+
+@pytest.mark.parametrize(
+    ("value", "swarm"),
+    [
+        (None, "swarm.yaml"),
+        ("", "swarm.yaml"),
+        ("100", "swarm.yaml"),
+        ("150", "swarm-150.yaml"),
+        ("300", "swarm-300.yaml"),
+    ],
+)
+def test_ai_sim_swarm_file_follows_the_trader_count(
+    monkeypatch: pytest.MonkeyPatch, value: str | None, swarm: str
+) -> None:
+    assert _sim_swarm_file(monkeypatch, value) == swarm
+
+
+@pytest.mark.parametrize("value", ["125", "50", "301", "350", "500", "550", "abc"])
+def test_ai_sim_rejects_an_unsupported_trader_count(
+    monkeypatch: pytest.MonkeyPatch, value: str
+) -> None:
+    with pytest.raises(ValueError, match="EDUMATCHER_SIM_TRADERS.*250, 300$"):
+        _sim_swarm_file(monkeypatch, value)
+
+
+def test_ai_sim_count_is_kept_for_commands_run_without_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EDUMATCHER_SIM_TRADERS", "300")
+    monkeypatch.setattr(emo_cli, "spawn_process", lambda *_a, **_k: None)
+    emo_cli.start_profile("ai-sim")
+    assert _sim_swarm_file(monkeypatch, None) == "swarm-300.yaml"
+
+    emo_cli.stop_profile()
+    assert _sim_swarm_file(monkeypatch, None) == "swarm.yaml"
+
+
+def test_init_writes_the_swarm_of_the_configured_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EDUMATCHER_SIM_TRADERS", "250")
+    assert emo_cli.create_config() == 0
+    monkeypatch.delenv("EDUMATCHER_SIM_TRADERS")
+    assert "swarm-250.yaml" in emo_cli.config_path().read_text(encoding="utf-8")
+    assert _sim_swarm_file(monkeypatch, None) == "swarm-250.yaml"

@@ -246,6 +246,7 @@ compose file (the installer writes one) or on the command line, as in
 | `EM_SPEED` | `1` | How many times faster than real time the trading calendar runs ([Accelerated Time](120-accelerated-time.md)) |
 | `EM_START` | — | Where an accelerated calendar starts, local time, e.g. `2026-11-02T08:55` |
 | `TZ` | `Europe/Stockholm` | The time zone of the trading hours |
+| `EM_NUM_TRADERS` | `100` | AI-trader count for the bundled simulation. Choose 100, 150, 200, 250 or 300 |
 | `EM_CONFIG_FILE` | — | Your own engine configuration, as a path inside the container (below) |
 | `EM_VERSION` | `latest` | Which release of all six images to run, e.g. `0.51.0` |
 | `GHCR_OWNER` | `johan162` | Whose published images to pull |
@@ -254,6 +255,14 @@ compose file (the installer writes one) or on the command line, as in
 | `INDEX_IDS` | `EDU50` | The indexes TapeDeck's Index view follows; change it only with your own configuration |
 | `PM_READONLY_API_KEY` | the `s300-sim` key | The read-only key the GUIs use; change it only with your own configuration |
 | `AISIM_IMAGE` | the GHCR image | A different backend image, e.g. one you built |
+
+Compose passes `EM_NUM_TRADERS` into the exchange container as
+`EDUMATCHER_SIM_TRADERS`; the entry point selects the matching engine
+configuration and `ai-sim` selects the matching swarm. The installer accepts
+the same values through `--num-tradersN`. After installation, change the
+bundled simulation with `./edumatcher.sh traders N`; shrinking an existing
+data set is refused. Full-week capacity and retention validation is still in
+progress.
 
 !!! tip "Pin a version for a course"
     `latest` moves with every release. For a course that runs for weeks,
@@ -352,20 +361,26 @@ accelerated run.
 ### Your own configuration
 
 The container deploys a configuration of your own when `EM_CONFIG_FILE`
-names one. Start from the deployed one:
+names one. Start from the deployed one. The bundled configuration is a main
+file that includes `engine_base.yaml` and the `ai-traders/` blocks, so copy
+the whole directory (`./data` is the install's data directory):
 
 ```bash
 mkdir -p my-sim
-./edumatcher.sh shell cat /data/ref_data/engine_config.yaml > my-sim/engine_config.yaml
-./edumatcher.sh shell cat /data/ref_data/market_sim.yaml    > my-sim/market_sim.yaml
-# edit my-sim/market_sim.yaml (or engine_config.yaml), then:
+cp -R data/ref_data/. my-sim/
+# edit my-sim/market_sim.yaml (or engine_config.yaml and its includes), then:
 ./edumatcher.sh config ./my-sim/engine_config.yaml
 ./edumatcher.sh restart
 ```
 
-`config` copies both files into the install's `./config`, which is mounted
+`config` copies the main file, the files its `include:` list names and
+`market_sim.yaml` into the install's `./config`, which is mounted
 read-only at `/config`, and sets `EM_CONFIG_FILE=/config/engine_config.yaml`
-in `.env` so it stays set. If the configuration is refused, the container log
+in `.env` so it stays set. It also sets `EM_NUM_TRADERS` back to 100: a
+configuration of your own runs the default swarm of 100 AI traders
+(`AI001`–`AI100`), whatever count the bundled simulation used, so it must
+register at least those participants. To run more, change the swarm in the
+process profile (below). If the configuration is refused, the container log
 says why (`./edumatcher.sh logs edumatcher`) — check it first with
 `./edumatcher.sh shell pm-cverifier /config/engine_config.yaml`.
 

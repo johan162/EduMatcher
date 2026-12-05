@@ -636,10 +636,12 @@ stop the circuit-breaker timers behind it.
 | `pm-stats` | `stats.events_recorded` | C | | Receive-thread write path. `pm-stats` writes inline in its receive thread — it has **no writer queue**, so no queue gauge (F7) |
 | | `stats.records_dropped` | C | | Added in A6: an engine event whose handler raised, i.e. was not persisted |
 | | `stats.feed_gaps` | C | | Same place that inserts into `feed_gaps` |
+| | `stats.feed_lag_ms` | G | | Age of the oldest message received since the previous sample (from its ULID `msg_id`), 0 when idle: how far recording runs behind the engine. Added after the WP-5 soak |
 | `pm-audit` | `audit.records` / `audit.bytes` | C | | Writer path (lines accepted into the write buffer) |
 | | `audit.decode_errors` | C | | Added in A6: frames that could not be decoded and so are missing from the trail |
 | | `audit.missed_messages` | C | | Proven forward gaps in the engine's socket-wide sequence |
 | | `audit.sequence_discontinuities` | C | | Repeated or decreasing engine sequence without an observed startup; exact loss count is unknown |
+| | `audit.feed_lag_ms` | G | | As `stats.feed_lag_ms`, for the trail. Added after the WP-5 soak |
 | `pm-clearing` | `clearing.trades_settled` | C | | Settlement path |
 | | `clearing.flush_failures` | C | | Failed writes of the trade buffer to `clearing.db` (clearing review 2026-11, WP-CLR03); the trades stay buffered and are retried |
 | `pm-scheduler` | `sched.next_transition_in_s` | G | | Seconds until next scheduled transition |

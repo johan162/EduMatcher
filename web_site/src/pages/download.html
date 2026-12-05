@@ -1,5 +1,5 @@
 ---
-title: Download — EduMatcher
+title: Download — MarketSim
 desc: Start a simulated stock market with one command, or download the wheel, source and the complete documentation as PDF and EPUB for every release.
 nav: download
 ---
@@ -15,7 +15,7 @@ nav: download
 <section class="page-head">
   <canvas class="net" aria-hidden="true"></canvas>
   <div class="wrap">
-    <div class="crumbs">EduMatcher / Download</div>
+    <div class="crumbs">MarketSim / Download</div>
     <div class="eyebrow">Release v{{VERSION}} · MIT licensed</div>
     <h1 class="display">Get the<br><span class="accent">market</span></h1>
     <p class="lede">One command for a living market of {{F_SIM_SYMBOLS}} symbols and {{F_SIM_TRADERS}} AI traders, or download the package, the source and every book. The source lives on <a href="{{REPO_URL}}" rel="noopener">GitHub</a>.</p>
@@ -34,6 +34,7 @@ nav: download
         <div class="head"><h3>A living market</h3><span class="badge">recommended</span></div>
         <p class="muted small">Docker or Podman. Starts a complete simulated market: {{F_SIM_SYMBOLS}} symbols, the {{F_SIM_INDEX}} index, a market maker and {{F_SIM_TRADERS}} AI traders trading on hidden values, news and rumours, with six browser views on it.</p>
         <div class="cmd" style="margin:0;max-width:none"><span class="prompt">$</span><code id="c1">curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --sim</code><button class="copy" data-copy="#c1">copy</button></div>
+        <p class="muted small">100 AI traders by default. Choose a supported count from 100 to 300 in steps of 50 by adding, for example, <code>--num-traders300</code>. Full-week capacity and retention validation is still in progress.</p>
         <p class="muted small" style="margin:0">Then <code>cd ~/.edumatcher-sim</code> and follow the <a href="docs/books/ai-traders/part-1-start-here/020-ten-minute-start/">Ten-Minute Start</a>.</p>
       </div>
       <div class="card method rv d1">
@@ -69,7 +70,7 @@ nav: download
 
 <section class="section" id="books">
   <div class="wrap">
-    <div class="center rv" style="margin-bottom:34px"><div class="eyebrow">Documentation · EduMatcher v{{VERSION}}</div><h2 class="display">Every guide book, offline</h2>
+    <div class="center rv" style="margin-bottom:34px"><div class="eyebrow">Documentation · MarketSim v{{VERSION}}</div><h2 class="display">Every guide book, offline</h2>
       <p class="lede">PDF in four flavours — <b>A4</b> for print, <b>B5</b> for tablets and compact print, and <b>dark</b> editions for night reading — plus <b>EPUB</b> for e-readers.</p></div>
     <div class="tbl-wrap rv"><table class="tbl">
       <thead><tr><th>Book</th><th>For</th><th>Formats</th></tr></thead>
@@ -83,7 +84,7 @@ nav: download
 <section class="section band" id="intro">
   <div class="wrap">
     <div class="center rv" style="margin-bottom:34px"><div class="eyebrow gold">A separate book · edition {{INTRO_VERSION}}</div><h2 class="display">{{INTRO_TITLE}}</h2>
-      <p class="lede">{{INTRO_BLURB}} Written for readers who are not finance experts, it is <b>not</b> part of the EduMatcher guide series and does not document the software.</p></div>
+      <p class="lede">{{INTRO_BLURB}} Written for readers who are not finance experts, it is <b>not</b> part of the MarketSim guide series and does not document the software.</p></div>
     <div class="intro-book rv">
       <a class="cover" href="{{INTRO_URL}}"><img src="assets/img/covers/exchange-intro.jpg" alt="Cover of {{INTRO_TITLE}}" loading="lazy" width="720" height="1019"></a>
       <div>
@@ -92,7 +93,7 @@ nav: download
           <tbody>
             {{INTRO_DOWNLOAD_ROWS}}
           </tbody></table></div>
-        <p class="small muted" style="margin:14px 0 0"><b>Edition {{INTRO_VERSION}}</b> — {{INTRO_CHAPTERS}} chapters. This book is versioned on its own schedule: its edition number is unrelated to the EduMatcher version (v{{VERSION}}) and only changes when the book itself is revised. The quiz bundle is for instructors; the answer keys inside it are encrypted.</p>
+        <p class="small muted" style="margin:14px 0 0"><b>Edition {{INTRO_VERSION}}</b> — {{INTRO_CHAPTERS}} chapters. This book is versioned on its own schedule: its edition number is unrelated to the MarketSim version (v{{VERSION}}) and only changes when the book itself is revised. The quiz bundle is for instructors; the answer keys inside it are encrypted.</p>
         <div class="btn-row" style="margin-top:16px"><a class="btn ghost sm" href="{{INTRO_URL}}">Read the online edition</a><a class="btn ghost sm" href="learn.html#intro">About this book</a></div>
       </div>
     </div>
@@ -122,7 +123,7 @@ nav: download
     <h2 class="display">The source is <span class="accent">all on GitHub</span></h2>
     <p class="lede" style="margin-bottom:26px">Read it, star it, fork it, open an issue, send a pull request.</p>
     <div class="btn-row"><a class="btn primary" href="{{REPO_URL}}" rel="noopener">github.com/johan162/EduMatcher</a><a class="btn ghost" href="{{REPO_URL}}/issues" rel="noopener">Issues</a><a class="btn ghost" href="{{REPO_URL}}/blob/main/CHANGELOG.md" rel="noopener">Changelog</a></div>
-    <p class="warn-strip" style="margin:22px auto 0">For teaching and experimenting only. Never use EduMatcher for real financial transactions.</p>
+    <p class="warn-strip" style="margin:22px auto 0">For teaching and experimenting only. Never use MarketSim for real financial transactions.</p>
   </div></div></section>
 
 </main>

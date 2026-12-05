@@ -34,6 +34,11 @@ _STANDALONE_EXAMPLES = {
     "s300-load": "s300-load-setup",
     "s300-sim": "s300-sim-setup",
 }
+#: The simulation's AI-trader counts; ``s300-sim`` is the default, 100.
+SIM_TRADER_COUNTS = (100, 150, 200, 250, 300)
+for _n in SIM_TRADER_COUNTS[1:]:
+    _STANDALONE_EXAMPLES[f"s300-sim-{_n}"] = "s300-sim-setup"
+_STANDALONE_EXAMPLES["s300-sim-100"] = "s300-sim-setup"
 
 
 def examples_root() -> Path:
@@ -56,7 +61,10 @@ def resolve_example(name: str) -> Path:
     """
     standalone = _STANDALONE_EXAMPLES.get(name)
     if standalone is not None:
-        path = examples_root() / standalone / "engine_config.yaml"
+        suffix = ""
+        if name.startswith("s300-sim-") and name != "s300-sim-100":
+            suffix = name[len("s300-sim") :]
+        path = examples_root() / standalone / f"engine_config{suffix}.yaml"
         if not path.is_file():
             raise ValueError(f"Example {name!r} not found (expected {path})")
         return path

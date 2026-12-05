@@ -126,6 +126,19 @@
     - "Check the database with `pm-stats-cli health`."
 
 - logger: edumatcher.stats.main
+  template: "lost %d recorded event(s): %s"
+  level: ERROR
+  explanation: >
+    pm-stats writes the messages it takes off its queue in one transaction per
+    batch. This batch could not be committed, or SQLite rolled it back itself,
+    so all the events it had recorded are missing from stats.db. They move from
+    `stats.events_recorded` to `stats.records_dropped`. pm-stats rebuilds its
+    in-memory daily figures from the database and carries on.
+  actions:
+    - "Read the error; disk space or an I/O error are typical."
+    - "Check the database with `pm-stats-cli health`."
+
+- logger: edumatcher.stats.main
   template: "%s tick_decimals changed from %d to %d mid-day; keeping %d so today's stored ticks stay comparable"
   level: ERROR
   explanation: >

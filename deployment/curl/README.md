@@ -53,7 +53,8 @@ point the exchange at the file:
 ./edumatcher.sh restart
 ```
 
-The file is copied into `~/.edumatcher/config/` and deployed on every start, so
+The file, and any files its `include:` list names, is copied into
+`~/.edumatcher/config/` and deployed on every start, so
 editing it and restarting is the whole edit-test loop. Switching back to a
 bundled example is `./edumatcher.sh config s10-basic`.
 
@@ -169,6 +170,7 @@ stack started before that check existed can still be there.
 
 ```
 --sim             Install the AI-trader simulation instead of the exchange
+--num-tradersN    --sim only: choose 100 (default), 150, 200, 250 or 300 AI traders (supported releases only)
 --version X.Y.Z   Release to install (default: the latest)
 --config NAME     Bundled example, or a path to your own engine_config.yaml
 --speed N         --sim only: run the trading calendar N times faster
@@ -194,6 +196,12 @@ hours.
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --sim
 cd ~/.edumatcher-sim
 ```
+
+The default is 100 AI traders. Select another supported size in steps of 50
+with `--num-tradersN`, for example `--num-traders300`. After installation,
+`./edumatcher.sh traders 300` changes the size and restarts the simulation.
+Shrinking an existing installation is refused unless its data is wiped.
+Full-week capacity and retention validation is still in progress.
 
 It installs into `~/.edumatcher-sim` and is driven by the same
 `./edumatcher.sh` — `start`, `stop`, `status`, `logs`, `shell`, `urls`,
