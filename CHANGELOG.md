@@ -3,11 +3,10 @@
 Release Type: major
 
 ### 📋 Summary
-This release makes the AI-trader count configurable for the bundled long-running simulation, while keeping 100 as the default. It also improves simulation deployment and documents capacity-test limitations. In addition
-refreshed the Multipass VM setup.
+This release makes the AI-trader count configurable for the bundled long-running simulation, while keeping 100 as the default. It also improves simulation deployment and documents capacity-test limitations. In addition refreshed the Multipass VM setup. Impoved internal capacity for handling data by stats process.
 
 ### ✨ Additions
-- Added discrete simulation sizes from 100 to 500 AI traders in steps of 50, selectable during installation or later with `./edumatcher.sh traders N`
+- Added discrete simulation sizes from 100 to 300 AI traders in steps of 50, selectable during installation or later with `./edumatcher.sh traders N`
 - Added matching engine configurations and swarm files for each supported size
 
 ### 🚀 Improvements
@@ -27,6 +26,9 @@ refreshed the Multipass VM setup.
 
 ### 🛠 Internal
 - Added configuration and deployment coverage for trader-count selection, matching swarm sizes and shrink protection, and messaging buffer tests
+- New stats.feed_lag_ms / audit.feed_lag_ms gauges (wall-clock from ULID)
+- commit each received stats in batch in one transaction (savepoint per message),  wal_autocheckpoint=40000, mmap_size=4GiB; resulted in stats write performance increased 3x from 2.7k -> 6.4k msgs/s on a 3 GB stats.db
+
 
 ## [v0.86.2] - 2026-12-01
 
