@@ -35,18 +35,25 @@ stop_timeout() {
 }
 STOP_TIMEOUT="$(stop_timeout)"
 
-SIM_SIZES="100, 150, 200, 250, 300, 350, 400, 450 or 500"
+SIM_SIZES="100, 150, 200, 250 or 300"
 
 # The example to deploy: s300-sim with EDUMATCHER_SIM_TRADERS (the AI-trader
 # count, default 100) names s300-sim-N. Any other example is left alone.
 sim_config() {
     local n="${EDUMATCHER_SIM_TRADERS:-}"
+    case "${CONFIG}" in
+        s300-sim-100|s300-sim-150|s300-sim-200|s300-sim-250|s300-sim-300) ;;
+        s300-sim-*)
+            echo "error: EM_CONFIG=${CONFIG} is not supported; use s300-sim with an AI-trader count of ${SIM_SIZES}" >&2
+            return 1
+            ;;
+    esac
     if [ "${CONFIG}" != "s300-sim" ] || [ -z "${n}" ] || [ "${n}" = "100" ]; then
         printf '%s\n' "${CONFIG}"
         return
     fi
     case "${n}" in
-        150|200|250|300|350|400|450|500) printf 's300-sim-%s\n' "${n}" ;;
+        150|200|250|300) printf 's300-sim-%s\n' "${n}" ;;
         *)
             echo "error: EDUMATCHER_SIM_TRADERS=${n} (EM_NUM_TRADERS in .env) is not supported; use ${SIM_SIZES}" >&2
             return 1
@@ -78,7 +85,11 @@ refuse_shrink() {
     new="$(sim_traders_of "$1")"
     if [ -n "${old}" ] && [ -n "${new}" ] && [ "${new}" -lt "${old}" ]; then
         echo "error: the data directory was built for ${built} (${old} AI traders); $1 has ${new}." >&2
-        echo "       Wipe the data with './edumatcher.sh uninstall --data' and install again, or keep ${old} or more." >&2
+        if [ "${old}" -gt 300 ]; then
+            echo "       The bundled simulation now supports at most 300 AI traders. Use a fresh data directory, or back up the data before resetting this installation with './edumatcher.sh uninstall --data'." >&2
+        else
+            echo "       Wipe the data with './edumatcher.sh uninstall --data' and install again, or keep ${old} or more." >&2
+        fi
         return 1
     fi
 }

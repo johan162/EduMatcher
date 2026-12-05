@@ -30,7 +30,7 @@ These reference configs are organized by book count and setup profile:
 - `s150-nominal-setup`
 - `s150-complex-setup`
 - `s300-load-setup` — AI-trader design-limit load test bed: 300 symbols, 500 AI participants (`AI001`–`AI500`); no `-nomm` variant
-- `s300-sim-setup` — the simulated market used by the [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md) book and the `edumatcher-ai-sim` container image: 300 symbols, 100 AI traders by default (`AI001`–`AI100`), a `market_sim.yaml` hidden-true-value market model with news/rumours, and the `EDU50` index of its 50 largest companies. Matching `s300-sim-150` through `s300-sim-500` configurations are available in steps of 50; no `-nomm` variant. Full-week capacity and retention validation is still in progress.
+- `s300-sim-setup` — the simulated market used by the [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md) book and the `edumatcher-ai-sim` container image: 300 symbols, 100 AI traders by default (`AI001`–`AI100`), a `market_sim.yaml` hidden-true-value market model with news/rumours, and the `EDU50` index of its 50 largest companies. Matching `s300-sim-150` through `s300-sim-300` configurations are available in steps of 50; no `-nomm` variant. Full-week capacity and retention validation is still in progress.
 
 The `s150-*` configs also list `AI001`–`AI020` so a 20-bot `pm-ai-swarm` runs unchanged. Each profile also has a `-nomm` variant without seeded market-maker quotes. Every directory contains a one-line generator script, `mkrefdata.sh`, the resulting `engine_config.yaml` and a `README.md`; the `s150-*` and `s300-*` directories also hold a `market_sim.yaml` and a `swarm.yaml` for the AI traders.
 

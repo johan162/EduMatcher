@@ -1247,7 +1247,7 @@ def _sim_swarm_file(monkeypatch: pytest.MonkeyPatch, value: str | None) -> str:
         ("", "swarm.yaml"),
         ("100", "swarm.yaml"),
         ("150", "swarm-150.yaml"),
-        ("500", "swarm-500.yaml"),
+        ("300", "swarm-300.yaml"),
     ],
 )
 def test_ai_sim_swarm_file_follows_the_trader_count(
@@ -1256,11 +1256,11 @@ def test_ai_sim_swarm_file_follows_the_trader_count(
     assert _sim_swarm_file(monkeypatch, value) == swarm
 
 
-@pytest.mark.parametrize("value", ["125", "50", "550", "abc"])
+@pytest.mark.parametrize("value", ["125", "50", "301", "350", "500", "550", "abc"])
 def test_ai_sim_rejects_an_unsupported_trader_count(
     monkeypatch: pytest.MonkeyPatch, value: str
 ) -> None:
-    with pytest.raises(ValueError, match="EDUMATCHER_SIM_TRADERS.*100, 150"):
+    with pytest.raises(ValueError, match="EDUMATCHER_SIM_TRADERS.*250, 300$"):
         _sim_swarm_file(monkeypatch, value)
 
 

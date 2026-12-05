@@ -117,7 +117,7 @@ describe different systems.
 | `--config FILE` | — | ...or a path to an `engine_config.yaml` of your own |
 | `--dir PATH` | `~/.edumatcher` | Where to install |
 | `--sim` | — | Install the AI-trader simulation instead, into `~/.edumatcher-sim` |
-| `--num-tradersN` | `100` | With `--sim` only: choose 100, 150, 200, 250, 300, 350, 400, 450 or 500 AI traders for the bundled simulation; requires a release that supports this option |
+| `--num-tradersN` | `100` | With `--sim` only: choose 100, 150, 200, 250 or 300 AI traders for the bundled simulation; requires a release that supports this option |
 | `--guis` | — | Install only the web GUIs, for an exchange run with pipx, into `~/.edumatcher-guis` ([details](#web-applications-with-a-pipx-exchange)) |
 | `--speed N` / `--start TS` | — | With `--sim` only: run the simulated calendar N times faster than real time, starting at `TS` (for example `2026-11-02T08:58`) |
 | `--no-start` | — | Fetch, configure and download the images, but do not start anything. `./edumatcher.sh start` then needs no network |

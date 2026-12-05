@@ -2,7 +2,7 @@
 # Generates the 300-symbol examples, chosen by SETUP_DIR's name:
 #   s300-load-setup  the design-limit test bed for the AI traders: 500 AI
 #                    participants, MM01 and MM02 (docs-design/EduMatcher-AI-Traders-v3-Plan.md, WP-A3)
-#   s300-sim-setup   the long-running simulation, MM01 and 100-500 AI participants
+#   s300-sim-setup   the long-running simulation, MM01 and 100-300 AI participants
 #                    (docs-design/EduMatcher-AI-Sim-Book-Plan.md, WP-B1). The
 #                    generic settings go to engine_base.yaml, the AI traders
 #                    to ai-traders/ blocks of 50, and engine_config[-N].yaml
@@ -240,8 +240,9 @@ fi
 if [[ "$out" == engine_base.yaml ]]; then
   # 50 AI traders a block; engine_config.yaml is the 100 trader default and
   # engine_config-N.yaml the other sizes. Blocks are cumulative.
+  sim_max=300
   mkdir -p ai-traders
-  for ((b = 1; b <= 10; b++)); do
+  for ((b = 1; b <= sim_max / 50; b++)); do
     first=$((b * 50 - 49)); last=$((b * 50))
     block=$(printf 'ai-traders/AI%03d-%03d.yaml' "$first" "$last")
     {
@@ -252,7 +253,7 @@ if [[ "$out" == engine_base.yaml ]]; then
       done
     } > "$block"
   done
-  for ((size = 100; size <= 500; size += 50)); do
+  for ((size = 100; size <= sim_max; size += 50)); do
     main=engine_config-$size.yaml
     [[ $size -eq 100 ]] && main=engine_config.yaml
     {
@@ -266,7 +267,7 @@ if [[ "$out" == engine_base.yaml ]]; then
   done
 
   # swarm-N.yaml: swarm.yaml with N agents and budget min(round(1.56 N), 400)
-  for ((size = 150; size <= 500; size += 50)); do
+  for ((size = 150; size <= sim_max; size += 50)); do
     budget=$(( size * 156 / 100 ))
     (( size * 156 % 100 >= 50 )) && budget=$((budget + 1))
     (( budget > 400 )) && budget=400

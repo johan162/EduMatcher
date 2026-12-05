@@ -628,7 +628,7 @@ SIM_SETUP = (
     / "ref_data"
     / "s300-sim-setup"
 )
-SIM_SIZES = list(range(100, 501, 50))
+SIM_SIZES = [100, 150, 200, 250, 300]
 
 
 def _sim_main(n: int) -> Path:
@@ -686,8 +686,14 @@ class TestSimTraderSizes:
 
         base = yaml.safe_load((SIM_SETUP / "engine_base.yaml").read_text())
         assert not [p for p in base["participants"] if p["id"].startswith("AI")]
-        for b in range(1, 11):
-            path = SIM_SETUP / "ai-traders" / f"AI{50*b-49:03d}-{50*b:03d}.yaml"
+        blocks = SIM_SETUP / "ai-traders"
+        expected = {
+            f"AI{last - 49:03d}-{last:03d}.yaml"
+            for last in range(50, max(SIM_SIZES) + 1, 50)
+        }
+        assert {path.name for path in blocks.glob("*.yaml")} == expected
+        for b in range(1, max(SIM_SIZES) // 50 + 1):
+            path = blocks / f"AI{50*b-49:03d}-{50*b:03d}.yaml"
             data = yaml.safe_load(path.read_text())
             assert list(data) == ["participants"]
             assert [p["id"] for p in data["participants"]] == [
@@ -765,6 +771,8 @@ class TestSimTraderExamples:
         assert swarm.values["symbols_per_agent"] == 30
         assert swarm.exclude_symbols == reference.exclude_symbols
 
-    def test_unknown_size_lists_the_valid_names(self) -> None:
-        with pytest.raises(ValueError, match="s300-sim-500"):
-            resolve_example("s300-sim-125")
+    @pytest.mark.parametrize("n", [125, 301, 350, 400, 450, 500])
+    def test_unknown_size_lists_the_valid_names(self, n: int) -> None:
+        with pytest.raises(ValueError, match=r"Available: .*s300-sim-300") as exc:
+            resolve_example(f"s300-sim-{n}")
+        assert "s300-sim-500" not in str(exc.value).partition("Available:")[2]

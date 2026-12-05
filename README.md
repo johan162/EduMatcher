@@ -46,7 +46,7 @@ cd ~/.edumatcher-sim
 ```
 
 The bundled simulation defaults to 100 AI traders. Choose another supported
-size in steps of 50, up to 500, with an installer option such as
+size in steps of 50, up to 300, with an installer option such as
 `--num-traders300`. Full-week capacity and retention validation is still in
 progress; a selectable size is not a capacity guarantee.
 

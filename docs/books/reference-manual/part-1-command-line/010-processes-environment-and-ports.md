@@ -184,7 +184,7 @@ where every *client* connects.
 
 | Variable | Default | Read by | Purpose |
 |---|---|---|---|
-| `EDUMATCHER_SIM_TRADERS` | `100` | `ai-sim` profile | Selects the bundled `s300-sim` configuration and matching swarm size. Valid values are 100, 150, 200, 250, 300, 350, 400, 450 and 500 |
+| `EDUMATCHER_SIM_TRADERS` | `100` | `ai-sim` profile | Selects the bundled `s300-sim` configuration and matching swarm size. Valid values are 100, 150, 200, 250 and 300 |
 | `EM_NUM_TRADERS` | `100` | Simulation Compose file | Host-side `.env` setting passed to the container as `EDUMATCHER_SIM_TRADERS`; set by the installer or `./edumatcher.sh traders N` |
 
 !!! note "Two planes, two ways to steer them"
@@ -3908,7 +3908,7 @@ that file exists:
 | `default` | The full nominal exchange stack, including audit, clearing, both API gateway instances, the BALF gateway, and the index calculation process (`pm-index`) |
 | `mm-demo` | `default` plus one `pm-mm-bot`: `passive` strategy, quoting as gateway `MM01` on every symbol of the deployed configuration (`--all-symbols`), deliberately slow (`--gap 0.20 --qty 200 --reissue-delay-ms 5000 --fade-ticks 3 --fade-sec 20 --drift-ticks 15`) so students can follow what a market maker does. All settings are command-line arguments; no bot config file is used. Needs a config that registers `MM01` and those symbols, such as `s10-basic` |
 | `ai-swarm` | The `default` set, `mm-demo`'s market-maker bot with `--anchor-sim 0.3` (quoting around the true values; an unanchored passive maker pins prices), `pm-market-sim --verbose` (the market model and its news) and `pm-ai-swarm --count 20 --budget 40 --symbols-per-agent 1000 --verbose`: twenty AI traders (`AI001`–`AI020`, every built-in preset in equal shares, each on every symbol) in one worker process. Needs a config that registers them and ships a `market_sim.yaml`, such as the `s150` examples or `s300-load` |
-| `ai-sim` | `ai-swarm` on the `s300-sim` example, 100 AI traders by default and configurable up to 500 in steps of 50: `pm-ai-swarm --swarm <examples>/s300-sim-setup/swarm.yaml --verbose` (default budget 156 order actions a second), the market maker with the `symmetric` strategy, quieter logs and bounded statistics. The `EDUMATCHER_SIM_TRADERS` setting selects matching engine and swarm configurations. What the `edumatcher-ai-sim` image runs; needs `s300-sim` deployed. See [AI Traders and Market Simulation](../../ai-traders/part-3-run-it/110-the-simulation-container.md); full-week capacity and retention validation is still in progress |
+| `ai-sim` | `ai-swarm` on the `s300-sim` example, 100 AI traders by default and configurable up to 300 in steps of 50: `pm-ai-swarm --swarm <examples>/s300-sim-setup/swarm.yaml --verbose` (default budget 156 order actions a second), the market maker with the `symmetric` strategy, quieter logs and bounded statistics. The `EDUMATCHER_SIM_TRADERS` setting selects matching engine and swarm configurations. What the `edumatcher-ai-sim` image runs; needs `s300-sim` deployed. See [AI Traders and Market Simulation](../../ai-traders/part-3-run-it/110-the-simulation-container.md); full-week capacity and retention validation is still in progress |
 
 Run `pm-opctl-cli init` to write the built-ins to `emo-config.yaml` for editing;
 once that file exists its profiles replace the built-ins entirely (a missing

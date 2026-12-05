@@ -297,7 +297,7 @@ reported as such, so it is safe to re-run after adding one by hand.
 
 For the container installation, choose the count with
 `./edumatcher.sh traders N` or `install.sh --sim --num-tradersN`; both accept
-only 100, 150, 200, 250, 300, 350, 400, 450 or 500. For a manually started
+only 100, 150, 200, 250 or 300. For a manually started
 profile, deploy the matching `s300-sim-N` example and set
 `EDUMATCHER_SIM_TRADERS=N`. Full-week capacity and retention validation is
 still in progress; see the

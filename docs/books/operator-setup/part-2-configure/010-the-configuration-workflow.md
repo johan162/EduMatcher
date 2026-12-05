@@ -1289,7 +1289,7 @@ The available examples are all located in the directory `docs/examples/ref_data/
 | `s150-nominal-nomm-setup` | `s150-nominal-nomm` | nominal | 150 | yes | no |
 | `s150-complex-nomm-setup` | `s150-complex-nomm` | complex | 150 | yes | no |
 | `s300-load-setup` | `s300-load` | load | 300 | yes | yes |
-| `s300-sim-setup` | `s300-sim` (100 traders by default; `s300-sim-150` through `s300-sim-500` in steps of 50) | sim | 300 | yes | yes |
+| `s300-sim-setup` | `s300-sim` (100 traders by default; `s300-sim-150` through `s300-sim-300` in steps of 50) | sim | 300 | yes | yes |
 
 The shorthand is always `s<count>-<profile>`, where `<count>` is one of `1`,
 `3`, `10`, `30`, or `150` and `<profile>` is one of `basic`, `nominal`, or

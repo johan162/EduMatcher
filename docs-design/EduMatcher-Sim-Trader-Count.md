@@ -2,7 +2,9 @@ Version: 0.2.0
 
 Date: 2026-12-02
 
-Status: DRAFT, reviewed 2026-12-02 (findings folded in). No code yet.
+Status: Implemented. The bundled simulation is capped at 300 traders as of
+2026-12-05. The original design and soak results below retain the larger
+sizes for historical context; the separate `s300-load` benchmark is unchanged.
 
 # EduMatcher — configurable number of AI traders in the simulation
 

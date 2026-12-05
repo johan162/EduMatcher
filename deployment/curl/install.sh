@@ -41,7 +41,7 @@ GUIS=0
 SPEED=""
 SIM_START=""
 NUM_TRADERS=""
-TRADER_OPTIONS="--num-traders100, --num-traders150, --num-traders200, --num-traders250, --num-traders300, --num-traders350, --num-traders400, --num-traders450, --num-traders500"
+TRADER_OPTIONS="--num-traders100, --num-traders150, --num-traders200, --num-traders250, --num-traders300"
 
 GREEN='\033[0;32m'; RED='\033[0;31m'; YELLOW='\033[1;33m'; BLUE='\033[0;34m'; NC='\033[0m'
 info() { echo -e "${BLUE}- $*${NC}"; }
@@ -63,7 +63,7 @@ Options:
   --start TS        --sim only: where an accelerated calendar starts,
                     e.g. 2026-11-02T08:58
   --num-tradersN    --sim only, with the bundled config: N = 100 (default),
-                    150, 200, 250, 300, 350, 400, 450 or 500 (e.g. --num-traders300)
+                    150, 200, 250 or 300 (e.g. --num-traders300)
   --dir PATH        Install location (default: ~/.edumatcher,
                     or ~/.edumatcher-sim with --sim)
   --no-start        Download the files and the container images, start nothing
@@ -80,7 +80,7 @@ while [[ $# -gt 0 ]]; do
         --guis)    GUIS=1; shift ;;
         --speed)   SPEED="${2:-}"; shift 2 ;;
         --start)   SIM_START="${2:-}"; shift 2 ;;
-        --num-traders100|--num-traders150|--num-traders200|--num-traders250|--num-traders300|--num-traders350|--num-traders400|--num-traders450|--num-traders500)
+        --num-traders100|--num-traders150|--num-traders200|--num-traders250|--num-traders300)
             NUM_TRADERS="${1#--num-traders}"; shift ;;
         --num-traders*) die "Unknown option: $1. Use one of: $TRADER_OPTIONS." ;;
         --no-start) START=0; shift ;;
@@ -243,7 +243,7 @@ if [[ "$SIM" -eq 1 && -z "${EM_CONFIG_FILE-$(sed -n 's/^EM_CONFIG_FILE=//p' .env
     count="${EM_NUM_TRADERS-$(sed -n 's/^EM_NUM_TRADERS=//p' .env | tail -1)}"
     info "Configured simulation: ${count:-100} AI traders"
     case "$count" in
-        300|350|400|450|500) warn "A multi-week run at this size can use tens of GB of disk space." ;;
+        300) warn "A multi-week run at this size can use tens of GB of disk space." ;;
     esac
 fi
 

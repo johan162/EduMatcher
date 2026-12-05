@@ -41,7 +41,7 @@ simulated market of the
 book.
 
 The bundled `s300-sim` configuration defaults to 100 AI participants and has
-matching variants from 100 to 500 in steps of 50. The selected engine
+matching variants from 100 to 300 in steps of 50. The selected engine
 configuration and swarm size must agree; the larger sizes are configurable,
 but full-week capacity and retention validation is still in progress. See
 [Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md).

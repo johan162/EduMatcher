@@ -18,7 +18,7 @@ not. Students who log on find a market already moving — prices, spreads,
 queues, news — and trade in it next to the bots.
 
 The bundled simulation uses 100 AI traders by default. Its configuration can
-be selected from 100 to 500 in steps of 50; full-week capacity and retention
+be selected from 100 to 300 in steps of 50; full-week capacity and retention
 validation is still in progress.
 
 The traders are not scripted. Each one follows a simple rule of its own —

@@ -44,7 +44,7 @@ pm-ai-swarm (supervisor)
 1. The deployed configuration must list every agent as a participant with role
    `TRADER`. The `s150-*` examples register `AI001`–`AI020`, `s300-load`
    registers `AI001`–`AI500`, `s300-sim` `AI001`–`AI100`. The `s300-sim`
-   variants register matching ranges from 100 to 500 in steps of 50. The
+   variants register matching ranges from 100 to 300 in steps of 50. The
    swarm checks this before it starts.
 2. `pm-engine`, `pm-scheduler` (if sessions are enabled) and `pm-alf-gwy` are
    running. `pm-alf-gwy` accepts up to `max_connections` sessions (default
@@ -74,7 +74,7 @@ maker anchored to the true values (`pm-mm-bot --anchor-sim 0.3`), plus
 profile runs the swarm matching `EDUMATCHER_SIM_TRADERS` (100 by default)
 and is what the `edumatcher-ai-sim` container image starts — see
 [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md).
-The bundled sizes are 100, 150, 200, 250, 300, 350, 400, 450 and 500. Set
+The bundled sizes are 100, 150, 200, 250 and 300. Set
 `EDUMATCHER_SIM_TRADERS` to the same size as the deployed `s300-sim-N`
 configuration. Full-week capacity and retention validation is still in
 progress.

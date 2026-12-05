@@ -35,7 +35,7 @@ pm-setup --config s300-sim-300
 EDUMATCHER_SIM_TRADERS=300 pm-opctl-cli start ai-sim
 ```
 
-Other supported counts are 100, 150, 200, 250, 350, 400, 450 and 500. The
+Other supported counts are 100, 150, 200 and 250. The
 deployed configuration and `EDUMATCHER_SIM_TRADERS` must match. `start`
 records the count, so `pm-opctl-cli list` and `stop` find the same swarm in a
 terminal without the variable; `pm-opctl-cli init` writes the swarm of the

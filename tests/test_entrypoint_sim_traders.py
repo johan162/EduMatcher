@@ -29,7 +29,7 @@ def _run(call: str, data: Path, **env: str) -> subprocess.CompletedProcess[str]:
         ("", "s300-sim"),
         ("100", "s300-sim"),
         ("150", "s300-sim-150"),
-        ("500", "s300-sim-500"),
+        ("300", "s300-sim-300"),
     ],
 )
 def test_traders_select_the_example(tmp_path: Path, traders: str, config: str) -> None:
@@ -42,7 +42,7 @@ def test_traders_select_the_example(tmp_path: Path, traders: str, config: str) -
     assert (r.returncode, r.stdout.strip()) == (0, config)
 
 
-@pytest.mark.parametrize("traders", ["125", "50", "600", "abc"])
+@pytest.mark.parametrize("traders", ["125", "50", "301", "350", "500", "600", "abc"])
 def test_an_unsupported_count_names_the_valid_ones(
     tmp_path: Path, traders: str
 ) -> None:
@@ -53,7 +53,7 @@ def test_an_unsupported_count_names_the_valid_ones(
         EDUMATCHER_SIM_TRADERS=traders,
     )
     assert r.returncode != 0
-    assert "100, 150, 200, 250, 300, 350, 400, 450 or 500" in r.stderr
+    assert r.stderr.rstrip().endswith("use 100, 150, 200, 250 or 300")
     assert f"EDUMATCHER_SIM_TRADERS={traders}" in r.stderr
 
 
@@ -64,6 +64,16 @@ def test_other_examples_ignore_the_count(tmp_path: Path) -> None:
     assert (r.returncode, r.stdout.strip()) == (0, "s10-basic")
 
 
+@pytest.mark.parametrize("traders", ["301", "500"])
+def test_direct_example_names_cannot_bypass_the_cap(
+    tmp_path: Path, traders: str
+) -> None:
+    config = f"s300-sim-{traders}"
+    r = _run("sim_config", tmp_path, EM_CONFIG=config)
+    assert r.returncode != 0
+    assert config in r.stderr
+
+
 @pytest.mark.parametrize(
     ("stamp", "new", "refused"),
     [
@@ -71,7 +81,8 @@ def test_other_examples_ignore_the_count(tmp_path: Path) -> None:
         ("s300-sim-300", "s300-sim", True),
         ("s300-sim-300", "s300-sim-150", True),
         ("s300-sim-300", "s300-sim-300", False),
-        ("s300-sim-150", "s300-sim-500", False),
+        ("s300-sim-150", "s300-sim-300", False),
+        ("s300-sim-500", "s300-sim-300", True),
         ("s10-basic", "s300-sim", False),
         ("s300-sim-300", "s10-basic", False),
     ],
@@ -157,11 +168,11 @@ def test_largest_count_is_remembered_across_own_config(tmp_path: Path) -> None:
     def start(**env: str) -> subprocess.CompletedProcess[str]:
         return _run(f"{_STUBS}; setup_data_dir", tmp_path, EM_CONFIG="s300-sim", **env)
 
-    assert start(EDUMATCHER_SIM_TRADERS="300").returncode == 0
+    assert start(EDUMATCHER_SIM_TRADERS="250").returncode == 0
     assert start(EM_CONFIG_FILE="/config/engine_config.yaml").returncode == 0
     assert not (tmp_path / ".container-config").exists()
     r = start(EDUMATCHER_SIM_TRADERS="100")
     assert r.returncode != 0
-    assert "300" in r.stderr and "uninstall --data" in r.stderr
-    assert start(EDUMATCHER_SIM_TRADERS="350").returncode == 0
-    assert (tmp_path / ".container-sim-traders").read_text().strip() == "350"
+    assert "250" in r.stderr and "uninstall --data" in r.stderr
+    assert start(EDUMATCHER_SIM_TRADERS="300").returncode == 0
+    assert (tmp_path / ".container-sim-traders").read_text().strip() == "300"

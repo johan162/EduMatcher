@@ -246,7 +246,7 @@ compose file (the installer writes one) or on the command line, as in
 | `EM_SPEED` | `1` | How many times faster than real time the trading calendar runs ([Accelerated Time](120-accelerated-time.md)) |
 | `EM_START` | — | Where an accelerated calendar starts, local time, e.g. `2026-11-02T08:55` |
 | `TZ` | `Europe/Stockholm` | The time zone of the trading hours |
-| `EM_NUM_TRADERS` | `100` | AI-trader count for the bundled simulation. Choose 100, 150, 200, 250, 300, 350, 400, 450 or 500 |
+| `EM_NUM_TRADERS` | `100` | AI-trader count for the bundled simulation. Choose 100, 150, 200, 250 or 300 |
 | `EM_CONFIG_FILE` | — | Your own engine configuration, as a path inside the container (below) |
 | `EM_VERSION` | `latest` | Which release of all six images to run, e.g. `0.51.0` |
 | `GHCR_OWNER` | `johan162` | Whose published images to pull |

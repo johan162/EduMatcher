@@ -484,8 +484,8 @@ cmd_traders() {
     [[ "$(stack)" == "sim" ]] || die "'traders' applies to an AI-sim install only (EM_STACK=sim)."
     [[ $# -eq 1 ]] || die "Usage: ./edumatcher.sh traders <N>"
     case "$1" in
-        100|150|200|250|300|350|400|450|500) ;;
-        *) die "AI-trader count must be 100, 150, 200, 250, 300, 350, 400, 450 or 500." ;;
+        100|150|200|250|300) ;;
+        *) die "AI-trader count must be 100, 150, 200, 250 or 300." ;;
     esac
     [[ -z "${EM_CONFIG_FILE-$(env_value EM_CONFIG_FILE)}" ]] \
         || die "'traders' sizes the bundled simulation, not a configuration of your own."

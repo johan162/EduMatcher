@@ -35,7 +35,7 @@ _STANDALONE_EXAMPLES = {
     "s300-sim": "s300-sim-setup",
 }
 #: The simulation's AI-trader counts; ``s300-sim`` is the default, 100.
-SIM_TRADER_COUNTS = tuple(range(100, 501, 50))
+SIM_TRADER_COUNTS = (100, 150, 200, 250, 300)
 for _n in SIM_TRADER_COUNTS[1:]:
     _STANDALONE_EXAMPLES[f"s300-sim-{_n}"] = "s300-sim-setup"
 _STANDALONE_EXAMPLES["s300-sim-100"] = "s300-sim-setup"

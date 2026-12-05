@@ -35,6 +35,8 @@ def _run(script: Path, *args: str, **env: str) -> subprocess.CompletedProcess[st
     ("args", "message"),
     [
         (("--sim", "--num-traders125"), "Unknown option: --num-traders125"),
+        (("--sim", "--num-traders301"), "Unknown option: --num-traders301"),
+        (("--sim", "--num-traders500"), "Unknown option: --num-traders500"),
         (("--num-traders300",), "add --sim"),
         (("--sim", "--num-traders300", "--config", "own.yaml"), "--config"),
     ],
@@ -48,7 +50,8 @@ def test_install_rejects_bad_trader_options(
     assert message in result.stderr
     if "125" in " ".join(args):
         assert "--num-traders100" in result.stderr
-        assert "--num-traders500" in result.stderr
+        assert "--num-traders300" in result.stderr
+        assert "--num-traders500" not in result.stderr
     assert not directory.exists()
 
 
@@ -137,7 +140,10 @@ def test_old_release_rejects_count_even_with_new_support_files(
         ("EM_STACK=sim\n", "s300-sim", "300", ""),
         ("EM_STACK=sim\n", "s300-sim-300", "300", ""),
         ("EM_STACK=sim\n", "s300-sim-300", "100", "uninstall --data"),
+        ("EM_STACK=sim\n", "s300-sim-500", "300", "uninstall --data"),
         ("EM_STACK=sim\n", "s300-sim", "125", "100, 150"),
+        ("EM_STACK=sim\n", "s300-sim", "301", "250 or 300"),
+        ("EM_STACK=sim\n", "s300-sim", "500", "250 or 300"),
         ("EM_STACK=sim\n", "s300-load", "100", ""),
         ("EM_STACK=sim\nEM_CONFIG_FILE=/config/own.yaml\n", "", "300", "own"),
         ("EM_STACK=guis\n", "", "300", "AI-sim install only"),
@@ -248,7 +254,8 @@ def test_own_config_resets_the_trader_count(install_dir: Path, tmp_path: Path) -
         ("s300-sim-300", "--num-traders100", True),
         ("s300-sim-300", "--num-traders150", True),
         ("s300-sim-300", "--num-traders300", False),
-        ("s300-sim", "--num-traders500", False),
+        ("s300-sim", "--num-traders300", False),
+        ("s300-sim-500", "--num-traders300", True),
     ],
 )
 def test_reinstall_refuses_to_shrink(
