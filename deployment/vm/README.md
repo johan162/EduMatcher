@@ -66,7 +66,7 @@ Without a checkout:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh \
-    | bash -s -- --version 0.87.0
+    | bash -s -- --version 0.87.1
 ```
 
 For a fork or a branch:
@@ -178,7 +178,7 @@ script over a bare `pip install`, since only the script refreshes the
 `/usr/local/bin/pm-*` symlinks when a release adds a new command:
 
 ```bash
-sudo /opt/install_edumatcher.sh --version 0.87.0
+sudo /opt/install_edumatcher.sh --version 0.87.1
 ```
 
 ## Reset and remove
