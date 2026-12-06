@@ -11,7 +11,7 @@ with what the live engine published for that command (its ``chain``):
   belongs to a command, to startup, or to a timer the audit names. The
   timers are the engine's own, which no command carries:
 
-  * a circuit breaker's reopen or ACE extension is one chain ending in
+  * a circuit breaker's reopen or ACE extension is one chain opening with
     ``circuit_breaker.resume/extend.<SYM>`` (``BREAKER_TIMER``);
   * a gateway that stopped sending heartbeats is one chain opening with
     ``system.gateway_bye.<GW>`` whose reason is ``heartbeat_timeout``
@@ -156,7 +156,7 @@ _STATE = (
 _TIME_KEYS = frozenset({"ts_ns", "ts", "removed_at_ns", "resume_at_ns"})
 #: The pseudo-command for a circuit breaker's timer firing on one symbol.
 BREAKER_TIMER = "circuit_breaker.timer"
-_TIMER_ENDS = (PREFIX_CIRCUIT_BREAKER_RESUME, PREFIX_CIRCUIT_BREAKER_EXTEND)
+_TIMER_STARTS = (PREFIX_CIRCUIT_BREAKER_RESUME, PREFIX_CIRCUIT_BREAKER_EXTEND)
 #: The pseudo-command for the engine disconnecting a gateway that stopped
 #: sending heartbeats (``Engine._expire_silent_gateways``).
 HEARTBEAT_TIMER = "gateway.heartbeat_timeout"
@@ -743,9 +743,9 @@ def inputs(
         chain, msgs, ts, silent = unit
         if silent is not None:
             return HEARTBEAT_TIMER, chain, silent, msgs, ts
-        end = msgs[-1][0]
-        if end.startswith(_TIMER_ENDS):
-            return BREAKER_TIMER, chain, {"symbol": end.rsplit(".", 1)[1]}, msgs, ts
+        start = msgs[0][0]
+        if start.startswith(_TIMER_STARTS):
+            return BREAKER_TIMER, chain, {"symbol": start.rsplit(".", 1)[1]}, msgs, ts
         return None, chain, {}, msgs, ts
 
     for ln in lines(files, marks=True):

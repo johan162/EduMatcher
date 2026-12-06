@@ -749,6 +749,56 @@ def test_a_cascade_runs_its_stops_in_release_order(
     assert violations(open_ds, data) == {}
 
 
+def test_an_uncross_runs_its_stops_as_one_fifo_cascade(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The uncross prints at 100.00 and releases P1 and P2; P1's trade at
+    101.00 releases P3, which queues behind P2 (``Engine._run_uncross``
+    calls ``book.run_stops``). Replaying each released stop with its own
+    cascade ran P3 before P2 (the 2026-12-06 soak's C7 on T)."""
+    t = Tape()
+    t.phase("OPENING_AUCTION")
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("S1", "SELL", 10, 10000)
+    for oid in ("A1", "A2", "A3"):
+        t.order(oid, "SELL", 10, 10100)
+    for oid, stop in (("P1", 9950), ("P2", 9980), ("P3", 10050)):
+        t.order(oid, "BUY", 10, kind="STOP", gw="GW2", stop=stop)
+    t.put("session.transition", {"to_state": "CONTINUOUS"}, new_chain=True)
+    t.trade("B1", "S1", 10, 10000, agg_side="AUCTION")
+    for buyer, ask in (("P1", "A1"), ("P2", "A2"), ("P3", "A3")):
+        t.trade(buyer, ask, 10, 10100)
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.put("session.state", {"state": "CONTINUOUS"})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_reopen_resumes_before_its_cascade_halts_it_again(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The engine publishes a reopen's resume first, then the print, the
+    stop cascade, and the halt a cascade trade trips (soak §3.3). The
+    cascade trade follows the resume, so it is no trade in a halted symbol
+    (D11), and the symbol ends the dispatch halted again."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM}, new_chain=True)
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("S1", "SELL", 10, 10000)
+    t.order("A1", "SELL", 10, 11200)
+    t.order("P1", "BUY", 10, kind="STOP", gw="GW2", stop=10000)
+    t.put(f"circuit_breaker.resume.{SYM}", {"symbol": SYM}, new_chain=True)
+    t.trade("B1", "S1", 10, 10000, agg_side="AUCTION")
+    t.trade("P1", "A1", 10, 11200)
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM})
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
 def quoting_day() -> Tape:
     """Seed quotes at startup, an OCO, and an MM quote whose ask is hit and
     whose bid the engine pulls in the same dispatch."""
@@ -835,6 +885,69 @@ def test_d7_finds_a_triggered_oco_leg_trading_with_its_owner(
     t.snapshot()
     data = t.write(tmp_path / "data")
     assert violations(open_ds, data) == {"D7": 1}
+
+
+def sell_oco(t: Tape, limit: int, stop: int, qty: int = 20) -> None:
+    """GW1's same-side OCO K: K1 SELL LIMIT at *limit*, K2 SELL STOP at
+    *stop*, in a chain of its own."""
+    t.put(
+        "order.oco",
+        {
+            "oco_id": "K",
+            "gateway_id": "GW1",
+            "symbol": SYM,
+            "quantity": qty,
+            "leg1": {"side": "SELL", "order_type": "LIMIT", "price_ticks": limit},
+            "leg2": {"side": "SELL", "order_type": "STOP", "stop_price_ticks": stop},
+        },
+        new_chain=True,
+    )
+    t.put(
+        "oco.ack.GW1",
+        {"oco_id": "K", "accepted": True, "order_id_1": "K1", "order_id_2": "K2"},
+    )
+
+
+def test_an_oco_leg_filled_on_entry_never_arms_its_sibling(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X45b: K1 fills on entry at 99.00, past K2's stop; the engine pulls K2
+    as K1 fills, so K2 never arms or triggers; X's stop, which the same print
+    reaches, is the only one the engine triggers (2026-12-04 soak, JPM)."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.order("B1", "BUY", 30, 9900, gw="GW2")
+    t.order("X", "SELL", 10, kind="STOP", gw="GW3", stop=9900)
+    sell_oco(t, limit=9900, stop=9950)
+    t.trade("K1", "B1", 20, 9900, agg_side="SELL", gws=("GW1", "GW2"))
+    t.put("order.triggered.GW3", {"order_id": "X", "symbol": SYM})
+    t.trade("X", "B1", 10, 9900, agg_side="SELL", gws=("GW3", "GW2"))
+    t.put("oco.cancelled.GW1", {"oco_id": "K", "cancelled_order_id": "K2"})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_cascade_does_not_trigger_a_pulled_oco_stop_leg(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X45b: A1 fills K1 at 100.00, which pulls K2 at once (X15). The print
+    triggers X's sell stop, whose trade at 99.00 is past K2's stop: the
+    cascade must not trigger K2 (2026-12-05 soak, SBUX)."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.order("B1", "BUY", 30, 9900, gw="GW2")
+    sell_oco(t, limit=10000, stop=9950)
+    t.book["K1"] = ["SELL", 10000, 20, None, 20]
+    t.order("X", "SELL", 10, kind="STOP", gw="GW3", stop=10000)
+    t.order("A1", "BUY", 20, 10000, gw="GW2", rests=False)
+    t.trade("A1", "K1", 20, 10000)
+    t.put("order.triggered.GW3", {"order_id": "X", "symbol": SYM})
+    t.trade("X", "B1", 10, 9900, agg_side="SELL", gws=("GW3", "GW2"))
+    t.put("oco.cancelled.GW1", {"oco_id": "K", "cancelled_order_id": "K2"})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
 
 
 def test_d9_finds_a_fill_whose_remaining_qty_differs(

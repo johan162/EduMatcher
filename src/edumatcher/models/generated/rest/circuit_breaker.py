@@ -106,7 +106,10 @@ class CircuitBreakerExtend(BaseModel):
 class CircuitBreakerResume(BaseModel):
     """Engine to all: the symbol is trading again. It rejoins whatever the exchange
     is currently doing rather than returning to continuous trading -- a halt that
-    expires near the close resumes into CLOSING_AUCTION or CLOSED.
+    expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before
+    the reopening auction's prints and the stops they trigger; a stop's trade can
+    halt the symbol again, and that halt follows it, so the last halt or resume is
+    always the symbol's state.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)

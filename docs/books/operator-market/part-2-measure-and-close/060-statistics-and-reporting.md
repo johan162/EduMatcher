@@ -136,9 +136,10 @@ version 9 added `order_events.reject_code`, the rejection's machine-readable
 code (until then only the reason text was kept), version 10 added the order
 ids, `match_type` and `msg_id` to `trade_log` and `msg_id` to `order_events`,
 version 11 keyed `index_level_snapshots` on an arrival `seq`, so that two
-updates in one millisecond are both kept, and version 12 added
+updates in one millisecond are both kept, version 12 added
 `feed_gaps.source`, which says which check found a gap, and an index on
-`trade_log(ts)`.
+`trade_log(ts)`, and version 13 dropped the unused `order_events` indexes
+on `(symbol, ts)` and `(event_type, ts)` to lighten the write load.
 
 `pm-stats` refuses to open a database whose `user_version` does not match the
 build, rather than writing new-format rows into an old-format file. If you hit

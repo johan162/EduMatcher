@@ -995,7 +995,7 @@ Engine to all: the call phase ended with the indicative price outside the corrid
 
 **Since:** 1.0
 
-Engine to all: the symbol is trading again. It rejoins whatever the exchange is currently doing rather than returning to continuous trading -- a halt that expires near the close resumes into CLOSING_AUCTION or CLOSED.
+Engine to all: the symbol is trading again. It rejoins whatever the exchange is currently doing rather than returning to continuous trading -- a halt that expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before the reopening auction's prints and the stops they trigger; a stop's trade can halt the symbol again, and that halt follows it, so the last halt or resume is always the symbol's state.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|

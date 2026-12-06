@@ -725,6 +725,9 @@ class Engine:
 
         # Halt state — keyed by symbol; True means halted (circuit breaker fired)
         self._halted_symbols: dict[str, bool] = {}
+        #: True while the session closes: no trade printed then trips a
+        #: breaker (the close never halts a symbol, decided 2026-12-06).
+        self._closing = False
         # The halts the last checkpoint wrote (_halt_records): a change forces
         # the next one, so a halt survives an abrupt exit (L021).
         self._saved_halts: dict[str, dict[str, str]] = {}
@@ -741,6 +744,14 @@ class Engine:
         #: What the books report beyond trades and order events, shared by
         #: every book and published by _flush_trace (S24).
         self._trace: list[tuple[Any, ...]] = []
+        #: ``oco.cancelled`` for the siblings the OCO rule pulled inside the
+        #: running dispatch. The book pulls them at once (X15); the message
+        #: waits until _publish_dispatch has published the fills that caused
+        #: it, so no consumer sees an effect before its cause (C5).
+        self._oco_deferred: list[list[bytes]] = []
+        #: Those siblings: ``oco.cancelled`` is their one end, so
+        #: _publish_dispatch sends them no second ``order.cancelled``.
+        self._oco_pulled: set[str] = set()
         # Order-size / notional caps — keyed by symbol; populated in
         # _load_config(). Absent symbol means no cap is configured.
         self._order_limits: dict[str, OrderLimitsConfig] = {}
@@ -1149,8 +1160,11 @@ class Engine:
             # X3: inactivate a quote at the fill itself, inside the dispatch;
             # _publish_dispatch's later call finds it already done.
             book.on_quote_leg_fill = self._on_quote_leg_filled
-            # X15: the same for an OCO leg's sibling.
-            book.on_oco_leg_done = self._check_oco_after_event
+            # X15: the same for an OCO leg's sibling; its message is deferred
+            # to the end of the dispatch (C5).
+            book.on_oco_leg_done = self._on_oco_leg_done
+            # X44: a sweep that meets its own OCO sibling pulls it.
+            book.on_oco_sibling_crossed = self._on_oco_sibling_crossed
             book.trace = self._trace
             self.books[symbol] = book
         return self.books[symbol]
@@ -3727,7 +3741,7 @@ class Engine:
                     trade.symbol,
                     trade.price,
                     trade.ts_ns,
-                    may_trigger=trade.match_type == "CONTINUOUS",
+                    may_trigger=trade.match_type == "CONTINUOUS" and not self._closing,
                 )
 
     @staticmethod
@@ -3800,6 +3814,12 @@ class Engine:
           an OCO sibling inside the dispatch (X15); here it is a no-op unless
           nothing in the book saw the end.
 
+        Then ``oco.cancelled`` for each sibling the OCO rule pulled in this
+        dispatch, after every fill (C5): the leg that ended is in this
+        dispatch's fills, so its cause is always out first. That message is
+        the sibling's one end; it gets no ``order.cancelled`` even when it
+        traded earlier in the same dispatch.
+
         Then the trades, which update both positions (H3).
 
         This is where the book's in-memory answer (``trades``, ``events``)
@@ -3812,12 +3832,14 @@ class Engine:
           A participant therefore learns of its own fill slightly before the
           public tape shows it.
 
-        During continuous matching, the book's synchronous quote and OCO
-        hooks may already have published a sibling cancellation or quote
-        status before this method publishes the fill that caused it (C12).
-        They run mid-sweep so that sibling cannot trade later in the same
-        sweep. Consumers must not infer the causal order solely from receipt
-        order; this is distinct from the per-order-before-tape ordering above.
+        During continuous matching, the book's synchronous quote hook may
+        already have published a quote status before this method publishes
+        the fill that caused it (C12). It runs mid-sweep so that leg cannot
+        trade later in the same sweep. Consumers must not infer that causal
+        order solely from receipt order; this is distinct from the
+        per-order-before-tape ordering above. The OCO hook also runs
+        mid-sweep, but only pulls the sibling there; its message waits for
+        step 2b.
         """
         # Step 0: what the book did on the way -- a stop that fired, an order
         # that rested -- before the fills it explains.
@@ -3842,7 +3864,11 @@ class Engine:
                 send(self._fill_frames(evt, ex))
                 if evt.quote_id is not None:
                     self._on_quote_leg_filled(evt)
-            if status is OrderStatus.CANCELLED:
+            if status is OrderStatus.CANCELLED and oid in self._oco_pulled:
+                # The OCO rule ended it inside this dispatch: oco.cancelled,
+                # sent below once every fill is out, is its one end (C5).
+                pass
+            elif status is OrderStatus.CANCELLED:
                 send(
                     make_order_cancelled_unchecked(
                         gateway_id=evt.gateway_id,
@@ -3873,8 +3899,12 @@ class Engine:
                 self._check_combo_after_child_event(evt)
             if status in _ENDED_STATUSES:
                 if evt.oco_group_id is not None:
-                    self._check_oco_after_event(evt)
+                    self._check_oco_after_event(evt, defer=True)
                 self._order_symbol.pop(oid, None)
+
+        # Step 2b: the OCO siblings this dispatch pulled, now that every fill
+        # that ended a leg is out (C5).
+        self._flush_oco_deferred()
 
         # Step 3: the public tape, in the order the trades happened.
         for trade in trades:
@@ -4063,6 +4093,20 @@ class Engine:
 
             cb.deactivate()
             self._halted_symbols[symbol] = False
+            # Before the uncross, whose stop cascade can halt it again.
+            self.pub_sock.send_multipart(
+                make_circuit_breaker_resume(
+                    symbol=symbol,
+                    halt_source=halt_source,
+                    reason="CLOSING_BACKSTOP",
+                    clamped=clamped,
+                    print_price=(
+                        from_ticks(print_price, symbol)
+                        if print_price is not None
+                        else None
+                    ),
+                )
+            )
 
             if print_price is None:
                 log.info(
@@ -4091,20 +4135,6 @@ class Engine:
                     reason="BACKSTOP",
                     price_override=print_price,
                 )
-
-            self.pub_sock.send_multipart(
-                make_circuit_breaker_resume(
-                    symbol=symbol,
-                    halt_source=halt_source,
-                    reason="CLOSING_BACKSTOP",
-                    clamped=clamped,
-                    print_price=(
-                        from_ticks(print_price, symbol)
-                        if print_price is not None
-                        else None
-                    ),
-                )
-            )
             self._mark_dirty(symbol)
 
     def _flush_circuit_breakers(self) -> None:
@@ -4171,12 +4201,14 @@ class Engine:
             # No command caused the reopen, but it is one piece of work: its
             # auction.result, prints, fills and resume share one chain, so an
             # audit reader sees one uncross rather than scattered roots.
+            # The resume goes out before the uncross: its stop cascade can
+            # trip a new halt, which must be the last word (soak §3.3).
             self.pub_sock.begin_unit()
             try:
-                self._run_uncross(symbol_filter=symbol, reason="REOPEN")
                 self.pub_sock.send_multipart(
                     make_circuit_breaker_resume(symbol=symbol, halt_source=halt_source)
                 )
+                self._run_uncross(symbol_filter=symbol, reason="REOPEN")
             finally:
                 self.pub_sock.end_unit()
             self._mark_dirty(symbol)
@@ -5540,20 +5572,20 @@ class Engine:
         )
 
     def _admin_reopen(self, symbol: str) -> None:
-        """End *symbol*'s halt at an administrator's word: the reopening
-        auction uncrosses what the call phase collected, then the resume is
-        published -- as the breaker's timed reopen does, but without its ACE
+        """End *symbol*'s halt at an administrator's word: the resume is
+        published, then the reopening auction uncrosses what the call phase
+        collected -- as the breaker's timed reopen does, but without its ACE
         corridor, since the operator decided to reopen (X29). Outside a
         matching phase the session's own auction uncrosses the book."""
         self._halted_symbols[symbol] = False
         cb = self._circuit_breakers.get(symbol)
         if cb is not None:
             cb.deactivate()
-        if is_matching_enabled(self._session_state):
-            self._run_uncross(symbol_filter=symbol, reason="REOPEN")
         self.pub_sock.send_multipart(
             make_circuit_breaker_resume(symbol=symbol, halt_source="ADMIN")
         )
+        if is_matching_enabled(self._session_state):
+            self._run_uncross(symbol_filter=symbol, reason="REOPEN")
         self._mark_dirty(symbol)
 
     def _handle_symbol_resume(self, payload: dict[str, Any]) -> None:
@@ -6527,14 +6559,23 @@ class Engine:
         needs_uncross = not is_matching_enabled(from_state) and (
             is_matching_enabled(to_state) or to_state == SessionState.CLOSED
         )
-        if needs_uncross:
-            self._run_uncross(reason="SCHEDULED")
+        # The close never trips a breaker: the closing print's stop cascade
+        # and the backstop's uncross join the reference window only. A halt
+        # tripped here would be lifted by the backstop at once, or, from the
+        # backstop's own uncross, outlive the close.
+        self._closing = to_state == SessionState.CLOSED
+        try:
+            if needs_uncross:
+                self._run_uncross(reason="SCHEDULED")
 
-        # The end of the day terminates ACE. Runs after the scheduled uncross
-        # because the backstop can leave a book crossed on purpose, and the
-        # sweep must not undo that at the true equilibrium.
-        if to_state == SessionState.CLOSED:
-            self._run_closing_backstop()
+            # The end of the day terminates ACE. Runs after the scheduled
+            # uncross because the backstop can leave a book crossed on
+            # purpose, and the sweep must not undo that at the true
+            # equilibrium.
+            if self._closing:
+                self._run_closing_backstop()
+        finally:
+            self._closing = False
 
         # --- Expire auction-only orders when their window closes ---
         if from_state == SessionState.OPENING_AUCTION:
@@ -6867,6 +6908,9 @@ class Engine:
     #      (the follow-up every cancel and expiry path runs, client or
     #      exchange initiated), as a safety net for ends the book did not see.
     # Both call ``_check_oco_after_event``, which is idempotent.
+    # Inside a dispatch (1, and 2 from ``_publish_dispatch``) the sibling's
+    # ``oco.cancelled`` is deferred until the dispatch's fills are out, and
+    # is its only end message (C5); ``_after_engine_cancel`` sends at once.
     # ------------------------------------------------------------------
 
     def _handle_oco_order(self, payload: dict[str, Any]) -> None:
@@ -7281,7 +7325,29 @@ class Engine:
 
         log.info(f"OCO {oco_id} cancelled by {gateway_id}")
 
-    def _check_oco_after_event(self, order: Order) -> None:
+    def _on_oco_leg_done(self, order: Order) -> None:
+        """The books' ``on_oco_leg_done``: pull the sibling now, report it
+        once the dispatch's fills are out (``_publish_dispatch`` step 2b)."""
+        self._check_oco_after_event(order, defer=True)
+
+    def _on_oco_sibling_crossed(self, aggressor: Order, sibling: Order) -> None:
+        """The books' ``on_oco_sibling_crossed`` (X44): *aggressor*, a leg in
+        flight, met its resting *sibling*. The sibling is pulled by the OCO
+        rule, reported like any sibling the rule pulls in a dispatch, and the
+        pair is resolved: the aggressor goes on as a plain order."""
+        self._check_oco_after_event(aggressor, defer=True, why="crossed it")
+
+    def _flush_oco_deferred(self) -> None:
+        """Publish the dispatch's deferred ``oco.cancelled`` messages."""
+        send = self.pub_sock.send_multipart
+        for frames in self._oco_deferred:
+            send(frames)
+        self._oco_deferred.clear()
+        self._oco_pulled.clear()
+
+    def _check_oco_after_event(
+        self, order: Order, *, defer: bool = False, why: str | None = None
+    ) -> None:
         """
         Called when an OCO leg reaches a terminal state.
         Cancels the sibling leg and removes the group from tracking.
@@ -7292,6 +7358,15 @@ class Engine:
         find nothing and return at the first guard.  Do not "simplify" by
         removing either call site -- the callback is what makes the sibling
         disappear *during* a sweep, the dispatch call covers the rest.
+
+        *defer* is for calls inside a dispatch: the sibling leaves the book
+        now, but its ``oco.cancelled`` is queued for ``_publish_dispatch``,
+        which sends it after the fill that ended this leg (C5). Every other
+        caller (a client or exchange cancel, an expiry) has already
+        published this leg's end, so it sends at once.
+
+        *why* replaces "reached <status>" in the reason, for a sibling pulled
+        while *order* is still live (it crossed it, X44).
         """
         oco_id = order.oco_group_id
         if not oco_id:
@@ -7308,14 +7383,18 @@ class Engine:
             if book:
                 cancelled = book.cancel_order(sibling_id)
                 if cancelled:
-                    self.pub_sock.send_multipart(
-                        make_oco_cancelled_msg(
-                            order.gateway_id,
-                            oco_id,
-                            sibling_id,
-                            reason=f"OCO sibling {order.id[:8]} reached {order.status.value}",
-                        )
+                    frames = make_oco_cancelled_msg(
+                        order.gateway_id,
+                        oco_id,
+                        sibling_id,
+                        reason=f"OCO sibling {order.id[:8]} "
+                        + (why or f"reached {order.status.value}"),
                     )
+                    if defer:
+                        self._oco_deferred.append(frames)
+                        self._oco_pulled.add(sibling_id)
+                    else:
+                        self.pub_sock.send_multipart(frames)
                     self._mark_dirty(symbol)  # type: ignore[arg-type]
             self._order_symbol.pop(sibling_id, None)
             self._order_to_oco.pop(sibling_id, None)
@@ -8141,6 +8220,10 @@ class Engine:
         # new priority, a stop that only armed).
         if self._trace:
             self._flush_trace()
+        # Every matching path ends in _publish_dispatch, which sends these;
+        # a path that does not must still not lose a sibling's end.
+        if self._oco_deferred:
+            self._flush_oco_deferred()
 
     def _reject_after_error(
         self,
@@ -8603,6 +8686,10 @@ class Engine:
                         clock_ns() - started_ns, pass_count, msg_count
                     )
                 last_maintenance_ns = maintenance_ns
+                # As after a command: a timer's uncross ends in
+                # _publish_dispatch, but nothing deferred may be stranded.
+                if self._oco_deferred:
+                    self._flush_oco_deferred()
             if idle or gc_policy.freeze_at:
                 gc_policy.tick(idle)
 

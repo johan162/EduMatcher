@@ -151,10 +151,13 @@ When the engine receives a new order for a halted symbol:
 ### Resuming
 
 A halt is a call phase, so the resting orders may cross: a buy at 101 and a
-sell at 99 can both rest. Resuming therefore always starts with a reopening
+sell at 99 can both rest. Resuming therefore always runs a reopening
 auction (`auction.result` with `REOPEN`, prints with match type
-`REOPEN_AUCTION`) that uncrosses the book at its equilibrium price, and only
-then publishes `circuit_breaker.resume` and returns to continuous trading.
+`REOPEN_AUCTION`) that uncrosses the book at its equilibrium price before
+continuous trading starts. The engine publishes `circuit_breaker.resume`
+first, then the auction's prints and the stops they trigger. A stop's trade
+can halt the symbol again, and that `circuit_breaker.halt` then comes last,
+so the last halt or resume a subscriber saw is always the symbol's state.
 An administrator's `RESUME_SYM` / `resume-sym`, or `resume` for every halted
 symbol, reopens at once, without the circuit breaker's reopening corridor:
 the operator has decided the symbol reopens. If the session is not in a
@@ -474,7 +477,11 @@ own rolling trade reference and can halt independently.
 
 3. **Deviation is tested against levels.**  The absolute shift from reference is
   compared against configured levels (for example `L1=7%`, `L2=13%`,
-  `L3=20%`). The highest crossed level fires.
+  `L3=20%`). The highest crossed level fires. Only a continuous trade can
+  fire a level, and never one printed while the session closes: an auction
+  print, the closing auction's stop cascade and the closing backstop's
+  uncross join the window but halt nothing. A halt at the close would have
+  no market left to reopen into.
 
 4. **Symbol is halted.**  The engine sets `_halted_symbols[symbol] = True`,
    cancels all outstanding market-maker quotes for that symbol, and broadcasts a
@@ -488,15 +495,17 @@ own rolling trade reference and can halt independently.
    `_flush_circuit_breakers()`, which checks `should_resume(now)` for every
    active circuit breaker.  When the pause expires:
      - The symbol is un-halted.
+     - A `circuit_breaker.resume.{symbol}` message is broadcast, carrying
+       `halt_source`.
      - The engine runs an uncross (`_run_uncross()`, the same
        equilibrium-price algorithm used for scheduled auctions) for that
        symbol before continuous matching resumes, so interest that crossed
        while resting during the halt is matched at a fair equilibrium price
        rather than starting continuous trading in a crossed state. If
        nothing crossed, the uncross is a no-op.
-     - An `auction.result.{symbol}` with `reason: "REOPEN"` is broadcast.
-     - A `circuit_breaker.resume.{symbol}` message is broadcast, carrying
-       `halt_source`.
+     - An `auction.result.{symbol}` with `reason: "REOPEN"` is broadcast,
+       after any stops the print triggered (which can halt the symbol
+       again).
 
 ```mermaid
 stateDiagram-v2
@@ -573,10 +582,10 @@ Notes and edge cases:
 A halt is not a pause with the book frozen — it is the **call phase of a
 reopening auction**. While a symbol is halted the engine accepts LIMIT orders
 and rests them, rejects MARKET/FOK/IOC, and runs no matching. When the halt
-ends, `_flush_circuit_breakers()` calls `_run_uncross()` for that symbol — the
-same equilibrium-price algorithm used for scheduled auctions — and publishes
-an `auction.result.{symbol}` carrying `reason: "REOPEN"` before the resume
-event.
+ends, `_flush_circuit_breakers()` publishes the resume event and calls
+`_run_uncross()` for that symbol — the same equilibrium-price algorithm used
+for scheduled auctions — which publishes an `auction.result.{symbol}`
+carrying `reason: "REOPEN"`.
 
 For a timed (circuit-breaker or level-named operator) halt this is
 unconditional and there is no setting that skips it. (A plain operator
@@ -626,8 +635,9 @@ At the end of every call phase the engine runs `compute_equilibrium()` as a
 **dry run** — it computes the price the symbol *would* reopen at without
 executing anything:
 
-- **Inside the corridor** → the symbol reopens. `_run_uncross()` executes at
-  the equilibrium and `circuit_breaker.resume.{symbol}` is published.
+- **Inside the corridor** → the symbol reopens.
+  `circuit_breaker.resume.{symbol}` is published and `_run_uncross()`
+  executes at the equilibrium.
 - **Outside the corridor** → the symbol does **not** reopen. The corridor
   widens by the next rung's `widen_pct`, a fresh call phase of that rung's
   `min_duration_ns` begins, and `circuit_breaker.extend.{symbol}` is published.

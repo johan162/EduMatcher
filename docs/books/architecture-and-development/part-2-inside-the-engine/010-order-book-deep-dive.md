@@ -582,20 +582,27 @@ accumulates over thousands of fills.
 ```python
 self.on_quote_leg_fill: Optional[Callable[[Order], None]] = None
 self.on_oco_leg_done: Optional[Callable[[Order], None]] = None
+self.on_oco_sibling_crossed: Optional[Callable[[Order, Order], None]] = None
 self.trace: Optional[list[tuple[Any, ...]]] = None
 ```
 
 The book cannot cancel a market maker's other quote leg or an OCO sibling by
-itself — that bookkeeping lives in the engine. So `Engine._book()` wires two
+itself — that bookkeeping lives in the engine. So `Engine._book()` wires three
 callbacks, and a trace list, when it creates a book:
 
 ```python
 # Engine._book (engine/main.py)
 book = OrderBook(symbol, recent_trades_maxlen=self.recent_trades_maxlen)
-book.on_quote_leg_fill = self._on_quote_leg_filled   # X3
-book.on_oco_leg_done = self._check_oco_after_event   # X15
-book.trace = self._trace                             # S24: one list, shared by all books
+book.on_quote_leg_fill = self._on_quote_leg_filled        # X3
+book.on_oco_leg_done = self._on_oco_leg_done              # X15, C5
+book.on_oco_sibling_crossed = self._on_oco_sibling_crossed  # X44
+book.trace = self._trace                                  # S24: one list, shared by all books
 ```
+
+The two OCO callbacks pull the sibling from the book at once, but the engine
+holds its `oco.cancelled` until `_publish_dispatch` has published the
+dispatch's fills (C5), so a consumer always sees the cause first. That message
+is the sibling's only end; it gets no `order.cancelled` as well.
 
 The callbacks are called *during* the sweep, which is explained in
 [`_apply_fill`](#where-every-trade-is-born-_apply_fill). In a plain unit test
@@ -1051,6 +1058,8 @@ will:
   the sweep would stop there too.
 - **Only the first leg of an OCO pair counts** (X15): filling one leg pulls
   the other.
+- **The FOK's own OCO sibling never counts** (X44): the sweep pulls it instead
+  of trading with it, so counting it would let the FOK fill partially.
 
 If the available quantity is short, the order never trades. SMP conflicts are
 resolved first (CANCEL_RESTING/CANCEL_BOTH cancel the conflicting resting
@@ -1121,6 +1130,13 @@ while aggressor.remaining_qty > 0 and opposite_heap:
         if _side == Side.SELL and best_price < price_limit:
             break
 
+    # (3a) the aggressor's own OCO sibling: pull it, never trade with it (X44)
+    if (best.oco_group_id is not None
+            and best.oco_group_id == aggressor.oco_group_id
+            and best.gateway_id == _gw_id):
+        self._pull_oco_sibling(aggressor, best, events)
+        continue
+
     # (3) self-match prevention (see the SMP section)
     if _smp_action != SmpAction.NONE and _gw_id == best.gateway_id:
         ...  # cancel aggressor / skip resting / both
@@ -1144,6 +1160,15 @@ Points worth noticing:
 - **The loop never pops.** `_peek` returns the best live order; if
   `_apply_fill` fills it completely, `_purge_from_indexes` invalidates its
   entry and the next `_peek` throws it away and returns the next order.
+- **Two legs of one OCO never trade with each other (X44).** A leg in flight
+  (a triggered stop, or a leg entering across its sibling) that meets its own
+  resting sibling pulls it through `on_oco_sibling_crossed` and sweeps on to
+  the next order. This runs before SMP and ignores the gateway's SMP policy:
+  it is the OCO rule, reported as `oco.cancelled` ("OCO sibling … crossed
+  it"), not a self-match cancel. The leg in flight stands because it is the
+  one executing; in an [auction uncross](#self-match-prevention-in-an-auction-uncross),
+  where neither leg is in flight, both are cancelled. The FOK pre-check
+  leaves the sibling out of the liquidity it counts.
 - **Cached locals.** Attribute and method lookups are hoisted out of the loop
   (`_peek`, `_apply_fill`, `_side`) — a measurable gain in CPython; see
   `docs-design/perf-notes.md`.

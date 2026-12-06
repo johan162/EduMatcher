@@ -256,9 +256,13 @@ class _Dispatch:
     startup: bool = False
     combo: dict[str, Any] | None = None
     amends: list[dict[str, Any]] = field(default_factory=list)
-    #: (symbol, halted) for each halt and resume, in order (in effect after
-    #: the dispatch: a reopen's prints come before its resume).
+    #: (symbol, halted) for each halt and resume, in order, in effect after
+    #: the dispatch: a dispatch is atomic, so trades after a halt one of
+    #: them tripped still belong to it.
     halts: list[tuple[str, bool]] = field(default_factory=list)
+    #: Those published before any trade of their symbol, in effect for the
+    #: whole dispatch: a reopen's resume precedes its print and cascade.
+    leading: list[tuple[str, bool]] = field(default_factory=list)
     #: order.triggered and engine.trace payloads, in publish order.
     triggered: list[dict[str, Any]] = field(default_factory=list)
     traces: list[dict[str, Any]] = field(default_factory=list)
@@ -323,6 +327,8 @@ class _Replay:
         self.dead_symbol: dict[str, str] = {}
         self.triggered: list[_Order] = []
         self.remaining_after: dict[tuple[str, str], int] = {}
+        #: (gateway, OCO id) of each pair a leg of which filled in this step.
+        self.oco_filled: set[tuple[str, str]] = set()
 
     # --- driving ---------------------------------------------------------
 
@@ -364,6 +370,7 @@ class _Replay:
         if not msgs:
             return
         d = _Dispatch(chain)
+        traded: set[str] = set()
         for kind, topic, p in msgs:
             if kind == "new":
                 d.new = p
@@ -379,6 +386,7 @@ class _Replay:
                 d.oco_ack = p
             elif kind == "trade":
                 d.trades.append(p)
+                traded.add(p["symbol"])
             elif kind == "fill":
                 d.fills.append(p)
             elif kind in ("cancelled", "expired"):
@@ -402,6 +410,8 @@ class _Replay:
                 d.amends.append(p)
             elif kind in ("halt", "resume"):
                 d.halts.append((p["symbol"], kind == "halt"))
+                if p["symbol"] not in traded:
+                    d.leading.append(d.halts[-1])
             elif kind == "band":
                 self.bands[p["symbol"]] = (int(p["static_low_ticks"]), int(p["static_high_ticks"]), float(p["dynamic_band_pct"]))  # fmt: skip
             elif kind == "triggered":
@@ -425,10 +435,16 @@ class _Replay:
             self.synced_all = self.restarts == 0
             self.synced.clear()
         self.dispatches += 1
+        self._apply_halts(d.leading)
         self._dispatch(d)
         if d.phase is not None:
             self.phase = d.phase
-        for symbol, halted in d.halts:
+        # A symbol's leading entries precede its others: replaying them again
+        # leaves the same state, and an applied halt is not counted again.
+        self._apply_halts(d.halts)
+
+    def _apply_halts(self, halts: list[tuple[str, bool]]) -> None:
+        for symbol, halted in halts:
             if halted and symbol not in self.halted:
                 self.halts += 1
             (self.halted.add if halted else self.halted.discard)(symbol)
@@ -692,6 +708,7 @@ class _Replay:
         self.trades, self.ti = trades, 0
         self.triggered = []
         self.remaining_after = {}
+        self.oco_filled = set()
         dying = set(self.dead)
         halted = book.symbol in self.halted
         matching = self.phase in ("CONTINUOUS", None) and not halted
@@ -857,6 +874,8 @@ class _Replay:
         self, book: _Book, o: _Order, matching: bool, dying: set[str], cascade: bool
     ) -> bool:
         """``OrderBook.process`` as the replay models it; True if it traded."""
+        if self._pulled(o):
+            return False
         if not matching:
             if o.kind in _STOP_TYPES:
                 book.arm(o, self._next_seq())
@@ -907,6 +926,10 @@ class _Replay:
         last = book.last
         if last is None:
             return []
+        if self.oco_filled:
+            for s in [*book.stops.values(), *book.trailing.values()]:
+                if self._pulled(s):
+                    book.remove(s.id)
         plain = list(book.stops.values())
         buys = sorted(
             (
@@ -940,6 +963,21 @@ class _Replay:
         for s in fired:
             self._convert(book, s)
         return fired
+
+    def _pulled(self, o: _Order) -> bool:
+        """X15: the engine pulls an OCO leg the moment its sibling fills, mid
+        sweep, so from then on in the dispatch it neither arms, rests nor
+        triggers. The leg the dispatch ends by the OCO rule after a fill of
+        its pair is such a leg."""
+        return (
+            o.oco is not None
+            and (o.gw, o.oco) in self.oco_filled
+            and self.dead.get(o.id) == "OCO_SIBLING"
+        )
+
+    def _leg_filled(self, o: _Order) -> None:
+        if o.oco is not None and o.remaining <= 0:
+            self.oco_filled.add((o.gw, o.oco))
 
     def _sweep(self, book: _Book, o: _Order, dying: set[str]) -> bool:
         traded = False
@@ -1006,8 +1044,10 @@ class _Replay:
                 )
             book.fill(p, qty, self._next_seq())
             self.remaining_after[(p.id, t["id"])] = p.remaining
+            self._leg_filled(p)
         agg.remaining -= qty
         self.remaining_after[(agg.id, t["id"])] = agg.remaining
+        self._leg_filled(agg)
         book.last = price
 
     def _priority(
@@ -1204,11 +1244,13 @@ class _Replay:
                 bid=bid,
                 ask=ask,
             )
-        # Each stop the print triggers is processed with its own cascade
-        # (Engine._run_uncross calls book.process for each).
+        # The stops the print triggers run as one FIFO cascade, the stops
+        # their trades release queuing behind them (Engine._run_uncross
+        # calls book.run_stops, the same cascade a continuous trade runs).
         queue = self._checkpoint(book)
         while queue:
-            self._process(book, self._pick(queue), True, dying, cascade=True)
+            if self._process(book, self._pick(queue), True, dying, cascade=False):
+                queue += self._checkpoint(book)
 
     # --- snapshots -------------------------------------------------------
 

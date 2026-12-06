@@ -423,7 +423,9 @@ class _IndexDayAccum:
 #: 12 — ``feed_gaps.source`` names the check that found a gap; both checks
 #:     fire on one lost trade and their rows were indistinguishable (C5).
 #:     ``trade_log`` gains an index on ``ts`` (P3).
-SCHEMA_VERSION = 12
+#: 13 — ``order_events`` drops its ``(symbol, ts)`` and ``(event_type, ts)``
+#:     indexes: no reader used them, and every row was written into each.
+SCHEMA_VERSION = 13
 
 #: How long pm-stats keeps recording already-queued engine messages after it
 #: is told to stop (see StatsProcess._drain).
@@ -642,10 +644,12 @@ CREATE TABLE IF NOT EXISTS order_events (
     msg_id          TEXT
 );
 
+-- Only the indexes a reader uses: every order_events row is written into
+-- each one, and this table takes most of the engine feed. Readers always
+-- name the gateway (history, lifecycle) or the order (forensics); symbol and
+-- event_type are filtered within a gateway's rows.
 CREATE INDEX IF NOT EXISTS idx_oe_order_id ON order_events(order_id);
 CREATE INDEX IF NOT EXISTS idx_oe_gateway_ts ON order_events(gateway_id, ts);
-CREATE INDEX IF NOT EXISTS idx_oe_symbol_ts ON order_events(symbol, ts);
-CREATE INDEX IF NOT EXISTS idx_oe_type_ts ON order_events(event_type, ts);
 
 CREATE TABLE IF NOT EXISTS index_daily_stats (
     date                TEXT NOT NULL,
@@ -802,12 +806,18 @@ def _configure_sql_trace(conn: sqlite3.Connection, enabled: bool) -> None:
 #: reading them through the page cache cost more than the inserts. Measured
 #: on a 3 GB stats.db replaying a 300-trader opening burst: 4 500 → 6 400
 #: messages a second. A checkpoint now copies up to ~160 MB of WAL.
+#: cache_size (64 MB, from the 2 MB default) and temp_store, together with
+#: dropping two unused order_events indexes: 7 600 → 11 700 messages a second,
+#: 36 % less CPU and 24 % fewer bytes written on the same replay. 256 MB of
+#: cache measured no better than 64 MB.
 _PRAGMAS = """
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
 PRAGMA busy_timeout = 5000;
 PRAGMA wal_autocheckpoint = 40000;
 PRAGMA mmap_size = 4294967296;
+PRAGMA cache_size = -65536;
+PRAGMA temp_store = MEMORY;
 """
 
 

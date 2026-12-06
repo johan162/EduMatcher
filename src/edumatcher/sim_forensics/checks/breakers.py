@@ -116,6 +116,8 @@ class _Pass:
 
     def chain(self, msgs: list[tuple[str, dict[str, Any], int]], day: Any, chain: str) -> None:  # fmt: skip
         command = msgs[0][0] if msgs else ""
+        # The close trips no breaker: its prints join the window only.
+        closing = command == "session.transition" and msgs[0][1].get("to_state") == "CLOSED"  # fmt: skip
         for topic, p, ts in msgs:
             if topic == "system.startup":
                 self.startup(day)
@@ -124,19 +126,18 @@ class _Pass:
                 price = p.get("last_buy_price_ticks") or p.get("last_sell_price_ticks")
                 if cb is not None and price is not None:
                     cb.seed(int(price), ts)
-        # A reopen's prints come before its resume, but the engine ended the
-        # halt first: they join the window.
+        # In publication order: a reopen's resume precedes its prints, and a
+        # halt the closing cascade trips precedes the backstop's resume.
+        expected: dict[str, tuple[Any, dict[str, Any]]] = {}
         for topic, p, ts in msgs:
             if topic.startswith("circuit_breaker.resume."):
                 self.resume(p, msgs, ts, command in _ADMIN_RESUMES, chain)
-        expected: dict[str, tuple[Any, dict[str, Any]]] = {}
-        for topic, p, ts in msgs:
-            if topic == "trade.executed":
+            elif topic == "trade.executed":
                 cb = self.breakers.get(p["symbol"])
                 if cb is None or cb.halted:
                     continue
                 self.seen["prints"] += 1
-                level = cb.trade(int(p["price_ticks"]), int(p["ts_ns"]), p.get("match_type") == "CONTINUOUS")  # fmt: skip
+                level = cb.trade(int(p["price_ticks"]), int(p["ts_ns"]), p.get("match_type") == "CONTINUOUS" and not closing)  # fmt: skip
                 if level is not None:
                     expected[p["symbol"]] = (level, {**p, "reference": cb.reference})
                     cb.halted, cb.source, cb.expansion = True, "CB", 0
@@ -278,7 +279,7 @@ def breakers(ds: Dataset) -> Outcome:
     chain = ""
     msgs: list[tuple[str, dict[str, Any], int]] = []
     day = None
-    wanted = ("trade.executed", "system.startup", "system.book_checkpoint.", "circuit_breaker.", "auction.result.", "risk.symbol_resume", "risk.circuit_breaker_resume_all")  # fmt: skip
+    wanted = ("trade.executed", "session.transition", "system.startup", "system.book_checkpoint.", "circuit_breaker.", "auction.result.", "risk.symbol_resume", "risk.circuit_breaker_resume_all")  # fmt: skip
     for ln in lines(files):
         if ln.chain != chain:
             if msgs:

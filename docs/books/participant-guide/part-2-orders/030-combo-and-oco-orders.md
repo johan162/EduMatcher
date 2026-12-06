@@ -258,9 +258,18 @@ OCO pair: when the exchange ends one or both legs, the pair is over and its
 `OCO_ID` is yours to use again.
 
 During continuous matching, a fill can immediately cancel an OCO or quote
-sibling before matching continues. The sibling cancellation or quote status
-can therefore arrive **before** the `order.fill` that caused it. Consumers
-should not infer causation solely from message arrival order.
+sibling before matching continues, so the sibling cannot trade later in the
+same sweep. For an OCO, the sibling's `oco.cancelled` is still published
+**after** the fill that caused it, and it is the sibling's only end message.
+A quote's status can arrive **before** the `order.fill` that caused it, so do
+not infer a quote's causation solely from message arrival order.
+
+The two legs of an OCO never trade with each other. If one leg is executing
+(a triggered stop, or a leg entering across the other) and would meet its own
+resting sibling, the sibling is cancelled by the OCO rule ("OCO sibling …
+crossed it") and the executing leg trades on against other orders, whatever
+your self-match prevention setting. In an auction, where neither leg is
+executing, two legs that cross are both cancelled.
 
 !!! warning "No trade unwinds"
     Once a trade is executed, it is final. A combo failure does not reverse fills

@@ -4,7 +4,12 @@ Date: 2026-12-04
 
 Status: stats-ingest part of P0/P1 implemented and verified by one clean
 seven-hour 300-trader soak (2026-12-05, [§6](#6-outcome-stats-ingest-fix-and-300-trader-soak-2026-12-05));
-durable replay/repair (P1 items 3–4), the halt/reopen P1 and P2 remain open
+durable replay/repair (P1 items 3–4), the halt/reopen P1 and P2 remain open.
+Follow-up §7 (indexes, cache, OCO fixes X43/X44) confirmed by a final
+seven-hour soak on 2026-12-06 with zero loss
+([§8](#8-final-confirmation-soak-2026-12-06)). The halt/reopen P1 is fixed
+and confirmed by a further soak the same day: C12, D1, D2 and D11 pass
+([§9](#9-reopen-order-soak-2026-12-06)).
 
 ## Summary
 
@@ -379,6 +384,32 @@ subscriber/replay state agree. Also test a normal reopen and a no-trade
 reopen. Investigate the other C12/D1/D2/D11 findings rather than dismissing
 them by category.
 
+**Outcome (2026-12-06), uncommitted.**
+- *Contract:* every reopen path (the breaker's timed reopen, an operator
+  resume, the closing backstop) publishes `circuit_breaker.resume` first,
+  then the auction's prints and the stop cascade, then any halt a cascade
+  trade trips; `auction.result` still closes the uncross. `ADMIN_MANUAL`
+  already did this. A dispatch stays atomic: trades it already matched are
+  published after a halt one of them tripped, and the halt binds from the
+  next command. The last halt or resume on the wire is now always the
+  symbol's state.
+- *Engine:* `_flush_circuit_breakers`, `_admin_reopen` and
+  `_run_closing_backstop` send the resume before `_run_uncross`.
+- *Replay:* a halt or resume published before any trade of its symbol in a
+  dispatch applies to the whole dispatch, so a reopen's cascade trades are
+  no D11. Later ones still apply after it. The audit re-run (E1) recognises
+  a timer reopen by the chain's *first* message.
+- *Tests:* `tests/test_engine_reopen_publication.py` (cascade with new
+  halt, normal and no-trade reopen; each across the reopen paths, with the
+  next IOC refused `CIRCUIT_BREAKER_ACTIVE` or accepted), the replay test
+  `test_a_reopen_resumes_before_its_cascade_halts_it_again` (D11 1 without
+  the replay change), and the X29 and D11 tests updated to the new order.
+- *Measured* ([§9](#9-reopen-order-soak-2026-12-06)): a seven-hour soak
+  with 3,266 halts and reopens gives C12, D1, D2 and D11 all 0 (wp8: 2,132,
+  5,961, 10,289 and 1,785). All four were this one cause. The audits of the
+  earlier soaks hold the old order; E1 on them now reports their timer
+  reopens as hidden inputs.
+
 ### P2 — Correct the forensic comparisons and resolve independent findings
 
 1. A4: use a reliable engine-side session boundary rather than comparing
@@ -469,7 +500,8 @@ rates are messages per second.
   The other is the `order_events(order_id)` index: order ids are random
   UUID hex, so every insert dirties a random leaf page.
 - **No effect:** `cache_size` made no difference, and batches larger than
-  1,000 messages helped only marginally.
+  1,000 messages helped only marginally. (On top of the shipped pragmas it
+  does help; see [§7](#7-follow-up-fewer-indexes-and-a-larger-page-cache-2026-12-05).)
 
 pm-audit drained the same kind of burst at about 20,500 messages/s, well
 above the 12,800/s all-topic peak, so audit needed no throughput change.
@@ -630,3 +662,439 @@ cost:
    that makes loss *recoverable* rather than merely rare and visible.
 6. **Repeat the 300-trader soak** at least twice more, and run a 350/400
    soak, before raising the documented limit.
+
+## 7. Follow-up: fewer indexes and a larger page cache (2026-12-05)
+
+### 7.1 What changed
+
+- **Two `order_events` indexes dropped:** `idx_oe_symbol_ts` and
+  `idx_oe_type_ts`. Every reader names the gateway (history, lifecycle) or
+  the order (forensics) and filters symbol and event type within those rows.
+  In the 3.25 GB `stats.db` the two indexes were 172k pages (~700 MB, 21 %
+  of the file). Forensics' `event_type` queries now scan the table, which
+  costs at most ~0.6 s each on a 7-day file.
+- **Pragmas** `cache_size = -65536` (64 MB) and `temp_store = MEMORY` on the
+  writer connection.
+- **Schema version 12 → 13.** Dropping indexes is a schema change, so a
+  v12 `stats.db` is refused like any other version mismatch; move or delete
+  it and let pm-stats create a new one.
+- **Considered and not done:** `trade_log` as `WITHOUT ROWID`. The recorder's
+  rehydration and pruning and the REST `/history/trades` cursor use its
+  rowid, and trade ids are strictly increasing, so the hidden `trade_id`
+  index only appends (10k pages, 0.3 % of the file).
+- **Tests:** `tests/test_stats_write_load.py` pins the index set and the
+  pragmas, and checks that every `order_events` reader query is answered from
+  an index (`EXPLAIN QUERY PLAN` of the SQL it actually sends).
+
+### 7.2 Replay benchmark
+
+`wp7-stats-bench/bench3.py` replays the same 395,008-message 300-trader
+opening (`burst300.pkl`) through the real `StatsProcess` on a copy of the
+2026-12-05 run's 3.25 GB `stats.db`, on disk (not tmpfs), pinned to one
+core. Two runs each, in opposite order; all recorded 329,623 records, 0
+dropped, 0 gaps.
+
+| Variant | msgs/s | CPU s | Bytes written |
+|---|---:|---:|---:|
+| Before (§6 shipped) | 7,600–7,700 | 38.8 | 4.07 GB |
+| Drop the two indexes | 10,200 | 29.8 | 3.10 GB |
+| 64 MB cache + `temp_store` | 9,800–10,000 | 28.4 | 4.02 GB |
+| **Both (shipped)** | **11,600–11,800** | **24.8** | **3.07 GB** |
+
+256 MB of cache measured the same as 64 MB.
+
+### 7.3 The soak
+
+Image `0.87.0-wp7` (HEAD `a08c3cb0a` plus this change), same profile and
+orchestration as §6.3. The run stopped after **6 h 07 min** (six full
+trading days) instead of seven: the orchestrator's `du -sb` hit a temp file
+the engine renamed mid-walk, exited 1, and `set -e` stopped the container
+cleanly. `run.sh` now tolerates that.
+
+| Measure | §6 (7 h) | This run (6.1 h) |
+|---|---:|---:|
+| Stats feed gaps (publisher seq / trade ids) | 0 / 0 | **0 / 0** |
+| `stats.records_dropped` / `audit.missed_messages` | 0 / 0 | **0 / 0** |
+| Stats events recorded | 11,373,556 | 10,427,070 |
+| Engine input, peak 1-min mean | 1,643/s | 2,153/s |
+| Peak `stats.feed_lag_ms` | 18,811 | **1,817** |
+| `stats.feed_lag_ms` p99 | 6,900 | **806** |
+| pm-stats receive thread, peak / p99 of 10 s windows | 95.7 % / 82.8 % | **85.3 % / 66.3 %** |
+| `stats.db` bytes per order event | 446 | **350** |
+| Forensics FAIL / PASS | 13 / 37 | 11 / 39 |
+
+Peak stats lag per trading day no longer grows with the database:
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---:|---:|---:|---:|---:|---:|
+| §6, ms | 1,790 | 6,785 | 15,852 | 8,645 | 12,569 | 7,475 |
+| This run, ms | 563 | 867 | 819 | 962 | 1,412 | 1,104 |
+
+pm-stats is no longer the first thread to fall behind at the open: pm-audit
+now shows the largest feed lag (peak 6.1 s; it was 6.8 s in §6).
+
+**Forensics.** B4 and B6 pass because this run did not cross local
+midnight; C6 passes. **C5 newly fails once** (1 of 74,181 OCO groups):
+an engine publication-order defect, not a recording loss and not a wrong
+execution. In one dispatch an OCO limit leg traded first (13 lots), the
+print cascaded through another stop into the OCO stop leg, which filled,
+and the OCO rule then pulled the limit leg. `_publish_dispatch` published
+the limit leg's `order.cancelled` in the leg's first-appearance slot,
+before the stop leg's fill that caused it, so C5 sees "fill after sibling
+CANCELLED". Triage and fix options:
+[§7.4](#74-c5-triage-oco-cancel-published-before-the-fill-that-caused-it).
+The other failures are the §3 engine/forensic-model findings.
+
+Data: `wp7-runs/` beside `wp6-runs/` (same layout), `wp7-stats-bench/`.
+
+### 7.4 C5 triage: OCO cancel published before the fill that caused it
+
+**Case.** BKNG, OCO `AI237-MXAJUSZJ-B5B`: limit leg `d386dd10` (SELL 56.59,
+13 of 348 filled earlier, 135 left after this dispatch) and stop leg
+`53edbcb6` (SELL STOP 55.10, 348). One dispatch (chain
+`01M93PFY7W0P7J4HR30DQDHDK7`, AI041's BUY 13 @ 56.59).
+
+**What the engine did (trade-id order, correct):**
+
+1. Trade `…175`: AI041 buys 13 from the limit leg at 56.59.
+2. That print triggers AI095's trailing stop: MARKET sell, trades `…176`,
+   `…177` at 55.04.
+3. Trade `…177` triggers the OCO stop leg: MARKET sell 348, trades `…178`,
+   `…179`, FILLED.
+4. The book's `on_oco_leg_done` hook pulls the limit leg (135 left).
+
+No trade involved a dead order.
+
+**What it published (eseq order):**
+
+| eseq | Message | Note |
+|---:|---|---|
+| …485 | `oco.cancelled.AI237` limit leg, "sibling 53edbcb6 reached FILLED" | sent from the hook, mid-sweep |
+| …486–487 | `order.triggered` AI095, AI237 stop leg | trace flush |
+| …489 | `order.fill.AI237` limit leg 13, PARTIAL | |
+| …490 | `order.cancelled.AI237` limit leg, **no `cancel_reason`** | second report of the same cancel |
+| …494 | `order.fill.AI237` stop leg 348, FILLED | the cause, published after its effect |
+| …496–500 | `trade.executed` ×5 | |
+
+Reproduced deterministically with the engine harness (SELL limit + SELL
+stop OCO, a third party's sell stop that the limit-leg print triggers,
+one resting bid below the OCO stop).
+
+**Ordering mistakes in code** (`src/edumatcher/engine/main.py`):
+
+1. **`_publish_dispatch` step 2 (≈ line 3858)** walks `events` in
+   first-appearance order and publishes each order's *final* state once.
+   The limit leg first appears with trade `…175`, but its final state is
+   CANCELLED, set later in the sweep by the OCO hook. So its
+   `order.cancelled` goes out in that early slot, before the stop leg's
+   fill that caused it. This is what C5 flags: the second cancel is not
+   preceded by an `OCO_CANCEL` row, so C5 treats it as the leg's own end
+   and the stop leg's later fill as "fill after sibling CANCELLED".
+2. **The cancel is published twice, inconsistently.** The hook
+   (`_check_oco_after_event`, called via `OrderBook._oco_leg_ended`) sends
+   `oco.cancelled` immediately; `_publish_dispatch` then sends an
+   `order.cancelled` with an empty reason. Only a sibling that also
+   *traded* in the same dispatch is in `events`, so only that rare case
+   gets the second message. This explains why only 1 group in 74k is
+   affected.
+
+Mid-sweep publication by the hook is documented (the C12 paragraph in
+`_publish_dispatch`'s docstring) and C5 already tolerates `oco.cancelled`
+first. What it cannot tolerate is mistake 1.
+
+**Fix options considered:**
+
+- **A. Skip the duplicate.** The hook records the sibling ids it pulled in
+  this dispatch, and step 2 publishes no `order.cancelled` for them. This
+  is the smallest change and makes the stream the one C5 already accepts.
+- **B. Publish in causal order.** The hook still cancels in the book
+  mid-sweep (required, X15), but it queues `oco.cancelled` instead of
+  sending it. Step 2 sends it right after the fill of the leg that ended,
+  where `_check_oco_after_event(evt)` is reached today. Every path that
+  can fire the hook must flush the queue. This also removes the C12 caveat
+  for OCO; quote hooks are unchanged.
+
+**Implemented (2026-12-05): B, which includes A** (finding X43 in the
+forensics workplan).
+
+- The book's hook still pulls the sibling at once (X15), but
+  `_check_oco_after_event(defer=True)` queues its `oco.cancelled` and
+  records the sibling in `_oco_pulled`.
+- `_publish_dispatch` sends no `order.cancelled` for a pulled sibling, and
+  sends the queued `oco.cancelled` after the whole per-order loop, i.e.
+  after every fill of the dispatch, and before the trades. The end of the
+  loop rather than the ending leg's slot, because fills are aggregated per
+  order: a slot could still precede a sibling fill.
+- Safety net: anything still queued is flushed after each command and
+  after maintenance, as the stop trace is.
+- Cancels and expiries outside a dispatch (`_after_engine_cancel`) publish
+  at once, after the leg's own end message, as before.
+
+**Tests:** `tests/test_engine_oco_publication.py`:
+- `oco_stream_violations` reads the stream as a consumer does: one end per
+  leg, nothing after it, the OCO-rule end after its cause, the book agreeing
+  with the stream, fills matching trades.
+- Named scenarios, including this case and its buy-side mirror.
+- 300 seeded random cascades around a same-side pair, plus a guard that
+  they keep reaching the OCO-pull-inside-a-cascade path.
+- Against the engine before the fix, 195 of the module's 310 tests failed;
+  every earlier OCO test asserted outcomes, none the stream order.
+
+**Finding X44 (fixed 2026-12-06).** The random test, given opposite-side
+pairs, found the two legs of one OCO trading *with each other* in continuous
+matching: both legs filled, or one kept resting after the other filled. The
+sim never sends such pairs; a REST or ALF client can.
+
+- **Rule (decided):** the leg in flight -- a triggered stop or stop-limit, or
+  leg 2 entering across leg 1 -- pulls its resting sibling and sweeps on.
+  The sibling ends by the OCO rule: one `oco.cancelled`, reason "OCO sibling
+  … crossed it", sent after the dispatch's fills as above. This happens
+  before SMP and whatever the gateway's SMP policy: it is not a self-match
+  cancel.
+- **Differs from the uncross, deliberately.** There, both legs are resting
+  and neither is executing, and `auction._resolve_self_match` cancels both
+  (one leg, then its sibling by the OCO rule). In continuous matching the
+  leg in flight is the one executing; cancelling it too would, for example,
+  throw away a triggered stop-loss because its own take-profit stood in the
+  way.
+- **Code:** `OrderBook._sweep` step 3a and `_pull_oco_sibling` (with a
+  fallback cancel when no engine is attached), the new book callback
+  `on_oco_sibling_crossed` wired to `Engine._on_oco_sibling_crossed`, and
+  the FOK pre-check `fillable_quantity(oco_group_id=...)`, which no longer
+  counts the FOK leg's own sibling.
+- **Tests:** five scenarios (triggered stop-limit; stop leg sweeping past
+  its sibling to other liquidity; leg 2 entering across leg 1; FOK leg,
+  filling and killed; bare `OrderBook`) and 300 seeded random crossing
+  pairs, all through the stream checker, which now also fails on any
+  leg-to-leg trade. Without the fix 161 of the module's 616 tests fail.
+- **Docs:** ALF reference (OCO semantics), participant guide (order types'
+  OCO table; combo and OCO chapter), architecture book (order-book deep
+  dive: hooks, sweep, FOK pre-check).
+
+## 8. Final confirmation soak (2026-12-06)
+
+### 8.1 Run
+
+Image `0.87.0-wp8`: HEAD `a08c3cb0a` plus everything uncommitted in §7 (the
+stats indexes and cache, schema 13, X43 and X44). Fresh data directory and
+logs, 300 AI traders, `EM_SPEED=24`, seven hours (00:11–07:12 local, seven
+trading days, no local-midnight crossing), then forensics. `stats.db` was
+created as schema 13 with only `idx_oe_order_id` and `idx_oe_gateway_ts`.
+All 19 processes were healthy at start and end; no process restarted.
+
+### 8.2 Load and losses
+
+| Measure | §6 (7 h) | §7 (6.1 h) | This run (7 h) |
+|---|---:|---:|---:|
+| Stats feed gaps (publisher seq / trade ids) | 0 / 0 | 0 / 0 | **0 / 0** |
+| `stats.records_dropped` / `audit.missed_messages` / `gwy.events_lost` | 0 / 0 / 0 | 0 / 0 / 0 | **0 / 0 / 0** |
+| Stats events recorded | 11,373,556 | 10,427,070 | 11,409,407 |
+| Engine input, peak 1-min mean | 1,643/s | 2,153/s | 1,803/s |
+| Peak `stats.feed_lag_ms` | 18,811 | 1,817 | **2,251** |
+| `stats.feed_lag_ms` p99 | 6,900 | 806 | **885** |
+| pm-stats receive thread, peak / p99 of 10 s windows | 95.7 % / 82.8 % | 85.3 % / 66.3 % | **83.0 % / 63.8 %** |
+| `stats.db` bytes per order event | 446 | 350 | **350** |
+| Forensics FAIL / PASS | 13 / 37 | 11 / 39 | **9 / 41** (8 / 42 with X45) |
+
+Peak feed lag per trading day (ms):
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| §6 stats | 1,790 | 6,785 | 15,852 | 8,645 | 12,569 | 7,475 | 18,811 |
+| This run, stats | 457 | 1,277 | 1,378 | 1,010 | 850 | 1,527 | 2,251 |
+| This run, audit | 594 | 1,029 | 2,315 | 7,290 | 4,093 | 3,069 | 5,935 |
+
+The §7 result holds over the full seven days: stats lag stays near one to
+two seconds and does not grow with the database. pm-audit remains the
+laggiest consumer at the open (peak 7.3 s, no loss).
+
+One monitor alarm: `engine_handle_p99_us` CRIT 21.9 ms at 23:31 UTC (day 1),
+and 13.8 ms at 04:12 UTC. Both were in quiet 10 s windows (engine busy
+0.3 % and 12 %, a few hundred messages), so the p99 is one slow message;
+the first window had GC time 2.4 % against a usual 0.1 %. Neither repeated or
+coincided with lag or loss. Watch item, not a regression: §7's engine p99
+peak was 4.2 ms.
+
+### 8.3 Forensics
+
+| Check | §6 | §7 | This run | Note |
+|---|---:|---:|---:|---|
+| C5 (OCO) | PASS | 1 | **PASS** | 79,948 groups; X43 confirmed |
+| C2 (nothing after the end) | 2 | 2 | **PASS** | |
+| C7 (stop triggers) | 448 | 3 | 457 | one episode, forensic replay bug X45 (§8.4) |
+| C12 | 2,170 | 1,522 | 2,132 | `CIRCUIT_BREAKER_ACTIVE` refusals, §3 |
+| D1 / D2 | 5,458 / 8,888 | 4,746 / 7,676 | 5,961 / 10,289 | known crossed-book finding; no OCO leg among the 50 D2 samples |
+| D11 / D12 | 1,737 / 7 | 1,463 / 9 | 1,785 / 5 | halt/reopen, §3.3–3.4 |
+| D6 / D9 / G3 | 12 / 40 / 4 | 7 / 31 / 2 | 4 / 26 / 2 | §3.5–3.7; D9 13 with X45 |
+
+No OCO, crossing or self-trade check fails: C5, C8, D7 (no continuous
+self-trade under SMP) and E1/E2/E4 (the engine re-run reproduces the run)
+all pass. The X44 rule did not occur in this run (the AI traders send only
+same-side OCO pairs), as expected.
+
+### 8.4 C7 triage: the replay's uncross cascade (X45)
+
+**Case.** T, 02:22:19 UTC. A circuit-breaker reopen printed at 60.92 and
+released two buy trailing stops. The first swept the book to 63.15, which
+released two buy stops (one an OCO leg). The engine ran them first in, first
+out: second trailing stop, then the two plain stops. All four filled and the
+OCO sibling was cancelled after the fills (X43 order). T halted again 40 ms
+later.
+
+**Cause.** A forensics model bug, not an engine defect. Since 44261c2f
+(2026-10-27) `Engine._run_uncross` calls `book.run_stops`, the same FIFO
+cascade a continuous trade runs. The replay's `_uncross` still gave each
+stop the print released its own depth-first cascade. So it ran the plain
+stops before the second trailing stop, found no trade for them, and kept one
+re-armed although the engine had filled it. That stop was flagged again on
+every later trigger check in T, which is how one episode became 457
+violations. §6's 448 had the same signature (LH, SBUX): with the fix, that
+run's data gives C7 448 → 1 and D9 40 → 27.
+
+**Second cause (X45b).** That remaining 1, and §7's 3, are a different
+model gap. Each is an OCO stop leg that the OCO rule pulled in the dispatch
+where its sibling filled. In two cases the sibling filled on entry; in the
+other, the sibling filled inside a cascade. The engine pulls the leg the
+moment its sibling fills, mid-sweep (X15). The replay removed dead orders
+only at the end of the dispatch, so the cascade (or the leg's own entry)
+still triggered it, and C7 found one stop more than the engine's
+`order.triggered`. The replay now notes each pair a leg of which filled;
+a leg of that pair which the dispatch ends as `OCO_SIBLING` then neither
+arms, rests nor triggers. Tests:
+`test_an_oco_leg_filled_on_entry_never_arms_its_sibling` and
+`test_a_cascade_does_not_trigger_a_pulled_oco_stop_leg` (C7 1 each without
+the fix).
+
+**Result on all three soaks** (C7, D2 and D9 re-run with both fixes):
+
+| Soak | C7 before → after | D9 before → after | D2 |
+|---|---:|---:|---:|
+| §6 (2026-12-04) | 448 → **0** | 40 → 27 | 8,888 (unchanged) |
+| §7 (2026-12-05) | 3 → **0** | 31 → 26 | 7,676 (unchanged) |
+| This run | 457 → **0** | 26 → 13 | 10,289 (unchanged) |
+
+C7 now passes on every soak.
+
+**Fix.** `matching.py` `_uncross` now runs the released stops as one FIFO
+queue, the stops their trades release queuing behind them, as the continuous
+path does. Regression test `test_an_uncross_runs_its_stops_as_one_fifo_cascade`
+(an uncross releasing P1 and P2, P1's trade releasing P3) gives C7 1 + D9 1
+without the fix. Re-running C7 and D9 on this run's data gives **C7 457 → 0**
+and **D9 26 → 13**.
+
+### 8.5 Verdict
+
+The final soak confirms §7 and the OCO fixes on seven full trading days:
+zero recording loss anywhere, stats lag bounded at about two seconds, C5 and
+C2 clean. Every remaining FAIL is one of the §3 findings (halt/reopen
+publication, crossed-book D1/D2, D6/D9/G3 model cases). At the same
+dispatch count as §6, D2 is 16 % and D1 9 % higher; their samples show no
+OCO leg, so this is read as run-to-run variance of the known finding, not an
+effect of X44. Next levers: pm-audit lag at the open, and
+`idx_oe_order_id` (§6.5).
+
+Data: `wp8-runs/` beside `wp6-runs/` and `wp7-runs/` (container log, all
+DBs, audit log, `log.db`, forensics report, `300-analysis.txt`), plus
+`300-c7-triage/` (C7/D2/D9 with the image's code, all samples) and
+`300-c7-fixed/` (with the X45 fix).
+
+## 9. Reopen-order soak (2026-12-06)
+
+### 9.1 Run
+
+Image `0.87.0-wp9`: the wp8 tree plus the X45/X45b replay fixes (§8.4) and
+the halt/reopen fix (§4, P1 outcome): every reopen publishes its resume
+before its uncross. Fresh data directory and logs, 300 AI traders,
+`EM_SPEED=24`, seven hours (12:43–19:43 local, seven trading days, no
+midnight crossing), then forensics. All 19 processes were healthy at start
+and end; none restarted. The run had 3,266 breaker halts, 3,266 reopens and
+4 ACE extensions.
+
+### 9.2 Load and losses
+
+| Measure | §8 (wp8) | This run (wp9) |
+|---|---:|---:|
+| Stats feed gaps (publisher seq / trade ids) | 0 / 0 | **0 / 0** |
+| `stats.records_dropped` / `audit.missed_messages` / `gwy.events_lost` | 0 / 0 / 0 | **0 / 0 / 0** |
+| Stats events recorded | 11,409,407 | 11,385,871 |
+| Engine input, peak 1-min mean / p99 | 1,803/s / 1,455/s | 2,360/s / 2,047/s |
+| Peak `stats.feed_lag_ms` / p99 | 2,251 / 885 | **2,372 / 836** |
+| Peak `audit.feed_lag_ms` | 7,290 | 4,041 |
+| pm-stats receive thread, peak / p99 of 10 s windows | 83.0 % / 63.8 % | 86.7 % / 62.9 % |
+| Engine `handle_us_p99`, max | 21.9 ms (CRIT alarm) | 5.0 ms (no alarm) |
+| `stats.db` bytes per order event | 350 | 350 |
+| Forensics FAIL / PASS | 9 / 41 | **4 / 46** |
+
+Peak feed lag per trading day (ms; the run split into seven equal parts):
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Stats | 535 | 1,124 | 842 | 1,909 | 1,406 | 964 | 2,372 |
+| Audit | 412 | 2,845 | 3,863 | 4,041 | 1,837 | 3,080 | 1,881 |
+
+Load was higher than in wp8 (peak engine input +31 %) with the same stats
+lag and no loss. The engine p99 spike of §8.2 did not recur. The log has
+no ERROR. The market-maker bot's 52 "quote REJECTED: … is halted" warnings
+of wp8 are gone: it had quoted into symbols whose stale resume told it they
+were trading. The only new warnings are 71 `GATEWAY_SHUTDOWN` lines from the
+AI swarm, all within 23 ms of the container stop at 19:43:22.
+
+### 9.3 Forensics
+
+| Check | §8 (wp8) | This run | Note |
+|---|---:|---:|---|
+| C12 | 2,132 | **PASS** | halt/reopen order, §3.3 |
+| D1 / D2 | 5,961 / 10,289 | **PASS / PASS** | halt/reopen order |
+| D11 | 1,785 | **PASS** | halt/reopen order, §3.4 |
+| C7 | 457 (0 with X45) | **PASS** | X45/X45b |
+| C5 / C2 / E1 | PASS | **PASS** | E1 recognises the new timer chain |
+| D9 | 26 (13 with X45) | 13 | §3.6 |
+| D6 | 4 | 6 | §3.5 |
+| G3 | 2 | 2 | §3.7 |
+| D12 | 5 | 15 (0 with X46) | see below |
+
+The four checks the halt/reopen order drove went from 20,167 violations to
+none, with a comparable number of halts (3,233 in wp8). They had no other
+cause in this run.
+
+**D12 (15): a check bug, now fixed (X46).** Eleven were "halted, but no
+print breached a level", three "a print breached a level, but no halt
+followed" and one "the halt's numbers are not the breach's". All have one
+cause. At the close, the scheduled uncross's stop cascade can trip a
+breaker, and the closing backstop then lifts that halt in the same chain.
+For ILMN at 16:01:21 the chain was: closing print at 283.41, a cascade trade
+at 283.41 (5.7 % from the 268.19 reference), `circuit_breaker.halt`,
+`auction.result`, then the backstop's resume. D12 applied every resume in a
+chain before the chain's trades, which modelled the old reopen order. Here
+it applied the resume first and the breach after, and so held ILMN halted
+overnight. It then skipped ILMN's prints and reported the engine's next real
+halt (16:44:56, an OCO's entry trade) as having no breach. The skipped prints
+also made its reference window drift, which gave the other two kinds (NRG,
+ITW, MCO, the same pattern). D12 now reads a chain in publication order,
+which is state order since the reopen fix. Re-run on this data with the fix:
+**D12 15 → 0**. A real-engine test drives a closing-cascade halt, the
+backstop and a next-day halt; it gives the soak's signature (1 D12) without
+the fix. The earlier soaks' 5–9 D12 were very likely the same; their audits
+hold the old reopen order, which the in-order D12 no longer reads.
+
+**Decision: the close never trips a breaker (2026-12-06).** Such a halt
+cancelled the symbol's market-maker quotes and was lifted by the backstop
+within a fraction of a second, or, tripped by the backstop's own uncross,
+outlived the close. The engine now fires no level for a trade printed while
+the session closes (the closing print's stop cascade, the backstop's
+uncross); those trades still join the reference window, as auction prints
+do. D12 applies the same rule to a close-transition chain. Re-run on this
+data, recorded before the rule, D12 names the 23 halts the engine tripped
+at the close, in 6 of the 7 closes; a new soak should give D12 0.
+
+### 9.4 Verdict
+
+The halt/reopen fix is confirmed: on seven trading days with 3,266 reopens,
+no subscriber-visible state disagrees with the engine, and C12, D1, D2 and
+D11 pass. With zero recording loss at higher load, 46 of 50 checks pass;
+with the D12 fix (X46), 47. The three that remain are forensic-model
+findings (D6, D9, G3); none points at the engine.
+
+Data: `wp9-runs/` (container log, all DBs, audit log, `log.db`, forensics
+report, `300-analysis.txt`, the tested-tree diff), plus `300-d12-triage/`
+(D12 with all 15 samples) and `300-d12-fixed/` (D12 with the X46 fix).
