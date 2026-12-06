@@ -1122,6 +1122,17 @@ class TestEngineEventTranslations:
         assert cancel_reason_from_engine({"cancel_reason": "SELF_MATCH_PREVENTED"}) == 1
         assert cancel_reason_from_engine({"cancel_reason": "KILL_SWITCH"}) == 3
         assert cancel_reason_from_engine({"cancel_reason": "NEW_ONE"}) == 255
+        assert cancel_reason_from_engine({"cancel_reason": "COMBO_FAILED"}) == 9
+
+    def test_every_engine_cancel_reason_has_its_own_code(self):
+        """A reason the spec adds must get a BALF code, not fall to 255."""
+        from edumatcher.models.reject import CANCEL_REASONS
+
+        codes = [
+            cancel_reason_from_engine({"cancel_reason": r}) for r in CANCEL_REASONS
+        ]
+        assert CANCEL_REASON_SYSTEM not in codes
+        assert len(set(codes)) == len(codes)
 
     def test_new_engine_order_id_unique(self):
         ids = {new_engine_order_id() for _ in range(20)}

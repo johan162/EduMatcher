@@ -472,6 +472,7 @@ cancels an order itself, `request_tag` is absent and `cancel_reason` says why:
 | `ADMIN_CANCEL_SYMBOL` | An operator-issued admin cancel for the symbol cancelled this order |
 | `QUOTE_REPLACED` | A market-maker's new quote replaced this quote leg |
 | `QUOTE_LEG_FILLED` | The sibling leg of a two-sided quote filled, cancelling this leg |
+| `COMBO_FAILED` | Another leg of this order's combo ended without filling; the combo failed and the exchange cancelled its legs still resting |
 
 Both fields are omitted rather than null when they do not apply, so
 `request_tag` absent with `cancel_reason` also absent means the exchange

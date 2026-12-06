@@ -833,9 +833,12 @@ messages:
           request_tag=null together with cancel_reason=null still means "the
           exchange did this, cause unstated". Deliberately not the same
           vocabulary as order_ack.reject_code: a cancel is not a rejection,
-          and most reject codes can never apply to one. New members may be
-          added; existing members are never removed or renamed. A client must
-          ignore a value it does not recognise.
+          and most reject codes can never apply to one. COMBO_FAILED: this
+          order was a leg of an all-or-none combo that failed because another
+          leg ended without filling; the exchange cancelled the legs still
+          resting. New members may be added; existing members are never
+          removed or renamed. A client must ignore a value it does not
+          recognise.
         values:
           - SELF_MATCH_PREVENTED
           - INSUFFICIENT_LIQUIDITY
@@ -845,6 +848,7 @@ messages:
           - ADMIN_CANCEL_SYMBOL
           - QUOTE_REPLACED
           - QUOTE_LEG_FILLED
+          - COMBO_FAILED
       - { name: oco_group_id, type: string, required: false, nullable: true,
           omit_when_none: true, validate: { max_len: 64 } }
       - { name: combo_parent_id, type: string, required: false, nullable: true,

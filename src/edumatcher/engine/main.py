@@ -6418,8 +6418,15 @@ class Engine:
         terminal combo and do nothing (no recursion, no duplicate FAILED).
         Legs that already filled are not cancellable and are simply skipped
         by ``book.cancel_order`` returning None.
+
+        A failed combo's legs are cancelled as ``COMBO_FAILED``: the exchange
+        ended them, and the client must be able to tell that from its own
+        combo cancel, whose legs carry no reason.
         """
         combo.status = terminal_status
+        why: CancelReason | None = (
+            "COMBO_FAILED" if terminal_status is ComboStatus.FAILED else None
+        )
 
         cancelled_ids: list[str] = []
         for child_id in combo.child_order_ids:
@@ -6428,9 +6435,13 @@ class Engine:
             if book:
                 cancelled = book.cancel_order(child_id)
                 if cancelled:
+                    cancelled.cancel_reason = why
                     self.pub_sock.send_multipart(
                         make_cancelled_msg(
-                            combo.gateway_id, child_id, order=cancelled.to_dict()
+                            combo.gateway_id,
+                            child_id,
+                            order=cancelled.to_dict(),
+                            cancel_reason=why,
                         )
                     )
                     self._mark_dirty(symbol)  # type: ignore[arg-type]

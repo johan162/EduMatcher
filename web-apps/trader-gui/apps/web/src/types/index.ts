@@ -40,7 +40,8 @@ export type CancelReason =
   | "GATEWAY_DISCONNECT"
   | "ADMIN_CANCEL_SYMBOL"
   | "QUOTE_REPLACED"
-  | "QUOTE_LEG_FILLED";
+  | "QUOTE_LEG_FILLED"
+  | "COMBO_FAILED";
 
 export type RejectCode =
   | "MALFORMED_MESSAGE"

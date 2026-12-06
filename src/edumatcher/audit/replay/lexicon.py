@@ -139,6 +139,7 @@ PHRASES: Mapping[str, Mapping[str, str]] = {
         "ADMIN_CANCEL_SYMBOL": "an admin cancel-symbol command",
         "QUOTE_REPLACED": "its quote being replaced",
         "QUOTE_LEG_FILLED": "the other leg of its quote filling",
+        "COMBO_FAILED": "its all-or-none combo failing",
     },
     "reject_code": {
         "UNKNOWN": "an unspecified reason",

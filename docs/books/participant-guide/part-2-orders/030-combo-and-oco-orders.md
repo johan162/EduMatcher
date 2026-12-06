@@ -252,8 +252,12 @@ The rule holds whoever ends the leg. A leg cancelled by the exchange — a kill
 switch, an administrator's cancel-symbol, a `CANCEL_ALL` disconnect, or the
 end of its time in force — fails the combo exactly as your own `CANCEL`
 does: the legs the command itself pulled carry its `cancel_reason`, the
-legs the cascade pulls afterwards are plain `order.cancelled` events, and one
-`combo.status` `FAILED` names the leg that went first. The same applies to an
+legs the cascade pulls afterwards carry `cancel_reason` `COMBO_FAILED`, and
+one `combo.status` `FAILED` names the leg that went first. `COMBO_FAILED`
+tells you the exchange ended those legs because the combo failed, not that
+you cancelled them; check which legs had already filled, since those fills
+stand. Cancelling the whole combo yourself ends it `CANCELLED`, and its legs
+carry no reason. The same applies to an
 OCO pair: when the exchange ends one or both legs, the pair is over and its
 `OCO_ID` is yours to use again.
 

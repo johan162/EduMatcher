@@ -863,6 +863,107 @@ def quoting_day() -> Tape:
     return t
 
 
+def _crossed_while_halted(t: Tape) -> None:
+    """Halted interest that crosses: bids 15 at 101.00/100.00, an ask of
+    20 at 99.00. Its own equilibrium is 15 at 100.00."""
+    t.phase("CONTINUOUS")
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM}, new_chain=True)
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("B2", "BUY", 5, 10100, gw="GW2")
+    t.order("S1", "SELL", 20, 9900)
+
+
+def _backstop(t: Tape, price: int) -> None:
+    t.put("session.transition", {"to_state": "CLOSED"}, new_chain=True)
+    t.put(f"circuit_breaker.resume.{SYM}", {"symbol": SYM, "reason": "CLOSING_BACKSTOP", "clamped": True, "print_price": price / 100})  # fmt: skip
+    t.put(f"engine.trace.{SYM}", {"symbol": SYM, "kind": "UNCROSS_PRICE", "eq_price_ticks": price, "eq_qty": 15, "surplus": 5, "rule": "OVERRIDE"})  # fmt: skip
+
+
+@pytest.mark.parametrize("price, qty", [(10100, 5), (10200, 0)])
+def test_a_clamped_backstop_prints_what_its_price_executes(
+    tmp_path: Path, open_ds: OpenDataset, price: int, qty: int
+) -> None:
+    """WP5 soak §3.5 (CI, MU, BR, COF): the backstop prints at the corridor
+    edge, not at the book's equilibrium (100.00): at 101.00 only B2's 5
+    trade, at 102.00 nothing does, and the interest left stays crossed."""
+    t = Tape()
+    _crossed_while_halted(t)
+    _backstop(t, price)
+    if qty:
+        t.trade("B2", "S1", qty, price, agg_side="AUCTION", gws=("GW2", "GW1"))
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": price / 100, "eq_qty": qty, "reason": "BACKSTOP"})  # fmt: skip
+    t.put("session.state", {"state": "CLOSED"})
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_an_uncross_runs_without_the_orders_cancelled_before_it(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """WP5 soak D6 (LLY, day-5 close): the close uncrosses symbol by symbol;
+    an earlier symbol's uncross failed an all-or-none combo, and its leg
+    here (L, 44 at 107.57) was cancelled before this uncross. Without it
+    the book uncrosses 5 at 107.91; with it, 45 at 107.57."""
+    t = Tape()
+    t.phase("CLOSING_AUCTION")
+    t.order("B1", "BUY", 5, 10791, gw="GW2")
+    t.order("S1", "SELL", 29, 10791)
+    t.order("L", "SELL", 44, 10757, gw="GW3")
+    t.order("B2", "BUY", 123, 10757, gw="GW2")
+    t.order("S2", "SELL", 1, 10757)
+    t.put("session.transition", {"to_state": "CLOSED"}, new_chain=True)
+    t.cancelled("L", gw="GW3")
+    t.put(f"engine.trace.{SYM}", {"symbol": SYM, "kind": "UNCROSS_PRICE", "eq_price_ticks": 10791, "eq_qty": 5, "surplus": 25, "rule": "VOLUME", "tied_prices_ticks": [10791]})  # fmt: skip
+    t.trade("B1", "S2", 1, 10791, agg_side="AUCTION", gws=("GW2", "GW1"))
+    t.trade("B1", "S1", 4, 10791, agg_side="AUCTION", gws=("GW2", "GW1"))
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 107.91, "eq_qty": 5, "reason": "SCHEDULED"})  # fmt: skip
+    t.put("session.state", {"state": "CLOSED"})
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_halts_quote_cancel_comes_after_the_dispatchs_matching(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The 2026-12-06 soak's D9 (CLX): MM01's quote bid at 139.02 buys 80
+    at 137.02 and rests; that print triggers a sell stop, which sells 8
+    into the bid; a trade trips the breaker, and the halt cancels the
+    quote (CIRCUIT_BREAKER_HALT). The engine cancels quotes when it
+    publishes the tripping trade, after the dispatch matched: the bid
+    rested and traded first. Taken as dying from the dispatch's start, the
+    bid never rested and the stop's trade found no order (WP5 soak §3.6)."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.order("S1", "SELL", 80, 13702)
+    t.order("X", "SELL", 8, kind="STOP", gw="GW3", stop=13702)
+    t.put(
+        "quote.new",
+        {
+            "gateway_id": "MM01",
+            "symbol": SYM,
+            "bid_price_ticks": 13902,
+            "bid_qty": 200,
+            "ask_price_ticks": 14500,
+            "ask_qty": 200,
+        },
+        new_chain=True,
+    )
+    t.put(
+        "quote.ack.MM01",
+        {"accepted": True, "symbol": SYM, "bid_order_id": "QB", "ask_order_id": "QA"},
+    )
+    t.book["QB"] = ["BUY", 13902, 200, None, 200]
+    t.book["QA"] = ["SELL", 14500, 200, None, 200]
+    t.trade("QB", "S1", 80, 13702, gws=("MM01", "GW1"))
+    t.trade("X", "QB", 8, 13902, agg_side="SELL", gws=("GW3", "MM01"))
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM})
+    t.cancelled("QB", "CIRCUIT_BREAKER_HALT", gw="MM01")
+    t.cancelled("QA", "CIRCUIT_BREAKER_HALT", gw="MM01")
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
 def test_seeds_quotes_and_oco_legs_are_replayed(
     tmp_path: Path, open_ds: OpenDataset
 ) -> None:

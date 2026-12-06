@@ -439,6 +439,7 @@ is the exchange's decision, sent with the original order's `client_order_id`):
 | `6` | An operator cancelled the symbol's orders |
 | `7` | Quote replaced |
 | `8` | Quote leg filled |
+| `9` | Combo failed: another leg of its combo ended without filling |
 | `254` | Expired: DAY at the end of the day, ATO / ATC at the end of their auction |
 | `255` | The exchange cancelled it and gave no reason |
 

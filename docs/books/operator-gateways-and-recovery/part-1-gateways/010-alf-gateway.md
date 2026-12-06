@@ -770,6 +770,7 @@ CANCELLED|ORDER_ID=ORD-7f3a|TAG=ORDER-001|CANCEL_REASON=SELF_MATCH_PREVENTED
 | `ADMIN_CANCEL_SYMBOL` | An administrator cancelled all resting orders on this symbol |
 | `QUOTE_REPLACED` | A market-maker quote leg was superseded by a newer quote |
 | `QUOTE_LEG_FILLED` | The sibling leg of a two-sided quote was auto-cancelled because this leg filled |
+| `COMBO_FAILED` | A leg of a combo that failed: another leg ended without filling, so the exchange cancelled the legs still resting |
 
 The field is **omitted, not empty**, when you requested the cancel yourself.
 Treat a value you do not recognise the same way `RTAG`/`CANCEL_REASON` both

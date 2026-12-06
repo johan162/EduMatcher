@@ -1087,13 +1087,28 @@ do. D12 applies the same rule to a close-transition chain. Re-run on this
 data, recorded before the rule, D12 names the 23 halts the engine tripped
 at the close, in 6 of the 7 closes; a new soak should give D12 0.
 
+**D6 (6) and D9 (13): check bugs, now fixed (X47).** All 13 D9 were MM01
+quote bids that traded in a dispatch whose trade tripped a breaker; the
+halt cancelled the rest of the quote. The engine cancels quotes for a halt
+when it publishes the tripping trade, after the dispatch matched, but the
+replay took the cancel as applying from the dispatch's start, so the bid
+never rested (the §3.6 mechanism). Four D6 were clamped closing backstops
+compared with the ordinary equilibrium (§3.5): at the corridor edge the
+book executes less, often nothing, and stays crossed beyond it. The other
+two were LLY's day-5 close: KR's closing uncross cancelled an all-or-none
+combo leg by SMP, the combo failed, and its LLY leg was cancelled before
+LLY's uncross; the replay still held it. With the fixes, D6 6 → 0 and D9
+13 → 0 on this data; C7, D2 and D11 stay 0. Engine follow-up: those
+combo-failure cancels carried no `cancel_reason`; they now carry the new
+member `COMBO_FAILED` (BALF code 9).
+
 ### 9.4 Verdict
 
 The halt/reopen fix is confirmed: on seven trading days with 3,266 reopens,
 no subscriber-visible state disagrees with the engine, and C12, D1, D2 and
 D11 pass. With zero recording loss at higher load, 46 of 50 checks pass;
-with the D12 fix (X46), 47. The three that remain are forensic-model
-findings (D6, D9, G3); none points at the engine.
+with the D12 fix (X46), 47, and with X47 (D6, D9), 49. Only G3 remains,
+a forensic comparison artifact (§3.7); none points at the engine.
 
 Data: `wp9-runs/` (container log, all DBs, audit log, `log.db`, forensics
 report, `300-analysis.txt`, the tested-tree diff), plus `300-d12-triage/`
