@@ -153,3 +153,55 @@ def test_g2_finds_trades_after_the_last_start_with_an_old_run_seq(
         "000001-000000003",
         "000001-000000004",
     ]
+
+
+# --- G3 ----------------------------------------------------------------------
+
+
+def checkpoint_rounds(data: Path, *rounds: tuple[str, str, str, dict[str, int]]) -> None:  # fmt: skip
+    """An audit of checkpoint rounds (time, reason, phase, order -> remaining),
+    a session.state line between them ending each round."""
+    lines = []
+    for n, (at, reason, phase, book) in enumerate(rounds):
+        bids = [{"order_id": oid, "remaining_qty": q} for oid, q in book.items()]
+        p = {"symbol": "AAPL", "reason": reason, "phase": phase, "bids": bids, "asks": []}  # fmt: skip
+        lines.append(f"[2026-06-15T{at}+00:00] [system.book_checkpoint.AAPL] [seq={2 * n} msg=C{n} chain=C{n}] {json.dumps(p)}\n")  # fmt: skip
+        lines.append(f'[2026-06-15T{at}+00:00] [session.state] [seq={2 * n + 1} msg=S{n} chain=C{n}] {{"state": "{phase}"}}\n')  # fmt: skip
+    (data / "audit.log").write_text("".join(lines))
+
+
+def archive(data: Path, day: str, book: dict[str, int]) -> None:
+    (data / "eod" / day).mkdir(parents=True)
+    orders = [{"id": oid, "remaining_qty": q} for oid, q in book.items()]
+    (data / "eod" / day / "gtc_orders.json").write_text(json.dumps(orders))
+
+
+TWO_CLOSES = (
+    ("12:00:00.000", "PHASE", "CLOSED", {"A": 10}),
+    ("13:00:00.000", "PHASE", "PRE_OPEN", {"A": 10}),
+    ("14:00:00.000", "PHASE", "CLOSED", {"A": 10, "B": 5}),
+    ("15:00:00.000", "PHASE", "PRE_OPEN", {"A": 10, "B": 5}),
+)
+
+
+def test_g3_compares_the_archive_with_the_dates_last_close(
+    world: Path, open_ds: OpenDataset
+) -> None:
+    """An accelerated session closes several times on one date, and each
+    close rewrites eod/<date>/gtc_orders.json: the archive is the last
+    close's book (WP5 soak §3.7). Compared with the first, it differed."""
+    checkpoint_rounds(world, *TWO_CLOSES)
+    archive(world, "2026-06-15", {"A": 10, "B": 5})
+    out = run(open_ds, world, "G3")
+    assert (out.violations, out.samples) == (0, [])
+
+
+def test_g3_finds_an_archive_that_is_not_the_last_close(
+    world: Path, open_ds: OpenDataset
+) -> None:
+    checkpoint_rounds(world, *TWO_CLOSES)
+    archive(world, "2026-06-15", {"A": 10})
+    out = run(open_ds, world, "G3")
+    assert out.violations == 2
+    assert {s["against"] for s in out.samples} == {"the close", "the next start"}
+    assert out.samples[0]["missing"] == [] and out.samples[0]["extra"] == ["B"]

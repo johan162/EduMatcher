@@ -164,7 +164,7 @@ def _session_date(ds: Dataset, ts: str) -> str:
 )
 def eod_archive_continues(ds: Dataset) -> Outcome:
     """For each ``eod/<date>/gtc_orders.json``: its orders (id, remaining)
-    are the book of that day's CLOSED checkpoint, and of the next start's
+    are the book of that day's last CLOSED checkpoint, and of the next start's
     round (the next PRE_OPEN, or a restart's STARTUP) -- nothing appears or
     vanishes overnight. The shutdown's EOD round is no start and is passed
     over: the audit recorder may catch only part of it (X34). Seeded quote
@@ -185,8 +185,10 @@ def eod_archive_continues(ds: Dataset) -> Outcome:
             for o in json.loads((root / day / "gtc_orders.json").read_text())
         }
         # The close is the transition to CLOSED, not an engine start that
-        # found the market closed (a STARTUP round before the open).
-        close = next((i for i, r in enumerate(rounds) if r[0] == day and r[1:3] == ("PHASE", "CLOSED")), None)  # fmt: skip
+        # found the market closed (a STARTUP round before the open). An
+        # accelerated session closes several times on one date and each
+        # close rewrites the archive: it is the date's LAST close (§3.7).
+        close = max((i for i, r in enumerate(rounds) if r[0] == day and r[1:3] == ("PHASE", "CLOSED")), default=None)  # fmt: skip
         if close is None:
             continue  # the audit does not hold that close
         checked += 1

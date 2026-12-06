@@ -1107,8 +1107,9 @@ member `COMBO_FAILED` (BALF code 9).
 The halt/reopen fix is confirmed: on seven trading days with 3,266 reopens,
 no subscriber-visible state disagrees with the engine, and C12, D1, D2 and
 D11 pass. With zero recording loss at higher load, 46 of 50 checks pass;
-with the D12 fix (X46), 47, and with X47 (D6, D9), 49. Only G3 remains,
-a forensic comparison artifact (§3.7); none points at the engine.
+with the D12 fix (X46), 47, with X47 (D6, D9), 49, and with X48 (G3
+compares the archive with the date's last close, §3.7), all 50. None of
+the findings pointed at the engine.
 
 Data: `wp9-runs/` (container log, all DBs, audit log, `log.db`, forensics
 report, `300-analysis.txt`, the tested-tree diff), plus `300-d12-triage/`
