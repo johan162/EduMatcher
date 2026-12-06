@@ -11918,6 +11918,10 @@ cancels an order itself, <code>request_tag</code> is absent and <code>cancel_rea
 <td><code>QUOTE_LEG_FILLED</code></td>
 <td>The sibling leg of a two-sided quote filled, cancelling this leg</td>
 </tr>
+<tr>
+<td><code>COMBO_FAILED</code></td>
+<td>Another leg of this order's combo ended without filling; the combo failed and the exchange cancelled its legs still resting</td>
+</tr>
 </tbody>
 </table>
 <p>Both fields are omitted rather than null when they do not apply, so

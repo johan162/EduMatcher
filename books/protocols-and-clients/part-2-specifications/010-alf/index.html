@@ -10703,7 +10703,14 @@ single order.</p>
 <li>the gateway first receives an <code>OCO_ACK</code></li>
 <li>each leg is then posted and acknowledged as a normal order</li>
 <li>when one leg fills or is cancelled in a way that completes the OCO action, the
-  sibling is auto-cancelled</li>
+  sibling is auto-cancelled; the sibling's <code>oco.cancelled</code> arrives <strong>after</strong> the
+  fill or cancel that caused it, and it is the sibling's only end message</li>
+<li>the two legs never trade with each other. If a leg that is executing (a
+  triggered stop, or leg 2 entering across leg 1) would meet its own resting
+  sibling, the sibling is cancelled (<code>oco.cancelled</code>, reason "OCO sibling …
+  crossed it") and the executing leg goes on against other orders, whatever
+  your <code>SMP</code> setting. In an auction uncross, where neither leg is executing,
+  two crossing legs are both cancelled</li>
 </ul>
 <h2 id="newtypecombo-multi-leg-combo-orders"><code>NEW|TYPE=COMBO</code> - multi-leg combo orders<a class="headerlink" href="#newtypecombo-multi-leg-combo-orders" title="Permanent link">&para;</a></h2>
 <p>Combo syntax creates a parent combo plus child orders across multiple symbols.</p>

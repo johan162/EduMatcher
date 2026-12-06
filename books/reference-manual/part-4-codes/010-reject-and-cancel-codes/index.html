@@ -5039,6 +5039,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Cancel reasons">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#why-a-cancel-carries-a-reason" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why a cancel carries a reason
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#combo_failed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        COMBO_FAILED
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9202,6 +9230,27 @@ afterwards.</p>
 <p>An <code>order.cancelled</code> with no <code>cancel_reason</code> is either the client's own cancel
 (it carries the client's <code>request_tag</code>) or an exchange cancel whose cause is
 not classified.</p>
+<h3 id="why-a-cancel-carries-a-reason">Why a cancel carries a reason<a class="headerlink" href="#why-a-cancel-carries-a-reason" title="Permanent link">&para;</a></h3>
+<p>An order the client did not cancel has disappeared from under it, and the
+right reaction depends on why:</p>
+<ul>
+<li><strong>Re-enter or not.</strong> An <code>IOC</code> remainder (<code>INSUFFICIENT_LIQUIDITY</code>) is the
+  order working as designed; a <code>KILL_SWITCH</code> or <code>GATEWAY_DISCONNECT</code> cancel
+  means trading was stopped on purpose and nothing should be re-sent
+  automatically.</li>
+<li><strong>Re-quote.</strong> A market maker whose quote was pulled by a halt
+  (<code>CIRCUIT_BREAKER_HALT</code>) re-quotes after the reopen; one whose quote was
+  replaced (<code>QUOTE_REPLACED</code>) already has the new one.</li>
+<li><strong>Reconcile exposure.</strong> A leg cancelled because its combo failed
+  (<code>COMBO_FAILED</code>) may leave the other legs filled: the client holds part of
+  a position it meant to take as a whole.</li>
+<li><strong>Tell the exchange from yourself.</strong> Without a reason, an exchange cancel
+  looks like an order the client forgot it cancelled. The reason makes every
+  cancel accountable, in the client, in the audit trail and in support.</li>
+</ul>
+<p>That is why the engine gives every cancel it decides a reason, and why a new
+cause gets a new member rather than reusing a near one: a client that acts on
+a reason must be able to trust it.</p>
 <table>
 <thead>
 <tr>
@@ -9242,8 +9291,36 @@ not classified.</p>
 <td><code>QUOTE_LEG_FILLED</code></td>
 <td>The other leg of the quote filled, and this one was pulled with it</td>
 </tr>
+<tr>
+<td><code>COMBO_FAILED</code></td>
+<td>The order was a leg of a combo that failed: another leg was cancelled, rejected or expired without filling, so the exchange cancelled the legs still resting. See <a href="#combo_failed">below</a></td>
+</tr>
 </tbody>
 </table>
+<h3 id="combo_failed"><code>COMBO_FAILED</code><a class="headerlink" href="#combo_failed" title="Permanent link">&para;</a></h3>
+<p>A combo is a set of legs meant to fill together. When one leg ends without
+filling, by the client's own cancel of that leg, a reject, an expiry, or an
+exchange cancel such as self-match prevention, the engine fails the combo and
+cancels every leg that is still resting. What the client receives:</p>
+<ol>
+<li>the end of the leg that went first, with its own reason (for example
+   <code>SELF_MATCH_PREVENTED</code>, or none for the client's own cancel of that leg);</li>
+<li>one <code>order.cancelled</code> with <code>cancel_reason</code> <code>COMBO_FAILED</code> for each leg the
+   engine pulled;</li>
+<li><code>combo.status</code> <code>FAILED</code>, whose <code>reason</code> names the leg that went first, for
+   example <code>Leg 1 (KR) CANCELLED</code>.</li>
+</ol>
+<p>Legs that already filled keep their fills: trades are never unwound, so the
+client may now hold part of the combo's position and must reconcile it.
+Cancelling the whole combo with the combo cancel command is different: the
+client asked for it, the combo ends <code>CANCELLED</code>, and its legs carry no
+<code>cancel_reason</code>.</p>
+<p>The reason was added on 2026-12-06. Before, the engine's cascade cancels
+carried no reason, so a client could not tell a failed combo's legs from its
+own cancels, and BALF reported them as <code>255</code>, "the exchange cancelled it and
+gave no reason". The case that exposed it: in a closing auction, one leg of an
+all-or-none combo was cancelled by self-match prevention, and the combo's legs
+on four other symbols vanished without a stated cause.</p>
 <h2 id="balf-numeric-codes">BALF numeric codes<a class="headerlink" href="#balf-numeric-codes" title="Permanent link">&para;</a></h2>
 <p>BALF carries both kinds of code as one byte. The engine's <code>reject_code</code>
 maps onto <code>ORDER_ACK.reject_code</code> as follows; the full field tables are in
@@ -9337,7 +9414,7 @@ the <a href="../../../protocols-and-clients/part-2-specifications/020-balf/">BAL
 <p><code>CANCEL_ACK.cancel_reason</code> is <code>0</code> for the client's own cancel, then
 <code>1</code> <code>SELF_MATCH_PREVENTED</code>, <code>2</code> <code>INSUFFICIENT_LIQUIDITY</code>, <code>3</code> <code>KILL_SWITCH</code>,
 <code>4</code> <code>CIRCUIT_BREAKER_HALT</code>, <code>5</code> <code>GATEWAY_DISCONNECT</code>, <code>6</code> <code>ADMIN_CANCEL_SYMBOL</code>,
-<code>7</code> <code>QUOTE_REPLACED</code>, <code>8</code> <code>QUOTE_LEG_FILLED</code>, <code>254</code> for an expiry (<code>DAY</code>, <code>ATO</code>,
+<code>7</code> <code>QUOTE_REPLACED</code>, <code>8</code> <code>QUOTE_LEG_FILLED</code>, <code>9</code> <code>COMBO_FAILED</code>, <code>254</code> for an expiry (<code>DAY</code>, <code>ATO</code>,
 <code>ATC</code> at the end of their period) and <code>255</code> for an unclassified exchange
 cancel.</p>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>

@@ -14136,7 +14136,7 @@ wire-format specification in the
 <p><strong>Published by:</strong> <code>engine</code></p>
 <p><strong>Transport:</strong> <code>engine_pub</code></p>
 <p><strong>Since:</strong> 1.0</p>
-<p>Engine to all: the symbol is trading again. It rejoins whatever the exchange is currently doing rather than returning to continuous trading -- a halt that expires near the close resumes into CLOSING_AUCTION or CLOSED.</p>
+<p>Engine to all: the symbol is trading again. It rejoins whatever the exchange is currently doing rather than returning to continuous trading -- a halt that expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before the reopening auction's prints and the stops they trigger; a stop's trade can halt the symbol again, and that halt follows it, so the last halt or resume is always the symbol's state.</p>
 <table>
 <thead>
 <tr>
@@ -19152,10 +19152,10 @@ wire-format specification in the
 </tr>
 <tr>
 <td><code>cancel_reason</code></td>
-<td>enum: <code>SELF_MATCH_PREVENTED</code>, <code>INSUFFICIENT_LIQUIDITY</code>, <code>KILL_SWITCH</code>, <code>CIRCUIT_BREAKER_HALT</code>, <code>GATEWAY_DISCONNECT</code>, <code>ADMIN_CANCEL_SYMBOL</code>, <code>QUOTE_REPLACED</code>, <code>QUOTE_LEG_FILLED</code></td>
+<td>enum: <code>SELF_MATCH_PREVENTED</code>, <code>INSUFFICIENT_LIQUIDITY</code>, <code>KILL_SWITCH</code>, <code>CIRCUIT_BREAKER_HALT</code>, <code>GATEWAY_DISCONNECT</code>, <code>ADMIN_CANCEL_SYMBOL</code>, <code>QUOTE_REPLACED</code>, <code>QUOTE_LEG_FILLED</code>, <code>COMBO_FAILED</code></td>
 <td>omitted when unset</td>
 <td>—</td>
-<td>Why the exchange cancelled this order, when the exchange decided it rather than the client. Null for a client-requested cancel, and for engine-initiated cancels whose cause is not yet classified - so request_tag=null together with cancel_reason=null still means "the exchange did this, cause unstated". Deliberately not the same vocabulary as order_ack.reject_code: a cancel is not a rejection, and most reject codes can never apply to one. New members may be added; existing members are never removed or renamed. A client must ignore a value it does not recognise.</td>
+<td>Why the exchange cancelled this order, when the exchange decided it rather than the client. Null for a client-requested cancel, and for engine-initiated cancels whose cause is not yet classified - so request_tag=null together with cancel_reason=null still means "the exchange did this, cause unstated". Deliberately not the same vocabulary as order_ack.reject_code: a cancel is not a rejection, and most reject codes can never apply to one. COMBO_FAILED: this order was a leg of an all-or-none combo that failed because another leg ended without filling; the exchange cancelled the legs still resting. New members may be added; existing members are never removed or renamed. A client must ignore a value it does not recognise.</td>
 </tr>
 <tr>
 <td><code>oco_group_id</code></td>

@@ -12142,7 +12142,11 @@ ends the pair at once.</p>
 </tr>
 <tr>
 <td>A leg ends while an order is matching</td>
-<td>Filled, cancelled by self-match prevention, an IOC leg's unfilled rest, or a stop leg short of liquidity: the sibling is pulled at once, before any stop that order triggers can trade with it — even a stop leg already triggered and waiting its turn. So <code>oco.cancelled</code> can arrive <em>before</em> the leg's own <code>order.fill</code> or <code>order.cancelled</code></td>
+<td>Filled, cancelled by self-match prevention, an IOC leg's unfilled rest, or a stop leg short of liquidity: the sibling is pulled at once, before any stop that order triggers can trade with it — even a stop leg already triggered and waiting its turn. Its <code>oco.cancelled</code> is still published <em>after</em> the fills of that match, and is the sibling's only end message</td>
+</tr>
+<tr>
+<td>A leg would trade with its own sibling</td>
+<td>Never happens. A leg that is executing (a triggered stop, or leg 2 entering across leg 1) pulls its resting sibling — <code>oco.cancelled</code>, reason "OCO sibling … crossed it" — and trades on against other orders, whatever the gateway's SMP setting. In an auction, where neither leg is executing, two crossing legs are both cancelled</td>
 </tr>
 <tr>
 <td>A <code>FOK</code> meets both legs of a pair</td>

@@ -9390,14 +9390,26 @@ siblings' unfilled quantities. Fills that already occurred are <strong>not</stro
 switch, an administrator's cancel-symbol, a <code>CANCEL_ALL</code> disconnect, or the
 end of its time in force — fails the combo exactly as your own <code>CANCEL</code>
 does: the legs the command itself pulled carry its <code>cancel_reason</code>, the
-legs the cascade pulls afterwards are plain <code>order.cancelled</code> events, and one
-<code>combo.status</code> <code>FAILED</code> names the leg that went first. The same applies to an
+legs the cascade pulls afterwards carry <code>cancel_reason</code> <code>COMBO_FAILED</code>, and
+one <code>combo.status</code> <code>FAILED</code> names the leg that went first. <code>COMBO_FAILED</code>
+tells you the exchange ended those legs because the combo failed, not that
+you cancelled them; check which legs had already filled, since those fills
+stand. Cancelling the whole combo yourself ends it <code>CANCELLED</code>, and its legs
+carry no reason. The same applies to an
 OCO pair: when the exchange ends one or both legs, the pair is over and its
 <code>OCO_ID</code> is yours to use again.</p>
 <p>During continuous matching, a fill can immediately cancel an OCO or quote
-sibling before matching continues. The sibling cancellation or quote status
-can therefore arrive <strong>before</strong> the <code>order.fill</code> that caused it. Consumers
-should not infer causation solely from message arrival order.</p>
+sibling before matching continues, so the sibling cannot trade later in the
+same sweep. For an OCO, the sibling's <code>oco.cancelled</code> is still published
+<strong>after</strong> the fill that caused it, and it is the sibling's only end message.
+A quote's status can arrive <strong>before</strong> the <code>order.fill</code> that caused it, so do
+not infer a quote's causation solely from message arrival order.</p>
+<p>The two legs of an OCO never trade with each other. If one leg is executing
+(a triggered stop, or a leg entering across the other) and would meet its own
+resting sibling, the sibling is cancelled by the OCO rule ("OCO sibling …
+crossed it") and the executing leg trades on against other orders, whatever
+your self-match prevention setting. In an auction, where neither leg is
+executing, two legs that cross are both cancelled.</p>
 <div class="admonition warning">
 <p class="admonition-title">No trade unwinds</p>
 <p>Once a trade is executed, it is final. A combo failure does not reverse fills

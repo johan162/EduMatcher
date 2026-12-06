@@ -9773,9 +9773,10 @@ version 9 added <code>order_events.reject_code</code>, the rejection's machine-r
 code (until then only the reason text was kept), version 10 added the order
 ids, <code>match_type</code> and <code>msg_id</code> to <code>trade_log</code> and <code>msg_id</code> to <code>order_events</code>,
 version 11 keyed <code>index_level_snapshots</code> on an arrival <code>seq</code>, so that two
-updates in one millisecond are both kept, and version 12 added
+updates in one millisecond are both kept, version 12 added
 <code>feed_gaps.source</code>, which says which check found a gap, and an index on
-<code>trade_log(ts)</code>.</p>
+<code>trade_log(ts)</code>, and version 13 dropped the unused <code>order_events</code> indexes
+on <code>(symbol, ts)</code> and <code>(event_type, ts)</code> to lighten the write load.</p>
 <p><code>pm-stats</code> refuses to open a database whose <code>user_version</code> does not match the
 build, rather than writing new-format rows into an old-format file. If you hit
 that, move or delete the file and let <code>pm-stats</code> create a fresh one.</p>
