@@ -2477,6 +2477,7 @@ _ORDER_CANCELLED_CANCEL_REASON_VALUES = (
     "ADMIN_CANCEL_SYMBOL",
     "QUOTE_REPLACED",
     "QUOTE_LEG_FILLED",
+    "COMBO_FAILED",
 )
 OrderCancelledCancelReason = Literal[
     "SELF_MATCH_PREVENTED",
@@ -2487,6 +2488,7 @@ OrderCancelledCancelReason = Literal[
     "ADMIN_CANCEL_SYMBOL",
     "QUOTE_REPLACED",
     "QUOTE_LEG_FILLED",
+    "COMBO_FAILED",
 ]
 
 
@@ -2536,7 +2538,7 @@ _ORDER_CANCELLED_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "enum",
         "unit": None,
         "required": False,
-        "doc": 'Why the exchange cancelled this order, when the exchange decided it rather than the client. Null for a client-requested cancel, and for engine-initiated cancels whose cause is not yet classified - so request_tag=null together with cancel_reason=null still means "the exchange did this, cause unstated". Deliberately not the same vocabulary as order_ack.reject_code: a cancel is not a rejection, and most reject codes can never apply to one. New members may be added; existing members are never removed or renamed. A client must ignore a value it does not recognise.',
+        "doc": 'Why the exchange cancelled this order, when the exchange decided it rather than the client. Null for a client-requested cancel, and for engine-initiated cancels whose cause is not yet classified - so request_tag=null together with cancel_reason=null still means "the exchange did this, cause unstated". Deliberately not the same vocabulary as order_ack.reject_code: a cancel is not a rejection, and most reject codes can never apply to one. COMBO_FAILED: this order was a leg of an all-or-none combo that failed because another leg ended without filling; the exchange cancelled the legs still resting. New members may be added; existing members are never removed or renamed. A client must ignore a value it does not recognise.',
         "values": _ORDER_CANCELLED_CANCEL_REASON_VALUES,
     },
     {

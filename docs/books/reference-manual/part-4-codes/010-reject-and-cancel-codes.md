@@ -118,6 +118,29 @@ An `order.cancelled` with no `cancel_reason` is either the client's own cancel
 (it carries the client's `request_tag`) or an exchange cancel whose cause is
 not classified.
 
+### Why a cancel carries a reason
+
+An order the client did not cancel has disappeared from under it, and the
+right reaction depends on why:
+
+- **Re-enter or not.** An `IOC` remainder (`INSUFFICIENT_LIQUIDITY`) is the
+  order working as designed; a `KILL_SWITCH` or `GATEWAY_DISCONNECT` cancel
+  means trading was stopped on purpose and nothing should be re-sent
+  automatically.
+- **Re-quote.** A market maker whose quote was pulled by a halt
+  (`CIRCUIT_BREAKER_HALT`) re-quotes after the reopen; one whose quote was
+  replaced (`QUOTE_REPLACED`) already has the new one.
+- **Reconcile exposure.** A leg cancelled because its combo failed
+  (`COMBO_FAILED`) may leave the other legs filled: the client holds part of
+  a position it meant to take as a whole.
+- **Tell the exchange from yourself.** Without a reason, an exchange cancel
+  looks like an order the client forgot it cancelled. The reason makes every
+  cancel accountable, in the client, in the audit trail and in support.
+
+That is why the engine gives every cancel it decides a reason, and why a new
+cause gets a new member rather than reusing a near one: a client that acts on
+a reason must be able to trust it.
+
 | `cancel_reason` | When |
 |---|---|
 | `INSUFFICIENT_LIQUIDITY` | The unfilled remainder of a `MARKET` order (the book ran out) or an `IOC` order (nothing left at its price or better). The order was accepted first: a `MARKET` order into an empty book gets `ACCEPTED=TRUE` and then a cancel for its full quantity, **not** a reject |
@@ -128,6 +151,34 @@ not classified.
 | `ADMIN_CANCEL_SYMBOL` | An operator cancelled every order in the symbol |
 | `QUOTE_REPLACED` | A market maker's new quote replaced this quote leg |
 | `QUOTE_LEG_FILLED` | The other leg of the quote filled, and this one was pulled with it |
+| `COMBO_FAILED` | The order was a leg of a combo that failed: another leg was cancelled, rejected or expired without filling, so the exchange cancelled the legs still resting. See [below](#combo_failed) |
+
+### `COMBO_FAILED`
+
+A combo is a set of legs meant to fill together. When one leg ends without
+filling, by the client's own cancel of that leg, a reject, an expiry, or an
+exchange cancel such as self-match prevention, the engine fails the combo and
+cancels every leg that is still resting. What the client receives:
+
+1. the end of the leg that went first, with its own reason (for example
+   `SELF_MATCH_PREVENTED`, or none for the client's own cancel of that leg);
+2. one `order.cancelled` with `cancel_reason` `COMBO_FAILED` for each leg the
+   engine pulled;
+3. `combo.status` `FAILED`, whose `reason` names the leg that went first, for
+   example `Leg 1 (KR) CANCELLED`.
+
+Legs that already filled keep their fills: trades are never unwound, so the
+client may now hold part of the combo's position and must reconcile it.
+Cancelling the whole combo with the combo cancel command is different: the
+client asked for it, the combo ends `CANCELLED`, and its legs carry no
+`cancel_reason`.
+
+The reason was added on 2026-12-06. Before, the engine's cascade cancels
+carried no reason, so a client could not tell a failed combo's legs from its
+own cancels, and BALF reported them as `255`, "the exchange cancelled it and
+gave no reason". The case that exposed it: in a closing auction, one leg of an
+all-or-none combo was cancelled by self-match prevention, and the combo's legs
+on four other symbols vanished without a stated cause.
 
 ## BALF numeric codes
 
@@ -156,7 +207,7 @@ the [BALF specification](../../protocols-and-clients/part-2-specifications/020-b
 `CANCEL_ACK.cancel_reason` is `0` for the client's own cancel, then
 `1` `SELF_MATCH_PREVENTED`, `2` `INSUFFICIENT_LIQUIDITY`, `3` `KILL_SWITCH`,
 `4` `CIRCUIT_BREAKER_HALT`, `5` `GATEWAY_DISCONNECT`, `6` `ADMIN_CANCEL_SYMBOL`,
-`7` `QUOTE_REPLACED`, `8` `QUOTE_LEG_FILLED`, `254` for an expiry (`DAY`, `ATO`,
+`7` `QUOTE_REPLACED`, `8` `QUOTE_LEG_FILLED`, `9` `COMBO_FAILED`, `254` for an expiry (`DAY`, `ATO`,
 `ATC` at the end of their period) and `255` for an unclassified exchange
 cancel.
 

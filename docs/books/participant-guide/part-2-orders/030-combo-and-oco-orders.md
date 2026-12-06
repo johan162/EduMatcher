@@ -252,15 +252,28 @@ The rule holds whoever ends the leg. A leg cancelled by the exchange — a kill
 switch, an administrator's cancel-symbol, a `CANCEL_ALL` disconnect, or the
 end of its time in force — fails the combo exactly as your own `CANCEL`
 does: the legs the command itself pulled carry its `cancel_reason`, the
-legs the cascade pulls afterwards are plain `order.cancelled` events, and one
-`combo.status` `FAILED` names the leg that went first. The same applies to an
+legs the cascade pulls afterwards carry `cancel_reason` `COMBO_FAILED`, and
+one `combo.status` `FAILED` names the leg that went first. `COMBO_FAILED`
+tells you the exchange ended those legs because the combo failed, not that
+you cancelled them; check which legs had already filled, since those fills
+stand. Cancelling the whole combo yourself ends it `CANCELLED`, and its legs
+carry no reason. The same applies to an
 OCO pair: when the exchange ends one or both legs, the pair is over and its
 `OCO_ID` is yours to use again.
 
 During continuous matching, a fill can immediately cancel an OCO or quote
-sibling before matching continues. The sibling cancellation or quote status
-can therefore arrive **before** the `order.fill` that caused it. Consumers
-should not infer causation solely from message arrival order.
+sibling before matching continues, so the sibling cannot trade later in the
+same sweep. For an OCO, the sibling's `oco.cancelled` is still published
+**after** the fill that caused it, and it is the sibling's only end message.
+A quote's status can arrive **before** the `order.fill` that caused it, so do
+not infer a quote's causation solely from message arrival order.
+
+The two legs of an OCO never trade with each other. If one leg is executing
+(a triggered stop, or a leg entering across the other) and would meet its own
+resting sibling, the sibling is cancelled by the OCO rule ("OCO sibling …
+crossed it") and the executing leg trades on against other orders, whatever
+your self-match prevention setting. In an auction, where neither leg is
+executing, two legs that cross are both cancelled.
 
 !!! warning "No trade unwinds"
     Once a trade is executed, it is final. A combo failure does not reverse fills

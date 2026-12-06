@@ -100,6 +100,7 @@ CANCEL_REASON_NAMES: Dict[int, str] = {
     6: "ADMIN_CANCEL_SYMBOL",
     7: "QUOTE_REPLACED",
     8: "QUOTE_LEG_FILLED",
+    9: "COMBO_FAILED",
     254: "EXPIRED",
     255: "SYSTEM",
 }

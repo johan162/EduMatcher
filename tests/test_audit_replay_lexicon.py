@@ -143,6 +143,7 @@ class TestTheGlossesReadAsWritten:
         [
             ("cancel_reason", "KILL_SWITCH", "a kill switch"),
             ("cancel_reason", "QUOTE_LEG_FILLED", "the other leg of its quote filling"),
+            ("cancel_reason", "COMBO_FAILED", "its all-or-none combo failing"),
             ("reject_code", "INSTRUMENT_HALTED", "the instrument being halted"),
             ("halt_source", "CB", "the circuit breaker"),
             ("side", "BUY", "buy"),

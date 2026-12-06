@@ -170,9 +170,14 @@ def test_d2_finds_a_halted_book_the_replay_was_not_told_about(
 def test_d11_finds_a_continuous_trade_in_a_halted_symbol(
     recorded: str, tmp_path: Path, open_ds: OpenDataset
 ) -> None:
+    """A reopen's print made continuous, and its resume moved after it: the
+    trade is published while the symbol is still halted."""
+
     def edit(lines: list[str]) -> list[str]:
         i = first(lines, r"\[trade\.executed\].*\"aggressor_side\": \"AUCTION\"")
         lines[i] = with_payload(lines[i], aggressor_side="BUY", match_type="CONTINUOUS")
+        j = max(k for k in range(i) if "[circuit_breaker.resume." in lines[k])
+        lines.insert(i, lines.pop(j))
         return lines
 
     assert "D11" in failing(open_ds, planted(tmp_path, recorded, edit))

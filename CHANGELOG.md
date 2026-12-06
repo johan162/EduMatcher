@@ -1,3 +1,26 @@
+## [v0.87.1] - 2026-12-06
+
+Release Type: patch
+
+### 📋 Summary
+This release fixes matching-engine halt, reopen and OCO handling, improves stats feed throughput and monitoring, and hardens bundled simulation and forensics behaviour
+
+### 🚀 Improvements
+- Improved stats feed group commits, subscriber buffering and lag gauges for steadier high-throughput collection
+
+### 🐛 Bug Fixes
+- Fixed order matching and publication around halt/reopen cycles, including OCO publication and close handling that could trigger a breaker
+- Fixed combo cancellation to publish `COMBO_FAILED` as the cancel reason
+- Fixed bundled simulations accepting unsupported trader counts above 300
+- Fixed forensics comparisons to use the end-of-day archive with the date's last close
+
+
+### 🛠 Internal
+- Added engine regression coverage for administrative resume, halt/reopen publication, OCO publication, close breakers and combo acceptance
+- Added stats write-load coverage and forensics matching, breaker and persistence checks
+- Fixed direct LaTeX builds and VS Code LaTeX setup
+
+
 ## [v0.87.0] - 2026-12-04
 
 Release Type: major

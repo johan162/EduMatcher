@@ -7,6 +7,8 @@ reopen uncrosses before continuous trading resumes, but ``risk.symbol_resume``
 and ``risk.circuit_breaker_resume_all`` only cleared the halt, leaving the
 book crossed. Decided 2026-10-29: the administrator's resume uncrosses
 unconditionally (no ACE corridor: the operator decided to reopen).
+The resume is published before the uncross, whose stop cascade may halt the
+symbol again (WP-5 soak §3.3, test_engine_reopen_publication.py).
 """
 
 from __future__ import annotations
@@ -45,7 +47,7 @@ def test_a_symbol_resume_uncrosses_before_trading_resumes(monkeypatch, tmp_path)
 
     engine._handle_symbol_resume({"gateway_id": "OPS", "symbol": "AAPL"})
 
-    assert topics(pub) == ["trade.executed", "auction.result.AAPL", "circuit_breaker.resume.AAPL"]  # fmt: skip
+    assert topics(pub) == ["circuit_breaker.resume.AAPL", "trade.executed", "auction.result.AAPL"]  # fmt: skip
     assert engine.books["AAPL"].resting_orders() == []
     assert not engine._halted_symbols["AAPL"]
 
@@ -55,7 +57,7 @@ def test_a_resume_all_uncrosses_every_halted_symbol(monkeypatch, tmp_path) -> No
 
     engine._handle_circuit_breaker_resume_all({"gateway_id": "OPS"})
 
-    assert topics(pub)[:3] == ["trade.executed", "auction.result.AAPL", "circuit_breaker.resume.AAPL"]  # fmt: skip
+    assert topics(pub)[:3] == ["circuit_breaker.resume.AAPL", "trade.executed", "auction.result.AAPL"]  # fmt: skip
     assert engine.books["AAPL"].resting_orders() == []
 
 

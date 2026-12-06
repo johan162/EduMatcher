@@ -256,9 +256,17 @@ class _Dispatch:
     startup: bool = False
     combo: dict[str, Any] | None = None
     amends: list[dict[str, Any]] = field(default_factory=list)
-    #: (symbol, halted) for each halt and resume, in order (in effect after
-    #: the dispatch: a reopen's prints come before its resume).
+    #: (symbol, halted) for each halt and resume, in order, in effect after
+    #: the dispatch: a dispatch is atomic, so trades after a halt one of
+    #: them tripped still belong to it.
     halts: list[tuple[str, bool]] = field(default_factory=list)
+    #: Those published before any trade of their symbol, in effect for the
+    #: whole dispatch: a reopen's resume precedes its print and cascade.
+    leading: list[tuple[str, bool]] = field(default_factory=list)
+    #: Position in the dispatch of each dead order's end and of each
+    #: symbol's first UNCROSS_PRICE: the close uncrosses symbol by symbol.
+    dead_at: dict[str, int] = field(default_factory=dict)
+    uncross_at: dict[str, int] = field(default_factory=dict)
     #: order.triggered and engine.trace payloads, in publish order.
     triggered: list[dict[str, Any]] = field(default_factory=list)
     traces: list[dict[str, Any]] = field(default_factory=list)
@@ -323,6 +331,8 @@ class _Replay:
         self.dead_symbol: dict[str, str] = {}
         self.triggered: list[_Order] = []
         self.remaining_after: dict[tuple[str, str], int] = {}
+        #: (gateway, OCO id) of each pair a leg of which filled in this step.
+        self.oco_filled: set[tuple[str, str]] = set()
 
     # --- driving ---------------------------------------------------------
 
@@ -364,7 +374,8 @@ class _Replay:
         if not msgs:
             return
         d = _Dispatch(chain)
-        for kind, topic, p in msgs:
+        traded: set[str] = set()
+        for i, (kind, topic, p) in enumerate(msgs):
             if kind == "new":
                 d.new = p
             elif kind == "quote":
@@ -379,9 +390,11 @@ class _Replay:
                 d.oco_ack = p
             elif kind == "trade":
                 d.trades.append(p)
+                traded.add(p["symbol"])
             elif kind == "fill":
                 d.fills.append(p)
             elif kind in ("cancelled", "expired"):
+                d.dead_at.setdefault(p["order_id"], i)
                 if kind == "expired":
                     d.dead[p["order_id"]] = "EXPIRED"
                 else:
@@ -390,6 +403,7 @@ class _Replay:
                     d.dead_symbol[p["order_id"]] = p["symbol"]
             elif kind == "oco_cancelled":
                 d.dead[p["cancelled_order_id"]] = "OCO_SIBLING"
+                d.dead_at.setdefault(p["cancelled_order_id"], i)
             elif kind == "auction":
                 d.auctions[p["symbol"]] = p
             elif kind == "phase":
@@ -402,12 +416,16 @@ class _Replay:
                 d.amends.append(p)
             elif kind in ("halt", "resume"):
                 d.halts.append((p["symbol"], kind == "halt"))
+                if p["symbol"] not in traded:
+                    d.leading.append(d.halts[-1])
             elif kind == "band":
                 self.bands[p["symbol"]] = (int(p["static_low_ticks"]), int(p["static_high_ticks"]), float(p["dynamic_band_pct"]))  # fmt: skip
             elif kind == "triggered":
                 d.triggered.append(p)
             elif kind == "trace":
                 d.traces.append(p)
+                if p.get("kind") == "UNCROSS_PRICE":
+                    d.uncross_at.setdefault(p["symbol"], i)
                 self.explicit = True
         if d.startup:
             if self.started:
@@ -425,10 +443,16 @@ class _Replay:
             self.synced_all = self.restarts == 0
             self.synced.clear()
         self.dispatches += 1
+        self._apply_halts(d.leading)
         self._dispatch(d)
         if d.phase is not None:
             self.phase = d.phase
-        for symbol, halted in d.halts:
+        # A symbol's leading entries precede its others: replaying them again
+        # leaves the same state, and an applied halt is not counted again.
+        self._apply_halts(d.halts)
+
+    def _apply_halts(self, halts: list[tuple[str, bool]]) -> None:
+        for symbol, halted in halts:
             if halted and symbol not in self.halted:
                 self.halts += 1
             (self.halted.add if halted else self.halted.discard)(symbol)
@@ -437,6 +461,13 @@ class _Replay:
         self.chain = d.chain
         self.dead = d.dead
         self.dead_symbol = d.dead_symbol
+        # An order the dispatch ended before its symbol's uncross is not in
+        # that uncross: in the close, an earlier symbol's uncross can fail an
+        # all-or-none combo and cancel its legs on later symbols.
+        for oid, i in d.dead_at.items():
+            sym = self.symbol_of.get(oid) or d.dead_symbol.get(oid)
+            if sym is not None and i < d.uncross_at.get(sym, -1) and oid in self._book(sym).orders:  # fmt: skip
+                self._book(sym).remove(oid)
         self._refusals(d)
         commands = self._commands(d)
         by_symbol: dict[str, list[_Order]] = defaultdict(list)
@@ -692,7 +723,11 @@ class _Replay:
         self.trades, self.ti = trades, 0
         self.triggered = []
         self.remaining_after = {}
-        dying = set(self.dead)
+        self.oco_filled = set()
+        # A halt cancels quotes as the engine publishes the trade that trips
+        # it, after the dispatch matched: such a leg rests and trades first,
+        # and leaves only with the dispatch's other dead orders, below.
+        dying = {oid for oid, why in self.dead.items() if why != "CIRCUIT_BREAKER_HALT"}  # fmt: skip
         halted = book.symbol in self.halted
         matching = self.phase in ("CONTINUOUS", None) and not halted
         if halted:
@@ -857,6 +892,8 @@ class _Replay:
         self, book: _Book, o: _Order, matching: bool, dying: set[str], cascade: bool
     ) -> bool:
         """``OrderBook.process`` as the replay models it; True if it traded."""
+        if self._pulled(o):
+            return False
         if not matching:
             if o.kind in _STOP_TYPES:
                 book.arm(o, self._next_seq())
@@ -907,6 +944,10 @@ class _Replay:
         last = book.last
         if last is None:
             return []
+        if self.oco_filled:
+            for s in [*book.stops.values(), *book.trailing.values()]:
+                if self._pulled(s):
+                    book.remove(s.id)
         plain = list(book.stops.values())
         buys = sorted(
             (
@@ -940,6 +981,21 @@ class _Replay:
         for s in fired:
             self._convert(book, s)
         return fired
+
+    def _pulled(self, o: _Order) -> bool:
+        """X15: the engine pulls an OCO leg the moment its sibling fills, mid
+        sweep, so from then on in the dispatch it neither arms, rests nor
+        triggers. The leg the dispatch ends by the OCO rule after a fill of
+        its pair is such a leg."""
+        return (
+            o.oco is not None
+            and (o.gw, o.oco) in self.oco_filled
+            and self.dead.get(o.id) == "OCO_SIBLING"
+        )
+
+    def _leg_filled(self, o: _Order) -> None:
+        if o.oco is not None and o.remaining <= 0:
+            self.oco_filled.add((o.gw, o.oco))
 
     def _sweep(self, book: _Book, o: _Order, dying: set[str]) -> bool:
         traded = False
@@ -1006,8 +1062,10 @@ class _Replay:
                 )
             book.fill(p, qty, self._next_seq())
             self.remaining_after[(p.id, t["id"])] = p.remaining
+            self._leg_filled(p)
         agg.remaining -= qty
         self.remaining_after[(agg.id, t["id"])] = agg.remaining
+        self._leg_filled(agg)
         book.last = price
 
     def _priority(
@@ -1105,7 +1163,16 @@ class _Replay:
     ) -> None:
         decided = _decided(book)
         eq = None if decided is None or decided[0][0] is None else decided[0][:2]
-        if decision is not None and decision.get("rule") != "OVERRIDE":
+        # An imposed price (a clamped closing backstop, an operator's manual
+        # reopen) prints what that price executes, which may be nothing, and
+        # may leave the interest beyond it crossed (WP5 soak §3.5).
+        override = decision is not None and decision.get("rule") == "OVERRIDE"
+        if override:
+            assert decision is not None
+            at = int(decision["eq_price_ticks"])
+            executed = _walk(book, at)[0]
+            eq = (at, executed) if executed else None
+        elif decision is not None:
             self._decision(book, decision, decided, auction)
         prints: list[dict[str, Any]] = []
         while (
@@ -1196,7 +1263,7 @@ class _Replay:
         top_bid, top_ask = book.top(BUY, dying, _NOBODY), book.top(SELL, dying, _NOBODY)
         bid = top_bid.price if top_bid is not None else None
         ask = top_ask.price if top_ask is not None else None
-        if bid is not None and ask is not None and bid >= ask:
+        if not override and bid is not None and ask is not None and bid >= ask:
             self._flag(
                 "D6",
                 error="book still crossed after the uncross",
@@ -1204,11 +1271,13 @@ class _Replay:
                 bid=bid,
                 ask=ask,
             )
-        # Each stop the print triggers is processed with its own cascade
-        # (Engine._run_uncross calls book.process for each).
+        # The stops the print triggers run as one FIFO cascade, the stops
+        # their trades release queuing behind them (Engine._run_uncross
+        # calls book.run_stops, the same cascade a continuous trade runs).
         queue = self._checkpoint(book)
         while queue:
-            self._process(book, self._pick(queue), True, dying, cascade=True)
+            if self._process(book, self._pick(queue), True, dying, cascade=False):
+                queue += self._checkpoint(book)
 
     # --- snapshots -------------------------------------------------------
 

@@ -301,6 +301,7 @@ class OrderBook:
         "_has_stops",
         "on_quote_leg_fill",
         "on_oco_leg_done",
+        "on_oco_sibling_crossed",
         "_triggered",
         "_arrival_seq",
         "trace",
@@ -429,6 +430,12 @@ class OrderBook:
         # for an uncross's own prints, whose follow-ups the engine runs after
         # execute_uncross (X8b).
         self.on_oco_leg_done: Optional[Callable[[Order], None]] = None
+
+        # Called with (aggressor, resting sibling) when a sweep meets the
+        # aggressor's own OCO sibling on the other side (X44): the engine
+        # pulls the sibling and reports it by the OCO rule, and the aggressor
+        # sweeps on. Without a callback the book cancels the sibling itself.
+        self.on_oco_sibling_crossed: Optional[Callable[[Order, Order], None]] = None
 
         # Stops the running cascade (or an uncross) has triggered and queued
         # to match: out of every index, but still cancellable until their
@@ -1378,6 +1385,7 @@ class OrderBook:
             gateway_id=order.gateway_id,
             smp_action=order.smp_action,
             need=order.quantity,
+            oco_group_id=order.oco_group_id,
         )
         if available < order.quantity:
             # The FOK cannot fully fill.  Resolve SMP the same way a sweep
@@ -1461,6 +1469,7 @@ class OrderBook:
         gateway_id: str,
         smp_action: SmpAction | None,
         need: int,
+        oco_group_id: str | None = None,
     ) -> int:
         """Liquidity an incoming FOK could actually execute against.
 
@@ -1474,6 +1483,8 @@ class OrderBook:
           or cancels them.
         - Under CANCEL_AGGRESSOR / CANCEL_BOTH the sweep *stops* at the first
           same-gateway order it meets, so nothing behind it counts.
+        - The FOK's own OCO sibling (*oco_group_id*) never counts: the sweep
+          pulls it instead of trading with it (X44).
         """
         return self._walk_fillable_quantities(
             side,
@@ -1483,6 +1494,7 @@ class OrderBook:
             need=need,
             include_unprevented=False,
             cap_at_need=True,
+            oco_group_id=oco_group_id,
         )[0]
 
     def fillable_quantities(
@@ -1515,6 +1527,7 @@ class OrderBook:
         need: int,
         include_unprevented: bool,
         cap_at_need: bool,
+        oco_group_id: str | None = None,
     ) -> tuple[int, int]:
         heap = self._asks if side == Side.BUY else self._bids
         smp = smp_action or SmpAction.NONE
@@ -1561,6 +1574,14 @@ class OrderBook:
                 unprevented_level_hidden = 0
                 if cap_at_need and total >= need:
                     break
+            # X44: the sweep pulls the FOK's own OCO sibling before SMP sees
+            # it -- it neither fills the FOK nor stops the sweep.
+            if (
+                oco_group_id is not None
+                and o.oco_group_id == oco_group_id
+                and o.gateway_id == gateway_id
+            ):
+                continue
             # SMP: same-gateway resting liquidity is skipped/cancelled by the
             # sweep, so it cannot be used to fill this FOK.
             count_for_sweep = False
@@ -1845,6 +1866,20 @@ class OrderBook:
         events.append(order)
         self._oco_leg_ended(order)
 
+    def _pull_oco_sibling(
+        self, aggressor: Order, sibling: Order, events: list[Order]
+    ) -> None:
+        """Take *aggressor*'s resting OCO *sibling* off the book (X44).
+
+        The engine's callback pulls it as the OCO rule (``oco.cancelled``).
+        If that left it live -- no callback, or a pair the engine does not
+        track -- cancel it here, so the sweep can never meet it again.
+        """
+        if self.on_oco_sibling_crossed is not None:
+            self.on_oco_sibling_crossed(aggressor, sibling)
+        if sibling.status not in _DEAD_STATUSES:
+            self._smp_cancel_resting(sibling, events, reason=None)
+
     def _sweep(
         self,
         aggressor: Order,
@@ -1903,6 +1938,20 @@ class OrderBook:
                     break
                 if _side == Side.SELL and best_price < price_limit:
                     break
+
+            # (3a) The aggressor's own OCO sibling (X44).  Two legs of one
+            # pair may never trade with each other: the leg in flight is the
+            # one executing, so the resting leg is pulled -- by the OCO rule,
+            # not SMP, whatever the gateway's policy -- and the sweep goes on
+            # to the next order.  The uncross resolves two *resting* crossing
+            # legs in auction._resolve_self_match.
+            if (
+                best.oco_group_id is not None
+                and best.oco_group_id == aggressor.oco_group_id
+                and best.gateway_id == _gw_id
+            ):
+                self._pull_oco_sibling(aggressor, best, events)
+                continue
 
             # (3) Self-match prevention: the same gateway on both sides would
             # be trading with itself (a "wash trade").  What happens depends

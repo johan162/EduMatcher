@@ -137,6 +137,7 @@ CANCEL_REASON_GATEWAY_DISCONNECT: Final[int] = 5
 CANCEL_REASON_ADMIN_CANCEL_SYMBOL: Final[int] = 6
 CANCEL_REASON_QUOTE_REPLACED: Final[int] = 7
 CANCEL_REASON_QUOTE_LEG_FILLED: Final[int] = 8
+CANCEL_REASON_COMBO_FAILED: Final[int] = 9
 CANCEL_REASON_EXPIRED: Final[int] = 254  # DAY / ATO / ATC end of its period
 CANCEL_REASON_SYSTEM: Final[int] = 255  # the exchange did it, cause unstated
 

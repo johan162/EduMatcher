@@ -360,18 +360,6 @@ CREATE INDEX idx_oe_gateway_ts ON order_events(gateway_id, ts)
 CREATE INDEX idx_oe_order_id ON order_events(order_id)
 ```
 
-#### `index idx_oe_symbol_ts`
-
-```sql
-CREATE INDEX idx_oe_symbol_ts ON order_events(symbol, ts)
-```
-
-#### `index idx_oe_type_ts`
-
-```sql
-CREATE INDEX idx_oe_type_ts ON order_events(event_type, ts)
-```
-
 #### `index idx_ps_symbol_ts`
 
 ```sql

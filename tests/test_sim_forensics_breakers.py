@@ -23,7 +23,7 @@ import pytest
 import edumatcher.models.clock as models_clock
 import tests.sim_forensics_features as features
 from edumatcher.models.clock import reset_clock_for_tests
-from edumatcher.models.order import Side
+from edumatcher.models.order import OrderType, Side
 from tests.sim_forensics_world import OpenDataset, opener
 from tests.test_sim_forensics_rerun import Recorder
 from edumatcher.sim_forensics import checks  # noqa: F401,E402  (registers the checks)
@@ -90,6 +90,51 @@ def halted_and_reopened(data: Path) -> Path:
             r.engine._flush_circuit_breakers()
         assert not cb.halted
         return r.finish()
+
+
+def a_cascade_at_the_close_and_a_halt_next_day(data: Path) -> Path:
+    """The closing print releases a buy stop whose trade is 8 % up: past
+    L1, but the close trips no breaker. The next day a print 8 % off the
+    reference halts TSLA (2026-12-06 soak, ILMN)."""
+    clock = StampedRecorder.clock = Clock()
+    reset_clock_for_tests()
+    with mock.patch.object(models_clock, "time", clock), mock.patch.object(features, "Recorder", StampedRecorder):  # fmt: skip
+        r = features.Run(data)
+        r.engine._enforce_collars = False
+        for mm in ("MM01", "MM02"):
+            r.cmd("risk.kill_switch_gateway", {"gateway_id": "OPS01", "target_gateway_id": mm, "symbol": "TSLA", "quotes_only": True})  # fmt: skip
+        cb = r.engine._circuit_breakers["TSLA"]
+        ref = cb.reference_price
+        assert ref is not None
+        clock.ns += 10**9
+        r.cmd("session.transition", {"to_state": "CLOSING_AUCTION"})
+        r.order(Side.BUY, 10, ref, "TRADER02", sym="TSLA")
+        r.order(Side.SELL, 10, ref, "TRADER01", sym="TSLA")
+        r.order(Side.SELL, 10, int(ref * 1.08), "TRADER01", sym="TSLA")
+        r.order(Side.BUY, 10, 0, "TRADER03", sym="TSLA", kind=OrderType.STOP, stop_price=ref / 100)  # fmt: skip
+        r.cmd("session.transition", {"to_state": "CLOSED"})
+        assert not cb.halted
+        clock.ns += 3600 * 10**9  # overnight: the window empties
+        for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
+            r.cmd("session.transition", {"to_state": state})
+        for price in (ref, int(ref * 1.08)):
+            clock.ns += 10**9
+            r.order(Side.SELL, 10, price, "TRADER01", sym="TSLA")
+            r.order(Side.BUY, 10, price, "TRADER02", sym="TSLA")
+        assert cb.halted
+        return r.finish()
+
+
+def test_the_close_trips_no_breaker_and_the_next_halt_has_its_breach(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X46: D12 holds the close to the engine's rule, so the closing
+    cascade's trade past L1 expects no halt. Expecting one, D12 also held
+    TSLA halted overnight and found the next day's halt without a breach."""
+    data = a_cascade_at_the_close_and_a_halt_next_day(tmp_path / "rec" / "data")
+    out = d12(open_ds, tmp_path, (data / "audit.log").read_text())
+    assert (out.violations, out.samples) == (0, [])
+    assert "breaker halts 1" in out.note
 
 
 @pytest.fixture(scope="module")

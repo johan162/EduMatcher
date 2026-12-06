@@ -648,7 +648,10 @@ _CIRCUIT_BREAKER_RESUME_FIELDS: tuple[dict[str, Any], ...] = (
 class CircuitBreakerResume:
     """Engine to all: the symbol is trading again. It rejoins whatever the exchange
     is currently doing rather than returning to continuous trading -- a halt that
-    expires near the close resumes into CLOSING_AUCTION or CLOSED.
+    expires near the close resumes into CLOSING_AUCTION or CLOSED. It comes before
+    the reopening auction's prints and the stops they trigger; a stop's trade can
+    halt the symbol again, and that halt follows it, so the last halt or resume is
+    always the symbol's state.
 
     Five producers, two shapes. Four of them -- ACE expiry, ADMIN resume-all, ADMIN per-
     symbol resume, and an engine start that ended a breaker-level halt its checkpoint

@@ -85,6 +85,34 @@ def test_a_leg_rejected_on_acceptance_fails_the_combo(monkeypatch, tmp_path) -> 
     assert resting(engine) == set()
 
 
+def test_a_failed_combos_legs_are_cancelled_as_combo_failed(monkeypatch, tmp_path) -> None:  # fmt: skip
+    """The exchange cancelled leg 0 because the combo failed, and says so:
+    a client can tell it from its own cancel (2026-12-06 soak, LLY)."""
+    engine, pub = make_engine(monkeypatch, tmp_path, symbols=("AAPL", "MSFT"))
+    connect(engine)
+    engine._halted_symbols["AAPL"] = True
+
+    c = combo(engine, [MSFT_LIMIT, AAPL_IOC])
+
+    (cancelled,) = msgs(pub, "order.cancelled.GW01")
+    assert cancelled["order_id"] == c.child_order_ids[0]
+    assert cancelled["cancel_reason"] == "COMBO_FAILED"
+
+
+def test_a_clients_combo_cancel_gives_its_legs_no_reason(monkeypatch, tmp_path) -> None:  # fmt: skip
+    """The client asked for it: no exchange reason (spec: null = client)."""
+    engine, pub = make_engine(monkeypatch, tmp_path, symbols=("AAPL", "MSFT"))
+    connect(engine)
+    c = combo(engine, [MSFT_LIMIT, {**MSFT_LIMIT, "symbol": "AAPL"}])
+    pub.sent.clear()
+
+    engine._handle_combo_cancel({"combo_id": c.combo_id, "gateway_id": "GW01"})
+
+    legs = msgs(pub, "order.cancelled.GW01")
+    assert len(legs) == 2
+    assert all("cancel_reason" not in leg for leg in legs)
+
+
 def test_legs_after_a_failed_one_are_never_posted(monkeypatch, tmp_path) -> None:
     """Leg 0 is rejected; leg 1 would only be acked and cancelled."""
     engine, pub = make_engine(monkeypatch, tmp_path, symbols=("AAPL", "MSFT"))

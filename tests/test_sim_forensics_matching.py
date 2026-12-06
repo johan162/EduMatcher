@@ -749,6 +749,56 @@ def test_a_cascade_runs_its_stops_in_release_order(
     assert violations(open_ds, data) == {}
 
 
+def test_an_uncross_runs_its_stops_as_one_fifo_cascade(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The uncross prints at 100.00 and releases P1 and P2; P1's trade at
+    101.00 releases P3, which queues behind P2 (``Engine._run_uncross``
+    calls ``book.run_stops``). Replaying each released stop with its own
+    cascade ran P3 before P2 (the 2026-12-06 soak's C7 on T)."""
+    t = Tape()
+    t.phase("OPENING_AUCTION")
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("S1", "SELL", 10, 10000)
+    for oid in ("A1", "A2", "A3"):
+        t.order(oid, "SELL", 10, 10100)
+    for oid, stop in (("P1", 9950), ("P2", 9980), ("P3", 10050)):
+        t.order(oid, "BUY", 10, kind="STOP", gw="GW2", stop=stop)
+    t.put("session.transition", {"to_state": "CONTINUOUS"}, new_chain=True)
+    t.trade("B1", "S1", 10, 10000, agg_side="AUCTION")
+    for buyer, ask in (("P1", "A1"), ("P2", "A2"), ("P3", "A3")):
+        t.trade(buyer, ask, 10, 10100)
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.put("session.state", {"state": "CONTINUOUS"})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_reopen_resumes_before_its_cascade_halts_it_again(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The engine publishes a reopen's resume first, then the print, the
+    stop cascade, and the halt a cascade trade trips (soak §3.3). The
+    cascade trade follows the resume, so it is no trade in a halted symbol
+    (D11), and the symbol ends the dispatch halted again."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM}, new_chain=True)
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("S1", "SELL", 10, 10000)
+    t.order("A1", "SELL", 10, 11200)
+    t.order("P1", "BUY", 10, kind="STOP", gw="GW2", stop=10000)
+    t.put(f"circuit_breaker.resume.{SYM}", {"symbol": SYM}, new_chain=True)
+    t.trade("B1", "S1", 10, 10000, agg_side="AUCTION")
+    t.trade("P1", "A1", 10, 11200)
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM})
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
 def quoting_day() -> Tape:
     """Seed quotes at startup, an OCO, and an MM quote whose ask is hit and
     whose bid the engine pulls in the same dispatch."""
@@ -813,6 +863,107 @@ def quoting_day() -> Tape:
     return t
 
 
+def _crossed_while_halted(t: Tape) -> None:
+    """Halted interest that crosses: bids 15 at 101.00/100.00, an ask of
+    20 at 99.00. Its own equilibrium is 15 at 100.00."""
+    t.phase("CONTINUOUS")
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM}, new_chain=True)
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("B2", "BUY", 5, 10100, gw="GW2")
+    t.order("S1", "SELL", 20, 9900)
+
+
+def _backstop(t: Tape, price: int) -> None:
+    t.put("session.transition", {"to_state": "CLOSED"}, new_chain=True)
+    t.put(f"circuit_breaker.resume.{SYM}", {"symbol": SYM, "reason": "CLOSING_BACKSTOP", "clamped": True, "print_price": price / 100})  # fmt: skip
+    t.put(f"engine.trace.{SYM}", {"symbol": SYM, "kind": "UNCROSS_PRICE", "eq_price_ticks": price, "eq_qty": 15, "surplus": 5, "rule": "OVERRIDE"})  # fmt: skip
+
+
+@pytest.mark.parametrize("price, qty", [(10100, 5), (10200, 0)])
+def test_a_clamped_backstop_prints_what_its_price_executes(
+    tmp_path: Path, open_ds: OpenDataset, price: int, qty: int
+) -> None:
+    """WP5 soak §3.5 (CI, MU, BR, COF): the backstop prints at the corridor
+    edge, not at the book's equilibrium (100.00): at 101.00 only B2's 5
+    trade, at 102.00 nothing does, and the interest left stays crossed."""
+    t = Tape()
+    _crossed_while_halted(t)
+    _backstop(t, price)
+    if qty:
+        t.trade("B2", "S1", qty, price, agg_side="AUCTION", gws=("GW2", "GW1"))
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": price / 100, "eq_qty": qty, "reason": "BACKSTOP"})  # fmt: skip
+    t.put("session.state", {"state": "CLOSED"})
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_an_uncross_runs_without_the_orders_cancelled_before_it(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """WP5 soak D6 (LLY, day-5 close): the close uncrosses symbol by symbol;
+    an earlier symbol's uncross failed an all-or-none combo, and its leg
+    here (L, 44 at 107.57) was cancelled before this uncross. Without it
+    the book uncrosses 5 at 107.91; with it, 45 at 107.57."""
+    t = Tape()
+    t.phase("CLOSING_AUCTION")
+    t.order("B1", "BUY", 5, 10791, gw="GW2")
+    t.order("S1", "SELL", 29, 10791)
+    t.order("L", "SELL", 44, 10757, gw="GW3")
+    t.order("B2", "BUY", 123, 10757, gw="GW2")
+    t.order("S2", "SELL", 1, 10757)
+    t.put("session.transition", {"to_state": "CLOSED"}, new_chain=True)
+    t.cancelled("L", gw="GW3")
+    t.put(f"engine.trace.{SYM}", {"symbol": SYM, "kind": "UNCROSS_PRICE", "eq_price_ticks": 10791, "eq_qty": 5, "surplus": 25, "rule": "VOLUME", "tied_prices_ticks": [10791]})  # fmt: skip
+    t.trade("B1", "S2", 1, 10791, agg_side="AUCTION", gws=("GW2", "GW1"))
+    t.trade("B1", "S1", 4, 10791, agg_side="AUCTION", gws=("GW2", "GW1"))
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 107.91, "eq_qty": 5, "reason": "SCHEDULED"})  # fmt: skip
+    t.put("session.state", {"state": "CLOSED"})
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_halts_quote_cancel_comes_after_the_dispatchs_matching(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The 2026-12-06 soak's D9 (CLX): MM01's quote bid at 139.02 buys 80
+    at 137.02 and rests; that print triggers a sell stop, which sells 8
+    into the bid; a trade trips the breaker, and the halt cancels the
+    quote (CIRCUIT_BREAKER_HALT). The engine cancels quotes when it
+    publishes the tripping trade, after the dispatch matched: the bid
+    rested and traded first. Taken as dying from the dispatch's start, the
+    bid never rested and the stop's trade found no order (WP5 soak §3.6)."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.order("S1", "SELL", 80, 13702)
+    t.order("X", "SELL", 8, kind="STOP", gw="GW3", stop=13702)
+    t.put(
+        "quote.new",
+        {
+            "gateway_id": "MM01",
+            "symbol": SYM,
+            "bid_price_ticks": 13902,
+            "bid_qty": 200,
+            "ask_price_ticks": 14500,
+            "ask_qty": 200,
+        },
+        new_chain=True,
+    )
+    t.put(
+        "quote.ack.MM01",
+        {"accepted": True, "symbol": SYM, "bid_order_id": "QB", "ask_order_id": "QA"},
+    )
+    t.book["QB"] = ["BUY", 13902, 200, None, 200]
+    t.book["QA"] = ["SELL", 14500, 200, None, 200]
+    t.trade("QB", "S1", 80, 13702, gws=("MM01", "GW1"))
+    t.trade("X", "QB", 8, 13902, agg_side="SELL", gws=("GW3", "MM01"))
+    t.put(f"circuit_breaker.halt.{SYM}", {"symbol": SYM})
+    t.cancelled("QB", "CIRCUIT_BREAKER_HALT", gw="MM01")
+    t.cancelled("QA", "CIRCUIT_BREAKER_HALT", gw="MM01")
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
 def test_seeds_quotes_and_oco_legs_are_replayed(
     tmp_path: Path, open_ds: OpenDataset
 ) -> None:
@@ -835,6 +986,69 @@ def test_d7_finds_a_triggered_oco_leg_trading_with_its_owner(
     t.snapshot()
     data = t.write(tmp_path / "data")
     assert violations(open_ds, data) == {"D7": 1}
+
+
+def sell_oco(t: Tape, limit: int, stop: int, qty: int = 20) -> None:
+    """GW1's same-side OCO K: K1 SELL LIMIT at *limit*, K2 SELL STOP at
+    *stop*, in a chain of its own."""
+    t.put(
+        "order.oco",
+        {
+            "oco_id": "K",
+            "gateway_id": "GW1",
+            "symbol": SYM,
+            "quantity": qty,
+            "leg1": {"side": "SELL", "order_type": "LIMIT", "price_ticks": limit},
+            "leg2": {"side": "SELL", "order_type": "STOP", "stop_price_ticks": stop},
+        },
+        new_chain=True,
+    )
+    t.put(
+        "oco.ack.GW1",
+        {"oco_id": "K", "accepted": True, "order_id_1": "K1", "order_id_2": "K2"},
+    )
+
+
+def test_an_oco_leg_filled_on_entry_never_arms_its_sibling(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X45b: K1 fills on entry at 99.00, past K2's stop; the engine pulls K2
+    as K1 fills, so K2 never arms or triggers; X's stop, which the same print
+    reaches, is the only one the engine triggers (2026-12-04 soak, JPM)."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.order("B1", "BUY", 30, 9900, gw="GW2")
+    t.order("X", "SELL", 10, kind="STOP", gw="GW3", stop=9900)
+    sell_oco(t, limit=9900, stop=9950)
+    t.trade("K1", "B1", 20, 9900, agg_side="SELL", gws=("GW1", "GW2"))
+    t.put("order.triggered.GW3", {"order_id": "X", "symbol": SYM})
+    t.trade("X", "B1", 10, 9900, agg_side="SELL", gws=("GW3", "GW2"))
+    t.put("oco.cancelled.GW1", {"oco_id": "K", "cancelled_order_id": "K2"})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_cascade_does_not_trigger_a_pulled_oco_stop_leg(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X45b: A1 fills K1 at 100.00, which pulls K2 at once (X15). The print
+    triggers X's sell stop, whose trade at 99.00 is past K2's stop: the
+    cascade must not trigger K2 (2026-12-05 soak, SBUX)."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.order("B1", "BUY", 30, 9900, gw="GW2")
+    sell_oco(t, limit=10000, stop=9950)
+    t.book["K1"] = ["SELL", 10000, 20, None, 20]
+    t.order("X", "SELL", 10, kind="STOP", gw="GW3", stop=10000)
+    t.order("A1", "BUY", 20, 10000, gw="GW2", rests=False)
+    t.trade("A1", "K1", 20, 10000)
+    t.put("order.triggered.GW3", {"order_id": "X", "symbol": SYM})
+    t.trade("X", "B1", 10, 9900, agg_side="SELL", gws=("GW3", "GW2"))
+    t.put("oco.cancelled.GW1", {"oco_id": "K", "cancelled_order_id": "K2"})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
 
 
 def test_d9_finds_a_fill_whose_remaining_qty_differs(
