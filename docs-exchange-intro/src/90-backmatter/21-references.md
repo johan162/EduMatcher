@@ -124,7 +124,7 @@ The primary source for the Tick Size Pilot Program discussion in the *Tick Sizes
 
 
 
-**[20]** U.S. House of Representatives, Committee on Financial Services. *Game Stopped: Who Wins and Loses When Short Sellers, Social Media, and Retail Investors Collide*. Majority Staff Report, June 2021.
+**[20]** U.S. House of Representatives, Committee on Financial Services. *Game Stopped: Who Wins and Loses When Short Sellers, Social Media, and Retail Investors Collide*. Majority Staff Report, June 2022.
 
 The primary congressional record of the January 2021 GameStop episode, including the NSCC margin call to Robinhood and other brokers and the resulting trading restrictions. Cited in the *Clearing and Settlement* chapter of Part III.
 
@@ -212,18 +212,27 @@ The core documentation for understanding order behavior, priority categories, an
 * SEC, [In the Matter of Knight Capital Americas LLC](https://www.sec.gov/litigation/admin/2013/34-70694.pdf), Release No. 34-70694, 16 October 2013.
 * SEC Division of Economic and Risk Analysis, [Assessment of the Plan to Implement a Tick Size Pilot Program](https://www.sec.gov/files/TICK%20PILOT%20ASSESSMENT%20FINAL%20Aug%202.pdf), 2018.
 * FINRA, [Rule 11892: Clearly Erroneous Transactions in Exchange-Listed Securities](https://www.finra.org/rules-guidance/rulebooks/finra-rules/11892).
-* NYSE, [Closing Auction Fact Sheet](https://www.nyse.com/publicdocs/nyse/NYSE_Auctions_Closing_Process_Fact_Sheet.pdf); BMLL, [Into the Close: Unpacking U.S. Closing Auction Dynamics](https://www.bmlltech.com/news/market-insight/into-the-close-unpacking-u-s-closing-auction-dynamics-and-the-impact-of-the-russell-reconstitution), 2024.
+* NYSE, [Opening and Closing Auctions fact sheet](https://www.nyse.com/publicdocs/nyse/markets/nyse/NYSE_Opening_and_Closing_Auctions_Fact_Sheet.pdf).
+* Nasdaq, [Opening and Closing Crosses](https://www.nasdaqtrader.com/Trader.aspx?id=OpenClose) and [Closing Cross FAQ](https://www.nasdaqtrader.com/content/productsservices/Trading/ClosingCrossfaq.pdf).
+* BMLL, [Into the Close: Unpacking U.S. Closing Auction Dynamics](https://www.bmlltech.com/news/market-insight/into-the-close-unpacking-u-s-closing-auction-dynamics-and-the-impact-of-the-russell-reconstitution), 24 June 2025 (2024 auction data).
+* FINRA, [Rule 6121: Trading Halts Due to Extraordinary Market Volatility](https://www.finra.org/rules-guidance/rulebooks/finra-rules/6121).
 * Federal Reserve Bank of St. Louis, [FRED series SP500](https://fred.stlouisfed.org/series/SP500) (S&P 500 closing levels, March 2020).
+* S&P 500 intraday data for 16 March 2020, [StatMuse historical price query](https://www.statmuse.com/money/ask/what-was-the-lowest-price-of-the-sandp-500-on-march-16-2020) (low of 2,380.94).
 * CME Group, [Record annual ADV of 28.1 million contracts in 2025](https://investor.cmegroup.com/news-releases/news-release-details/cme-group-reports-record-annual-adv-281-million-contracts-2025-6), 5 January 2026.
 * Databento, [CME matching algorithms explained](https://databento.com/blog/cme-matching-algorithms-explained).
 * Eurex, [T7 Functional and Interface Overview](https://www.eurex.com/resource/blob/304532/1fe112bacf6513a134ce9ce064d09cc5/data/T7-Functional-Interface-Overview.pdf) (Market Maker Protection limits).
 * NYSE, [Enhancement to Reopening Process after LULD Trading Pauses](https://www.nyse.com/publicdocs/nyse/markets/nyse/NYSE_Group_LULD_12_testing.pdf), 2017 (auction collar widening in 5% steps).
-
+* LULD Operating Committee, [Limit Up-Limit Down Plan](https://www.luldplan.com/) (price-band calculation, limit/straddle states and trading pauses).
 * SEC, [Order approving Nasdaq Halt Cross price protections](https://www.federalregister.gov/documents/2025/02/10/2025-02386/self-regulatory-organizations-the-nasdaq-stock-market-llc-order-granting-approval-of-a-proposed-rule), Release No. 34-102336, 10 February 2025.
 
 * Deutsche Börse, [Protective Mechanisms in Auctions](https://www.cashmarket.deutsche-boerse.com/cash-en/trading/Xetra/protective-mechanisms/protective-mechanisms-in-auctions) (Xetra volatility interruptions).
 
 * CME Group, [Price Limits](https://www.cmegroup.com/trading/price-limits.html) (daily limits and limit expansion in agricultural futures).
+* European Union, [MiFID II, Articles 17 and 48](https://eur-lex.europa.eu/eli/dir/2014/65/oj/eng); [Commission Delegated Regulation (EU) 2017/584](https://eur-lex.europa.eu/eli/reg_del/2017/584/oj/eng) (RTS 7, trading-venue systems and controls).
+* U.S. Securities and Exchange Commission, [Exchange Act Rule 15c3-5](https://www.ecfr.gov/current/title-17/chapter-II/part-240/section-240.15c3-5) (risk management controls for brokers or dealers with market access).
+* Cboe, [U.S. Equities FIX Specification](https://www.cboe.com/document/tech-spec/document/technical-specifications/cboe-titanium-u.s.-equities-fix-specification/) (FIX Drop port types and session recovery); Cboe Europe Equities, [ODROP Redundancy Guidance Note](https://cdn.cboe.com/resources/participant_resources/ODropRedundancyGuidanceNote.pdf) (independent sequencing and correlation across redundant feeds).
+* Japan Exchange Group, [Daily Price Limits](https://www.jpx.co.jp/english/equities/trading/domestic/06.html), Tokyo Stock Exchange.
+* China Securities Regulatory Commission, statements on the circuit-breaker mechanism, January 2016; Reuters reporting on its suspension, 7 January 2016.
 
 * Deutsche Börse, [Market Model for the Trading Venue Deutsche Börse Xetra](https://www.cashmarket.deutsche-boerse.com/resource/blob/4942824/7f80f5406aab402eb2e5e2436ce0821a/data/T7_Release_14.1_-_Market_Model%20_Xetra.pdf) (section 9, the ACE volatility interruption model); Xetra Circular 080/21, *Amendments to the Rules and Regulations of the Frankfurter Wertpapierbörse* (introduction of ACE for ETFs and ETPs on 24 November 2021).
 
@@ -247,6 +256,24 @@ The core documentation for understanding order behavior, priority categories, an
 * CME Group, [CME Group to Permanently Close Most Open Outcry Trading Pits](https://www.cmegroup.com/media-room/press-releases/2021/5/04/cme_group_to_permanentlyclosemostopenoutcrytradingpitseurodollar.html), 4 May 2021.
 * SEC, In the Matter of The NASDAQ Stock Market, LLC (Facebook IPO), Release No. 34-69655, 29 May 2013.
 * CCP Global, [The Lehman Case](https://ccp-global.org/the-lehman-case) (LCH SwapClear close-out of Lehman's portfolio).
+* ESMA, [Shortening the settlement cycle to T+1 in the EU](https://www.esma.europa.eu/esmas-activities/markets-and-infrastructure/shortening-settlement-cycle-t1-eu) (11 October 2027 transition date); Regulation (EU) No 909/2014 (CSDR) as amended by Regulation (EU) 2023/2845 (settlement discipline, cash penalties, buy-ins, book-entry form); Regulation (EU) No 648/2012 (EMIR) and Commission Delegated Regulation (EU) No 153/2013 (CCP margin periods, skin in the game).
+* DTCC, [Continuous Net Settlement (CNS)](https://www.dtcc.com/clearing-services/equities-clearing-services/cns) (netting rate); SEC Regulation SHO, Rule 204 (close-out of fails to deliver).
+* Bank for International Settlements, Committee on Payment and Settlement Systems, *Settlement Risk in Foreign Exchange Transactions* (the Allsopp report), March 1996 (Herstatt risk and payment versus payment).
+
+### Persistence, replay and record keeping
+
+* Martin Fowler, ["The LMAX Architecture"](https://martinfowler.com/articles/lmax.html), 12 July 2011 (input journalling and replication before processing; event sourcing; replay of inputs for diagnostics).
+* European Union, Regulation (EU) No 600/2014 (MiFIR), Article 25(2) (trading venues keep order data for at least five years); [Commission Delegated Regulation (EU) 2017/580](https://eur-lex.europa.eu/eli/reg_del/2017/580/oj/eng) (RTS 24, maintenance of order data); [Commission Delegated Regulation (EU) 2017/574](https://eur-lex.europa.eu/eli/reg_del/2017/574/oj/eng) (RTS 25, accuracy of business clocks, Annex Table 1).
+* U.S. Securities and Exchange Commission, [Rule 613 (Consolidated Audit Trail)](https://www.ecfr.gov/current/title-17/section-242.613).
+
+### Option pricing and the growth of listed options
+
+* Fischer Black and Myron Scholes, "The Pricing of Options and Corporate Liabilities", *Journal of Political Economy* 81(3), 1973, pp. 637–654; Robert C. Merton, "Theory of Rational Option Pricing", *Bell Journal of Economics and Management Science* 4(1), 1973, pp. 141–183.
+* The Royal Swedish Academy of Sciences, [press release on the 1997 Prize in Economic Sciences](https://www.nobelprize.org/prizes/economic-sciences/1997/press-release/), 14 October 1997 (risk premia, Bachelier, and Fischer Black's part in the work).
+* Howard Baker, [*50 Years of Exchange-Traded Options*](https://static.moaf.org/docs/Cboe%2050th%20Anniversary.pdf), Museum of American Finance, 2023 (Cboe's opening on 26 April 1973 with calls on 16 stocks, 911 contracts on the first day, puts from 1977, 13.6 million contracts a day in 2022).
+* Donald MacKenzie, *An Engine, Not a Camera: How Financial Models Shape Markets*, MIT Press, 2006; Donald MacKenzie and Yuval Millo, "Constructing a Market, Performing Theory: The Historical Sociology of a Financial Derivatives Exchange", *American Journal of Sociology* 109(1), 2003 (calculators and Black's value sheets on the Cboe floor, convergence of prices to the model, the post-1987 skew).
+* John C. Cox, Stephen A. Ross and Mark Rubinstein, "Option Pricing: A Simplified Approach", *Journal of Financial Economics* 7(3), 1979.
+* Fischer Black, "How We Came Up with the Option Formula", *Journal of Portfolio Management* 15(2), 1989, pp. 4–8 (failing to solve the equation directly, and the route via Sprenkle's formula); David O. Forfar, [Fischer Sheffey Black, biography](https://mathshistory.st-andrews.ac.uk/Biographies/Black_Fischer/), MacTutor History of Mathematics, University of St Andrews, 2007 (Black's physics and applied mathematics degrees, the heat-equation link).
 
 ### IPO pricing and valuation
 
@@ -255,6 +282,12 @@ The core documentation for understanding order behavior, priority categories, an
 * Investor.gov (SEC), [Lockup Agreements](https://www.investor.gov/introduction-investing/investing-basics/glossary/lockup-agreements).
 * SEC, [Regulation S-K Item 504: Use of Proceeds](https://www.ecfr.gov/current/title-17/chapter-II/part-229/subpart-229.500/section-229.504).
 * European Union, [Prospectus Regulation (EU) 2017/1129](https://eur-lex.europa.eu/eli/reg/2017/1129/oj) and [Listing Act Regulation (EU) 2024/2809](https://eur-lex.europa.eu/eli/reg/2024/2809/oj); Bird & Bird, 2025 (Listing Act overview).
+* Euronext, [Choosing a Market](https://www.euronext.com/en/listing/raise-capital/how-go-public/choosing-market), [The IPO Journey](https://www.euronext.com/en/listing/raise-capital/how-go-public/ipo-journey) and [Harmonised Rulebook I](https://www.euronext.com/en/regulation/euronext-regulated-markets), Chapter 6 (admission, continuing obligations and removal).
+* Euronext, [CVC Capital Partners lists on Euronext Amsterdam](https://www.euronext.com/en/about/media/euronext-press-releases/cvc-capital-partners-lists-euronext-amsterdam), 26 April 2024.
+* Financial Conduct Authority, [PS25/9: New rules for the public offers and admissions to trading regime](https://www.fca.org.uk/publications/policy-statements/ps25-9-new-rules-public-offers-admissions-trading-regime); London Stock Exchange, [Compare markets for listing equity](https://www.londonstockexchange.com/en/ipo-raise-capital/how-to-list-equity/compare-markets-listing-equity) and [AIM Rules for Companies](https://www.londonstockexchange.com/content/dam/lse/en_us/documents/rules-and-regulations/aim-rules-for-companies.pdf), Rule 41.
+* Nasdaq, [Listing Rules 5810 and 5815](https://listingcenter.nasdaq.com/rulebook/nasdaq/rules/nasdaq-5800-series) (deficiency notices, compliance periods and hearings).
+* Anthropic, [IPO pricing announcement](https://www.anthropic.com/news/anthropic-prices-initial-public-offering), 18 November 2026, and [IPO closing announcement](https://www.anthropic.com/news/ipo-close), 20 November 2026; CNBC, [pricing](https://www.cnbc.com/2026/11/18/anthropic-ipo-ai-offering-price.html), [Nasdaq debut](https://www.cnbc.com/2026/11/19/anthropic-ipo-ant-live-updates.html) and [Nasdaq-100 fast entry](https://www.cnbc.com/2026/12/03/anthropic-will-join-the-nasdaq-100-on-dec-21.html); *Business Insider*, [Anthropic's lock-up schedule](https://www.businessinsider.com/anthropics-stock-lockup-ipo-valuation-ant-dario-amodei-2026-10), 27 October 2026.
+* BBC, [SpaceX IPO raised $10bn more than thought](https://www.bbc.com/news/articles/cgrk21wnvy9o), 15 June 2026 (over-allotment exercise).
 * S&P Dow Jones Indices, [S&P U.S. Indices Methodology](https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-us-indices.pdf) (IPO seasoning, profitability rule); S&P DJI announcement, 4 June 2026.
 * WeWork Companies Inc., Form S-1 registration statement, 14 August 2019.
 * News coverage used for deal details: *Forbes* (Facebook, 17 May 2012; WeWork, 22 April 2019 and 7 November 2023), *The Register* (Google auction, 19 August 2004), CNBC (Snowflake, 15 September 2020; Robinhood, 2 July 2021; Rivian, 9 November 2021), CoreWeave press release and Reuters (27 March 2025), *Fortune* (SpaceX S-1, 20 May 2026).

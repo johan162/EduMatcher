@@ -66,6 +66,8 @@ can trade immediately.
 
 **Bid-Ask Imbalance:** A measure of depth asymmetry: bid_depth / (bid_depth + ask_depth), computed within a symmetric price window around the mid. Values near 1 indicate heavy buying interest; values near 0 indicate heavy selling interest. Used as a short-term price direction signal.
 
+**Black-Scholes-Merton Model:** The option-pricing model published by Fischer Black and Myron Scholes, and by Robert Merton, in 1973. Because an option can be hedged with the underlying, its value follows from five inputs (underlying price, strike, time to expiry, interest rate and volatility) without any assumption about the stock's expected return. Its arrival, in the same year Cboe opened, made listed options practical to price, quote and hedge. See *Implied Volatility*.
+
 **Blue Chip:** A large, financially sound, well-established company, the most prestigious tier of the equity market. The term originates from poker, where blue chips represent the highest denomination.
 
 **Bond:** A standardised debt instrument. The issuing company borrows money and promises to pay periodic interest (coupon payments) and return the face value (principal) at maturity. Bondholders are creditors, not owners, and are paid before equity holders in a bankruptcy. Bonds trade on secondary markets after issuance, allowing investors to exit before maturity. The word is a variant of *band*, "something that binds", from the same root as the verb *bind*; by the late 16th century it also meant a deed by which a person bound themselves to pay a sum of money, which is exactly what a bond still is.
@@ -90,7 +92,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Bull Market:** By convention, a rise of 20% or more from a recent market trough. "Bull" appears as the partner of "bear" in London from about 1720; the image of a bull thrusting its horns upward is a memory aid rather than the documented origin. Contrast with *Bear Market*.
 
-**Buy-In:** A remedy for failed settlement: if a seller cannot deliver securities, the buyer purchases them in the open market at the seller's expense.
+**Buy-In:** A remedy for failed settlement: if a seller cannot deliver securities, they are bought in the open market and the failing seller bears any extra cost. In the EU, CSDR relies mainly on daily cash penalties, with mandatory buy-ins kept only as a last-resort tool.
 
 
 ## C {#glossary-c}
@@ -105,7 +107,11 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Cascade Cancel:** When a COMBO order fails (any leg is cancelled or rejected), all remaining unfilled legs of the combo are automatically cancelled. Previously executed fills are not reversed.
 
+**Causation ID:** An identifier carried by a message naming the message that caused it, for example the kill-switch command behind a cancellation. Lets a replay link effects to causes by lookup instead of by inference from timing.
+
 **CCP (Central Counterparty Clearing House):** An entity that stands between buyer and seller in a trade, becoming the legal counterparty to both, eliminating direct counterparty credit risk.
+
+**Central Securities Depository (CSD):** The institution that keeps the master electronic record of who owns a security and settles transfers between its accounts by book entry, for example DTC in the US or Euroclear and Clearstream in Europe.
 
 **Circuit Breaker:** An automatic trading halt triggered when price movement exceeds a threshold within a time window, designed to prevent cascading automated trading crashes.
 
@@ -123,7 +129,9 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Cure Period:** The window (commonly 180 days, sometimes extended) an exchange gives a listed company to regain compliance with a continued listing standard after a deficiency notice, before involuntary delisting proceedings begin.
 
-**Clearing:** The process of confirming and recording a trade, and (via a CCP) guaranteeing its settlement.
+**Clearing:** The process of confirming and recording a trade, netting it with the participant's other trades, and (via a CCP) guaranteeing its settlement.
+
+**Clearing Member:** A firm with a direct legal relationship with a CCP that posts margin to it and is responsible for every trade cleared in its name. A *general* clearing member may also clear for clients; a *direct* (individual) clearing member clears only for itself and its affiliates.
 
 **Co-location:** Placing a participant's trading servers physically inside the same data centre as the exchange's matching engine, minimising network round-trip latency to microseconds.
 
@@ -166,7 +174,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Default Fund:** A pool of resources that every clearing member of a CCP pays into, used to cover losses when a member defaults and its own margin is not enough. See *Default Waterfall*.
 
-**Default Waterfall:** The fixed order in which a CCP uses resources to cover a defaulting clearing member's losses: the defaulter's margin, then its default-fund contribution, then a slice of the CCP's own capital ("skin in the game"), and finally the surviving members' default-fund contributions. See *Clearing and Settlement*, Part III.
+**Default Waterfall:** The fixed order in which a CCP uses resources to cover a defaulting clearing member's losses: the defaulter's margin, then its default-fund contribution, then a slice of the CCP's own capital ("skin in the game"), then the surviving members' default-fund contributions, and finally assessments on surviving members and recovery tools. See *Clearing and Settlement*, Part III.
 
 **Derivative:** A contract whose value is derived from the price of something else, its *underlying*: futures, options, swaps and forwards are all derivatives.
 
@@ -178,13 +186,15 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Delivery versus Payment (DvP):** The settlement principle that the transfer of securities and cash happen simultaneously and conditionally, neither is released without the other. Eliminates principal risk in settlement.
 
+**Delta:** The change in an option's value for a small change in the underlying price; equivalently, the amount of the underlying that hedges the option's price risk. A call's delta lies between 0 and 1 per unit of underlying, a put's between −1 and 0.
+
 **Depth (Market Depth):** The total quantity of resting orders available at each price level. Deep markets can absorb large orders with minimal price impact.
 
 **Depth-of-Book (Level 2):** Market data showing multiple price levels and their resting quantities, rather than only the best bid and ask.
 
 **Designated Market Maker (DMM):** A firm assigned by an exchange to maintain fair and orderly markets in specific securities, with both privileges and obligations. NYSE's term; Nasdaq calls them Market Makers.
 
-**Determinism (Exchange):** The property that given the same initial state and the same ordered input messages, the matching engine always produces identical outputs. Essential for audit trail replay and disaster recovery.
+**Determinism (Exchange):** The property that given the same initial state, configuration, software version and ordered input messages, the matching engine always produces identical outputs. Requires every source of variation (clock reads, timers, random draws, configuration) to be removed or recorded as an input. Essential for replay and disaster recovery. See *Hidden Input*.
 
 **Discounted Cash Flow (DCF):** A valuation method that estimates a company's future free cash flows and discounts each one back to today's money at a rate reflecting risk and the time value of money. For young, fast-growing firms most of the result usually sits in the *terminal value*, the lump that stands for all years beyond the forecast.
 
@@ -192,7 +202,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Dividend:** A cash payment made by a company to its shareholders, distributed from retained profits. Not guaranteed, the board of directors decides whether, when, and how much to pay. Companies that pay regular dividends are typically mature, profitable businesses with stable cash flows. High-growth companies often pay no dividend, choosing to reinvest profits in expansion. The key dates are: the *declaration date* (when the board announces the dividend), the *ex-dividend date* (buyers on or after this date do not receive the payment), the *record date* (the register of shareholders eligible to receive payment), and the *payment date* (when the cash is distributed).
 
-**Drop Copy:** A real-time copy of all order lifecycle events for a specific participant, sent to a designated third party such as a clearing broker or risk system.
+**Drop Copy:** A private stream of execution reports and, depending on the venue and subscription, other order events, delivered separately from order entry to an authorised recipient such as a firm's risk system or clearing broker.
 
 **DTCC (Depository Trust and Clearing Corporation):** The central clearing and settlement infrastructure for US equity markets. Its subsidiary DTC is the US central securities depository.
 
@@ -203,7 +213,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **ECN (Electronic Communication Network):** An early kind of alternative trading system (1990s–2000s) that automatically matched buy and sell orders and displayed them publicly, often with narrower spreads than the exchanges of the day. Most were later absorbed by exchanges or became exchanges themselves (Archipelago into NYSE Arca, Instinet/INET into NASDAQ, BATS into Cboe).
 
-**Equilibrium Price (Auction Price):** The single price at which the maximum volume can trade in a call auction.
+**Equilibrium Price (Auction Price):** The price selected for a call auction's trades. A common rule maximises executable quantity at permitted prices, then applies tie-breaks if more than one price qualifies.
 
 **Equity:** Ownership stake in a company. Equity holders (shareholders) have a residual claim on the company's assets and earnings after all creditors are paid.
 
@@ -264,6 +274,8 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 ## H {#glossary-h}
 
+**Hidden Input:** Anything that influenced the matching engine's behaviour but is missing from its input log, such as a clock read, a timer, a random draw or an edited configuration file. A replay cannot reproduce the effect of a hidden input.
+
 **Heap:** A data structure that gives O(1) access to the minimum (or maximum) element. Used in matching engines to efficiently maintain best price access.
 
 **High-Frequency Trading (HFT):** Automated trading strategies that execute very large numbers of orders at extremely high speeds, typically holding positions for milliseconds or seconds rather than minutes or days. HFT firms invest heavily in low-latency infrastructure (co-location, microwave links, FPGAs) to gain speed advantages. Strategies include latency arbitrage, market making, and statistical arbitrage. Controversial because speed advantages can disadvantage slower participants; the subject of the IEX speed bump.
@@ -289,6 +301,8 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Implied OUT:** In CME's terminology, an implied order in an *outright* book created from a spread order plus an outright order. Example: a January ask at $75.00 and a Jan/Feb spread *bid* at −$2.00 together imply a February *ask* at 75.00 − (−2.00) = $77.00.
 
+**Implied Volatility:** The volatility that, put into an option-pricing model such as Black-Scholes-Merton, reproduces the option's market price. Option traders quote and compare options in implied volatility rather than in price; the VIX measures the 30-day volatility implied by S&P 500 option prices, computed directly from those prices rather than through any one pricing model.
+
 **Inactivation (Quote):** Automatically cancelling or suspending the surviving leg of a two-sided quote the moment the other leg is filled. The market maker must re-quote both sides afresh within their re-quoting window. Used in conservative quote refresh policies (Eurex-style). Protects the market maker from being left with a stale unhedged quote after their inventory position has changed.
 
 **Indicative Uncross Price:** During an auction accumulation period, the price at which uncrossing *would* occur if matching happened at that moment. Recalculated after every order arrival and published as a signal to help participants decide whether to adjust their orders before the actual uncross.
@@ -300,7 +314,7 @@ data, better analytics) that others do not, giving them a trading advantage. Auc
 
 **Initial Listing Standards:** The quantitative (minimum share price, public float value, shareholder count) and qualitative thresholds a company must meet before an exchange will admit its shares to trading for the first time. Distinct from *Continued Listing Standards*, which apply on an ongoing basis thereafter.
 
-**Initial Margin:** Collateral deposited when opening a position to cover potential losses. Calculated by the CCP based on the instrument's historical volatility and the position size.
+**Initial Margin:** Collateral sized to cover the loss a CCP (or broker) could suffer while closing out a defaulter's position, typically the worst expected move over one to several days at 99% confidence or higher. Recalculated at least daily from volatility and position size; for cash equities the CCP charges it only on unsettled positions.
 
 **Insider Trading:** Trading on material, non-public information, for example, buying shares before a publicly unannounced merger is announced. Illegal in all major jurisdictions. The exchange's audit trail is a key source of evidence in insider trading investigations, as regulators can reconstruct exactly who traded, when, and at what prices relative to when news became public.
 
@@ -363,7 +377,7 @@ as a positive number  P&L ledger.
 
 ## M {#glossary-m}
 
-**Maintenance Margin:** The minimum collateral balance that must be maintained in a margin account. Falling below this level triggers a margin call.
+**Maintenance Margin:** The minimum collateral balance that a broker's or futures customer's account must keep. Falling below this level triggers a margin call, usually requiring the account to be restored to the full initial margin. CCPs do not use this buffer with their own members.
 
 **Maker:** The participant whose resting order was already in the book when a fill occurred. Contrast with *Aggressor/Taker*.
 
@@ -417,6 +431,8 @@ as a positive number  P&L ledger.
 **NBBO (National Best Bid and Offer):** The best available bid and ask prices aggregated across all US exchanges, as required by Regulation NMS. Brokers must offer clients execution at or better than the NBBO.
 
 **NAV (Net Asset Value):** The total value of a fund's holdings divided by the number of shares outstanding. For mutual funds, NAV is computed daily using the official **closing price** of each holding, one reason the closing price matters so much.
+
+**Netting (Multilateral):** Offsetting all of a participant's buys and sells in a security against the CCP, so that only the net quantity and net cash are settled. The NSCC's Continuous Net Settlement (CNS) system nets away about 98% of the value of the trades it clears.
 
 **Notional (Value):** The total value of the assets a trade or position refers to, quantity × price × multiplier. A futures position with a small margin deposit can have a very large notional value.
 
@@ -532,7 +548,7 @@ position. Once realized, it cannot be reversed by subsequent price moves.
 
 **Regulation SHO:** A US Securities and Exchange Commission rule governing short sales in equity markets. Key requirements: broker-dealers must have a reasonable belief shares can be borrowed before accepting a short sale order (the "locate" requirement); persistent fail-to-deliver situations must be closed out; short sales must be marked as "short" in order records. Adopted in 2004, in force from January 2005, to address concerns about abusive naked short selling.
 
-**Replay (Exchange):** Replaying a recorded sequence of input messages through the matching engine to reconstruct past market states. Requires the engine to be deterministic.
+**Replay (Exchange):** Reconstructing what happened from the exchange's record. Either re-reading the recorded outputs in sequence order, which needs only a complete and correctly ordered record, or re-executing the recorded input messages through a fresh engine and comparing its outputs with the original, which also requires the engine to be deterministic.
 
 **Reserve Refresh Priority:** The queue position rule for iceberg replenishment. Most exchanges place a newly replenished iceberg peak at the back of the queue at its price level, equivalent to a brand-new arrival, rather than preserving the original queue position.
 
@@ -563,13 +579,13 @@ position. Once realized, it cannot be reversed by subsequent price moves.
 
 **Self-Match Prevention (SMP):** A mechanism that detects when a participant would trade against their own orders and applies a cancellation policy.
 
-**Sequence Number:** A monotonically increasing counter attached to events (in a drop copy or message feed) to enable detection of missed events and ordered replay.
+**Sequence Number:** A counter identifying a message's position within a protocol-defined session or stream. It helps detect gaps and, where supported, request replay; the protocol specifies when numbering resets.
 
 **Session State Machine:** The formal model of an exchange's trading day phases (PRE_OPEN, OPENING_AUCTION, CONTINUOUS, CLOSING_AUCTION, CLOSED) and the permitted transitions between them.
 
 **Securities Information Processor (SIP):** The consolidated, publicly distributed feed aggregating trade and quote data from every registered US exchange into a single tape. Contrast with a *proprietary direct feed*, which an individual exchange sells separately, typically with lower latency and richer content than the SIP. See *Market Data Economics*, Part IV.
 
-**Settlement:** The final transfer of securities from seller to buyer and cash from buyer to seller. Legally completes the trade. In the US, equity settlement currently occurs on T+1.
+**Settlement:** The final transfer of securities from seller to buyer and cash from buyer to seller. Legally completes the trade. In the US, equity settlement currently occurs on T+1; in the EU and UK it is T+2, moving to T+1 on 11 October 2027.
 
 **Settlement Method (Derivatives):** Whether a futures or options contract settles by cash payment or physical delivery of the underlying asset. Determines post-expiry processing required by the exchange and clearing house.
 
@@ -585,7 +601,7 @@ orders in thin books experience more slippage.
 
 **SmartNIC / Ultra-Low-Latency NIC:** A specialised network interface card designed for trading and other latency-sensitive applications. Unlike commodity Ethernet cards, SmartNICs come with a kernel-bypass networking stack (such as Solarflare's OpenOnload or NVIDIA's VMA), hardware timestamping of incoming packets to nanosecond precision, and CPU offload for networking tasks. Examples include the AMD Solarflare SFN series and NVIDIA Mellanox ConnectX series, widely deployed in exchange co-location environments.
 
-**Snapshot (Persistence):** A complete dump of the matching engine's state (all resting orders, positions, key data) taken periodically to reduce recovery time by limiting the amount of write-ahead log that must be replayed.
+**Snapshot (Persistence):** A consistent dump of the matching engine's state (all resting orders and key data), taken between two input messages and tagged with the log position it corresponds to. Taken periodically to reduce recovery time by limiting the amount of write-ahead log that must be replayed. Without the log, a snapshot alone loses everything acknowledged since it was taken.
 
 **SPAC (Special Purpose Acquisition Company):** A shell company with no operating business that completes its own IPO to raise cash held in trust, with the purpose of later merging with a private operating company to take it public without a traditional IPO process. See *De-SPAC*.
 
@@ -620,7 +636,7 @@ orders in thin books experience more slippage.
 
 ## T {#glossary-t}
 
-**T+1 / T+2 Settlement:** Settlement occurring 1 or 2 business days after the trade date. The US moved from T+3 to T+2 in 2017 and to T+1 in 2024.
+**T+1 / T+2 Settlement:** Settlement occurring 1 or 2 business days after the trade date. The US moved from T+3 to T+2 in 2017 and to T+1 in 2024; the EU, UK and Switzerland plan to move from T+2 to T+1 on 11 October 2027.
 
 **T+2 Settlement:** Settlement occurring two business days after the trade date. The US standard until 2024; most US equities now settle T+1. T+2 remains the standard in many other markets.
 
@@ -672,13 +688,13 @@ realized P&L when the position is closed.
 
 ## V {#glossary-v}
 
-**Variation Margin:** Daily cash payments reflecting mark-to-market gains and losses on open positions. Prevents losses from accumulating to unmanageable levels before settlement.
+**Variation Margin:** Daily (and in volatile markets intraday) cash payments reflecting mark-to-market gains and losses on open derivatives positions. Prevents losses from accumulating to unmanageable levels.
 
 **Venture Capital (VC):** Private investment firms that provide funding to early-stage companies in exchange for equity stakes, before those companies are large enough to go public.
 
 **VIX (Volatility Index):** A real-time index calculated by Cboe from the prices of S&P 500 options, representing the market's expectation of 30-day price volatility in the S&P 500. Commonly called the "fear gauge", when markets are uncertain or falling sharply, participants buy put options for protection, driving up option prices and therefore the VIX. Values above 30 typically indicate high market stress; values below 20 indicate relative calm. Derivatives on the VIX itself trade on Cboe.
 
-**VWAP (Volume-Weighted Average Price):** The average price of a position weighted by the quantity traded at each price. Used as cost basis for P&L calculation.
+**VWAP (Volume-Weighted Average Price):** An average price weighted by the quantity traded at each price. Applied to a participant's own fills it gives the position's average cost, the entry price for P&L; applied to all trades in an instrument over a period it is the market VWAP, the standard execution benchmark.
 $\text{VWAP} = \frac{\sum(\text{price}_i \times \text{qty}_i)}{\sum \text{qty}_i}$
 
 
@@ -689,7 +705,7 @@ $\text{VWAP} = \frac{\sum(\text{price}_i \times \text{qty}_i)}{\sum \text{qty}_i
 
 **Wash Trading / Wash Trade:** A transaction where the same participant is on both sides, generating artificial trading volume with no real change of ownership. Illegal in all major jurisdictions under market manipulation regulations (the EU's Market Abuse Regulation, Section 9(a)(1) of the US Securities Exchange Act, the Commodity Exchange Act for futures, and others). Not to be confused with a *wash sale*, a US tax term for selling at a loss and buying back within 30 days. Sometimes performed accidentally, see *Self-Match Prevention (SMP)*, but when deliberate, it is a form of market abuse used to inflate trading volume figures or create false impressions of liquidity.
 
-**Write-Ahead Log (WAL):** A persistent, append-only log of all input messages to the matching engine. Written before processing; used for recovery and replay. The source of truth from which all derived state (the in-memory order book) can be reconstructed.
+**Write-Ahead Log (WAL):** A persistent, append-only log of all input messages to the matching engine, also called an input journal. Each input is made durable (forced to disk or received by a replica) before the engine releases any output it causes; used for recovery and replay. The source of truth from which all derived state (the in-memory order book) can be reconstructed.
 
 
 ## Z {#glossary-z}

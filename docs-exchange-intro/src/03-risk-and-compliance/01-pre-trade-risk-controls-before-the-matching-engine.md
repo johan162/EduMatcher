@@ -25,7 +25,7 @@ A professional trading firm may submit thousands of orders per second. Even a br
 
 **Short sale flagging.** In the United States, Regulation SHO (in force since 2005) requires every sell order to be marked "long", "short", or "short exempt", and a short sale to be backed by a **locate** confirming the shares can be borrowed. The division of labour matters for developers. The *broker-dealer* that accepts the client's order is responsible for the locate, and its own pre-trade risk layer checks it; the exchange cannot know who owns what. What the exchange gateway can and must enforce is that the marking field is present and valid, because it drives exchange-side behaviour (for example, the short-sale price test of Rule 201, which restricts short sales in a stock that has already fallen 10% in a day) and is recorded in the audit trail. As described in the short-selling section of *The Language of the Market* in Part I, the locate process itself happens in prime brokerage infrastructure outside the exchange.
 
-**Self-match prevention (SMP).** Detects when an incoming order would match against a resting order from the same participant, a "wash trade." Described fully in the *Self-Match Prevention* chapter of this Part.
+**Self-match prevention (SMP).** Detects a potential match between orders that share a venue-defined self-match key. A self-match is not automatically a legally defined wash trade; SMP helps prevent unwanted executions but does not replace market-abuse controls. Described fully in the *Self-Match Prevention* chapter of this Part.
 
 ## Check Ordering: Fail-Fast by Cost
 

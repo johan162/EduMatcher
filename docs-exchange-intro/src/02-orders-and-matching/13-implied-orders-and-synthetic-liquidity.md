@@ -295,6 +295,10 @@ The whole table fits in one picture. There are only three books, and any two of 
 
 A mnemonic: implied **in**to the spread book, implied **out** of the spread book. Informal industry usage is not always consistent, so when reading another venue's documentation, check its definitions rather than assuming.
 
+!!! note "Two spreads can imply a third"
+
+    The examples in Levels 2 and 3 focus on the two combinations just described: a spread plus an outright implies an outright, or two outrights imply a spread. There is another first-generation combination: two calendar spreads that share a month can cancel that leg and imply a third spread. For example, Jan/Feb and Feb/Mar orders can combine to imply Jan/Mar. To force an enhanced understanding this is partly (under adult supervision) left to the reader to work through exercise E18 to discover how, step by step. This is in keeping with the spirit of Richard Feynmann to give the reader "the pleasure of finding thngs out"!
+
 **How to never get a formula wrong.** Do not memorise the table. When you need a formula, write down the two vectors and add them. If the unwanted legs cancel, you have an implied order and its price falls out of the cash sum. If they do not cancel, there is no implied order, however tempting the arithmetic looks. Exercise E2 at the end of the chapter is a deliberate trap built on exactly this point.
 
 ## Level 3: Implied OUT, a Complete Worked Example
@@ -921,6 +925,35 @@ The exercises below test each of these.
 
 **E17.** An exchange lists six consecutive months and every calendar spread between them, with implied IN and OUT only. (a) How many order books are there, and how many `pair()` computations does recomputing every implied quote take? (b) One side of an outright book changes. How many implied quotes become dirty, and how many `pair()` computations does recalculating them take? (c) The same for one side of a spread book.
 
+**E18. Discovery exercise: can two spreads make a third?** In this chapter, every implied quote has had at least one *outright* order among its ingredients: a spread plus an outright implied an outright (OUT), and two outrights implied a spread (IN). This exercise asks what happens when there is no outright order at all. Take it one step at a time. Each step uses only tools from Levels 1 to 3, and the solution goes through every step in detail.
+
+We now use three months, January, February and March, and three calendar-spread books: Jan/Feb, Feb/Mar and Jan/Mar. All three follow the usual convention, S = Near − Far. These are the only resting orders:
+
+| Book | Side | Price | Lots | Who |
+|---|---|---|---|---|
+| January, February, March (outright) | – | *empty* | – | – |
+| Jan/Feb spread | Bid | −$2.00 | 30 | Trader B1, a tank-farm owner who will store January oil until February for $2.00 a barrel |
+| Feb/Mar spread | Bid | −$1.50 | 20 | Trader B2, a second tank-farm owner who will store February oil until March for $1.50 a barrel |
+| Jan/Mar spread | – | *empty* | – | – |
+
+Trader F2 is a fund that is long 10 January contracts. It wants to roll them straight into March, skipping February. F2 will pay up to $3.60 per barrel more for March than it receives for January, so it wants to **sell 10 Jan/Mar spreads at −$3.60 or higher**. The Jan/Mar book is empty.
+
+(a) Go through the six formulas in the Level 2 table. Can any of them produce a quote from these orders? What does F2 see?
+
+(b) *Do it by hand.* F2 ignores the empty Jan/Mar book and trades the two resting orders directly. First it sells 10 Jan/Feb spreads to B1, then it sells 10 Feb/Mar spreads to B2. After each trade, write down F2's position in every month and the cash F2 has paid. What does F2 hold at the end, and what did the roll cost it per barrel? *Hint:* selling a spread at S means selling the near month and buying the far month, with cash c = −S.
+
+(c) *Now use vectors.* Write down the vector v and cash c for one unit of B1's order and one unit of B2's order, as in Level 2, and add them. Which month cancels, and why is that allowed? Use the reading rule to name the book, the side and the price of the result.
+
+(d) How many lots does the implied quote have?
+
+(e) F2 sends its order. List every fill: who trades which month with whom. Check that every party traded within its limit, and that positions and cash sum to zero.
+
+(f) *The February puzzle.* At what price did February change hands in (e)? Does any order say? Try two different February prices and see whether anyone's result changes. What must the engine do about it?
+
+(g) What do the books look like afterwards?
+
+(h) *The whole triangle.* The three spread books form a triangle, just like January, February and Jan/Feb in Level 2. Find all six formulas for it: a bid and an ask for each of the three spreads. *Hint:* start from (Jan − Feb) + (Feb − Mar) = Jan − Mar, and check each formula by adding vectors.
+
 &nbsp;
 
 <div style="page-break-after: always;"></div>
@@ -1067,3 +1100,98 @@ Result: $82.00 × 5, $82.02 × 3. Without the depth limit, the next level would 
 *(c)* A spread sits in one triangle, so one changed side dirties **2** outright quotes, each with 5 routes: **10** `pair()` computations.
 
 In general, with M months an outright side dirties 2(M − 1) quotes costing M(M − 1) computations, and a spread side dirties 2 quotes costing 2(M − 1). For M = 12 that gives the chapter's 22 quotes and 132 computations, and 2 quotes and 22 computations. The outright cost grows with the square of the strip length.
+
+**E18.**
+
+*(a) The six formulas find nothing.* Every row of the Level 2 table has at least one outright ingredient: a January or February bid or ask. All the outright books are empty, so no formula applies. There is a second way to see it. The engine in this chapter only looks inside one triangle at a time, made up of two months and the spread between them. B1's order sits in the Jan/Feb triangle and B2's in the Feb/Mar triangle, while the triangle F2 is looking at (January, March and Jan/Mar) holds no orders at all. So the engine publishes nothing, and F2 sees an empty Jan/Mar book. It looks as if nobody will trade with F2.
+
+*(b) By hand: February is just a stepping stone.* F2 starts long 10 January. Selling a spread at S means selling the near month, buying the far month, and paying c = −S per barrel per lot.
+
+| Step | Trade | F2's position afterwards | Cash F2 paid (per barrel, all lots) |
+|---|---|---|---|
+| Start | – | Jan +10 | – |
+| 1 | Sell 10 Jan/Feb spreads to B1 at −$2.00 | Jan 0, Feb +10 | 10 × 2.00 = 20.00 |
+| 2 | Sell 10 Feb/Mar spreads to B2 at −$1.50 | Jan 0, Feb 0, Mar +10 | 20.00 + 10 × 1.50 = 35.00 |
+
+At the end F2 holds 10 March and no January: the roll is done. F2 bought February in step 1 and sold it again in step 2, so February cancelled out and was only a stepping stone. The total cost is 35.00 / 10 = **$3.50 per barrel per lot**: F2 paid $3.50 more for March than it received for January. That is exactly what selling one Jan/Mar spread at −$3.50 means, and −3.50 is higher than F2's limit of −3.60, so F2 would be happy.
+
+The trouble is the gap between steps 1 and 2. After step 1, F2 holds February, which it never wanted. If B2 cancels or lowers its bid before step 2, F2 is stuck in February or has to finish the roll at a worse price. That is leg risk again (Level 0, fact 5), just as in Level 5, Argument 1. So the next question is whether the engine can do both steps for F2, atomically.
+
+*(c) The vectors show what to quote.* Use the Level 2 table, remembering that the Feb/Mar spread follows the same rule as Jan/Feb: buying it buys February (the near month) and sells March.
+
+```
+  Buy Jan/Feb at −2.00 (B1)   v = (Jan +1, Feb −1)    c = −2.00
++ Buy Feb/Mar at −1.50 (B2)   v = (Feb +1, Mar −1)    c = −1.50
+  ----------------------------------------------------------------
+  Combined                    v = (Jan +1, Mar −1)    c = −3.50
+```
+
+The February legs cancel. This is allowed because they are on *opposite* sides: B1 sells February (−1) and B2 buys February (+1), so each fills the other's February leg (Level 2, consequence 2). Had both been spread *bids* on the same side of February, for example two Jan/Feb bids, nothing would cancel, just as in Exercise E2.
+
+What remains is (Jan +1, Mar −1): buy January, sell March. That is the shape of a **Jan/Mar spread purchase** (near +1, far −1), so the reading rule gives an **implied Jan/Mar spread bid at c = −$3.50**. As a formula:
+
+```
+Implied JanMar_bid = JanFeb_bid + FebMar_bid = (−2.00) + (−1.50) = −3.50
+```
+
+Why do the two spread prices simply add? Because the months in the middle cancel: (Jan − Feb) + (Feb − Mar) = Jan − Mar. In storage terms, B1 will store oil from January to February for $2.00 and B2 from February to March for $1.50, so together they will store it from January to March for $3.50. The two tank-farm owners, taken together, are a two-month tank-farm owner.
+
+*(d) Quantity.* Each implied Jan/Mar spread uses exactly one of B1's spreads and one of B2's: quantity = min(30, 20) = **20 lots**. This is the min() rule from Level 3, unchanged.
+
+*(e) Execution.* F2 sells 10 at −$3.60 or higher, and the best bid is the implied −$3.50. Since −3.50 is higher than −3.60, 10 lots trade at **−$3.50**, the resting side's price. One atomic event fills three participants in three months:
+
+1. **January:** F2 sells 10 January to B1.
+2. **February:** B1 sells 10 February to B2.
+3. **March:** B2 sells 10 March to F2.
+
+Three spread fills are printed: Jan/Feb 10 at −$2.00 (B1), Feb/Mar 10 at −$1.50 (B2), and Jan/Mar 10 at −$3.50 (F2). Two things differ from every earlier example. No outright order is involved, and every month trades between two *spread* traders. February in particular passes straight from B1 to B2. F2 never touches it, unlike in the by-hand route of (b), so F2 never holds a position it did not want.
+
+Limits:
+
+- **B1** bought 10 Jan/Feb spreads at −$2.00, exactly its limit.
+- **B2** bought 10 Feb/Mar spreads at −$1.50, exactly its limit.
+- **F2** sold 10 Jan/Mar spreads at −$3.50, better than its −$3.60 limit by 0.10 per barrel: 0.10 × 1,000 × 10 = **$1,000**.
+
+Positions sum to zero in every month:
+
+| Trader | Jan | Feb | Mar |
+|---|---|---|---|
+| F2 | −10 | 0 | +10 |
+| B1 | +10 | −10 | 0 |
+| B2 | 0 | +10 | −10 |
+| **Sum** | **0** | **0** | **0** |
+
+Cash (per barrel, using the "cash paid" convention): B1 pays 10 × (−2.00) = −20.00; B2 pays 10 × (−1.50) = −15.00; F2 sells at −3.50 and so pays 10 × 3.50 = +35.00. Total: −20.00 − 15.00 + 35.00 = **0**. F2's 10 long January have been replaced by 10 long March in a single step, which is the roll it wanted.
+
+*(f) The February puzzle.* Look at the fills in (e) again: none of them has a price. In Level 3, A's real January ask fixed the January price at $75.00, and the February price followed from the spread. Here no order names any month's price. The orders fix only differences:
+
+```
+Jan − Feb = −2.00     (B1's spread)
+Feb − Mar = −1.50     (B2's spread)
+```
+
+That is two equations for three unknowns, so one price can be chosen freely and the other two follow from it. Try two choices:
+
+| Leg prices | Jan | Feb | Mar | B1 (Jan − Feb) | B2 (Feb − Mar) | F2 (Jan − Mar) |
+|---|---|---|---|---|---|---|
+| Feb set to $77.00 | 75.00 | 77.00 | 78.50 | −2.00 | −1.50 | −3.50 |
+| Feb set to $80.00 | 78.00 | 80.00 | 81.50 | −2.00 | −1.50 | −3.50 |
+
+Nobody's result changes. Each trader is long one month and short another, so moving every month by the same amount adds to one leg exactly what it takes from the other, as in Scenario B of Level 1. (Per-month profit and loss, when the legs are later marked to settlement prices, can be split differently between the legs, but each trader's total is always the same.) This is why the engine is *free* to choose. But it still *must* choose, because the clearing house keeps positions per month and needs a price for every leg (see *Leg prices* in Level 1). So the engine has to **manufacture** the leg prices with a fixed, documented rule: typically it sets one month to a reference price, such as its latest trade or settlement price, and derives the others from the spread prices. Every manufactured price must be on its month's tick grid and inside that month's price limits. With February's settlement price of $77.00 as the reference, the legs are January $75.00, February $77.00 and March $78.50. This is the first implied trade in the chapter in which *no* leg has a price taken from a real outright order. The next chapter returns to this under *When leg prices must be manufactured*.
+
+*(g) Afterwards.* B1 has 20 spreads left at −$2.00, B2 has 10 left at −$1.50, and F2's order is complete. The engine recomputes, rather than decrementing (Level 6): the implied Jan/Mar bid is −$3.50 × min(20, 10) = **10 lots**. The three outright books are still empty, and nobody has placed an order in them.
+
+*(h) The whole triangle.* Start from S_JanMar = S_JanFeb + S_FebMar and rearrange it to get each spread in terms of the other two. Then check each formula by adding vectors, exactly as in Level 2:
+
+| Implied quote | Ingredients | Vector check | Formula |
+|---|---|---|---|
+| Jan/Mar **bid** | Jan/Feb bid + Feb/Mar bid | (Jan +1, Feb −1) + (Feb +1, Mar −1) = (Jan +1, Mar −1) | JanFeb_bid + FebMar_bid |
+| Jan/Mar **ask** | Jan/Feb ask + Feb/Mar ask | (Jan −1, Feb +1) + (Feb −1, Mar +1) = (Jan −1, Mar +1) | JanFeb_ask + FebMar_ask |
+| Jan/Feb **bid** | Jan/Mar bid + Feb/Mar **ask** | (Jan +1, Mar −1) + (Feb −1, Mar +1) = (Jan +1, Feb −1) | JanMar_bid − FebMar_ask |
+| Jan/Feb **ask** | Jan/Mar ask + Feb/Mar **bid** | (Jan −1, Mar +1) + (Feb +1, Mar −1) = (Jan −1, Feb +1) | JanMar_ask − FebMar_bid |
+| Feb/Mar **bid** | Jan/Mar bid + Jan/Feb **ask** | (Jan +1, Mar −1) + (Jan −1, Feb +1) = (Feb +1, Mar −1) | JanMar_bid − JanFeb_ask |
+| Feb/Mar **ask** | Jan/Mar ask + Jan/Feb **bid** | (Jan −1, Mar +1) + (Jan +1, Feb −1) = (Feb −1, Mar +1) | JanMar_ask − JanFeb_bid |
+
+The pattern is the one from Level 2: *any two books imply the third*, with one bid formula and one ask formula per target. The side rule follows from the arithmetic. To imply the wide spread (Jan/Mar), you *add* two narrow spreads on the same side. To imply a narrow spread, you *subtract* the other narrow spread from the wide one, and subtracting flips the side, just as a spread bid becomes a February ask in Confusion 3. A quick check with this exercise's numbers: if a real Jan/Mar bid at −$3.50 and a real Feb/Mar ask at −$1.50 were resting, they would imply a Jan/Feb bid of −3.50 − (−1.50) = **−$2.00**, which is B1's price. That is how it should be, since the three prices satisfy −2.00 + (−1.50) = −3.50.
+
+Why did the chapter leave these quotes out? They use only two real orders, so they are as "first-generation" as anything in Levels 3 and 4. However, they fit neither of CME's definitions, because both implied IN and implied OUT involve the outright market. They also need manufactured leg prices, as (f) showed. Most importantly, they multiply the work: in a 12-month strip every set of three months forms such a triangle of spreads, which is 220 triangles of 6 formulas each, raising the 396 `pair()` computations of the *Engineering Deep-Dive* to **1,716**. The next chapter starts from exactly this point.

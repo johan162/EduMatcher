@@ -54,7 +54,7 @@ To test this empirically, the SEC approved the **Tick Size Pilot Program**, whic
 
 ## A Worked Example: Rounding a Midpoint to a Valid Tick
 
-The *Order Types* chapter described **midpoint peg orders**, whose fill price is computed dynamically as (best_bid + best_ask) / 2, and flagged that this calculation "requires care with rounding to the nearest valid tick." Here is exactly why, worked through in ticks rather than dollars so the arithmetic is exact.
+The *Order Types* chapter described **midpoint peg orders**, whose reference price is computed dynamically as (best_bid + best_ask) / 2. The exact midpoint is not always a valid quote, but it may still be a valid fill price. Here is why, worked through in ticks rather than dollars so the arithmetic is exact.
 
 Suppose the tick size is $0.01, so prices are stored as integer cent-counts. The best bid is $150.30 (tick count 15030) and the best ask is $150.33 (tick count 15033):
 

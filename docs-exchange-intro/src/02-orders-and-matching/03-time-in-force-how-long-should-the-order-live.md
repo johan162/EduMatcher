@@ -24,7 +24,7 @@ The order is valid only during the **opening auction** (the special matching pro
 An important restriction: ATO orders submitted after the opening auction has concluded are rejected, the TIF cannot be satisfied after the moment it targets has passed. Some exchanges accept ATO orders throughout the pre-open period; others impose a cutoff time before the auction begins.
 
 ## ATC, At-The-Close
-Valid only during the **closing auction**. Extremely common among institutional investors who need to trade at or near the official closing price, many funds are benchmarked against closing prices. On a typical day in 2024, the US closing auctions matched roughly 9% of the whole day's volume in a single instant [BMLL, *Into the Close*, 2024]; see the *Opening and Closing Auction* chapter.
+Valid only during the **closing auction**. Extremely common among institutional investors who need to trade at or near the official closing price, many funds are benchmarked against closing prices. On a typical day in 2024, the US closing auctions matched roughly 9% of the whole day's traded value in a single batch [BMLL, *Into the Close*, 2025]; see the *Opening and Closing Auction* chapter.
 
 Like ATO, ATC orders submitted after the closing auction has already run are rejected. Unlike DAY orders, ATC orders do not trade at all during the **continuous session** (the normal trading hours between the opening and closing auctions). They target only the single closing price that emerges when the auction runs and matches its orders, a moment called the **uncross**.
 
