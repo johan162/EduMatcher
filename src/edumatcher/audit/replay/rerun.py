@@ -59,6 +59,7 @@ engine ran, ends it.  Otherwise :class:`Unavailable` says why.
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import tempfile
@@ -430,6 +431,16 @@ def _state_files(state: Path) -> Any:
     )
 
 
+@contextmanager
+def scratch_data(tmp: Path) -> Generator[None]:
+    """Within it every engine writes into *tmp*: its persistence files and
+    its end-of-day archive (``DATA_DIR/eod``). The data dir under test may be
+    the engine's own ``DATA_DIR`` (the soak container's ``/data``): a re-run
+    close rewrote the run's archive there (2026-12-07 soak, X51)."""
+    with mock.patch.object(engine_main, "DATA_DIR", tmp), _state_files(tmp):
+        yield
+
+
 @dataclass(frozen=True)
 class Step:
     """One input the re-run has just fed the engine, for an observer.
@@ -513,7 +524,11 @@ class Rerun:
         # trade id: the run being re-run began at the number it announced.
         set_run_seq(int(str(startup_message(files).get("run_seq", 1))))
         sink = _Sink()
-        with live_clock(files) as clock, tempfile.TemporaryDirectory() as tmp:
+        with (
+            live_clock(files) as clock,
+            tempfile.TemporaryDirectory() as tmp,
+            scratch_data(Path(tmp)),
+        ):
             self._state = Path(tmp)
             empty = self._state / "empty"
             empty.mkdir()
@@ -897,7 +912,11 @@ def fresh_engine(
     """An engine started as ``Engine.run`` starts one (``Engine._startup``)
     on *config*, publishing into *sink*, restoring from the persistence files
     in *state_dir* (none there: an empty book). *today* stands in for the
-    wall-clock date the restore judges DAY orders by."""
+    wall-clock date the restore judges DAY orders by. The engine gets its
+    own copy of *config*: it writes its start's last price into the collar
+    it is given, and engines sharing one would move each other's static
+    collar (2026-12-07 soak, X50)."""
+    config = copy.deepcopy(config)
 
     class _Clock(datetime):
         @classmethod

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -26,6 +27,7 @@ from tests.engine_harness import order_payload
 from tests.sim_forensics_world import OpenDataset, opener
 from edumatcher.sim_forensics import checks  # noqa: F401,E402  (registers the checks)
 from edumatcher.sim_forensics.checks import differential  # noqa: E402
+from edumatcher.sim_forensics.checks.rerun import _Sink, fresh_engine  # noqa: E402
 from edumatcher.sim_forensics.registry import (
     REGISTRY,
     Outcome,
@@ -90,14 +92,17 @@ def _symbol_day(sym: str, cfg: Any) -> list[tuple[str, dict[str, Any]]]:
     return cmds
 
 
-def write_day(data: Path, example: str = "s3-basic") -> Path:
+def write_day(
+    data: Path, example: str = "s3-basic", start: str = "2026-10-28T07:00"
+) -> Path:
+    """The day's commands, one a second from *start* (UTC, to the minute)."""
     data.mkdir()
     artifact = data.parent / "deployed" / "engine_config.json"
     compiled = deploy(resolve_example(example), artifact)
     startup = {"run_seq": 1, "config": artifact.read_text(encoding="utf-8")}
-    lines = [f"[2026-10-28T07:00:00.000+00:00] [system.startup] [seq=1 msg=M0 chain=M0] {json.dumps(startup)}\n"]  # fmt: skip
+    lines = [f"[{start}:00.000+00:00] [system.startup] [seq=1 msg=M0 chain=M0] {json.dumps(startup)}\n"]  # fmt: skip
     for i, (topic, p) in enumerate(_day(compiled.engine), 1):
-        lines.append(f"[2026-10-28T07:00:{i % 60:02d}.000+00:00] [{topic}] [seq={i} msg=M{i} chain=M{i}] {json.dumps(p)}\n")  # fmt: skip
+        lines.append(f"[{start}:{i % 60:02d}.000+00:00] [{topic}] [seq={i} msg=M{i} chain=M{i}] {json.dumps(p)}\n")  # fmt: skip
     (data / "audit.log").write_text("".join(lines))
     return data
 
@@ -210,6 +215,51 @@ def test_e6_finds_a_breaker_window_the_checkpoint_drops(
     with mock.patch.object(CircuitBreakerState, "restore_window", lambda self, trades, ref: None):  # fmt: skip
         out = run_e(open_ds, data, every=10)["E6"]
     assert "restored breaker window differ" in errors(out)
+
+
+def test_e6_restores_the_breaker_window_between_the_two_midnights(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """A restart at 23:30 UTC is 00:30 the next day in Stockholm. The engine
+    keeps a window saved on its business date, in the session timezone; the
+    restart's date must be that one, not the UTC date (wp10 soak, X49: 524
+    E6 at the two restarts between 00:00 and 01:00 local)."""
+    data = write_day(tmp_path / "data", "s3-complex", start="2026-10-28T23:30")
+    assert run_e(open_ds, data, every=10)["E6"].samples == []
+
+
+def test_each_re_run_engine_has_its_own_collars(tmp_path: Path) -> None:
+    """An engine writes its start's last price into its collar's reference.
+    Engines started from one config must not share that collar: a later one
+    (an E6 restart, an E5 lane) would re-centre the reference's static
+    collar (wp10 soak, X50: an amend only the reference accepted)."""
+    config = deploy(resolve_example("s3-complex"), tmp_path / "e.json").engine
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    first = fresh_engine(config, _Sink(), empty)
+    reference = first._collars["AAPL"].reference_price
+    moved = replace(config.symbols["AAPL"], last_buy_price=300.0)  # same collar
+    later = replace(config, symbols={**config.symbols, "AAPL": moved})
+    assert fresh_engine(later, _Sink(), empty)._collars["AAPL"].reference_price == 30000  # fmt: skip
+    assert first._collars["AAPL"].reference_price == reference == 21608
+
+
+def test_the_re_runs_write_nothing_into_the_data_dir(
+    tmp_path: Path, open_ds: OpenDataset, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In the soak's container ``DATA_DIR`` is the data under test. A
+    re-run engine's close must archive into scratch, not rewrite the run's
+    ``eod/<date>/`` (wp10 soak, X51: G3 read a re-run lane's archive)."""
+    data = write_day(tmp_path / "data", "s3-complex")  # sessions enabled
+    log = data / "audit.log"
+    day = ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS", "CLOSING_AUCTION", "CLOSED")
+    log.write_text(log.read_text() + "".join(f"[2026-10-28T07:01:0{i}.000+00:00] [session.transition] [seq={90 + i} msg=S{i} chain=S{i}] {json.dumps({'to_state': s})}\n" for i, s in enumerate(day)))  # fmt: skip
+    monkeypatch.setattr(engine_main, "DATA_DIR", data)
+    before = sorted(data.rglob("*"))
+    ds = open_ds(data)
+    for cid in ("E2", *E):
+        REGISTRY[cid].fn(ds)
+    assert sorted(data.rglob("*")) == before
 
 
 def test_e6_leaves_out_a_combo_on_a_reseeded_book(

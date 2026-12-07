@@ -32,7 +32,8 @@ makes every later one likely).
   collars and breakers see every price un-shifted), and the check shows
   that everything else -- matching, auctions, stops, notionals -- does not
   depend on the price level. Not run where order limits (a notional cap)
-  are configured. Outputs are mapped back before the comparison.
+  are configured. Outputs are mapped back before the comparison;
+  ``auction_id``, numbered engine-wide, is not compared.
 
 Together these cost several E2 re-runs, so they are *slow* checks.
 """
@@ -47,7 +48,7 @@ import random
 import tempfile
 from collections import Counter, defaultdict, deque
 from dataclasses import asdict, dataclass, field, replace
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -65,6 +66,7 @@ from edumatcher.sim_forensics.checks.rerun import (
     fresh_engine,
     inputs,
     live_clock,
+    scratch_data,
 )
 from edumatcher.sim_forensics.dataset import Dataset
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
@@ -91,7 +93,8 @@ _KEEP = 50
 #: test within one run's output; its value carries no state to recover.
 _RENUMBERED = frozenset({"priority_seq", "auction_id"})
 #: Counted across the whole engine (AUC-<run>-<n>): a one-symbol engine
-#: numbers its auctions alone (E5).
+#: numbers its auctions alone (E5), and one extra uncross on a differing
+#: book renumbers every later auction of the others (E7).
 _ENGINE_WIDE = frozenset({"auction_id"})
 #: Answers that depend on other symbols' orders: order ids are engine-wide.
 _CROSS_SYMBOL_CODES = frozenset({"DUPLICATE_ORDER"})
@@ -215,12 +218,13 @@ class _Run:
         set_run_seq(1)
         with (
             tempfile.TemporaryDirectory() as tmp,
+            scratch_data(Path(tmp)),
             mock.patch.object(
                 engine_main, "validate_collar", _collar_in_original_prices
             ),
             live_clock(files) as clock,
         ):
-            self.tmp = Path(tmp)
+            self.tmp, self.clock = Path(tmp), clock
             empty = self.tmp / "empty"
             empty.mkdir()
             sink = _Sink()
@@ -229,7 +233,7 @@ class _Run:
             self.e5 = _Isolation(self, empty)
             self.e6 = _Recovery(self)
             self.e7 = _Metamorphic(self, empty)
-            for topic, chain, payload, live, ts in inputs(files):
+            for topic, chain, payload, live, _ in inputs(files):
                 # A live restart is not re-made here: the reference and its
                 # lanes run on through it alike (E6 restarts them itself).
                 if (
@@ -244,7 +248,7 @@ class _Run:
                 apply(self.ref.engine, topic, payload)
                 ref = self.ref.sink.take()
                 self.e5.step(topic, payload, ref, chain)
-                self.e6.step(ts, topic, payload, ref, chain)
+                self.e6.step(topic, payload, ref, chain)
                 self.e7.step(topic, payload, ref, chain)
 
 
@@ -394,7 +398,7 @@ class _Recovery:
             self.lane.diverged |= set(symbols)
             self.run.notes["E6"]["combos with a leg on a differing book not compared"] += 1  # fmt: skip
 
-    def step(self, ts: str, topic: str, p: dict[str, Any], ref: Msgs, chain: str) -> None:  # fmt: skip
+    def step(self, topic: str, p: dict[str, Any], ref: Msgs, chain: str) -> None:
         if topic == "system.gateway_connect":
             self.connects[str(p.get("gateway_id"))] = p
         if self.lane is not None:
@@ -414,11 +418,15 @@ class _Recovery:
             if self.left <= 0:
                 self.lane = None
         if self.lane is None and self.run.n % _E6_EVERY == 0:
-            self.restart(datetime.fromisoformat(ts).date())
+            self.restart()
 
-    def restart(self, today: date) -> None:
+    def restart(self) -> None:
         self.restarts += 1
         ref = self.run.ref.engine
+        # The live clock's date in the session timezone, as the engine dates
+        # the window it saves: the UTC date differs between the two
+        # midnights (2026-12-07 soak, X49).
+        today = datetime.fromtimestamp(self.run.clock.ns / 1e9, ref._session_tz()).date()  # fmt: skip
         state = self.run.tmp / f"restart-{self.restarts}"
         state.mkdir()
         with _state_files(state):
@@ -726,7 +734,7 @@ class _Metamorphic:
         for t, lane in self.lanes:
             apply(lane.engine, *t.command(topic, p))
             mine = [t.output(tp, x) for tp, x in lane.sink.take()]
-            self.run.compare("E7", lane, mine, ref, None, t.exact, transform=t.name, command=topic, chain=chain)  # fmt: skip
+            self.run.compare("E7", lane, mine, ref, None, t.exact, ignore=_ENGINE_WIDE, transform=t.name, command=topic, chain=chain)  # fmt: skip
 
 
 # --- checks ------------------------------------------------------------------

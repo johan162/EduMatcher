@@ -9,7 +9,11 @@ Follow-up §7 (indexes, cache, OCO fixes X43/X44) confirmed by a final
 seven-hour soak on 2026-12-06 with zero loss
 ([§8](#8-final-confirmation-soak-2026-12-06)). The halt/reopen P1 is fixed
 and confirmed by a further soak the same day: C12, D1, D2 and D11 pass
-([§9](#9-reopen-order-soak-2026-12-06)).
+([§9](#9-reopen-order-soak-2026-12-06)). A midnight soak on 2026-12-07 with
+the close rule, X46–X48 and the slow checks: 0 loss, 50 of 53 pass; the
+three failures (E6, E7, G3) are forensics-harness bugs, none in the engine,
+fixed as X49–X51; E6 and E7 then pass on that data
+([§10](#10-midnight-soak-with-the-slow-checks-2026-12-07)).
 
 ## Summary
 
@@ -1076,6 +1080,7 @@ which is state order since the reopen fix. Re-run on this data with the fix:
 backstop and a next-day halt; it gives the soak's signature (1 D12) without
 the fix. The earlier soaks' 5–9 D12 were very likely the same; their audits
 hold the old reopen order, which the in-order D12 no longer reads.
+§10 confirms it: the wp10 soak, with the close rule, has D12 0.
 
 **Decision: the close never trips a breaker (2026-12-06).** Such a halt
 cancelled the symbol's market-maker quotes and was lifted by the backstop
@@ -1114,3 +1119,125 @@ the findings pointed at the engine.
 Data: `wp9-runs/` (container log, all DBs, audit log, `log.db`, forensics
 report, `300-analysis.txt`, the tested-tree diff), plus `300-d12-triage/`
 (D12 with all 15 samples) and `300-d12-fixed/` (D12 with the X46 fix).
+
+## 10. Midnight soak with the slow checks (2026-12-07)
+
+### 10.1 Run
+
+Image `0.87.0-wp10`: the wp9 tree plus the close rule (§9.3), X46 (D12),
+X47 (D6, D9, `COMBO_FAILED`) and X48 (G3). Fresh data directory and logs,
+300 AI traders, `EM_SPEED=24`, seven hours (00:05–07:05 local, seven
+trading days, one calendar date), then forensics **with `--slow`**, so E5–E7
+ran for the first time on a soak. All 19 processes were healthy at start and
+end; none restarted. The run had 3,091 breaker halts and 3,091 reopens.
+
+### 10.2 Load and losses
+
+| Measure | §9 (wp9) | This run (wp10) |
+|---|---:|---:|
+| Stats feed gaps (publisher seq / trade ids) | 0 / 0 | **0 / 0** |
+| `stats.records_dropped` / `audit.missed_messages` / `gwy.events_lost` | 0 / 0 / 0 | **0 / 0 / 0** |
+| Stats events recorded | 11,385,871 | 11,582,540 |
+| Engine input, peak 1-min mean / p99 | 2,360/s / 2,047/s | 2,051/s / 1,584/s |
+| Peak `stats.feed_lag_ms` / p99 | 2,372 / 836 | **1,973 / 870** |
+| Peak `audit.feed_lag_ms` / p99 | 4,041 / 912 | 6,070 / 1,119 |
+| pm-stats receive thread, peak / p99 of 10 s windows | 86.7 % / 62.9 % | 87.8 % / 61.4 % |
+| Engine `handle_us_p99`, max | 5.0 ms | 3.1 ms |
+| `stats.db` bytes per order event | 350 | 349 |
+| Forensics FAIL / PASS | 4 / 46 (of 50) | **3 / 50 (of 53)** |
+
+Peak feed lag per trading day (ms; the run split into seven equal parts):
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Stats | 343 | 502 | 1,973 | 1,466 | 1,285 | 1,598 | 1,803 |
+| Audit | 736 | 2,523 | 1,847 | 6,070 | 2,545 | 2,732 | 4,098 |
+
+Same load as wp9 (+1.7 % events) with zero loss. The audit's single 6.1 s
+peak (day 4) is the highest since §8 (7.3 s); its p99 rose from 0.9 to
+1.1 s, and nothing was missed. The log has no ERROR. The market-maker bot's
+25 warnings are the same mix as in wp9 (spread 21 > 20 ticks, a quote just
+after a halt); 122 `GATEWAY_SHUTDOWN` lines all come from the container stop.
+
+### 10.3 Forensics
+
+| Check | §9 (wp9) | This run | Note |
+|---|---:|---:|---|
+| D12 | 15 (0 with X46) | **PASS** | X46 + the close rule: no halt at a close |
+| D6 / D9 | 6 / 13 | **PASS / PASS** | X47 |
+| C12, D1, D2, D11, C7, E1 | PASS | **PASS** | |
+| E5 | — | **PASS** | first run: no state shared between symbols |
+| E6 | — | 524 (0 with X49) | harness bug X49, below |
+| E7 | — | 214 (0 with X50) | harness bug X50, below |
+| G3 | 2 (0 with X48) | 1 | harness bug X51, below |
+
+All three failures are in the forensics harness, not the engine. The
+differential pass was re-run with 50 samples kept, on a read-only mount of
+the data (`300-e567/`); it gives the same counts (E7 215, see below).
+
+**E6 (524): the restart's business date is the UTC date (X49).** All
+violations are "restored breaker window differ" at restarts 1 and 2 (about
+262 symbols each), the two restarts that fall between 00:00 and 01:00
+Stockholm time; restarts 3–38 are clean. `_Recovery.step` passes
+`datetime.fromisoformat(ts).date()`, the **UTC** date of the audit line, to
+`fresh_engine` as `today`. The engine restores a breaker window only when its
+save time, taken in the session timezone (Europe/Stockholm), falls on
+`_business_date()`. At 23:07 UTC on 2026-12-06 that is 2026-12-06 against a
+save stamped 2026-12-07 00:07, so the restarted engine discards the window
+and seeds the breaker afresh from the last price. wp9 (12:43–19:43) never
+straddled midnight UTC. Fix: give `fresh_engine` the date of the live clock
+in the session timezone.
+
+**E7 (214): the re-run engines share their collar objects (X50).**
+`Engine._load_config` writes the collar reference into the config's own
+`CollarConfig` and uses that object as the engine's collar. The differential
+pass starts every engine from the same `EngineConfig`: the reference, each
+E5 lane, the rename lane and every E6 restart. Each start re-centres the
+reference engine's static collar on that engine's restored last price
+(verified: the reference engine's and a restarted engine's ABNB collar are
+the same object). The live engine keeps its start-of-day reference all
+session. The first price-shift difference shows it: an ABNB amend at 215.52
+(command 3,461,030, after the restart at 3.4 M). Live rejected it as a
+static-collar breach (±20 % of 179.28); the shifted lane, which has its own
+copy of the collar, also rejected it; only the *reference* accepted it. Four
+combos differ the same way. The other ~210 are `auction_id` off by one:
+the id counts uncrosses engine-wide, so one extra uncross in the reference
+renumbers every later auction. E7 must ignore it, as E5 does. One rename
+difference (an OCO reason quoting a sibling's 8-character id prefix that is
+not mapped back) varies between runs (214 / 215). Fix: give each engine in
+the pass a deep copy of the config, ignore `auction_id` in E7, and map the
+quoted prefix of an engine-made id.
+
+**G3 (1): the re-run engines overwrite the soak's EOD archive (X51).** The
+harness redirects the engine's three persistence files to a scratch
+directory (`_state_files`, `fresh_engine`) but not `DATA_DIR`. Each re-run
+engine that replays a close runs `_archive_eod` and rewrites
+`DATA_DIR/eod/<business date>/` in the data directory under test: the
+container's `/data`, the soak's own directory. Its business date is the
+wall-clock date of the forensics run (X49). This run's only archive,
+`eod/2026-12-07/`, was rewritten at 07:47:57, 42 minutes after the soak
+stopped. The date matched because the soak and its forensics ran on the
+same date, so G3 compared the live close with whichever re-run lane wrote
+last; the samples show renamed ids. The live archive of 2026-12-07 is lost,
+so this run cannot judge G3. wp9's forensics rewrote its archive the same
+way, but only with E1/E2's faithful reference, so the X48 re-check still
+stands. Fix: point `DATA_DIR` (or `_archive_eod`'s target) into the scratch
+directory in `fresh_engine`. Forensics must not write into the data under
+test; a test should mount it read-only.
+
+### 10.4 Verdict
+
+The engine is confirmed again: seven trading days, 3,091 reopens, zero
+recording loss, no halt at any close, and every matching, state and
+persistence check passes. E5 passes on its first run. E6, E7 and G3 fail on
+three harness bugs, X49–X51, none in the engine. All three are fixed
+(2026-12-07). Re-run on this data with the fixes: **E6 524 → 0, E7 214 →
+0**, and the pass wrote nothing into the data directory. The unexplained
+rename difference did not recur. G3 cannot be re-judged here, since the
+live archive is gone. With the fixes, 52 of 53 pass on this data, and a
+next soak should give all 53.
+
+Data: `wp10-runs/` (container log, all DBs, audit log, `log.db`, forensics
+report, `300-analysis.txt`, the tested-tree diff), plus `300-e567/` (E6/E7
+re-run read-only with 50 samples each) and `300-x49-x51/` (E6/E7 with the
+fixes).
