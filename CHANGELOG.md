@@ -1,3 +1,21 @@
+## [v0.87.2] - 2026-12-07
+
+Release Type: minor
+
+### 📋 Summary
+This release improves the accuracy and clarity of the exchange-introduction book and hardens simulation-forensics reruns against timezone, shared-configuration and data-directory issues.
+
+### 🐛 Bug Fixes
+- Fixed forensics reruns using the wrong business date after a restart across timezones, sharing mutable engine configuration, or writing replayed data into the directory under test
+
+### 📚 Documentation
+- Corrected and clarified chapters on listings, order handling, auctions, indexes, risk controls, drop copy, clearing, persistence and options
+- Added a guided implied-orders exercise and explained the Black-Scholes-Merton model's connection to the heat equation
+- Updated the glossary, references and exchange-introduction book version
+
+### 🛠 Internal
+- Added regression coverage for forensics rerun date recovery, configuration isolation and data-directory protection
+
 ## [v0.87.1] - 2026-12-06
 
 Release Type: patch
