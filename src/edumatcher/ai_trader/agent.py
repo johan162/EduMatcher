@@ -21,6 +21,7 @@ from typing import Any
 
 from edumatcher.ai_trader.actions import (
     AMEND_RTAG_PREFIX,
+    CANCEL_RTAG_PREFIX,
     Action,
     AmendOrder,
     CancelOco,
@@ -558,10 +559,13 @@ class Agent:
             return
         if request_tag is not None:
             # A refused cancel. ORDER_NOT_FOUND: the order already ended.
-            if code == "ORDER_NOT_FOUND":
-                self.orders.on_cancel_reject(order_id)
-            else:
+            if code != "ORDER_NOT_FOUND":
                 log.debug("[%s] cancel refused (%s): %s", self.gateway_id, code, reason)
+            self.orders.on_cancel_reject(
+                order_id,
+                request_tag.removeprefix(CANCEL_RTAG_PREFIX),
+                gone=code == "ORDER_NOT_FOUND",
+            )
             return
         self.orders.on_reject(order_id, tag)
         if code in KILL_CODES:

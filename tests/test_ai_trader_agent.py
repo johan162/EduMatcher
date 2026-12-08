@@ -134,6 +134,45 @@ class TestGating:
         )
         assert sum(agent.stats.rejected.values()) == 0
 
+    @pytest.mark.parametrize("order_id", ["E-D", None])
+    def test_a_cancel_refused_for_another_reason_leaves_the_order_live(
+        self, order_id: str | None
+    ) -> None:
+        """wp13 soak: pm-alf-gwy refused cancels with RATE_LIMITED (an ERR
+        with no order id). The order stayed live in the engine, but the agent
+        kept it CANCEL_PENDING and forgot it 15 s later. Now it is LIVE again
+        at once, and the next sweep decides again."""
+        agent = _agent()
+        o = LiveOrder(
+            "D", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 5, 5, 900, 0.0,
+            order_id="E-D", state=OrderState.LIVE,
+        )  # fmt: skip
+        agent.orders.track(o)
+        agent.orders._by_id["E-D"] = "D"
+        agent.orders.mark_cancel(o, 1.0)
+        agent.on_ack(
+            1.1, order_id=order_id, tag=None, accepted=False, code="RATE_LIMITED",
+            reason="Too many commands per second", request_tag="CXL-D",
+        )  # fmt: skip
+        assert agent.orders.orders["D"] is o
+        assert o.state == OrderState.LIVE and o.cancel_sent_at is None
+
+    def test_a_gateway_order_not_found_on_a_cancel_drops_the_order_by_tag(
+        self,
+    ) -> None:
+        agent = _agent()
+        o = LiveOrder(
+            "D", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 5, 5, 900, 0.0,
+            order_id="E-D", state=OrderState.LIVE,
+        )  # fmt: skip
+        agent.orders.track(o)
+        agent.orders.mark_cancel(o, 1.0)
+        agent.on_ack(
+            1.1, order_id=None, tag=None, accepted=False, code="ORDER_NOT_FOUND",
+            reason="", request_tag="CXL-D",
+        )  # fmt: skip
+        assert agent.orders.orders == {}
+
 
 class TestRisk:
     def test_position_limit_counts_open_orders(self) -> None:

@@ -23,6 +23,7 @@ import json
 import logging
 import selectors
 import time
+from collections import deque
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -96,6 +97,12 @@ MAINTAIN_INTERVAL = 0.2
 #: Rate-budget controller: window and per-adjustment bounds.
 BUDGET_WINDOW = 20.0
 BUDGET_MAX_STEP = 1.5
+#: Per-agent send pacing (a token bucket), half pm-alf-gwy's default limit of
+#: 100 commands/s per session. One decision can make dozens of actions (an
+#: open's sweep plus a basket of protective stops); the rest waits its turn
+#: instead of being refused with RATE_LIMITED.
+SEND_RATE = 50.0
+SEND_BURST = 50
 #: Seconds after CLOSED before the day is closed, so late closing-auction
 #: fills (order sessions) catch up with the state change (market data).
 SUMMARY_GRACE = 5.0
@@ -160,6 +167,9 @@ class Worker:
         self._session_known = False
         self._sent_window: list[tuple[float, int]] = []
         self.actions_sent = 0
+        #: Per agent: actions waiting for send budget, and (tokens, as of).
+        self._backlog: dict[str, deque[Action]] = {}
+        self._tokens: dict[str, tuple[float, float]] = {}
         self.summary_dir = summary_dir
         self.days_closed = 0
         self._day_close_at: float | None = None
@@ -467,9 +477,18 @@ class Worker:
             a.rate_scale *= factor
 
     # --- main loop -----------------------------------------------------------------------
-    def _send(self, agent: Agent, actions: list[Action]) -> int:
+    def _send(self, agent: Agent, actions: list[Action], now: float) -> int:
+        """Queue *actions* and send what the agent's send budget allows now."""
+        backlog = self._backlog.setdefault(agent.gateway_id, deque())
+        backlog.extend(actions)
+        if not backlog:
+            return 0
+        tokens, since = self._tokens.get(agent.gateway_id, (float(SEND_BURST), now))
+        tokens = min(float(SEND_BURST), tokens + (now - since) * SEND_RATE)
         n = 0
-        for action in actions:
+        while backlog and tokens >= 1.0:
+            tokens -= 1.0
+            action = backlog.popleft()
             sym = action.symbol
             decimals = self.market.get(sym).tick_decimals
             if self.transport.send(agent.gateway_id, action, decimals):
@@ -478,6 +497,7 @@ class Worker:
                 agent.on_done(order_id=None, tag=action.tag)  # never left
             elif isinstance(action, AmendOrder):
                 agent.orders.on_amend_reject(action.order_id, action.tag, gone=False)
+        self._tokens[agent.gateway_id] = (tokens, now)
         return n
 
     def _sync_selector(
@@ -538,6 +558,8 @@ class Worker:
                 wall = self.clock.wall()
                 sent = 0
                 for agent in self.agents.values():
+                    if self._backlog.get(agent.gateway_id):
+                        sent += self._send(agent, [], now)
                     # Nothing to do while its session is down: decisions would
                     # only be orders that cannot leave.
                     if now < agent.next_due or not self.transport.is_up(
@@ -546,7 +568,7 @@ class Worker:
                         continue
                     actions = agent.step(now, wall, self.market)
                     if actions:
-                        sent += self._send(agent, actions)
+                        sent += self._send(agent, actions, now)
                 if sent:
                     self.actions_sent += sent
                     self._sent_window.append((now, sent))

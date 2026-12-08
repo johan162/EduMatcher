@@ -94,7 +94,10 @@ composition:
     After the open the traders fire off their opening orders and the
     controller has nothing to learn from yet: in the first minutes of a day
     the swarm sends several times its budget, and settles to it within
-    about four minutes. A budget is an average, not a cap.
+    about four minutes. A budget is an average, not a cap. The one cap
+    is per trader: at most 50 actions a second, half the ALF gateway's
+    limit per session, so an opening burst waits its turn and is never
+    refused.
 
 ### The composition: who the market is made of
 

@@ -296,6 +296,38 @@ class TestBudget:
         w.close()
 
 
+class TestPacing:
+    """wp13 soak: at an open an agent sent its sweep's cancels and a basket
+    of protective stops in one burst, past pm-alf-gwy's 100 commands/s, and
+    the gateway refused 513 of them (RATE_LIMITED)."""
+
+    def _cancels(self, n: int) -> list[Any]:
+        from edumatcher.ai_trader.actions import CancelOrder
+
+        return [CancelOrder(f"E{i}", f"T{i}", "AAPL") for i in range(n)]
+
+    def test_a_burst_is_held_back_and_sent_at_the_send_rate(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from edumatcher.ai_trader import worker as worker_mod
+
+        t = FakeTransport()
+        w = _started(monkeypatch, [_spec()], t)
+        agent = w.agents["AI001"]
+        assert w._send(agent, self._cancels(120), now=10.0) == worker_mod.SEND_BURST
+        assert len(t.sent) == worker_mod.SEND_BURST
+        # Half a second later half a second's worth more goes; nothing is lost.
+        assert w._send(agent, [], now=10.5) == worker_mod.SEND_RATE * 0.5
+        w._send(agent, [], now=100.0)
+        assert [a.order_id for _, a, _ in t.sent] == [f"E{i}" for i in range(120)]
+        w.close()
+
+    def test_sends_stay_under_the_gateway_limit(self) -> None:
+        from edumatcher.ai_trader import worker as worker_mod
+
+        assert worker_mod.SEND_BURST <= 100 and worker_mod.SEND_RATE < 100
+
+
 def test_reconnect_on_a_reused_fd_number_is_watched() -> None:
     """A reconnect that gets the closed socket's fd number back must be
     registered again: epoll forgot the fd when the old socket closed."""
