@@ -8,6 +8,14 @@ One promise before we begin, which the rest of the chapter proves over and over:
 
 Here, in one paragraph, is the situation the whole chapter is about. A refinery wants to buy February crude oil. It looks at the February order book and finds it empty. Yet two other traders, one in the January book and one in a book that trades the *difference* between January and February, are between them perfectly willing to sell February. Nothing in the February book says so, and the refinery has no reason to look anywhere else. Implied orders are how an exchange tells the refinery that a seller exists, and lets it trade with a single ordinary order. To show that properly we first need some vocabulary, so the chapter starts with futures (Level 0) and the spread instrument (Level 1), and then returns to the refinery's problem with all the pieces in place.
 
+**The $77 trade at a glance.** Prices here are per barrel; one *lot* is one futures contract.
+
+1. **Two orders are waiting.** A offers to sell 50 January lots at $75.00. B's spread order is for 30 lots: for each January lot B buys, B must sell one February lot at the same time for at least $2.00 more.
+2. **The exchange derives a February offer.** A's $75.00 offer lets B sell February at $75.00 + $2.00 = **$77.00**. The engine shows 30 February lots at that price, even though no one placed an order in the February book. Each February lot needs one lot from each resting order, and B's 30 lots are the smaller supply.
+3. **One order triggers both trades.** The refinery buys 20 February lots at $77.00. A sells 20 January lots to B at $75.00, and B sells 20 February lots to the refinery at $77.00. Both trades happen together or neither happens. The refinery never trades January.
+
+A has 30 January lots left and B has 10 spreads left, so the implied February offer shrinks to **10 lots at $77.00**. The offer is another way to reach the two resting orders, not an independent pool of lots.
+
 Implied orders are used almost exclusively in futures markets, because that is where one commodity is listed as many closely related instruments: one per delivery month, plus instruments for the differences between months. Everything in this chapter is therefore about futures.
 
 **A map of the chapter.** Each step depends on the ones before it:
@@ -232,7 +240,9 @@ For the four basic kinds of order:
 
 The one rule that powers everything else is this:
 
-> **Combining orders adds their vectors and adds their cash.** If a set of resting orders is executed together, the combined effect on the world is the sum of their position vectors, and the combined money flow is the sum of their cash amounts.
+> **Combining orders adds their vectors and signed cash amounts.** If a set of resting orders is executed together, the combined effect on positions is the sum of their vectors, and the signed per-barrel price amounts add too.
+
+Here, `c` is an accounting convention for deriving and checking prices, not the cash paid upfront for a barrel of oil. A futures trade does not transfer the contract's full notional; gains and losses are settled through margin. Keep the two questions separate: the **position vector** says whether the combined order buys or sells, and the signed amount `c` gives the price.
 
 An **implied order** is simply a set of resting orders whose vectors add up to something that *looks like a single order in some other book*. Here is the canonical case. Take one resting January ask at $75.00 and one resting spread bid at −$2.00:
 
@@ -267,7 +277,7 @@ Apply the rule to every pair of orders that can cancel a leg, and exactly six im
 > - (near +1, far −1), the shape of a spread purchase: an implied spread **bid**, at price c.
 > - (near −1, far +1), the shape of a spread sale: an implied spread **ask**, at price −c.
 >
-> In words: a group of orders that *pays* is a buyer, and its price is what it pays; a group that *receives* is a seller, and its price is what it receives.
+> **Read the side from the vector, never from the sign of c.** For example, a spread bid at −$2.00 still has a buy-spread vector; the negative price does not turn it into a seller. Once the vector identifies the side, read the quote price from c as above.
 
 The canonical case above is the second line: v = (Feb −1), c = −77.00, so an ask at −c = $77.00. The table below applies the rule to every pair, and is the reference for the whole chapter.
 
@@ -364,7 +374,7 @@ And check the vector bookkeeping: A's (Jan −20), B's (Jan +20, Feb −20) and 
 2. **B is never left half-hedged.** This is why a partial fill is acceptable to B. Each of the 20 spreads B bought came as a complete pair, one January bought and one February sold, both filled in the same atomic event. A partial fill leaves B with *fewer* spreads than wanted, but never with an unmatched January or February leg. That is exactly the leg risk B used a spread order to avoid, and implication does not reintroduce it.
 3. **B stays in control.** B can cancel the remaining 10 spreads at any moment. The engine then withdraws the implied February offer, because one of its ingredients has gone.
 
-**What if B would not accept a partial fill?** The conditions that refuse partial fills, Fill-Or-Kill and Immediate-Or-Cancel, apply only to orders that execute on arrival. Such orders never rest in a book, so they never become ingredients of an implied quote. An order only becomes an ingredient by resting, and an order rests on the understanding that it may be filled in pieces. A trader who wants all 30 spreads or none should not leave a resting order. Instead, the trader can wait until 30 lots are available, implied or real, and then send a Fill-Or-Kill order that takes them in one go.
+**What if B would not accept a partial fill?** Fill-Or-Kill (FOK) and Immediate-Or-Cancel (IOC) orders both execute on arrival and never rest in a book, so neither can become an ingredient of an implied quote. They differ in what happens to a partial fill: **FOK** fills the entire quantity or none; **IOC** fills whatever is immediately available and cancels the remainder. A resting order, by contrast, may be partially filled, with its remaining quantity left in the book. A trader who wants all 30 spreads or none can wait until 30 lots are available, implied or real, and then send a FOK order.
 
 ## Level 4: Implied IN, Two Outrights Produce a Spread Quote
 
@@ -462,7 +472,7 @@ It is time to make the introduction's promise precise, because it is the single 
 1. Sell 20 spreads to Trader B at −$2.00. (C now: sell 20 Jan, buy 20 Feb. Selling a spread at S has cash c = −S = −(−2.00) = +2.00, so C *pays* $2.00 per barrel on the difference: the February C bought costs $2.00 more than the January C sold.)
 2. Buy 20 January from Trader A at $75.00. (C's January sale and purchase cancel.)
 
-C's net result: long 20 February, having paid $75.00 + $2.00 = $77.00 per barrel. Exactly the implied trade, same counterparties, same prices. The implied engine did not find any liquidity that was not already reachable. It did the legwork **atomically**, eliminating C's leg risk (the danger that A's January offer disappears between C's two trades) and letting C trade with a single ordinary order.
+C's net result: long 20 February at an effective $75.00 + $2.00 = $77.00 per barrel, the same position and price as the implied trade. The counterparties and trade prints differ: assembling it by hand has C trade the spread with B and January with A; the implied execution has A trade January with B, then B sell February to C. The implied engine did not find any liquidity that was not already reachable. It connects the orders **atomically**, eliminating C's leg risk (the danger that A's January offer disappears between C's two trades) and letting C trade with a single ordinary order.
 
 **Argument 2: the same lot must never be counted twice.** In Level 3's books, A's 50 January lots appear on screens in *two places*: as 50 lots in the January book, and (30 of them) inside the 30-lot implied February ask. It is tempting to add up what the screens show and conclude that 80 lots are for sale. That is wrong. If a January buyer takes all 50 of A's lots, the implied February ask **disappears**, because one of its ingredients is gone. The displayed quantities across related books are *alternative* uses of the same underlying commitments, not additional ones.
 
@@ -538,12 +548,12 @@ Trader C's order to buy 20 at $77.00 arrives. Who fills?
 
 On CME, the answer for futures is explicit: "Outrights (generation 0) always trades first, then followed by spreads (1st generation)" [CME Group Client Systems Wiki, *Futures Implied Order Matching Priority*], and "implied quantity in futures markets does not have time priority" [CME, *Implied Orders*]. So at the same price, **real orders trade before implied orders**, no matter how long the implied quote has been displayed. C's order therefore fills 5 lots against G (an ordinary two-party trade) and 15 lots through the implied construction (the three-fill atomic execution from Level 3).
 
-The rationale mirrors the displayed-before-hidden logic from the *Order Types* chapter: a participant who committed directly in this book is rewarded ahead of a price that is only a reflection of commitments elsewhere. There is also an engineering benefit: a two-party fill is cheaper and simpler than a multi-book atomic one, so using real liquidity first minimises the expensive path. When several *implied* constructions compete at the same price, CME breaks the tie with a documented sequence of criteria (strategy type, product codes, leg expirations, number of legs, and finally instrument identifiers), not by time. Treat "real before implied at the same price" as the strong default, and each product's rulebook as the authority.
+The rationale mirrors the displayed-before-hidden logic from the *Order Types* chapter: a participant who committed directly in this book is rewarded ahead of a price that is only a reflection of commitments elsewhere. There is also an engineering benefit: a two-party fill is cheaper and simpler than a multi-book atomic one, so using real liquidity first minimises the expensive path. When several *implied* constructions compete at the same price, CME breaks the tie with a documented sequence of criteria (strategy type, product codes, leg expirations, number of legs, and finally instrument identifiers), not by time. Real-before-implied priority is the CME rule illustrated here, not a universal exchange default; check the relevant venue and product rules.
 
-Two further rules on CME are worth building in from day one [CME, *Implied Orders*]:
+Two further CME rules are worth distinguishing from the continuous-trading examples in this chapter [CME, *Implied Orders*]:
 
 - **"Implication requires at minimum two orders in related markets in the proper combination."** An implied quote is never built from a single order.
-- **"Implied bids do not trade against implied offers."** Every trade needs at least one real, *incoming* order as the aggressor (the order whose arrival triggers the trade). Implied quotes are only ever passive: they wait to be hit. We will see why this rule is natural in Level 8.
+- **"Implied bids do not trade against implied offers."** In the continuous-trading model used in this chapter, a real incoming order aggresses against a resting implied quote; two implied quotes do not match each other. That is not the only way a venue can trigger matching: CME also documents *side-effect trading* when the market enters a trading state, such as at the open. Actual matching triggers and eligibility depend on venue rules and market state.
 
 ## Level 8: Price Improvement and Closing Cross-Book Gaps
 
@@ -573,7 +583,7 @@ Yes: they are **crossed across books**. K will buy February at $76.97, while the
 
 The arbitrageur's January trades cancel, the February trades cancel, and the cash is p − 74.95 + 76.97 − (p + 2.00) = **+$0.02 per barrel**, $20 per lot, with no risk, provided all three fills happen before anyone else acts. (The next chapter redraws these three orders as a closed loop in a graph, where "crossed across books" becomes "a loop whose prices add up to a profit".)
 
-With implied functionality this state can never arise, because it could only be reached through an *arrival*, and the arriving order is matched when it arrives. Suppose K's bid rested first and B's spread bid is the last of the three orders to arrive. At that moment the engine already publishes an implied spread **ask** built from A's January ask and K's February bid: Jan_ask − Feb_bid = 74.95 − 76.97 = **−$2.02**. B's incoming bid of −$2.00 is willing to pay up to −2.00, and −2.02 is cheaper, so B trades immediately:
+In continuous trading, this state is normally prevented because the last arriving order is matched against eligible implied quotes before it can rest. A venue may also resolve such a cross when the market enters a trading state, as in CME's side-effect trading; the exact behavior depends on its rules and whether implied matching is enabled in that state. Suppose K's bid rested first and B's spread bid is the last of the three orders to arrive. At that moment the engine already publishes an implied spread **ask** built from A's January ask and K's February bid: Jan_ask − Feb_bid = 74.95 − 76.97 = **−$2.02**. B's incoming bid of −$2.00 is willing to pay up to −2.00, and −2.02 is cheaper, so B trades immediately:
 
 1. B buys 10 January from the January seller at $74.95.
 2. B sells 10 February to K at $76.97.
@@ -611,6 +621,8 @@ Whatever the rounding rule, it must be documented and implemented in **exactly o
 
 Participants need to know that implied liquidity exists, and sophisticated participants need to know *which part* of a displayed quantity is implied, because an implied quote can vanish for reasons invisible in its own book (one of its ingredients in another book was cancelled or filled). Venues handle this in one of three ways:
 
+Keep three states distinct: a venue may **calculate** an implied price, **publish** it in market data, and **allow matching** against it under different rules. For example, CME may calculate certain locked or crossed implied quotes without disseminating them, while other market states can make implied quantity unavailable altogether. A displayed quote is therefore not a complete description of every implied price the engine knows about, and venue rules determine which calculated quotes can actually trade.
+
 1. **Publish implied quotes as a separate book** next to the real book. CME's MDP 3.0 market data feed disseminates a "2-deep best bid and ask ... for each implied-eligible futures contract" as a distinct implied book [CME Group Client Systems Wiki, *MDP 3.0 – Implied Book*], and documents how a client should consolidate it with the real book.
 2. **Aggregate real and implied quantity** into one displayed number per price level.
 3. **Show only the real book**, and let implied liquidity surface only at execution.
@@ -642,7 +654,7 @@ With the mechanics established, the engineering can be stated precisely.
 
 ### A minimal first-generation algorithm
 
-For one pair of months (January, February) and their spread, the whole of implied matching fits in a page of pseudocode. Prices are signed integer ticks throughout.
+For one pair of months (January, February) and their spread, the core of implied matching fits in a page of pseudocode. Prices are signed integer ticks throughout. This incoming-order loop describes continuous trading; a venue may have additional matching triggers on market-state changes. The implied ladder can aggregate several constructions at the same price for publication, but matching must select a specific construction and its available quantity. It must not treat an aggregated displayed level as one executable source.
 
 ```python
 # Real books: jan, feb, spr. Each side is a price-time-ordered queue of real orders.
@@ -696,15 +708,16 @@ cont.
 function on_incoming(order):                    # order is always REAL: implied never aggresses
     while order.qty > 0:
         real = best_real_opposite(order.book)
-        impl = best_implied_opposite(order.book, implied_quotes())
-        best = better_price(real, impl, tie -> real)   # real before implied (Level 7)
+        impl_source = best_eligible_implied_source(order.book, implied_quotes())
+        # One concrete pair of resting orders, not an aggregated price level.
+        best = better_price(real, impl_source, tie -> real)  # CME priority (Level 7)
         if best is none or not marketable(order, best): break
         if best is real:
             fill_two_party(order, best)
         else:
-            q = min(order.qty, impl.qty)
-            validate_all_legs(impl.ingredients, q)      # ticks, limits, risk: all or nothing
-            commit_atomically(order, impl.ingredients, q)  # N fills, one sequence number
+            q = min(order.qty, impl_source.available_qty)
+            validate_all_legs(impl_source.orders, q)     # ticks and limits before commit
+            commit_atomically(order, impl_source.orders, q)  # N fills, one sequence number
         # loop re-reads books and recomputes implied quotes: never decrements them
     rest_or_cancel_remainder(order)
     publish_real_and_implied_market_data()
