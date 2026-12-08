@@ -11,15 +11,11 @@ Status: Published
 
 # Preface to the Second Edition
 
-This book is still for anyone who has started out in the fintech world without a financial background.
-You may be an expert in your own field, but that will not help much when you face a barrage of unfamiliar acronyms
-that people throw around like candy and expect you to understand and act on. I found myself in exactly that situation
-a long time ago, and this is the book I wished someone had handed me back then. It would have made my journey
-much faster and a good deal easier.
+This book is still for anyone who has started out in the fintech world without a financial background. You may be an expert in your own field, but that will not help much when you face a barrage of unfamiliar acronyms that people throw around like candy and expect you to understand and act on. I found myself in exactly that situation a long time ago, and this is the book I wished someone had handed me back then. It would have made my journey much faster and a good deal easier.
 
 The first edition focused on giving the reader a map. This second edition keeps the same promise, almost no code-first deep dives, no equations for their own sake, just concepts that make the system legible, but the map is now wider, denser, and more practical. Compared with the first edition, this edition adds well over a thousand lines of new material and rewrites key chapters that were a bit too brief in the first pass where obviously my aspiration to keep it short sometimes conflicted with the need for completeness and understandability. Some pseudo-code has in addition been added where it helps clarify the mechanics, but the focus is still on concepts, not implementation. The goal is still to give you a mental model that lets you reason about the system, not just translate jargon.
 
-The largest expansion is in the implied-orders material, which has been rebuilt from a short overview into two full chapters placed at the end of Part II, once the order book and the matching engine are familiar. The first is a complete walkthrough: the spread sign convention, a vector model from which every implied price formula follows, quantity, depth and priority rules, tick alignment, market-data publication, a first-generation algorithm, engineering invariants, and self-check exercises with worked solutions. The second follows chains of implied orders across many contract months and shows why every venue must limit how far implication is allowed to reach. The order-book chapter has also been expanded from concept to implementation shape: cache behavior, memory layout, single-threaded matching partitions, pool allocation, and step-by-step insert/cancel/sweep mechanics, including determinism concerns.
+The largest expansion is in the implied-orders material, which has been rebuilt from a short overview into two full chapters placed at the end of Part II, once the order book and the matching engine are familiar. The first is a complete walkthrough: the spread sign convention, a vector model from which every implied price formula follows, quantity, depth and priority rules, tick alignment, market-data publication, a first-generation algorithm, engineering invariants, and self-check exercises with worked solutions. The second follows chains of implied orders across many contract months and shows why every venue must limit how far implication is allowed to reach. The order-book chapter has also been expanded from concept to implementation shape: cache behavior, memory layout, single-threaded matching partitions, pool allocation, and step-by-step insert/cancel/sweep mechanics, including determinism concerns. 
 
 Several missing bridge topics are also now included explicitly. Part I now closes with listing (including the half-science, half-black-magic art of IPO valuation) and delisting mechanics (initial and continued standards, cure periods, reverse splits, voluntary delisting, direct listings, and SPAC pathways). Part II adds round-lot vs odd-lot treatment and a dedicated tick-size chapter (Rule 612, historical fraction pricing, Tick Size Pilot, and midpoint rounding). The auction material has been upgraded with auction-only order types, opening/closing cross mechanics, and manipulation-at-the-close context.
 
@@ -31,7 +27,7 @@ As before, this is an introduction, not a rulebook. Exchange rulebooks and venue
 
 Reasonable efforts have been made to ensure accuracy, but it would be foolish of me to believe that I never, during some late night or early morning of editing, swapped a pair of bid/ask columns or simply forgot a whole section that existed only in my notes or in my head.
 
-Enjoy the pleasure of finding things out and the triumph of being sure that the author was provably wrong! 
+Enjoy *the pleasure of finding things out* and the triumph of being sure that the author was provably wrong! 
 So, any typos, missing signs, bad explanations/grammar or faults otherwise, are mine and mine alone. I have no-one to blame!
 
 If you find any mistakes, errors or have any suggestions, please let me know at *johan162@gmail.com*. I genuinely appreciate it!
