@@ -2514,6 +2514,7 @@ def save_book_stats(books, circuit_breakers, path, halts) -> None:   # trimmed
             "last_buy_price":  ...,   # display prices (from_ticks)
             "last_sell_price": ...,
             "prev_close":      ...,
+            "last_trade_id":   ...,   # the trade that made prev_close
             "cb_window": {...},       # each breaker's reference window, so a
                                       # same-day restart halts where it would have
             "halt": {...},            # an operator halt still in force

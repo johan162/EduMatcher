@@ -1294,7 +1294,7 @@ class Engine:
             # prev_close); a recovery uncross that printed has the newer one.
             prev_close = persisted.get("prev_close")
             last = to_ticks(float(prev_close), sym) if prev_close is not None else None
-            book.restore_stats(lbp, lsp, last)
+            book.restore_stats(lbp, lsp, last, persisted.get("last_trade_id"))
             # L021: an operator's halt (no level, no timer) is the operator's
             # to lift and outlasts a restart; any other halt was on a timer
             # this process does not have, so the restart ends it. Set before
@@ -1525,6 +1525,12 @@ class Engine:
                     if book.last_buy_price is not None
                     else book.last_sell_price
                 )
+                # X58: a checkpoint of the same business day gives back the
+                # day's reference; re-centred on the restored price instead, a
+                # restarted engine would accept what the uninterrupted refuses.
+                saved = self._book_stats.get(sym, {}).get("collar")
+                if saved and datetime.fromtimestamp(saved["saved_ns"] / 1e9, self._session_tz()).date() == self._business_date():  # fmt: skip
+                    ref_ticks = int(saved["reference_price"])
                 if ref_ticks is not None:
                     sym_cfg.collar.symbol = sym
                     sym_cfg.collar.reference_price = ref_ticks
@@ -1609,6 +1615,7 @@ class Engine:
                 self._circuit_breakers,
                 target / BOOK_STATS_FILE.name,
                 self._halt_records(),
+                collars=self._collars,
             )
         except Exception as exc:
             self._dbg_count("eod_archive_errors")
@@ -1659,6 +1666,17 @@ class Engine:
             else:  # TRAILING_RATCHET
                 send(make_engine_trace_unchecked(symbol=rec[1], kind=kind, order_id=rec[2], stop_price_ticks=rec[3], last_price_ticks=rec[4], tick_decimals=get_tick_decimals(rec[1])))  # fmt: skip
         self._trace.clear()
+
+    def _centre_collars_on_close(self) -> None:
+        """Centre each static band on the day's close, the next day's
+        reference ("typically last closing price"), and publish the bands.
+        Set only at startup, a static band stayed where the engine started
+        for as long as it ran, and a restart moved it (X58)."""
+        for symbol, collar in self._collars.items():
+            book = self.books.get(symbol)
+            if book is not None and book.last_trade_price is not None:
+                collar.reference_price = book.last_trade_price
+        self._publish_bands()
 
     def _publish_bands(self) -> None:
         """``risk.band.<SYM>`` for each collared symbol: the static band and
@@ -6605,6 +6623,7 @@ class Engine:
             # so they do not silently carry into the next trading day (they were
             # previously only expired at process shutdown).
             self._expire_tif(TIF.DAY)
+            self._centre_collars_on_close()
             self._archive_eod()
             # No halt reset here (C11, decision Q3): _run_closing_backstop
             # above reopened every breaker-level halt, rest-of-day included;
@@ -7920,7 +7939,7 @@ class Engine:
         try:
             save_gtc_orders(self._resting_gtc_orders(), GTC_ORDERS_FILE)
             save_gtc_combos(list(self._combos.values()), GTC_COMBOS_FILE)
-            save_book_stats(self.books, self._circuit_breakers, BOOK_STATS_FILE, halts)
+            save_book_stats(self.books, self._circuit_breakers, BOOK_STATS_FILE, halts, collars=self._collars)  # fmt: skip
             self._saved_halts = halts
             self.metrics.gtc_flush_ms = (time.perf_counter() - started) * 1000.0
         except Exception as exc:
@@ -7977,6 +7996,7 @@ class Engine:
                 self._circuit_breakers,
                 BOOK_STATS_FILE,
                 self._halt_records(),
+                collars=self._collars,
             )
             log.info(
                 f"Saved book statistics for {len(self.books)} symbol(s) to {BOOK_STATS_FILE}"

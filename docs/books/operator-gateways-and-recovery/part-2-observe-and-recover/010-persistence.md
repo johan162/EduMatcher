@@ -465,8 +465,11 @@ back on restore, so values round-trip exactly regardless of a symbol's `tick_dec
 
 ```json
 {
-  "AAPL": {"last_buy_price": 150.25, "last_sell_price": 149.80, "prev_close": 150.10},
+  "AAPL": {"last_buy_price": 150.25, "last_sell_price": 149.80, "prev_close": 150.10,
+           "last_trade_id": "000003-000189944",
+           "collar": {"saved_ns": 1796668829995281020, "reference_price": 15010}},
   "MSFT": {"last_buy_price": null, "last_sell_price": 415.50, "prev_close": 415.50,
+           "last_trade_id": "000003-000189901",
            "halt": {"level": "ADMIN_SYMBOL", "source": "ADMIN"}}
 }
 ```
@@ -480,6 +483,8 @@ restart does with each kind of halt is step 6a of
 - `last_buy_price`: display price of the most recent trade where the buyer was the aggressor
 - `last_sell_price`: display price of the most recent trade where the seller was the aggressor
 - `prev_close`: display price of the most recent trade overall (`last_trade_price`), carried forward as the next session's previous-close reference
+- `collar` (a collared symbol only): the static band's reference in ticks and when it was saved. A restart on the same business day keeps it, so the day's band does not move; on a later day the reference is resolved afresh. At each close the engine sets it to the day's last trade price
+- `last_trade_id`: the id of that trade. A stop that arrives already breached by `prev_close` after a restart triggers at once, and its `order.triggered` names this trade as `trigger_trade_id`
 - `null` means no trade of that type occurred during the session
 
 On startup, persisted values **override** any `last_buy_price` / `last_sell_price` seeded

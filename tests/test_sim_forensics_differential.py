@@ -262,6 +262,70 @@ def test_the_re_runs_write_nothing_into_the_data_dir(
     assert sorted(data.rglob("*")) == before
 
 
+def test_every_engine_stamps_its_trades_as_the_live_engine_did(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """Each command's chain carries the live trades' stamps, a millisecond
+    apart (one for each trade the command makes). The reference re-run took them all and the lanes fed the same
+    command after it got none: a lane's breaker window then held other
+    times, and a print at its edge moved the reference a tick (wp11 soak,
+    X54: INCY, E7 under both transforms)."""
+    data = write_day(tmp_path / "data", "s3-complex")
+    log = data / "audit.log"
+    out = []
+    day = ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS")
+    for n, line in enumerate(log.read_text().splitlines(keepends=True)):
+        out.append(line)
+        if n == 0:  # open the session after the startup
+            out += [f"[2026-10-28T07:00:00.000+00:00] [session.transition] [seq={900 + i} msg=S{i} chain=S{i}] {json.dumps({'to_state': st})}\n" for i, st in enumerate(day)]  # fmt: skip
+        if "[order.new]" not in line:
+            continue
+        p = json.loads(line.split("] ", 3)[3])
+        chain = line.split("chain=", 1)[1].split("]", 1)[0]
+        ts = line[1:30]
+        for k in range(20):  # more than the command trades
+            stamp = 1_800_000_000_000_000_000 + n * 1_000_000_000 + k * 1_000_000
+            body = {"symbol": p["symbol"], "ts_ns": stamp}
+            out.append(f"[{ts}] [trade.executed] [seq={1000 + 20 * n + k} msg=T{n}-{k} chain={chain}] {json.dumps(body)}\n")  # fmt: skip
+    log.write_text("".join(out))
+    r = differential._Run(open_ds(data))
+    r.run()
+
+    def stamps(e: engine_main.Engine) -> dict[str, list[int]]:
+        return {s: [t for t, _ in cb.trade_history] for s, cb in e._circuit_breakers.items()}  # fmt: skip
+
+    reference = stamps(r.ref.engine)
+    assert any(reference.values())
+    for t, lane in r.e7.lanes:
+        assert stamps(lane.engine) == reference, t.name
+
+
+def test_e6_leaves_out_a_book_whose_breaker_halt_the_restart_ended(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """A restart ends every breaker halt (L021): its timer died with the
+    process. From there the restored engine trades a book the reference
+    still holds halted, by design (wp11 soak, X57: ABNB at restarts 35 and
+    36, halted in the reference only, met the live traders' orders)."""
+    data = write_day(tmp_path / "data", "s3-complex")
+    restart = differential._Recovery.restart
+
+    def halted_first(self: Any) -> None:
+        if self.restarts == 0:
+            ref = self.run.ref.engine
+            for sym in ref.books:
+                cb = ref._circuit_breakers[sym]
+                cb.halted, cb.triggered_level, cb.halt_source = True, "L1", "CB"
+                ref._halted_symbols[sym] = True
+        restart(self)
+
+    with mock.patch.object(differential._Recovery, "restart", halted_first):
+        out = run_e(open_ds, data, every=10, span=30)["E6"]
+    assert out.samples == []
+    # The reference stays halted, so both restarts end all three books' halts.
+    assert "books whose breaker halt the restart ended (by design) not compared: 6" in out.note  # fmt: skip
+
+
 def test_e6_leaves_out_a_combo_on_a_reseeded_book(
     tmp_path: Path, open_ds: OpenDataset
 ) -> None:
@@ -299,3 +363,27 @@ def test_snapped_equates_floats_a_decimal_apart_only() -> None:
     far = {"fill_price": 79.38035156, "price": 1.0, "qty": 5}
     assert differential._snapped(near, ref) == ref
     assert differential._snapped(far, ref) == far
+
+
+def test_e7_the_close_centres_the_shifted_collars_in_the_original_prices(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The close centres each static collar on the last trade and publishes
+    the bands (X58). The shifted engine keeps its collars in the original
+    prices; given its shifted last trade it published every band
+    ``_E7_SHIFT`` ticks high and would collar the next day there (wp12
+    soak, X59: E7 300 symbols at the first close)."""
+    data = write_day(tmp_path / "data", "s3-complex")
+    log = data / "audit.log"
+    day = ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS", "CLOSING_AUCTION", "CLOSED")
+    lines = log.read_text().splitlines(keepends=True)
+    opening = [f"[2026-10-28T07:00:00.000+00:00] [session.transition] [seq={900 + i} msg=S{i} chain=S{i}] {json.dumps({'to_state': s})}\n" for i, s in enumerate(day[:3])]  # fmt: skip
+    closing = [f"[2026-10-28T07:01:0{i}.000+00:00] [session.transition] [seq={990 + i} msg=C{i} chain=C{i}] {json.dumps({'to_state': s})}\n" for i, s in enumerate(day[3:])]  # fmt: skip
+    log.write_text("".join(lines[:1] + opening + lines[1:] + closing))
+    r = differential._Run(open_ds(data))
+    r.run()
+    reference = {s: c.reference_price for s, c in r.ref.engine._collars.items()}
+    assert reference and reference != {s: c.reference_price for s, c in fresh_engine(r.config, _Sink(), tmp_path / "e")._collars.items()}  # fmt: skip
+    for t, lane in r.e7.lanes:
+        assert {s: c.reference_price for s, c in lane.engine._collars.items()} == reference, t.name  # fmt: skip
+    assert run_e(open_ds, data)["E7"].samples == []

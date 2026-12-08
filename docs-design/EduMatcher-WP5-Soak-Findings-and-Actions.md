@@ -13,7 +13,13 @@ and confirmed by a further soak the same day: C12, D1, D2 and D11 pass
 the close rule, X46–X48 and the slow checks: 0 loss, 50 of 53 pass; the
 three failures (E6, E7, G3) are forensics-harness bugs, none in the engine,
 fixed as X49–X51; E6 and E7 then pass on that data
-([§10](#10-midnight-soak-with-the-slow-checks-2026-12-07)).
+([§10](#10-midnight-soak-with-the-slow-checks-2026-12-07)). The next soak
+(wp11, 2026-12-07) is not a valid verification: host load stopped the whole
+stack twice; of its nine failures, five follow from those stops and four
+came before them or do not depend on them: X52–X55 (forensics model and
+harness bugs) and two engine gaps a restart exposes, X56 (last trade id)
+and X58 (static collar); all fixed
+([§11](#11-wp11-soak-disturbed-2026-12-07)).
 
 ## Summary
 
@@ -1241,3 +1247,113 @@ Data: `wp10-runs/` (container log, all DBs, audit log, `log.db`, forensics
 report, `300-analysis.txt`, the tested-tree diff), plus `300-e567/` (E6/E7
 re-run read-only with 50 samples each) and `300-x49-x51/` (E6/E7 with the
 fixes).
+
+## 11. wp11 soak, disturbed (2026-12-07)
+
+### 11.1 Run
+
+Image `0.87.1-wp11`, built from the clean tree at `ced923b20` (X49–X51).
+Fresh data directory, 300 AI traders, `EM_SPEED=24`, seven hours, then
+forensics with `--slow` on a read-write mount (on purpose, to prove X51).
+A first start at 09:59 was cut by a power outage at about 12:13; it is kept
+as `wp11-runs-aborted-power/` and not used. The restart ran 13:47–20:47.
+
+Host load (another job, about an hour, host CPU at 99–100 % from 19:31)
+disturbed the run. At 19:34 and again at 19:50 every process except
+pm-ai-swarm logged `stop requested` within the same millisecond and closed
+in order: a stop by signal from outside the stack, not a crash; the host
+shows no OOM kill. `EM_RESTART_DEAD` restarted them each time. Until 19:34
+the run is clean and comparable with wp10.
+
+**This run does not verify X49–X51.** It needs a repeat on a quiet host.
+
+### 11.2 Forensics
+
+44 of 53 pass; 0 trade loss (A1–A5, B1–B5, B8 pass) and every matching,
+breaker and persistence check passes (D1–D8, D10–D12). G3 passes: the
+archive was not rewritten (X51 holds). Each failure, by cause:
+
+| Check | Count | Cause | Status |
+|---|---:|---|---|
+| C1 | 6,391 | orders acked in the minute pm-stats was down after the 19:34 stop | from the stops |
+| B7 | 15 | every process dropped about 18 health beacons during the stops | from the stops |
+| B6 / C6 | 6 / 7 | monitor counters off by 1–3 across the restart | from the stops |
+| C12 | 261 | `AUTH_REQUIRED` refusals at 19:52 while the gateways logged on again | from the stops |
+| E7 | 286 of 288 | "Gateway not connected" reasons around 19:52 | from the stops |
+| D9 | 3 | the replay's uncross cascade order (X52) and OCO legs (X53) | **fixed: 3 → 0** |
+| E7 | 2 of 288 | INCY: lanes stamped their prints with the wrong time (X54) | **fixed: 2 → 0** |
+| E2 | 1 | HAL: a quoted id prefix two re-run ids shared (X55) | **fixed** (random; not reproducible) |
+| E6 | 2 of 4 | O, WELL: restart forgets the last trade's id (X56) | **fixed (engine)** |
+| E6 | 2 of 4 | ABNB: a restart re-centres the static collar (X58) | **fixed (engine)** |
+
+### 11.3 The failures before the stops
+
+**D9 (3): the replay ran the reopen's stops in the wrong order (X52) and
+dropped an OCO leg that still rested (X53).** In the COP reopen at 16:59
+UTC the uncross released two stop-limits; the first traded and released a
+trailing stop. The engine's `run_stops` is first-in first-out, so the
+second stop-limit traded nothing and rested before the trailing stop hit
+it. The replay's uncross cascade picked the next trade's aggressor instead
+and ran the trailing stop first, against a book without the stop-limit (one
+D9, and the COP snapshot one more). In NET at 15:52 an OCO limit leg traded
+on entry and rested; its print triggered a stop that hit it; only then did
+the engine take the stop leg, which found no bid and was cancelled, ending
+the limit leg. The replay never rests an order the dispatch ends, but this
+leg lived until its sibling ended. Both are forensic-model bugs. Re-run of
+the matching checks on this data with the fixes: D9 3 → 0, C7, D2, D4–D6 0.
+
+**E7 (2): the lanes' prints lost their live stamps (X54).** The re-run
+gives each print of an input the live engine's stamp from a queue, and the
+reference re-run used the queue up: every E5/E6/E7 engine fed the same
+input after it stamped its prints with the input's first time. A print on
+the breaker window's edge then moved INCY's reference by a tick (107.99
+against 107.98), in both transforms. A harness bug; the E6 restarts were
+ruled out (the difference stays with E6 off). With the fix, INCY's E7 is
+gone on the first 261,000 commands.
+
+**E2 (1): one id prefix stood for two orders (X55).** An OCO reason quotes
+its sibling's 8-character id prefix; the re-run maps re-run prefixes to
+live ones, one each. Its ids are random, and an instrumented re-run of the
+first two hours saw nine prefixes bound twice in 240,784 bindings, the
+second replacing the first. The HAL reason then read as another order. A
+harness bug, and most likely the random OCO-prefix difference noted in
+§10.3; the run's ids are gone, so this one case cannot be replayed. The map
+now keeps every pairing.
+
+**E6 (2): a restarted engine forgot its books' last trade id (X56).** `book_stats.json` keeps each book's last trade price but not its
+id. A stop that arrives already breached by that price triggers on entry,
+and the restored engine publishes its `order.triggered` without
+`trigger_trade_id`, where the uninterrupted engine names the trade (O,
+WELL, restart 22). It did not happen at the live restarts of this run, but
+the code path is there. Fixed in the engine: `book_stats.json` now keeps
+`last_trade_id` next to `prev_close`, and the restore sets it with the
+price.
+
+**E6 (2): a restart re-centred the static collar (X58).** At E6
+restarts 35 and 36 the restored engine accepted and rested an ABNB buy at
+216.93 that the uninterrupted reference refused as a static collar breach.
+A static collar's reference is set only when the engine starts, from its
+last buy price, and never moves after: the reference re-run, which runs
+through all seven trading days in one process, still had 179.28 (band up
+to 215.13); the restored engine, like the live engine after its 18:34
+restart, re-centred on 216.63. Whether an order is accepted depends on
+whether the engine restarted. Confirmed with a diagnostic re-run of the
+reference. Fixed in the engine (decided: both): at each close the reference
+moves to the day's last trade price, the next day's reference, and the new
+band is published; `book_stats.json` keeps the day's reference, so a restart
+on the same business day keeps the band where the day began.
+
+Chasing it first suggested a breaker halt the restart ended; that was not
+the cause here, but it is a real gap in E6 and is fixed as X57 (a restart
+ends breaker halts by design, so E6 now leaves those books out).
+
+### 11.4 Status
+
+X52–X58 are fixed with tests (uncommitted); X56 and X58 change the engine.
+Black, flake8, mypy and pyright are clean. E6 on the whole wp11 run: 4 → 2 with
+X52–X57 (both X58), and 0 with X58 (all 4.28 M commands, 42 restarts).
+The full suite passes (17,337 tests, 92.45 % coverage). A next soak on a quiet host should verify X49–X56 together.
+
+Data: `wp11-runs/` (container log, all DBs, audit log, `log.db`, forensics
+report).
+

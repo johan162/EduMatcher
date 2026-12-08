@@ -205,6 +205,12 @@ class _Run:
                 continue
             self.flag(cid, symbol=g, command_no=self.n, diffs=diffs[:4], **context)
 
+    def feed(self, engine: engine_main.Engine, topic: str, p: dict[str, Any]) -> None:  # fmt: skip
+        """*engine* takes the input the reference just took, its trades
+        stamped as the live engine's were (X54)."""
+        self.clock.rewind()
+        apply(engine, topic, p)
+
     # --- the pass ------------------------------------------------------------
 
     def run(self) -> None:
@@ -309,7 +315,7 @@ class _Isolation:
         if symbol is None:
             self.broadcast.append((topic, p))
             for s, each in self.lanes.items():
-                apply(each.engine, topic, p)
+                self.run.feed(each.engine, topic, p)
                 if s not in self.combined:
                     self.run.compare("E5", each, each.sink.take(), ref, {s}, ignore=_ENGINE_WIDE, command=topic, chain=chain)  # fmt: skip
                 else:
@@ -318,7 +324,7 @@ class _Isolation:
         lane = self.lane(symbol)
         if lane is None or symbol in self.combined:
             return
-        apply(lane.engine, topic, p)
+        self.run.feed(lane.engine, topic, p)
         mine = lane.sink.take()
         others = set(self.run.where.group(ref)) - {symbol, None}
         if others and "E5-other" not in lane.diverged:
@@ -404,7 +410,7 @@ class _Recovery:
         if self.lane is not None:
             if topic == "order.combo":
                 self.taint(str(p.get("combo_id")), [str(leg.get("symbol")) for leg in p.get("legs") or []])  # fmt: skip
-            apply(self.lane.engine, topic, p)
+            self.run.feed(self.lane.engine, topic, p)
             mine = [(t, x) for t, x in self.lane.sink.take() if x.get("combo_id") not in self.tainted]  # fmt: skip
             ref = [(t, x) for t, x in ref if x.get("combo_id") not in self.tainted]
             if topic == "order.combo" and str(p.get("combo_id")) in self.tainted:
@@ -439,17 +445,30 @@ class _Recovery:
         # A restart seeds a market maker's quote again where it has none
         # live (seed_once, docs-design/EduMatcher-Revised-Quote-Persistence.md
         # §5.4): those books differ by design from here on.
+        started = sink.take()
         reseeded = {
             str(p["symbol"])
-            for topic, p in sink.take()
+            for topic, p in started
             if topic.startswith("order.ack.") and p.get("is_seed")
         }
         self.reseeded += len(reseeded)
+        # A restart ends every breaker halt, its timer gone with the process
+        # (L021): the restored engine trades a book the reference holds
+        # halted until its reopen, so those differ by design too (X57).
+        ended = {
+            str(p["symbol"])
+            for topic, p in started
+            if topic.startswith("circuit_breaker.resume.")
+        }
+        if ended:
+            self.run.notes["E6"]["books whose breaker halt the restart ended (by design) not compared"] += len(ended)  # fmt: skip
         for gw in sorted(ref._connected_participants):
             if gw in self.connects:
                 engine._dispatch_pull_message("system.gateway_connect", self.connects[gw])  # fmt: skip
         sink.take()
-        lane = self.lane = _Lane(engine, sink, diverged=set[str | None](reseeded))
+        lane = self.lane = _Lane(
+            engine, sink, diverged=set[str | None](reseeded | ended)
+        )
         self.tainted = set()
         for c in ref._combos.values():
             if c.status in (ComboStatus.PENDING, ComboStatus.PARTIALLY_MATCHED):
@@ -570,6 +589,14 @@ class _ShiftedCollar(CollarConfig):
     """A collar the E7-shifted engine applies in the original prices."""
 
     e7_shift: int = 0
+
+    def __setattr__(self, name: str, v: Any) -> None:
+        # The close centres the collar on the engine's (shifted) last trade
+        # (X58); it stays in the original prices (X59). In __init__ the
+        # shift is still the class default 0.
+        if name == "reference_price":
+            v -= self.e7_shift
+        super().__setattr__(name, v)
 
 
 def _collar_in_original_prices(
@@ -732,7 +759,7 @@ class _Metamorphic:
 
     def step(self, topic: str, p: dict[str, Any], ref: Msgs, chain: str) -> None:
         for t, lane in self.lanes:
-            apply(lane.engine, *t.command(topic, p))
+            self.run.feed(lane.engine, *t.command(topic, p))
             mine = [t.output(tp, x) for tp, x in lane.sink.take()]
             self.run.compare("E7", lane, mine, ref, None, t.exact, ignore=_ENGINE_WIDE, transform=t.name, command=topic, chain=chain)  # fmt: skip
 

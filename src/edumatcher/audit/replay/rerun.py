@@ -248,6 +248,7 @@ class LiveClock:
     def __init__(self, ns: int) -> None:
         self.ns = ns
         self.trade_stamps: dict[str, deque[int]] = {}
+        self._stamps: dict[str, list[int]] = {}
 
     def time_ns(self) -> int:
         return self.ns
@@ -255,14 +256,21 @@ class LiveClock:
     def follow(self, live: Live) -> None:
         """Move to the time the live engine stamped first for the input that
         published *live*, if it stamped one; never back."""
-        self.trade_stamps = {}
+        self._stamps = {}
         for topic, p in live:
             if topic == TOPIC_TRADE_EXECUTED and isinstance(p.get("ts_ns"), int):
-                self.trade_stamps.setdefault(p["symbol"], deque()).append(p["ts_ns"])
+                self._stamps.setdefault(p["symbol"], []).append(p["ts_ns"])
+        self.rewind()
         for topic, p in live:
             if topic.startswith(_STAMPED) and isinstance(p.get("ts_ns"), int):
                 self.ns = max(self.ns, int(p["ts_ns"]))
                 return
+
+    def rewind(self) -> None:
+        """The input's trade stamps again, for the next engine fed the same
+        input: each trade takes its stamp, so one engine uses them up (the
+        differential checks run several, X54)."""
+        self.trade_stamps = {s: deque(v) for s, v in self._stamps.items()}
 
 
 @contextmanager
@@ -293,7 +301,10 @@ class _Ids:
     def __init__(self) -> None:
         self.to_live: dict[str, str] = {}
         self.to_rerun: dict[str, str] = {}
-        self.prefix: dict[str, str] = {}
+        #: Each re-run id prefix and the live prefixes of the ids it begins:
+        #: 8 hex digits repeat among a run's ~10^6 ids (wp11 soak: 9 by
+        #: mid-run), so one prefix can stand for several (X55).
+        self.prefix: dict[str, set[str]] = {}
 
     def same(self, rerun: str, live: str) -> bool:
         if rerun == live and rerun not in self.to_live:
@@ -304,11 +315,18 @@ class _Ids:
         if live in self.to_rerun:
             return False
         self.to_live[rerun], self.to_rerun[live] = live, rerun
-        self.prefix[rerun[:8]] = live[:8]
+        self.prefix.setdefault(rerun[:8], set()).add(live[:8])
         return True
 
-    def text(self, rerun: str) -> str:
-        return _ID_PREFIX.sub(lambda m: self.prefix.get(m.group(), m.group()), rerun)
+    def same_text(self, rerun: str, live: str) -> bool:
+        """Whether *rerun* says what *live* does, an id prefix it quotes
+        standing for the live prefix of an id bound to one it begins."""
+        if _ID_PREFIX.split(rerun) != _ID_PREFIX.split(live):
+            return False
+        return all(
+            theirs in self.prefix[mine] if mine in self.prefix else theirs == mine
+            for mine, theirs in zip(_ID_PREFIX.findall(rerun), _ID_PREFIX.findall(live))
+        )
 
     def inbound(self, obj: Any) -> Any:
         """A live command, in the re-run's ids."""
@@ -346,7 +364,7 @@ def _diff(ids: _Ids, rerun: Any, live: Any, path: str) -> list[str]:
             _TRADE_ID.match(rerun) and _TRADE_ID.match(live)
         ):
             return [] if ids.same(rerun, live) else [f"{path}: {rerun} is not {live}"]
-        return [] if ids.text(rerun) == live else [f"{path}: {rerun!r} != {live!r}"]
+        return [] if ids.same_text(rerun, live) else [f"{path}: {rerun!r} != {live!r}"]
     if rerun != live:
         return [f"{path}: {rerun!r} != {live!r}"]
     return []

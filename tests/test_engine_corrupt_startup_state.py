@@ -161,6 +161,8 @@ _GOOD_STATS = {"last_buy_price": 101.0, "last_sell_price": 100.5, "prev_close": 
         {"last_sell_price": True},
         {"last_buy_price": float("nan")},
         {"prev_close": -1.0},
+        {"prev_close": 101.0, "last_trade_id": 7},
+        {"prev_close": 101.0, "last_trade_id": ""},
         "not an entry",
     ],
 )
@@ -221,6 +223,40 @@ def test_a_well_formed_breaker_window_is_kept(tmp_path: Path) -> None:
         {"AAPL": entry, "MSFT": {"last_buy_price": None}},
         0,
     )
+    assert _copies(path) == []
+
+
+@pytest.mark.parametrize(
+    "collar",
+    [
+        {"saved_ns": 1},  # no reference
+        {"saved_ns": "x", "reference_price": 10000},
+        {"saved_ns": 1, "reference_price": 100.5},
+        {"saved_ns": 1, "reference_price": 0},
+        [],
+    ],
+)
+def test_a_corrupt_collar_reference_is_dropped_and_the_prices_kept(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture, collar: Any
+) -> None:
+    path = tmp_path / "book_stats.json"
+    path.write_text(json.dumps({"AAPL": {**_GOOD_STATS, "collar": collar}}))
+
+    with caplog.at_level(logging.CRITICAL, logger="edumatcher.engine.persistence"):
+        stats, failed = load_book_stats(path)
+
+    assert stats == {"AAPL": _GOOD_STATS}
+    assert failed == 1
+    assert len(_copies(path)) == 1
+    assert len(caplog.records) == 1
+
+
+def test_a_well_formed_collar_reference_is_kept(tmp_path: Path) -> None:
+    path = tmp_path / "book_stats.json"
+    entry = {**_GOOD_STATS, "collar": {"saved_ns": 5, "reference_price": 10100}}
+    path.write_text(json.dumps({"AAPL": entry}))
+
+    assert load_book_stats(path) == ({"AAPL": entry}, 0)
     assert _copies(path) == []
 
 

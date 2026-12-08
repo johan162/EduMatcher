@@ -30,6 +30,7 @@ from tests.sim_forensics_world import OpenDataset, opener
 from edumatcher.sim_forensics import checks  # noqa: F401,E402  (registers the checks)
 from edumatcher.sim_forensics.audit import audit_files, run_config_text  # noqa: E402
 from edumatcher.sim_forensics.checks.rerun import (  # noqa: E402
+    _Ids,
     BREAKER_TIMER,
     _Sink,
     apply,
@@ -471,3 +472,18 @@ def test_the_e_checks_skip_without_the_engine_start(
     edit(data, "[system.startup]", lambda ln: [])
     results = run_checks(open_ds(data), [REGISTRY[i] for i in E], 10)
     assert {r.status for r in results} == {"SKIPPED"}
+
+
+def test_a_quoted_prefix_two_rerun_ids_share_still_names_each() -> None:
+    """Two re-run ids begin with the same 8 hex digits (wp11 soak: 9 such
+    pairs by mid-run). The second binding replaced the first's prefix, and an
+    OCO reason quoting the first then named the wrong order (X55: E2 on HAL,
+    'OCO sibling 639eda63 reached FILLED')."""
+    ids = _Ids()
+    assert ids.same("639eda63" + "a" * 24, "13a8d630" + "b" * 24)
+    assert ids.same("639eda63" + "c" * 24, "77f0e2a1" + "d" * 24)
+    for live in ("13a8d630", "77f0e2a1"):
+        assert ids.same_text("OCO sibling 639eda63 reached FILLED", f"OCO sibling {live} reached FILLED")  # fmt: skip
+    assert not ids.same_text("OCO sibling 639eda63 reached FILLED", "OCO sibling 0badf00d reached FILLED")  # fmt: skip
+    assert not ids.same_text("OCO sibling 639eda63 reached CANCELLED", "OCO sibling 13a8d630 reached FILLED")  # fmt: skip
+    assert ids.same_text("OCO sibling 12345678 reached FILLED", "OCO sibling 12345678 reached FILLED")  # fmt: skip

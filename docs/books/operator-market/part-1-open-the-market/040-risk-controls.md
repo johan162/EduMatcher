@@ -196,7 +196,7 @@ EduMatcher supports two independent collar bands, both configured per symbol:
 
 | Band | Measured from | Purpose |
 |---|---|---|
-| **Static band** | Reference price (typically last closing price, set in config) | Wide safety net; catches gross errors |
+| **Static band** | Reference price: the last close (on the first day, the price set in config) | Wide safety net; catches gross errors |
 | **Dynamic band** | Last traded price in this session | Tighter rolling band; tracks intra-day moves |
 
 Both bands are expressed as a *percentage of the relevant reference price*.
@@ -206,7 +206,7 @@ nominal percentage:
 
 | Band | Reference price used |
 |---|---|
-| Static | Resolved opening price at startup — persisted last price if available, else `last_buy_price`, else `last_sell_price` (converted to ticks) |
+| Static | The last close: at each close it moves to the day's last trade price. At startup, the day's reference if the engine restarts on the same business day; otherwise resolved from the persisted last price if available, else `last_buy_price`, else `last_sell_price` (converted to ticks) |
 | Dynamic | Last executed trade price in the current session |
 
 The dynamic band is skipped entirely when no trade has occurred yet in the session.
@@ -322,6 +322,13 @@ preferring a persisted last price from `book_stats.json`, then the configured
 `last_buy_price`, then `last_sell_price` (converted to ticks).  The circuit
 breaker seeds its reference from the same resolved value, so both controls agree
 at the open — see [Day one (IPO) behaviour](#day-one-ipo-behaviour).
+
+The static reference then holds for the whole trading day. At each close
+(the transition to `CLOSED`) it moves to the day's last trade price, the next
+day's reference, and the engine publishes the new band (`risk.band.<SYM>`).
+`book_stats.json` keeps the day's reference, so a restart on the same
+business day keeps the band where the day began rather than re-centring it on
+the price the symbol has moved to.
 
 
 
