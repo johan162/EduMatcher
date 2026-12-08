@@ -28,6 +28,7 @@ from edumatcher.audit.replay.rerun import (  # noqa: F401  (re-exported for the 
     fresh_engine,
     inputs,
     live_clock,
+    scratch_data,
 )
 
 __all__ = [
@@ -46,6 +47,7 @@ __all__ = [
     "fresh_engine",
     "inputs",
     "live_clock",
+    "scratch_data",
 ]
 
 

@@ -897,7 +897,7 @@ class _Replay:
         if not matching:
             if o.kind in _STOP_TYPES:
                 book.arm(o, self._next_seq())
-            elif o.kind in ("LIMIT", "ICEBERG") and o.id not in dying:
+            elif o.kind in ("LIMIT", "ICEBERG") and self._rests(o, dying):
                 book.rest(o, self._next_seq())
             return False
         if o.kind in _STOP_TYPES and not o.triggered:
@@ -914,7 +914,7 @@ class _Replay:
                 return False
             self._convert(book, o)
         traded = self._sweep(book, o, dying)
-        if o.remaining > 0 and o.kind in ("LIMIT", "ICEBERG") and o.id not in dying:
+        if o.remaining > 0 and o.kind in ("LIMIT", "ICEBERG") and self._rests(o, dying):
             book.rest(o, self._next_seq())
         if traded and cascade:
             # First in, first out, as the engine runs them: a stop-limit
@@ -925,6 +925,13 @@ class _Replay:
                 if self._process(book, nxt, True, dying, cascade=False):
                     pending += self._checkpoint(book)
         return traded
+
+    def _rests(self, o: _Order, dying: set[str]) -> bool:
+        """Whether *o* rests: not if the dispatch ends it, but for an OCO leg
+        its sibling ends -- that happens later in the dispatch, and until
+        then the leg rests and trades (X53). A leg pulled before it would
+        rest never gets here (:meth:`_pulled`)."""
+        return o.id not in dying or self.dead.get(o.id) == "OCO_SIBLING"
 
     def _convert(self, book: _Book, o: _Order) -> None:
         book.stops.pop(o.id, None)
@@ -1274,9 +1281,11 @@ class _Replay:
         # The stops the print triggers run as one FIFO cascade, the stops
         # their trades release queuing behind them (Engine._run_uncross
         # calls book.run_stops, the same cascade a continuous trade runs).
+        # First in, first out, never the next trade's aggressor: a stop that
+        # trades nothing rests before the next one runs (X52).
         queue = self._checkpoint(book)
         while queue:
-            if self._process(book, self._pick(queue), True, dying, cascade=False):
+            if self._process(book, queue.pop(0), True, dying, cascade=False):
                 queue += self._checkpoint(book)
 
     # --- snapshots -------------------------------------------------------

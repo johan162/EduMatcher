@@ -1,13 +1,13 @@
 # The Order Book, The Exchange's Memory
 
 
-The **order book** (also called the **limit order book** or **LOB**) is the central data structure of a matching engine [1] [2]. It is the live record of every resting order in the market, all the buyers waiting to buy and all the sellers waiting to sell, organised by price.
+The **order book** (also called the **limit order book** or **LOB**) is the central data structure of a matching engine [1] [2]. It records the buy and sell orders resting for one instrument at one venue, organised by price. Another venue trading the same instrument has its own book. A public feed may show only part of what the engine knows.
 
 ![The Order Book](assets/order-book-illustration-small2.png)
 
 ***Figure 1:** The most important data structure in an Exchange - the book.*
 
-> **Key idea:** The order book contains only *resting* orders, those waiting for a counterparty. The current "market price" is derived from the book (as the mid of best bid and ask) or from the last trade, not from a stored field.
+> **Key idea:** A continuous book records quantities still waiting to trade, including the remainder of a partly filled order. The best bid and ask describe current quotes; the last trade describes an execution that already happened. Neither is a single price at which the whole market trades.
 
 Think of it as two sorted lists:
 
@@ -15,7 +15,7 @@ Think of it as two sorted lists:
 
 **The ask side** (also called the **offer side**), all resting sell orders, sorted from the lowest price (most attractive for buyers) up to the highest. A seller asking $150.35 is at the top of the ask side if no one is asking less.
 
-**What a real order book looks like.** At any given moment, a simplified snapshot of the AAPL book might be:
+**What a real order book looks like.** Here is a simplified snapshot of displayed AAPL depth on one venue. Each row aggregates the quantity at a price on each side; the two sides are independent.
 
 | Bid Qty | Bid Price |                                  | Ask Price | Ask Qty |
 |--------:|:---------:|----------------------------------|:---------:|:--------|
@@ -24,7 +24,7 @@ Think of it as two sorted lists:
 |   3,200 |  $150.32  |                                  |  $150.37  | 1,000   |
 |     800 |  $150.31  |                                  |  $150.38  | 4,200   |
 
-The **spread** here is $150.35 − $150.34 = $0.01. The **mid price** is ($150.34 + $150.35) / 2 = $150.345. If a market sell order for 3,500 shares arrives, it sweeps bid size: 2,000 shares at $150.34 (exhausting that level), then 1,500 at $150.33 (also exhausting that level). The new best bid after the sweep is $150.32 with 3,200 shares remaining at that price level.
+The **spread** here is $150.35 − $150.34 = $0.01. The **mid price** is ($150.34 + $150.35) / 2 = $150.345. Assume the quoted orders are still there and eligible when a market sell for 3,500 shares reaches the engine, with no hidden liquidity, protections or routing changing the result. It fills 2,000 shares at $150.34 (exhausting that level), then 1,500 at $150.33 (also exhausting that level). The new best bid is $150.32 with 3,200 shares remaining at that level.
 
 ## A Note on Implementation
 
@@ -32,52 +32,52 @@ It is probably safe to say that no other data structure in an exchange is as hea
 
 ### Principles of order book design
 
-**Constant-time best price access.** The single most frequent operation is reading or modifying the best bid or best ask. Any design that requires traversal to find the top of book is immediately disqualified. Real implementations maintain direct pointers or indices to the best price level on each side, updated as levels are created or exhausted.
+**Constant-time best price access.** Caching a pointer or an index to the best price level on each side makes *reading* the best price constant time. Maintaining that cache is a separate cost: when the best level empties, the engine must find the next occupied level or record that the side is empty.
 
-**O(1) insertion at an existing price level.** Once the correct price level is located, appending an order to the back of the queue at that level must be constant time. A doubly-linked list per price level is the classic choice: it gives O(1) append and O(1) removal by pointer (important for cancellations, which are the most common message type in modern markets).
+**O(1) insertion at an existing price level.** Once the correct price level is located, a FIFO queue can append a new order in constant time. A doubly-linked list with a tail pointer is one classic choice: it gives O(1) append and O(1) removal given a pointer to the node. This does not include looking up the order ID or removing an empty price level.
 
-**Efficient price-level lookup.** Finding the correct price level for a new limit order requires a structure keyed on price. Options include sorted arrays, red-black trees, skip lists, and direct-indexed arrays (when the price range is bounded and the tick size is fixed). Direct indexing by price offset is $O(1)$ and is preferred when applicable, at the cost of pre-allocated memory for the entire price range.
+**Efficient price-level lookup.** Finding the correct price level for a new limit order requires a structure keyed on price. Options include sorted arrays, red-black trees, skip lists, and direct-indexed arrays (when the price range is bounded and the tick size is fixed). Direct indexing by price offset gives $O(1)$ access to a *known* price, at the cost of space for empty ticks. A plain array can still have to scan a long gap to find the next occupied price; a bitmap or a separate index can help.
 
-**Minimise allocations on the hot path.** Dynamic memory allocation (malloc/new) is unpredictable in latency due to fragmentation and system calls. High-performance engines pre-allocate pools of order objects and price-level nodes at startup, then dispense and recycle from the pool during trading, achieving deterministic allocation latency.
+**Minimise allocations on the hot path.** General-purpose allocation can introduce latency spikes. Pre-allocated pools of order objects and price-level nodes avoid that work while the pools have capacity. A production design still needs an explicit policy for pool exhaustion.
 
 ### Aligning software architecture with hardware
 
-Modern CPUs are fast enough that raw instruction throughput is rarely the bottleneck. Instead, the limiting factor is **memory access latency**: an L1 cache hit takes ~1ns, an L3 hit takes ~10ns, but a main-memory fetch costs 50–100ns. A single cache miss during a match can dominate total processing time. This hardware reality drives several architectural choices:
+A matching loop that follows pointers from one order to the next can spend more time waiting for memory than doing arithmetic. As an order-of-magnitude guide, an L1 hit can take about a nanosecond, while fetching from main memory can take tens of nanoseconds or more. The exact costs depend on the hardware and workload. This gap drives several architectural choices:
 
 **Cache-line-friendly data layout.** Order book structures are laid out so that the data accessed together during a match (the top-of-book price level, the first few orders in the queue, the quantity and price fields) resides in adjacent cache lines. This often means using arrays of structs (AoS) or structs of arrays (SoA) tuned so that the hot fields pack into 64-byte cache-line boundaries.
 
 **Hot-path fits in L3 (or even L2).** Engineers measure the working set of the critical matching path, the code and data touched for every single incoming order, and ensure it fits within the processor's L2 or L3 cache. If the hot path spills to main memory on every invocation, latency degrades dramatically. This constrains both the code size (keeping the matching loop tight and branchless where possible) and the data footprint per book.
 
-**NUMA awareness.** On multi-socket servers, accessing memory attached to a remote socket costs 2–3x more than local memory. Exchange engines pin each matching thread to a specific CPU core and ensure that the order books it manages reside in the same NUMA node's memory.
+**NUMA awareness.** On multi-socket servers, accessing memory attached to another socket can be slower than accessing local memory. Pinning a matching thread to a core and allocating the book on its local NUMA node can avoid those remote accesses.
 
 **Branch prediction and prefetching.** Critical paths are written to minimise unpredictable branches. Where future memory accesses are known (e.g. walking a price-level queue), software prefetch instructions are inserted manually so data arrives in cache before it is needed.
 
 ### How real exchanges achieve speed
 
-**Single-threaded-per-book design.** Rather than using locks to protect a shared book from concurrent access, most production exchanges assign each order book to exactly one thread (or one core). All messages for that symbol are routed through a single sequencer thread. This eliminates lock contention entirely, which is the single largest source of latency variance in concurrent systems.
+**Single-writer book partitions.** One common design is to assign each book to a partition with one thread applying its events in sequence. A thread can own many books, and related instruments may need to share a partition if they can match together. This avoids concurrent writes and locks on that book's mutable state; networking, sequencing and communication between partitions can still add contention and delay.
 
-**Kernel bypass networking (DPDK / FPGA NICs).** The operating system's network stack adds 5–15μs of latency per packet. Exchanges bypass the kernel entirely using user-space networking frameworks (like DPDK or Solarflare's OpenOnload) or offload protocol parsing to FPGA-based network cards. Messages arrive directly in user-space memory, often with hardware timestamps accurate to nanoseconds.
+**Kernel bypass networking (DPDK / FPGA NICs).** User-space networking frameworks such as DPDK can bypass the normal kernel packet path; FPGA-based network cards can also offload work such as protocol parsing. Neither implies a fixed latency saving. Hardware timestamps can have nanosecond resolution without being accurate to a nanosecond.
 
-**Busy-polling instead of interrupts.** Rather than sleeping and waiting for an interrupt when no message is pending, the matching thread continuously polls the network ring buffer. This trades CPU power for lower latency: when a message arrives, processing begins within nanoseconds rather than waiting for an interrupt-to-thread-wake cycle (~2–5μs).
+**Busy-polling instead of interrupts.** A network or matching thread can poll its input queue instead of sleeping when no message is pending. This uses a CPU core even while idle, but avoids the wake-up delay. It does not remove delays caused by a backlog of messages.
 
 **FPGA and ASIC acceleration.** Some exchanges (and many trading firms) implement parts of the matching logic or the entire order book in FPGAs, achieving sub-microsecond matching latency. The trade-off is development complexity and reduced flexibility for protocol changes.
 
 **Huge pages and locked memory.** Using 2MB or 1GB huge pages reduces TLB (Translation Lookaside Buffer) misses, which are another source of unpredictable latency. Critical memory regions are also locked (mlock) to prevent the OS from swapping them to disk.
 
-**Co-location and deterministic networking.** Exchanges offer co-location services where participants place their servers in the same data centre, with equalised cable lengths to ensure fair, low-latency access. The exchange's own matching infrastructure is connected via cut-through switches with sub-microsecond forwarding latency.
+**Co-location and deterministic networking.** Some exchanges let participants place servers in the same data centre and use measures such as equalised cable lengths to reduce differences in one part of the network path. Equal cable lengths do not guarantee identical end-to-end latency.
 
 The cumulative effect of these techniques is that a modern exchange can process an order, match it against resting liquidity, update the book, generate execution reports, and publish market data within a few tens of microseconds of the network packet arriving, and the fastest venues advertise internal latencies in single-digit microseconds.
 
 ## The Data Structure in Detail: Three Operations, Step by Step
 
-The principles above describe *what* properties the structure must have. This section shows *how* they fit together, by walking through the three operations that every order book must support, against one concrete arrangement of data structures. The goal is not to prescribe the only correct design, it is to make the abstract complexity claims ("O(1) cancel by pointer", "O(1) best-price access") tangible enough to implement.
+The principles above describe *what* properties the structure should have. Here we walk through three core operations in a continuous **price-time** book with displayed limit orders only. The sweep assumes the incoming order has already passed its checks; it does not implement all-or-none conditions, self-match prevention or price bands. Auctions, hidden liquidity and other allocation rules are outside the example. The goal is to make the costs of individual steps, such as unlinking a node or reading the best price, tangible enough to implement.
 
 **The concrete layout.** We assume the classic arrangement the previous sections described:
 
 - Each **side** (bid, ask) owns a price-indexed map from price to a **price-level** object. For a bounded, fixed-tick instrument this map is a direct-indexed array (price offset → slot); for an unbounded one it is a balanced tree or skip list. Either way, we treat "find the level for price P" as its own step, and note its cost.
 - Each **price level** holds a **doubly-linked list** of resting orders in strict time priority: head = oldest (front of queue), tail = newest (back of queue). It also caches its own `total_quantity` so depth queries need not walk the list.
 - Each **side** caches a pointer to its **best** price level (`best_bid_level` / `best_ask_level`), so top-of-book access never searches.
-- A global **order-ID → order-node** hash map lets a cancel or amend find the exact node in O(1) without knowing its price. Each order node stores back-pointers to its price level and its neighbours in the linked list.
+- An **order-ID → order-node** hash map lets a cancel or amend find the exact node in expected O(1) time without knowing its price. Each order node stores back-pointers to its price level and its neighbours in the linked list. The engine assigns unique IDs within the scope of the index.
 
 ```
 Side (ASK)
@@ -93,7 +93,7 @@ Side (ASK)
 order_index: { 501 ► node@150.35, 502 ► node@150.35, 503 ► node@150.36, ... }
 ```
 
-Every claim of speed in the previous sections is a claim about one of the three walk-throughs that follow.
+The pseudocode records events for publication after the book update; `emit_trade` and the depth updates capture values, not references to objects that may be returned to the pool. A depth update with zero quantity removes the price level from the displayed book. Removing an empty level also updates the engine's price map and, if necessary, the best pointer before returning the detached level to the pool.
 
 ### Operation 1: Insert a resting limit order
 
@@ -109,20 +109,20 @@ function insert_resting(order):                 # order: {id, side, price, qty, 
     node = pool.acquire_node(order)              # from pre-allocated pool
     list_append_tail(level, node)                # O(1): level.tail.next = node; ...
     level.total_quantity += order.qty            # keep cached depth correct
-    order_index[order.id] = node                 # O(1) handle for later cancel/amend
-    publish_market_data_add(order.price, order.qty)
+    order_index[order.id] = node                 # expected O(1) hash-map insert
+    record_depth_change(order.side, level.price, level.total_quantity)
 ```
 
 Cost analysis, tying back to the design principles:
 
-- `price_map.find` / `insert` is the *only* step whose cost depends on the price-map choice: O(1) for a direct-indexed array, O(log n) for a tree. Everything else is strictly O(1).
+- `price_map.find` / `insert` costs O(1) for a direct-indexed array or O(log n) for a balanced tree with n occupied levels. Appending and adjusting the cached total are O(1); the ID index is a separate hash-map cost and resizing it can be expensive.
 - `list_append_tail` is O(1) because the level caches its tail pointer, this is why time priority (append at back) is cheap, while an order that sets a new best price is handled purely by the best-pointer update.
-- `update_best_pointer_on_insert` compares the new level's price to the current best on that side and, for a buy, replaces `best_bid_level` only if the new price is higher (for a sell, only if lower). This is the entire cost of a new order improving the top of book, one comparison, no search.
+- `update_best_pointer_on_insert` points to the new level if that side was empty, or if the price is higher for a bid or lower for an ask. It does not have to search.
 - Both `acquire_level` and `acquire_node` come from startup-allocated pools, honouring "no allocation on the hot path."
 
 ### Operation 2: Cancel a resting order
 
-Cancellation is the most common message type in modern markets, so it must be the cheapest. This is exactly what the order-ID index and the doubly-linked list buy us:
+To cancel, look up the ID and unlink the node. If that was the last order at its price, remove the level as well:
 
 ```
 function cancel(order_id):
@@ -132,7 +132,7 @@ function cancel(order_id):
     list_unlink(node)                 # O(1): node.prev.next = node.next; node.next.prev = node.prev
     level.total_quantity -= node.qty
     order_index.remove(order_id)
-    publish_market_data_delete(level.price, node.qty)
+    record_depth_change(node.side, level.price, level.total_quantity)
     if list_is_empty(level):
         side(node.side).price_map.remove(level.price)
         if side(node.side).best_pointer == level:
@@ -141,7 +141,7 @@ function cancel(order_id):
     pool.release_node(node)
 ```
 
-The critical detail is `list_unlink`: because the list is *doubly* linked and the node holds pointers to both neighbours, removal is a couple of pointer writes with no traversal, regardless of where in the queue the order sat. A singly-linked list would force an O(queue-length) walk to find the predecessor, which is why the doubly-linked list is not a stylistic preference but a requirement. Note also that `recompute_best_pointer`, potentially the most expensive step, runs *only* when the level that emptied was itself the best on its side; a cancel deep in the book never touches the best pointer.
+The critical detail is `list_unlink`: the node holds pointers to both neighbours, so unlinking takes constant time, including any update to the head or tail. An ordinary singly-linked list would need to search for the predecessor unless it stored an equivalent handle. If the level empties, removal also costs a price-map deletion, and deleting the best level costs a search for its replacement. The cost of a full cancel is not always O(1).
 
 ### Operation 3: An aggressive order sweeps the book
 
@@ -156,10 +156,11 @@ function match_aggressive_buy(incoming):        # incoming: {qty, limit_price or
         node = level.head                             # oldest order first: time priority
         while node is not null and incoming.qty > 0:
             traded = min(incoming.qty, node.qty)
-            emit_trade(buyer=incoming, seller=node, price=level.price, qty=traded)
             incoming.qty     -= traded
             node.qty         -= traded
             level.total_quantity -= traded
+            emit_trade(buyer=incoming, seller=node, price=level.price, qty=traded)
+            record_depth_change(ASK, level.price, level.total_quantity)
             if node.qty == 0:                         # resting order fully filled
                 next_node = node.next
                 list_unlink(node)
@@ -170,23 +171,26 @@ function match_aggressive_buy(incoming):        # incoming: {qty, limit_price or
                 break                                 # resting order partly filled: incoming is done
         if list_is_empty(level):
             ask_side.price_map.remove(level.price)
-            pool.release_level(level)
             recompute_best_pointer(ASK)               # advance to next-best level
-    if incoming.qty > 0 and incoming.is_limit:
-        insert_resting(incoming)                      # unfilled remainder rests (Operation 1)
+            pool.release_level(level)
+    if incoming.qty > 0:
+        if incoming.is_limit and incoming.can_rest:
+            insert_resting(incoming)                  # unfilled remainder rests (Operation 1)
+        else:
+            record_cancelled_remainder(incoming)
 ```
 
-Trace it against the book from the start of this chapter, best ask $150.35 × 1,500, next $150.36 × 2,800:
+Trace it against the individual orders in the layout above:
 
-1. `level` = $150.35. `traded = min(3500, 1500) = 1500`. Trade printed at **$150.35**. Incoming now needs 2,000; the level empties, is released, best pointer advances.
-2. `level` = $150.36. `traded = min(2000, 2800) = 2000`. Trade printed at **$150.36**. Incoming is filled. The $150.36 level keeps 800 shares and becomes the new best ask.
+1. At **$150.35**, the buy fills 1,000 shares against order 501 and then 500 against order 502. That is two fills at the same price. The buy still needs 2,000 shares; the level empties and the best pointer advances.
+2. At **$150.36**, the buy fills 2,000 shares against order 503. The buy is complete. Order 503 keeps its remaining 800 shares at the front of the $150.36 queue, which is now the best ask.
 
 Two properties of this loop are worth making explicit because both were asserted earlier in the chapter without proof:
 
-- **Every fill in a sweep can print at a different price** (here $150.35 then $150.36). The single-price rule is a property of *auctions* (covered later), never of continuous sweeps, this loop is precisely where "market impact" and "slippage" come from.
-- **The inner loop preserves time priority**: it always starts at `level.head`, the oldest order, and moves to the next order only when the one in front is completely filled. A partial fill of a resting order (`node.qty > 0` after trading) can only happen when the incoming order has run out of quantity, so the sweep ends there, and the partly filled order keeps its place at the front of the queue. If instead the sweep ends because the book or the limit price is exhausted, any remaining incoming quantity either rests (limit) or is dropped (market).
+- **One incoming order can fill at several prices.** The first two fills print at $150.35; the next prints at $150.36. A continuous sweep can also fill entirely at one price if there is enough eligible liquidity there. A call auction instead sets one clearing price for its matches.
+- **The inner loop preserves time priority**: it starts at `level.head` and moves on only after fully filling the order in front. In this model a partial fill of a resting order means the incoming order is done, so the resting remainder keeps its place. If the book or the price limit stops the sweep instead, a limit remainder rests only if its time-in-force permits; the market remainder is cancelled in this model.
 
-> **Key idea:** The three operations, insert, cancel, sweep, are the entire contract of an order book, and each one's cost is dominated by a single step: the price-map lookup on insert, the pointer unlink on cancel, and the level-by-level walk on sweep. Every optimisation in the preceding sections (best-price pointers, doubly-linked queues, the order-ID index, pooled allocation) exists to make exactly one of those steps constant time. If you can implement these three functions with the costs annotated above, you have implemented the core of a matching engine; everything else is order types, risk checks, and protocol.
+> **Key idea:** Separate the cost of finding a price level, finding or unlinking an order, and maintaining the best-price pointer. A sweep does work for every resting order it fills and every level it removes, even if reading the best pointer itself is constant time. These three operations form the core of this simple continuous book, not the entire contract of a production matching engine.
 
 ### A note on determinism
 
@@ -196,25 +200,25 @@ Nothing in the three functions above reads a clock, consults a random source, or
 
 The **spread**, first met in *The Language of the Market*, is the gap between the best bid (highest price a buyer will pay) and the best ask (lowest price a seller will accept). If the best bid is $150.30 and the best ask is $150.35, the spread is $0.05.
 
-The spread represents the immediate cost of trading: if you need to buy right now, you pay the ask price; if you need to sell right now, you receive the bid price. The round-trip cost of buying and immediately selling is the spread.
+The spread measures one cost of trading immediately. If you buy at the displayed ask and sell at the displayed bid, and both quotes remain available for your size, the round trip costs one spread per share before fees. A larger order can sweep worse prices, while hidden or off-book liquidity can sometimes offer a better price.
 
-A **tight spread** (small gap) indicates a liquid, efficiently-priced market. A **wide spread** indicates illiquidity, less competition between market participants, higher trading costs. Market makers earn the spread: they buy at the bid and sell at the ask, pocketing the difference.
+A **tight spread** means a low quoted cost for a small immediate trade, not necessarily a deep or resilient book. A **wide spread** means a higher quoted cost and can reflect uncertainty or the risk of holding inventory. A market maker can capture the spread by buying at the bid and later selling at the ask, but the second trade is not guaranteed and prices may move against the position in between.
 
-The **mid price** is the arithmetic average of the best bid and best ask: (150.30 + 150.35) / 2 = $150.325. This is often used as the "current price" of an instrument when no trade has occurred recently.
+The **mid price** is the arithmetic average of the best bid and best ask: (150.30 + 150.35) / 2 = $150.325. It is a reference, not a promise that anyone will trade there. If either side has no quote, this midpoint is undefined.
 
 ## Depth
 
-**Depth** refers to how much quantity is resting at each price level. A market with 50,000 shares resting within $0.05 of the best bid is "deep", you can trade a large size without moving the price much. A market with only 100 shares available near the best price is "shallow", a single large order will sweep through multiple price levels.
+**Depth** refers to how much quantity is resting at each price level. A bid side with 50,000 shares within $0.05 of the best bid offers more near-touch depth to a seller than a bid side with only 100 shares in the same range. A large sell in the shallower book may have to reach much lower prices, or may run out of bids entirely.
 
-**Level 1 data** shows only the best bid price, best ask price, and quantities. **Level 2 data** (also called **market depth** or **market-by-price**) shows the aggregated quantity at several (sometimes all) price levels. **Level 3 data** (**market-by-order**) goes further and shows every individual resting order, still without revealing who placed it. Professional traders subscribe to depth data because it reveals information about near-term price pressure.
+The names vary by feed. **Level 1** generally includes the best displayed bid and ask and their sizes, and may include trades. **Market-by-price** data (often called **Level 2**) aggregates displayed quantity at each published price level. **Market-by-order** data shows individual displayed orders rather than just price-level totals, usually with order IDs rather than customer identities. Do not assume that a product labelled "Level 3" is a market-by-order feed, or that even a full-depth feed includes hidden orders or reserve quantity.
 
 ## Measuring Depth
 
 Depth is not a single number, it is a shape. Practitioners and algorithms use several derived measures to quantify it for different purposes.
 
-**Quantity at a price level.** The simplest measure: the total resting quantity at a single specific price. If there are three sell orders at $150.35 for 200, 500, and 300 shares respectively, the quantity at $150.35 is 1,000 shares. This is what Level 2 data shows at each row. (Note that this is exactly the `level.total_quantity` field the implementation above maintains incrementally, precisely so this query never walks the queue.)
+**Quantity at a price level.** If three displayed sell orders at $150.35 show 200, 500, and 300 shares respectively, the displayed quantity is 1,000 shares. This is the quantity a market-by-price feed reports for that level. It equals the example's `level.total_quantity` because the example has no hidden liquidity.
 
-**Cumulative depth within N ticks.** More useful than a single level is knowing how much total quantity is available within a price range. If AAPL has a best ask of $150.35 and you sum all resting ask quantities from $150.35 to $150.45 (10 ticks), you get the total shares you could buy while moving the price at most 10 cents. A large cumulative depth within a few ticks indicates a resilient, liquid market; a small cumulative depth means a single large order will sweep many levels quickly.
+**Cumulative depth within N ticks.** If AAPL has a best ask of $150.35 on a one-cent grid, sum displayed ask quantities from $150.35 through $150.45, inclusive. That is the displayed quantity priced at most ten ticks above the best ask in this snapshot. It says nothing about the post-trade best ask if you exhaust those levels, or how quickly new orders will replace what you take.
 
 **Bid-ask imbalance (depth ratio).** Compare the total resting quantity on the bid side to the total on the ask side, within some symmetric window around the mid price:
 
@@ -222,9 +226,9 @@ Depth is not a single number, it is a shape. Practitioners and algorithms use se
 Imbalance = bid_depth / (bid_depth + ask_depth)
 ```
 
-A value of 0.5 means the book is balanced, roughly equal buying and selling interest. A value near 1.0 means the bid side is much heavier: many buyers, few sellers. This is often interpreted as short-term upward price pressure. A value near 0.0 means the ask side is dominant: selling pressure. Market microstructure research consistently finds that order book imbalance is a short-term predictor of price direction. Many trading algorithms compute it as a continuous signal.
+A value of 0.5 means equal measured quantity; a value near 1.0 means the bid side is heavier, not necessarily that there are more buyers. The ratio is undefined if both depths are zero. If the window is defined around the midpoint and either quote is missing, there is no midpoint to centre it on. Imbalance can be a short-term signal, but its usefulness depends on the market, the window, and the time horizon; it is not a reliable prediction for every snapshot.
 
-**Market impact estimation.** Given a target order size S, you can compute the *average price* you would pay by sweeping through the book level by level. If you want to buy 5,000 shares and the book is:
+**Estimating the cost of sweeping the book.** Given a target order size S and enough displayed liquidity, you can compute the *average price* a sweep would pay if the book did not change before it arrived. If you want to buy 5,000 shares and the book is:
 
 | Ask price | Qty |
 |---|---|
@@ -238,11 +242,11 @@ Your 5,000-share buy sweeps all three levels: 2,000 at $150.35, 1,500 at $150.40
 VWAP = (2000 × 150.35 + 1500 × 150.40 + 1500 × 150.45) / 5000 = $150.395
 ```
 
-The **market impact** is the difference between this average and the initial best ask: $150.395 − $150.35 = $0.045 per share. Depth data lets a trader estimate their market impact before submitting, which is critical for execution strategy: split into smaller orders, use an iceberg, route to a dark pool, or simply accept the impact if time pressure is high. (This calculation is Operation 3 above, run as a read-only simulation against a copy of the book, rather than an actual match.)
+The estimated **slippage relative to the initial best ask** is $150.395 − $150.35 = $0.045 per share. The sweep also changes the book: $150.45 becomes the new best ask, with 500 shares left. These are different measurements. The first compares execution prices with a benchmark; the second describes the immediate change to the quote. Neither tells you how long the quote change will last. A live book can change before your order arrives, so this read-only version of Operation 3 is an estimate, not a fill guarantee.
 
-**Available depth at cost.** The inverse of the above: given a maximum acceptable average price (or maximum price movement), how large an order can you execute within that budget? This is how automated execution algorithms compute optimal slice sizes.
+**Available depth at cost.** The inverse question is how much you can buy within a price budget. A cap on the *average* fill price is not the same as a buy limit: cheap early fills can offset expensive later ones in the average, but a buy limit applies to every fill. In the example, a $150.40 limit can buy at most 3,500 shares, even though the 5,000-share sweep averages less than $150.40.
 
-**Volume-at-touch vs total book depth.** A useful distinction: *volume at touch* is only the best bid and ask (Level 1). *Total book depth* includes all visible levels. An iceberg order contributes only its visible peak to displayed depth, so total book depth may understate available liquidity if icebergs are present. This is why dark pool liquidity (invisible until matched) and iceberg reserves (invisible until refreshed) are relevant even to participants who believe they can read the full book.
+**Volume-at-touch vs total displayed depth.** *Volume at touch* is the displayed quantity at the best bid or best ask. *Total displayed depth* includes all displayed price levels; a feed limited to the first few levels shows only part of that depth. Even a full-depth feed does not show iceberg reserves or liquidity resting at another venue, such as a dark pool.
 
 ## Price Levels
 
@@ -250,28 +254,28 @@ A **price level** is a single specific price at which one or more orders are res
 
 ## The Order Book Is Not the Market Price
 
-This is a subtle but important point: the order book shows only **resting orders**, orders that have not yet traded. The current market price, as quoted in news tickers and trading apps, is typically the price of the **most recent actual trade**, not the price of any resting order. After a trade happens, the market price updates. Between trades, the price is conventionally shown as the mid of the book.
+This is a subtle but important point: quotes and trades answer different questions. A quote describes interest that is still waiting to trade. A trade records something that already happened. A trading screen can show the last sale and the current quotes side by side; a change to one does not automatically change the other.
 
 This means there are actually several distinct "prices" in play at any moment, each used for a different purpose:
 
-**Last trade price.** The price at which the most recent fill occurred. This is what scrolling tickers and trading screens display as the "current price" during the session. It updates with every fill, potentially many times per second in a liquid market.
+**Last trade price.** The price of the most recent trade eligible to update the last-sale field on the feed you are looking at. A venue's last sale can differ from the consolidated last sale. If the quotes move but there is no new eligible trade, the last-sale price stays where it was.
 
 **Mid price.** The average of the best bid and best ask: (best_bid + best_ask) / 2. Used as a proxy for fair value between trades, particularly when no trade has occurred for a while. Derived from the book, not from any actual transaction.
 
-**Previous day's closing price.** Once the session ends, the **official closing price** from the closing auction becomes the reference price for the entire period the market is closed, typically overnight and across weekends. This is the price used to value portfolios at end of day, to calculate overnight profit and loss (**P&L**), to set the reference for the next day's static price collars, and to publish the figures that appear in newspapers, financial reports, and fund valuations.
+**Previous session's closing price.** The **official closing price** is determined under the venue's closing-price rules. A closing auction often sets it for listed equities; the venue may specify a fallback if there is no auction execution. After-hours trades can occur without changing the official close. The close is a common benchmark for daily returns and end-of-day valuation, not necessarily the reference for every risk check or the settlement price used for clearing.
 
 !!! info "Closing auction and static price collar"
 
     Two terms in that paragraph have not been explained yet, so here is a short preview.
 
-    The **closing auction** is a special matching procedure that runs at the end of the trading day. Rather than matching orders one at a time as they arrive, the exchange collects buy and sell orders for a few minutes and then finds the single price at which the greatest number of shares can trade, matching all eligible orders at that one price. This gives a more trustworthy closing price than simply taking the last trade of the day, which might have been a small or unusual transaction. The *Opening and Closing Auction* chapter later in this Part covers it in full.
+    The **closing auction** is a special matching procedure at the end of the regular session. The exchange brings eligible buy and sell interest together at one clearing price. A common rule is to maximise executable quantity subject to the auction's price bounds, then use tie-breaks if several prices qualify. If one side has more eligible quantity than the other, some orders will not fill. The *Opening and Closing Auction* chapter later in this Part covers it in full.
 
-    A **static price collar** (also called a fat-finger filter) is a safety check that rejects any incoming order whose price strays too far from the previous closing price, catching obvious typing errors such as a misplaced decimal point. Because it uses the closing price as its benchmark, it must be recalculated at the start of each new session. The *Risk Controls* chapter in Part III covers price collars in full.
+    A **static price collar** defines bounds around a reference that stays fixed until the rules call for a reset. The previous close is one possible reference. Depending on the venue and the control, the bounds may apply to order entry or to execution. An order-entry check can catch an obvious typing error, such as a misplaced decimal point. The *Risk Controls* chapter in Part III covers price collars in full.
 
-The closing price carries particular weight precisely because it is independently determined by a transparent auction process rather than by a single trade that could be anomalous or thin. A portfolio worth $10 million at 3:59pm might be marked at a slightly different value at 4:00pm if the closing auction produced a different price, but that closing price is considered more authoritative because it reflects the broadest simultaneous expression of supply and demand at that moment of the day.
+When the auction sets the close, it can reflect more competing interest than the final continuous trade, which might have been small. A portfolio worth $10 million at 3:59pm might be marked at a different value at 4:00pm if the auction sets a different price. That difference does not mean the earlier trade was wrong: the two prices came from different sets of orders.
 
-For exchange developers, the closing price has several concrete implications. It is the reference that the static price collar compares each new day's orders against. It is the benchmark that performance reports are measured against. It is the number that triggers overnight margin calls if positions have moved far enough. And it is the price that must be persisted at end of session, broadcast to all downstream systems, and made available when the exchange reopens the following morning.
+For exchange developers, keep the official close distinct from the last trade, the collar reference and the clearing settlement price, even if they happen to be equal. Persist and publish the official close with its session identifier so downstream systems know which session it belongs to and can use it where their own rules call for it.
 
 ## What the World Sees vs What the Engine Knows
 
-Most market participants see only an **aggregated view** of the book: total quantity at each price level, without knowing how many individual orders make up that quantity or who placed them. The exchange itself knows the full detail, every individual order, its owner, its arrival time, its type. Publishing the aggregated view is part of the exchange's **market data** service; it's how participants observe the market. (The engine's private, per-order detail is exactly the doubly-linked queue of nodes from the implementation section; the public aggregated view is the `total_quantity` per level. The two are kept consistent by updating the cached total on every insert, cancel, and fill.)
+A **market-by-price** feed publishes aggregate displayed quantity at each covered level; some feeds also give the order count, but not the individual order details. A **market-by-order** feed provides more detail, but still does not expose the engine's private state. For example, an iceberg with 100 displayed shares and 900 in reserve contributes 100, not 1,000, to displayed depth. In the simple book above, the internal and displayed totals are the same. An engine supporting reserve orders must maintain the distinction on insert, cancel, fill and refresh.

@@ -235,11 +235,15 @@ def save_book_stats(
     breakers: dict[str, CircuitBreakerState],
     path: Path,
     halts: dict[str, dict[str, str]] | None = None,
+    *,
+    collars: dict[str, Any] | None = None,  # dict[symbol, CollarConfig]
 ) -> None:
     """Persist per-symbol last_buy_price / last_sell_price / prev_close, and
     each circuit breaker's reference window (``cb_window``: when it was
     saved, its trades in ticks, its reference), so a restart the same day
-    goes on with the reference the market had.
+    goes on with the reference the market had. Each of *collars* gives its
+    static band's reference (``collar``: when it was saved, the reference in
+    ticks) for the same reason (X58).
 
     *halts* maps each halted symbol to its ``level`` and ``source``
     (``halt``), so a restart can tell an operator's halt, which it keeps,
@@ -269,6 +273,9 @@ def save_book_stats(
                 else None
             ),
             "prev_close": prev_close,
+            # The trade that made prev_close: a stop already breached on
+            # entry after a restart names it (X56).
+            "last_trade_id": book.last_trade_id,
         }
         cb = breakers.get(symbol)
         if cb is not None:
@@ -276,6 +283,12 @@ def save_book_stats(
                 "saved_ns": saved_ns,
                 "trades": [[ts, price] for ts, price in cb.trade_history],
                 "reference_price": cb.reference_price,
+            }
+        collar = (collars or {}).get(symbol)
+        if collar is not None:
+            stats[symbol]["collar"] = {
+                "saved_ns": saved_ns,
+                "reference_price": collar.reference_price,
             }
     for symbol, halt in (halts or {}).items():
         entry = stats.setdefault(symbol, {k: None for k in _PRICE_KEYS})
@@ -298,6 +311,12 @@ def _is_price(value: Any) -> bool:
     )
 
 
+def _is_trade_id(value: Any) -> bool:
+    """``last_trade_id`` as ``save_book_stats`` writes it: null or a trade id
+    (``<run_seq>-<counter>``)."""
+    return value is None or (isinstance(value, str) and 0 < len(value) <= 64)
+
+
 def _is_cb_window(window: Any) -> bool:
     """``cb_window`` as ``save_book_stats`` writes it: ``saved_ns``, the
     ``trades`` as ``[ts_ns, price_ticks]`` pairs, ``reference_price`` in
@@ -314,6 +333,17 @@ def _is_cb_window(window: Any) -> bool:
             for t in trades
         )
         and (reference is None or _is_tick(reference))
+    )
+
+
+def _is_collar(collar: Any) -> bool:
+    """``collar`` as ``save_book_stats`` writes it: ``saved_ns`` and the
+    static band's ``reference_price`` in ticks."""
+    return (
+        isinstance(collar, dict)
+        and _is_tick(collar.get("saved_ns"))
+        and _is_tick(collar.get("reference_price"))
+        and collar["reference_price"] > 0
     )
 
 
@@ -336,9 +366,13 @@ def load_book_stats(path: Path) -> tuple[dict[str, dict[str, Any]], int]:
 
     - ``last_buy_price``, ``last_sell_price``, ``prev_close``: display price
       (positive finite number) or null; a missing key is null.
+    - ``last_trade_id``: the id of the trade that made ``prev_close``, or
+      null; a missing key is null.
     - ``cb_window`` (only for a symbol with a breaker): ``saved_ns`` (int),
       ``trades`` (list of ``[ts_ns, price_ticks]`` int pairs),
       ``reference_price`` (ticks or null).
+    - ``collar`` (only for a collared symbol): ``saved_ns`` (int) and the
+      static band's ``reference_price`` (ticks).
     - ``halt`` (only for a halted symbol): ``level`` (string) and ``source``
       (``CB`` or ``ADMIN``).
 
@@ -346,11 +380,13 @@ def load_book_stats(path: Path) -> tuple[dict[str, dict[str, Any]], int]:
 
     - No file: ``({}, 0)``.
     - Unparseable, or a root that is not an object: ``({}, 1)``.
-    - An entry that is not an object, or has a bad price: the symbol is
-      skipped (its book starts from the config seed).
+    - An entry that is not an object, or has a bad price or trade id: the
+      symbol is skipped (its book starts from the config seed).
     - A bad ``cb_window``: only the window is dropped; the breaker is then
       seeded from the last price, as on a new day.
     - A bad ``halt``: only the halt is dropped; the symbol starts tradable.
+    - A bad ``collar``: only the collar is dropped; its reference is then
+      resolved from the last price, as on a new day.
 
     Each failure is logged at CRITICAL and counted in ``failed`` (one per
     symbol), which ``system.startup_recovery`` reports as
@@ -384,8 +420,12 @@ def load_book_stats(path: Path) -> tuple[dict[str, dict[str, Any]], int]:
     failed = 0
     kept: Path | None = None
     for symbol, entry in data.items():
-        prices_ok = isinstance(entry, dict) and all(
-            entry.get(k) is None or _is_price(entry.get(k)) for k in _PRICE_KEYS
+        prices_ok = (
+            isinstance(entry, dict)
+            and all(
+                entry.get(k) is None or _is_price(entry.get(k)) for k in _PRICE_KEYS
+            )
+            and _is_trade_id(entry.get("last_trade_id"))
         )
         if prices_ok and "halt" in entry and not _is_halt(entry["halt"]):
             failed += 1
@@ -395,6 +435,17 @@ def load_book_stats(path: Path) -> tuple[dict[str, dict[str, Any]], int]:
             log.critical(
                 "Dropping corrupt halt state for %s — the symbol starts "
                 "tradable; the original file is kept as %s",
+                symbol,
+                kept,
+            )
+        if prices_ok and "collar" in entry and not _is_collar(entry["collar"]):
+            failed += 1
+            if kept is None:
+                kept = keep_corrupt_copy(path)
+            entry = {k: v for k, v in entry.items() if k != "collar"}
+            log.critical(
+                "Dropping corrupt collar reference for %s — it is resolved from "
+                "the last price; the original file is kept as %s",
                 symbol,
                 kept,
             )

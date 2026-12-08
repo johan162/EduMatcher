@@ -166,6 +166,7 @@ BOOK_REFS: dict[str, list[str]] = {
         "03-risk-and-compliance/02-risk-controls-protecting-the-market.md",
         "03-risk-and-compliance/03-self-match-prevention-when-you-would-trade-with-yourself.md",
         "03-risk-and-compliance/08-a-cautionary-tale-knight-capital-august-1-2012.md",
+        "03-risk-and-compliance/09-when-simple-rules-collide-anatomy-of-a-stop-avalanche.md",
     ],
     "clearing-settlement": [
         "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md",

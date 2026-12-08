@@ -775,6 +775,30 @@ def test_an_uncross_runs_its_stops_as_one_fifo_cascade(
     assert violations(open_ds, data) == {}
 
 
+def test_an_uncross_cascade_runs_a_stop_that_trades_nothing_first(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X52: the print at 100.00 releases SL and SS. The engine runs them
+    first-in first-out: SL trades nothing and rests, then SS trades into
+    it. Picking the next trade's aggressor ran SS first, against a book
+    without SL (2026-12-07 soak, COP reopen: D9 twice)."""
+    t = Tape()
+    t.phase("OPENING_AUCTION")
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("S1", "SELL", 10, 10000)
+    t.order("SL", "BUY", 50, 10200, kind="STOP_LIMIT", stop=9950)
+    t.order("SS", "SELL", 20, kind="STOP", gw="GW2", stop=10000)
+    t.put("session.transition", {"to_state": "CONTINUOUS"}, new_chain=True)
+    t.trade("B1", "S1", 10, 10000, agg_side="AUCTION")
+    t.book["SL"] = ["BUY", 10200, 50, None, 50]
+    t.trade("SS", "SL", 20, 10200, agg_side="SELL", gws=("GW2", "GW1"))
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.put("session.state", {"state": "CONTINUOUS"})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
 def test_a_reopen_resumes_before_its_cascade_halts_it_again(
     tmp_path: Path, open_ds: OpenDataset
 ) -> None:
@@ -1046,6 +1070,32 @@ def test_a_cascade_does_not_trigger_a_pulled_oco_stop_leg(
     t.put("order.triggered.GW3", {"order_id": "X", "symbol": SYM})
     t.trade("X", "B1", 10, 9900, agg_side="SELL", gws=("GW3", "GW2"))
     t.put("oco.cancelled.GW1", {"oco_id": "K", "cancelled_order_id": "K2"})
+    t.snapshot()
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_an_oco_leg_rests_until_its_sibling_ends_it(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X53: K1 sells 10 into B1 at 101.00 and rests its other 10 at 100.50.
+    The print triggers P, which buys 5 from the resting K1. Only then does
+    the engine take K2: its stop is reached, it finds no bid and is
+    cancelled, which ends K1. K1 dies in the dispatch, but after it traded
+    as the resting side (2026-12-07 soak, NET: D9)."""
+    t = Tape()
+    t.phase("CONTINUOUS")
+    t.order("B1", "BUY", 10, 10100, gw="GW2")
+    t.order("P", "BUY", 5, kind="STOP", gw="GW3", stop=10100)
+    sell_oco(t, limit=10050, stop=10050)
+    t.trade("K1", "B1", 10, 10100, agg_side="SELL", gws=("GW1", "GW2"))
+    t.book["K1"] = ["SELL", 10050, 10, None, 10]
+    t.put("order.triggered.GW3", {"order_id": "P", "symbol": SYM})
+    t.trade("P", "K1", 5, 10050, gws=("GW3", "GW1"))
+    t.put("order.triggered.GW1", {"order_id": "K2", "symbol": SYM})
+    t.cancelled("K2", "INSUFFICIENT_LIQUIDITY")
+    t.put("oco.cancelled.GW1", {"oco_id": "K", "cancelled_order_id": "K1"})
+    t.book.pop("K1")
     t.snapshot()
     data = t.write(tmp_path / "data")
     assert violations(open_ds, data) == {}

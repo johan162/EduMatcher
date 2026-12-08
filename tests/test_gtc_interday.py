@@ -182,7 +182,9 @@ class TestRestartReadsLongOrders:
 def test_training_collar_setup_requires_clearing_same_day_state(
     monkeypatch, tmp_path: Path
 ) -> None:
-    """A second same-day run restores DAY orders and prices until --state clears them."""
+    """A second same-day run restores DAY orders and prices until --state
+    clears them. The static band keeps the day's reference (X58); the last
+    trade comes back, so the dynamic band still refuses the old price."""
     from edumatcher.emo import cli as emo_cli
 
     orders_file = tmp_path / "gtc_orders.json"
@@ -258,11 +260,12 @@ def test_training_collar_setup_requires_clearing_same_day_state(
     second._restore_gtc()
     second._load_config()
     assert resting_day.id in {o.id for o in second._book(SYMBOL).resting_orders()}
-    assert second._collars[SYMBOL].reference_price == to_ticks(164.5, SYMBOL)
+    assert second._collars[SYMBOL].reference_price == to_ticks(150.0, SYMBOL)
+    assert second._book(SYMBOL).last_trade_price == to_ticks(164.5, SYMBOL)
     connect(second, "GW01", "GW02")
     _submit(second, "GW01", Side.BUY, 1, 143.0, TIF.DAY)
     assert last_ack(second.pub_sock.sent)[1]["accepted"] is False
-    assert "STATIC_COLLAR_BREACH" in last_ack(second.pub_sock.sent)[1]["reason"]
+    assert "DYNAMIC_COLLAR_BREACH" in last_ack(second.pub_sock.sent)[1]["reason"]
 
     with (
         patch.object(emo_cli, "DATA_DIR", tmp_path),

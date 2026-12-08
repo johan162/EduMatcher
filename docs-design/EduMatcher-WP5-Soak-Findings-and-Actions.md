@@ -9,7 +9,17 @@ Follow-up §7 (indexes, cache, OCO fixes X43/X44) confirmed by a final
 seven-hour soak on 2026-12-06 with zero loss
 ([§8](#8-final-confirmation-soak-2026-12-06)). The halt/reopen P1 is fixed
 and confirmed by a further soak the same day: C12, D1, D2 and D11 pass
-([§9](#9-reopen-order-soak-2026-12-06)).
+([§9](#9-reopen-order-soak-2026-12-06)). A midnight soak on 2026-12-07 with
+the close rule, X46–X48 and the slow checks: 0 loss, 50 of 53 pass; the
+three failures (E6, E7, G3) are forensics-harness bugs, none in the engine,
+fixed as X49–X51; E6 and E7 then pass on that data
+([§10](#10-midnight-soak-with-the-slow-checks-2026-12-07)). The next soak
+(wp11, 2026-12-07) is not a valid verification: host load stopped the whole
+stack twice; of its nine failures, five follow from those stops and four
+came before them or do not depend on them: X52–X55 (forensics model and
+harness bugs) and two engine gaps a restart exposes, X56 (last trade id)
+and X58 (static collar); all fixed
+([§11](#11-wp11-soak-disturbed-2026-12-07)).
 
 ## Summary
 
@@ -1076,6 +1086,7 @@ which is state order since the reopen fix. Re-run on this data with the fix:
 backstop and a next-day halt; it gives the soak's signature (1 D12) without
 the fix. The earlier soaks' 5–9 D12 were very likely the same; their audits
 hold the old reopen order, which the in-order D12 no longer reads.
+§10 confirms it: the wp10 soak, with the close rule, has D12 0.
 
 **Decision: the close never trips a breaker (2026-12-06).** Such a halt
 cancelled the symbol's market-maker quotes and was lifted by the backstop
@@ -1114,3 +1125,307 @@ the findings pointed at the engine.
 Data: `wp9-runs/` (container log, all DBs, audit log, `log.db`, forensics
 report, `300-analysis.txt`, the tested-tree diff), plus `300-d12-triage/`
 (D12 with all 15 samples) and `300-d12-fixed/` (D12 with the X46 fix).
+
+## 10. Midnight soak with the slow checks (2026-12-07)
+
+### 10.1 Run
+
+Image `0.87.0-wp10`: the wp9 tree plus the close rule (§9.3), X46 (D12),
+X47 (D6, D9, `COMBO_FAILED`) and X48 (G3). Fresh data directory and logs,
+300 AI traders, `EM_SPEED=24`, seven hours (00:05–07:05 local, seven
+trading days, one calendar date), then forensics **with `--slow`**, so E5–E7
+ran for the first time on a soak. All 19 processes were healthy at start and
+end; none restarted. The run had 3,091 breaker halts and 3,091 reopens.
+
+### 10.2 Load and losses
+
+| Measure | §9 (wp9) | This run (wp10) |
+|---|---:|---:|
+| Stats feed gaps (publisher seq / trade ids) | 0 / 0 | **0 / 0** |
+| `stats.records_dropped` / `audit.missed_messages` / `gwy.events_lost` | 0 / 0 / 0 | **0 / 0 / 0** |
+| Stats events recorded | 11,385,871 | 11,582,540 |
+| Engine input, peak 1-min mean / p99 | 2,360/s / 2,047/s | 2,051/s / 1,584/s |
+| Peak `stats.feed_lag_ms` / p99 | 2,372 / 836 | **1,973 / 870** |
+| Peak `audit.feed_lag_ms` / p99 | 4,041 / 912 | 6,070 / 1,119 |
+| pm-stats receive thread, peak / p99 of 10 s windows | 86.7 % / 62.9 % | 87.8 % / 61.4 % |
+| Engine `handle_us_p99`, max | 5.0 ms | 3.1 ms |
+| `stats.db` bytes per order event | 350 | 349 |
+| Forensics FAIL / PASS | 4 / 46 (of 50) | **3 / 50 (of 53)** |
+
+Peak feed lag per trading day (ms; the run split into seven equal parts):
+
+| Day | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Stats | 343 | 502 | 1,973 | 1,466 | 1,285 | 1,598 | 1,803 |
+| Audit | 736 | 2,523 | 1,847 | 6,070 | 2,545 | 2,732 | 4,098 |
+
+Same load as wp9 (+1.7 % events) with zero loss. The audit's single 6.1 s
+peak (day 4) is the highest since §8 (7.3 s); its p99 rose from 0.9 to
+1.1 s, and nothing was missed. The log has no ERROR. The market-maker bot's
+25 warnings are the same mix as in wp9 (spread 21 > 20 ticks, a quote just
+after a halt); 122 `GATEWAY_SHUTDOWN` lines all come from the container stop.
+
+### 10.3 Forensics
+
+| Check | §9 (wp9) | This run | Note |
+|---|---:|---:|---|
+| D12 | 15 (0 with X46) | **PASS** | X46 + the close rule: no halt at a close |
+| D6 / D9 | 6 / 13 | **PASS / PASS** | X47 |
+| C12, D1, D2, D11, C7, E1 | PASS | **PASS** | |
+| E5 | — | **PASS** | first run: no state shared between symbols |
+| E6 | — | 524 (0 with X49) | harness bug X49, below |
+| E7 | — | 214 (0 with X50) | harness bug X50, below |
+| G3 | 2 (0 with X48) | 1 | harness bug X51, below |
+
+All three failures are in the forensics harness, not the engine. The
+differential pass was re-run with 50 samples kept, on a read-only mount of
+the data (`300-e567/`); it gives the same counts (E7 215, see below).
+
+**E6 (524): the restart's business date is the UTC date (X49).** All
+violations are "restored breaker window differ" at restarts 1 and 2 (about
+262 symbols each), the two restarts that fall between 00:00 and 01:00
+Stockholm time; restarts 3–38 are clean. `_Recovery.step` passes
+`datetime.fromisoformat(ts).date()`, the **UTC** date of the audit line, to
+`fresh_engine` as `today`. The engine restores a breaker window only when its
+save time, taken in the session timezone (Europe/Stockholm), falls on
+`_business_date()`. At 23:07 UTC on 2026-12-06 that is 2026-12-06 against a
+save stamped 2026-12-07 00:07, so the restarted engine discards the window
+and seeds the breaker afresh from the last price. wp9 (12:43–19:43) never
+straddled midnight UTC. Fix: give `fresh_engine` the date of the live clock
+in the session timezone.
+
+**E7 (214): the re-run engines share their collar objects (X50).**
+`Engine._load_config` writes the collar reference into the config's own
+`CollarConfig` and uses that object as the engine's collar. The differential
+pass starts every engine from the same `EngineConfig`: the reference, each
+E5 lane, the rename lane and every E6 restart. Each start re-centres the
+reference engine's static collar on that engine's restored last price
+(verified: the reference engine's and a restarted engine's ABNB collar are
+the same object). The live engine keeps its start-of-day reference all
+session. The first price-shift difference shows it: an ABNB amend at 215.52
+(command 3,461,030, after the restart at 3.4 M). Live rejected it as a
+static-collar breach (±20 % of 179.28); the shifted lane, which has its own
+copy of the collar, also rejected it; only the *reference* accepted it. Four
+combos differ the same way. The other ~210 are `auction_id` off by one:
+the id counts uncrosses engine-wide, so one extra uncross in the reference
+renumbers every later auction. E7 must ignore it, as E5 does. One rename
+difference (an OCO reason quoting a sibling's 8-character id prefix that is
+not mapped back) varies between runs (214 / 215). Fix: give each engine in
+the pass a deep copy of the config, ignore `auction_id` in E7, and map the
+quoted prefix of an engine-made id.
+
+**G3 (1): the re-run engines overwrite the soak's EOD archive (X51).** The
+harness redirects the engine's three persistence files to a scratch
+directory (`_state_files`, `fresh_engine`) but not `DATA_DIR`. Each re-run
+engine that replays a close runs `_archive_eod` and rewrites
+`DATA_DIR/eod/<business date>/` in the data directory under test: the
+container's `/data`, the soak's own directory. Its business date is the
+wall-clock date of the forensics run (X49). This run's only archive,
+`eod/2026-12-07/`, was rewritten at 07:47:57, 42 minutes after the soak
+stopped. The date matched because the soak and its forensics ran on the
+same date, so G3 compared the live close with whichever re-run lane wrote
+last; the samples show renamed ids. The live archive of 2026-12-07 is lost,
+so this run cannot judge G3. wp9's forensics rewrote its archive the same
+way, but only with E1/E2's faithful reference, so the X48 re-check still
+stands. Fix: point `DATA_DIR` (or `_archive_eod`'s target) into the scratch
+directory in `fresh_engine`. Forensics must not write into the data under
+test; a test should mount it read-only.
+
+### 10.4 Verdict
+
+The engine is confirmed again: seven trading days, 3,091 reopens, zero
+recording loss, no halt at any close, and every matching, state and
+persistence check passes. E5 passes on its first run. E6, E7 and G3 fail on
+three harness bugs, X49–X51, none in the engine. All three are fixed
+(2026-12-07). Re-run on this data with the fixes: **E6 524 → 0, E7 214 →
+0**, and the pass wrote nothing into the data directory. The unexplained
+rename difference did not recur. G3 cannot be re-judged here, since the
+live archive is gone. With the fixes, 52 of 53 pass on this data, and a
+next soak should give all 53.
+
+Data: `wp10-runs/` (container log, all DBs, audit log, `log.db`, forensics
+report, `300-analysis.txt`, the tested-tree diff), plus `300-e567/` (E6/E7
+re-run read-only with 50 samples each) and `300-x49-x51/` (E6/E7 with the
+fixes).
+
+## 11. wp11 soak, disturbed (2026-12-07)
+
+### 11.1 Run
+
+Image `0.87.1-wp11`, built from the clean tree at `ced923b20` (X49–X51).
+Fresh data directory, 300 AI traders, `EM_SPEED=24`, seven hours, then
+forensics with `--slow` on a read-write mount (on purpose, to prove X51).
+A first start at 09:59 was cut by a power outage at about 12:13; it is kept
+as `wp11-runs-aborted-power/` and not used. The restart ran 13:47–20:47.
+
+Host load (another job, about an hour, host CPU at 99–100 % from 19:31)
+disturbed the run. At 19:34 and again at 19:50 every process except
+pm-ai-swarm logged `stop requested` within the same millisecond and closed
+in order: a stop by signal from outside the stack, not a crash; the host
+shows no OOM kill. `EM_RESTART_DEAD` restarted them each time. Until 19:34
+the run is clean and comparable with wp10.
+
+**This run does not verify X49–X51.** It needs a repeat on a quiet host.
+
+### 11.2 Forensics
+
+44 of 53 pass; 0 trade loss (A1–A5, B1–B5, B8 pass) and every matching,
+breaker and persistence check passes (D1–D8, D10–D12). G3 passes: the
+archive was not rewritten (X51 holds). Each failure, by cause:
+
+| Check | Count | Cause | Status |
+|---|---:|---|---|
+| C1 | 6,391 | orders acked in the minute pm-stats was down after the 19:34 stop | from the stops |
+| B7 | 15 | every process dropped about 18 health beacons during the stops | from the stops |
+| B6 / C6 | 6 / 7 | monitor counters off by 1–3 across the restart | from the stops |
+| C12 | 261 | `AUTH_REQUIRED` refusals at 19:52 while the gateways logged on again | from the stops |
+| E7 | 286 of 288 | "Gateway not connected" reasons around 19:52 | from the stops |
+| D9 | 3 | the replay's uncross cascade order (X52) and OCO legs (X53) | **fixed: 3 → 0** |
+| E7 | 2 of 288 | INCY: lanes stamped their prints with the wrong time (X54) | **fixed: 2 → 0** |
+| E2 | 1 | HAL: a quoted id prefix two re-run ids shared (X55) | **fixed** (random; not reproducible) |
+| E6 | 2 of 4 | O, WELL: restart forgets the last trade's id (X56) | **fixed (engine)** |
+| E6 | 2 of 4 | ABNB: a restart re-centres the static collar (X58) | **fixed (engine)** |
+
+### 11.3 The failures before the stops
+
+**D9 (3): the replay ran the reopen's stops in the wrong order (X52) and
+dropped an OCO leg that still rested (X53).** In the COP reopen at 16:59
+UTC the uncross released two stop-limits; the first traded and released a
+trailing stop. The engine's `run_stops` is first-in first-out, so the
+second stop-limit traded nothing and rested before the trailing stop hit
+it. The replay's uncross cascade picked the next trade's aggressor instead
+and ran the trailing stop first, against a book without the stop-limit (one
+D9, and the COP snapshot one more). In NET at 15:52 an OCO limit leg traded
+on entry and rested; its print triggered a stop that hit it; only then did
+the engine take the stop leg, which found no bid and was cancelled, ending
+the limit leg. The replay never rests an order the dispatch ends, but this
+leg lived until its sibling ended. Both are forensic-model bugs. Re-run of
+the matching checks on this data with the fixes: D9 3 → 0, C7, D2, D4–D6 0.
+
+**E7 (2): the lanes' prints lost their live stamps (X54).** The re-run
+gives each print of an input the live engine's stamp from a queue, and the
+reference re-run used the queue up: every E5/E6/E7 engine fed the same
+input after it stamped its prints with the input's first time. A print on
+the breaker window's edge then moved INCY's reference by a tick (107.99
+against 107.98), in both transforms. A harness bug; the E6 restarts were
+ruled out (the difference stays with E6 off). With the fix, INCY's E7 is
+gone on the first 261,000 commands.
+
+**E2 (1): one id prefix stood for two orders (X55).** An OCO reason quotes
+its sibling's 8-character id prefix; the re-run maps re-run prefixes to
+live ones, one each. Its ids are random, and an instrumented re-run of the
+first two hours saw nine prefixes bound twice in 240,784 bindings, the
+second replacing the first. The HAL reason then read as another order. A
+harness bug, and most likely the random OCO-prefix difference noted in
+§10.3; the run's ids are gone, so this one case cannot be replayed. The map
+now keeps every pairing.
+
+**E6 (2): a restarted engine forgot its books' last trade id (X56).** `book_stats.json` keeps each book's last trade price but not its
+id. A stop that arrives already breached by that price triggers on entry,
+and the restored engine publishes its `order.triggered` without
+`trigger_trade_id`, where the uninterrupted engine names the trade (O,
+WELL, restart 22). It did not happen at the live restarts of this run, but
+the code path is there. Fixed in the engine: `book_stats.json` now keeps
+`last_trade_id` next to `prev_close`, and the restore sets it with the
+price.
+
+**E6 (2): a restart re-centred the static collar (X58).** At E6
+restarts 35 and 36 the restored engine accepted and rested an ABNB buy at
+216.93 that the uninterrupted reference refused as a static collar breach.
+A static collar's reference is set only when the engine starts, from its
+last buy price, and never moves after: the reference re-run, which runs
+through all seven trading days in one process, still had 179.28 (band up
+to 215.13); the restored engine, like the live engine after its 18:34
+restart, re-centred on 216.63. Whether an order is accepted depends on
+whether the engine restarted. Confirmed with a diagnostic re-run of the
+reference. Fixed in the engine (decided: both): at each close the reference
+moves to the day's last trade price, the next day's reference, and the new
+band is published; `book_stats.json` keeps the day's reference, so a restart
+on the same business day keeps the band where the day began.
+
+Chasing it first suggested a breaker halt the restart ended; that was not
+the cause here, but it is a real gap in E6 and is fixed as X57 (a restart
+ends breaker halts by design, so E6 now leaves those books out).
+
+### 11.4 Status
+
+X52–X58 are fixed with tests (uncommitted); X56 and X58 change the engine.
+Black, flake8, mypy and pyright are clean. E6 on the whole wp11 run: 4 → 2 with
+X52–X57 (both X58), and 0 with X58 (all 4.28 M commands, 42 restarts).
+The full suite passes (17,337 tests, 92.45 % coverage). A next soak on a quiet host should verify X49–X56 together.
+
+Data: `wp11-runs/` (container log, all DBs, audit log, `log.db`, forensics
+report).
+
+
+## 12. wp12 and wp13 soaks: the first clean run (2026-12-08)
+
+### 12.1 Runs
+
+Both use the wp11 tree with X52–X58, the same harness (300 AI traders,
+`EM_SPEED=24`, seven hours, forensics with `--slow`), a fresh data directory
+and a quiet host. wp12 (image `0.87.2-wp12`, 07:14–14:14) found X59; wp13
+(image `0.87.2-wp13`, the same tree plus X59, 15:53–22:53, forensics until
+23:42) is the confirmation. Neither run had a stop from outside the stack;
+every process ran from start to the final stop.
+
+### 12.2 Load and losses
+
+| Measure | wp12 | wp13 |
+|---|---:|---:|
+| Stats feed gaps / loss counters (B7) | 0 / 0 | **0 / 0** |
+| Stats events recorded | 11,641,702 | 11,486,646 |
+| Engine input, peak 1-min mean / p99 | 2,006/s / 1,694/s | 2,182/s / 2,013/s |
+| Peak `stats.feed_lag_ms` / p99 | 1,322 / 725 | 1,470 / 713 |
+| Peak `audit.feed_lag_ms` / p99 | 5,582 / 971 | 5,296 / 963 |
+| Engine `handle_us_p99`, max of samples | 3.2 ms | 2.6 ms |
+| Breaker halts / reopens | 3,120 / 3,120 | 3,168 / 3,168 |
+| Forensics FAIL / PASS (of 53) | 1 / 52 (E7, X59) | **0 / 53** |
+
+Two things in wp13 that wp12 did not have, neither a recording loss:
+
+- **One engine latency alarm.** pm-monitor raised `engine_handle_p99_us
+  CRIT 20,986 > 20,000` six seconds after day 6's `CLOSED -> PRE_OPEN`
+  (19:53:56 UTC); it cleared 31 s later (481 µs). No other day start did
+  this, and no stored sample is above 2.6 ms. A one-off at a day start.
+- **513 `RATE_LIMITED` refusals by pm-alf-gwy, all in the minute of day 2's
+  open** (15:55 UTC), all to worker w3 (AI280–AI300, value investors). At
+  the start of CONTINUOUS these agents sent their baskets (stop-limit
+  protection on many symbols, plus cancels) faster than ALF's 100 commands
+  per second per session. The gateway enforced its limit as designed. The
+  refusals tripped nine agents' reject breakers (`RATE_LIMITED` is not a
+  benign code), and 64 refused cancels were left waiting: the agent handles
+  a refused cancel only for `ORDER_NOT_FOUND`, so these stayed pending and
+  were "forgotten" after `CANCEL_TIMEOUT` (15 s). The orders stayed live in
+  the engine and later filled (checked: AI280-MXETKI39-337/338/339). The
+  agent's position stays right (`on_fill` applies untracked fills), but it
+  no longer sees those orders in its live-order and position limits. A sim
+  agent issue, not an exchange one; see §12.4.
+
+### 12.3 Forensics
+
+wp12: 52 of 53; E7 300 was a harness bug from X58 (X59: the close wrote the
+shifted engine's last trade into the collar kept in original prices). wp13:
+**53 of 53 pass**, the first fully clean soak. E2 re-ran 3,821,382 commands
+with no divergence; E6 compared 38 restarts (3,041 books left out because
+the restart ended their halt, X57, and 8,605 re-seeded books); E7 passes
+both transforms on every command, which confirms X59.
+
+### 12.4 Verdict and follow-up
+
+X49–X59 are verified together on one clean seven-day soak: zero recording
+loss, every matching, state, persistence and replay check passes, and the
+data directory was not written by forensics.
+
+Follow-up (not blocking):
+
+- **Sim agent: `RATE_LIMITED` handling.** Treat a cancel refused with
+  `RATE_LIMITED` like a lost one at once (back to LIVE, the next sweep
+  decides again) rather than forgetting the order after 15 s, and pace a
+  basket under the session's command limit. Whether `RATE_LIMITED` should
+  count toward the reject breaker is a design choice.
+- **Breaker timers at ×24:** the Sim Time Scale workplan (WP-TS01–03); the
+  halt counts above are its baseline.
+
+Data: `wp12-runs/` and `wp13-runs/` (container log, all DBs, audit log,
+`log.db`, forensics report, tested-tree diff).

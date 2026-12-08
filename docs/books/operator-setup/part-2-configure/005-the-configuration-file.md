@@ -375,6 +375,8 @@ participants:
 The collar reference is chosen in this order: persisted `last_buy_price`,
 persisted `last_sell_price`, then the YAML `last_buy_price`, then the YAML
 `last_sell_price`. A symbol with none of the four has no collar active at all.
+A restart on the same business day keeps the day's reference instead, and at
+each close the reference moves to the day's last trade price.
 
 ## Step 3: the trading day
 

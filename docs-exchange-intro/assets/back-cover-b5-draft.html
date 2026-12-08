@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How a Financial Exchange Works — back cover</title>
+<style>
+@page { size: 176mm 250mm; margin: 0 }
+* { box-sizing: border-box }
+:root { --ink: #0d1820; --paper: #f0ece3; --gold: #e2bd65; --pale: #d7dcd9 }
+body { margin: 0; background: #39434a; color: var(--paper); font: 10pt/1.3 Cabin, "Liberation Sans", sans-serif }
+.cover { width: 176mm; height: 250mm; margin: auto; position: relative; background: var(--ink); padding: 10mm 11mm; border-top: 1.8mm solid #d4a948 }
+.label { font: bold 7.5pt/1.2 "Liberation Mono", monospace; text-transform: uppercase; letter-spacing: .36mm; color: var(--gold) }
+header, footer { display: flex; align-items: center; justify-content: space-between }
+header { border-bottom: .2mm solid #536069; padding-bottom: 3mm }
+.edition { color: var(--pale); font-weight: normal }
+.lead { position: relative; margin: 7mm 0 6mm }
+h1, h2, h3, p { margin: 0 }
+h1 { font: bold 24pt/1.1 Chivo, "Liberation Sans", sans-serif; letter-spacing: -.45mm }
+.deck { font: italic 15pt/1.4 "Playfair Display", Georgia, serif; color: var(--gold) }
+.candles { position: absolute; right: 0; top: 0; width: 32mm; height: 19mm }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 51mm; align-items: start; gap: 7mm }
+.blurb p + p { margin-top: 2.6mm }
+.blurb h2 { margin: 5mm 0 2mm }
+ul { padding: 0; margin: 0; list-style: none }
+li { position: relative; margin: 0 0 1.6mm; padding-left: 4mm }
+li::before { content: ""; position: absolute; left: 0; top: .61em; width: 2mm; height: .44mm; background: var(--gold) }
+aside { background: #182932; border-top: .8mm solid var(--gold); padding: 4mm; font-size: 8.9pt; line-height: 1.32; color: var(--pale) }
+aside h3 { font: bold 15pt/1.2 "Playfair Display", Georgia, serif; color: var(--paper); margin: 1.9mm 0 2.5mm }
+aside p + p { margin-top: 2.5mm }
+.companion { border-top: .2mm solid #52616a; margin: 4mm 0 2mm; padding-top: 3mm }
+.closing { margin-top: 4mm; padding-left: 3mm; border-left: .65mm solid var(--gold); font: italic 11pt/1.35 "Playfair Display", Georgia, serif }
+footer { position: absolute; left: 11mm; right: 11mm; bottom: 9mm; border-top: .2mm solid #536069; padding-top: 3mm }
+footer a { color: var(--paper); font: 8pt "Liberation Mono", monospace; text-decoration: none }
+@media print { body { background: var(--ink) } * { print-color-adjust: exact; -webkit-print-color-adjust: exact } }
+</style>
+</head>
+<body>
+<main class="cover">
+  <header><span class="label">Financial infrastructure</span><span class="label edition">Second edition</span></header>
+  <div class="lead">
+    <h1>No hype. No hand-waving.</h1>
+    <p class="deck">No prerequisite finance degree.</p>
+    <svg class="candles" viewBox="0 0 112 66" aria-hidden="true">
+      <g fill="none" stroke="#647680" stroke-width="1">
+        <path d="M1 50H112 M1 30H112" stroke-dasharray="2 5"/>
+        <path d="M11 40v20 M29 29v23 M47 31v21 M65 17v25 M83 10v22 M101 3v23" stroke="#dbba72"/>
+      </g>
+      <g stroke="#dbba72" stroke-width="1.5" fill="#dbba72">
+        <path d="M8 45h6v9H8z M26 34h6v12h-6z M62 23h6v13h-6z M80 15h6v11h-6z"/>
+        <path d="M44 36h6v10h-6z M98 9h6v10h-6z" fill="#0d1820"/>
+      </g>
+    </svg>
+  </div>
+  <div class="columns">
+    <section class="blurb">
+      <p>You can write production-grade software in many domains without ever asking what a “spread” really is, why a matching engine must be deterministic, or what happens when a market suddenly halts.</p>
+      <p><strong>Financial exchanges are not one of those domains.</strong></p>
+      <p><em>How a Financial Exchange Works</em> is a practical conceptual guide for developers, architects, product owners, QA engineers, and operations teams who need to understand market structure fast, without wading through rulebooks. It explains the language, mechanics, and failure modes of modern markets in plain English: from bids, asks, and order books to auctions, implied matching, risk controls, clearing, settlement, surveillance, and market data economics.</p>
+      <p>This second edition is significantly expanded and updated, with deeper treatment of exchange microstructure, implementation-relevant architecture, and the operational realities teams face in live systems.</p>
+      <h2 class="label">Inside you will learn</h2>
+      <ul>
+        <li>How exchanges create price discovery, liquidity, and fairness</li>
+        <li>How orders, priority rules, and matching logic produce trades</li>
+        <li>Why tick sizes, auctions, and market fragmentation matter in practice</li>
+        <li>How risk controls, conformance testing, and post-trade processes keep markets stable</li>
+        <li>Where real-world edge cases appear, and what they imply for system design</li>
+      </ul>
+      <p class="closing">Just the map you need to stop translating jargon and start reasoning clearly about the system you are building.</p>
+    </section>
+    <aside>
+      <h2 class="label">About the author</h2>
+      <h3>Johan Persson</h3>
+      <p>Johan is a software and electronics engineer with over 35 years of experience in software and safety-critical systems. He has worked with both OS-design, mobile, fintech and thruster controls for satellites, where mistakes are too expensive to allow.</p>
+      <p>He enjoys making complex systems understandable and, perhaps less commonly, writing the documentation.</p>
+      <p>At home in Sweden, Johan plays five-string banjo, cycles, and enjoys wood-working. When time allows, he designs electronics for analog computers. He is still searching for the optimal integrator.</p>
+      <h2 class="label companion">The companion</h2>
+      <p>Johan also wrote <strong>MarketSim</strong>, a micro-market simulator with automated traders. It runs a multi-process exchange on a laptop, with ZeroMQ carrying messages between services. Its protocols include ALF (“Almost Fix”) and its siblings BALF, CALF, RALF, and LALF.</p>
+      <p>Run it in a container with a single command and watch the market move as you read.</p>
+    </aside>
+  </div>
+  <footer>
+    <span class="label">Companion simulator</span>
+    <a href="https://johan162.github.io/market-sim/index.html">johan162.github.io/market-sim/index.html</a>
+  </footer>
+</main>
+</body>
+</html>

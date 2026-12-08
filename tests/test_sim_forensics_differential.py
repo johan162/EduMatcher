@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 from unittest import mock
@@ -26,6 +27,7 @@ from tests.engine_harness import order_payload
 from tests.sim_forensics_world import OpenDataset, opener
 from edumatcher.sim_forensics import checks  # noqa: F401,E402  (registers the checks)
 from edumatcher.sim_forensics.checks import differential  # noqa: E402
+from edumatcher.sim_forensics.checks.rerun import _Sink, fresh_engine  # noqa: E402
 from edumatcher.sim_forensics.registry import (
     REGISTRY,
     Outcome,
@@ -90,14 +92,17 @@ def _symbol_day(sym: str, cfg: Any) -> list[tuple[str, dict[str, Any]]]:
     return cmds
 
 
-def write_day(data: Path, example: str = "s3-basic") -> Path:
+def write_day(
+    data: Path, example: str = "s3-basic", start: str = "2026-10-28T07:00"
+) -> Path:
+    """The day's commands, one a second from *start* (UTC, to the minute)."""
     data.mkdir()
     artifact = data.parent / "deployed" / "engine_config.json"
     compiled = deploy(resolve_example(example), artifact)
     startup = {"run_seq": 1, "config": artifact.read_text(encoding="utf-8")}
-    lines = [f"[2026-10-28T07:00:00.000+00:00] [system.startup] [seq=1 msg=M0 chain=M0] {json.dumps(startup)}\n"]  # fmt: skip
+    lines = [f"[{start}:00.000+00:00] [system.startup] [seq=1 msg=M0 chain=M0] {json.dumps(startup)}\n"]  # fmt: skip
     for i, (topic, p) in enumerate(_day(compiled.engine), 1):
-        lines.append(f"[2026-10-28T07:00:{i % 60:02d}.000+00:00] [{topic}] [seq={i} msg=M{i} chain=M{i}] {json.dumps(p)}\n")  # fmt: skip
+        lines.append(f"[{start}:{i % 60:02d}.000+00:00] [{topic}] [seq={i} msg=M{i} chain=M{i}] {json.dumps(p)}\n")  # fmt: skip
     (data / "audit.log").write_text("".join(lines))
     return data
 
@@ -212,6 +217,115 @@ def test_e6_finds_a_breaker_window_the_checkpoint_drops(
     assert "restored breaker window differ" in errors(out)
 
 
+def test_e6_restores_the_breaker_window_between_the_two_midnights(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """A restart at 23:30 UTC is 00:30 the next day in Stockholm. The engine
+    keeps a window saved on its business date, in the session timezone; the
+    restart's date must be that one, not the UTC date (wp10 soak, X49: 524
+    E6 at the two restarts between 00:00 and 01:00 local)."""
+    data = write_day(tmp_path / "data", "s3-complex", start="2026-10-28T23:30")
+    assert run_e(open_ds, data, every=10)["E6"].samples == []
+
+
+def test_each_re_run_engine_has_its_own_collars(tmp_path: Path) -> None:
+    """An engine writes its start's last price into its collar's reference.
+    Engines started from one config must not share that collar: a later one
+    (an E6 restart, an E5 lane) would re-centre the reference's static
+    collar (wp10 soak, X50: an amend only the reference accepted)."""
+    config = deploy(resolve_example("s3-complex"), tmp_path / "e.json").engine
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    first = fresh_engine(config, _Sink(), empty)
+    reference = first._collars["AAPL"].reference_price
+    moved = replace(config.symbols["AAPL"], last_buy_price=300.0)  # same collar
+    later = replace(config, symbols={**config.symbols, "AAPL": moved})
+    assert fresh_engine(later, _Sink(), empty)._collars["AAPL"].reference_price == 30000  # fmt: skip
+    assert first._collars["AAPL"].reference_price == reference == 21608
+
+
+def test_the_re_runs_write_nothing_into_the_data_dir(
+    tmp_path: Path, open_ds: OpenDataset, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In the soak's container ``DATA_DIR`` is the data under test. A
+    re-run engine's close must archive into scratch, not rewrite the run's
+    ``eod/<date>/`` (wp10 soak, X51: G3 read a re-run lane's archive)."""
+    data = write_day(tmp_path / "data", "s3-complex")  # sessions enabled
+    log = data / "audit.log"
+    day = ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS", "CLOSING_AUCTION", "CLOSED")
+    log.write_text(log.read_text() + "".join(f"[2026-10-28T07:01:0{i}.000+00:00] [session.transition] [seq={90 + i} msg=S{i} chain=S{i}] {json.dumps({'to_state': s})}\n" for i, s in enumerate(day)))  # fmt: skip
+    monkeypatch.setattr(engine_main, "DATA_DIR", data)
+    before = sorted(data.rglob("*"))
+    ds = open_ds(data)
+    for cid in ("E2", *E):
+        REGISTRY[cid].fn(ds)
+    assert sorted(data.rglob("*")) == before
+
+
+def test_every_engine_stamps_its_trades_as_the_live_engine_did(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """Each command's chain carries the live trades' stamps, a millisecond
+    apart (one for each trade the command makes). The reference re-run took them all and the lanes fed the same
+    command after it got none: a lane's breaker window then held other
+    times, and a print at its edge moved the reference a tick (wp11 soak,
+    X54: INCY, E7 under both transforms)."""
+    data = write_day(tmp_path / "data", "s3-complex")
+    log = data / "audit.log"
+    out = []
+    day = ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS")
+    for n, line in enumerate(log.read_text().splitlines(keepends=True)):
+        out.append(line)
+        if n == 0:  # open the session after the startup
+            out += [f"[2026-10-28T07:00:00.000+00:00] [session.transition] [seq={900 + i} msg=S{i} chain=S{i}] {json.dumps({'to_state': st})}\n" for i, st in enumerate(day)]  # fmt: skip
+        if "[order.new]" not in line:
+            continue
+        p = json.loads(line.split("] ", 3)[3])
+        chain = line.split("chain=", 1)[1].split("]", 1)[0]
+        ts = line[1:30]
+        for k in range(20):  # more than the command trades
+            stamp = 1_800_000_000_000_000_000 + n * 1_000_000_000 + k * 1_000_000
+            body = {"symbol": p["symbol"], "ts_ns": stamp}
+            out.append(f"[{ts}] [trade.executed] [seq={1000 + 20 * n + k} msg=T{n}-{k} chain={chain}] {json.dumps(body)}\n")  # fmt: skip
+    log.write_text("".join(out))
+    r = differential._Run(open_ds(data))
+    r.run()
+
+    def stamps(e: engine_main.Engine) -> dict[str, list[int]]:
+        return {s: [t for t, _ in cb.trade_history] for s, cb in e._circuit_breakers.items()}  # fmt: skip
+
+    reference = stamps(r.ref.engine)
+    assert any(reference.values())
+    for t, lane in r.e7.lanes:
+        assert stamps(lane.engine) == reference, t.name
+
+
+def test_e6_leaves_out_a_book_whose_breaker_halt_the_restart_ended(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """A restart ends every breaker halt (L021): its timer died with the
+    process. From there the restored engine trades a book the reference
+    still holds halted, by design (wp11 soak, X57: ABNB at restarts 35 and
+    36, halted in the reference only, met the live traders' orders)."""
+    data = write_day(tmp_path / "data", "s3-complex")
+    restart = differential._Recovery.restart
+
+    def halted_first(self: Any) -> None:
+        if self.restarts == 0:
+            ref = self.run.ref.engine
+            for sym in ref.books:
+                cb = ref._circuit_breakers[sym]
+                cb.halted, cb.triggered_level, cb.halt_source = True, "L1", "CB"
+                ref._halted_symbols[sym] = True
+        restart(self)
+
+    with mock.patch.object(differential._Recovery, "restart", halted_first):
+        out = run_e(open_ds, data, every=10, span=30)["E6"]
+    assert out.samples == []
+    # The reference stays halted, so both restarts end all three books' halts.
+    assert "books whose breaker halt the restart ended (by design) not compared: 6" in out.note  # fmt: skip
+
+
 def test_e6_leaves_out_a_combo_on_a_reseeded_book(
     tmp_path: Path, open_ds: OpenDataset
 ) -> None:
@@ -249,3 +363,27 @@ def test_snapped_equates_floats_a_decimal_apart_only() -> None:
     far = {"fill_price": 79.38035156, "price": 1.0, "qty": 5}
     assert differential._snapped(near, ref) == ref
     assert differential._snapped(far, ref) == far
+
+
+def test_e7_the_close_centres_the_shifted_collars_in_the_original_prices(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The close centres each static collar on the last trade and publishes
+    the bands (X58). The shifted engine keeps its collars in the original
+    prices; given its shifted last trade it published every band
+    ``_E7_SHIFT`` ticks high and would collar the next day there (wp12
+    soak, X59: E7 300 symbols at the first close)."""
+    data = write_day(tmp_path / "data", "s3-complex")
+    log = data / "audit.log"
+    day = ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS", "CLOSING_AUCTION", "CLOSED")
+    lines = log.read_text().splitlines(keepends=True)
+    opening = [f"[2026-10-28T07:00:00.000+00:00] [session.transition] [seq={900 + i} msg=S{i} chain=S{i}] {json.dumps({'to_state': s})}\n" for i, s in enumerate(day[:3])]  # fmt: skip
+    closing = [f"[2026-10-28T07:01:0{i}.000+00:00] [session.transition] [seq={990 + i} msg=C{i} chain=C{i}] {json.dumps({'to_state': s})}\n" for i, s in enumerate(day[3:])]  # fmt: skip
+    log.write_text("".join(lines[:1] + opening + lines[1:] + closing))
+    r = differential._Run(open_ds(data))
+    r.run()
+    reference = {s: c.reference_price for s, c in r.ref.engine._collars.items()}
+    assert reference and reference != {s: c.reference_price for s, c in fresh_engine(r.config, _Sink(), tmp_path / "e")._collars.items()}  # fmt: skip
+    for t, lane in r.e7.lanes:
+        assert {s: c.reference_price for s, c in lane.engine._collars.items()} == reference, t.name  # fmt: skip
+    assert run_e(open_ds, data)["E7"].samples == []

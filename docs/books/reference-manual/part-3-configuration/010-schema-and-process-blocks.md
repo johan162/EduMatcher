@@ -1063,13 +1063,16 @@ its `level`, or `risk_controls.default_level` — see
 [Risk Controls and Collars](#risk-controls-and-collars)), the engine derives
 the collar's static-band `reference_price` at startup as follows:
 
-1. Persisted `<DATA_DIR>/book_stats.json` values are restored first (see
+1. If `book_stats.json` holds the symbol's `collar` reference, saved on the
+   same business day (a restart during the day), that reference is used: the
+   day's band stays where it was.
+2. Otherwise, persisted `<DATA_DIR>/book_stats.json` values are restored first (see
   [Startup and Persistence Order](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#startup-and-persistence-order)). If the
    symbol has a persisted `last_buy_price`, it is used.
-2. Otherwise, if the symbol has a persisted `last_sell_price`, it is used.
-3. Otherwise, fall back to the config file's `last_buy_price`.
-4. Otherwise, fall back to the config file's `last_sell_price`.
-5. If none of the above are set, the collar is still parsed but is **not**
+3. Otherwise, if the symbol has a persisted `last_sell_price`, it is used.
+4. Otherwise, fall back to the config file's `last_buy_price`.
+5. Otherwise, fall back to the config file's `last_sell_price`.
+6. If none of the above are set, the collar is still parsed but is **not**
    activated for that symbol — no collar check runs for it at all, even
    though `enforce_collars: true` and a `collar`/`level` section are present.
 
@@ -1079,6 +1082,10 @@ the collar tracks the most recently known trading price instead of a
 config value that may go stale as the session progresses. This uses the same
 resolved last-buy/last-sell prices that seed the order book itself, so the
 collar reference and the book's displayed last prices never disagree.
+
+From then on the reference moves only at the close: the transition to
+`CLOSED` sets it to the day's last trade price, the next day's reference,
+and publishes the new band as `risk.band.<SYM>`.
 
 Orders for unknown symbols are rejected with:
 

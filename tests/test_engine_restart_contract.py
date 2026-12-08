@@ -17,6 +17,7 @@ import pytest
 
 import edumatcher.engine.main as engine_main
 from edumatcher.engine.circuit_breaker import CircuitBreakerConfig, CircuitBreakerLevel
+from edumatcher.engine.collar import CollarConfig
 from edumatcher.engine.config_loader import SymbolConfig
 from edumatcher.engine.main import Engine
 from edumatcher.engine.order_book import _DEAD_STATUSES, OrderBook
@@ -38,7 +39,7 @@ def restart(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, a: Engine, **kw: Any
 ) -> tuple[Engine, FakeSock]:
     orders = [Order.from_dict(o.to_dict()) for o in a._resting_gtc_orders()]
-    save_book_stats(a.books, a._circuit_breakers, tmp_path / "book_stats.json")
+    save_book_stats(a.books, a._circuit_breakers, tmp_path / "book_stats.json", collars=a._collars)  # fmt: skip
     stats, _ = load_book_stats(tmp_path / "book_stats.json")
     monkeypatch.setattr(engine_main, "GTC_COMBOS_FILE", tmp_path / "no_combos.json")
     b, pub = make_engine(monkeypatch, tmp_path, gtc_orders=orders, book_stats=stats, **kw)  # fmt: skip
@@ -91,6 +92,75 @@ def test_x24_a_restart_keeps_the_last_trade_price(
 
     b, _ = restart(monkeypatch, tmp_path, a)
     assert b.books[SYMBOL].last_trade_price == 10025
+
+
+def test_x56_a_stop_breached_at_a_restart_names_the_last_trade(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A stop that arrives already breached by the book's last price
+    triggers on entry and names the trade that made that price. After a
+    restart it named none: the checkpoint kept the price, not the trade
+    (wp11 soak, E6 on O and WELL)."""
+    a, pub_a = make_engine(monkeypatch, tmp_path)
+    connect(a)
+    new(a, Side.SELL, OrderType.LIMIT, 5, "GW01", price=100.25)
+    new(a, Side.BUY, OrderType.LIMIT, 5, "GW02", price=100.25)
+    (trade,) = msgs(pub_a, "trade.executed")
+
+    b, pub = restart(monkeypatch, tmp_path, a)
+    assert b.books[SYMBOL].last_trade_id == trade["id"]
+    new(b, Side.SELL, OrderType.STOP, 5, "GW01", stop_price=100.50)
+    (triggered,) = msgs(pub, "order.triggered.GW01")
+    assert triggered["trigger_trade_id"] == trade["id"]
+
+
+def collared() -> dict[str, SymbolConfig]:
+    """The symbol opening at 100.00, with a ±20 % static collar."""
+    return {SYMBOL: SymbolConfig(name=SYMBOL, last_buy_price=100.0, collar=CollarConfig(SYMBOL))}  # fmt: skip
+
+
+def test_x58_a_restart_keeps_the_days_static_collar(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The day's static band is centred where the day began, 100.00. A
+    restart after the price moved to 110.00 re-centred it there, so an
+    order the uninterrupted engine refused became acceptable (wp11 soak, E6
+    on ABNB: 216.93 against a band up to 215.13)."""
+    a, _ = make_engine(monkeypatch, tmp_path, symbol_configs=collared())
+    a._load_config()
+    connect(a)
+    new(a, Side.SELL, OrderType.LIMIT, 5, "GW01", price=110.00)
+    new(a, Side.BUY, OrderType.LIMIT, 5, "GW02", price=110.00)
+    assert a._collars[SYMBOL].reference_price == 10000
+
+    b, _ = restart(monkeypatch, tmp_path, a, symbol_configs=collared())
+    assert b._collars[SYMBOL].reference_price == 10000
+
+
+def test_x58_the_close_centres_the_next_days_static_collar(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The static band's reference is the last close: at the close it moves
+    to the day's last price and the new band is published; a restart before
+    the next open keeps it. An engine running through several days kept the
+    price it started with."""
+    a, pub_a = make_engine(monkeypatch, tmp_path, sessions_enabled=True, symbol_configs=collared())  # fmt: skip
+    a._load_config()
+    connect(a)
+    for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
+        a._handle_session_transition({"to_state": state})
+    new(a, Side.SELL, OrderType.LIMIT, 5, "GW01", price=110.00)
+    new(a, Side.BUY, OrderType.LIMIT, 5, "GW02", price=110.00)
+    pub_a.sent.clear()
+    for state in ("CLOSING_AUCTION", "CLOSED"):
+        a._handle_session_transition({"to_state": state})
+    assert a._collars[SYMBOL].reference_price == 11000
+    (band,) = msgs(pub_a, f"risk.band.{SYMBOL}")
+    assert (band["reference_price_ticks"], band["static_high_ticks"]) == (11000, 13200)
+
+    b, _ = restart(monkeypatch, tmp_path, a, sessions_enabled=True, symbol_configs=collared())  # fmt: skip
+    b._handle_session_transition({"to_state": "PRE_OPEN"})
+    assert b._collars[SYMBOL].reference_price == 11000
 
 
 def test_x25_a_restart_in_a_call_phase_leaves_the_book_for_the_auction(

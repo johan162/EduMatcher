@@ -5,13 +5,13 @@ An exchange has a duty not just to its participants but to market stability as a
 
 ## Circuit Breakers
 
-A **circuit breaker** (also called a **trading curb** in some regulatory contexts) is a mechanism that automatically halts trading when prices move too fast. The name comes from electrical circuit breakers, they "trip" to prevent damage when current (activity) becomes excessive.
+A **circuit breaker** is a rule that interrupts trading when a specified market or security condition is met. The name comes from electrical circuit breakers, but the analogy has limits: a trading halt cannot reverse a price move or guarantee that a market will reopen calmly. Exchanges and regulators use different mechanisms, including market-wide halts, single-security pauses, and volatility auctions.
 
-**Why they exist:** In modern electronic markets, automated trading algorithms can drive prices far from fundamental value in seconds. The **2010 Flash Crash** saw the Dow Jones Industrial Average fall nearly 1,000 points in minutes before recovering [7]. Circuit breakers prevent such cascades from becoming permanent damage by imposing a mandatory pause during which participants can assess the situation, cancel erroneous orders, re-price their quotes, and allow the market to find equilibrium. A halt that lasts five minutes can prevent a price dislocation that might otherwise take hours or days to unwind.
+**Why they exist:** A rapid price move can reflect new information, a temporary liquidity imbalance, or an erroneous order; a halt can give participants time to assess the situation and can support a more orderly reopening. It cannot determine which explanation is correct or prevent every cascade. The **2010 Flash Crash** saw the Dow Jones Industrial Average fall nearly 1,000 points in minutes before recovering [7]. The event informed later reforms, including the US single-stock LULD plan, but the present LULD rules were not in place to stop the 2010 episode.
 
 The origin of circuit breakers is the **Black Monday crash of 19 October 1987**, when the Dow Jones Industrial Average fell 22.6% in a single day. The Presidential Task Force on Market Mechanisms (the Brady Commission) recommended coordinated market-wide pause mechanisms in its January 1988 report, directly leading to the first exchange circuit breakers being implemented. The full history is in the *Black Monday and the Origin of Circuit Breakers* section of Part I.
 
-**The basic mechanism:** After each trade, the exchange calculates how much the price has moved relative to a reference price (typically the most recent auction price, or the price at the start of a defined time window). If the movement exceeds a configured threshold in either direction, trading in that symbol is halted. During the halt, new orders can still be submitted and will rest in the book, but no matching occurs. When the halt ends, trading resumes through a **resumption auction** rather than instantly returning to continuous matching, this ensures that the first post-halt price is determined by the broadest available supply and demand, not by a single resting order that happens to be at the top of a thin book.
+**The basic mechanism:** The exact trigger and response depend on the rule. A venue may monitor a reference price and interrupt trading when an auction's indicative price or the market's quotes move outside a permitted range. Some rules prohibit trades outside price bands and trigger a pause only if the market remains at a limit state; others halt all covered securities when an index crosses a threshold. During many pauses, orders can still be submitted or cancelled, and the affected instrument later reopens through an auction. These are common patterns, not universal behaviour: order handling, expiry and the reopening process are venue-specific.
 
 The circuit breaker introduces its own small state machine within the trading session, shown in the figure in this section.
 
@@ -19,31 +19,27 @@ The circuit breaker introduces its own small state machine within the trading se
 
 Note that this is a sub-machine nested within the full trading session state machine (which is described in Part II). A halt can occur multiple times during a single session; each time the circuit breaker trips in CONTINUOUS, the session cycles through HALTED → RESUMPTION_AUCTION → CONTINUOUS before continuing.
 
-## Should Halt Duration Be Fixed or Proportional to Move Size?
+## How Should Halt Duration Be Chosen?
 
-This is a genuine design question, and the answer, confirmed by how major markets actually operate, is that both the trigger thresholds *and* the halt durations should be graduated by severity. The reasoning is straightforward: the purpose of a halt is to allow participants enough time to respond. A 0.5% move may reflect a momentary liquidity gap that resolves in two minutes. A 15% move may reflect genuine macroeconomic news that requires participants to read announcements, consult risk managers, recalculate valuations, and obtain fresh margin collateral, a process that cannot be completed in two minutes no matter how urgently it proceeds.
+There is no general rule that halt duration should rise in proportion to the size of the price move. Different controls have different goals. US market-wide circuit breakers use escalating index thresholds and, at the most severe level, close trading for the day; a US LULD trading pause is normally a fixed five minutes, regardless of how far the quote moved. European venues set instrument- and market-specific interruption and auction rules. The choice balances time for participants to respond, continued access to trading, and the risk that a scheduled reopening creates another rush of orders.
 
-There is also a clearing-house dimension: a large move triggers margin calls at the CCP. The clearing house must calculate the calls, and participants must fund them. A halt that ends before margin can be collected leaves the clearing house exposed to exactly the counterparty risk that margining is designed to eliminate. Longer halts on larger moves give the clearing infrastructure time to operate correctly.
-
-**The counterargument: predictability has value.** The main argument for a fixed halt duration is that participants value certainty. A fixed 5-minute halt lets every participant set a timer, prepare their re-entry orders, and be ready the instant continuous trading resumes. A variable halt ("somewhere between 5 and 30 minutes depending on severity") creates uncertainty that can itself generate anxiety and cautious behaviour. Some exchanges deliberately publish a fixed duration for this reason, the predictability is considered worth more than the additional precision of proportional calibration.
-
-The practical resolution used by many exchanges is a **minimum halt with conditional extension**: the halt lasts at least the minimum duration, but the resumption auction can be extended in fixed increments (say, 2 minutes at a time) if the indicative uncross price is still far from the reference price when the auction is about to close. This bounds the uncertainty (participants know the halt is at least N minutes) while preventing a forced uncross at a price nobody believes in.
+**A fixed pause** is predictable and can be followed by a scheduled reopening. **An auction with extensions** gives orders more time to arrive when the proposed reopening price remains outside a venue's range, but the exact reopening time may be uncertain. Other rules use longer pauses for more severe market-wide events or end the session altogether. Margin calls and clearing risk are managed under separate clearing-house rules; a trading pause does not itself calculate or collect margin.
 
 ## Tiered Thresholds and Durations: How Major Markets Actually Work
 
 **US market-wide circuit breakers (S&P 500 index)**
 
-The US operates three explicitly tiered halt levels, where the severity of the market drop determines both whether a halt occurs and how long it lasts:
+US market-wide circuit breakers use three S&P 500 decline thresholds, all measured from the previous day's close. Levels 1 and 2 have the same 15-minute duration; Level 3 ends the regular trading session in covered securities.
 
 | Level | S&P 500 intraday decline | Halt duration | Notes |
 |---|---|---|---|
-| **Level 1** | 7% | 15 minutes | Not triggered in last 35 minutes of session |
-| **Level 2** | 13% | 15 minutes | Not triggered in last 35 minutes of session |
-| **Level 3** | 20% | Remainder of trading day | Triggered at any time; session ends |
+| **Level 1** | 7% | 15 minutes | Not triggered after 3:25 p.m. ET |
+| **Level 2** | 13% | 15 minutes | Not triggered after 3:25 p.m. ET |
+| **Level 3** | 20% | Remainder of trading day | May trigger at any time during the regular session |
 
-Level 3 is effectively infinite for that day: a 20% intraday crash ends all US equity trading. The logic is that such a move cannot be a technical error, it is a market-wide catastrophe requiring the financial system to assess damage, value positions, and meet obligations overnight before resuming trading.
+Level 3 stops trading in NMS stocks for the rest of the day. It does not halt every US market or every asset class. The rule is a backstop for an exceptionally large market-wide decline; it does not presume the move is necessarily an error or predict what happens to prices at the next open.
 
-These market-wide halts are rare; Level 1 was triggered four times in March 2020 during the COVID-19 crash. Level 3 has never been triggered under the current rules.
+These market-wide halts are rare; Level 1 was triggered four times in March 2020 during the COVID-19 crash. Level 3 has not been triggered under the current rules.
 
 **US single-stock circuit breakers (LULD, Limit Up-Limit Down)**
 
@@ -51,15 +47,16 @@ For individual stocks, the US LULD system takes a complementary approach: rather
 
 | Tier | Instruments | Band, 9:30am–3:35pm | Band in the last 25 minutes (3:35–4:00pm) |
 |---|---|---|---|
-| **Tier 1** | S&P 500, Russell 1000, selected ETPs (priced above $3) | ±5% | ±10% (doubled) |
-| **Tier 2** | Other NMS stocks (priced above $3) | ±10% | ±10% (not doubled) |
-| **Leveraged ETPs** | Band multiplied by the product's leverage factor | Wider, per the plan's rules | Wider still |
+| **Tier 1, above $3** | S&P 500, Russell 1000, selected ETPs | ±5% | ±10% (doubled) |
+| **Tier 2, above $3** | Other covered NMS stocks | ±10% | ±10% (not doubled) |
+| **Tier 1 and Tier 2, $0.75–$3** | Covered securities in either tier | ±20% | ±40% (doubled) |
+| **Tier 1 and Tier 2, below $0.75** | Covered securities in either tier | Lesser of ±$0.15 or ±75% | Doubled, subject to the plan's price-band formula |
 
-(ETPs, exchange-traded products, are the wider family that includes ETFs. Stocks priced at $3 or below have wider bands, which are also doubled near the close. Until February 2020 the bands were doubled in the first fifteen minutes of trading as well, and for every tier near the close; a plan amendment removed both, a reminder that even well-established parameters change and belong in configuration, not code.) The bands are recalculated continuously from a reference price, the average trade price over the preceding five minutes (updated only when it has moved by at least 1%). Trades outside the band are simply not allowed. If the best bid or offer sits exactly at the band (a **limit state**) and does not recover within 15 seconds, a 5-minute trading pause is triggered. The halt duration is fixed at 5 minutes regardless of how far the price moved, but the threshold that triggers the halt reflects the instrument's normal volatility characteristics.
+(ETPs, exchange-traded products, are the wider family that includes ETFs. The near-close doubling applies to Tier 1 securities and to Tier 2 securities priced at or below $3. Bands use a rolling five-minute reference price and are updated at least 30 seconds apart when the new reference differs by at least 1%. A Tier 1 or Tier 2 security whose market reaches a **limit state** and remains there for 15 seconds enters a five-minute trading pause; the primary listing exchange may extend it by a further five minutes. A separate **straddle state** can also lead to a discretionary pause when the quotes are outside the bands and trading is behaving abnormally. The price bands are not an order-by-order fat-finger filter, and the plan's conditions for low-priced securities should be read from its current specification. The parameters have changed over time, so they belong in rule data, not hardcoded assumptions.)
 
 ## The 2020 COVID-19 Circuit Breaker Events
 
-The most recent real-world test of the US market-wide circuit breaker system was the four Level 1 halts triggered in March 2020. These remain the only times the modern percentage-based system has halted all US equity trading, and they confirmed both that the mechanism worked as designed and that it had not been calibrated for the specific dynamics of a pandemic-driven crash.
+The most recent real-world test of the US market-wide circuit breaker system was the four Level 1 halts triggered in March 2020. These are the only four Level 1 events under the modern market-wide circuit-breaker rules, through 2026. They show the mechanism's specified pauses in operation; they do not establish that halts prevented losses or reliably calm a market.
 
 | Date | Trigger time (ET) | Prior S&P 500 close | 7% trigger level (93% of prior close) | Context |
 |---|---|---|---|---|
@@ -68,32 +65,32 @@ The most recent real-world test of the US market-wide circuit breaker system was
 | March 16, 2020 | 9:30 AM | 2,711.02 | 2,521.25 | Triggered at the opening despite an emergency Fed rate cut the previous evening |
 | March 18, 2020 | 12:56 PM | 2,529.19 | 2,352.15 | Intraday halt as liquidity withdrew mid-session |
 
-Each halt lasted the mandatory 15 minutes. Trading resumed through a brief reopening auction each time. The halts functioned as the Brady Commission intended: providing a window for participants to cancel erroneous orders, re-submit with updated prices, and allow the resumption auction to establish a coordinated reopening rather than a scramble into a thin book.
+Each halt lasted the mandatory 15 minutes. Trading resumed through reopening procedures coordinated across the US markets. Participants had a window to reassess or cancel orders, but the pauses did not prevent prices from falling further after trading resumed.
 
 Several operational characteristics of these events are worth noting for exchange system developers:
 
-**Level 2 was not triggered**, even though the Dow Jones Industrial Average fell about 13% on March 16. Two details explain why. First, the market-wide circuit breakers are driven by the **S&P 500**, not the Dow, and the S&P 500 closed down about 12%, never reaching its 13% threshold. Second, every level is measured from the *previous day's close*: the reference does not reset after a Level 1 halt. (Also, a Level 1 or Level 2 halt can occur only once per day; after one Level 1 halt, only a 13% decline can halt trading again that day.) For a developer this is a reminder to implement exactly what the rule says: which index, which reference price, and which percentage.
+**Level 2 was not triggered**, even though the Dow Jones Industrial Average fell about 13% on March 16. The market-wide circuit breakers use the **S&P 500**, not the Dow. The S&P 500's intraday low was 2,380.94, about 12.2% below the previous close of 2,711.02, short of the 13% threshold [FRED; S&P 500 intraday data]. Every level is measured from the *previous day's close*: the reference does not reset after a Level 1 halt. (A Level 1 or Level 2 halt can occur only once per day; after a Level 1 halt, only a 13% decline can halt trading again that day.) For a developer this is a reminder to implement exactly what the rule says: which index, which reference price, and which percentage.
 
-**Market-wide circuit breakers do not apply before 9:30am.** The March 16 halt triggered at the exact opening bell because the overnight futures market had already been limit-down on CME (CME applies its own limit to equity index futures outside regular hours: 5% at the time, widened since). The circuit breaker mechanism described in this section governs only the regular session. Pre-market and after-hours risk management is handled separately at the futures exchange level.
+**Market-wide circuit breakers do not apply before 9:30am.** The March 16 halt triggered at the opening, after CME equity-index futures had also reached their own limit overnight. Futures and cash-equity circuit breakers are distinct systems: the equity rule applies during the regular session, while pre-market stock trading and futures trading have separate venue rules and protections.
 
 **Single-stock LULD pauses ran in parallel.** Independently of the four market-wide halts, individual stock LULD pauses were triggered thousands of times throughout March 2020 as individual securities moved outside their instrument-level bands. Market-wide and single-stock circuit breakers are entirely separate systems with different triggers and separate enforcement.
 
 
-**Eurex and European venues: volatility interruptions**
+**European venues: volatility interruptions**
 
-Eurex uses **volatility interruptions** for individual futures and options products. When the price moves beyond a configured range from the reference price, continuous trading is interrupted and a brief auction is called. The duration is not rigidly fixed: the auction continues until equilibrium is found, with a minimum duration and the ability to extend if the indicative price remains far from the reference. This auction-based resumption (rather than a timed pause followed by immediate continuous trading) means the halt naturally lasts as long as price discovery requires.
+There is no single Europe-wide percentage threshold or pause duration for every stock exchange. **MiFID II Article 48** requires trading venues to have mechanisms to temporarily halt or constrain trading when significant price movements or disorderly trading conditions occur; each venue's rulebook defines the instrument coverage, thresholds and resumption process. On European venues such as Xetra and Eurex, a volatility interruption can pause continuous trading and move an individual instrument to an auction. Call durations, extensions and reopening rules are venue-specific, and should not be inferred from the US market-wide or LULD tables [MiFID II, Article 48; Deutsche Börse, *Protective Mechanisms in Auctions*; Eurex T7 Functional and Interface Overview].
 
 **A cautionary counter-example: China's four-day circuit breaker, January 2016**
 
-Every real-world example in this section so far shows circuit breakers working roughly as intended. It is worth pausing on one prominent case where a circuit breaker system made things measurably worse, because it clarifies exactly what careful calibration is protecting against.
+It is worth pausing on one prominent case where a circuit breaker design was widely criticised, because it shows how a pause can interact with participant expectations.
 
 On 1 January 2016, China's CSRC introduced a market-wide circuit-breaker system for the CSI 300 index, modelled in broad outline on the US approach described above but with its own thresholds: a 5% decline triggered a 15-minute market-wide halt, and a 7% decline closed the market for the remainder of the day. The system was live for only four trading days. On 4 January 2016, the market fell 5%, triggering the 15-minute halt; trading resumed only to fall through the 7% threshold within minutes, closing the market for the day. On 7 January, the same sequence repeated even faster, the market closed for the day within roughly thirty minutes of the open. The CSRC suspended the entire mechanism after this second event, just four days after introducing it.
 
-The design flaw was the narrow **gap between the two thresholds** (5% and 7%, only two percentage points apart) combined with a **single index-wide trigger for a market with unusually large retail participation**: once the 5% halt was reached, rational participants anticipating that a further, small additional decline would close the market entirely for the day had a strong incentive to sell *immediately* upon resumption, to exit before the second, harsher halt made their positions unsellable until the next session. The circuit breaker, intended to give participants time to calm down and reassess, instead concentrated urgent selling into the narrow reopening window, the opposite of its purpose. This is a direct, real-world confirmation of the design principle raised earlier in this section, that threshold spacing and halt duration must be calibrated together, and it is the reason the wider gaps in the US system (7%, 13% and 20%, with six or seven percentage points between levels) and Japan's continuous-limit approach (below) are not arbitrary choices but responses to exactly this kind of failure mode. [China Securities Regulatory Commission public statements, January 2016; contemporary reporting including *Reuters*, "China scraps circuit breaker after just four days," 7 January 2016.]
+The **narrow gap between thresholds** (5% and 7%) was widely criticised. Once the first halt ended, participants could fear that a further small decline would close the market for the day, potentially encouraging them to sell into the reopening. Analysts also pointed to market structure and the operation of the thresholds. It is difficult to attribute the sell-off to a single design feature, but the rapid second declines and suspension of the rule show that a halt can concentrate activity rather than calm it. Thresholds, reopening rules and local market structure all matter; no single spacing formula guarantees a good outcome [CSRC statements, January 2016; Reuters, 7 January 2016].
 
 **Japan: daily price limits**
 
-JPX (Japan Exchange Group) uses a different paradigm: instead of a halt, the exchange imposes **daily price limits** that prevent the price from moving more than a set percentage from the previous close. If the price hits the limit (up or down), trading can continue at that price but cannot move beyond it. This is a continuous constraint rather than a discrete halt: the market remains open but price movement is bounded. When a stock stays pinned at its limit without trading for consecutive days, the exchange widens the limit. This approach prioritises continuity over interruption.
+JPX (Japan Exchange Group) uses **daily price limits** for domestic shares: the allowed price range is set from a reference price, generally the previous close, and depends on the security's price. If the price reaches a limit, orders and trades can continue at the limit price, but not beyond it. This is a continuing constraint rather than a timed halt. For shares, TSE generally broadens the limit from the third business day when qualifying limit-price conditions occur on two consecutive days; the conditions concern trading activity and closing-auction outcomes, not simply two closes at the limit [JPX, *Daily Price Limits*]. The mechanics differ from both an auction interruption and a US LULD pause.
 
 ## Design Implications for Exchange System Developers
 
@@ -105,50 +102,50 @@ A well-designed circuit breaker subsystem is not a single boolean "halt or not h
 - **Halt duration per tier:** Fixed time, minimum-plus-extension, or auction-until-equilibrium?
 - **Extension condition:** If halt duration is extendable, what is the condition for extension? (Indicative price outside a band? Insufficient volume in the resumption auction?)
 - **Maximum halt duration:** Is there a ceiling beyond which the halt automatically transitions to session-end?
-- **Day-of-session rules:** Some halts (like US Level 1/2) do not trigger in the last 35 minutes of the session to avoid trapping participants with no time to exit.
+- **Day-of-session rules:** US Level 1 and 2 market-wide halts cannot be triggered after 3:25 p.m. ET; other rules have their own time-of-day conditions.
 - **Resumption mechanism:** Immediate continuous trading or mandatory resumption auction?
 
-All of these should be stored in reference data and readable at runtime without a code deployment. A circuit breaker whose parameters require a software release to adjust is a liability, market conditions and regulatory requirements change, and the ability to tune the parameters independently of the engine is essential operational flexibility.
+These parameters should be explicit, versioned and available to the matching system at runtime. Which values belong in instrument reference data, venue configuration or a rules service depends on the architecture; the important point is that effective changes are controlled, auditable and do not require an unreviewed code change.
 
-> **Key idea:** Circuit breakers are not binary on/off switches. They are tiered, configurable risk controls where both the trigger threshold and the halt duration should scale proportionally with the severity of the price movement. A small disruption needs a short pause; a large crash may end the session entirely. The US market-wide circuit breaker system (7%/15min, 13%/15min, 20%/rest-of-day) is the canonical real-world example of this principle in practice.
+> **Key idea:** Circuit breakers are not one universal on/off switch. The trigger, affected instruments, duration and reopening process all depend on the rule. The US market-wide 7%/13%/20% thresholds and single-stock LULD pauses are separate controls; European venues define their own interruptions and auctions.
 
 
 
 ## Price Collars (Collar Bands)
 
-**Price collars** are price filters that reject individual orders whose submitted price is too far from a reference price. Collars work per order book: each instrument has its own reference prices and its own band widths, read from its reference data, and an order is checked only against the collars of the book it is sent to. A volatile small-cap stock can therefore have much wider bands than a large, liquid one on the same exchange.
+**Price collars** are venue-specific protections that compare a price or quote with a reference value. Depending on the market design, an out-of-range order may be rejected, become non-executable, or trigger a volatility interruption. The reference and band may be set per instrument or instrument group; a volatile small-cap stock may have a wider band than a large, liquid one on the same venue.
 
 There are typically two bands:
 
-**Static collar (fat-finger filter):** Compares the submitted price to the last official close price. If the submitted price is more than X% away from the close, the order is rejected. This catches "fat finger" errors, typing mistakes that accidentally add or remove a zero. A sell order at $15.00 when the stock is trading at $150.00 is almost certainly a typo and should never reach the book.
+**Static collar (fat-finger filter):** One common design compares a submitted price with a fixed reference, such as the prior close or an auction price. If it is too far away, the venue may reject the order or route the instrument into another protection process. This can catch a "fat finger" error, such as accidentally adding or dropping a zero. The reference, permitted range and action are venue-specific; a low-priced sell limit is not automatically a typo.
 
 The term **fat finger** is industry slang for typing errors, accidentally pressing the wrong key. A famous fat-finger incident occurred in 2005 when a Mizuho Securities trader accidentally sold 610,000 shares of a Japanese company at 1 yen each instead of 1 share at 610,000 yen. The resulting chaos cost the firm hundreds of millions of dollars and prompted stricter controls globally. [16]
 
-**Dynamic collar (reference price filter):** Compares the submitted price to the most recent traded price. If the submitted price is more than Y% away from the last trade, the order is rejected. This stops a single order from trading far away from where the market has *just* been trading, even late in a day when the price has legitimately drifted a long way from the close. It cannot stop a slow drift, because each step stays close to the previous trade; capping the total drift over the day is the static collar's job.
+**Dynamic collar (reference price filter):** Another design compares the price with a moving reference, which may be based on recent trades or quotes. A narrow moving band can catch a sudden jump from the current market, even after the price has moved far from the previous close. A moving reference can also follow a gradual change, so it does not necessarily limit the instrument's total move over the day.
 
 The two collars serve different purposes:
 - The static collar protects against outright mistakes (orders many times the current price).
 - The dynamic collar protects against sudden jumps away from the current market, such as a runaway algorithm sweeping a thin book.
 
-![Both collars on one trading day, with illustrative bands of ±10% (static) and ±3% (dynamic). A fat-finger order far from the market is stopped by both; a sudden jump is stopped only by the dynamic collar; a slow drift passes the dynamic collar at every step but can never take the price below the static band.](assets/risk-collars-static-dynamic-small.png)
+![Illustrative static and dynamic price checks with bands of ±10% and ±3%. A far-off order breaches both; a sudden jump breaches the dynamic band; gradual movement can remain inside a moving band while eventually reaching the static boundary. Actual venue rules and responses differ.](assets/risk-collars-static-dynamic-small.png)
 
 ### Automated Corridor Expansion (ACE)
 
-A corridor is a promise: *this market will not trade outside this band*. On an ordinary day that promise costs nothing. On an extraordinary day it becomes a trap. Suppose a company announces overnight that it has been acquired at a 25% premium. The "right" price really is 25% higher, and a collar of ±10% around yesterday's close now blocks every trade that reflects reality. The venue is left with two bad choices: keep the collar and let nothing trade (the market is effectively closed exactly when participants most need it), or drop the collar and let the first few orders print at whatever price they happen to carry (the collar was there precisely to stop that).
+A fixed collar can become restrictive after genuine new information. Suppose a company announces overnight that it has been acquired at a 25% premium, while the initial trading range is only ±10% around yesterday's close. The exchange may need a process that permits orderly price discovery without simply allowing an immediate jump to an arbitrary price.
 
-**Automated Corridor Expansion (ACE)** is the family of rules that avoids both. Instead of forcing an immediate yes-or-no decision, the venue *keeps collecting orders* for the affected instrument, repeatedly asks "at what price would these orders trade?", and, if the answer is still outside the band, *widens the band by a predefined step* and asks again. The instrument reopens as soon as the price the orders imply fits inside the (now wider) band. Only that one instrument waits; the rest of the market keeps trading normally.
+**Automated Corridor Expansion (ACE)** is one family of rules for this problem. Instead of an immediate yes-or-no decision, the venue can collect orders for an affected instrument, calculate an indicative auction price and, if that price is still outside the allowed range, widen the range by a predefined step before checking again. Whether only one instrument pauses, which orders are accepted, and what condition ends the process depend on the venue's rulebook.
 
-A note on the name: *Automated Corridor Expansion* is Deutsche Börse's own term. Its Xetra market introduced the "ACE volatility interruption model" on 24 November 2021 for ETFs and other exchange-traded products, whose prices can legitimately jump whenever their underlying markets move, and "corridor" there simply means the price band used during the interruption. Other venues implement the same idea under their own names and parameters (the examples below give several). This book borrows Deutsche Börse's name for the general pattern, and the reference exchange that accompanies this book uses it too.
+A note on the name: *Automated Corridor Expansion* is Deutsche Börse's term for a specific Xetra model, introduced for ETFs and other exchange-traded products in November 2021. Other venues have related reopening protections under different names and parameters; they need not share every step described here. This chapter uses ACE for the general design pattern, and the reference exchange that accompanies this book uses it too.
 
 The Xetra mechanism is publicly described in [Market Model for the Trading Venue Deutsche Börse Xetra](https://www.cashmarket.deutsche-boerse.com/resource/blob/4942824/7f80f5406aab402eb2e5e2436ce0821a/data/T7_Release_14.1_-_Market_Model%20_Xetra.pdf)
 
-**How it works, step by step.** Every ACE design has the same moving parts:
+**One stepwise design, step by step.** The following pattern is useful for understanding expanding-auction collars; it is not a specification that every venue follows.
 
-1. **A trigger.** The instrument's price has hit its collar or circuit-breaker threshold, and continuous matching stops *for that instrument*. It enters a **call phase**: orders are accepted and rest in the book, but nothing matches (the same mechanics as the opening auction in Part II).
-2. **A latched reference price.** The collar is centred on a reference price captured at the moment of the trigger. It is *latched*, frozen for the duration, so that nothing traded elsewhere can shift the target while participants are responding to it.
-3. **A dry-run uncross.** At the end of the call phase, the engine computes the auction equilibrium price (the price that would maximise executable volume) *without executing anything*. This is the **indicative price**.
-4. **The decision.** If the indicative price lies inside the collar, the instrument reopens with a normal auction uncross at that price. If it lies outside, the instrument does *not* reopen: the collar is widened by the next step of a published **expansion ladder**, and a new call phase starts. All resting orders stay in the book throughout.
-5. **Termination.** Because each step makes the collar wider, it eventually contains any finite price, so the instrument always reopens eventually. Designs differ on what else may end the process: the end of the trading day, a maximum number of steps, or a human decision.
+1. **A trigger.** The instrument's price has hit its collar or circuit-breaker threshold, and continuous matching stops *for that instrument*. It may enter a **call phase**, similar to an opening auction: orders are accepted and no matching occurs, subject to the venue's order-handling rules.
+2. **A reference price.** The venue defines the price from which to calculate the collar. Some designs latch that reference at the trigger so that it does not move while participants are responding; other rules can specify a different reference.
+3. **An indicative price.** During or at the end of the call phase, the engine estimates the price at which the auction could execute, using its auction algorithm and the orders then eligible to trade. No trade has occurred yet; orders can still change if the rules permit.
+4. **The decision.** If the indicative price satisfies the venue's reopening test, the auction may uncross. The actual execution price is determined by the orders eligible at that time and the venue's auction rules. If the indicative price fails the test, the venue may widen the collar by the next step of a published **expansion ladder** and begin or continue another call phase. Order expiry, cancellation and retention are also rule-dependent.
+5. **Termination.** The rule defines what happens if the test keeps failing: further widening, a maximum number of steps, manual intervention, or the end of the trading session. Do not assume a security must reopen automatically.
 
 **A worked example.** Take a stock with a reference price of **$100.00**, an initial collar of ±10%, a first widening of 10 percentage points, and later widenings of 20 points each, with 5-minute call phases. A burst of buying after big news produces an indicative price of **$122.00**, which stays put.
 
@@ -161,33 +158,33 @@ The Xetra mechanism is publicly described in [Market Model for the Trading Venue
 
 ![The worked example on a timeline. The collar around the latched $100 reference widens at the end of each call phase in which the indicative price of $122 still lies outside it; after the third call phase it fits, and the instrument reopens with an uncross at $122.](assets/risk-ace-expansion-small.png)
 
-These are the numbers from the SEC's own illustration of Nasdaq's rule, described below. Notice what the extra ten minutes buy. Every participant can see that the stock is heading for a 22% move and has time to react: sellers who think $122 is too high can enter orders, and if enough of them do, the indicative price falls back and the stock reopens earlier, inside a narrower collar. The expansion does not decide the price; it slows the process down just enough for the market to decide it with everybody watching.
+These are the numbers from the SEC's illustration of Nasdaq's rule, described below. The additional call phases give participants time to respond: sellers can enter orders, and those orders may change the indicative price. The expansion does not decide the price; the eventual auction does, under the venue's matching rules.
 
-Note also that the widening is **additive on the reference price**: each step adds a percentage of the *original* $100 reference, so the band grows by a fixed number of dollars per step rather than compounding. That keeps the ladder predictable, which is the whole point of publishing it.
+Note also that in this example the widening is **additive on the reference price**: each step adds a percentage of the *original* $100 reference, so the band grows by a fixed number of dollars per step rather than compounding. Other rules may define their price bands differently.
 
 **Design choices that differ between venues.**
 
-- **Symmetric or directional.** Nasdaq widens both sides of the collar. NYSE's reopening after a Limit Up-Limit Down pause widens only the side facing the order imbalance: the opposite side stays where it was, since there is no pressure in that direction to accommodate.
+- **Symmetric or directional.** Nasdaq's 2025 Halt Cross price protections widen the collar symmetrically. NYSE's described reopening process after a Limit Up-Limit Down pause widens the collar on the side of the imbalance. Check the current rule for the relevant security and pause type.
 - **Step size and interval.** How far to widen and how long each call phase lasts trade speed against safety: big, fast steps reopen quickly but offer less protection; small, slow steps protect but can keep an instrument dark for a long time.
-- **Predictable or random end.** If everyone knows the exact moment a call phase ends, the last order to arrive has seen everyone else's and cannot be answered. Many venues therefore end call phases at a random moment after a minimum duration, as Deutsche Börse's Xetra does for its auctions.
-- **Automatic or manual last resort.** Some designs never stop widening; others hand the final decision to people. On Xetra, if the potential price lies outside an even wider "extended" price range, the call phase continues until market supervision ends the volatility interruption manually.
+- **Predictable or random end.** A random end after a minimum call duration can reduce the advantage of timing an order to arrive just before a known uncross. Xetra uses random auction endings in specified phases; the timing rules are venue-specific.
+- **Automatic or manual last resort.** Some designs have a maximum range or number of steps; others allow market supervision to intervene. Xetra's extended volatility-interruption process can require market supervision if the potential price remains outside its extended range.
 
 **Real-world examples.**
 
 - **NYSE (and the other US primary listing exchanges), 2017.** Since 20 November 2017, when a stock cannot reopen from a Limit Up-Limit Down trading pause inside its auction collar (initially 5% below the auction reference price on the lower side, with the Limit Up-Limit Down upper price band as the upper side), the pause is extended by five minutes and the collar is widened by a further 5% of the reference price, in the direction of the imbalance only, and this repeats until the stock can reopen. With a reference price of $90, each step moves the collar by $4.50 [NYSE, *Enhancement to Reopening Process after LULD Trading Pauses*, 2017].
 - **Nasdaq, 2025.** For halts other than LULD pauses (news-pending halts, for example), the SEC approved in February 2025 "Halt Cross" price protections: a reopening must fall within 10% of a reference price; if it cannot, the collar widens by 10% after the first five minutes and by 20% after each subsequent five minutes, exactly as in the worked example above [SEC Release No. 34-102336, 10 February 2025].
-- **Xetra (Deutsche Börse).** A volatility interruption extends the auction call phase when the potential price lies outside the static or dynamic price range; the call phase then ends at a random moment after a minimum duration, and an "extended" volatility interruption is ended manually [Deutsche Börse, *Protective Mechanisms in Auctions*].
-- **CME agricultural futures.** A simpler, slower cousin: after a contract settles at its daily price limit, the next day's limit is expanded, for example from $0.30 to $0.45 per bushel for corn, so that the market is not locked at the limit day after day [CME Group, *Price Limits*]. No halt is involved at all; the band simply widens for the next session.
+- **Xetra (Deutsche Börse).** A volatility interruption extends the auction call phase when the potential price lies outside the static or dynamic price range. Specified auction phases end at a random moment after a minimum duration; an "extended" interruption can require market supervision [Deutsche Börse, *Protective Mechanisms in Auctions*].
+- **CME agricultural futures.** A related but different control: under contract-specific rules, a contract that settles at its daily price limit may have a wider limit for a later session [CME Group, *Price Limits*]. No intraday halt is involved; the permitted range for a subsequent session changes.
 
-**What this means for developers.** ACE turns the collar from a single number into a small state machine: *normal → call phase → (dry-run, widen, call phase)\* → reopen*. The engine needs a dry-run mode of its auction algorithm that computes the indicative price without executing, a latched reference price per instrument, and a ladder read from reference data rather than hardcoded. Every widening must be published to market data and written to the audit trail, because participants need to see the new collar to respond to it and regulators will ask why the instrument reopened when it did. If the end of each call phase is randomised, the random number generator must be treated as an input to the deterministic engine (seeded and recorded), or the replay guarantees of the *Determinism, Replay, and Persistence* chapter are lost. Finally, the ladder needs a defined interaction with the end of the trading day: an instrument still in a call phase at the close must resolve somehow, whether by a forced closing uncross, by rolling its orders into the next session, or by an operator's decision.
+**What this means for developers.** An expanding-collar process turns price protection into a state machine: *normal → call phase → (recalculate, widen, call phase)*, followed by the venue-defined reopening or termination. An implementation needs a way to calculate an indicative price without executing, well-defined reference-price and collar rules, and a versioned expansion ladder if one applies. Publish and audit rule-driven changes so participants can respond and the exchange can explain the reopening. If call endings are randomised, treat the random choice as a replayable event or input, consistent with the *Determinism, Replay, and Persistence* chapter. Also define what happens if the process reaches the end of the trading day.
 
-> **Key idea:** A fixed collar either blocks a genuine repricing or gives way to an absurd one. Automated Corridor Expansion does neither: it pauses only the affected instrument, keeps collecting orders, and widens the collar in published, predictable steps until the price the orders imply fits, so that large moves are allowed to happen, but slowly enough for the whole market to take part in setting the price.
+> **Key idea:** An expanding-collar auction is one possible way to handle an indicative price outside a permitted range. Its trigger, reference price, order handling, widening steps and termination conditions are venue-specific; do not assume every instrument will reopen automatically.
 
 ## Self-Match Prevention (SMP)
 
-A participant should not be able to trade with themselves. If you have a resting sell order at $150.35 and you submit a buy order at $150.40, those orders would match, but both sides belong to you. No real change of ownership has occurred; you have simply generated artificial trading volume. This is called **wash trading** and is illegal under most exchange regulations.
+A participant may configure **Self-Match Prevention (SMP)** so that orders sharing a venue-defined identifier do not execute against one another. If a participant has a resting sell order at $150.35 and submits a buy order at $150.40 with the same SMP key, the venue applies the configured policy instead of executing the match. A self-match is not automatically a legally defined **wash trade**: that depends on the applicable law and facts, including whether the trade was intended to create a misleading appearance of activity. SMP is an execution control, not a substitute for market-abuse surveillance.
 
-**Self-Match Prevention (SMP)** detects when an incoming order would match against a resting order from the same participant (identified by gateway ID) and applies a policy (the next chapter covers SMP in depth):
+SMP detects a potential match using a venue-defined key, such as a self-match-prevention identifier or configured account/firm relationship. The key is not necessarily a gateway ID, and firms may configure how orders routed through different sessions relate. The next chapter covers the variants in depth:
 
 - **Cancel Aggressor:** Cancel the incoming order. Your resting order remains. This is a common default, though venues differ (CME's default, for example, cancels the resting order).
 - **Cancel Resting:** Cancel the resting order and continue looking for a counterparty. Used when the new order supersedes the old one.
@@ -197,16 +194,16 @@ Different strategies suit different circumstances. A market maker who is re-quot
 
 ## Kill Switch
 
-A **kill switch** is an emergency control that immediately cancels every resting order and quote associated with a specific participant or gateway connection.
+A **kill switch** is an emergency control intended to stop trading and cancel a defined scope of a participant's unexecuted orders. The scope might be a session, participant, account, gateway or set of instruments; cancellation and reactivation behaviour depend on the venue.
 
 It can be triggered by:
 - **The participant themselves:** "Our system is malfunctioning, cancel everything immediately."
 - **The exchange:** "This participant's behaviour is disrupting the market; we are cancelling all their orders."
-- **Automatic disconnect handling:** If a gateway connection is lost, the exchange may automatically trigger a kill switch to prevent stale orders from sitting in the book without the participant being able to manage them.
+- **Configured disconnect handling:** If a connection is lost, an exchange may cancel orders associated with that session, but this is not automatic on every venue or for every order type. Participants must know the venue's disconnect and order-retention rules.
 
-After a kill switch, the participant's connection is typically marked as **inactive**. Before they can re-enter orders, they must reconnect and authenticate. This gives a human a chance to assess the situation before resuming trading.
+Activating a kill switch may block new orders until an authorised user or exchange operator re-enables access. A kill request does not undo an execution that has already occurred, and pending cancellations can race with fills; participants must reconcile acknowledgements and executions before restarting.
 
-Kill switches are mandatory features under regulations including MiFID II (EU) and the **Market Access Rule (Rule 15c3-5, 2010)** in the United States. As noted in the *How Exchanges Are Regulated* section of Part I, the Market Access Rule, adopted in November 2010 in the year of the Flash Crash, requires broker-dealers to have pre-trade risk controls and post-trade monitoring, including the ability to immediately halt trading. MiFID II additionally mandates that kill switch functionality be **regularly tested**, it is not sufficient to have a kill switch that works only in theory. Every exchange must demonstrate the ability to cancel a participant's orders immediately when required, and must produce evidence of this capability to regulators on request.
+Regulations require risk controls, and European rules require investment firms and trading venues to be able to cancel unexecuted orders in defined circumstances. The US Market Access Rule (Rule 15c3-5) requires broker-dealers with market access to maintain financial and regulatory risk-management controls. These requirements do **not** make one particular exchange feature, scope, reconnect workflow or label mandatory everywhere. A dedicated kill switch is one way firms and venues implement emergency controls; its operation and testing requirements depend on the applicable rules and venue [MiFID II Articles 17 and 48; Commission Delegated Regulation (EU) 2017/584; Exchange Act Rule 15c3-5].
 
 ## Mass Cancel, Not the Same as a Kill Switch
 
@@ -218,25 +215,25 @@ These two mechanisms are frequently confused because they both result in orders 
 - "Cancel all DAY orders across all symbols", an end-of-session cleanup.
 - "Cancel all my orders on the bid side", a market maker pausing one side of their quotes while reassessing direction.
 
-After a mass cancel executes, the participant's gateway connection remains **fully active**. The participant can immediately submit new orders. There is no interruption to their session, no authentication required, no human review needed. The mass cancel is simply a fast, convenient way to withdraw multiple resting orders with a single message rather than cancelling each one individually.
+After a mass cancel executes, the participant's session normally remains active and can submit new orders, subject to the venue's rules and any separate risk action. The mass cancel is a fast way to request cancellation of multiple eligible orders; exact targeting, acknowledgements and whether any orders are excluded are protocol- and venue-specific.
 
-A mass cancel generates individual cancellation events for each order in the audit trail, exactly as if the participant had cancelled each order manually. From the exchange's perspective, it is indistinguishable from a burst of individual cancel messages; it just arrives more efficiently.
+Each cancelled order must be reflected in the exchange's order state and audit records. Outbound cancellation reports may be individual or aggregated according to the venue protocol; a mass-cancel request is not necessarily processed identically to a burst of individual cancel messages.
 
 **The kill switch**, by contrast, is an emergency measure. Its defining characteristics that distinguish it from mass cancel are:
 
 | | Mass Cancel | Kill Switch |
 |---|---|---|
 | Who initiates | Participant only | Participant, exchange, or auto-triggered |
-| Gateway remains active | Yes, participant can send new orders immediately | No, gateway is marked INACTIVE |
+| New orders | Normally still permitted, subject to other controls | Often blocked until re-enabled |
 | Purpose | Routine order management | Emergency: malfunction, regulatory action, disconnect |
-| Reconnect required | No | Yes, human review before resuming |
-| Audit log entry | Series of cancel events | GATEWAY_SUSPENDED event + cancel events |
-| Can target a subset of orders | Yes (by symbol, side, type) | No, cancels everything for that gateway |
+| Re-enable | Not normally needed | Venue/user process varies |
+| Audit record | Request and affected order-state changes | Trigger, scope, affected orders and re-enable action |
+| Can target a subset of orders | Often, within the venue's supported filters | Scope varies; may be broad or configurable |
 | Used for scheduled cleanup | Yes | No, misusing it would lock out the participant |
 
-A market maker who updates their quotes hundreds of times per second will use mass cancel routinely during the session, for example, withdrawing all quotes when MMP fires, or when they detect a stale data feed. They would never use a kill switch for this; a kill switch would force them to re-authenticate before trading again.
+A market maker may use mass cancel to withdraw eligible quotes when a market-maker protection fires or a feed becomes stale. A kill switch is broader: it is intended to stop further order entry until the problem is assessed, though the exact reactivation process is venue-specific.
 
 A kill switch is invoked when a system is out of control. A mass cancel is invoked when a system is in control but wants to change its position quickly.
 
-> **Key idea:** Use a kill switch when something has gone wrong and a human must intervene before trading resumes. Use a mass cancel when a participant wants to cancel orders as part of normal operation. The difference is not just functional, it is architectural: the kill switch changes the gateway state; the mass cancel does not.
+> **Key idea:** A mass cancel withdraws a selected set of orders while leaving ordinary order entry available. A kill switch is an emergency control that can also restrict further trading. Check the venue's scope, cancellation and reactivation rules; neither mechanism reverses trades that have already executed.
 

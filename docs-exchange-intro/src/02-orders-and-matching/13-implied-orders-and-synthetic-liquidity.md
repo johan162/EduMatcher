@@ -8,6 +8,14 @@ One promise before we begin, which the rest of the chapter proves over and over:
 
 Here, in one paragraph, is the situation the whole chapter is about. A refinery wants to buy February crude oil. It looks at the February order book and finds it empty. Yet two other traders, one in the January book and one in a book that trades the *difference* between January and February, are between them perfectly willing to sell February. Nothing in the February book says so, and the refinery has no reason to look anywhere else. Implied orders are how an exchange tells the refinery that a seller exists, and lets it trade with a single ordinary order. To show that properly we first need some vocabulary, so the chapter starts with futures (Level 0) and the spread instrument (Level 1), and then returns to the refinery's problem with all the pieces in place.
 
+**The $77 trade at a glance.** Prices here are per barrel; one *lot* is one futures contract.
+
+1. **Two orders are waiting.** A offers to sell 50 January lots at $75.00. B's spread order is for 30 lots: for each January lot B buys, B must sell one February lot at the same time for at least $2.00 more.
+2. **The exchange derives a February offer.** A's $75.00 offer lets B sell February at $75.00 + $2.00 = **$77.00**. The engine shows 30 February lots at that price, even though no one placed an order in the February book. Each February lot needs one lot from each resting order, and B's 30 lots are the smaller supply.
+3. **One order triggers both trades.** The refinery buys 20 February lots at $77.00. A sells 20 January lots to B at $75.00, and B sells 20 February lots to the refinery at $77.00. Both trades happen together or neither happens. The refinery never trades January.
+
+A has 30 January lots left and B has 10 spreads left, so the implied February offer shrinks to **10 lots at $77.00**. The offer is another way to reach the two resting orders, not an independent pool of lots.
+
 Implied orders are used almost exclusively in futures markets, because that is where one commodity is listed as many closely related instruments: one per delivery month, plus instruments for the differences between months. Everything in this chapter is therefore about futures.
 
 **A map of the chapter.** Each step depends on the ones before it:
@@ -232,7 +240,9 @@ For the four basic kinds of order:
 
 The one rule that powers everything else is this:
 
-> **Combining orders adds their vectors and adds their cash.** If a set of resting orders is executed together, the combined effect on the world is the sum of their position vectors, and the combined money flow is the sum of their cash amounts.
+> **Combining orders adds their vectors and signed cash amounts.** If a set of resting orders is executed together, the combined effect on positions is the sum of their vectors, and the signed per-barrel price amounts add too.
+
+Here, `c` is an accounting convention for deriving and checking prices, not the cash paid upfront for a barrel of oil. A futures trade does not transfer the contract's full notional; gains and losses are settled through margin. Keep the two questions separate: the **position vector** says whether the combined order buys or sells, and the signed amount `c` gives the price.
 
 An **implied order** is simply a set of resting orders whose vectors add up to something that *looks like a single order in some other book*. Here is the canonical case. Take one resting January ask at $75.00 and one resting spread bid at −$2.00:
 
@@ -267,7 +277,7 @@ Apply the rule to every pair of orders that can cancel a leg, and exactly six im
 > - (near +1, far −1), the shape of a spread purchase: an implied spread **bid**, at price c.
 > - (near −1, far +1), the shape of a spread sale: an implied spread **ask**, at price −c.
 >
-> In words: a group of orders that *pays* is a buyer, and its price is what it pays; a group that *receives* is a seller, and its price is what it receives.
+> **Read the side from the vector, never from the sign of c.** For example, a spread bid at −$2.00 still has a buy-spread vector; the negative price does not turn it into a seller. Once the vector identifies the side, read the quote price from c as above.
 
 The canonical case above is the second line: v = (Feb −1), c = −77.00, so an ask at −c = $77.00. The table below applies the rule to every pair, and is the reference for the whole chapter.
 
@@ -294,6 +304,10 @@ The whole table fits in one picture. There are only three books, and any two of 
 - **Implied OUT**: "an order CME Globex identifies as existing in the outright market based on orders in the spread market" (the top four rows: a spread plus an outright imply an outright quote).
 
 A mnemonic: implied **in**to the spread book, implied **out** of the spread book. Informal industry usage is not always consistent, so when reading another venue's documentation, check its definitions rather than assuming.
+
+!!! note "Two spreads can imply a third"
+
+    The examples in Levels 2 and 3 focus on the two combinations just described: a spread plus an outright implies an outright, or two outrights imply a spread. There is another first-generation combination: two calendar spreads that share a month can cancel that leg and imply a third spread. For example, Jan/Feb and Feb/Mar orders can combine to imply Jan/Mar. To force an enhanced understanding this is partly (under adult supervision) left to the reader to work through exercise E18 to discover how, step by step. This is in keeping with the spirit of Richard Feynmann to give the reader "the pleasure of finding thngs out"!
 
 **How to never get a formula wrong.** Do not memorise the table. When you need a formula, write down the two vectors and add them. If the unwanted legs cancel, you have an implied order and its price falls out of the cash sum. If they do not cancel, there is no implied order, however tempting the arithmetic looks. Exercise E2 at the end of the chapter is a deliberate trap built on exactly this point.
 
@@ -360,7 +374,7 @@ And check the vector bookkeeping: A's (Jan −20), B's (Jan +20, Feb −20) and 
 2. **B is never left half-hedged.** This is why a partial fill is acceptable to B. Each of the 20 spreads B bought came as a complete pair, one January bought and one February sold, both filled in the same atomic event. A partial fill leaves B with *fewer* spreads than wanted, but never with an unmatched January or February leg. That is exactly the leg risk B used a spread order to avoid, and implication does not reintroduce it.
 3. **B stays in control.** B can cancel the remaining 10 spreads at any moment. The engine then withdraws the implied February offer, because one of its ingredients has gone.
 
-**What if B would not accept a partial fill?** The conditions that refuse partial fills, Fill-Or-Kill and Immediate-Or-Cancel, apply only to orders that execute on arrival. Such orders never rest in a book, so they never become ingredients of an implied quote. An order only becomes an ingredient by resting, and an order rests on the understanding that it may be filled in pieces. A trader who wants all 30 spreads or none should not leave a resting order. Instead, the trader can wait until 30 lots are available, implied or real, and then send a Fill-Or-Kill order that takes them in one go.
+**What if B would not accept a partial fill?** Fill-Or-Kill (FOK) and Immediate-Or-Cancel (IOC) orders both execute on arrival and never rest in a book, so neither can become an ingredient of an implied quote. They differ in what happens to a partial fill: **FOK** fills the entire quantity or none; **IOC** fills whatever is immediately available and cancels the remainder. A resting order, by contrast, may be partially filled, with its remaining quantity left in the book. A trader who wants all 30 spreads or none can wait until 30 lots are available, implied or real, and then send a FOK order.
 
 ## Level 4: Implied IN, Two Outrights Produce a Spread Quote
 
@@ -458,7 +472,7 @@ It is time to make the introduction's promise precise, because it is the single 
 1. Sell 20 spreads to Trader B at −$2.00. (C now: sell 20 Jan, buy 20 Feb. Selling a spread at S has cash c = −S = −(−2.00) = +2.00, so C *pays* $2.00 per barrel on the difference: the February C bought costs $2.00 more than the January C sold.)
 2. Buy 20 January from Trader A at $75.00. (C's January sale and purchase cancel.)
 
-C's net result: long 20 February, having paid $75.00 + $2.00 = $77.00 per barrel. Exactly the implied trade, same counterparties, same prices. The implied engine did not find any liquidity that was not already reachable. It did the legwork **atomically**, eliminating C's leg risk (the danger that A's January offer disappears between C's two trades) and letting C trade with a single ordinary order.
+C's net result: long 20 February at an effective $75.00 + $2.00 = $77.00 per barrel, the same position and price as the implied trade. The counterparties and trade prints differ: assembling it by hand has C trade the spread with B and January with A; the implied execution has A trade January with B, then B sell February to C. The implied engine did not find any liquidity that was not already reachable. It connects the orders **atomically**, eliminating C's leg risk (the danger that A's January offer disappears between C's two trades) and letting C trade with a single ordinary order.
 
 **Argument 2: the same lot must never be counted twice.** In Level 3's books, A's 50 January lots appear on screens in *two places*: as 50 lots in the January book, and (30 of them) inside the 30-lot implied February ask. It is tempting to add up what the screens show and conclude that 80 lots are for sale. That is wrong. If a January buyer takes all 50 of A's lots, the implied February ask **disappears**, because one of its ingredients is gone. The displayed quantities across related books are *alternative* uses of the same underlying commitments, not additional ones.
 
@@ -534,12 +548,12 @@ Trader C's order to buy 20 at $77.00 arrives. Who fills?
 
 On CME, the answer for futures is explicit: "Outrights (generation 0) always trades first, then followed by spreads (1st generation)" [CME Group Client Systems Wiki, *Futures Implied Order Matching Priority*], and "implied quantity in futures markets does not have time priority" [CME, *Implied Orders*]. So at the same price, **real orders trade before implied orders**, no matter how long the implied quote has been displayed. C's order therefore fills 5 lots against G (an ordinary two-party trade) and 15 lots through the implied construction (the three-fill atomic execution from Level 3).
 
-The rationale mirrors the displayed-before-hidden logic from the *Order Types* chapter: a participant who committed directly in this book is rewarded ahead of a price that is only a reflection of commitments elsewhere. There is also an engineering benefit: a two-party fill is cheaper and simpler than a multi-book atomic one, so using real liquidity first minimises the expensive path. When several *implied* constructions compete at the same price, CME breaks the tie with a documented sequence of criteria (strategy type, product codes, leg expirations, number of legs, and finally instrument identifiers), not by time. Treat "real before implied at the same price" as the strong default, and each product's rulebook as the authority.
+The rationale mirrors the displayed-before-hidden logic from the *Order Types* chapter: a participant who committed directly in this book is rewarded ahead of a price that is only a reflection of commitments elsewhere. There is also an engineering benefit: a two-party fill is cheaper and simpler than a multi-book atomic one, so using real liquidity first minimises the expensive path. When several *implied* constructions compete at the same price, CME breaks the tie with a documented sequence of criteria (strategy type, product codes, leg expirations, number of legs, and finally instrument identifiers), not by time. Real-before-implied priority is the CME rule illustrated here, not a universal exchange default; check the relevant venue and product rules.
 
-Two further rules on CME are worth building in from day one [CME, *Implied Orders*]:
+Two further CME rules are worth distinguishing from the continuous-trading examples in this chapter [CME, *Implied Orders*]:
 
 - **"Implication requires at minimum two orders in related markets in the proper combination."** An implied quote is never built from a single order.
-- **"Implied bids do not trade against implied offers."** Every trade needs at least one real, *incoming* order as the aggressor (the order whose arrival triggers the trade). Implied quotes are only ever passive: they wait to be hit. We will see why this rule is natural in Level 8.
+- **"Implied bids do not trade against implied offers."** In the continuous-trading model used in this chapter, a real incoming order aggresses against a resting implied quote; two implied quotes do not match each other. That is not the only way a venue can trigger matching: CME also documents *side-effect trading* when the market enters a trading state, such as at the open. Actual matching triggers and eligibility depend on venue rules and market state.
 
 ## Level 8: Price Improvement and Closing Cross-Book Gaps
 
@@ -569,7 +583,7 @@ Yes: they are **crossed across books**. K will buy February at $76.97, while the
 
 The arbitrageur's January trades cancel, the February trades cancel, and the cash is p − 74.95 + 76.97 − (p + 2.00) = **+$0.02 per barrel**, $20 per lot, with no risk, provided all three fills happen before anyone else acts. (The next chapter redraws these three orders as a closed loop in a graph, where "crossed across books" becomes "a loop whose prices add up to a profit".)
 
-With implied functionality this state can never arise, because it could only be reached through an *arrival*, and the arriving order is matched when it arrives. Suppose K's bid rested first and B's spread bid is the last of the three orders to arrive. At that moment the engine already publishes an implied spread **ask** built from A's January ask and K's February bid: Jan_ask − Feb_bid = 74.95 − 76.97 = **−$2.02**. B's incoming bid of −$2.00 is willing to pay up to −2.00, and −2.02 is cheaper, so B trades immediately:
+In continuous trading, this state is normally prevented because the last arriving order is matched against eligible implied quotes before it can rest. A venue may also resolve such a cross when the market enters a trading state, as in CME's side-effect trading; the exact behavior depends on its rules and whether implied matching is enabled in that state. Suppose K's bid rested first and B's spread bid is the last of the three orders to arrive. At that moment the engine already publishes an implied spread **ask** built from A's January ask and K's February bid: Jan_ask − Feb_bid = 74.95 − 76.97 = **−$2.02**. B's incoming bid of −$2.00 is willing to pay up to −2.00, and −2.02 is cheaper, so B trades immediately:
 
 1. B buys 10 January from the January seller at $74.95.
 2. B sells 10 February to K at $76.97.
@@ -607,6 +621,8 @@ Whatever the rounding rule, it must be documented and implemented in **exactly o
 
 Participants need to know that implied liquidity exists, and sophisticated participants need to know *which part* of a displayed quantity is implied, because an implied quote can vanish for reasons invisible in its own book (one of its ingredients in another book was cancelled or filled). Venues handle this in one of three ways:
 
+Keep three states distinct: a venue may **calculate** an implied price, **publish** it in market data, and **allow matching** against it under different rules. For example, CME may calculate certain locked or crossed implied quotes without disseminating them, while other market states can make implied quantity unavailable altogether. A displayed quote is therefore not a complete description of every implied price the engine knows about, and venue rules determine which calculated quotes can actually trade.
+
 1. **Publish implied quotes as a separate book** next to the real book. CME's MDP 3.0 market data feed disseminates a "2-deep best bid and ask ... for each implied-eligible futures contract" as a distinct implied book [CME Group Client Systems Wiki, *MDP 3.0 – Implied Book*], and documents how a client should consolidate it with the real book.
 2. **Aggregate real and implied quantity** into one displayed number per price level.
 3. **Show only the real book**, and let implied liquidity surface only at execution.
@@ -638,7 +654,7 @@ With the mechanics established, the engineering can be stated precisely.
 
 ### A minimal first-generation algorithm
 
-For one pair of months (January, February) and their spread, the whole of implied matching fits in a page of pseudocode. Prices are signed integer ticks throughout.
+For one pair of months (January, February) and their spread, the core of implied matching fits in a page of pseudocode. Prices are signed integer ticks throughout. This incoming-order loop describes continuous trading; a venue may have additional matching triggers on market-state changes. The implied ladder can aggregate several constructions at the same price for publication, but matching must select a specific construction and its available quantity. It must not treat an aggregated displayed level as one executable source.
 
 ```python
 # Real books: jan, feb, spr. Each side is a price-time-ordered queue of real orders.
@@ -692,15 +708,16 @@ cont.
 function on_incoming(order):                    # order is always REAL: implied never aggresses
     while order.qty > 0:
         real = best_real_opposite(order.book)
-        impl = best_implied_opposite(order.book, implied_quotes())
-        best = better_price(real, impl, tie -> real)   # real before implied (Level 7)
+        impl_source = best_eligible_implied_source(order.book, implied_quotes())
+        # One concrete pair of resting orders, not an aggregated price level.
+        best = better_price(real, impl_source, tie -> real)  # CME priority (Level 7)
         if best is none or not marketable(order, best): break
         if best is real:
             fill_two_party(order, best)
         else:
-            q = min(order.qty, impl.qty)
-            validate_all_legs(impl.ingredients, q)      # ticks, limits, risk: all or nothing
-            commit_atomically(order, impl.ingredients, q)  # N fills, one sequence number
+            q = min(order.qty, impl_source.available_qty)
+            validate_all_legs(impl_source.orders, q)     # ticks and limits before commit
+            commit_atomically(order, impl_source.orders, q)  # N fills, one sequence number
         # loop re-reads books and recomputes implied quotes: never decrements them
     rest_or_cancel_remainder(order)
     publish_real_and_implied_market_data()
@@ -921,6 +938,35 @@ The exercises below test each of these.
 
 **E17.** An exchange lists six consecutive months and every calendar spread between them, with implied IN and OUT only. (a) How many order books are there, and how many `pair()` computations does recomputing every implied quote take? (b) One side of an outright book changes. How many implied quotes become dirty, and how many `pair()` computations does recalculating them take? (c) The same for one side of a spread book.
 
+**E18. Discovery exercise: can two spreads make a third?** In this chapter, every implied quote has had at least one *outright* order among its ingredients: a spread plus an outright implied an outright (OUT), and two outrights implied a spread (IN). This exercise asks what happens when there is no outright order at all. Take it one step at a time. Each step uses only tools from Levels 1 to 3, and the solution goes through every step in detail.
+
+We now use three months, January, February and March, and three calendar-spread books: Jan/Feb, Feb/Mar and Jan/Mar. All three follow the usual convention, S = Near − Far. These are the only resting orders:
+
+| Book | Side | Price | Lots | Who |
+|---|---|---|---|---|
+| January, February, March (outright) | – | *empty* | – | – |
+| Jan/Feb spread | Bid | −$2.00 | 30 | Trader B1, a tank-farm owner who will store January oil until February for $2.00 a barrel |
+| Feb/Mar spread | Bid | −$1.50 | 20 | Trader B2, a second tank-farm owner who will store February oil until March for $1.50 a barrel |
+| Jan/Mar spread | – | *empty* | – | – |
+
+Trader F2 is a fund that is long 10 January contracts. It wants to roll them straight into March, skipping February. F2 will pay up to $3.60 per barrel more for March than it receives for January, so it wants to **sell 10 Jan/Mar spreads at −$3.60 or higher**. The Jan/Mar book is empty.
+
+(a) Go through the six formulas in the Level 2 table. Can any of them produce a quote from these orders? What does F2 see?
+
+(b) *Do it by hand.* F2 ignores the empty Jan/Mar book and trades the two resting orders directly. First it sells 10 Jan/Feb spreads to B1, then it sells 10 Feb/Mar spreads to B2. After each trade, write down F2's position in every month and the cash F2 has paid. What does F2 hold at the end, and what did the roll cost it per barrel? *Hint:* selling a spread at S means selling the near month and buying the far month, with cash c = −S.
+
+(c) *Now use vectors.* Write down the vector v and cash c for one unit of B1's order and one unit of B2's order, as in Level 2, and add them. Which month cancels, and why is that allowed? Use the reading rule to name the book, the side and the price of the result.
+
+(d) How many lots does the implied quote have?
+
+(e) F2 sends its order. List every fill: who trades which month with whom. Check that every party traded within its limit, and that positions and cash sum to zero.
+
+(f) *The February puzzle.* At what price did February change hands in (e)? Does any order say? Try two different February prices and see whether anyone's result changes. What must the engine do about it?
+
+(g) What do the books look like afterwards?
+
+(h) *The whole triangle.* The three spread books form a triangle, just like January, February and Jan/Feb in Level 2. Find all six formulas for it: a bid and an ask for each of the three spreads. *Hint:* start from (Jan − Feb) + (Feb − Mar) = Jan − Mar, and check each formula by adding vectors.
+
 &nbsp;
 
 <div style="page-break-after: always;"></div>
@@ -1067,3 +1113,98 @@ Result: $82.00 × 5, $82.02 × 3. Without the depth limit, the next level would 
 *(c)* A spread sits in one triangle, so one changed side dirties **2** outright quotes, each with 5 routes: **10** `pair()` computations.
 
 In general, with M months an outright side dirties 2(M − 1) quotes costing M(M − 1) computations, and a spread side dirties 2 quotes costing 2(M − 1). For M = 12 that gives the chapter's 22 quotes and 132 computations, and 2 quotes and 22 computations. The outright cost grows with the square of the strip length.
+
+**E18.**
+
+*(a) The six formulas find nothing.* Every row of the Level 2 table has at least one outright ingredient: a January or February bid or ask. All the outright books are empty, so no formula applies. There is a second way to see it. The engine in this chapter only looks inside one triangle at a time, made up of two months and the spread between them. B1's order sits in the Jan/Feb triangle and B2's in the Feb/Mar triangle, while the triangle F2 is looking at (January, March and Jan/Mar) holds no orders at all. So the engine publishes nothing, and F2 sees an empty Jan/Mar book. It looks as if nobody will trade with F2.
+
+*(b) By hand: February is just a stepping stone.* F2 starts long 10 January. Selling a spread at S means selling the near month, buying the far month, and paying c = −S per barrel per lot.
+
+| Step | Trade | F2's position afterwards | Cash F2 paid (per barrel, all lots) |
+|---|---|---|---|
+| Start | – | Jan +10 | – |
+| 1 | Sell 10 Jan/Feb spreads to B1 at −$2.00 | Jan 0, Feb +10 | 10 × 2.00 = 20.00 |
+| 2 | Sell 10 Feb/Mar spreads to B2 at −$1.50 | Jan 0, Feb 0, Mar +10 | 20.00 + 10 × 1.50 = 35.00 |
+
+At the end F2 holds 10 March and no January: the roll is done. F2 bought February in step 1 and sold it again in step 2, so February cancelled out and was only a stepping stone. The total cost is 35.00 / 10 = **$3.50 per barrel per lot**: F2 paid $3.50 more for March than it received for January. That is exactly what selling one Jan/Mar spread at −$3.50 means, and −3.50 is higher than F2's limit of −3.60, so F2 would be happy.
+
+The trouble is the gap between steps 1 and 2. After step 1, F2 holds February, which it never wanted. If B2 cancels or lowers its bid before step 2, F2 is stuck in February or has to finish the roll at a worse price. That is leg risk again (Level 0, fact 5), just as in Level 5, Argument 1. So the next question is whether the engine can do both steps for F2, atomically.
+
+*(c) The vectors show what to quote.* Use the Level 2 table, remembering that the Feb/Mar spread follows the same rule as Jan/Feb: buying it buys February (the near month) and sells March.
+
+```
+  Buy Jan/Feb at −2.00 (B1)   v = (Jan +1, Feb −1)    c = −2.00
++ Buy Feb/Mar at −1.50 (B2)   v = (Feb +1, Mar −1)    c = −1.50
+  ----------------------------------------------------------------
+  Combined                    v = (Jan +1, Mar −1)    c = −3.50
+```
+
+The February legs cancel. This is allowed because they are on *opposite* sides: B1 sells February (−1) and B2 buys February (+1), so each fills the other's February leg (Level 2, consequence 2). Had both been spread *bids* on the same side of February, for example two Jan/Feb bids, nothing would cancel, just as in Exercise E2.
+
+What remains is (Jan +1, Mar −1): buy January, sell March. That is the shape of a **Jan/Mar spread purchase** (near +1, far −1), so the reading rule gives an **implied Jan/Mar spread bid at c = −$3.50**. As a formula:
+
+```
+Implied JanMar_bid = JanFeb_bid + FebMar_bid = (−2.00) + (−1.50) = −3.50
+```
+
+Why do the two spread prices simply add? Because the months in the middle cancel: (Jan − Feb) + (Feb − Mar) = Jan − Mar. In storage terms, B1 will store oil from January to February for $2.00 and B2 from February to March for $1.50, so together they will store it from January to March for $3.50. The two tank-farm owners, taken together, are a two-month tank-farm owner.
+
+*(d) Quantity.* Each implied Jan/Mar spread uses exactly one of B1's spreads and one of B2's: quantity = min(30, 20) = **20 lots**. This is the min() rule from Level 3, unchanged.
+
+*(e) Execution.* F2 sells 10 at −$3.60 or higher, and the best bid is the implied −$3.50. Since −3.50 is higher than −3.60, 10 lots trade at **−$3.50**, the resting side's price. One atomic event fills three participants in three months:
+
+1. **January:** F2 sells 10 January to B1.
+2. **February:** B1 sells 10 February to B2.
+3. **March:** B2 sells 10 March to F2.
+
+Three spread fills are printed: Jan/Feb 10 at −$2.00 (B1), Feb/Mar 10 at −$1.50 (B2), and Jan/Mar 10 at −$3.50 (F2). Two things differ from every earlier example. No outright order is involved, and every month trades between two *spread* traders. February in particular passes straight from B1 to B2. F2 never touches it, unlike in the by-hand route of (b), so F2 never holds a position it did not want.
+
+Limits:
+
+- **B1** bought 10 Jan/Feb spreads at −$2.00, exactly its limit.
+- **B2** bought 10 Feb/Mar spreads at −$1.50, exactly its limit.
+- **F2** sold 10 Jan/Mar spreads at −$3.50, better than its −$3.60 limit by 0.10 per barrel: 0.10 × 1,000 × 10 = **$1,000**.
+
+Positions sum to zero in every month:
+
+| Trader | Jan | Feb | Mar |
+|---|---|---|---|
+| F2 | −10 | 0 | +10 |
+| B1 | +10 | −10 | 0 |
+| B2 | 0 | +10 | −10 |
+| **Sum** | **0** | **0** | **0** |
+
+Cash (per barrel, using the "cash paid" convention): B1 pays 10 × (−2.00) = −20.00; B2 pays 10 × (−1.50) = −15.00; F2 sells at −3.50 and so pays 10 × 3.50 = +35.00. Total: −20.00 − 15.00 + 35.00 = **0**. F2's 10 long January have been replaced by 10 long March in a single step, which is the roll it wanted.
+
+*(f) The February puzzle.* Look at the fills in (e) again: none of them has a price. In Level 3, A's real January ask fixed the January price at $75.00, and the February price followed from the spread. Here no order names any month's price. The orders fix only differences:
+
+```
+Jan − Feb = −2.00     (B1's spread)
+Feb − Mar = −1.50     (B2's spread)
+```
+
+That is two equations for three unknowns, so one price can be chosen freely and the other two follow from it. Try two choices:
+
+| Leg prices | Jan | Feb | Mar | B1 (Jan − Feb) | B2 (Feb − Mar) | F2 (Jan − Mar) |
+|---|---|---|---|---|---|---|
+| Feb set to $77.00 | 75.00 | 77.00 | 78.50 | −2.00 | −1.50 | −3.50 |
+| Feb set to $80.00 | 78.00 | 80.00 | 81.50 | −2.00 | −1.50 | −3.50 |
+
+Nobody's result changes. Each trader is long one month and short another, so moving every month by the same amount adds to one leg exactly what it takes from the other, as in Scenario B of Level 1. (Per-month profit and loss, when the legs are later marked to settlement prices, can be split differently between the legs, but each trader's total is always the same.) This is why the engine is *free* to choose. But it still *must* choose, because the clearing house keeps positions per month and needs a price for every leg (see *Leg prices* in Level 1). So the engine has to **manufacture** the leg prices with a fixed, documented rule: typically it sets one month to a reference price, such as its latest trade or settlement price, and derives the others from the spread prices. Every manufactured price must be on its month's tick grid and inside that month's price limits. With February's settlement price of $77.00 as the reference, the legs are January $75.00, February $77.00 and March $78.50. This is the first implied trade in the chapter in which *no* leg has a price taken from a real outright order. The next chapter returns to this under *When leg prices must be manufactured*.
+
+*(g) Afterwards.* B1 has 20 spreads left at −$2.00, B2 has 10 left at −$1.50, and F2's order is complete. The engine recomputes, rather than decrementing (Level 6): the implied Jan/Mar bid is −$3.50 × min(20, 10) = **10 lots**. The three outright books are still empty, and nobody has placed an order in them.
+
+*(h) The whole triangle.* Start from S_JanMar = S_JanFeb + S_FebMar and rearrange it to get each spread in terms of the other two. Then check each formula by adding vectors, exactly as in Level 2:
+
+| Implied quote | Ingredients | Vector check | Formula |
+|---|---|---|---|
+| Jan/Mar **bid** | Jan/Feb bid + Feb/Mar bid | (Jan +1, Feb −1) + (Feb +1, Mar −1) = (Jan +1, Mar −1) | JanFeb_bid + FebMar_bid |
+| Jan/Mar **ask** | Jan/Feb ask + Feb/Mar ask | (Jan −1, Feb +1) + (Feb −1, Mar +1) = (Jan −1, Mar +1) | JanFeb_ask + FebMar_ask |
+| Jan/Feb **bid** | Jan/Mar bid + Feb/Mar **ask** | (Jan +1, Mar −1) + (Feb −1, Mar +1) = (Jan +1, Feb −1) | JanMar_bid − FebMar_ask |
+| Jan/Feb **ask** | Jan/Mar ask + Feb/Mar **bid** | (Jan −1, Mar +1) + (Feb +1, Mar −1) = (Jan −1, Feb +1) | JanMar_ask − FebMar_bid |
+| Feb/Mar **bid** | Jan/Mar bid + Jan/Feb **ask** | (Jan +1, Mar −1) + (Jan −1, Feb +1) = (Feb +1, Mar −1) | JanMar_bid − JanFeb_ask |
+| Feb/Mar **ask** | Jan/Mar ask + Jan/Feb **bid** | (Jan −1, Mar +1) + (Jan +1, Feb −1) = (Feb −1, Mar +1) | JanMar_ask − JanFeb_bid |
+
+The pattern is the one from Level 2: *any two books imply the third*, with one bid formula and one ask formula per target. The side rule follows from the arithmetic. To imply the wide spread (Jan/Mar), you *add* two narrow spreads on the same side. To imply a narrow spread, you *subtract* the other narrow spread from the wide one, and subtracting flips the side, just as a spread bid becomes a February ask in Confusion 3. A quick check with this exercise's numbers: if a real Jan/Mar bid at −$3.50 and a real Feb/Mar ask at −$1.50 were resting, they would imply a Jan/Feb bid of −3.50 − (−1.50) = **−$2.00**, which is B1's price. That is how it should be, since the three prices satisfy −2.00 + (−1.50) = −3.50.
+
+Why did the chapter leave these quotes out? They use only two real orders, so they are as "first-generation" as anything in Levels 3 and 4. However, they fit neither of CME's definitions, because both implied IN and implied OUT involve the outright market. They also need manufactured leg prices, as (f) showed. Most importantly, they multiply the work: in a 12-month strip every set of three months forms such a triangle of spreads, which is 220 triangles of 6 formulas each, raising the 396 `pair()` computations of the *Engineering Deep-Dive* to **1,716**. The next chapter starts from exactly this point.

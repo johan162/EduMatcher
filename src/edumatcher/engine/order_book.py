@@ -1062,13 +1062,16 @@ class OrderBook:
         last_buy_price: Optional[int],
         last_sell_price: Optional[int],
         last_trade_price: Optional[int] = None,
+        last_trade_id: Optional[str] = None,
     ) -> None:
         """Restore persisted last-trade prices after an engine restart. The
-        last trade price is kept if the book has traded since the restart."""
+        last trade price, and the id of the trade that made it, are kept if
+        the book has traded since the restart."""
         self.last_buy_price = last_buy_price
         self.last_sell_price = last_sell_price
         if self.last_trade_price is None:
             self.last_trade_price = last_trade_price
+            self.last_trade_id = last_trade_id
 
     def depth_snapshot(self, tolerance_ticks: int) -> "dict[str, Any]":
         """

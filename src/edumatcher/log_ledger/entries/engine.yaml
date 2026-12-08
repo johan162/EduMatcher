@@ -430,6 +430,22 @@
     - "Report it: a saved window that cannot be read is a bug."
 
 - logger: edumatcher.engine.persistence
+  template: "Dropping corrupt collar reference for %s — it is resolved from the last price; the original file is kept as %s"
+  level: CRITICAL
+  explanation: >
+    The saved static-collar reference of one symbol could not be read. Its
+    last prices were restored, but the collar's static band was centred on
+    the last price, as on a new day, instead of the reference the day began
+    with. It may therefore accept or refuse an order far from the market
+    differently from an uninterrupted engine until the next close sets the
+    reference again. Before going on, pm-engine copied the file to the name
+    at the end of the message, because its first checkpoint rewrites the
+    original.
+  actions:
+    - "Check that symbol's static band in the `risk.band` message the engine published at startup."
+    - "Report it: a saved reference that cannot be read is a bug."
+
+- logger: edumatcher.engine.persistence
   template: "Dropping corrupt halt state for %s — the symbol starts tradable; the original file is kept as %s"
   level: CRITICAL
   explanation: >
