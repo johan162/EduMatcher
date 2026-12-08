@@ -914,6 +914,8 @@ A **stop order** sits dormant until its price reference reaches or passes a spec
 
 Stop orders do not sit in the regular bid/ask book, they are held in a separate dormant queue and injected into the book only when triggered. It is worth noting that stop orders are not universally supported natively at the exchange level: some exchanges handle stops internally as described here; others leave stop order logic to brokers or client-side systems, sending only the resulting limit or market order to the exchange once the trigger is reached. The exchange system you are building handles stops natively, this is a deliberate design choice.
 
+A triggered stop trades, and its trade can trigger the next stop. Such a **stop cascade** looks simple, but it interacts with circuit breakers and reopening auctions in ways that are hard to foresee: the order in which the engine runs the triggered stops can decide which trades happen at all. The last chapter of Part III, *When Simple Rules Collide, Anatomy of a Stop Avalanche*, follows one such cascade millisecond by millisecond, once the auctions and risk controls it depends on have been introduced.
+
 ### Stop-Limit Orders
 
 A **stop-limit order** is a stop order that, when triggered, converts to a **limit order** rather than a market order. This gives the trader price protection but introduces the risk of non-execution.
@@ -2025,6 +2027,14 @@ One promise before we begin, which the rest of the chapter proves over and over:
 
 Here, in one paragraph, is the situation the whole chapter is about. A refinery wants to buy February crude oil. It looks at the February order book and finds it empty. Yet two other traders, one in the January book and one in a book that trades the *difference* between January and February, are between them perfectly willing to sell February. Nothing in the February book says so, and the refinery has no reason to look anywhere else. Implied orders are how an exchange tells the refinery that a seller exists, and lets it trade with a single ordinary order. To show that properly we first need some vocabulary, so the chapter starts with futures (Level 0) and the spread instrument (Level 1), and then returns to the refinery's problem with all the pieces in place.
 
+**The $77 trade at a glance.** Prices here are per barrel; one *lot* is one futures contract.
+
+1. **Two orders are waiting.** A offers to sell 50 January lots at $75.00. B's spread order is for 30 lots: for each January lot B buys, B must sell one February lot at the same time for at least $2.00 more.
+2. **The exchange derives a February offer.** A's $75.00 offer lets B sell February at $75.00 + $2.00 = **$77.00**. The engine shows 30 February lots at that price, even though no one placed an order in the February book. Each February lot needs one lot from each resting order, and B's 30 lots are the smaller supply.
+3. **One order triggers both trades.** The refinery buys 20 February lots at $77.00. A sells 20 January lots to B at $75.00, and B sells 20 February lots to the refinery at $77.00. Both trades happen together or neither happens. The refinery never trades January.
+
+A has 30 January lots left and B has 10 spreads left, so the implied February offer shrinks to **10 lots at $77.00**. The offer is another way to reach the two resting orders, not an independent pool of lots.
+
 Implied orders are used almost exclusively in futures markets, because that is where one commodity is listed as many closely related instruments: one per delivery month, plus instruments for the differences between months. Everything in this chapter is therefore about futures.
 
 **A map of the chapter.** Each step depends on the ones before it:
@@ -2249,7 +2259,9 @@ For the four basic kinds of order:
 
 The one rule that powers everything else is this:
 
-> **Combining orders adds their vectors and adds their cash.** If a set of resting orders is executed together, the combined effect on the world is the sum of their position vectors, and the combined money flow is the sum of their cash amounts.
+> **Combining orders adds their vectors and signed cash amounts.** If a set of resting orders is executed together, the combined effect on positions is the sum of their vectors, and the signed per-barrel price amounts add too.
+
+Here, `c` is an accounting convention for deriving and checking prices, not the cash paid upfront for a barrel of oil. A futures trade does not transfer the contract's full notional; gains and losses are settled through margin. Keep the two questions separate: the **position vector** says whether the combined order buys or sells, and the signed amount `c` gives the price.
 
 An **implied order** is simply a set of resting orders whose vectors add up to something that *looks like a single order in some other book*. Here is the canonical case. Take one resting January ask at $75.00 and one resting spread bid at −$2.00:
 
@@ -2284,7 +2296,7 @@ Apply the rule to every pair of orders that can cancel a leg, and exactly six im
 > - (near +1, far −1), the shape of a spread purchase: an implied spread **bid**, at price c.
 > - (near −1, far +1), the shape of a spread sale: an implied spread **ask**, at price −c.
 >
-> In words: a group of orders that *pays* is a buyer, and its price is what it pays; a group that *receives* is a seller, and its price is what it receives.
+> **Read the side from the vector, never from the sign of c.** For example, a spread bid at −$2.00 still has a buy-spread vector; the negative price does not turn it into a seller. Once the vector identifies the side, read the quote price from c as above.
 
 The canonical case above is the second line: v = (Feb −1), c = −77.00, so an ask at −c = $77.00. The table below applies the rule to every pair, and is the reference for the whole chapter.
 
@@ -2381,7 +2393,7 @@ And check the vector bookkeeping: A's (Jan −20), B's (Jan +20, Feb −20) and 
 2. **B is never left half-hedged.** This is why a partial fill is acceptable to B. Each of the 20 spreads B bought came as a complete pair, one January bought and one February sold, both filled in the same atomic event. A partial fill leaves B with *fewer* spreads than wanted, but never with an unmatched January or February leg. That is exactly the leg risk B used a spread order to avoid, and implication does not reintroduce it.
 3. **B stays in control.** B can cancel the remaining 10 spreads at any moment. The engine then withdraws the implied February offer, because one of its ingredients has gone.
 
-**What if B would not accept a partial fill?** The conditions that refuse partial fills, Fill-Or-Kill and Immediate-Or-Cancel, apply only to orders that execute on arrival. Such orders never rest in a book, so they never become ingredients of an implied quote. An order only becomes an ingredient by resting, and an order rests on the understanding that it may be filled in pieces. A trader who wants all 30 spreads or none should not leave a resting order. Instead, the trader can wait until 30 lots are available, implied or real, and then send a Fill-Or-Kill order that takes them in one go.
+**What if B would not accept a partial fill?** Fill-Or-Kill (FOK) and Immediate-Or-Cancel (IOC) orders both execute on arrival and never rest in a book, so neither can become an ingredient of an implied quote. They differ in what happens to a partial fill: **FOK** fills the entire quantity or none; **IOC** fills whatever is immediately available and cancels the remainder. A resting order, by contrast, may be partially filled, with its remaining quantity left in the book. A trader who wants all 30 spreads or none can wait until 30 lots are available, implied or real, and then send a FOK order.
 
 ### Level 4: Implied IN, Two Outrights Produce a Spread Quote
 
@@ -2479,7 +2491,7 @@ It is time to make the introduction's promise precise, because it is the single 
 1. Sell 20 spreads to Trader B at −$2.00. (C now: sell 20 Jan, buy 20 Feb. Selling a spread at S has cash c = −S = −(−2.00) = +2.00, so C *pays* $2.00 per barrel on the difference: the February C bought costs $2.00 more than the January C sold.)
 2. Buy 20 January from Trader A at $75.00. (C's January sale and purchase cancel.)
 
-C's net result: long 20 February, having paid $75.00 + $2.00 = $77.00 per barrel. Exactly the implied trade, same counterparties, same prices. The implied engine did not find any liquidity that was not already reachable. It did the legwork **atomically**, eliminating C's leg risk (the danger that A's January offer disappears between C's two trades) and letting C trade with a single ordinary order.
+C's net result: long 20 February at an effective $75.00 + $2.00 = $77.00 per barrel, the same position and price as the implied trade. The counterparties and trade prints differ: assembling it by hand has C trade the spread with B and January with A; the implied execution has A trade January with B, then B sell February to C. The implied engine did not find any liquidity that was not already reachable. It connects the orders **atomically**, eliminating C's leg risk (the danger that A's January offer disappears between C's two trades) and letting C trade with a single ordinary order.
 
 **Argument 2: the same lot must never be counted twice.** In Level 3's books, A's 50 January lots appear on screens in *two places*: as 50 lots in the January book, and (30 of them) inside the 30-lot implied February ask. It is tempting to add up what the screens show and conclude that 80 lots are for sale. That is wrong. If a January buyer takes all 50 of A's lots, the implied February ask **disappears**, because one of its ingredients is gone. The displayed quantities across related books are *alternative* uses of the same underlying commitments, not additional ones.
 
@@ -2555,12 +2567,12 @@ Trader C's order to buy 20 at $77.00 arrives. Who fills?
 
 On CME, the answer for futures is explicit: "Outrights (generation 0) always trades first, then followed by spreads (1st generation)" [CME Group Client Systems Wiki, *Futures Implied Order Matching Priority*], and "implied quantity in futures markets does not have time priority" [CME, *Implied Orders*]. So at the same price, **real orders trade before implied orders**, no matter how long the implied quote has been displayed. C's order therefore fills 5 lots against G (an ordinary two-party trade) and 15 lots through the implied construction (the three-fill atomic execution from Level 3).
 
-The rationale mirrors the displayed-before-hidden logic from the *Order Types* chapter: a participant who committed directly in this book is rewarded ahead of a price that is only a reflection of commitments elsewhere. There is also an engineering benefit: a two-party fill is cheaper and simpler than a multi-book atomic one, so using real liquidity first minimises the expensive path. When several *implied* constructions compete at the same price, CME breaks the tie with a documented sequence of criteria (strategy type, product codes, leg expirations, number of legs, and finally instrument identifiers), not by time. Treat "real before implied at the same price" as the strong default, and each product's rulebook as the authority.
+The rationale mirrors the displayed-before-hidden logic from the *Order Types* chapter: a participant who committed directly in this book is rewarded ahead of a price that is only a reflection of commitments elsewhere. There is also an engineering benefit: a two-party fill is cheaper and simpler than a multi-book atomic one, so using real liquidity first minimises the expensive path. When several *implied* constructions compete at the same price, CME breaks the tie with a documented sequence of criteria (strategy type, product codes, leg expirations, number of legs, and finally instrument identifiers), not by time. Real-before-implied priority is the CME rule illustrated here, not a universal exchange default; check the relevant venue and product rules.
 
-Two further rules on CME are worth building in from day one [CME, *Implied Orders*]:
+Two further CME rules are worth distinguishing from the continuous-trading examples in this chapter [CME, *Implied Orders*]:
 
 - **"Implication requires at minimum two orders in related markets in the proper combination."** An implied quote is never built from a single order.
-- **"Implied bids do not trade against implied offers."** Every trade needs at least one real, *incoming* order as the aggressor (the order whose arrival triggers the trade). Implied quotes are only ever passive: they wait to be hit. We will see why this rule is natural in Level 8.
+- **"Implied bids do not trade against implied offers."** In the continuous-trading model used in this chapter, a real incoming order aggresses against a resting implied quote; two implied quotes do not match each other. That is not the only way a venue can trigger matching: CME also documents *side-effect trading* when the market enters a trading state, such as at the open. Actual matching triggers and eligibility depend on venue rules and market state.
 
 ### Level 8: Price Improvement and Closing Cross-Book Gaps
 
@@ -2590,7 +2602,7 @@ Yes: they are **crossed across books**. K will buy February at $76.97, while the
 
 The arbitrageur's January trades cancel, the February trades cancel, and the cash is p − 74.95 + 76.97 − (p + 2.00) = **+$0.02 per barrel**, $20 per lot, with no risk, provided all three fills happen before anyone else acts. (The next chapter redraws these three orders as a closed loop in a graph, where "crossed across books" becomes "a loop whose prices add up to a profit".)
 
-With implied functionality this state can never arise, because it could only be reached through an *arrival*, and the arriving order is matched when it arrives. Suppose K's bid rested first and B's spread bid is the last of the three orders to arrive. At that moment the engine already publishes an implied spread **ask** built from A's January ask and K's February bid: Jan_ask − Feb_bid = 74.95 − 76.97 = **−$2.02**. B's incoming bid of −$2.00 is willing to pay up to −2.00, and −2.02 is cheaper, so B trades immediately:
+In continuous trading, this state is normally prevented because the last arriving order is matched against eligible implied quotes before it can rest. A venue may also resolve such a cross when the market enters a trading state, as in CME's side-effect trading; the exact behavior depends on its rules and whether implied matching is enabled in that state. Suppose K's bid rested first and B's spread bid is the last of the three orders to arrive. At that moment the engine already publishes an implied spread **ask** built from A's January ask and K's February bid: Jan_ask − Feb_bid = 74.95 − 76.97 = **−$2.02**. B's incoming bid of −$2.00 is willing to pay up to −2.00, and −2.02 is cheaper, so B trades immediately:
 
 1. B buys 10 January from the January seller at $74.95.
 2. B sells 10 February to K at $76.97.
@@ -2628,6 +2640,8 @@ Whatever the rounding rule, it must be documented and implemented in **exactly o
 
 Participants need to know that implied liquidity exists, and sophisticated participants need to know *which part* of a displayed quantity is implied, because an implied quote can vanish for reasons invisible in its own book (one of its ingredients in another book was cancelled or filled). Venues handle this in one of three ways:
 
+Keep three states distinct: a venue may **calculate** an implied price, **publish** it in market data, and **allow matching** against it under different rules. For example, CME may calculate certain locked or crossed implied quotes without disseminating them, while other market states can make implied quantity unavailable altogether. A displayed quote is therefore not a complete description of every implied price the engine knows about, and venue rules determine which calculated quotes can actually trade.
+
 1. **Publish implied quotes as a separate book** next to the real book. CME's MDP 3.0 market data feed disseminates a "2-deep best bid and ask ... for each implied-eligible futures contract" as a distinct implied book [CME Group Client Systems Wiki, *MDP 3.0 – Implied Book*], and documents how a client should consolidate it with the real book.
 2. **Aggregate real and implied quantity** into one displayed number per price level.
 3. **Show only the real book**, and let implied liquidity surface only at execution.
@@ -2659,7 +2673,7 @@ With the mechanics established, the engineering can be stated precisely.
 
 #### A minimal first-generation algorithm
 
-For one pair of months (January, February) and their spread, the whole of implied matching fits in a page of pseudocode. Prices are signed integer ticks throughout.
+For one pair of months (January, February) and their spread, the core of implied matching fits in a page of pseudocode. Prices are signed integer ticks throughout. This incoming-order loop describes continuous trading; a venue may have additional matching triggers on market-state changes. The implied ladder can aggregate several constructions at the same price for publication, but matching must select a specific construction and its available quantity. It must not treat an aggregated displayed level as one executable source.
 
 ```python
 ## Real books: jan, feb, spr. Each side is a price-time-ordered queue of real orders.
@@ -2713,15 +2727,16 @@ cont.
 function on_incoming(order):                    # order is always REAL: implied never aggresses
     while order.qty > 0:
         real = best_real_opposite(order.book)
-        impl = best_implied_opposite(order.book, implied_quotes())
-        best = better_price(real, impl, tie -> real)   # real before implied (Level 7)
+        impl_source = best_eligible_implied_source(order.book, implied_quotes())
+        # One concrete pair of resting orders, not an aggregated price level.
+        best = better_price(real, impl_source, tie -> real)  # CME priority (Level 7)
         if best is none or not marketable(order, best): break
         if best is real:
             fill_two_party(order, best)
         else:
-            q = min(order.qty, impl.qty)
-            validate_all_legs(impl.ingredients, q)      # ticks, limits, risk: all or nothing
-            commit_atomically(order, impl.ingredients, q)  # N fills, one sequence number
+            q = min(order.qty, impl_source.available_qty)
+            validate_all_legs(impl_source.orders, q)     # ticks and limits before commit
+            commit_atomically(order, impl_source.orders, q)  # N fills, one sequence number
         # loop re-reads books and recomputes implied quotes: never decrements them
     rest_or_cancel_remainder(order)
     publish_real_and_implied_market_data()
@@ -3217,34 +3232,36 @@ Why did the chapter leave these quotes out? They use only two real orders, so th
 
 The previous chapter combined exactly two real orders at a time. A January ask plus a spread bid implied a February ask; a January bid plus a February ask implied a spread bid. A curious developer immediately asks the next question: *if an implied February ask can be traded against, can it also be used as an ingredient?* Combine it with a Feb/Mar spread and you get an implied March ask. Combine that with a Mar/Apr spread and you get an implied April ask. Why stop?
 
-This chapter answers that question. It extends the vector model of the previous chapter to chains of any length, shows a real multi-generation example published by ICE, re-derives the "no liquidity from nothing" promise for chains, and then walks into what this chapter calls **the combinatorial wall**: the reason every exchange that offers implied matching restricts it, whether by the number of steps, by the set of instruments, by the depth it publishes, or by the time it is switched on.
+This chapter answers that question. It starts with a real multi-generation example from ICE, then uses a graph to explain what is easy to calculate and where the work grows. That growth is **the combinatorial wall**: why venues limit which routes can trade, how much depth they publish, or when implication runs.
 
-The short version, for readers in a hurry: finding the *single best* implied price through arbitrarily long chains of simple calendar spreads is a well-behaved shortest-path problem. Everything else an exchange must do with implied liquidity (allocate quantity, publish depth, break ties fairly, execute atomically, assign leg prices, support three- and four-legged strategies, and do all of it within microseconds after *every single event*) grows explosively with the number of steps allowed. The explosion, not the arithmetic, is what forces the limit.
+The short version: in the simple, uncrossed market model used here, a shortest-path search finds the *single best* implied price without listing every route. But a price is not yet an executable quote. The engine must know which orders back it, how many lots they can supply without being counted twice, and which route gets priority. The number of possible routes grows factorially; execution, validation and market-data work also grow as more books become connected.
 
 ### Generations: Counting the Links in the Chain
 
 We need a precise way to say how "deep" an implied quote is. This chapter uses the convention implied by the ICE example below:
 
 - **Generation 0**: a real order, resting in its own book.
-- **Generation 1**: an implied quote built from **two** real orders (everything in the previous chapter).
-- **Generation 2**: an implied quote that uses a generation-1 implied quote as an ingredient, so it is built from **three** real orders.
-- **Generation *k***: built from ***k* + 1** real orders.
+- **Generation 1**: an implied quote backed by **two** distinct real orders.
+- **Generation 2**: an implied quote backed by **three** distinct real orders. One way to find it is to extend a generation-1 route by one more real order.
+- **Generation *k***: backed by ***k* + 1** distinct real orders, not counting the order that trades against it.
 
 Venues word this differently. CME's matching-priority documentation, for instance, labels outright orders "generation 0" and spread orders "1st generation" when ordering sources for allocation [CME Group Client Systems Wiki, *Futures Implied Order Matching Priority*]. What matters is the underlying quantity: *how many real orders must execute together for one implied lot to trade*. That number drives every cost in this chapter.
 
 ### A Real Multi-Generation Example (ICE)
 
-ICE Futures publishes the following example of implied prices across generations in a crude-oil-style strip of September, October and November contracts [ICE, *ICE Futures Implied Prices* FAQ]. The real orders are:
+Trader X wants to **sell five Sep/Nov spreads**: sell September and buy November in one order. No one has placed a bid in the Sep/Nov book. A generation-1 engine still finds no bid there, but a generation-2 engine can fill all five spreads at **−1.45**. What can the deeper engine see that the other one cannot?
 
-| Book | Side | Price |
-|---|---|---|
-| September | Bid | 75.90 |
-| October | Ask | 76.83 |
-| Oct/Nov spread | Bid | −0.52 |
+The prices come from the September–October–November example in the [ICE Futures Implied Prices FAQ](https://www.ice.com/publicdocs/technology/Additional_Implieds_FAQ.pdf). The traders and sizes are added for this walkthrough:
 
-(As in the previous chapter, spread price = near month − far month, and a spread bid buys the near month and sells the far month. The months and prices are new, because they are ICE's rather than ours, but every rule from the previous chapter applies unchanged.)
+| Book | Side | Price | Lots | Who |
+|---|---|---|---|---|
+| September | Bid | 75.90 | 10 | Trader P |
+| October | Ask | 76.83 | 8 | Trader Q |
+| Oct/Nov spread | Bid | −0.52 | 5 | Trader R |
 
-ICE derives, and we can check with the vector rule:
+Q and R together can sell November at **77.35**; P is already bidding **75.90** for September. X can therefore sell September and buy November at a spread price of **75.90 − 77.35 = −1.45**. Each lot requires one lot from P, Q and R, so R's five spreads cap the fill. The exchange executes the three monthly legs together or not at all.
+
+As before, the spread price is near month minus far month, and a spread bid buys the near month and sells the far month. The vector derivation shows how the engine gets to the same result:
 
 **Generation 1, implied IN: a Sep/Oct spread bid at −0.93.**
 
@@ -3273,19 +3290,11 @@ ICE derives, and we can check with the vector rule:
                              v = (Sep +1, Nov −1)      c =  −1.45   → Sep/Nov spread BID at −1.45
 ```
 
-Unpack the implied November ask and the generation-2 quote is simply the sum of all **three** real orders: 75.90 − 76.83 − 0.52 = −1.45, with the October legs cancelling. The same number appears if you chain the other generation-1 quote instead: implied Sep/Oct bid (−0.93) plus real Oct/Nov bid (−0.52) = −1.45. That is not a coincidence. **An implied quote is a property of the set of real orders it uses, not of the order in which you combine them.** The "generation" is just a count of how many real orders are in the set, minus one.
+Unpack the implied November ask and the generation-2 quote is the sum of all **three** real orders: 75.90 − 76.83 − 0.52 = −1.45, with the October legs cancelling. The same number appears if you combine the implied Sep/Oct bid (−0.93) with the real Oct/Nov bid (−0.52). Both calculations use **the same P, Q and R orders**. They describe one five-lot source, not two five-lot sources. For pricing and sizing, expand a route back to its real orders: use their original limits, not a potentially rounded price displayed for an intermediate implied quote, and never reuse a lot.
 
 #### Executing a generation-2 trade
 
-Give the three real orders some sizes and owners:
-
-| Book | Side | Price | Lots | Who |
-|---|---|---|---|---|
-| September | Bid | 75.90 | 10 | Trader P |
-| October | Ask | 76.83 | 8 | Trader Q |
-| Oct/Nov spread | Bid | −0.52 | 5 | Trader R |
-
-The implied Sep/Nov spread bid is −1.45 for min(10, 8, 5) = **5 lots**, bottlenecked by R, the smallest ingredient. Trader X now submits an order to **sell** 5 Sep/Nov spreads at −1.45 (sell September, buy November). The engine must commit **four** participants' fills atomically:
+Trader X submits an order to **sell** 5 Sep/Nov spreads at −1.45. The engine must commit **four** order fills atomically:
 
 | Participant | Does | Position change | Price(s) |
 |---|---|---|---|
@@ -3310,20 +3319,20 @@ sequenceDiagram
     ME->>Q: Fill 2: Q SELLS 5 OCT @ 76.83 (to R)
     ME->>R: Fill 3: R BUYS 5 OCT/NOV @ −0.52<br/>(Oct 76.83, Nov 77.35)
     ME->>X: Fill 4: X SELLS 5 SEP/NOV @ −1.45<br/>(Sep 75.90, Nov 77.35)
-    Note over ME: Prints: SEP 5@75.90, OCT 5@76.83,<br/>OCT/NOV 5@−0.52, SEP/NOV 5@−1.45
+    Note over ME: Monthly leg trades: SEP 5@75.90,<br/>OCT 5@76.83, NOV 5@77.35
 ```
 
-Follow the oil, month by month: September flows from X to P; October flows from Q to R; November flows from R to X. Each month changes hands exactly once, between exactly two participants.
+Follow the futures positions, month by month: X sells September to P; Q sells October to R; R sells November to X. These are **three leg trades** satisfying **four orders**, not four separate matches. The diagram shows the economic fills, not the exchange's exact trade-report messages.
 
-Check the columns. **Positions** sum to zero in every month: September −5 + 5 = 0; October −5 + 5 = 0; November +5 − 5 = 0. **Leg prices** are consistent with every order: X's legs differ by 75.90 − 77.35 = −1.45 ✓; R's legs differ by 76.83 − 77.35 = −0.52 ✓; P and Q trade exactly at their limits. **Cash**, using the "cash paid" convention of the previous chapter, per barrel: X pays 5 × 1.45 = 7.25 (selling a spread at −1.45 means paying 1.45 per unit), P pays 5 × 75.90 = 379.50, Q pays −5 × 76.83 = −384.15, and R pays 5 × (−0.52) = −2.60. Sum: 7.25 + 379.50 − 384.15 − 2.60 = **0** ✓.
+Check the columns. **Positions** sum to zero in every month: September −5 + 5 = 0; October −5 + 5 = 0; November +5 − 5 = 0. **Leg prices** are consistent with every order: X's legs differ by 75.90 − 77.35 = −1.45 ✓; R's legs differ by 76.83 − 77.35 = −0.52 ✓; P and Q trade exactly at their limits. **Signed price amounts** balance too: X contributes 5 × 1.45 = 7.25, P contributes 5 × 75.90 = 379.50, Q contributes −5 × 76.83 = −384.15, and R contributes 5 × (−0.52) = −2.60. The sum is **0**. This is the previous chapter's `c` bookkeeping, not cash transferred upfront on a futures trade.
 
-As before, X could have done all of this by hand: sell September to P, buy October from Q, and sell the Oct/Nov spread to R. Three orders, three chances for the market to move in between, and one very unhappy trader if the third fill fails. Implied matching removes that leg risk. It does not add one lot of liquidity: the 5 lots X traded are 5 of P's lots, 5 of Q's lots and 5 of R's spreads, and every one of those is now gone from every book where it used to be visible. **Multi-layer implication, like single-layer implication, only adds routes.**
+**What remains?** P has five lots left, Q has three, and R is fully filled. The implied November ask and Sep/Nov bid disappear because both needed R. The Sep/Oct bid survives at −0.93 for min(5, 3) = **three lots**, down from eight. The same five lots were removed from every route that used them. **Multi-layer implication, like single-layer implication, only adds routes.**
 
 #### Why go deeper at all?
 
-If deeper implication only adds routes, why would an exchange bother? Because sometimes the deeper route is the *only* route. Compare what two engines would display for the same three real orders P, Q and R, one limited to generation 1 and one allowing generation 2:
+If deeper implication only adds routes, why would an exchange bother? Because sometimes the deeper route is the *only* route. Here are the prices available to match against before X trades, without applying any market-data publication limits:
 
-| Book | Real orders in this book | Generation-1 engine displays | Generation-2 engine displays |
+| Book | Real orders in this book | Generation-1 engine | Generation-2 engine |
 |---|---|---|---|
 | September | P: bid 75.90 × 10 | bid 75.90 × 10 (real) | bid 75.90 × 10 (real) |
 | October | Q: ask 76.83 × 8 | ask 76.83 × 8 (real) | ask 76.83 × 8 (real) |
@@ -3332,13 +3341,13 @@ If deeper implication only adds routes, why would an exchange bother? Because so
 | Oct/Nov spread | R: bid −0.52 × 5 | bid −0.52 × 5 (real) | bid −0.52 × 5 (real) |
 | Sep/Nov spread | *none* | **nothing** | **implied bid −1.45 × 5 (P + Q + R)** |
 
-Why can the generation-1 engine not price the Sep/Nov spread? A generation-1 Sep/Nov bid needs exactly two *real* orders whose legs cancel: a September bid plus a *real* November ask, or a *real* Sep/Oct bid plus a *real* Oct/Nov bid. The November ask and the Sep/Oct bid exist only as implied quotes, and a generation-1 engine never uses implied quotes as ingredients. So Trader X, who wants to sell the Sep/Nov spread, faces an empty book and must leg three separate trades by hand, with all the leg risk that brings. The generation-2 engine shows X a firm price and executes all of it atomically.
+Why can the generation-1 engine not price the Sep/Nov spread? It needs a September bid plus a *real* November ask, or, if it supports implication from two spreads, a *real* Sep/Oct bid plus a *real* Oct/Nov bid. Neither pair exists. X can still assemble the position with two orders: sell September to P and buy November against the generation-1 implied ask. With no implication at all, X would need three orders: sell September, buy October, and sell the Oct/Nov spread. In either case, the separate orders expose X to the market moving between fills. The generation-2 route removes that risk for X's single spread order.
 
-The lesson: deeper implication pays off where the books *between* two instruments are empty or thin, typically longer-dated months and less popular spread combinations. Where a short route already exists, a longer route rarely beats it on price (point 7 of the combinatorial wall below). Exchanges therefore weigh one question: how often does a deeper route provide a price that no shorter route does, and is that worth the cost described in the rest of this chapter?
+Here deeper implication adds a route where none existed in the target book. It can also improve a price the engine could already quote, as the March example below shows. The question is how often deeper search adds executable liquidity or improves its price, and whether that benefit is worth the cost.
 
 #### When leg prices must be manufactured
 
-In the ICE example, every month in the chain had a real outright order, so every leg price was pinned down by a real limit price. That is not always the case. Take two spread orders and nothing else:
+In the ICE example, only September and October have outright orders: their limits fix the prices at 75.90 and 76.83. There is no outright November order. Its price follows from October's price and R's spread: 76.83 − (−0.52) = 77.35. That is a derived price, not a free choice. Now take two spread orders and nothing else:
 
 | Book | Side | Price | Lots |
 |---|---|---|---|
@@ -3347,13 +3356,13 @@ In the ICE example, every month in the chain had a real outright order, so every
 
 The vectors (Jan +1, Feb −1) and (Feb +1, Mar −1) add up to (Jan +1, Mar −1): an implied **Jan/Mar spread bid** at (−2.00) + (−1.50) = **−3.50**, for min(30, 20) = 20 lots. Only two real orders are involved, so it is a generation-1 quote, but of a third kind that is neither CME's "implied IN" (spread from outrights) nor "implied OUT" (outright from spread): a spread implied from two other spreads.
 
-When a Jan/Mar spread seller hits it for 20 lots, three participants take **six** leg positions (the seller: Jan −20, Mar +20; the Jan/Feb bidder: Jan +20, Feb −20; the Feb/Mar bidder: Feb +20, Mar −20). The two February legs trade *between the two spread bidders*, and nothing in any order says what the February price is. Only differences are fixed: Jan − Feb = −2.00 and Feb − Mar = −1.50. The engine must manufacture the actual prices by rule, typically anchoring one month to a reference price (its last trade or settlement, as in the previous chapter's leg-price discussion). With February anchored at 77.00, the legs become January 75.00, February 77.00, March 78.50, and every spread's legs differ by exactly its price. Every leg price must also be a valid tick and inside that month's price limits, and the anchor rule must be deterministic. The longer the chain, the more legs have no real price of their own and must be manufactured this way.
+When a Jan/Mar spread seller hits it for 20 lots, three participants take **six** leg positions (the seller: Jan −20, Mar +20; the Jan/Feb bidder: Jan +20, Feb −20; the Feb/Mar bidder: Feb +20, Mar −20). The two February legs trade *between the two spread bidders*. Only differences are fixed: Jan − Feb = −2.00 and Feb − Mar = −1.50. Unlike the ICE example, no outright order pins down *any* of those prices. The engine must first pick an anchor by a documented rule, for example a last trade or settlement price. With February anchored at 77.00, the legs become January 75.00, February 77.00, March 78.50, and every spread's legs differ by exactly its price. The rule must be deterministic and all the resulting leg prices must be on-tick and within their limits. If no permitted assignment is available, the sum of the spread limits alone is not enough to execute the route.
 
 ### The Graph View: Implied Pricing Is a Path Problem
 
-To reason about chains of any length, the vector model becomes a graph.
+To reason about chains of any length, the vector model becomes a graph. Start with one lot per leg and raw prices, before applying venue rules such as tick rounding and matching eligibility.
 
-- Draw one **node** per delivery month, plus one special node **$** that stands for "cash". An outright order swaps a month for cash, so its edge has $ at one end; a spread order swaps one month for another, so its edge joins two months.
+- Draw one **node** per delivery month, plus one special node **$** for the pricing side of an outright order. An outright edge has $ at one end; a spread edge joins two months. The $ node is bookkeeping, not a transfer of the futures notional.
 - Every resting order becomes a **directed edge** u → v, meaning "this order is willing to go long u and short v". A buy of January is the edge Jan → $ (long January, giving up cash); a sell of January is $ → Jan; a Jan/Feb spread bid is Jan → Feb; a Jan/Feb spread ask is Feb → Jan.
 - Give each edge a **weight** equal to the order's cash amount c from the previous chapter: the most it is willing to pay per unit. A negative weight means the order needs to *receive* at least that much.
 
@@ -3372,7 +3381,7 @@ Step back and look at the whole strip this way, and the previous chapter's circl
 
 ![The 12-month strip as a graph. Each line is one order book: a spoke for each outright, a chord for each spread. Each line can carry orders in both directions: bids one way, asks the other.](./assets/how-exchange-works/implied-hub-78-edges-small.png)
 
-Every one of the 78 books is now a single line, and every pair of the 13 points is joined. An implied quote is a walk along these lines, so the question "which implied quotes exist?" becomes "which walks exist?". The rest of this chapter is about how many walks a picture like this contains.
+Every one of the 78 books is now a single line, and every pair of the 13 points is joined. A route follows the arrows from one endpoint to another. Its intermediate nodes cancel; the endpoints tell you which book and which side it quotes.
 
 Now the whole theory of implied pricing fits in one sentence:
 
@@ -3399,15 +3408,17 @@ flowchart LR
 
 Read the picture from left to right and translate each arrow back into words. P will buy September and give up cash (Sep → $). Q will take cash and give up October ($ → Oct). R will take October and give up November (Oct → Nov). Chain them and the intermediate nodes ($ and October) are each entered once and left once, so they cancel: what remains is "long September, short November", the Sep/Nov spread bid. Its price is the sum along the path: +75.90 − 76.83 − 0.52 = −1.45. Every sub-path is an implied quote too: Sep → $ → Oct is the Sep/Oct bid at −0.93, and $ → Oct → Nov is the November ask at 77.35.
 
-The generation of an implied quote is the number of edges in its path, minus one. Only **simple paths** count, meaning paths that never visit the same node twice: revisiting a node would mean going long and short the same month inside one construction, which just wastes orders.
+The generation of an implied quote is the number of edges in its path, minus one. For these 1:1 instruments, we count only **simple paths**: they never visit the same node twice, including $. Revisiting a node inserts a closed loop with no net position into the route. That loop is a separate trading opportunity if it can match; it is not part of the quote from the start to the end.
 
-**The best implied bid for "long x, short y" is therefore the maximum-weight path from x to y.** The same search also gives asks, because an ask is just a path in the other direction: the best implied February ask is the maximum-weight path from $ to Feb, and its price is minus that weight (as in the first check above, where weight −77.00 means an ask at 77.00). Equivalently, negate every weight and it becomes a *shortest-path* problem, one of the most thoroughly studied problems in computer science.
+**For a given pair of endpoints, start with the maximum-weight path from x to y.** Whether that path is a bid or an ask depends on its direction. A path from a near month to a far month is a spread bid, and its price is the weight. A path in the opposite direction is a spread ask, and its price is minus the weight. Likewise, the best February ask is the maximum-weight path from $ to Feb, with the weight negated (−77.00 means an ask at 77.00). A single edge is a direct order; a route needs at least two edges to be implied. To use a *shortest-path* algorithm, negate all the edge weights and minimise the resulting costs.
 
-**Cycles are crossed markets.** A cycle of resting orders (a path from a node back to itself) has a position vector of zero: its orders could trade with each other and nobody else. They *can* do so exactly when the total they are willing to pay is at least zero, since the cash must balance. A January bid at 75.00 (weight +75.00) and a January ask at 74.99 (weight −74.99) form a cycle of weight +0.01: a crossed book. Because a matching engine trades every crossing it can see the moment it arises (the previous chapter's Level 8), a correctly running engine never has a cycle of non-negative weight at rest *within the scope of implication it has enabled*. (Cycles longer than the enabled depth can stay crossed; closing them is left to arbitrageurs. CME confirms that implied bids can sit at the same or inverted price levels as implied offers, and that they do not trade against each other [Wilson, CME Group, *Liquidity in implied inter-commodity spread markets*, 2024].) In shortest-path terms, **an uncrossed family of books is a graph with no negative cycles** (after negating the weights), which is precisely the condition under which classical algorithms such as Bellman–Ford (which repeatedly relaxes every edge until no path can be improved) find optimal paths in polynomial time, that is, in time that grows only moderately with the number of books and orders. The condition holds fully when implication is unlimited, because then every crossed cycle is traded away on arrival; with a depth limit, longer crossed cycles may exist and the search must also respect the limit.
+**A cycle tests for a cross.** A cycle returns to its starting node, so its position vector is zero. In the raw price arithmetic, a negative total weight leaves a shortfall, zero is a **lock** (prices meet), and a positive total is a **cross** (there is surplus). A January bid at 75.00 and ask at 74.99 form a cycle of weight +0.01. Whether a cycle actually matches also depends on whether the orders are eligible to trade together and whether the engine can assign valid leg prices.
+
+After negating weights, a cross becomes a **negative-cost cycle**. That matters because a shortest-path search that allows repeated nodes can make a route look cheaper by taking a lap around the cycle. If the graph has no negative-cost cycles, removing a loop never worsens the cost, so a cheapest route can always be found among simple paths. That is the condition under which Bellman–Ford gives the best price without enumerating the routes. The next two examples show why a bounded engine must pay attention to this assumption.
 
 The previous chapter's "free money" example (Level 8) is exactly such a cycle. A January ask at 74.95, a Jan/Feb spread bid at −2.00 and a February bid form the loop $ → Jan → Feb → $. Whether the books are crossed depends only on the sign of the loop's total weight:
 
-![The same three-order cycle with two different February bids. On the left the weights sum to −0.02: the February bid is two cents below the implied February ask, and nothing can trade. On the right they sum to +0.02: the three orders could trade with one another with two cents to spare, so the engine trades them the moment the last of them arrives.](./assets/how-exchange-works/implied-crossed-cycle-small.png)
+![The same three-order cycle with two different February bids. On the left the weights sum to −0.02: the February bid is two cents below the implied February ask, and nothing can trade. On the right they sum to +0.02: the three orders could trade with one another with two cents to spare if the engine allows the match.](./assets/how-exchange-works/implied-crossed-cycle-small.png)
 
 #### A crossed cycle a first-generation engine cannot see
 
@@ -3422,7 +3433,7 @@ The previous chapter (Level 8) promised an example of why implied bids are allow
 
 The four edges form the cycle $ → Mar → Feb → Jan → $, with weight −77.40 + 0.45 + 2.00 + 75.00 = **+0.05**. The weight is positive, so the family of books is crossed: the four orders could trade with one another with five cents per barrel to spare. In prices: the January bid and the Jan/Feb spread ask imply a February **bid** of 75.00 − (−2.00) = 77.00, while the March ask and the Feb/Mar spread ask imply a February **ask** of 77.40 + (−0.45) = 76.95. The implied February bid sits five cents above the implied February ask.
 
-Why did a first-generation engine not trade it? When the last of the four orders arrived, closing the cycle would have meant combining it with the *three* others, which is a second-generation construction. A first-generation engine only checks an arriving order against combinations of at most two other real orders, so it never saw the crossing. Nothing is broken: the cycle simply has more edges than the engine's depth covers. This is exactly the situation CME describes above, in which crossed implied quotes are calculated but not disseminated, and implied bids do not trade against implied offers. A deeper engine would close this cycle; the rest of this chapter explains what that would cost.
+Why did a first-generation engine not trade it? When the last of the four orders arrived, closing the cycle would have meant combining it with the *three* others, which is a second-generation construction. A first-generation engine checks an arriving order against at most two other real orders, and the two derived February quotes do not trade against each other. CME documents that it stops disseminating the **implied bid** in a locked or crossed implied market, even though that bid can still be traded against by an eligible order [CME, *Implied Orders*]. An engine that supported and allowed this four-order match could close the cycle when the last order arrived.
 
 
 #### Finding the best route, step by step
@@ -3450,7 +3461,7 @@ By now the same number has appeared in three forms: as a **weight** (what the or
 
 The rule that ties them together: for an **ask**, the quoted price equals the cost; for a **bid**, the quoted price equals the weight. That is why a search for the cheapest *ask* works with costs, and the best *bid* is a maximum-weight path.
 
-The algorithm keeps a table "cheapest known cost to get long each month" and improves it in **rounds**. In round *k* it is allowed to use at most *k* real orders, so round *k* finds the best price up to generation *k* − 1. Each round looks at every edge u → v and asks: "is (best cost of u from the previous round) + (edge cost) cheaper than what I know for v?" If yes, it records the new cost and remembers which edge produced it (so the route can be reconstructed later). This single check is called **relaxing** the edge, and it is the only operation the algorithm performs:
+The algorithm keeps a table "cheapest known cost to get long each month" and improves it in **rounds**. Round *k* starts with the previous round's results and tries every edge u → v: "is (best cost of u from the previous round) + (edge cost) cheaper than what I know for v?" If so, it records the cost and the predecessor **in the previous round**, so it can reconstruct the route without exceeding the hop limit. This check is called **relaxing** the edge. Round *k* considers at most *k* edges, which in this uncrossed example gives the best route up to generation *k* − 1:
 
 ![One relaxation step, from round 2 of the search below. Going long January costs 70.00, and the Jan/Feb spread bid turns that January lot into a February lot for 0.60 more, which beats the 70.70 of the real February ask.](./assets/how-exchange-works/implied-relaxation-small.png)
 
@@ -3468,26 +3479,28 @@ The same four rounds as pictures:
 
 Read the answer from the table. The best March ask is **71.05**, reached by the route $ → Jan → Feb → Mar (January ask, Jan/Feb bid, Feb/Mar bid): a generation-2 implied quote, 0.15 better than the real March ask. Two observations:
 
-1. **The depth limit is just the number of rounds.** A generation-1 engine stops after round 2 and publishes 71.10; a generation-2 engine runs one more round and finds 71.05. That is how an exchange's "maximum generation" setting turns into code.
-2. **The search is cheap; this is the good news.** Each round touches every edge once, and the number of rounds is at most the number of months. Finding the best price never required listing routes one by one. The trouble, as the next section shows, starts with everything the exchange must do *besides* finding this one number: here, for instance, the engine must also know that the 71.05 route and the 71.10 route both depend on the same January ask, so they cannot both be sold in full.
+1. **The number of rounds sets the hop budget.** Here a generation-1 search stops after round 2 at 71.10; a generation-2 search runs one more round and finds 71.05. A longer route can beat a shorter one.
+2. **A best price does not give you depth.** The search touches each edge once per round rather than listing every route. But the 71.05 and 71.10 routes both depend on the same January ask, so they cannot both be sold in full.
+
+**What a hop limit alone cannot do.** In a five-month strip, take the four-order crossed snapshot above and add just one more order: an April ask at 80.00. A five-edge search can follow $ → Mar → Feb → Jan → $ → Apr. The cycle contributes −0.05 in costs, so the search reports **79.95**. But $ → Apr at **80.00** is the only simple route to April. The search has attached the profit from a separate cycle to the April ask. Counting rounds limits the length of a *walk*, not whether it revisits a node.
 
 !!! info "Bellman–Ford in brief"
 
     **Origin.** Lester Ford (1956) and Richard Bellman (1958) published the algorithm independently, and Edward Moore found it at about the same time, so it is sometimes called Bellman–Ford–Moore. It solves the *single-source shortest-path* problem: the cheapest route from one starting node to every other node of a graph.
 
-    **The idea.** Give the source cost 0 and every other node "unknown". Relax every edge, then do it again, round after round. After round *k*, every node's cost is at least as good as the cheapest route of at most *k* edges. A route that never visits a node twice has at most V − 1 edges in a graph of V nodes, so V − 1 rounds always suffice: 12 rounds for the 13-node strip graph.
+    **The idea.** Give the source cost 0 and every other node "unknown". With the round-by-round update above, round *k* gives the cheapest walk of at most *k* edges. If there are no negative-cost cycles, a cheapest route can be simple (on a tie, prefer fewer edges). A simple route uses at most V − 1 edges in a graph of V nodes: 12 for the 13-node strip graph.
 
     **Why not Dijkstra?** Dijkstra's algorithm (1959) is faster and better known, but it requires every edge cost to be zero or more. Implied-pricing graphs contain negative costs: every bid edge into $ has cost −P (the bidder pays *you*), and so does a spread bid at a positive price. Bellman–Ford handles negative costs correctly.
 
-    **Negative cycles are crossed markets.** If the costs around a cycle sum to less than zero, every extra lap makes the route cheaper, so the costs never settle. Bellman–Ford detects this with one extra round: if anything still improves in round V, such a cycle exists. In this chapter's terms that is a cycle of positive weight, a crossed family of books. The classic textbook use is the same problem in another market: finding a currency arbitrage, a loop of exchange rates that ends with more money than it started with.
+    **Negative cycles are crossed markets in the raw model.** If a negative-cost cycle is reachable from the starting node, every extra lap makes routes through it cheaper. Standard Bellman–Ford detects a reachable negative cycle if a cost still improves in round V (see [MIT's Bellman–Ford lecture notes](https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-fall-2011/5edb13fb34cbe7f4cdccc13d131772e7_MIT6_006F11_lec17.pdf)). A stop after fewer rounds to enforce a generation limit is not a negative-cycle check.
 
-    **Generation limits come almost free.** The textbook version updates costs in place, so a single round can chain several improvements and finish early. To enforce a generation limit, each round must read only the *previous* round's costs, as in the table above. Then round *k* really means "at most *k* real orders", and an engine with maximum generation *g* simply stops after *g* + 1 rounds. Because the engine never leaves a crossed cycle within its own depth at rest, the best route within the limit never needs to visit a month twice, so what the search finds is always a valid construction.
+    **Generation limits need two checks.** Read only the *previous* round's costs and stop after *g* + 1 rounds for generation *g*. This suffices for pricing simple routes if no negative-cost cycle can fit into a walk within that budget. Otherwise the recurrence is not enough to find the best simple route: discarding a looping winner does not recover the best legal alternative. And a mathematically valid route still needs to pass the venue's execution checks.
 
     **One search per starting node.** A search from $ prices the best ask in every outright book at once: a route $ → x means "short x". Bids and spreads need routes that *start* at a month (x → $ is a bid for x; x → y is a bid for the x/y spread), so the engine also searches once from each month: 13 searches in all, which together price both sides of all 78 books.
 
-    **Cost.** Only the best order on each side of each book can lie on a best route, so the full 12-month strip has at most 2 × 78 = 156 edges. One search is at most 12 × 156 = 1,872 additions and comparisons, and all 13 together fewer than 25,000. That is very little work for a modern processor, which is why the best price is not where the wall stands. It is not free, though. The previous chapter's benchmark spent about 9 ns on each first-generation `pair()` computation. Even at a few nanoseconds per step, running all 13 searches from scratch after every event would take tens of microseconds, roughly ten times what first-generation recalculation costs. That is still affordable, and it grows only polynomially with the strip. The explosive costs are elsewhere.
+    **Cost.** For raw best-price search, one best price per book side is enough: at most 2 × 78 = 156 edges. One search is at most 12 × 156 = 1,872 relaxation checks, and all 13 together fewer than 25,000. This is a count of work, not a latency estimate: it excludes resolving ties, walking deeper orders when the best ones are ineligible, and computing executable size.
 
-This is a genuinely useful result, and it matches what at least one exchange advertises: ICE states that its engine "will determine the best bid and offer price in each market regardless of the number of generations required", within a given strip type [ICE, *ICE Futures Implied Prices* FAQ]. For the *best price* in a world of simple two-legged calendar spreads, the number of generations is not the problem.
+ICE says its engine determines the best bid and offer regardless of generation within the eligible range of a given strip type [ICE, *ICE Futures Implied Prices* FAQ]. That describes the result it offers, not the algorithm it uses. The March example explains why finding one best price need not mean enumerating every possible route.
 
 So where is the wall?
 
@@ -3527,21 +3540,31 @@ On a logarithmic scale, where each gridline is ten times the one below, the cumu
 
 ![Cumulative number of routes from $ to December as the maximum generation grows. Each step multiplies the total several times over, until the very last steps, where few months remain to choose from.](./assets/how-exchange-works/implied-route-wall-small.png)
 
-That is for **one** side of **one** of 78 books, with a single price level per book. Every additional resting price level multiplies the possibilities further. A best-price search avoids enumerating these routes, but several of the exchange's other obligations do not.
+That is for **one** side of **one** of 78 books, with a single price level per side. More price levels add choices along each route. A best-price search can avoid enumerating those choices, but one winning path does not tell the engine how to allocate fills or what depth it can offer.
 
-#### 2. Fair allocation needs the ties, not just the best
+#### 2. Equal prices still need a priority rule
 
-When several constructions offer the same implied price, the engine must decide which real orders trade, in a documented and deterministic order. CME sorts competing implied sources by strategy type, product code, leg expirations, number of legs, and instrument identifiers [CME, *Futures Implied Order Matching Priority*]. A shortest-path algorithm returns *a* best path. Fair allocation needs *all* the best paths, ranked, and the number of equal-price paths can be as large as the route counts above.
+When several routes offer the same implied price, the price alone does not say which real orders trade. CME's FIFO futures rules rank competing implied sources by generation and then criteria such as strategy type, contract expiries and instrument identifiers. Non-FIFO markets use their own allocation steps and can use the same ranking as a tie-break [CME, *Futures Implied Order Matching Priority*]. The engine needs to follow the applicable rule and make the same decision on replay. It need not always enumerate every tied path: that depends on the allocation rule and how it is implemented.
 
-#### 3. Quantity and depth turn a path problem into a flow problem
+#### 3. Quantity and depth depend on both capacity and priority
 
-The previous chapter showed that quantity is a bottleneck (the smallest ingredient) and that shared orders cap the total. Across many routes that share many orders, "how much can trade at this price, and at the next price, and the next?" is a **minimum-cost flow** problem: route as many lots as possible through the graph, cheapest routes first, never exceeding any order's size. Picture each order as a pipe that can carry at most as many lots as the order's size, and charges a price per lot. The question is how much can flow from one end of the network to the other, and at what prices, when many routes share the same pipes. That is still polynomial in theory, but it is far heavier than one shortest-path search, and it must be redone after every event because every fill and cancel changes the capacities. The previous chapter's warning about naive depth (a fictitious $77.02 level) applies with far more force when routes can be several orders long and share orders in the middle.
+One route can supply at most the size of its smallest order. For several routes, think of each order as a pipe with its own capacity. In the simple 1:1 graph, **minimum-cost flow** models a global question: if the engine can choose all allocations together, what is the cheapest way to fill a fixed quantity without exceeding any capacity? That is not necessarily the ladder an engine can execute under price priority. Once a match commits, the engine cannot reroute that fill to make more size available.
 
-#### 4. Every event can change every book
+Reuse the March example: remove the real March ask and give each remaining order one lot.
 
-With implication depth unlimited, a single cancel of a single order in the middle of the strip can change the best implied price in *every* book whose best route passed through it: potentially all 78 books, both sides. Each change is a market-data message. The previous chapter's "fan-out" becomes a flood, and it hits hardest precisely when markets are busiest.
+| Route to March | Ask | Orders that overlap with the cheapest route |
+|---|---|---|
+| $ → Jan → Feb → Mar | **71.05** | The cheapest route |
+| $ → Jan → Mar | 71.10 | January ask |
+| $ → Feb → Mar | 71.15 | Feb/Mar spread bid |
 
-Even the tiny ICE example shows the effect. Suppose Trader Q cancels the October ask, one order in one book. A generation-2 engine must, in the same event, update four books:
+Filling the cheapest route consumes both shared orders. The other two routes disappear, so **only one March lot trades**. A global allocation seeking two lots could instead use the 71.10 and 71.15 routes: they share no orders with *each other*. The arithmetic is valid, but it skips the best-priced route. To predict executable depth, apply the engine's actual priority and update the remaining orders after each fill. Do not add route quantities or publish a globally optimised quantity as if that were the same thing.
+
+#### 4. One order change can reach every book
+
+One cancellation can invalidate routes in many books at once. This can change the best price, reduce size at the same price, or leave the displayed quote unchanged if other orders replace the lost route. The number of books with possible dependencies is a bound on the work, not a count of market-data messages.
+
+Even the tiny ICE example shows the effect. Suppose Trader Q cancels the October ask **before** X's trade. A generation-2 engine updates four books; if it publishes every affected level in this example, market data shows these four changes:
 
 | Book | Before Q's cancel | After | Why |
 |---|---|---|---|
@@ -3550,7 +3573,7 @@ Even the tiny ICE example shows the effect. Suppose Trader Q cancels the October
 | November | implied ask 77.35 × 5 | empty | It was built from **Q** + R. |
 | Sep/Nov spread | implied bid −1.45 × 5 | empty | It was built from P + **Q** + R. |
 
-One cancel, four market-data updates. A generation-1 engine would have had three (it never published the Sep/Nov quote). Now scale up: in a 12-month strip with generation 2 enabled, an order in a middle month can sit inside routes to dozens of books, and every one of them must be recomputed and republished before the engine processes the next event. That recomputation sits on the critical path of every order, cancel and fill in the group. The previous chapter measured the starting point: at generation 1, one outright change dirties 22 quotes with 11 routes each, and recalculating them took about 1.2 µs. At generation 2 the dirty set can reach all 156 book sides, and an outright book side has 121 implied routes instead of 11.
+One cancel, four book changes. A generation-1 engine would have had three (it had no Sep/Nov quote). Matching must see the revised order state before it can reuse a route; publication need only send changes to the levels it actually displays. In the previous chapter's first-generation benchmark, one outright side change dirtied 22 implied sides: 11 outright sides with 11 routes each, and 11 spread sides with one route each. At generation 2, a single outright side can have up to 121 implied routes rather than 11 (110 new routes of exactly generation 2).
 
 In the fully connected 12-month strip, the ripple goes further than "dozens". Take a single June ask and ask which books *could* have a quote that depends on it:
 
@@ -3560,11 +3583,11 @@ In the fully connected 12-month strip, the ripple goes further than "dozens". Ta
 - **Generation ≤ 1:** add one other real order to the June ask. A spread order with June as one leg turns it into an implied ask in another month (11 outright books). A bid in another month turns it into an implied spread quote against June (11 spread books). Total 1 + 11 + 11 = **23 books**.
 - **Generation ≤ 2:** add two other real orders. A bid in month X, the June ask, and a spread order joining June to month Y form an implied X/Y spread quote, for *any* two months other than June. That reaches the remaining 55 spread books: **all 78 books**.
 
-Not every one of those quotes will change on a given cancel, only those whose best route actually ran through the June ask. But the engine cannot know which ones those are without checking, and with generation 2 enabled it must check all of them.
+**Books are not sides.** With at most three edges per route, the June ask can affect one side of each of the first 23 books (including its own real ask), but both sides of each of the 55 other spreads: **23 + 2 × 55 = 133 of 156 sides**. In a route such as X → $ → Jun → Y, swapping X and Y gives the opposite side of the X/Y spread and still uses the June ask. These are possible dependencies, not necessarily changed quotes. Tracking which routes use each order can narrow the work; the matching engine must not assume an affected price or size is unchanged without checking.
 
 #### 5. Atomic execution grows with the chain
 
-A generation-*k* trade commits *k* + 1 real orders plus the incoming one, in *k* + 1 or more books, as one indivisible unit. Every leg must pass validation (price limits, tick grid, risk checks, self-match prevention) before anything commits; every internal leg with no real outright price must have its price manufactured; and every participant must receive a correct execution report. The longer the chain, the larger the unit that can fail, and one failed leg voids the whole trade.
+A generation-*k* match fills *k* + 1 resting orders plus the incoming one as one indivisible unit. Every leg must pass the relevant price, tick, risk and self-match checks before anything commits. Leg prices must either follow from existing anchors or be assigned by rule, and each participant needs a correct execution report. The longer the route, the more orders must pass those checks together. One failed leg prevents that route from committing; it does not invalidate other eligible routes.
 
 #### 6. Multi-legged strategies leave the world of paths
 
@@ -3572,23 +3595,23 @@ Everything so far assumed two-legged instruments: edges connect exactly two node
 
 A butterfly's vector has entries (+1, −2, +1). It is not an edge between two nodes; it touches three at once, with a weight of 2 in the middle. In graph language it is a **hyperedge**: an edge that touches three or more nodes at once. Finding a set of resting orders whose vectors, with integer multiplicities, sum exactly to a target vector is no longer a path problem. In general it is an **integer programming** problem (roughly: choose a whole number of each order so that everything adds up exactly, like paying an exact amount using coins of awkward sizes), a class for which no efficient general algorithm is known, and whose best-known methods can take exponential time in the worst case. An exchange cannot afford "exponential in the worst case" inside a matching loop that must answer in microseconds, deterministically, after every event.
 
-#### 7. The benefit shrinks while the cost explodes
+#### 7. More routes do not guarantee more executable liquidity
 
-Remember the promise: implication creates no liquidity. Each extra generation adds only more *routes* to the same real orders. A generation-5 route is bottlenecked by the smallest of six real orders and is usually beaten on price by a shorter one, because every extra link adds another bid-ask spread to cross (the previous chapter's Exercise E1 showed that a single implied calendar spread already costs both outright bid-ask spreads). The marginal value of the sixth link is small; its marginal cost, in latency, fan-out, and failure modes, is large.
+Each extra generation adds routes to the same real orders. A new route can make an empty market tradeable (ICE's Sep/Nov example), improve an existing price (March at 71.05 instead of 71.10), or add size if it can use capacity the other routes leave available. It can also add nothing if it loses on price or shares the same bottleneck. Route length alone does not determine price. Measure how often additional routes yield an eligible price or fill that the shallower engine would miss, and compare that benefit with the extra validation, allocation and update work.
 
 ### How Real Venues Draw the Line
 
-Every venue that offers implied matching restricts it along one or more of four axes. The examples below are all from the venues' own documentation.
+Venues bound implication in several ways. The examples below are from their own documentation.
 
 **Limit the number of generations.** CME's implied options functionality is limited to generation 1: "all implied options orders must be built directly from customer orders; implied orders cannot be used to create another implied order (second generation implied)" [CME Group Client Systems Wiki, *Implied Options*].
 
-**Limit the set of instruments.** CME's 2004 implied butterfly functionality covered only the first three years of the Eurodollar curve [CME, 18 October 2004]. ICE implies prices "regardless of the number of generations", but only within a given strip type (month, quarter, season or calendar) [ICE, *ICE Futures Implied Prices* FAQ]. Restricting the instrument set shrinks M, and the route counts in the table above shrink factorially with it.
+**Limit the set of instruments.** CME's 2004 implied butterfly functionality covered only the first three years of the Eurodollar curve [CME, 18 October 2004]. ICE describes implication regardless of generation within the eligible range of a given strip type (month, quarter, season or calendar) [ICE, *ICE Futures Implied Prices* FAQ]. Restricting the set can mean fewer nodes or fewer edges; Exercise E4 shows how limiting spreads to adjacent months alone cuts the route count.
 
-**Limit what is published.** CME's MDP 3.0 feed carries only a "2-deep best bid and ask" for each implied-eligible futures contract [CME, *MDP 3.0 – Implied Book*]. Two levels of implied depth are cheap to compute and difficult to get wrong; forty would be neither.
+**Limit what is published.** CME's MDP 3.0 feed carries two implied bid and ask levels for each implied-eligible futures contract [CME, *MDP 3.0 – Implied Book*]. That's a limit on the feed, not on how many routes matching may use. Even the best displayed level still needs the correct quantity and a valid set of backing orders.
 
-**Limit when it runs.** CME implied options are "available *on demand* for a configurable time interval": implication for an options instrument is switched on by a request for quote and switched off again when the timer expires, with "no extension to the specified time under any circumstances" [CME, *Implied Options*]. The engine pays the cost of implication only when a participant has asked for a price, and only briefly.
+**Limit when it runs.** CME implied options can be enabled by a request for quote (RFQ), from a participant or the engine, for a configurable time interval. Further RFQs do not extend an active timer [CME, *Implied Options*].
 
-Two further practical restrictions appear in venue documentation. On some products, implied prices are rounded outwards to whole ticks and direct liquidity at the rounded price keeps priority, so an implied price must be at least a whole tick better than the direct market before implied liquidity is reached first (Carruthers documents this for CME Treasury inter-commodity spreads). And all instruments in the group must be in an open trading state for implication to run at all (CME, *Implied Options*); CME also suspends implied calculation if implication would produce a trade outside price limits [Wilson, CME Group, *Liquidity in implied inter-commodity spread markets*, 2024].
+Two further practical restrictions appear in venue documentation. On some products, implied prices are rounded outwards to the applicable tick and direct liquidity at the rounded price keeps priority (Carruthers documents this for CME Treasury inter-commodity spreads). CME requires the product group to be open before enabling implied options [CME, *Implied Options*], and lists trades outside price limits as a reason to suspend implied calculation [CME, *Implied Orders*].
 
 ### What This Means When You Build One
 
@@ -3596,11 +3619,11 @@ If you are designing an implied-capable engine, the lesson is not "implement Bel
 
 1. **Make the implication depth an explicit, per-product configuration value**, defaulting to 1, and give every increase a measured latency budget. Depth is a product decision with an engineering price tag, not a free feature.
 2. **Bound the instrument graph.** Decide which spreads participate in implication and keep the group small enough to live on one sequencing thread, so that atomicity comes from serialisation rather than from a distributed commit protocol.
-3. **Compute what you publish, and publish little.** Top-of-book or two levels of implied depth, recomputed after every event, beats a deep ladder that is expensive, path-dependent, and occasionally fictitious.
+3. **Keep candidate prices, executable routes and published depth separate.** A raw price is a candidate until the route passes the relevant checks. Update eligibility and quantities as orders change. Publish only the depth the venue promises; do not use the number of published levels to decide what the matcher can execute.
 4. **Keep two-legged and multi-legged implication separate.** Paths are tractable; hyperedges (edges that touch three or more nodes at once, like the butterfly) are not. Support butterflies and packs only through explicitly enumerated, fixed construction templates, never through a general search.
-5. **Reuse the invariants from the previous chapter unchanged.** Conservation, firmness, grid consistency, no cross-book crossing, removal, and limits respected are all statements about *sets of real orders*, so they hold for generation 5 exactly as for generation 1. A property-based test that checks them after every event is the only practical way to trust a multi-generation engine.
+5. **Test the orders behind each route.** Check conservation, available size, leg prices, limits and dependency removal at every depth. Check that two derivations of the same route cannot fill the same orders twice. For crossing, test only combinations the engine is configured and eligible to match in that state. Two calculated implied quotes can be crossed even when no allowed match was missed.
 
-> **Key idea:** Chains of implied orders are sums of real orders, just like single implied orders, so they create no liquidity, only more routes to it. Finding the single best price through chains of simple calendar spreads is a tractable shortest-path problem. But fair allocation among equal prices, quantity and depth, market-data fan-out, atomic execution, manufactured leg prices, and multi-legged strategies all grow explosively with the number of links allowed. That is why every venue bounds implication, by generation, by instrument set, by published depth, or by time, and why a well-designed engine makes that bound an explicit, measured configuration choice.
+> **Key idea:** More generations expose more routes, not more underlying orders. In the uncrossed 1:1 model, shortest paths can find the best raw price without enumerating the routes. Executing or publishing that price still requires eligible orders, valid leg prices and a quantity that respects shared capacity and priority. The route count is where the factorial growth lies; the engine must measure how much of that work it takes on.
 
 ### Self-Check Exercises
 
@@ -3640,7 +3663,7 @@ If you are designing an implied-capable engine, the lesson is not "implement Bel
 
 **E2.** June ask: edge $ → Jun, weight −81.00. June/July spread bid: edge Jun → Jul, weight −0.30. July bid: edge Jul → $, weight +81.25. They form the cycle $ → Jun → Jul → $, with total weight −81.00 − 0.30 + 81.25 = **−0.05**. The cycle's weight is negative, so the books are **not** crossed. (In prices: the implied July ask from the first two orders is 81.00 + 0.30 = 81.30, which is above the July bid of 81.25: a five-cent-wide, uncrossed market.)
 
-**E3.** The generation-1 Sep/Oct bid at −0.93 survives, because it uses only the September bid and the October ask. The implied November ask at 77.35 disappears, because R's order was one of its two ingredients. The generation-2 Sep/Nov bid at −1.45 disappears too, because it used R's order (through the implied November ask). This is the removal test from the previous chapter, applied to a chain: remove any real order, and every implied quote whose set of real orders contains it must go.
+**E3.** The generation-1 Sep/Oct bid at −0.93 survives, because it uses only the September bid and the October ask. The implied November ask at 77.35 disappears, because R's order was one of its two ingredients. The generation-2 Sep/Nov bid at −1.45 disappears too, because it used R's order. The general rule: a cancel invalidates every *route* that used that order. A quote at the same price can survive if other routes still back it.
 
 **E4.** From the table: 1 + 11 + 110 = **122** routes. With adjacent-month spreads only, the graph from $ is: $ to every month (the outright books), plus a line Jan – Feb – … – Dec. A simple path from $ to December leaves $ once, enters the line at some month, and walks along the line to December without revisiting a node. It can enter at any of the 12 months, so there are exactly **12** routes: one direct (generation 0) and one for each possible entry month from January to November. Restricting which spreads participate turned a factorial explosion into a straight line, which is exactly why venues restrict the instrument set.
 
@@ -3669,7 +3692,7 @@ January and February cancel, leaving "sell one March, receive 71.05". It uses th
 
 Every leg price is pinned down by A's real January price, so nothing needs to be manufactured. B's legs differ by 70.00 − 70.60 = −0.60 ✓; C's by 70.60 − 71.05 = −0.45 ✓. Positions: January −6 + 6 = 0, February −6 + 6 = 0, March +6 − 6 = 0 ✓. Cash paid per barrel: D +426.30 (6 × 71.05), A −420.00, B 6 × (−0.60) = −3.60, C 6 × (−0.45) = −2.70. Sum: 426.30 − 420.00 − 3.60 − 2.70 = **0** ✓.
 
-*(c)* Afterwards A has 4 lots, B has 2, C has none. The March route needed C, so the implied March ask is gone. But the shorter route $ → Jan → Feb still exists: an implied **February ask** at 70.00 + 0.60 = 70.60, generation 1, quantity min(4, 2) = **2**. Recomputation finds it; decrementing the old March quote never would.
+*(c)* Afterwards A has 4 lots, B has 2, C has none. The March route needed C, so the implied March ask is gone. The shorter route $ → Jan → Feb still offers **February at 70.60**, but its size falls from 8 lots to min(4, 2) = **2**. Updating only the book that traded would leave the February quote overstated.
 
 **E6.**
 
@@ -3680,7 +3703,7 @@ Every leg price is pinned down by A's real January price, so nothing needs to be
 
 *(b)* Price first: the 71.00 route is better. Its quantity is min(5, 5) = 5, which uses all 5 of A's January lots. The 71.05 route also starts with A's January ask, so after the first level is allocated it has nothing left. The correct ladder is **71.00 × 5**, and nothing more.
 
-*(c)* A naive engine would compute each route's quantity separately, min(5, 5) = 5 and min(5, 5, 5) = 5, and publish 71.00 × 5 **and** 71.05 × 5: ten lots, when the strip contains only five January lots to deliver. This is the shared-leg error of the previous chapter, now hidden inside routes of different lengths. Note also that the shorter route gave the better price, which is typical: each extra link adds another order's price to the chain (point 7 of the combinatorial wall).
+*(c)* A naive engine would compute each route's quantity separately, min(5, 5) = 5 and min(5, 5, 5) = 5, and publish 71.00 × 5 **and** 71.05 × 5: ten lots, when the strip contains only five January lots to deliver. This is the shared-leg error of the previous chapter, now hidden inside routes of different lengths.
 
 **E7.**
 
@@ -3729,7 +3752,7 @@ Routes like Feb → Jan → Apr look odd (going "backwards" in time) but are per
 
 **E11.**
 
-*(a)* **Nothing.** Implied IN needs a March order and a June order, and implied OUT needs an outright order plus a spread. No outright orders rest, so none of the previous chapter's six formulas has its ingredients. In particular, the April and May legs of these spreads cannot help: as the previous chapter's March/June example showed, at generation 1 a Mar/Jun quote depends on the March and June books only.
+*(a)* **Nothing.** The first-generation IN/OUT model in part (a) needs at least one outright order, and none is resting. That is a limit of the rules it implements, not a general rule that intermediate months cannot participate at generation 1.
 
 *(b)* Spreads that share a month combine, because that month's legs cancel. At generation 1 (two real orders): Mar/Apr + Apr/May gives a **Mar/May bid at −4.00**, and Apr/May + May/Jun gives an **Apr/Jun bid at −3.90**, each 10 lots. Still nothing in Mar/Jun, which needs all three. At generation 2 (three real orders): (Mar +1, Apr −1) + (Apr +1, May −1) + (May +1, Jun −1) = (Mar +1, Jun −1), paying −2.00 − 2.00 − 1.90 = −5.90: a **Mar/Jun bid at −5.90**, quantity min(10, 10, 10) = 10. The same −5.90 comes from Mar/May (−4.00) plus May/Jun (−1.90), or Mar/Apr (−2.00) plus Apr/Jun (−3.90): the quote belongs to the set of three real orders, not to the order in which they are combined.
 
@@ -4051,6 +4074,7 @@ Focus on market safety and accountability: the controls that prevent bad orders,
 - Trade Busting and Clearly Erroneous Trades
 - Regulatory Surveillance, Exchanges Are Not Passive
 - A Cautionary Tale, Knight Capital, August 1, 2012
+- When Simple Rules Collide, Anatomy of a Stop Avalanche
 
 
 
@@ -4809,6 +4833,170 @@ Every requirement in the *Pre-Trade Risk Controls* chapter of this book, and the
 
 > **Key idea:** The market does not stop when your system malfunctions. Every order your system sends is valid in the exchange's eyes until you cancel it or your gateway is disconnected. The only protection against a runaway algorithm is pre-trade risk controls on your own side, deployed correctly, verified after every deployment, and exercisable instantly under pressure.
 
+
+## When Simple Rules Collide, Anatomy of a Stop Avalanche
+
+
+Knight Capital lost $440 million because one component was broken. This chapter is about the opposite problem: a market in which every component works exactly as designed, and the result is still something nobody designed.
+
+Every rule in this chapter has already appeared in this book, and each one fits in a sentence. A stop order waits for a price and then becomes an ordinary order. A circuit breaker pauses trading when the price moves too far, too fast. A reopening auction collects orders during the pause and crosses them at one price. A market order takes whatever the book offers. None of these is hard to understand on its own, and none is hard to implement on its own.
+
+The trouble starts when they act on each other inside a single millisecond. A trade triggers a stop; the stop trades and triggers another; one of those trades trips a breaker; the auction that ends the halt prints a price that triggers a new batch of stops; and the order in which the engine processes them decides which trades happen at all. Many people who have built or traded on electronic markets have been burnt by exactly this: by underestimating what many individually simple concepts do together.
+
+Rather than invent an example, this chapter follows one that really happened, in the reference exchange that accompanies this book, during a seven-day test run with 300 simulated traders. Every price, quantity and timestamp below is taken from the run's audit trail. The instrument is called COP, but the market is simulated: the prices are not those of any real company.
+
+### The Ingredients
+
+The chapters that introduced each rule are listed in brackets. Below is how each rule was configured in the run, because the details matter.
+
+- **Stop orders** (*Order Types*, Part II). A sell stop triggers when the last trade is at or below its stop price; a buy stop when it is at or above. A plain stop becomes a **market order**, a stop-limit becomes a **limit order** at its limit price. A **trailing stop** moves its stop price with the market (a buy trailing stop follows the price *down*, staying a fixed distance above it) and never moves back.
+- **What a market order does with no one to trade against.** It never rests in the book. Whatever cannot fill at once is cancelled.
+- **The stop cascade** (*The Matching Engine*, Part II). A trade can trigger stops, whose trades can trigger more stops. The engine keeps triggered stops in a queue and runs them **first in, first out**: a stop triggered by a later trade waits behind every stop triggered earlier, even if its own trigger came from the stop just processed.
+- **Circuit breakers** (*Risk Controls*, Part III). The reference price is the **average of the last five minutes of trade prices**. A trade 4 % or more away from that average halts the instrument for at least three minutes (level L1); 8 % halts it for ten minutes and 15 % for the rest of the day. The breaker examines the trades **after** the engine has finished matching the incoming order and everything it set off.
+- **Reopening auctions with a corridor** (*Risk Controls*, Part III: Automated Corridor Expansion). During the halt the engine collects orders without matching them. After the minimum duration, plus a random delay of up to 30 seconds, it computes the auction price. If that price lies within ±10 % of the reference, the instrument reopens with an auction trade; if not, the corridor widens and the call phase continues.
+- **Auction price** (*The Opening and Closing Auction*, Part II). The engine picks the price that executes the most shares. If several prices tie, it picks the one that leaves the smallest surplus. If they still tie, it picks the **lowest** of them.
+- **An auction trade never trips a breaker.** Otherwise a reopening could immediately re-halt the instrument it just reopened, on its own price.
+- **The close ends every breaker halt.** An instrument still halted at the end of the day goes into the closing auction like the others.
+
+Each line is reasonable. Several are choices that real venues make differently, and we will come back to that.
+
+### The Setting: A Day Compressed into Sixteen Minutes
+
+The test run simulates seven trading days in seven hours: the session schedule runs **24 times faster** than the wall clock. COP's trading day on 7 December 2026 began with the opening auction at 16:48:57 (engine clock) and its closing auction started at 17:05:12. Six and a half hours of simulated trading took sixteen minutes.
+
+The circuit breaker, however, measures its three-minute halts and its five-minute reference window on the engine's own clock, which does not speed up. Measured against the compressed day, a halt therefore lasted about 72 simulated minutes and the reference window covered two simulated hours. That is a known flaw of the simulation and makes halts far more frequent than they would be in a real market. It does not change any of the mechanics that follow: which order triggers which, in what sequence, and why. Keep it in mind when you read the times.
+
+![COP's simulated trading day, every trade on one chart. Shaded areas are halts; above each halt is the trade that tripped it and the reference price it was measured against. Halt 1 was set off by a rise, halts 2 and 3 by falls, halt 4 by a rise. Halt 3 began four milliseconds after the reopening auction that ended halt 2. COP spent about three quarters of the day's continuous session halted.](./assets/how-exchange-works/avalanche-cop-day-small.png)
+
+COP was halted four times that day. We follow halts 2, 3 and 4, which form one connected story.
+
+### Act 1: A Quote Update Opens an Air Pocket (16:56:29)
+
+Just before 16:56:29 the last trade was at 177.08, and COP's book was thin:
+
+| Bids (buy) | | Asks (sell) | |
+|---|---|---|---|
+| 173.49 | 153 | 174.00 | 132 |
+| 173.48 | 5 | 174.01 | 1 |
+| 167.27 | 13 | 176.90 | 189 (market maker) |
+| | | 181.85 | 7 |
+| | | 182.78 | 136 |
+
+Notice the gap on the bid side: after 173.48 the next buyer is at 167.27, more than six dollars lower. Traders call such a gap an **air pocket**: a sell order that gets through the first two levels falls straight through it.
+
+Notice too that several traders had placed **sell stops** between 172.63 and 169.98, protection against a fall, and one a **sell stop-limit** with stop 167.29 and limit 163.11. One trader had a **sell trailing stop** at 175.74. None of these are visible in the book; they wait in the engine's dormant stop queue.
+
+Within one millisecond:
+
+1. **The market maker updates its quote.** Its new bid is **176.50** for 200 shares, not far below the last trade of 177.08. But two sellers are resting at 174.00 and 174.01, *below* that bid. A new bid above the best ask is simply a buy order that trades: the market maker buys 132 at 174.00 and 1 at 174.01, and its remaining 67 shares rest as a bid at 176.50.
+2. **The print at 174.01 triggers the trailing stop** (stop 175.74). It becomes a **market sell for 439 shares**.
+3. **The market sell sweeps the bids:** 67 at 176.50 (the market maker's new bid), 153 at 173.49, 5 at 173.48, and then, through the air pocket, 13 at **167.27**. The bid side is now empty. The remaining 201 shares have nobody to trade with and are cancelled.
+4. **The print at 167.27 triggers six more stops**: five sell stops (now market sells) and the stop-limit. The five market sells find no bids at all and are cancelled in full. The stop-limit's limit of 163.11 is below nothing, so it **rests** as an offer at 163.11, the lowest ask in the book.
+5. **The breaker examines the trades.** The reference (the five-minute average) is 176.27; the print at 167.27 is 5.1 % below it, beyond the 4 % of L1. **COP is halted**, and the market maker's quotes are cancelled, as they are on every halt.
+
+A quote refresh that bought 133 shares had moved the price by more than 5 % and halted the instrument, through a chain of four rules: the quote crossed the book, the cross triggered a trailing stop, the stop swept an air pocket, and the sweep tripped the breaker. No single participant did anything unreasonable.
+
+### Act 2: Three Minutes in the Dark (16:56:29 – 16:59:42)
+
+During the halt the engine accepts orders but does not match them. 43 new orders arrived. The largest was a **buy of 1,671 shares at 167.26**. Several sellers came back with limit orders between 165.15 and 165.24; four of them were traders whose market stops had just been cancelled in Act 1, now trying to sell again, this time with limits.
+
+Two older orders mattered as well, though nobody could see them. Since 16:53, two traders had **sell stop-limits** waiting in the dormant queue:
+
+- **S1:** sell 342, stop **166.91**, limit 162.79 (a seller who wants out below 166.91 and will accept almost anything).
+- **S2:** sell 323, stop **166.73**, limit **171.85**. This is an odd order: a stop meant to sell on the way down, with a limit far *above* the stop. Once triggered, it will only sell at 171.85 or better.
+
+And since 16:55, a trader had a **buy trailing stop**, **T**: buy 65 with a trailing distance of 1.78. As the price fell in Act 1 its stop followed it down to 169.05. It sits 1.78 above the lowest price seen, waiting for a bounce.
+
+At 16:59:42 the book, frozen by the halt, looked like this:
+
+| Bids (buy) | | Asks (sell) | |
+|---|---|---|---|
+| 167.26 | 1,671 (one buyer) | 163.11 | 707 (the stop-limit from Act 1) |
+| 165.21 | 102 | 165.15 | 87 |
+| 165.19 | 2,483 | 165.16 | 50 |
+| 165.18 | 2,527 | 165.17 | 61 |
+| 165.17 | 5,572 | 165.18 | 20 |
+| … | | 165.19 – 165.24 | 70 |
+
+The book is crossed (bids above asks), which is normal during a call phase: the auction resolves it.
+
+### Act 3: The Reopening (16:59:42.591 – 16:59:42.595)
+
+The minimum three minutes plus a random 13 seconds had passed. What happened next took four milliseconds.
+
+![The reopening of 16:59:42, step by step. One auction print triggers two stop-limits and moves a trailing stop; the first stop-limit's trade triggers the trailing stop; the order in which the engine then runs the second stop-limit and the trailing stop decides whether a trade at 171.85 happens at all.](./assets/how-exchange-works/avalanche-reopen-cascade-small.png)
+
+**Step 1, the auction price.** All the asks together come to 995 shares. At any price from 165.24 up to 167.26, every one of those asks is willing to sell and the 1,671-share buyer alone is willing to buy, so every such price executes 995 shares and leaves the same surplus of 676 shares on the buy side. Volume ties, surplus ties, and the last rule picks the **lowest** price: **165.24**. That price is inside the reopening corridor (158.64 – 193.89), so COP reopens. 995 shares trade at 165.24, all bought by the large buyer, who keeps a bid for the remaining 676 at 167.26.
+
+This auction price is about 6 % below the breaker's reference. It does not trip the breaker, because auction trades never do.
+
+**Step 2, the stops wake up.** 165.24 is below both S1's stop (166.91) and S2's stop (166.73): both trigger and join the queue in that order, **S1, S2**. The trailing stop T follows the price down to **167.02** (165.24 + 1.78).
+
+**Step 3, S1 runs.** It is now a sell limit at 162.79. The best bid is the large buyer's 167.26, so S1 sells all 342 shares at **167.26**. A seller who would have accepted 162.79 got 167.26, two dollars more than the auction price. That trade, though, is a new last price: 167.26 is above T's stop of 167.02, so **T triggers** and becomes a market buy for 65. It joins the queue *behind* S2. The queue is now **S2, T**.
+
+**Step 4, S2 runs.** It is a sell limit at 171.85; the best bid is 167.26. It cannot trade, so it **rests**. The auction has used up every other seller, so S2 is now the only offer in the book.
+
+**Step 5, T runs.** A market buy for 65 shares looks at the ask side and finds one order: S2 at 171.85. It buys 65 at **171.85**, 4 % above the auction price of four milliseconds earlier, from a stop order whose owner had set it up to sell on the way *down*.
+
+**Step 6, the breaker.** Matching is finished; the breaker now looks at the trades. The reference has moved to 175.52: the auction print has entered the five-minute average, and older, higher prints have left it. The trade at 167.26 is 4.7 % below it: **COP is halted again**, four milliseconds after it reopened.
+
+Look at what the market did in those four milliseconds: 165.24, then 167.26, then 171.85, then a halt. Each step was a sensible rule applied correctly.
+
+#### Two small choices, two different markets
+
+**The order of the queue.** The engine runs triggered stops first in, first out. An equally reasonable engine might run a newly triggered stop at once, before the ones already waiting (depth-first, like following each branch of a tree to its end). In that engine T runs before S2. T finds no offer at all, because S2 has not rested yet, and is cancelled. S2 then rests with all 323 shares. There is no trade at 171.85, and the last price is 167.26 instead of 171.85. The same orders arriving at the same times give a different set of trades, a different book, and a different last price feeding the next stop and the next breaker check.
+
+This is not hypothetical. When we tested the reference exchange by replaying its audit trail through an independent model of the matching rules, written separately to check the engine, the model ran the cascade in the other order. It disagreed with the engine on exactly this reopening: the engine's book held S2 with 258 shares, the model's with 323. Both were plausible readings of "triggered stops are released and executed". The rule had to be written down precisely (first in, first out) and both implementations made to follow it.
+
+**The tie in the auction.** Every price from 165.24 to 167.26 executed the same volume with the same surplus, and the reference exchange's last rule picked the lowest. Other venues break such ties differently. Xetra's market model, for example, picks as a last resort the price closest to a reference price, the last traded price, which here was 167.27 [Deutsche Börse, *T7 Market Model for the Trading Venue Xetra*, Release 14.1]. At 167.26 neither S1's stop (166.91) nor S2's (166.73) would have triggered, and T's stop (169.05) would not have been reached. **Nothing in Act 3 would have happened.** A tie-break rule that most participants never read decided whether COP reopened into a cascade and a new halt, or quietly.
+
+### Act 4: Whipsaw (16:59:42 – 17:05:24)
+
+The second halt ran its three minutes plus 17 seconds. At 17:02:59.99 COP reopened by auction at **171.88**, close to where the cascade had left it, and traded once at 171.92.
+
+Then, at 17:03:03.84, the market maker updated its quote again. This time its new **ask** of 175.82 was *below* bids resting at 176.00 and 176.01, the mirror image of Act 1. The market maker sold into those bids, and the print at 176.00 triggered three **buy** stops: two plain buy stops and another buy trailing stop belonging to the same trader as T. They became market buys and lifted the offers at 175.82, 176.10 and 176.56.
+
+The breaker compared the trade at 176.01 with its reference. The five-minute window now held the low prices of Acts 1 and 3, so the reference was down at **167.44**. 176.01 is 5.1 % *above* it: **COP was halted a fourth time**, this time on the way up. The same averaging that had made the fall look abrupt now made the recovery look abrupt.
+
+The halt was still running when the closing auction began at 17:05:12. Under the rule that the close ends every breaker halt, COP went into the closing auction and closed at **176.57**, almost exactly where it had stood before Act 1.
+
+Follow one participant through the day. In Act 1, a trader's sell stop at 172.01 triggered and was cancelled for want of buyers. During the halt the same trader entered a sell limit and sold 45 shares in the reopening auction at 165.24. In Act 4 the trader's buy stop at 171.93 triggered, and the resulting market order bought 19 shares at 175.82. The trader sold low and bought back high within four minutes, while the stock went round in a circle. Every one of the trader's orders was protection.
+
+### The Decisions Hidden in Each Step
+
+Each act turned on a choice that someone designing an exchange has to make, often without realising it is a choice:
+
+| Question | Choices | What the reference exchange does | Effect in this story |
+|---|---|---|---|
+| In which order do triggered stops run? | First in, first out; newest first; by price; by entry time | First in, first out | Decided whether the trade at 171.85 happened (Act 3) |
+| What price triggers a stop? | Last trade; best bid or offer; auction price included or not | Last trade, auction trades included | The auction print 165.24 woke S1 and S2 |
+| How is an auction tie broken? | Lowest; highest; closest to reference; side of the surplus | Most volume, then least surplus, then lowest | 165.24 instead of 167.26: the cascade or none |
+| What does a market order do with no counterparty? | Cancel; rest at a protected price; reject | Cancel the remainder | Five market sell stops cancelled in Act 1 |
+| What is the breaker's reference? | Last trade; average over a window; last auction | Five-minute average | Made the recovery in Act 4 look like a jump |
+| Can an auction trade trip a breaker? | Yes; no | No | 165.24 (about −6 %) did not halt; 167.26 (−4.7 %) did |
+| When does the breaker look at a trade? | During the cascade; after it | After matching | The trade at 171.85 happened although the halt was already due |
+| What happens to a halt at the close? | Continues; ends; instrument skips the close | Ends; joins the closing auction | COP closed at 176.57 instead of staying halted |
+| What do halts do to quotes? | Cancel; keep | Cancel market-maker quotes | The market maker came back with a new, stale quote (Act 4) |
+
+None of the answers in the third column is wrong. Several real venues answer the same questions differently, and all of them are defensible. The point is that **the behaviour of the market is the product of all the answers together**, and nobody can predict that product by reading the rules one at a time.
+
+### In Real Markets
+
+The same mechanics have shaped real market events, at far larger scale.
+
+On **24 August 2015**, US markets opened in turmoil after a sharp fall in Asia. The SEC's staff counted **1,278 Limit Up-Limit Down trading pauses** that day: 1,058 in 327 exchange-traded products and 220 in 144 other stocks, while only eight members of the S&P 500 paused at all [SEC Staff, *Research Note: Equity Market Volatility on August 24, 2015*, December 2015]. Many products paused, reopened and paused again, like COP. The NYSE's own review noted that large numbers of retail market orders reached the exchanges that morning, adding to the selling pressure [NYSE, *Strengthening U.S. Equity Market Structure*]. A stop-loss order that triggers is exactly such a market order, sent into whatever book is left.
+
+The **6 May 2010 Flash Crash**, described in the *Order Types* chapter, showed the market-order half of the problem: when liquidity disappears, a market order trades at whatever price is left, sometimes a penny.
+
+### Lessons for System Developers
+
+1. **Specify the order of everything.** "Triggered stops execute" is not a specification. Which ones, in what order, against which book, and when the breaker looks are all part of the rule. Write them down, number them, and make every implementation (the engine, the test model, the documentation) follow the same text.
+2. **Make the engine deterministic and replayable.** Only because every input and every output was in the audit trail could we reconstruct these four milliseconds at all, and find that two careful implementations disagreed. The *Determinism, Replay, and Persistence* chapter explains how.
+3. **Test the combinations, not just the rules.** Each rule here had passing unit tests. The disagreement surfaced only in a long run with hundreds of traders, checked against an independent model. Long simulated runs and independent models find what example-based tests cannot.
+4. **Treat thin books as the normal case after a halt.** Halts and auctions empty the book. Market orders and triggered stops arriving just after a reopening meet a book that may be one-sided.
+5. **Check your parameters against your time scale.** A halt length and a reference window that suit a real trading day behaved very differently in a day compressed 24 times. Every duration in a market's rules is tuned to some idea of time.
+
+> **Key idea:** In an electronic market, many simple, individually correct rules act on each other within a millisecond. Which trades happen can depend on details no participant sees: the order of a queue, a tie-break, the moment a check is made. Specify those details precisely, make the engine deterministic, and test the rules together, because no one can reason out their combined effect one rule at a time.
 
 ## Part IV: Technology, Infrastructure, and Market Ecology
 
@@ -6109,6 +6297,7 @@ The core documentation for understanding order behavior, priority categories, an
 #### Implied orders and spreads
 
 * CME Group Client Systems Wiki, [Futures Implied Order Matching Priority](https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457096650/Futures+Implied+Order+Matching+Priority) (real orders before implied orders; tie-breaks between implied sources).
+* CME Group Client Systems Wiki, [Side Effect Trading](https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457574695/Side+Effect+Trading) (implied matching triggered when the market enters a trading state).
 * CME Group Client Systems Wiki, [MDP 3.0 – Implied Book](https://cmegroupclientsite.atlassian.net/wiki/spaces/EPICSANDBOX/pages/457422235/MDP+3.0+-+Implied+Book) (two-deep implied book dissemination).
 * CME Group, [Treasury Futures Calendar Spreads](https://www.cmegroup.com/trading/interest-rates/files/treasury-futures-calendar-spreads.pdf), 2016 (spread buy/sell convention; leg-price assignment).
 * Brendan Wilson, CME Group, [Liquidity in implied inter-commodity spread markets](https://www.cmegroup.com/articles/2023/liquidity-in-implied-inter-commodity-spread-markets.html), page dated 23 October 2024 (implied IN/OUT rules for ICS; undisseminated and locked/inverted implied quotes; outward rounding and who receives the rounding gain).

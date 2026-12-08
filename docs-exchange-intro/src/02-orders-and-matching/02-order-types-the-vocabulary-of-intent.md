@@ -53,6 +53,8 @@ A **stop order** sits dormant until its price reference reaches or passes a spec
 
 Stop orders do not sit in the regular bid/ask book, they are held in a separate dormant queue and injected into the book only when triggered. It is worth noting that stop orders are not universally supported natively at the exchange level: some exchanges handle stops internally as described here; others leave stop order logic to brokers or client-side systems, sending only the resulting limit or market order to the exchange once the trigger is reached. The exchange system you are building handles stops natively, this is a deliberate design choice.
 
+A triggered stop trades, and its trade can trigger the next stop. Such a **stop cascade** looks simple, but it interacts with circuit breakers and reopening auctions in ways that are hard to foresee: the order in which the engine runs the triggered stops can decide which trades happen at all. The last chapter of Part III, *When Simple Rules Collide, Anatomy of a Stop Avalanche*, follows one such cascade millisecond by millisecond, once the auctions and risk controls it depends on have been introduced.
+
 ## Stop-Limit Orders
 
 A **stop-limit order** is a stop order that, when triggered, converts to a **limit order** rather than a market order. This gives the trader price protection but introduces the risk of non-execution.

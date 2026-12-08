@@ -35,5 +35,6 @@ Focus on market safety and accountability: the controls that prevent bad orders,
 - Trade Busting and Clearly Erroneous Trades
 - Regulatory Surveillance, Exchanges Are Not Passive
 - A Cautionary Tale, Knight Capital, August 1, 2012
+- When Simple Rules Collide, Anatomy of a Stop Avalanche
 
 
