@@ -1357,3 +1357,75 @@ The full suite passes (17,337 tests, 92.45 % coverage). A next soak on a quiet h
 Data: `wp11-runs/` (container log, all DBs, audit log, `log.db`, forensics
 report).
 
+
+## 12. wp12 and wp13 soaks: the first clean run (2026-12-08)
+
+### 12.1 Runs
+
+Both use the wp11 tree with X52–X58, the same harness (300 AI traders,
+`EM_SPEED=24`, seven hours, forensics with `--slow`), a fresh data directory
+and a quiet host. wp12 (image `0.87.2-wp12`, 07:14–14:14) found X59; wp13
+(image `0.87.2-wp13`, the same tree plus X59, 15:53–22:53, forensics until
+23:42) is the confirmation. Neither run had a stop from outside the stack;
+every process ran from start to the final stop.
+
+### 12.2 Load and losses
+
+| Measure | wp12 | wp13 |
+|---|---:|---:|
+| Stats feed gaps / loss counters (B7) | 0 / 0 | **0 / 0** |
+| Stats events recorded | 11,641,702 | 11,486,646 |
+| Engine input, peak 1-min mean / p99 | 2,006/s / 1,694/s | 2,182/s / 2,013/s |
+| Peak `stats.feed_lag_ms` / p99 | 1,322 / 725 | 1,470 / 713 |
+| Peak `audit.feed_lag_ms` / p99 | 5,582 / 971 | 5,296 / 963 |
+| Engine `handle_us_p99`, max of samples | 3.2 ms | 2.6 ms |
+| Breaker halts / reopens | 3,120 / 3,120 | 3,168 / 3,168 |
+| Forensics FAIL / PASS (of 53) | 1 / 52 (E7, X59) | **0 / 53** |
+
+Two things in wp13 that wp12 did not have, neither a recording loss:
+
+- **One engine latency alarm.** pm-monitor raised `engine_handle_p99_us
+  CRIT 20,986 > 20,000` six seconds after day 6's `CLOSED -> PRE_OPEN`
+  (19:53:56 UTC); it cleared 31 s later (481 µs). No other day start did
+  this, and no stored sample is above 2.6 ms. A one-off at a day start.
+- **513 `RATE_LIMITED` refusals by pm-alf-gwy, all in the minute of day 2's
+  open** (15:55 UTC), all to worker w3 (AI280–AI300, value investors). At
+  the start of CONTINUOUS these agents sent their baskets (stop-limit
+  protection on many symbols, plus cancels) faster than ALF's 100 commands
+  per second per session. The gateway enforced its limit as designed. The
+  refusals tripped nine agents' reject breakers (`RATE_LIMITED` is not a
+  benign code), and 64 refused cancels were left waiting: the agent handles
+  a refused cancel only for `ORDER_NOT_FOUND`, so these stayed pending and
+  were "forgotten" after `CANCEL_TIMEOUT` (15 s). The orders stayed live in
+  the engine and later filled (checked: AI280-MXETKI39-337/338/339). The
+  agent's position stays right (`on_fill` applies untracked fills), but it
+  no longer sees those orders in its live-order and position limits. A sim
+  agent issue, not an exchange one; see §12.4.
+
+### 12.3 Forensics
+
+wp12: 52 of 53; E7 300 was a harness bug from X58 (X59: the close wrote the
+shifted engine's last trade into the collar kept in original prices). wp13:
+**53 of 53 pass**, the first fully clean soak. E2 re-ran 3,821,382 commands
+with no divergence; E6 compared 38 restarts (3,041 books left out because
+the restart ended their halt, X57, and 8,605 re-seeded books); E7 passes
+both transforms on every command, which confirms X59.
+
+### 12.4 Verdict and follow-up
+
+X49–X59 are verified together on one clean seven-day soak: zero recording
+loss, every matching, state, persistence and replay check passes, and the
+data directory was not written by forensics.
+
+Follow-up (not blocking):
+
+- **Sim agent: `RATE_LIMITED` handling.** Treat a cancel refused with
+  `RATE_LIMITED` like a lost one at once (back to LIVE, the next sweep
+  decides again) rather than forgetting the order after 15 s, and pace a
+  basket under the session's command limit. Whether `RATE_LIMITED` should
+  count toward the reject breaker is a design choice.
+- **Breaker timers at ×24:** the Sim Time Scale workplan (WP-TS01–03); the
+  halt counts above are its baseline.
+
+Data: `wp12-runs/` and `wp13-runs/` (container log, all DBs, audit log,
+`log.db`, forensics report, tested-tree diff).

@@ -4843,22 +4843,17 @@ Every rule in this chapter has already appeared in this book, and each one fits 
 
 The trouble starts when they act on each other inside a single millisecond. A trade triggers a stop; the stop trades and triggers another; one of those trades trips a breaker; the auction that ends the halt prints a price that triggers a new batch of stops; and the order in which the engine processes them decides which trades happen at all. Many people who have built or traded on electronic markets have been burnt by exactly this: by underestimating what many individually simple concepts do together.
 
-Rather than invent an example, this chapter follows one that really happened, in the reference exchange that accompanies this book, during a seven-day test run with 300 simulated traders. Every price, quantity and timestamp below is taken from the run's audit trail. The instrument is called COP, but the market is simulated: the prices are not those of any real company.
+I did not set out to create the stop avalanche described in this chapter, the sequence was not scripted. it was discovered. It happened during a long, randomised soak test of the reference market simulator that accompanies this book. Over seven simulated trading days, 300 traders placed orders; I would not have been able to come up with the scenario these four milliseconds shows. This (edge case) was only discovered thanks to the randomized tests. COP represents a fictional company here; these are not prices from a real market. However, every price, quantity and timestamp below comes from the run’s real audit trail whcih is detailed enough to re-create every single print sequence of events the engine goes through with the help of the replay and forensics tools shipped with the simulator.
+
+When I replayed those four milliseconds, the matching engine and the model I had written to check it disagreed about whether a trade had taken place. The mistake was mine: I thought I had specified what happened when one stop triggered another, but I had left room for two different answers. It seems an obvious case to test now that I have seen it. However, I doubt, or rather I know I wouldn't have thought of the way they came together in those four milliseconds beforehand. That is why I value long, randomised soak tests alongside the cases I write by hand. I can write a test for a thin order book, a reopening auction or a queue of stops. What I missed was the particular order in which the three came together. The long run gave that sequence a chance to occur; the audit trail let me get back and understand it.
 
 ### The Ingredients
 
-The chapters that introduced each rule are listed in brackets. Below is how each rule was configured in the run, because the details matter.
+Three rules of this market are worth keeping in mind as you follow the trades:
 
-- **Stop orders** (*Order Types*, Part II). A sell stop triggers when the last trade is at or below its stop price; a buy stop when it is at or above. A plain stop becomes a **market order**, a stop-limit becomes a **limit order** at its limit price. A **trailing stop** moves its stop price with the market (a buy trailing stop follows the price *down*, staying a fixed distance above it) and never moves back.
-- **What a market order does with no one to trade against.** It never rests in the book. Whatever cannot fill at once is cancelled.
-- **The stop cascade** (*The Matching Engine*, Part II). A trade can trigger stops, whose trades can trigger more stops. The engine keeps triggered stops in a queue and runs them **first in, first out**: a stop triggered by a later trade waits behind every stop triggered earlier, even if its own trigger came from the stop just processed.
-- **Circuit breakers** (*Risk Controls*, Part III). The reference price is the **average of the last five minutes of trade prices**. A trade 4 % or more away from that average halts the instrument for at least three minutes (level L1); 8 % halts it for ten minutes and 15 % for the rest of the day. The breaker examines the trades **after** the engine has finished matching the incoming order and everything it set off.
-- **Reopening auctions with a corridor** (*Risk Controls*, Part III: Automated Corridor Expansion). During the halt the engine collects orders without matching them. After the minimum duration, plus a random delay of up to 30 seconds, it computes the auction price. If that price lies within ±10 % of the reference, the instrument reopens with an auction trade; if not, the corridor widens and the call phase continues.
-- **Auction price** (*The Opening and Closing Auction*, Part II). The engine picks the price that executes the most shares. If several prices tie, it picks the one that leaves the smallest surplus. If they still tie, it picks the **lowest** of them.
-- **An auction trade never trips a breaker.** Otherwise a reopening could immediately re-halt the instrument it just reopened, on its own price.
-- **The close ends every breaker halt.** An instrument still halted at the end of the day goes into the closing auction like the others.
-
-Each line is reasonable. Several are choices that real venues make differently, and we will come back to that.
+- **Triggering a stop is not the same as filling it** (*Order Types*, Part II). A sell stop triggers at or below its stop price; a buy stop at or above it. A plain stop becomes a market order: it takes what is available and any unfilled quantity is cancelled. A stop-limit becomes a limit order: if it cannot trade at its limit or better, it can wait in the book.
+- **A newly triggered stop joins the back of the queue** (*The Matching Engine*, Part II). The engine runs triggered orders first in, first out. If the first order trades and triggers another stop, that newcomer waits behind the orders already in the queue.
+- **The breaker checks after matching, not between fills** (*Risk Controls*, Part III). The engine finishes the incoming order and the stops it sets off before the breaker examines the trades. A trade can cross the halt threshold and another trade can still happen before the halt takes effect.
 
 ### The Setting: A Day Compressed into Sixteen Minutes
 
@@ -4889,10 +4884,10 @@ Notice too that several traders had placed **sell stops** between 172.63 and 169
 Within one millisecond:
 
 1. **The market maker updates its quote.** Its new bid is **176.50** for 200 shares, not far below the last trade of 177.08. But two sellers are resting at 174.00 and 174.01, *below* that bid. A new bid above the best ask is simply a buy order that trades: the market maker buys 132 at 174.00 and 1 at 174.01, and its remaining 67 shares rest as a bid at 176.50.
-2. **The print at 174.01 triggers the trailing stop** (stop 175.74). It becomes a **market sell for 439 shares**.
+2. **The engine checks the trailing stop.** Both 174.00 and 174.01 are below its stop price of 175.74. The engine does not check stops between the bid's two fills: it finishes matching the bid, then checks against the last trade, **174.01**. The trailing stop triggers and becomes a **market sell for 439 shares**.
 3. **The market sell sweeps the bids:** 67 at 176.50 (the market maker's new bid), 153 at 173.49, 5 at 173.48, and then, through the air pocket, 13 at **167.27**. The bid side is now empty. The remaining 201 shares have nobody to trade with and are cancelled.
 4. **The print at 167.27 triggers six more stops**: five sell stops (now market sells) and the stop-limit. The five market sells find no bids at all and are cancelled in full. The stop-limit's limit of 163.11 is below nothing, so it **rests** as an offer at 163.11, the lowest ask in the book.
-5. **The breaker examines the trades.** The reference (the five-minute average) is 176.27; the print at 167.27 is 5.1 % below it, beyond the 4 % of L1. **COP is halted**, and the market maker's quotes are cancelled, as they are on every halt.
+5. **The breaker examines the trades.** Its first halt threshold (L1) is 4 % either side of the average trade price over the previous five minutes. The reference is 176.27; the print at 167.27 is 5.1 % below it. **COP is halted** for at least three minutes, and the market maker's quotes are cancelled, as they are on every halt.
 
 A quote refresh that bought 133 shares had moved the price by more than 5 % and halted the instrument, through a chain of four rules: the quote crossed the book, the cross triggered a trailing stop, the stop swept an air pocket, and the sweep tripped the breaker. No single participant did anything unreasonable.
 
@@ -4924,15 +4919,15 @@ The book is crossed (bids above asks), which is normal during a call phase: the 
 
 The minimum three minutes plus a random 13 seconds had passed. What happened next took four milliseconds.
 
-![The reopening of 16:59:42, step by step. One auction print triggers two stop-limits and moves a trailing stop; the first stop-limit's trade triggers the trailing stop; the order in which the engine then runs the second stop-limit and the trailing stop decides whether a trade at 171.85 happens at all.](./assets/how-exchange-works/avalanche-reopen-cascade-small.png)
-
-**Step 1, the auction price.** All the asks together come to 995 shares. At any price from 165.24 up to 167.26, every one of those asks is willing to sell and the 1,671-share buyer alone is willing to buy, so every such price executes 995 shares and leaves the same surplus of 676 shares on the buy side. Volume ties, surplus ties, and the last rule picks the **lowest** price: **165.24**. That price is inside the reopening corridor (158.64 – 193.89), so COP reopens. 995 shares trade at 165.24, all bought by the large buyer, who keeps a bid for the remaining 676 at 167.26.
+**Step 1, the auction price.** The auction looks first for the price that trades the most shares. All the asks together come to 995 shares, and at any price from 165.24 up to 167.26 the large buyer can take all 995. How does the engine choose? It looks for the smallest surplus, but throughout that range the same buyer is left wanting another 676 shares. With both volume and surplus tied, this market picks the **lowest** of the tied prices: **165.24**. That price is inside the reopening corridor (within 10 % of the reference, or 158.64 – 193.89), so COP reopens. All 995 shares trade at 165.24, and the buyer's remaining bid for 676 shares stays at its limit of 167.26.
 
 This auction price is about 6 % below the breaker's reference. It does not trip the breaker, because auction trades never do.
 
 **Step 2, the stops wake up.** 165.24 is below both S1's stop (166.91) and S2's stop (166.73): both trigger and join the queue in that order, **S1, S2**. The trailing stop T follows the price down to **167.02** (165.24 + 1.78).
 
 **Step 3, S1 runs.** It is now a sell limit at 162.79. The best bid is the large buyer's 167.26, so S1 sells all 342 shares at **167.26**. A seller who would have accepted 162.79 got 167.26, two dollars more than the auction price. That trade, though, is a new last price: 167.26 is above T's stop of 167.02, so **T triggers** and becomes a market buy for 65. It joins the queue *behind* S2. The queue is now **S2, T**.
+
+Pause here. The auction took every offer off the book, and S2 is still in the queue, not yet in the book. If T could jump the queue, who would sell it those 65 shares? What changes if S2 goes first?
 
 **Step 4, S2 runs.** It is a sell limit at 171.85; the best bid is 167.26. It cannot trade, so it **rests**. The auction has used up every other seller, so S2 is now the only offer in the book.
 
@@ -4942,11 +4937,13 @@ This auction price is about 6 % below the breaker's reference. It does not trip 
 
 Look at what the market did in those four milliseconds: 165.24, then 167.26, then 171.85, then a halt. Each step was a sensible rule applied correctly.
 
+![The reopening of 16:59:42, step by step. One auction print triggers two stop-limits and moves a trailing stop; the first stop-limit's trade triggers the trailing stop; the order in which the engine then runs the second stop-limit and the trailing stop decides whether a trade at 171.85 happens at all.](./assets/how-exchange-works/avalanche-reopen-cascade-small.png)
+
 #### Two small choices, two different markets
 
 **The order of the queue.** The engine runs triggered stops first in, first out. An equally reasonable engine might run a newly triggered stop at once, before the ones already waiting (depth-first, like following each branch of a tree to its end). In that engine T runs before S2. T finds no offer at all, because S2 has not rested yet, and is cancelled. S2 then rests with all 323 shares. There is no trade at 171.85, and the last price is 167.26 instead of 171.85. The same orders arriving at the same times give a different set of trades, a different book, and a different last price feeding the next stop and the next breaker check.
 
-This is not hypothetical. When we tested the reference exchange by replaying its audit trail through an independent model of the matching rules, written separately to check the engine, the model ran the cascade in the other order. It disagreed with the engine on exactly this reopening: the engine's book held S2 with 258 shares, the model's with 323. Both were plausible readings of "triggered stops are released and executed". The rule had to be written down precisely (first in, first out) and both implementations made to follow it.
+This is not hypothetical. When I tested the reference market simulator by replaying its audit trail through an independent model of the matching rules, written separately to check the engine, the model ran the cascade in the other order. It disagreed with the engine on exactly this reopening: the engine's book held S2 with 258 shares, the model's with 323. Both were plausible readings of "triggered stops are released and executed". The rule had to be written down precisely (first in, first out) and both implementations made to follow it.
 
 **The tie in the auction.** Every price from 165.24 to 167.26 executed the same volume with the same surplus, and the reference exchange's last rule picked the lowest. Other venues break such ties differently. Xetra's market model, for example, picks as a last resort the price closest to a reference price, the last traded price, which here was 167.27 [Deutsche Börse, *T7 Market Model for the Trading Venue Xetra*, Release 14.1]. At 167.26 neither S1's stop (166.91) nor S2's (166.73) would have triggered, and T's stop (169.05) would not have been reached. **Nothing in Act 3 would have happened.** A tie-break rule that most participants never read decided whether COP reopened into a cascade and a new halt, or quietly.
 
@@ -4956,7 +4953,7 @@ The second halt ran its three minutes plus 17 seconds. At 17:02:59.99 COP reopen
 
 Then, at 17:03:03.84, the market maker updated its quote again. This time its new **ask** of 175.82 was *below* bids resting at 176.00 and 176.01, the mirror image of Act 1. The market maker sold into those bids, and the print at 176.00 triggered three **buy** stops: two plain buy stops and another buy trailing stop belonging to the same trader as T. They became market buys and lifted the offers at 175.82, 176.10 and 176.56.
 
-The breaker compared the trade at 176.01 with its reference. The five-minute window now held the low prices of Acts 1 and 3, so the reference was down at **167.44**. 176.01 is 5.1 % *above* it: **COP was halted a fourth time**, this time on the way up. The same averaging that had made the fall look abrupt now made the recovery look abrupt.
+At 17:03:03 the breaker's five-minute window reached back only to 16:58:03. The fall at 16:56:29 in Act 1 had dropped out, but the low reopening price of 165.24 at 16:59:42 was still in the average. The reference was now **167.44**. The trade at 176.01 was 5.1 % *above* it: **COP was halted a fourth time**, this time on the way up. The same averaging that had made the fall look abrupt now made the recovery look abrupt.
 
 The halt was still running when the closing auction began at 17:05:12. Under the rule that the close ends every breaker halt, COP went into the closing auction and closed at **176.57**, almost exactly where it had stood before Act 1.
 
@@ -4991,7 +4988,7 @@ The **6 May 2010 Flash Crash**, described in the *Order Types* chapter, showed t
 ### Lessons for System Developers
 
 1. **Specify the order of everything.** "Triggered stops execute" is not a specification. Which ones, in what order, against which book, and when the breaker looks are all part of the rule. Write them down, number them, and make every implementation (the engine, the test model, the documentation) follow the same text.
-2. **Make the engine deterministic and replayable.** Only because every input and every output was in the audit trail could we reconstruct these four milliseconds at all, and find that two careful implementations disagreed. The *Determinism, Replay, and Persistence* chapter explains how.
+2. **Make the engine deterministic and replayable.** Only because every input and every output was in the audit trail could I reconstruct these four milliseconds at all, and find that two careful implementations disagreed. The *Determinism, Replay, and Persistence* chapter explains how.
 3. **Test the combinations, not just the rules.** Each rule here had passing unit tests. The disagreement surfaced only in a long run with hundreds of traders, checked against an independent model. Long simulated runs and independent models find what example-based tests cannot.
 4. **Treat thin books as the normal case after a halt.** Halts and auctions empty the book. Market orders and triggered stops arriving just after a reopening meet a book that may be one-sided.
 5. **Check your parameters against your time scale.** A halt length and a reference window that suit a real trading day behaved very differently in a day compressed 24 times. Every duration in a market's rules is tuned to some idea of time.
