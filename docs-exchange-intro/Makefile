@@ -27,7 +27,7 @@ else
     PUPPETEER_EXECUTABLE_PATH ?= /usr/bin/google-chrome
 endif
 
-.PHONY: all pdf-docs pdf-parts-a4 epub-docs epub-docs-verify help clean really-clean check-latex-engine cover bundle-quiz
+.PHONY: all pdf-docs pdf-parts-a4 epub-docs epub-docs-verify help clean really-clean check-latex-engine cover back-cover bundle-quiz
 
 
 # Makefile itself as a dependency to ensure it is re-evaluated when changed
@@ -104,6 +104,10 @@ SCRIPTS_DIR := $(DOCS_DIR)/../scripts
 LOCAL_SCRIPTS_DIR := $(DOCS_DIR)/scripts
 SITE_DIR := $(DOCS_DIR)/site
 ASSETS_DIR := $(DOCS_DIR)/assets
+BACK_COVER_HTML := $(ASSETS_DIR)/back-cover-b5-draft.html
+BACK_COVER_PNG := $(BACK_COVER_HTML:.html=.png)
+BACK_COVER_TEX := $(DOCS_DIR)/back-cover.tex
+BACK_COVER_MD := src/90-backmatter/30-back-cover.md
 
 
 # NUM_CHAPTERS and NUM_GLOSSARY are used when creating book covers
@@ -142,17 +146,18 @@ EXCHANGE_INTRO_LUA_FILTER_FLAGS := --lua-filter $(BOOK_STRUCTURE_LUA_FILTER) --l
 LATEX_TABLES_TEX := $(DOCS_DIR)/latex-tables.tex
 LATEX_TABLE_RULES_AWK := $(DOCS_DIR)/latex-table-rules.awk
 
-# Markdown sources that are concatenated into the User Guide PDF body.
+# The PDFs use an illustrated back cover; the EPUB keeps the Markdown copy.
 # Keep this list markdown-only; non-markdown assets are tracked separately
 # via EXCHANGE_INTRO_PDF_DEPS so they trigger rebuilds without polluting content.
 EXCHANGE_INTRO_MD_SOURCES := $(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST))
+EXCHANGE_INTRO_PDF_MD_SOURCES := $(filter-out $(BACK_COVER_MD),$(EXCHANGE_INTRO_MD_SOURCES))
 
 # Per-part markdown source lists (frontmatter + part N + backmatter).
 # Computed at parse time so Make tracks individual file dependencies.
-PART_1_MD_SOURCES := $(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST) --part 1)
-PART_2_MD_SOURCES := $(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST) --part 2)
-PART_3_MD_SOURCES := $(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST) --part 3)
-PART_4_MD_SOURCES := $(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST) --part 4)
+PART_1_MD_SOURCES := $(filter-out $(BACK_COVER_MD),$(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST) --part 1))
+PART_2_MD_SOURCES := $(filter-out $(BACK_COVER_MD),$(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST) --part 2))
+PART_3_MD_SOURCES := $(filter-out $(BACK_COVER_MD),$(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST) --part 3))
+PART_4_MD_SOURCES := $(filter-out $(BACK_COVER_MD),$(shell poetry run python $(BOOK_SOURCES_SCRIPT) --manifest $(BOOK_MANIFEST) --part 4))
 
 # Non-markdown assets that should still trigger a rebuild when changed.
 EXCHANGE_INTRO_PDF_DEPS := \
@@ -257,7 +262,7 @@ endef
 
 help: ## Show this help message
 	@echo -e "$(DARKYELLOW)OneSelect - Makefile Targets$(NC)"
-	@$(call print_section,Documentation,docs|pdfs|pdf-docs|pdf-parts-a4|epub-docs|epub-docs-verify)
+	@$(call print_section,Documentation,docs|pdfs|pdf-docs|pdf-parts-a4|epub-docs|epub-docs-verify|back-cover)
 	@echo ""
 
 $(DIST_DIR):
@@ -280,13 +285,15 @@ all: clean cover cover-parts pdf-docs pdf-parts-a4 bundle-quiz epub-docs
 pdfs: ## Build all PDF documentation variants in parallel
 	@$(MAKE) cover pdf-docs cover-parts pdf-parts-a4 bundle-quiz 
 
-pdf-docs: check-latex-engine ## Build all PDF documentation variants in parallel
+pdf-docs: check-latex-engine $(BACK_COVER_PNG) ## Build all PDF documentation variants in parallel
+	@set -e
 	@rm $(DIST_DIR)/$(PROJECT)_*.pdf 2>/dev/null || true  # Remove old PDFs to prevent confusion
 	@$(MAKE) -j4 $(EXCHANGE_INTRO_A4_PDF) $(EXCHANGE_INTRO_DARK_A4_PDF) $(EXCHANGE_INTRO_B5_PDF) $(EXCHANGE_INTRO_DARK_B5_PDF)
 	@zip -9 -j -q $(DIST_DIR)/$(PROJECT)_bundle-$(VERSION).zip $(DIST_DIR)/$(PROJECT)_*-$(VERSION).pdf
 	@echo -e "$(GREEN)✓ PDF bundle built: $(BRIGHTCYAN)\"$(PROJECT)_bundle-$(VERSION).zip\"$(GREEN)$(NC)"
 
-pdf-parts-a4: check-latex-engine ## Build each book part as a separate A4 PDF booklet
+pdf-parts-a4: check-latex-engine $(BACK_COVER_PNG) ## Build each book part as a separate A4 PDF booklet
+	@set -e
 	@rm -f $(PARTS_A4_DIST_DIR)/exchange-intro-part-*-$(VERSION).pdf 2>/dev/null || true
 	@$(MAKE) -j4 $(PART_1_PDF) $(PART_2_PDF) $(PART_3_PDF) $(PART_4_PDF)
 	@zip -9 -j -q $(DIST_DIR)/exchange_intro_parts_a4_bundle-$(VERSION).zip $(PARTS_A4_DIST_DIR)/exchange-intro-part-*-$(VERSION).pdf
@@ -314,6 +321,20 @@ cover:  ## Build the cover images for the book with version number injected
 	@${SCRIPTS_DIR}/mkfigs.sh -q -o $(ASSETS_DIR) -s $(ASSETS_DIR) cover-exchange-intro
 	@rm -f $(ASSETS_DIR)/cover-exchange-intro.html
 	@echo -e "$(GREEN)✓ Cover image for exchange-intro built under $(ASSETS_DIR)$(NC)"
+
+back-cover: $(BACK_COVER_PNG) ## Render the illustrated back cover at B5 and 300 dpi
+
+$(BACK_COVER_PNG): $(BACK_COVER_HTML)
+	@set -eu
+	@echo -e "$(DARKYELLOW)- Rendering the B5 back cover...$(NC)"
+	@work=$$(mktemp -d)
+	@trap 'rm -rf -- "$$work"' EXIT
+	@"$(PUPPETEER_EXECUTABLE_PATH)" --headless=new --disable-background-networking \
+		--no-pdf-header-footer --user-data-dir="$$work/profile" \
+		--print-to-pdf="$$work/cover.pdf" "file://$(abspath $<)" \
+		>"$$work/chrome.log" 2>&1 || { cat "$$work/chrome.log" >&2; exit 1; }
+	@pdftocairo -png -singlefile -r 300 -W 2079 -H 2953 "$$work/cover.pdf" "$$work/cover"
+	@mv "$$work/cover.png" "$@"
 
 cover-parts: ## Build cover for the split by PART of the book
 	@echo -e "$(DARKYELLOW)- Building cover images for each PART ...$(NC)"
@@ -345,7 +366,7 @@ cover-parts: ## Build cover for the split by PART of the book
 # $(call) expansion and are resolved at recipe-execution time.
 # ============================================================================================
 define BUILD_EXCHANGE_INTRO_PDF
-$$($1_PDF): $$(EXCHANGE_INTRO_MD_SOURCES) $$(EXCHANGE_INTRO_PDF_DEPS) $$($1_TEMPLATE) $$(EXCHANGE_INTRO_LUA_FILTER) | $(DIST_DIR) $(NODE_MODULES_PATH)
+$$($1_PDF): $$(EXCHANGE_INTRO_PDF_MD_SOURCES) $$(EXCHANGE_INTRO_PDF_DEPS) $$($1_TEMPLATE) $$(EXCHANGE_INTRO_LUA_FILTER) $$(BACK_COVER_PNG) $$(BACK_COVER_TEX) | $(DIST_DIR) $(NODE_MODULES_PATH)
 	@echo -e "$(DARKYELLOW)- Updating version number $(BRIGHTCYAN)v$(VERSION)$(DARKYELLOW) in LaTeX template $$(BRIGHTCYAN)\"$$(notdir $$($1_TEMPLATE))\"$(DARKYELLOW)...$(NC)"
 	@sed -i.bak -E 's/Version: [0-9]+(\.[0-9]+)*(rc[0-9]{1,2})?/Version: $(VERSION)/g' $$($1_TEMPLATE)
 	@rm -f $$($1_TEMPLATE).bak
@@ -353,14 +374,14 @@ $$($1_PDF): $$(EXCHANGE_INTRO_MD_SOURCES) $$(EXCHANGE_INTRO_PDF_DEPS) $$($1_TEMP
 	@mkdir -p $$(EXCHANGE_INTRO_BUILD_DIR)
 	@echo -e "$$(DARKYELLOW)  - Expanding shell command outputs in markdown sources...$$(NC)"
 	@mkdir -p $$($1_EXPANDED_DIR)
-	@printf '%s\0' $(EXCHANGE_INTRO_MD_SOURCES) \
+	@printf '%s\0' $(EXCHANGE_INTRO_PDF_MD_SOURCES) \
 		| xargs -0 poetry run python $$(SCRIPTS_DIR)/expand-shell-outputs.py \
 			--output-dir $$($1_EXPANDED_DIR) \
 			--cwd $$(SCRIPTS_DIR)/.. \
 			--preserve-paths \
 			--format $(2)
 	@echo -e "$$(DARKYELLOW)  - Concatenating markdown sources...$$(NC)"
-	@find $$($1_EXPANDED_DIR) -type f -name '*.md' -print0 \
+	@find $$($1_EXPANDED_DIR) -type f -name '*.md' ! -path '*/$$(BACK_COVER_MD)' -print0 \
 		| sort -z \
 		| xargs -0 awk 'FNR==1 && NR!=1{print ""; print ""}1' > $$($1_CONCAT_MD)
 	@echo -e "$$(DARKYELLOW)  - Converting concatenated markdown to LaTeX body...$$(NC)"
@@ -416,9 +437,8 @@ $(eval $(call BUILD_EXCHANGE_INTRO_PDF,EXCHANGE_INTRO_DARK_B5,b5))
 # ============================================================================================
 # Exchange Intro EPUB target
 #
-# One EPUB3 book, reflowable, from the same EXCHANGE_INTRO_MD_SOURCES as the
-# PDF variants above (frontmatter + all four parts + backmatter, manifest-
-# ordered). No paper size and no LaTeX: expand-shell-outputs.py runs with
+# One reflowable EPUB3 from the full manifest, including the text back cover.
+# No paper size and no LaTeX: expand-shell-outputs.py runs with
 # --format a4 purely for the {{!cmd@A4:...}} truncation rules already in the
 # sources (there is no @EPUB spec, so this is equivalent to full output; see
 # epub.css.in's header for the figure-sizing knob). --preserve-paths keeps
@@ -504,7 +524,7 @@ epub-docs-verify: epub-docs ## Build the Exchange Intro EPUB and validate it wit
 # $(4) = roman numeral: I..IV (used in log messages)
 # ============================================================================================
 define BUILD_PART_PDF
-$$($1_PDF): $$(PART_$(3)_MD_SOURCES) $$(EXCHANGE_INTRO_PDF_DEPS) $$($1_COVER) | $$(PARTS_A4_DIST_DIR) $(NODE_MODULES_PATH)
+$$($1_PDF): $$(PART_$(3)_MD_SOURCES) $$(EXCHANGE_INTRO_PDF_DEPS) $$($1_COVER) $$(BACK_COVER_PNG) $$(BACK_COVER_TEX) | $$(PARTS_A4_DIST_DIR) $(NODE_MODULES_PATH)
 	@echo -e "$$(DARKYELLOW)- Building Part $(4) booklet: $$(BRIGHTCYAN)\"$$(notdir $$($1_PDF))\"$$(DARKYELLOW)...$$(NC)"
 	@rm -rf $$($1_BUILD)
 	@mkdir -p $$($1_BUILD)/expanded

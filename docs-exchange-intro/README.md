@@ -48,6 +48,13 @@ Then it runs the existing pipeline:
 4. inject into LaTeX templates
 5. compile the four PDF variants with XeLaTeX
 
+The four book PDFs (light and dark, A4 and B5) and the four A4 part booklets
+end with the same illustrated back cover, sized to the page. To update it,
+edit [the HTML artwork](assets/back-cover-b5-draft.html) and run
+`make back-cover` (requires Chrome and Poppler's `pdftocairo`). PDF targets
+also regenerate the B5, 300 dpi PNG when needed. The EPUB still uses
+[the Markdown back-cover text](src/90-backmatter/30-back-cover.md).
+
 The PDF templates keep Latin Modern for body text and use DejaVu Sans for
 the symbols listed in [latex-glyphs.tex](latex-glyphs.tex) when the current font
 does not contain them.

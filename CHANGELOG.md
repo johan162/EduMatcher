@@ -12,6 +12,8 @@ This release improves the accuracy and clarity of the exchange-introduction book
 - Corrected and clarified chapters on listings, order handling, auctions, indexes, risk controls, drop copy, clearing, persistence and options
 - Added a guided implied-orders exercise and explained the Black-Scholes-Merton model's connection to the heat equation
 - Updated the glossary, references and exchange-introduction book version
+- Added cautionary tell about interactions of simple rules 
+- Added back-cover to Exchange Intro
 
 ### 🛠 Internal
 - Added regression coverage for forensics rerun date recovery, configuration isolation and data-directory protection
