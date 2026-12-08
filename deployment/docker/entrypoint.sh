@@ -17,6 +17,8 @@ CONFIG_STAMP="${DATA_DIR}/.container-config"
 # The largest AI-trader count the bundled simulation has run on this data;
 # kept when a configuration of your own removes CONFIG_STAMP.
 SIM_TRADERS_STAMP="${DATA_DIR}/.container-sim-traders"
+# The circuit-breaker time scale the deployed configuration was compiled with.
+SCALE_STAMP="${DATA_DIR}/.container-time-scale"
 
 log() { printf '==> %s\n' "$*"; }
 
@@ -111,6 +113,19 @@ use_sim_traders() {
     fi
 }
 
+# The circuit-breaker time scale of an example: EM_SPEED when it is a whole
+# number above 1 and the example is the bundled simulation, else empty (the
+# breaker timers stay in wall-clock time). Only a simulation may scale them.
+time_scale_of() {
+    local speed="${EM_SPEED:-1}"
+    case "$1" in s300-sim*) ;; *) return 0 ;; esac
+    if [[ "${speed}" =~ ^[0-9]+$ ]] && [ "$((10#${speed}))" -gt 1 ]; then
+        printf '%s\n' "$((10#${speed}))"
+    elif [ "${speed}" != "1" ]; then
+        log "warning: EM_SPEED=${speed} is not a whole number; the circuit-breaker timers stay in wall-clock time" >&2
+    fi
+}
+
 wants_company_db() {
     case "$1" in s300-sim*) return 0 ;; *) return 1 ;; esac
 }
@@ -130,21 +145,37 @@ setup_data_dir() {
         log "deploying engine config from ${CONFIG_FILE}"
         pm-setup --no-config
         pm-config-deploy "${CONFIG_FILE}"
-        rm -f "${CONFIG_STAMP}"
+        if [ "${EM_SPEED:-1}" != "1" ]; then
+            log "note: EM_SPEED does not scale the circuit-breaker timers of your own configuration; set time_scale in it"
+        fi
+        rm -f "${CONFIG_STAMP}" "${SCALE_STAMP}"
         return
     fi
     CONFIG="$(sim_config)" || exit 1
     refuse_shrink "${CONFIG}" || exit 1
+    local scale old_scale
+    scale="$(time_scale_of "${CONFIG}")"
+    old_scale="$(cat "${SCALE_STAMP}" 2>/dev/null || true)"
     # pm-setup keeps an already-deployed configuration, which is what you want
     # across restarts — but not when EM_CONFIG now names a different example
-    # than the one this data directory was built from.
+    # than the one this data directory was built from, or EM_SPEED changed
+    # the circuit-breaker time scale it was compiled with.
     if [ -f "${CONFIG_STAMP}" ] && [ "$(cat "${CONFIG_STAMP}")" != "${CONFIG}" ]; then
         log "engine config changed: $(cat "${CONFIG_STAMP}") -> ${CONFIG} (redeploying)"
-        pm-setup --config "${CONFIG}" --force
+        pm-setup --config "${CONFIG}" --force ${scale:+--time-scale "${scale}"}
+    elif [ -f "${DATA_DIR}/ref_data/engine_config.json" ] && [ "${old_scale}" != "${scale}" ]; then
+        log "circuit-breaker time scale changed: ${old_scale:-none} -> ${scale:-none} (redeploying)"
+        pm-setup --config "${CONFIG}" --force ${scale:+--time-scale "${scale}"}
     else
-        pm-setup --config "${CONFIG}"
+        pm-setup --config "${CONFIG}" ${scale:+--time-scale "${scale}"}
     fi
     printf '%s\n' "${CONFIG}" > "${CONFIG_STAMP}"
+    printf '%s\n' "${scale}" > "${SCALE_STAMP}"
+    if [ -n "${scale}" ]; then
+        log "circuit-breaker timers in sim time: durations divided by ${scale}"
+    elif [ "${EM_SPEED:-1}" != "1" ] && [ -z "$(sim_traders_of "${CONFIG}")" ]; then
+        log "note: ${CONFIG} is not a simulation; its circuit-breaker timers stay in wall-clock time"
+    fi
     use_sim_traders "${CONFIG}"
     # The company profiles of the s300 tickers (pm-compdb-cli). Built once and
     # never overwritten, so companies added in the container survive restarts.

@@ -60,6 +60,7 @@ runs on the wall clock.
 | Faster (calendar time) | Not faster (wall clock) |
 |---|---|
 | The open, the auctions, the close, nights, weekends, holidays | How often each AI trader decides, how many orders a second the swarm sends |
+| Circuit-breaker halts, their reopening calls and the breaker's reference window (the container compiles them in sim time, see below) | |
 | How far the true values move in a day: a compressed day moves as much as a real one | How long an order rests before its trader cancels it |
 | How many headlines a trading day brings, and how soon a rumour resolves | The market maker's quoting rhythm |
 | | Heartbeats, time-outs, every log and file timestamp |
@@ -85,6 +86,18 @@ you can see:
 - **Order ages feel longer.** A trader that cancels after 60 s keeps an
   order for a sixteenth of the continuous session at 24, and for longer than
   the whole session at 600.
+
+**Circuit breakers run in sim time.** The `s300-sim` set-up halts a symbol
+for 3 minutes when its price moves 4 % from the average of the last 5
+minutes. With `EM_SPEED` set to a whole number above 1, the container
+compiles the configuration with every breaker duration divided by it
+(`time_scale`): at 24 the halt is 7.5 seconds of wall time and the window
+12.5 seconds, so both are still 3 and 5 minutes of the compressed day.
+Unscaled, a halt lasted 72 sim minutes and the window covered 2 sim hours:
+in a 300-trader soak up to 180 of 300 symbols were halted at once. A new
+`EM_SPEED` redeploys the configuration at the next start. Your own
+configuration (`EM_CONFIG_FILE`) is not scaled for you: set `time_scale` in
+it, with `simulation: true`.
 
 For teaching, 10 to 60 keeps a market that looks right; above that, use it
 to test that the exchange keeps running, not to look at prices.

@@ -20,7 +20,7 @@ of its symbol's tick size is a config error, not something to round off.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, Optional
 
@@ -464,6 +464,10 @@ class EngineConfig:
     #: a configuration without it, and ``system.startup`` carries it in
     #: every audit trail.
     simulation: bool = False
+    #: Sim time runs this many times faster than the wall clock (EM_SPEED).
+    #: Every circuit-breaker duration is already divided by it, so a halt
+    #: lasts its configured time in sim time. Only with ``simulation``.
+    time_scale: int = 1
     #: Seeds the generator that picks each reopening call phase's random end.
     #: Engine-wide, so it lives here rather than on any one symbol. ``None``
     #: seeds from OS entropy; set an integer for reproducible demos and tests.
@@ -528,9 +532,12 @@ def is_known_timezone(name: str) -> bool:
         return False
 
 
-def load_engine_config(path: Path) -> EngineConfig:
+def load_engine_config(path: Path, time_scale: int | None = None) -> EngineConfig:
     """
     Parse *path* as YAML and return an EngineConfig.
+
+    *time_scale*, when given, replaces the file's ``time_scale`` (the deploy
+    step passes ``EM_SPEED`` this way).
 
     Raises
     ------
@@ -540,7 +547,46 @@ def load_engine_config(path: Path) -> EngineConfig:
     if not path.exists():
         raise FileNotFoundError(f"Engine config file not found: {path}")
 
-    return engine_config_from_raw(load_config_mapping(path).data)
+    raw = load_config_mapping(path).data
+    if time_scale is not None:
+        raw = {**raw, "time_scale": time_scale}
+    return engine_config_from_raw(raw)
+
+
+def _scale_circuit_breaker(
+    cb: CircuitBreakerConfig, time_scale: int
+) -> CircuitBreakerConfig:
+    """*cb* with every duration divided by *time_scale* (integer division).
+
+    New objects throughout: symbols share the default expansion ladder. A
+    duration that must be positive stays at least 1 ns; ``None`` (a halt for
+    the rest of the day) stays ``None``.
+    """
+
+    def div(ns: int) -> int:
+        return max(1, ns // time_scale)
+
+    return replace(
+        cb,
+        reference_window_ns=div(cb.reference_window_ns),
+        levels=[
+            replace(
+                lv,
+                halt_duration_ns=(
+                    None if lv.halt_duration_ns is None else div(lv.halt_duration_ns)
+                ),
+            )
+            for lv in cb.levels
+        ],
+        reopening=replace(
+            cb.reopening,
+            random_end_max_ns=cb.reopening.random_end_max_ns // time_scale,
+            expansions=[
+                replace(e, min_duration_ns=div(e.min_duration_ns))
+                for e in cb.reopening.expansions
+            ],
+        ),
+    )
 
 
 def engine_config_from_raw(raw: dict[str, Any]) -> EngineConfig:
@@ -1459,6 +1505,25 @@ def engine_config_from_raw(raw: dict[str, Any]) -> EngineConfig:
     simulation_raw = raw.get("simulation", False)
     if not isinstance(simulation_raw, bool):
         raise ValueError("Engine config 'simulation' must be a boolean")
+    time_scale_raw = raw.get("time_scale", 1)
+    if (
+        not isinstance(time_scale_raw, int)
+        or isinstance(time_scale_raw, bool)
+        or time_scale_raw < 1
+    ):
+        raise ValueError("Engine config 'time_scale' must be an integer >= 1")
+    if time_scale_raw != 1 and not simulation_raw:
+        # A production configuration must never shorten its halts by mistake.
+        raise ValueError(
+            "Engine config 'time_scale' needs 'simulation: true': it shortens "
+            "every circuit-breaker halt"
+        )
+    if time_scale_raw != 1:
+        for sym_cfg in symbols.values():
+            if sym_cfg.circuit_breaker is not None:
+                sym_cfg.circuit_breaker = _scale_circuit_breaker(
+                    sym_cfg.circuit_breaker, time_scale_raw
+                )
     for sym in mm_global_symbol_policies:
         if sym not in symbols:
             raise ValueError(
@@ -1686,6 +1751,7 @@ def engine_config_from_raw(raw: dict[str, Any]) -> EngineConfig:
         enforce_circuit_breakers=enforce_cb_raw,
         require_mm_seed_quotes=require_mm_seed_quotes_raw,
         simulation=simulation_raw,
+        time_scale=time_scale_raw,
         reopening_random_seed=_parse_reopening(
             (
                 cb_defaults_raw.get("reopening")

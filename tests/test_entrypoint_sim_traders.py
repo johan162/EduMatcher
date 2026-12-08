@@ -176,3 +176,65 @@ def test_largest_count_is_remembered_across_own_config(tmp_path: Path) -> None:
     assert "250" in r.stderr and "uninstall --data" in r.stderr
     assert start(EDUMATCHER_SIM_TRADERS="300").returncode == 0
     assert (tmp_path / ".container-sim-traders").read_text().strip() == "300"
+
+
+# --- WP-TS02: EM_SPEED scales the bundled simulation's breaker timers --------
+
+_RECORDING = 'pm-setup() { echo "pm-setup $*"; }; pm-config-deploy() { echo "pm-config-deploy $*"; }; pm-compdb-cli() { :; }'  # fmt: skip
+
+
+def _start(data: Path, **env: str) -> subprocess.CompletedProcess[str]:
+    return _run(f"{_RECORDING}; setup_data_dir", data, **env)
+
+
+@pytest.mark.parametrize(
+    ("config", "speed", "scale"),
+    [
+        ("s300-sim", "24", "24"),
+        ("s300-sim-300", "24", "24"),
+        ("s300-sim", "024", "24"),
+        ("s300-sim", "1", ""),
+        ("s300-sim", "", ""),
+        ("s300-sim", "1.5", ""),
+        ("s10-basic", "24", ""),
+    ],
+)
+def test_the_time_scale_of_an_example(
+    tmp_path: Path, config: str, speed: str, scale: str
+) -> None:
+    r = _run(f"time_scale_of {config}", tmp_path, EM_SPEED=speed)
+    assert (r.returncode, r.stdout.strip()) == (0, scale)
+    assert ("whole number" in r.stderr) is (speed == "1.5")
+
+
+def test_the_sim_is_deployed_scaled(tmp_path: Path) -> None:
+    r = _start(tmp_path, EM_CONFIG="s300-sim", EM_SPEED="24")
+    assert r.returncode == 0, r.stderr
+    assert "pm-setup --config s300-sim --time-scale 24" in r.stdout
+    assert (tmp_path / ".container-time-scale").read_text().strip() == "24"
+    assert "divided by 24" in r.stdout
+
+
+def test_a_changed_speed_redeploys(tmp_path: Path) -> None:
+    """An installed artifact compiled for another speed would keep the old
+    durations: a new EM_SPEED redeploys, the same one keeps it."""
+    assert _start(tmp_path, EM_CONFIG="s300-sim", EM_SPEED="24").returncode == 0
+    (tmp_path / "ref_data").mkdir()
+    (tmp_path / "ref_data" / "engine_config.json").write_text("{}")
+    same = _start(tmp_path, EM_CONFIG="s300-sim", EM_SPEED="24")
+    assert "--force" not in same.stdout
+    for speed, args in (("12", "--force --time-scale 12"), ("1", "--force")):
+        r = _start(tmp_path, EM_CONFIG="s300-sim", EM_SPEED=speed)
+        assert r.returncode == 0, r.stderr
+        assert f"pm-setup --config s300-sim {args}\n" in r.stdout
+        assert "time scale changed" in r.stdout
+
+
+def test_other_configurations_are_not_scaled(tmp_path: Path) -> None:
+    r = _start(tmp_path, EM_CONFIG="s10-basic", EM_SPEED="24")
+    assert "pm-setup --config s10-basic\n" in r.stdout
+    assert "wall-clock time" in r.stdout
+    own = _start(tmp_path, EM_CONFIG_FILE="/config/engine_config.yaml", EM_SPEED="24")
+    assert "pm-config-deploy /config/engine_config.yaml\n" in own.stdout
+    assert "set time_scale in it" in own.stdout
+    assert not (tmp_path / ".container-time-scale").exists()

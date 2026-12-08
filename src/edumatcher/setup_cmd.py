@@ -43,6 +43,7 @@ from pathlib import Path
 
 # Neither import touches edumatcher.config, which would resolve -- and warn
 # about -- the data directory this command has not created yet.
+from edumatcher.config_coerce import time_scale_arg
 from edumatcher.data_dir import data_dir_preference
 from edumatcher.examples import resolve_example
 
@@ -92,6 +93,16 @@ def build_parser() -> argparse.ArgumentParser:
         "--force",
         action="store_true",
         help="Recompile and overwrite an already-deployed configuration",
+    )
+    parser.add_argument(
+        "--time-scale",
+        metavar="N",
+        type=time_scale_arg,
+        default=None,
+        help=(
+            "Simulated time runs N times faster than the wall clock (EM_SPEED): "
+            "divide every circuit-breaker duration by N (see pm-config-deploy)"
+        ),
     )
     parser.add_argument(
         "--no-config",
@@ -160,7 +171,9 @@ def main() -> None:
             from edumatcher.config_deploy import CompileError, deploy
 
             try:
-                compiled = deploy(resolve_example(args.config), artifact)
+                compiled = deploy(
+                    resolve_example(args.config), artifact, args.time_scale
+                )
             except CompileError as exc:
                 print(
                     f"  ✗ Bundled {args.config!r} example config did not compile: {exc}",

@@ -2098,6 +2098,30 @@ def _check_runtime_flags(raw: dict[str, Any], results: list[CheckResult]) -> Non
             )
         )
 
+    if "time_scale" in raw:
+        scale = raw.get("time_scale")
+        if not isinstance(scale, int) or isinstance(scale, bool) or scale < 1:
+            problem = f"must be an integer >= 1. Got '{scale}'."
+        elif scale != 1 and raw.get("simulation") is not True:
+            problem = (
+                "needs 'simulation: true': it shortens every circuit-breaker halt."
+            )
+        else:
+            problem = ""
+        if problem:
+            results.append(
+                CheckResult(
+                    code="S136",
+                    severity=Severity.ERROR,
+                    message=f"'time_scale' {problem}",
+                    suggestion=(
+                        "Set time_scale to the simulation's speed (EM_SPEED) in a "
+                        "configuration with simulation: true, or remove it."
+                    ),
+                    path="time_scale",
+                )
+            )
+
     require_mm_seed_quotes = raw.get("require_mm_seed_quotes")
     if "require_mm_seed_quotes" in raw and not isinstance(require_mm_seed_quotes, bool):
         results.append(
@@ -3393,6 +3417,7 @@ _ENGINE_TOP_LEVEL_KEYS = frozenset(
         "enforce_circuit_breakers",
         "require_mm_seed_quotes",
         "simulation",
+        "time_scale",
         "auction_indicative_interval_sec",
         "engine_tuning",
         "mm_obligation_defaults",

@@ -599,6 +599,14 @@ The built-in expansions are `10 % / 2 min` then `20 % / 5 min`. A symbol may
 override `reopening.enabled`, `initial_band_pct` and `random_end_max_ns`, but not
 `expansions` or `random_seed`: those are venue policy, not instrument traits.
 
+**In a simulation that runs faster than the clock**, set the top-level
+`time_scale` to its speed (with `simulation: true`). Every duration above,
+the defaults' and each symbol's, is then divided by it when the file is
+compiled: with `time_scale: 24` a 5-minute halt is 12.5 seconds of wall
+time, 5 minutes of the simulated day. `null` stays `null`. The AI-sim
+container sets it from `EM_SPEED` for the bundled simulation;
+`pm-config-deploy --time-scale N` does it for any simulation file.
+
 ### Per-symbol exceptions
 
 The step's `symbols` block shows each kind of exception:

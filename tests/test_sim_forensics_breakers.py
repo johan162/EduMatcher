@@ -60,11 +60,11 @@ class StampedRecorder(Recorder):
         self.lines.append(f"[{stamp}] [{topic}] [seq={self.n} msg={msg}{caused} chain={chain}] {json.dumps(payload)}\n")  # fmt: skip
 
 
-def halted_and_reopened(data: Path) -> Path:
+def halted_and_reopened(data: Path, time_scale: int | None = None) -> Path:
     clock = StampedRecorder.clock = Clock()
     reset_clock_for_tests()
     with mock.patch.object(models_clock, "time", clock), mock.patch.object(features, "Recorder", StampedRecorder):  # fmt: skip
-        r = features.Run(data)
+        r = features.Run(data, time_scale)
         r.engine._enforce_collars = (
             False  # the prices below are a collar's business, not D12's
         )
@@ -205,3 +205,27 @@ def test_d12_finds_a_reopen_before_the_calls_end(
     lines = _edit("circuit_breaker.extend.TSLA", resume_at_ns=lambda v: v + 10**11)(lines[i:])  # fmt: skip
     out = d12(open_ds, tmp_path, "".join(recorded.splitlines(keepends=True)[:i] + lines))  # fmt: skip
     assert "reopened before the call's end" in [s["error"] for s in out.samples]
+
+
+def test_a_scaled_day_passes_d12_and_the_re_runs(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """WP-TS01: with time_scale 24 the artifact holds TSLA's L1 halt of
+    10 minutes as 25 s, and the engine halts for that. D12 and the re-runs
+    read the durations from the artifact system.startup records, so they
+    agree without knowing about the scale."""
+    data = halted_and_reopened(tmp_path / "rec" / "data", time_scale=24)
+    audit = (data / "audit.log").read_text()
+    assert r"\"time_scale\": 24" in audit  # system.startup's artifact
+    halt = next(json.loads(line.split("] ", 3)[3]) for line in audit.splitlines() if "[circuit_breaker.halt.TSLA]" in line)  # fmt: skip
+    call_ns = halt["resume_at_ns"] - T0 - 10**9  # halted one second in
+    assert 25 * 10**9 <= call_ns <= 25 * 10**9 + 30 * 10**9 // 24
+    out = d12(open_ds, tmp_path, audit)
+    assert (out.violations, out.samples) == (0, [])
+    assert "breaker halts 1" in out.note and "reopens 1" in out.note
+    # halted_and_reopened turns the live engine's collars off, which no
+    # re-run can know; the features day has a breaker reopen and no such
+    # edit.
+    ds = open_ds(features.consistent(tmp_path / "day" / "data", time_scale=24))
+    for cid in ("E1", "E2", "E4"):
+        assert REGISTRY[cid].fn(ds).violations == 0, cid

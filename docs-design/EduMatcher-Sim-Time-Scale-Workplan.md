@@ -2,7 +2,9 @@
 
 Date: 2026-12-08
 
-Status: planned. Nothing implemented.
+Status: WP-TS01 and WP-TS02 done 2026-12-09 (uncommitted); WP-TS03 soak
+running. Q1–Q3 taken as recommended. Where the build differs from the plan,
+see §5.
 
 ## 1. Problem
 
@@ -127,3 +129,33 @@ too (separate work), not the breaker.
 - **Q3.** Should the operator dashboard and `pm-opctl-cli health` show the
   scale? Recommended: no for now; it is in `system.startup` and
   `pm-config-show`.
+
+## 5. As built (2026-12-09)
+
+- **WP-TS01.** `config_loader.engine_config_from_raw` reads `time_scale`
+  (an int >= 1, not a bool; above 1 only with `simulation: true`), keeps it
+  on `EngineConfig.time_scale` and divides each symbol's breaker durations
+  after the merge (`_scale_circuit_breaker`, new objects: symbols share the
+  default expansion ladder). A positive duration stays at least 1 ns; the
+  random tail may reach 0. `load_engine_config(path, time_scale=)` replaces
+  the file's value. pm-cverifier: new code `S136`. Because the compiled
+  artifact holds the divided values, the engine, replay and forensics need
+  no change: tested with a recorded halt day at ×24 (D12, E1, E2, E4 pass;
+  the call lasts 25 s + a tail of at most 1.25 s).
+- **WP-TS02.** `pm-config-deploy --time-scale N`, `pm-setup --time-scale N`
+  (shared argparse type `config_coerce.time_scale_arg`). The entrypoint
+  scales **only the bundled simulation** (`s300-sim*`): another example is
+  not a simulation, and deploying it scaled would refuse and stop the
+  container. A file of your own (`EM_CONFIG_FILE`) is not scaled either; it
+  can set `time_scale` itself. The scale has its own stamp,
+  `/data/.container-time-scale`, not a suffix on `.container-config`
+  (`refuse_shrink` parses that one for the trader count). A changed scale
+  redeploys with `--force`, which, like a changed example, replaces hand
+  edits of the deployed YAML.
+- **s300-sim is now `simulation: true`** (`mks300.sh` writes it; the
+  regenerated `engine_base.yaml` differs from the checked-in one only in the
+  header). It always was a simulation; without the marker it could not be
+  scaled.
+- **Not done (follow-up):** config-gui and pm-config-gen know nothing of
+  `time_scale`, so pm-config-show lists it as an unrecognised key under
+  `--all`; whether a config-gui round trip keeps it is not checked.
