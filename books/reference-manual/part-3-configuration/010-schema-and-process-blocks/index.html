@@ -11244,7 +11244,10 @@ its <code>level</code>, or <code>risk_controls.default_level</code> — see
 <a href="#risk-controls-and-collars">Risk Controls and Collars</a>), the engine derives
 the collar's static-band <code>reference_price</code> at startup as follows:</p>
 <ol>
-<li>Persisted <code>&lt;DATA_DIR&gt;/book_stats.json</code> values are restored first (see
+<li>If <code>book_stats.json</code> holds the symbol's <code>collar</code> reference, saved on the
+   same business day (a restart during the day), that reference is used: the
+   day's band stays where it was.</li>
+<li>Otherwise, persisted <code>&lt;DATA_DIR&gt;/book_stats.json</code> values are restored first (see
   <a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#startup-and-persistence-order">Startup and Persistence Order</a>). If the
    symbol has a persisted <code>last_buy_price</code>, it is used.</li>
 <li>Otherwise, if the symbol has a persisted <code>last_sell_price</code>, it is used.</li>
@@ -11260,6 +11263,9 @@ the collar tracks the most recently known trading price instead of a
 config value that may go stale as the session progresses. This uses the same
 resolved last-buy/last-sell prices that seed the order book itself, so the
 collar reference and the book's displayed last prices never disagree.</p>
+<p>From then on the reference moves only at the close: the transition to
+<code>CLOSED</code> sets it to the day's last trade price, the next day's reference,
+and publishes the new band as <code>risk.band.&lt;SYM&gt;</code>.</p>
 <p>Orders for unknown symbols are rejected with:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>Symbol not configured: UNKNOWN
 </code></pre></div>

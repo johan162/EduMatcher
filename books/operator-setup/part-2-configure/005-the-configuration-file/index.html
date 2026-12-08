@@ -9872,7 +9872,9 @@ delete <code>book_stats.json</code>. See
 </div>
 <p>The collar reference is chosen in this order: persisted <code>last_buy_price</code>,
 persisted <code>last_sell_price</code>, then the YAML <code>last_buy_price</code>, then the YAML
-<code>last_sell_price</code>. A symbol with none of the four has no collar active at all.</p>
+<code>last_sell_price</code>. A symbol with none of the four has no collar active at all.
+A restart on the same business day keeps the day's reference instead, and at
+each close the reference moves to the day's last trade price.</p>
 <h2 id="step-3-the-trading-day">Step 3: the trading day<a class="headerlink" href="#step-3-the-trading-day" title="Permanent link">&para;</a></h2>
 <p>Until now the exchange was always open. Step 3 turns on <strong>sessions</strong>: the engine
 starts <code>CLOSED</code>, and <code>pm-scheduler</code> moves it through the phases of the day at the

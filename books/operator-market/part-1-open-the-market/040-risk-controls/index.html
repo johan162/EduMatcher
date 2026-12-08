@@ -9839,7 +9839,7 @@ mistyped limit price could instantly sweep the entire book.</p>
 <tbody>
 <tr>
 <td><strong>Static band</strong></td>
-<td>Reference price (typically last closing price, set in config)</td>
+<td>Reference price: the last close (on the first day, the price set in config)</td>
 <td>Wide safety net; catches gross errors</td>
 </tr>
 <tr>
@@ -9863,7 +9863,7 @@ nominal percentage:</p>
 <tbody>
 <tr>
 <td>Static</td>
-<td>Resolved opening price at startup — persisted last price if available, else <code>last_buy_price</code>, else <code>last_sell_price</code> (converted to ticks)</td>
+<td>The last close: at each close it moves to the day's last trade price. At startup, the day's reference if the engine restarts on the same business day; otherwise resolved from the persisted last price if available, else <code>last_buy_price</code>, else <code>last_sell_price</code> (converted to ticks)</td>
 </tr>
 <tr>
 <td>Dynamic</td>
@@ -9985,6 +9985,12 @@ preferring a persisted last price from <code>book_stats.json</code>, then the co
 <code>last_buy_price</code>, then <code>last_sell_price</code> (converted to ticks).  The circuit
 breaker seeds its reference from the same resolved value, so both controls agree
 at the open — see <a href="#day-one-ipo-behaviour">Day one (IPO) behaviour</a>.</p>
+<p>The static reference then holds for the whole trading day. At each close
+(the transition to <code>CLOSED</code>) it moves to the day's last trade price, the next
+day's reference, and the engine publishes the new band (<code>risk.band.&lt;SYM&gt;</code>).
+<code>book_stats.json</code> keeps the day's reference, so a restart on the same
+business day keeps the band where the day began rather than re-centring it on
+the price the symbol has moved to.</p>
 <h2 id="order-size-and-notional-limits">Order size and notional limits<a class="headerlink" href="#order-size-and-notional-limits" title="Permanent link">&para;</a></h2>
 <h3 id="motivation_1">Motivation<a class="headerlink" href="#motivation_1" title="Permanent link">&para;</a></h3>
 <p>A collar catches an order whose <em>price</em> is wrong. It cannot catch an order
