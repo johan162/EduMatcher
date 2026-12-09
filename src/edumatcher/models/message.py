@@ -729,13 +729,15 @@ def make_session_status_msg(
     next_state: str = "",
     next_at: str = "",
     last_trade_id: str | None = None,
+    time_scale: int = 1,
 ) -> list[bytes]:
     """Engine → operator: reply with the current session state.
 
     ``state_since`` is the UTC instant the engine entered ``state``.
     ``next_state``/``next_at`` are the countdown target the engine holds,
     both or neither, so a caller that missed the last transition can still
-    count down to the next one.
+    count down to the next one. ``time_scale`` is the configuration's
+    circuit-breaker time scale.
     """
     return _gen_system.make_session_status(
         gateway_id=gateway_id,
@@ -744,6 +746,7 @@ def make_session_status_msg(
         sessions_enabled=sessions_enabled,
         next=({"state": next_state, "at": next_at} if next_state and next_at else None),
         last_trade_id=last_trade_id,
+        time_scale=time_scale,
     )
 
 
@@ -1068,12 +1071,16 @@ def make_session_state_msg(
     schedule-driven transition, which supplies no reply_to at all. See
     spec/messages/session.yaml's session_state field doc for why this is
     the bare id and never the rest of reply_to.
+
+    ``ts_ns`` is read here, when the engine builds the broadcast: after the
+    transition's uncross, before the next input's trades (X60).
     """
     # The validating constructor, not an ``_unchecked`` one: a message with a
     # nested record has no dict-literal fast path (design section 15.5), and a
     # session transition happens a handful of times a day.
     return _gen_session.make_session_state(
         state=state,
+        ts_ns=now_ns(),
         prev_state=prev_state,
         next=({"state": next_state, "at": next_at} if next_state and next_at else None),
         command_id=command_id,

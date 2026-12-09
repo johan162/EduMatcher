@@ -138,11 +138,11 @@ class TestLifecycle:
         om.track(_order())
         om.on_ack("E1", "AI001-1")
         om.mark_cancel(om.orders["AI001-1"], now=1.0)
-        assert om.on_cancel_reject("E1") is not None
+        assert om.on_cancel_reject("E1", None, gone=True) is not None
         assert om.orders == {}
 
     def test_cancel_reject_for_untracked_id_is_harmless(self) -> None:
-        assert OrderManager().on_cancel_reject("nope") is None
+        assert OrderManager().on_cancel_reject("nope", None, gone=True) is None
 
     def test_oco_ack_assigns_leg_ids_in_order(self) -> None:
         om = OrderManager()

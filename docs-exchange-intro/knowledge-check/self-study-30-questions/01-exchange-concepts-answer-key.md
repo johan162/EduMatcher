@@ -13,7 +13,7 @@ Correct statements are listed per question. Scoring: +1 per correct selection, -
 | 7 | A, C, D, E | | 22 | B, D, E |
 | 8 | B, C, D, E | | 23 | A, B, D |
 | 9 | D, E | | 24 | A, B, D, E |
-| 10 | B, E | | 25 | A, B, C, D |
+| 10 | B, E | | 25 | B, C, D |
 | 11 | A, B, C | | 26 | A, C, E |
 | 12 | C, D, E | | 27 | A, B, D, E |
 | 13 | A, B, D | | 28 | A, C, D, E |
@@ -28,6 +28,7 @@ Correct statements are listed per question. Scoring: +1 per correct selection, -
 - **Q9(A, B, C):** On most venues, market orders cannot rest in the book (B false; some futures venues instead convert the remainder into a protected limit order); a trailing stop is not a resting limit order (C false); its ratchet advances in only one favourable direction and freezes otherwise (A false).
 - **Q19(B):** Buying at the bid earns the half-spread, $0.025 × 500 = $12.50; the full spread ($25) is earned only on a complete round trip (a later sale at the ask).
 - **Q21(A, B):** The auction's price-improvement rule means a $152 bidder still only pays the $151 equilibrium price; the $152 sell order does not execute because no buyers remain at that price.
+- **Q25(A):** Index funds that track a new constituent generally adjust their exposure, but their mandates and tracking methods differ; they are not universally contractually required to buy at any price.
 - **Q26(D):** Position limits (unit caps) and credit limits (notional/exposure caps) measure different things, despite often being grouped together.
 - **Q29(A, E):** Knight Capital's individual fills were priced at real, prevailing market prices and were therefore *not* clearly erroneous in the regulatory sense — the catastrophe was the accumulated volume, not the price of any single trade. Spoofing orders are placed *without* genuine intent to trade, contrary to statement A.
 - **Q30(B):** Maker-taker pays the maker (resting order) a rebate and charges the taker (aggressor) a fee — the reverse of what B claims.

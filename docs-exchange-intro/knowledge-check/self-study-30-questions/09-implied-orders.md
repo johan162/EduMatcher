@@ -187,7 +187,7 @@ Resting: January ask $74.95 × 40; February bid $76.97 × 10 (Trader K). Then Tr
 - [ ] B. B buys 10 spreads at −$2.02
 - [ ] C. The price improvement goes to whichever real order arrived first
 - [ ] D. B's remaining 15 spreads rest as a bid at −$2.00
-- [ ] E. Without implied functionality, an arbitrageur could collect $0.02 per barrel risk-free from these three orders
+- [ ] E. Ignoring fees, an arbitrageur could earn $0.02 per barrel if all three legs execute at the quoted prices; without implied functionality, the separate executions carry leg risk
 
 ### 21. Tick rounding, an implied ask
 A product has an outright tick of 0.25 and a spread tick of 0.05. Resting: January ask 100.00; spread bid −0.35.

@@ -1007,13 +1007,18 @@ class ClearingProcess:
         (``{state, prev_state}``).  Recording them makes the advertised
         ``event_type='PHASE'`` filter real and lets operators align trade
         activity with the session phase it occurred in.
+
+        The row carries the engine's ``ts_ns``, the clock its trades carry,
+        not this process's receipt time: at an open, clearing still works
+        through the auction's prints when the broadcast arrives, and a
+        receipt stamp put the first continuous trades in the auction (X60).
         """
         try:
             typed = SessionState.from_dict(payload)
             state = typed.state.upper()
             if not state:
                 return
-            ts_ns = now_ns()
+            ts_ns = typed.ts_ns
             day = trade_date(ts_ns, self._tz)
             pruned = 0
             with self._lock:

@@ -178,7 +178,11 @@ class _Feed:
 
     def phase(self, moment: int, state: str, prev: str) -> None:
         self.at(
-            moment, encode(TOPIC_SESSION_STATE, {"state": state, "prev_state": prev})
+            moment,
+            encode(
+                TOPIC_SESSION_STATE,
+                {"state": state, "prev_state": prev, "ts_ns": moment},
+            ),
         )
 
 

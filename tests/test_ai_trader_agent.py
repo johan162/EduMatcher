@@ -134,6 +134,45 @@ class TestGating:
         )
         assert sum(agent.stats.rejected.values()) == 0
 
+    @pytest.mark.parametrize("order_id", ["E-D", None])
+    def test_a_cancel_refused_for_another_reason_leaves_the_order_live(
+        self, order_id: str | None
+    ) -> None:
+        """wp13 soak: pm-alf-gwy refused cancels with RATE_LIMITED (an ERR
+        with no order id). The order stayed live in the engine, but the agent
+        kept it CANCEL_PENDING and forgot it 15 s later. Now it is LIVE again
+        at once, and the next sweep decides again."""
+        agent = _agent()
+        o = LiveOrder(
+            "D", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 5, 5, 900, 0.0,
+            order_id="E-D", state=OrderState.LIVE,
+        )  # fmt: skip
+        agent.orders.track(o)
+        agent.orders._by_id["E-D"] = "D"
+        agent.orders.mark_cancel(o, 1.0)
+        agent.on_ack(
+            1.1, order_id=order_id, tag=None, accepted=False, code="RATE_LIMITED",
+            reason="Too many commands per second", request_tag="CXL-D",
+        )  # fmt: skip
+        assert agent.orders.orders["D"] is o
+        assert o.state == OrderState.LIVE and o.cancel_sent_at is None
+
+    def test_a_gateway_order_not_found_on_a_cancel_drops_the_order_by_tag(
+        self,
+    ) -> None:
+        agent = _agent()
+        o = LiveOrder(
+            "D", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 5, 5, 900, 0.0,
+            order_id="E-D", state=OrderState.LIVE,
+        )  # fmt: skip
+        agent.orders.track(o)
+        agent.orders.mark_cancel(o, 1.0)
+        agent.on_ack(
+            1.1, order_id=None, tag=None, accepted=False, code="ORDER_NOT_FOUND",
+            reason="", request_tag="CXL-D",
+        )  # fmt: skip
+        assert agent.orders.orders == {}
+
 
 class TestRisk:
     def test_position_limit_counts_open_orders(self) -> None:
@@ -671,3 +710,47 @@ class TestCircuitBreakerHalt:
         )  # fmt: skip
         out = _run(agent, self._halted("ADMIN"), 10.0)
         assert [a.order_id for a in out if isinstance(a, CancelOrder)] == ["E-D"]
+
+
+class TestHaltClockScale:
+    """A halt cut to 1/time_scale by the engine's ``time_scale`` gets
+    time_scale times the decisions per second, so its reopening call collects
+    what an unscaled one would. Soak WP-TS03 (x24): 52 % of the reopen
+    auctions ended without a cross while the agents kept wall-clock pace."""
+
+    SYMBOLS = tuple(f"S{i}" for i in range(10))
+
+    def _orders_on_halted(self, time_scale: int, source: str = "CB") -> int:
+        p = get_preset("noise-retail")
+        p = replace(
+            p,
+            tempo=TempoSpec(60.0, 1, 5, p.tempo.size_distribution),
+            risk=replace(p.risk, max_live_orders_per_symbol=10_000),
+            execution=replace(p.execution, auction_participation=1.0),
+        )
+        agent = Agent("AI001", p, list(self.SYMBOLS), seed=5, now=0.0)
+        m = _market(self.SYMBOLS)
+        m.time_scale = time_scale
+        m.on_halt("S0", True, source)
+        out = _run(agent, m, 60.0)
+        return sum(1 for a in out if isinstance(a, NewOrder) and a.symbol == "S0")
+
+    def test_a_halted_symbol_gets_time_scale_times_the_orders(self) -> None:
+        plain, scaled = self._orders_on_halted(1), self._orders_on_halted(24)
+        # 1 decision/s on 10 symbols for 60 s: about 6 unscaled, 144 at x24.
+        assert 1 <= plain <= 15
+        assert 100 <= scaled <= 200
+
+    def test_an_operator_halt_gets_no_extra_decisions(self) -> None:
+        assert self._orders_on_halted(24, source="ADMIN") == 0
+
+    def test_the_halt_clock_stops_at_the_resume(self) -> None:
+        agent = _agent()
+        m = _market()
+        m.time_scale = 24
+        m.on_halt("AAPL", True, "CB")
+        agent.step(0.0, 0.0, m)
+        assert agent.next_halt_decision_at < math.inf
+        m.on_halt("AAPL", False)
+        agent.step(0.05, 0.05, m)
+        assert agent.next_halt_decision_at == math.inf

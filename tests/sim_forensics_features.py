@@ -24,11 +24,18 @@ from tests.test_sim_forensics_rerun import Recorder
 class Run:
     """The engine under recording, and the seed quotes' prices (ticks)."""
 
-    def __init__(self, data: Path) -> None:
+    def __init__(self, data: Path, time_scale: int | None = None) -> None:
         data.mkdir(parents=True)
         self.data = data
         artifact = data.parent / "deployed" / "engine_config.json"
-        compiled = deploy(resolve_example("s3-complex"), artifact)
+        source = resolve_example("s3-complex")
+        if time_scale is not None:
+            # A scale needs a simulation (WP-TS01).
+            sim = data.parent / "source" / "engine_config.yaml"
+            sim.parent.mkdir()
+            sim.write_text(source.read_text("utf-8") + "\nsimulation: true\n", "utf-8")
+            source = sim
+        compiled = deploy(source, artifact, time_scale)
         self.seed = {
             s: (c.market_maker_quotes[0].bid_price_ticks, c.market_maker_quotes[0].ask_price_ticks)  # fmt: skip
             for s, c in compiled.engine.symbols.items()
@@ -73,13 +80,13 @@ class Run:
         return self.data
 
 
-def consistent(data: Path) -> Path:
+def consistent(data: Path, time_scale: int | None = None) -> Path:
     """Every feature once, with nothing the checks should flag: amends
     (qty down, price up, marketable), an iceberg refill, a stop triggered
     by a trade, a fillable AON combo, an administrator halt and resume with
     no crossing interest, a circuit-breaker halt reopened by its uncross,
     and an order refused by the collar."""
-    r = Run(data)
+    r = Run(data, time_scale)
     bid, ask = r.seed["AAPL"]
     o = r.order(Side.BUY, 10, bid - 5, "TRADER01")
     r.cmd("order.amend", {"order_id": o, "gateway_id": "TRADER01", "qty": 6})

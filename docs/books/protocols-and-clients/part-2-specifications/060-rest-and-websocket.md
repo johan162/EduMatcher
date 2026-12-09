@@ -4628,8 +4628,10 @@ An identical request while one is active returns that job. A job ends
 `succeeded`, `failed`, `cancelled` or `unavailable`; a job ending other than
 by succeeding publishes nothing and leaves the last generation as it was, and
 its scratch directory is removed. A job whose worker died is `failed`
-(`WORKER_LOST`) on the next read of it. Limits: one hour per job, 4 GiB per
-worker, 512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
+(`WORKER_LOST`) on the next read of it. A worker that exits before claiming
+queued jobs fails them with `WORKER_LOST` and reports its exit code. Limits:
+one hour per job, 4 GiB of address-space headroom above worker startup size,
+512 MiB free disk for a build (`DISK_LOW`), `TIMEOUT` beyond.
 
 **Arguments**
 

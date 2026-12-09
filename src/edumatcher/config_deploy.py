@@ -52,6 +52,7 @@ from edumatcher.api_gateway.config import load_named_api_gateway_configs
 from edumatcher.balf_gwy.config import load_balf_gateway_config
 from edumatcher.cli_version import package_version
 from edumatcher.config import COMPILED_CONFIG_FILE, ENGINE_CONFIG_FILE
+from edumatcher.config_coerce import time_scale_arg
 from edumatcher.config_include import ConfigIncludeError, load_config_mapping
 from edumatcher.config_artifact import (
     SCHEMA_VERSION,
@@ -102,11 +103,14 @@ def validate(source: Path) -> list[CheckResult]:
     return [r for r in results if r.severity is Severity.ERROR]
 
 
-def compile_config(source: Path) -> CompiledConfig:
+def compile_config(source: Path, time_scale: int | None = None) -> CompiledConfig:
     """Validate *source* and resolve it into a compiled artifact.
 
     Every section is produced by the subsystem's own loader, so compiling
     reuses the behaviour those loaders already have rather than restating it.
+    *time_scale*, when given, replaces the file's ``time_scale`` (the
+    simulation's speed): the artifact then holds every circuit-breaker
+    duration already divided by it.
     """
     blocking = validate(source)
     if blocking:
@@ -123,7 +127,7 @@ def compile_config(source: Path) -> CompiledConfig:
     try:
         compiled = CompiledConfig(
             meta=meta,
-            engine=load_engine_config(source),
+            engine=load_engine_config(source, time_scale=time_scale),
             alf_gateway=load_alf_gateway_config(source),
             balf_gateway=load_balf_gateway_config(source),
             market_data_gateway=load_market_data_gateway_config(source),
@@ -202,7 +206,9 @@ def _install_source(source: Path, installed: Path) -> None:
             pass  # not empty, or the install directory itself
 
 
-def deploy(source: Path, dest: Path = COMPILED_CONFIG_FILE) -> CompiledConfig:
+def deploy(
+    source: Path, dest: Path = COMPILED_CONFIG_FILE, time_scale: int | None = None
+) -> CompiledConfig:
     """Compile *source* and install the artifact at *dest*.
 
     The authored YAML is copied *beside the artifact*, derived from ``dest``
@@ -210,7 +216,7 @@ def deploy(source: Path, dest: Path = COMPILED_CONFIG_FILE) -> CompiledConfig:
     both files there together. A deployed directory holding an artifact and
     an unrelated source would be worse than one holding neither.
     """
-    config = compile_config(source)
+    config = compile_config(source, time_scale)
     _write_atomically(dest, encode(config))
     _install_source(source, dest.with_name(ENGINE_CONFIG_FILE.name))
     sim_source = source.with_name(SIM_FILE_NAME)
@@ -262,6 +268,17 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--time-scale",
+        metavar="N",
+        type=time_scale_arg,
+        default=None,
+        help=(
+            "Simulated time runs N times faster than the wall clock (EM_SPEED): "
+            "divide every circuit-breaker duration by N. Replaces the file's "
+            "time_scale; needs simulation: true"
+        ),
+    )
+    parser.add_argument(
         "--check",
         action="store_true",
         help="Validate and compile, but install nothing",
@@ -303,7 +320,11 @@ def main() -> None:
         return  # unreachable, parser.error() exits; keeps type checkers happy
 
     try:
-        config = compile_config(source) if args.check else deploy(source)
+        config = (
+            compile_config(source, args.time_scale)
+            if args.check
+            else deploy(source, time_scale=args.time_scale)
+        )
     except CompileError as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         _report(exc.findings)
@@ -319,6 +340,8 @@ def main() -> None:
     print(f"Compiled {source}")
     print(f"      to {COMPILED_CONFIG_FILE}")
     print(f"   {symbols} symbol(s), {gateways} gateway(s).")
+    if config.engine.time_scale != 1:
+        print(f"   Circuit-breaker durations divided by {config.engine.time_scale}.")
     print("   Restart any running processes to pick it up.")
 
 

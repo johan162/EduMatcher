@@ -3539,6 +3539,7 @@ Broadcast the engine's current session state to every subscriber. The most widel
 | `state` | `string` | required | max_len 32 | The session state now in effect. |
 | `prev_state` | `string` | omitted when empty | max_len 32 | The state departed from; absent on the first broadcast. |
 | `next` | [`NextTransition`](#nexttransition) | omitted when unset | — |  |
+| `ts_ns` | `int` | required | ge 0, unit `epoch_nanos` | When the state took effect, in Unix epoch nanoseconds, on the engine's clock: read after the transition's uncross and expiries, so the auction prints come before it and the first trade of the new phase after it, as `trade.executed.ts_ns` orders them. Subscribers that file the change beside trades (pm-clearing's `PHASE` rows) use this, not their own receipt time, which lags by whatever backlog the transition's own prints made (X60). |
 | `command_id` | `string` | omitted when empty | max_len 64 | AR-0.6: echoes the session.transition.reply_to.command_id that caused this broadcast, when the requester supplied one. Absent for a schedule-driven transition (pm-scheduler sends no reply_to at all) and for a rejected request (no broadcast happens at all in that case). Converts the engine's own STRONG session.transition -> session.state link (adjacency in the stream) into a CERTAIN one (a shared id), the same way the risk family's acks already do for kill-switch/circuit-breaker commands. Deliberately just the command_id, not the full reply_to: gateway_id is not repeated here -- session_transition_ack (addressed to that one gateway) is still the only place accepted, reason and to_state travel, since those are meaningless broadcast to every subscriber. A bare command_id is a much smaller disclosure than the full reply-to record, and it is what the audit tooling needs to link the two topics -- not who is allowed to see the outcome. |
 
 !!! note
@@ -4736,6 +4737,7 @@ Engine to caller: the current session state, on request. The polled answer to th
 | `sessions_enabled` | `bool` | required | — | False when the deployment runs continuously with no session schedule at all, which makes `state` advisory. |
 | `next` | [`NextTransition`](#nexttransition) | omitted when unset | — | The countdown target the engine holds, as `session.state.next` last carried it or `session.next` announced it. Lets a caller that missed the last transition still count down to the next one. |
 | `last_trade_id` | `string` | `null` when unset | max_len 32 | The id of the last trade this engine run has made so far, null before its first: what `system.eod` will name if the run ends now. |
+| `time_scale` | `int` | required | ge 1, unit `dimensionless` | The engine configuration's `time_scale`: its circuit-breaker durations are divided by it, so a halt's reopening call lasts 1/`time_scale` of its configured time. 1 when not scaled. pm-ai-swarm multiplies its decision rate on a halted symbol by it, so a scaled call still collects the orders an unscaled one would. |
 
 !!! note
 

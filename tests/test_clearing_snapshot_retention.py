@@ -18,6 +18,7 @@ from pathlib import Path
 
 import pytest
 
+from edumatcher.models.clock import now_ns
 from edumatcher.clearing import cli
 from edumatcher.clearing.main import ClearingProcess
 from edumatcher.clearing.store import (
@@ -118,7 +119,9 @@ def test_the_close_prunes_snapshots_with_the_trade_retention(
     opened(proc._conn)
     try:
         _snapshots(proc._conn, range(1, 41))
-        proc._handle_session_state({"state": state, "prev_state": "X"})
+        proc._handle_session_state(
+            {"state": state, "prev_state": "X", "ts_ns": now_ns()}
+        )
         dates = [d for d in _dates(proc._conn) if d != _day(0)]
     finally:
         proc._conn.close()

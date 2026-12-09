@@ -129,16 +129,23 @@ class OrderManager:
             self._drop(order)
         return order
 
-    def on_cancel_reject(self, order_id: str | None) -> LiveOrder | None:
-        """Cancel refused with ORDER_NOT_FOUND: the order had already ended.
-
-        The engine publishes the fill or expiry before it handles the cancel,
-        on the same socket, so its terminal event has already been applied.
-        Anything still tracked under that id is stale.
-        """
-        order = self._resolve(order_id, None)
-        if order is not None:
+    def on_cancel_reject(
+        self, order_id: str | None, tag: str | None, gone: bool
+    ) -> LiveOrder | None:
+        """A refused cancel. *gone* (ORDER_NOT_FOUND): the order had already
+        ended. The engine publishes the fill or expiry before it handles the
+        cancel, on the same socket, so its terminal event has already been
+        applied; anything still tracked is stale. Any other code (the
+        gateway's RATE_LIMITED, say): the order is still live, and the next
+        sweep decides again. A gateway refusal names only the tag."""
+        order = self._resolve(order_id, tag)
+        if order is None:
+            return None
+        if gone:
             self._drop(order)
+        elif order.state == OrderState.CANCEL_PENDING:
+            order.state = OrderState.LIVE
+            order.cancel_sent_at = None
         return order
 
     def on_fill(

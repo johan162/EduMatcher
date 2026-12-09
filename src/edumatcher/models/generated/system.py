@@ -5454,6 +5454,14 @@ _SESSION_STATUS_FIELDS: tuple[dict[str, Any], ...] = (
         "doc": "The id of the last trade this engine run has made so far, null before its first: what `system.eod` will name if the run ends now.",
         "constraints": {"max_len": 32},
     },
+    {
+        "name": "time_scale",
+        "type": "int",
+        "unit": "dimensionless",
+        "required": True,
+        "doc": "The engine configuration's `time_scale`: its circuit-breaker durations are divided by it, so a halt's reopening call lasts 1/`time_scale` of its configured time. 1 when not scaled. pm-ai-swarm multiplies its decision rate on a halted symbol by it, so a scaled call still collects the orders an unscaled one would.",
+        "constraints": {"ge": 1},
+    },
 )
 
 
@@ -5472,6 +5480,7 @@ class SessionStatus:
     state: str
     state_since: str
     sessions_enabled: bool
+    time_scale: int  # unit: dimensionless
     next: NextTransition | None = None
     last_trade_id: str | None = None
 
@@ -5501,6 +5510,10 @@ class SessionStatus:
                 raise MessageValidationError(
                     f"last_trade_id: length {len(self.last_trade_id)} exceeds max_len 32"
                 )
+        if self.time_scale < 1:
+            raise MessageValidationError(
+                f"time_scale: {self.time_scale!r} must be >= 1"
+            )
 
     @classmethod
     def from_dict(cls, p: Mapping[str, Any]) -> "SessionStatus":
@@ -5519,6 +5532,7 @@ class SessionStatus:
             last_trade_id=(
                 None if p.get("last_trade_id") is None else str(p["last_trade_id"])
             ),
+            time_scale=int(p["time_scale"]),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -5528,6 +5542,7 @@ class SessionStatus:
             "state_since": self.state_since,
             "sessions_enabled": self.sessions_enabled,
             "last_trade_id": self.last_trade_id,
+            "time_scale": self.time_scale,
         }
         if self.next is not None:
             payload["next"] = self.next.to_dict()

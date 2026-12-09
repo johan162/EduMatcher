@@ -1125,6 +1125,8 @@ sessions_enabled: true
 enforce_collars: true
 # enables per-symbol circuit-breaker enforcement
 enforce_circuit_breakers: true
+# a simulated market: no real money is at stake
+simulation: true
 
 # -- Market-maker obligation defaults --
 # default market-maker obligation settings

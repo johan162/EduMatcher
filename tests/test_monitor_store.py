@@ -612,7 +612,7 @@ class TestSessionOpenedAfterRestart:
         try:
             if opens:  # 09:00, as the engine bus says it
                 first.receive_engine(
-                    make_session_state(state="PRE_OPEN", prev_state="CLOSED")
+                    make_session_state(state="PRE_OPEN", prev_state="CLOSED", ts_ns=0)
                 )
             first.receive(_engine(0, 0.0, 0.0), clocks.mono)
             clocks.advance(2 * 3600.0)  # 11:00
@@ -645,7 +645,7 @@ class TestSessionOpenedAfterRestart:
         first = _monitor(db, clocks)
         try:
             first.receive_engine(
-                make_session_state(state="PRE_OPEN", prev_state="CLOSED")
+                make_session_state(state="PRE_OPEN", prev_state="CLOSED", ts_ns=0)
             )
         finally:
             first.close()

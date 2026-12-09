@@ -776,3 +776,65 @@ class TestSimTraderExamples:
         with pytest.raises(ValueError, match=r"Available: .*s300-sim-300") as exc:
             resolve_example(f"s300-sim-{n}")
         assert "s300-sim-500" not in str(exc.value).partition("Available:")[2]
+
+
+class TestTimeScale:
+    """WP-TS02: the deploy writes the simulation's speed into the artifact."""
+
+    SIM = VALID + "simulation: true\n"
+
+    def test_deploy_divides_the_breaker_durations(self, tmp_path: Path) -> None:
+        text = self.SIM + (
+            "circuit_breaker_defaults:\n"
+            "  levels:\n"
+            "    L1: {price_shift_pct: 0.04, halt_duration_ns: 180000000000}\n"
+        )
+        artifact = tmp_path / "deployed" / "engine_config.json"
+        config = deploy(_source(tmp_path, text), artifact, time_scale=24)
+        assert config.engine.time_scale == 24
+        cb = decode(artifact.read_text()).engine.symbols["AAPL"].circuit_breaker
+        assert cb is not None and cb.levels[0].halt_duration_ns == 7_500_000_000
+        assert deploy(_source(tmp_path, text), artifact).engine.time_scale == 1
+
+    def test_deploy_refuses_a_scale_without_simulation(self, tmp_path: Path) -> None:
+        artifact = tmp_path / "deployed" / "engine_config.json"
+        with pytest.raises(CompileError, match="simulation: true"):
+            deploy(_source(tmp_path), artifact, time_scale=24)
+        assert not artifact.exists()
+
+    def test_the_cli_option(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        source = _source(tmp_path, self.SIM)
+        monkeypatch.setattr(
+            "sys.argv",
+            ["pm-config-deploy", str(source), "--check", "--time-scale", "24"],
+        )
+        config_deploy.main()
+        assert "compiles" in capsys.readouterr().out
+        for bad in ("0", "x", "1.5"):
+            monkeypatch.setattr(
+                "sys.argv", ["pm-config-deploy", str(source), "--time-scale", bad]
+            )
+            with pytest.raises(SystemExit) as exc:
+                config_deploy.main()
+            assert exc.value.code == 2
+            assert "integer >= 1" in capsys.readouterr().err
+
+    def test_pm_setup_deploys_the_sim_example_scaled(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(
+            "sys.argv",
+            ["pm-setup", "--data-dir", str(tmp_path), "--config", "s300-sim", "--time-scale", "24"],  # fmt: skip
+        )
+        setup_main()
+        engine = decode(
+            (tmp_path / "ref_data" / "engine_config.json").read_text()
+        ).engine
+        assert engine.simulation and engine.time_scale == 24
+        cb = engine.symbols["AAPL"].circuit_breaker
+        assert cb is not None and cb.levels[0].halt_duration_ns == 7_500_000_000

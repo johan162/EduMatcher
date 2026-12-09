@@ -33,6 +33,7 @@ from edumatcher.clearing.store import (
     query_sessions,
     query_trades,
 )
+from edumatcher.models.clock import now_ns
 from edumatcher.models.trade import Trade, reset_trade_ids_for_tests, set_run_seq
 from edumatcher.models.message import make_trade_msg, decode
 
@@ -629,8 +630,12 @@ class TestHandleEod:
             " VALUES ('GW_A', 'AAPL', 10, 1000.0, 0.0, 0.0, 1000, 2, 0, 0, 0, 0, 1)"
         )
         process._conn.commit()
-        process._handle_session_state({"state": "CONTINUOUS", "prev_state": "X"})
-        process._handle_session_state({"state": "CLOSED", "prev_state": "X"})
+        process._handle_session_state(
+            {"state": "CONTINUOUS", "prev_state": "X", "ts_ns": now_ns()}
+        )
+        process._handle_session_state(
+            {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+        )
         process._conn.execute("UPDATE gateway_symbol_positions SET net_qty = 99")
         process._conn.commit()
         process._handle_eod({"books": []})
@@ -654,8 +659,12 @@ class TestHandleEod:
     ) -> None:
         """The boot-time CLOSED snapshot is not final once trading went on."""
         _seed_position(process, 10)
-        process._handle_session_state({"state": "CLOSED", "prev_state": "X"})
-        process._handle_session_state({"state": "CONTINUOUS", "prev_state": "X"})
+        process._handle_session_state(
+            {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+        )
+        process._handle_session_state(
+            {"state": "CONTINUOUS", "prev_state": "X", "ts_ns": now_ns()}
+        )
         process._conn.execute("UPDATE gateway_symbol_positions SET net_qty = 99")
         process._conn.commit()
         process._handle_eod({"books": []})
@@ -868,7 +877,11 @@ class TestHandleSessionState:
         p = self._proc(db_path, zmq_addr)
         try:
             p._handle_session_state(
-                {"state": "continuous", "prev_state": "opening_auction"}
+                {
+                    "state": "continuous",
+                    "prev_state": "opening_auction",
+                    "ts_ns": now_ns(),
+                }
             )
             rows = query_session_events(p._conn, event_type="PHASE")
         finally:
@@ -877,6 +890,23 @@ class TestHandleSessionState:
         data = json.loads(rows[0]["payload_json"])
         assert data["state"] == "CONTINUOUS"
         assert data["prev_state"] == "opening_auction"
+
+    def test_the_phase_row_carries_the_engine_time(
+        self, db_path: Path, zmq_addr: str
+    ) -> None:
+        """X60: the row is stamped with the broadcast's ts_ns, the engine clock
+        trades carry, not when clearing got to it. A receipt stamp lagged the
+        open by 0.6 s and put UNP's first continuous trades in the auction."""
+        engine_ts = now_ns() - 600_000_000
+        p = self._proc(db_path, zmq_addr)
+        try:
+            p._handle_session_state(
+                {"state": "CONTINUOUS", "prev_state": "X", "ts_ns": engine_ts}
+            )
+            rows = query_session_events(p._conn, event_type="PHASE")
+        finally:
+            p._conn.close()
+        assert [r["ts_ns"] for r in rows] == [engine_ts]
 
     def test_empty_state_ignored(self, db_path: Path, zmq_addr: str) -> None:
         p = self._proc(db_path, zmq_addr)
@@ -916,7 +946,9 @@ class TestHandleSessionState:
                     (trade_id, day),
                 )
             p._conn.commit()
-            p._handle_session_state({"state": state, "prev_state": "X"})
+            p._handle_session_state(
+                {"state": state, "prev_state": "X", "ts_ns": now_ns()}
+            )
             ids = [r[0] for r in p._conn.execute("SELECT id FROM trade_events")]
         finally:
             p._conn.close()
@@ -944,7 +976,9 @@ class TestHandleSessionState:
                     ts_ns=1_000_000_000,
                 )
             )
-            p._handle_session_state({"state": "CLOSED", "prev_state": "X"})
+            p._handle_session_state(
+                {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+            )
             rows = query_close_snapshots(p._conn)
         finally:
             p._conn.close()
@@ -962,11 +996,17 @@ class TestHandleSessionState:
         p = self._proc(db_path, zmq_addr)
         try:
             _seed_position(p, 10)
-            p._handle_session_state({"state": "CONTINUOUS", "prev_state": "X"})
-            p._handle_session_state({"state": "CLOSED", "prev_state": "X"})
+            p._handle_session_state(
+                {"state": "CONTINUOUS", "prev_state": "X", "ts_ns": now_ns()}
+            )
+            p._handle_session_state(
+                {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+            )
             p._conn.execute("UPDATE gateway_symbol_positions SET net_qty = 99")
             p._conn.commit()
-            p._handle_session_state({"state": "CLOSED", "prev_state": "X"})
+            p._handle_session_state(
+                {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+            )
             rows = query_close_snapshots(p._conn)
         finally:
             p._conn.close()
@@ -979,10 +1019,14 @@ class TestHandleSessionState:
         p = self._proc(db_path, zmq_addr)
         try:
             _seed_position(p, 10)
-            p._handle_session_state({"state": "CLOSED", "prev_state": "X"})
+            p._handle_session_state(
+                {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+            )
             p._conn.execute("UPDATE gateway_symbol_positions SET net_qty = 99")
             p._conn.commit()
-            p._handle_session_state({"state": "CLOSED", "prev_state": "X"})
+            p._handle_session_state(
+                {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+            )
             rows = query_close_snapshots(p._conn)
         finally:
             p._conn.close()
@@ -995,11 +1039,17 @@ class TestHandleSessionState:
         p = self._proc(db_path, zmq_addr)
         try:
             _seed_position(p, 10)
-            p._handle_session_state({"state": "CLOSED", "prev_state": "X"})
-            p._handle_session_state({"state": "CONTINUOUS", "prev_state": "X"})
+            p._handle_session_state(
+                {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+            )
+            p._handle_session_state(
+                {"state": "CONTINUOUS", "prev_state": "X", "ts_ns": now_ns()}
+            )
             p._conn.execute("UPDATE gateway_symbol_positions SET net_qty = 99")
             p._conn.commit()
-            p._handle_session_state({"state": "CLOSED", "prev_state": "X"})
+            p._handle_session_state(
+                {"state": "CLOSED", "prev_state": "X", "ts_ns": now_ns()}
+            )
             rows = query_close_snapshots(p._conn)
         finally:
             p._conn.close()
@@ -1008,7 +1058,9 @@ class TestHandleSessionState:
     def test_other_states_take_no_snapshot(self, db_path: Path, zmq_addr: str) -> None:
         p = self._proc(db_path, zmq_addr)
         try:
-            p._handle_session_state({"state": "CONTINUOUS", "prev_state": "X"})
+            p._handle_session_state(
+                {"state": "CONTINUOUS", "prev_state": "X", "ts_ns": now_ns()}
+            )
             rows = query_close_snapshots(p._conn)
         finally:
             p._conn.close()

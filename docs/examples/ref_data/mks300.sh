@@ -238,6 +238,9 @@ PY
 fi
 
 if [[ "$out" == engine_base.yaml ]]; then
+  # A simulated market: pm-sim-scenarios needs it, and the container's
+  # EM_SPEED scales the circuit-breaker timers only in a simulation.
+  sed -i 's/^enforce_circuit_breakers: true$/&\n# a simulated market: no real money is at stake\nsimulation: true/' "$out"
   # 50 AI traders a block; engine_config.yaml is the 100 trader default and
   # engine_config-N.yaml the other sizes. Blocks are cumulative.
   sim_max=300

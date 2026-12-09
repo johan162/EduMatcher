@@ -3143,7 +3143,7 @@ complete -o bashdefault -F _shtab_pm_compdb_cli pm-compdb-cli
 
 
 
-_shtab_pm_config_deploy_option_strings=(-h --help --version --example --check --show)
+_shtab_pm_config_deploy_option_strings=(-h --help --version --example --time-scale --check --show)
 
 
 
@@ -8448,7 +8448,7 @@ complete -o bashdefault -F _shtab_pm_scheduler pm-scheduler
 
 
 
-_shtab_pm_setup_option_strings=(-h --help --version --data-dir --show --config --force --no-config)
+_shtab_pm_setup_option_strings=(-h --help --version --data-dir --show --config --force --time-scale --no-config)
 
 
 

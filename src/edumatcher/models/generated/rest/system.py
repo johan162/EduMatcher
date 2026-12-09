@@ -1119,6 +1119,13 @@ class SessionStatus(BaseModel):
     """The id of the last trade this engine run has made so far, null before its
     first: what `system.eod` will name if the run ends now.
     """
+    time_scale: int = Field(ge=1)
+    """The engine configuration's `time_scale`: its circuit-breaker durations are
+    divided by it, so a halt's reopening call lasts 1/`time_scale` of its
+    configured time. 1 when not scaled. pm-ai-swarm multiplies its decision rate
+    on a halted symbol by it, so a scaled call still collects the orders an
+    unscaled one would.
+    """
 
 
 class SessionScheduleRequest(BaseModel):

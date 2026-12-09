@@ -241,6 +241,9 @@ class MarketState:
         self.next_state: str | None = None
         self.next_at: float | None = None  # wall seconds
         self.phase_since: float | None = None  # wall seconds
+        #: The engine's circuit-breaker time scale: a halt's call lasts
+        #: 1/time_scale of its configured time.
+        self.time_scale = 1
 
     def get(self, symbol: str) -> SymbolState:
         state = self.symbols.get(symbol)
@@ -279,6 +282,7 @@ class MarketState:
 
     def on_session_status(self, payload: dict[str, Any], wall: float) -> bool:
         self.sessions_enabled = bool(payload.get("sessions_enabled", True))
+        self.time_scale = int(payload.get("time_scale", 1))
         return self.on_session_state({"state": payload.get("state")}, wall)
 
     # --- reference data -------------------------------------------------------

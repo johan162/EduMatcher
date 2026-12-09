@@ -20,6 +20,7 @@ from typing import Protocol
 
 from edumatcher.ai_trader.actions import (
     AMEND_RTAG_PREFIX,
+    CANCEL_RTAG_PREFIX,
     Action,
     AmendOrder,
     CancelCombo,
@@ -34,8 +35,6 @@ from edumatcher.alf_client.connection import AlfConnection, State
 
 log = logging.getLogger(__name__)
 
-#: request_tag prefix on cancels, so a refused cancel is told from a refused order.
-CANCEL_RTAG_PREFIX = "CXL-"
 CLIENT_NAME = "pm-ai-swarm"
 RECONNECT_MIN = 1.0
 RECONNECT_MAX = 10.0

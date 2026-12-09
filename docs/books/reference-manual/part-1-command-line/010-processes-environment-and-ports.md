@@ -3503,7 +3503,7 @@ runtime message bus.
 Bootstraps a runnable EduMatcher session directory with sensible defaults.
 
 ```bash
-pm-setup [--data-dir PATH] [--show] [--config NAME] [--force] [--no-config]
+pm-setup [--data-dir PATH] [--show] [--config NAME] [--force] [--time-scale N] [--no-config]
 ```
 
 **Startup options:**
@@ -3514,6 +3514,7 @@ pm-setup [--data-dir PATH] [--show] [--config NAME] [--force] [--no-config]
 | `--show`               | off                                                   | Print the data directory that would be used and exit |
 | `--config <NAME>`      | `s10-basic`                                           | Bundled example to deploy, e.g. `s1-basic`, `s3-nominal`, `s10-complex`, `s150-basic`. Resolved under `docs/examples/ref_data/`; append `-nomm` for the variant without market-maker quotes (`s1-basic-nomm`) |
 | `--force`              | off                                                   | Replace an already-deployed config            |
+| `--time-scale <N>`     | —                                                     | Divide the example's circuit-breaker durations by `N`, the simulation's speed; see `pm-config-deploy` |
 | `--no-config`          | off                                                   | Create the data dir only; deploy nothing      |
 | `--version`            | —                                                      | Print version and exit                        |
 
@@ -3543,6 +3544,7 @@ result as the one file every process reads.
 pm-config-deploy my_config.yaml
 pm-config-deploy --check my_config.yaml
 pm-config-deploy --example s3-basic
+pm-config-deploy --time-scale 24 sim_config.yaml
 pm-config-deploy --show
 ```
 
@@ -3552,6 +3554,7 @@ pm-config-deploy --show
 |------------|---------|--------------------------------------------------------------|
 | `SOURCE`   | —       | Authored `engine_config.yaml` to validate, compile and install |
 | `--example NAME` | —  | Use a bundled example instead of `SOURCE`, e.g. `s3-basic` (from `docs/examples/ref_data/s3-basic-setup/engine_config.yaml`); append `-nomm` for the variant without market-maker quotes |
+| `--time-scale N` | — | Simulated time runs `N` times faster than the wall clock: divide every circuit-breaker duration by `N`. Replaces the file's `time_scale`; needs `simulation: true` |
 | `--check`  | off     | Validate and compile, but install nothing — for CI            |
 | `--show`   | off     | Print the deployed paths and exit                             |
 | `--version`| —       | Print version and exit                                        |

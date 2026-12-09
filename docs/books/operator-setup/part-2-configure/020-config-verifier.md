@@ -333,6 +333,7 @@ the key if it appears on a risk level.
 | `S064` | `schedule` present but not a mapping                        |
 | `S113` | `require_mm_seed_quotes` present but not a boolean          |
 | `S135` | `simulation` present but not a boolean                      |
+| `S136` | `time_scale` not an integer >= 1, or above 1 without `simulation: true` |
 
 **Reopening / Automated Corridor Expansion (`circuit_breaker.reopening`)**
 

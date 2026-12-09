@@ -11,7 +11,8 @@ that has since been removed is :class:`GenerationExpired`.
 
 The one worker process is started and watched from here
 (:class:`WorkerLauncher`). A job whose worker died is failed with
-``WORKER_LOST`` on the next job read, and its scratch directory removed.
+``WORKER_LOST`` on the next job read; queued jobs are failed if their worker
+exited before claiming them, and running jobs have their scratch removed.
 
 Nothing here knows HTTP. Failures are typed exceptions the router maps to
 statuses: :class:`SnapshotUnavailable`, :class:`UnknownCollection`,
@@ -1120,6 +1121,10 @@ class WorkerLauncher:
     def pid(self) -> int | None:
         return self._proc.pid if self._proc is not None else None
 
+    @property
+    def exit_code(self) -> int | None:
+        return self._proc.poll() if self._proc is not None else None
+
     def ensure(self) -> None:
         """Start the worker unless it runs."""
         with self._lock:
@@ -1459,7 +1464,15 @@ class AuditService:
         lost = self.jobs.reconcile(alive, STALE_AFTER)
         for job in lost:
             shutil.rmtree(self.store / _SCRATCH / job.job_id, ignore_errors=True)
-        if lost and self.launcher is not None:
+        failed_queued: list[Job] = []
+        exit_code = self.launcher.exit_code if self.launcher is not None else None
+        if exit_code is not None:
+            failed_queued = self.jobs.fail_queued(
+                "the worker process exited before claiming queued jobs "
+                f"(exit code {exit_code})"
+            )
+            lost.extend(failed_queued)
+        if lost and self.launcher is not None and not failed_queued:
             self.launcher.ensure()
         return lost
 

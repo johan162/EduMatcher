@@ -15,6 +15,8 @@ from edumatcher.models.order import TIF, OrderType
 #: request_tag prefix on amends (then the order's tag), so a refused amend is
 #: told from a refused cancel or order.
 AMEND_RTAG_PREFIX = "AMD-"
+#: request_tag prefix on cancels, so a refused cancel is told from a refused order.
+CANCEL_RTAG_PREFIX = "CXL-"
 
 
 @dataclass(frozen=True)

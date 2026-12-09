@@ -1,3 +1,16 @@
+## [v0.88.0] - 2026-12-08
+
+### 📋 Summary
+This release makes the tading agents more robust by handling rate-limited rejects and not forget them after timeout. Also handle time scale for sim-speedup in breaks and halts as well. It is also the first release that runs a completely clean long term soak test without any remarks or issues. A little step for mankind, a large step for the simulator!
+
+### 🐛 Bug Fixes
+- Handle rate-limit rejects from ALF Gwy by trading agents
+
+### 🚀 Improvements
+- Scale halt and breaks with same speedup constant as the sim-speedup
+
+
+
 ## [v0.87.2] - 2026-12-07
 
 Release Type: minor

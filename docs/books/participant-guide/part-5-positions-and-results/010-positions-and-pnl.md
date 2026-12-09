@@ -190,8 +190,9 @@ cancellations.
 #### `session.state` — session phase transitions
 
 On receipt, `pm-clearing` inserts a `PHASE` row into `session_events` recording
-the new state and the previous state (e.g. `CONTINUOUS` → `CLOSING_AUCTION`).
-This is purely informational — it does not affect P&L, positions, or the EOD
+the new state and the previous state (e.g. `CONTINUOUS` → `CLOSING_AUCTION`),
+stamped with the engine's time of the change (the broadcast's `ts_ns`, the same
+clock as the trades), not the time `pm-clearing` received it. This is purely informational — it does not affect P&L, positions, or the EOD
 mark — and gives `session_events` a running record of every phase transition
 the engine went through during the session. See [`session_events`](#session_events)
 below for the full event-type reference, including which types are (and are not)
@@ -336,7 +337,7 @@ Append-only log of clearing-significant events. Three event types are written:
 |---|---|---|
 | `id` | INTEGER (autoincrement) | Surrogate key |
 | `event_type` | TEXT | `EOD`, `PHASE`, or `GAP` |
-| `ts_ns` | INTEGER | Ingestion timestamp |
+| `ts_ns` | INTEGER | Ingestion timestamp; for `PHASE`, the engine's time of the change (`session.state` `ts_ns`) |
 | `trade_date` | TEXT | Session-timezone date derived from `ts_ns` (default `Europe/Stockholm`; see `locale.session_timezone`) |
 | `payload_json` | TEXT | Event-specific JSON (see table above) |
 

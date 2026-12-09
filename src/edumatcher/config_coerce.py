@@ -71,3 +71,17 @@ def as_str(raw: object, label: str) -> str:
     if not isinstance(raw, str):
         raise ValueError(f"{label} must be a string, got {raw!r}")
     return raw
+
+
+def time_scale_arg(text: str) -> int:
+    """argparse type for ``--time-scale`` (pm-config-deploy, pm-setup): an
+    integer >= 1."""
+    import argparse
+
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise argparse.ArgumentTypeError(f"must be an integer >= 1, not {text!r}")
+    return value

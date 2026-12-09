@@ -51,7 +51,7 @@ Runs the main quality and packaging pipeline and is the primary script used by C
 **What it does:**
 1. Verifies the Poetry environment and required dev tools
 2. Runs `flake8`, `mypy`, and `black --check`
-3. Runs the test suite with coverage enforcement
+3. Runs the test suite with coverage enforcement by default
 4. Updates the README coverage badge locally when `coverage.xml` changes
 5. Builds wheel and source distribution artifacts
 6. Validates the built artifacts with `twine check`
@@ -60,6 +60,7 @@ Runs the main quality and packaging pipeline and is the primary script used by C
 - `--dry-run` - Show commands without executing them
 - `--help` - Display help message
 - `--intro` - Build the Exchange Intro PDF bundle (needed for a release)
+- `--no-cov` - Pass `--no-cov` to pytest, skipping coverage reports, the coverage threshold, and the README coverage badge update
 
 **Requirements:**
 - Poetry installed and available on `PATH`

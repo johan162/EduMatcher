@@ -366,17 +366,23 @@ sequenceDiagram
 
 ### Step 1: deploying the configuration
 
-Which configuration is deployed depends on two variables and on a small stamp
-file, `/data/.container-config`, which records the example name the data
-directory was built from:
+Which configuration is deployed depends on three variables and on two small
+stamp files: `/data/.container-config` records the example name the data
+directory was built from, `/data/.container-time-scale` the circuit-breaker
+time scale it was compiled with. The scale is `EM_SPEED` when that is a whole
+number above 1 and the example is the bundled simulation (`s300-sim`), else
+none (`--time-scale` is then left off):
 
 ```mermaid
 flowchart TD
-    S{"EM_CONFIG_FILE\nset?"} -->|yes| F["pm-setup --no-config\npm-config-deploy EM_CONFIG_FILE\n(delete the stamp)"]
+    S{"EM_CONFIG_FILE\nset?"} -->|yes| F["pm-setup --no-config\npm-config-deploy EM_CONFIG_FILE\n(delete the stamps)"]
     S -->|no| C{"stamp exists and\ndiffers from EM_CONFIG?"}
-    C -->|yes| R["pm-setup --config EM_CONFIG --force\n(redeploy: the example changed)"]
-    C -->|no| K["pm-setup --config EM_CONFIG\n(keeps an existing deployment)"]
-    R --> W["write EM_CONFIG to the stamp"]
+    C -->|yes| R["pm-setup --config EM_CONFIG --force --time-scale N\n(redeploy: the example changed)"]
+    C -->|no| T{"deployed, and the scale\ndiffers from its stamp?"}
+    T -->|yes| RS["pm-setup --config EM_CONFIG --force --time-scale N\n(redeploy: EM_SPEED changed)"]
+    T -->|no| K["pm-setup --config EM_CONFIG --time-scale N\n(keeps an existing deployment)"]
+    R --> W["write EM_CONFIG and the scale to the stamps"]
+    RS --> W
     K --> W
 ```
 
@@ -388,7 +394,14 @@ In practice:
 - **A bundled example** (`EM_CONFIG`) is deployed once and then kept across
   restarts. That is what you want when you have edited
   `data/ref_data/engine_config.yaml` by hand. Naming a *different* example
-  redeploys.
+  redeploys, and so does a new `EM_SPEED` for the simulation; either
+  replaces your hand edits with the example.
+- **The simulation's circuit breakers run in sim time.** With `EM_SPEED=24`
+  the `s300-sim` example is compiled with every breaker duration divided by
+  24 (`time_scale`), so a 3-minute halt lasts 7.5 seconds of wall time, 3
+  minutes of the compressed day. Other examples, and a file of your own, are
+  not scaled; a file of your own can set `time_scale` itself (with
+  `simulation: true`).
 
 Either way the result is `/data/ref_data/engine_config.json`, the compiled
 configuration every process reads.
@@ -958,7 +971,7 @@ GUI ports.
 | Variable | Set by | Effect |
 |---|---|---|
 | `EM_SSH` | `compose.ssh.yaml` | `1` starts `sshd` |
-| `EM_SPEED` | AI-sim image and compose file | Not `1`: export `EDUMATCHER_SCHEDULER_SPEED` so the calendar runs faster |
+| `EM_SPEED` | AI-sim image and compose file | Not `1`: export `EDUMATCHER_SCHEDULER_SPEED` so the calendar runs faster; a whole number above 1 also compiles the `s300-sim` example's circuit-breaker durations divided by it ([step 1](#step-1-deploying-the-configuration)) |
 | `EM_START` | AI-sim compose file | Export `EDUMATCHER_SCHEDULER_START`: where an accelerated calendar begins |
 | `EM_RESTART_DEAD` | AI-sim image | `1`: every minute, restart any process of the profile that has died |
 | `EM_STOP_TIMEOUT` | nothing (default `60`) | Seconds `pm-opctl-cli stop --timeout` may take in total when the container stops. Keep it at least 10 below `stop_grace_period`; a value that is not a positive number is replaced by `60`, with a warning in the container log |

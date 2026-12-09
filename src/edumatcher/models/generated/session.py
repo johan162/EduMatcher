@@ -157,6 +157,14 @@ _SESSION_STATE_FIELDS: tuple[dict[str, Any], ...] = (
         "doc": "",
     },
     {
+        "name": "ts_ns",
+        "type": "int",
+        "unit": "epoch_nanos",
+        "required": True,
+        "doc": "When the state took effect, in Unix epoch nanoseconds, on the engine's clock: read after the transition's uncross and expiries, so the auction prints come before it and the first trade of the new phase after it, as `trade.executed.ts_ns` orders them. Subscribers that file the change beside trades (pm-clearing's `PHASE` rows) use this, not their own receipt time, which lags by whatever backlog the transition's own prints made (X60).",
+        "constraints": {"ge": 0},
+    },
+    {
         "name": "command_id",
         "type": "string",
         "unit": None,
@@ -177,6 +185,7 @@ class SessionState:
     """
 
     state: str
+    ts_ns: int  # unit: epoch_nanos
     prev_state: str = ""
     next: NextTransition | None = None
     command_id: str = ""
@@ -198,6 +207,8 @@ class SessionState:
             )
         if self.next is not None:
             self.next.validate()
+        if self.ts_ns < 0:
+            raise MessageValidationError(f"ts_ns: {self.ts_ns!r} must be >= 0")
         if len(self.command_id) > 64:
             raise MessageValidationError(
                 f"command_id: length {len(self.command_id)} exceeds max_len 64"
@@ -215,6 +226,7 @@ class SessionState:
             state=str(p["state"]),
             prev_state=str(p.get("prev_state", "")),
             next=None if p.get("next") is None else NextTransition.from_dict(p["next"]),
+            ts_ns=int(p["ts_ns"]),
             command_id=str(p.get("command_id", "")),
         )
 
@@ -222,6 +234,7 @@ class SessionState:
         """Return the bus payload, in the spec's declared field order."""
         payload: dict[str, Any] = {
             "state": self.state,
+            "ts_ns": self.ts_ns,
         }
         if self.prev_state:
             payload["prev_state"] = self.prev_state

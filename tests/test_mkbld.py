@@ -1,4 +1,4 @@
-"""Verify npm batching in the build script without running a full build."""
+"""Verify build script behavior without running a full build."""
 
 import os
 from pathlib import Path
@@ -9,6 +9,41 @@ import pytest
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "mkbld.sh"
 NPM_COMMANDS = ["install", "run typecheck", "run lint", "test"]
+
+
+@pytest.mark.parametrize("no_cov", [False, True])
+def test_pytest_coverage_option(tmp_path: Path, no_cov: bool) -> None:
+    poetry = tmp_path / "poetry"
+    poetry.write_text(
+        '#!/bin/bash\n[ "$*" = "version --short" ] && echo 0.0.0\n',
+        encoding="utf-8",
+    )
+    poetry.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"}
+    env.pop("CI", None)
+    env.pop("GITHUB_ACTIONS", None)
+    options = ["--dry-run", "--no-docs", "--no-npm"]
+    if no_cov:
+        options.append("--no-cov")
+    result = subprocess.run(
+        ["/bin/bash", str(SCRIPT), *options],
+        cwd=SCRIPT.parents[1],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    commands = [
+        line.split("Would execute: ", 1)[1]
+        for line in result.stdout.splitlines()
+        if "Would execute: poetry run pytest " in line
+    ]
+    (command,) = commands
+    args = shlex.split(command)
+    assert ("--no-cov" in args) is no_cov
+    assert any(arg.startswith("--cov-fail-under=") for arg in args) is not no_cov
+    assert ("Would compare coverage.xml checksum" in result.stdout) is not no_cov
 
 
 def _make_apps(tmp_path: Path, count: int) -> list[Path]:

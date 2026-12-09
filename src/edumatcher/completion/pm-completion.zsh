@@ -2121,6 +2121,7 @@ _shtab_pm_config_deploy_options=(
   "(- : *)"{-h,--help}"[show this help message and exit]"
   "(- : *)--version[show program\'s version number and exit]"
   "--example[Use a bundled example config instead of SOURCE, e.g. \'s3-basic\' for docs\/examples\/ref_data\/s3-basic-setup\/engine_config.yaml\; append \'-nomm\' for the no-market-maker-quotes variant, e.g. \'s3-basic-nomm\']:NAME:"
+  "--time-scale[Simulated time runs N times faster than the wall clock (EM_SPEED)\: divide every circuit-breaker duration by N. Replaces the file\'s time_scale\; needs simulation\: true]:N:"
   "--check[Validate and compile, but install nothing]"
   "--show[Print the deployed configuration paths and exit]"
   ":Authored engine_config.yaml to validate, compile and install:"
@@ -4897,6 +4898,7 @@ _shtab_pm_setup_options=(
   "--show[Print the data directory that would be used and exit]"
   "--config[Bundled example config to deploy, e.g. \'s1-basic\', \'s3-nominal\', \'s10-complex\', or \'s150-basic\' (resolves under docs\/examples\/ref_data\/\; append \'-nomm\' for the no-market-maker-quotes variant, e.g. \'s1-basic-nomm\'\; default\: \'s10-basic\')]:NAME:"
   "--force[Recompile and overwrite an already-deployed configuration]"
+  "--time-scale[Simulated time runs N times faster than the wall clock (EM_SPEED)\: divide every circuit-breaker duration by N (see pm-config-deploy)]:N:"
   "--no-config[Only create the data directory\; do not deploy an example config]"
 )
 

@@ -2,7 +2,14 @@
 
 Date: 2026-12-08
 
-Status: planned. Nothing implemented.
+Status: WP-TS01 and WP-TS02 done 2026-12-09; WP-TS03 soak done 2026-12-09:
+the breaker timers now run in sim time (§6). Two follow-ups: half the reopen
+auctions no longer cross (the AI traders' cadence is still wall-clock), and
+an A4 failure from pm-clearing's receipt-time phase stamps (X60, not caused
+by the scale; fixed 2026-12-09, uncommitted, confirmed by the wp14 soak, §7).
+WP-TS04 (the agents' halt cadence follows the scale) done 2026-12-09,
+uncommitted, soak pending (§8). Q1–Q3 taken as recommended. Where the build differs from the
+plan, see §5.
 
 ## 1. Problem
 
@@ -127,3 +134,164 @@ too (separate work), not the breaker.
 - **Q3.** Should the operator dashboard and `pm-opctl-cli health` show the
   scale? Recommended: no for now; it is in `system.startup` and
   `pm-config-show`.
+
+## 5. As built (2026-12-09)
+
+- **WP-TS01.** `config_loader.engine_config_from_raw` reads `time_scale`
+  (an int >= 1, not a bool; above 1 only with `simulation: true`), keeps it
+  on `EngineConfig.time_scale` and divides each symbol's breaker durations
+  after the merge (`_scale_circuit_breaker`, new objects: symbols share the
+  default expansion ladder). A positive duration stays at least 1 ns; the
+  random tail may reach 0. `load_engine_config(path, time_scale=)` replaces
+  the file's value. pm-cverifier: new code `S136`. Because the compiled
+  artifact holds the divided values, the engine, replay and forensics need
+  no change: tested with a recorded halt day at ×24 (D12, E1, E2, E4 pass;
+  the call lasts 25 s + a tail of at most 1.25 s).
+- **WP-TS02.** `pm-config-deploy --time-scale N`, `pm-setup --time-scale N`
+  (shared argparse type `config_coerce.time_scale_arg`). The entrypoint
+  scales **only the bundled simulation** (`s300-sim*`): another example is
+  not a simulation, and deploying it scaled would refuse and stop the
+  container. A file of your own (`EM_CONFIG_FILE`) is not scaled either; it
+  can set `time_scale` itself. The scale has its own stamp,
+  `/data/.container-time-scale`, not a suffix on `.container-config`
+  (`refuse_shrink` parses that one for the trader count). A changed scale
+  redeploys with `--force`, which, like a changed example, replaces hand
+  edits of the deployed YAML.
+- **s300-sim is now `simulation: true`** (`mks300.sh` writes it; the
+  regenerated `engine_base.yaml` differs from the checked-in one only in the
+  header). It always was a simulation; without the marker it could not be
+  scaled.
+- **Not done (follow-up):** config-gui and pm-config-gen know nothing of
+  `time_scale`, so pm-config-show lists it as an unrecognised key under
+  `--all`; whether a config-gui round trip keeps it is not checked.
+
+## 6. WP-TS03 result (2026-12-09)
+
+Image `0.87.2-wpts` (develop bb0f46503, the sim-agent pacing fix, plus the
+WP-TS01/02 tree), the wp13 harness: 300 AI traders, `EM_SPEED=24`, seven
+hours (00:53–07:54), fresh data directory, quiet host, forensics `--slow`
+until 08:40. The container logged "durations divided by 24". Data:
+`wpts-runs/`. Both runs measured with the same script over the audit.
+
+| Measure | wp13 (unscaled) | WP-TS03 (×24) | Expected |
+|---|---:|---:|---|
+| Halts (L1 / L2 / L3) | 3,168 (3,114 / 52 / 2) | 3,321 (3,224 / 95 / 2) | — |
+| Halts per symbol-day | 1.51 | 1.58 | clearly fewer: **no** |
+| Median halt, wall: L1 / L2 | 190.5 s / 601.4 s | **8.1 s / 25.9 s** | 7.5 s / 25 s + tail ≤ 1.25 s: yes |
+| Longest L1 halt, wall | 350.7 s | 14.4 s | — |
+| Most symbols halted at once | 179 | **31** | under 20: close |
+| Halts ended by the closing backstop | 698 | 4 | — |
+| E6 books left out per restart (X57) | 80 (3,041 / 38) | **6.4** (245 / 38) | under 5: close |
+| Reopen auctions without a cross | 18 of 3,159 (0.6 %) | **1,742 of 3,321 (52 %)** | close to wp12: **no** |
+| ALF `RATE_LIMITED` refusals | 513 | **0** | 0 (bb0f46503) |
+| Cancels "forgotten" by an agent | 64 | **0** | 0 (bb0f46503) |
+| Forensics FAIL / PASS (of 53) | 0 / 53 | 1 / 52 (A4, X60) | 53 / 53 |
+
+The scaling works as designed: each L1 halt lasts 7.5 s plus the random
+tail, L2 25 s, and an L3 (no halt duration) runs to the close. D11, D12,
+E2 (no divergence), E6 and E7 pass on the scaled
+data, as the WP-TS01 test predicted. Almost no halt now runs into the close
+(4 instead of 698), and the concurrent maximum is down from 60 % of the
+symbols to 10 %.
+
+Two expectations were wrong:
+
+- **Halts per symbol-day did not fall.** The window now spans 5 sim
+  minutes instead of 2 sim hours, but the halt count is the same. So the
+  halts come from fast moves (stop cascades, news jumps) that cross 4 % in
+  seconds either way, not from slow drift against an old reference. Not a
+  problem; the count is the sim's volatility, not the timer.
+- **Half the reopen auctions do not cross.** The AI traders' decision
+  cadence (`tempo.decisions_per_min`) is wall-clock, so a 7.5-second call
+  collects about 1/24 of the orders the 180-second one did. Too few to meet
+  on both sides, the call ends without a print and the symbol resumes
+  continuous on its resting book. This is correct engine behaviour, but it
+  loses most of the reopen-auction teaching value the WP-HP01–03 work
+  restored. As §3 said: scale the agents' cadence in a call phase (or for a
+  halted symbol give each agent a decision at the halt), separate sim
+  work, not the breaker.
+
+The A4 failure (3 UNP trades at day 2's open) is not caused by the scale:
+pm-clearing stamped its `PHASE` rows with its own receipt time. Fixed as X60
+(the engine's `ts_ns` in `session.state`); see the Sim Forensics workplan.
+
+## 7. Confirmation soak wp14 (2026-12-09)
+
+Image `0.88.0-wp14` (develop c0d406672 plus the X60 fix), the same harness:
+300 AI traders, `EM_SPEED=24`, seven hours (09:38–16:38), fresh data
+directory, quiet host, forensics `--slow` until 17:25. Data: `wp14-runs/`.
+
+| Measure | WP-TS03 | wp14 |
+|---|---:|---:|
+| Halts (L1 / L2 / L3) | 3,321 (3,224 / 95 / 2) | 3,309 (3,204 / 101 / 4) |
+| Halts per symbol-day | 1.58 | 1.58 |
+| Median halt, wall: L1 / L2 | 8.1 s / 25.9 s | 8.2 s / 25.8 s |
+| Longest L1 halt, wall | 14.4 s | 14.8 s |
+| Most symbols halted at once | 31 | 33 |
+| Halts ended by the closing backstop | 4 | 6 |
+| Reopen auctions without a cross | 1,742 of 3,321 (52 %) | 1,739 of 3,309 (53 %) |
+| A4 "stop-cascade prints after an uncross" | 3,340 | **102** |
+| Forensics FAIL / PASS (of 53) | 1 / 52 (A4) | **0 / 53** |
+
+X60 is confirmed. With the `PHASE` rows on the engine's clock, A4 passes and
+its cascade allowance now covers only true cascades, 3 % of the earlier
+count. So almost all of the 3,340 were trades in pm-clearing's receipt lag,
+as the X60 entry suspected.
+
+The scaled breaker reproduces: every halt figure is within run-to-run noise
+of WP-TS03. Load is unchanged too: engine p99 handle time 2.1 ms, the same
+per-thread CPU, and no engine-latency threshold this time (WP-TS03 had one
+CRIT). The 300 `GATEWAY_SHUTDOWN` and 575 "session lost / cannot reach ALF"
+warnings from pm-ai-swarm all fall within 150 ms at 16:38:18. That is the
+stack stopping at the end of the run, not a fault. WP-TS03 logged only 38,
+also at its stop; the difference is probably how the shutdown races
+the log server.
+
+Still open, as in §6: about half of the reopen auctions end without a cross
+because the agents' cadence is in wall-clock time.
+
+
+## 8. WP-TS04: the AI traders' halt cadence follows the scale (2026-12-09)
+
+The follow-up from §6 and §7: about half of the reopening calls ended
+without a cross because the agents decided at their wall-clock pace in a call
+cut to 1/24.
+
+- **Where the scale comes from.** `system.session_status` has a new required
+  `time_scale` (spec `system.yaml`): the engine configuration's value, 1 when
+  unscaled. pm-ai-swarm already asks for the status at start and at every
+  resync (`MarketState.time_scale`). So the agents use exactly the scale the
+  breaker timers were compiled with, with nothing extra to deploy. A
+  configuration of your own with `time_scale` gets it too, and a non-whole
+  `EM_SPEED`, which leaves the breakers unscaled, leaves the agents unscaled.
+- **What scales.** Only decisions on a symbol in a circuit-breaker halt
+  (`_in_halt_call`; an operator halt is not a call). A second Poisson clock
+  in `Agent` runs while any symbol of the agent's universe is in a halt call.
+  Its rate is the usual rate (with `rate_scale` and the intraday multiplier)
+  × (`time_scale` − 1) × halted / universe size, and it decides only on the
+  halted symbols. With the main clock's share on top, each halted symbol gets
+  `time_scale` times its usual rate: per sim second, what it would get
+  unscaled. The clock is redrawn whenever the number of halted symbols
+  changes. At `time_scale` 1 it never draws, so unscaled runs are unchanged
+  (the same random stream).
+- **Not scaled:** continuous trading, the scheduled auctions and the swarm
+  budget. Scaling everything by 24 would be 24 times the load, and the
+  budget controller would steer it back down anyway.
+- **Load.** On the §7 soak about 1.1 symbols were halted on average and 33
+  at most. The extra rate is about 23 × 1.1 / 300 ≈ 8 % of the swarm's on
+  average, and up to about 2.5 times the swarm's rate for the seconds of the
+  worst cluster. The per-agent send bucket and the budget controller (which
+  counts these actions too) bound it.
+- **Tests:** `TestHaltClockScale` (agent: about 6 orders on a halted symbol
+  in 60 s unscaled, about 144 at ×24; none for an operator halt; the clock
+  stops at the resume), `test_the_status_carries_the_engine_time_scale`
+  (market state), `test_the_session_status_reply_carries_the_time_scale`
+  (engine).
+- **REST:** `GET /api/v1/session` passes the status through, so it now
+  returns `time_scale` too. The OpenAPI example has it, and
+  `spec/rest/openapi.json` is regenerated (`make openapi`). clearing-gui's `SessionInfo` schema gained the
+  field, because its contract test requires the exact field set.
+- **Docs:** ai-traders "accelerated time" chapter; the message reference is
+  generated.
+- **To verify on the next soak:** reopening auctions without a cross, down
+  from 53 % towards wp13's 0.6 %, and the engine's load during halt clusters.

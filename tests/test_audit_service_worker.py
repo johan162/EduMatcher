@@ -71,6 +71,48 @@ def _scratch(app: Any) -> list[Path]:
     return sorted(root.iterdir()) if root.exists() else []
 
 
+def test_worker_memory_limit_allows_startup_address_space() -> None:
+    import subprocess
+    import sys
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from edumatcher.audit.service.worker import _limit_memory; "
+            "_limit_memory(4096)",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_queued_jobs_fail_when_worker_exits_before_claiming(app: Any) -> None:
+    body = _pin(app)
+    service = app.state.audit
+    launcher = WorkerLauncher(Path(service.store), ["--memory-mb", "-1"])
+    service.launcher = launcher
+    launcher.ensure()
+    try:
+        pid = launcher.pid
+        assert pid is not None
+        _until(lambda: launcher.exit_code is not None, "the worker to exit")
+
+        lost = service.reconcile()
+        job = service.jobs.get(body["prepare"]["job_id"])
+
+        assert job is not None
+        assert (job.state, job.reason) == ("failed", "WORKER_LOST")
+        assert "exit code 1" in (job.detail or "")
+        assert [ended.job_id for ended in lost] == [job.job_id]
+        assert launcher.pid == pid, "reconciliation restarted the failed worker"
+    finally:
+        launcher.stop()
+
+
 # --- Preparing ------------------------------------------------------------------
 
 
@@ -299,9 +341,7 @@ def greedy(snapshot, out, report):
     out.mkdir(parents=True)
     return {"held": bytearray(1024 * 1024 * 1024)}
 worker.build_generation = greedy
-with open("/proc/self/status") as f:
-    size_mb = next(int(ln.split()[1]) for ln in f if ln.startswith("VmSize")) // 1024
-worker._limit_memory(size_mb + 256)  # the worker's own cap, 256 MiB above now
+worker._limit_memory(256)  # 256 MiB above the worker's startup size
 jobs = JobStore(store / "jobs.db")
 job = jobs.claim(0)
 worker.run_job(store, jobs, job, timeout_s=60, min_free_mb=1)
@@ -310,7 +350,6 @@ print(json.dumps({"state": done.state, "reason": done.reason, "detail": done.det
 """
 
 
-@pytest.mark.skipif(not Path("/proc/self/status").exists(), reason="needs Linux /proc")
 def test_a_build_over_the_memory_cap_fails_its_job_visibly(app: Any) -> None:
     """Design §11.1: worker memory is bounded, "with a visible failure
     rather than host exhaustion". The cap is the worker's real
