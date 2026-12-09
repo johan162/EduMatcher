@@ -10327,7 +10327,7 @@
         },
         {
           "id": "KC-09-20-5",
-          "text": "Without implied functionality, an arbitrageur could collect $0.02 per barrel risk-free from these three orders"
+          "text": "Ignoring fees, an arbitrageur could earn $0.02 per barrel if all three legs execute at the quoted prices; without implied functionality, the separate executions carry leg risk"
         }
       ]
     },

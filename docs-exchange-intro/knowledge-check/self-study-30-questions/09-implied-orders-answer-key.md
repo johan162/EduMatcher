@@ -1,6 +1,6 @@
 # Answer Key — Implied Orders Knowledge Check, Variant 09
 
-Correct statements are listed per question. Scoring: +1 per correct selection, -2 per incorrect selection, 0 for unselected, floor of 0 overall. The maximum possible score equals the total number of true statements below (99).
+Correct statements are listed per question. Scoring: +1 per correct selection, -2 per incorrect selection, 0 for unselected, floor of 0 overall. The maximum possible score equals the total number of true statements below (98).
 
 Conventions as in the quiz: S = Near − Far, one lot = 1,000 barrels, prices per barrel. "Cash paid" (c) is positive when an order pays money and negative when it receives money.
 
@@ -18,7 +18,7 @@ Conventions as in the quiz: S = Near − Far, one lot = 1,000 barrels, prices pe
 | 10 | A, C, E | | 25 | A, C, E |
 | 11 | C, D, E | | 26 | A, C, D |
 | 12 | A, C, D, E | | 27 | B, C, D |
-| 13 | A, C, D, E | | 28 | B, C, D, E |
+| 13 | A, C, D, E | | 28 | C, D, E |
 | 14 | B, C, D, E | | 29 | A, B, D, E |
 | 15 | A, B, C | | 30 | A, C, D, E |
 
@@ -196,7 +196,7 @@ Each implied February lot costs (January ask) − (spread bid). Walk both ladder
 - **B — true.** B bids up to −2.00 and −2.02 is cheaper, so B trades 10 spreads at the resting price −$2.02: B buys January at $74.95 and sells February to K at $76.97.
 - **C — false.** The improvement goes to the real order that arrives *last*, because trades happen at the resting side's price. Here that is B.
 - **D — true.** K's bid is used up, so the implied ask is gone; B's remaining 25 − 10 = 15 spreads rest at −$2.00 (and, with the 30 January lots left, they imply a February ask at $76.95 × 15).
-- **E — true.** Sell 10 spreads to B at −2.00, buy January at 74.95, sell February to K at 76.97: 76.97 − 74.95 − 2.00 = **+$0.02** per barrel ($20 per lot), with no risk if all three fill.
+- **E — true.** Ignoring fees, the three fills produce 76.97 − 74.95 − 2.00 = **+$0.02** per barrel ($20 per lot). Without implied functionality, the legs cannot be committed atomically, so the arbitrageur faces leg risk until all three execute.
 
 ### 21. Tick rounding, an implied ask — A, C, E
 
@@ -254,7 +254,7 @@ Each implied February lot costs (January ask) − (spread bid). Walk both ladder
 - **D — true.** Sep bid + Oct ask: 75.90 − 76.83 = **−0.93** (implied IN), quantity min(10, 8) = 8.
 - **E — false.** A generation-1 Sep/Nov bid needs two *real* orders (a real November ask or a real Sep/Oct bid). Those exist only as implied quotes, so a generation-1 engine shows nothing.
 
-### 28. Best route, numerically — B, C, D, E
+### 28. Best route, numerically — C, D, E
 
 Edge costs for a March buyer: Jan ask 50.00, Feb ask 50.40, Mar ask 50.95; Jan → Feb 0.35; Feb → Mar 0.40; Jan → Mar 0.85. Run Bellman–Ford by rounds:
 
@@ -265,7 +265,7 @@ Edge costs for a March buyer: Jan ask 50.00, Feb ask 50.40, Mar ask 50.95; Jan �
 | 3 (generation ≤ 2) | 50.00 | 50.35 | min(50.80, 50.35 + 0.40) = **50.75** |
 
 - **A — false.** Best-price search is a shortest-path problem; each round touches every edge once and needs no route enumeration. The trouble lies in allocation, depth, fan-out and atomicity, not in finding the best price.
-- **B — true.** A cycle has a zero position vector; if its total weight is non-negative the orders could trade with each other. A correctly running engine leaves none at rest within its enabled depth.
+- **B — false.** A zero-weight cycle is locked (prices meet); only a strictly positive cycle is crossed (there is a surplus). "Non-negative" incorrectly includes both cases.
 - **C — true.** Round 2 gives 50.80 (real February ask + Feb/Mar spread bid).
 - **D — true.** 50.00 (Jan ask) + 0.35 (Jan/Feb bid) + 0.40 (Feb/Mar bid) = 50.75, using three real orders.
 - **E — true.** Round 3 gives 50.75.
