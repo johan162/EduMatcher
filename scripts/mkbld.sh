@@ -2,7 +2,7 @@
 # Build Script
 # Description: Automates testing, static analysis, formatting checks, and package building.
 # CI/CD Support: Yes. Can be run in CI environments.
-# Usage: ./scripts/mkbld.sh [--dry-run] [--help]
+# Usage: ./scripts/mkbld.sh [--dry-run] [--help] [--no-cov]
 #
 # Example: ./scripts/mkbld.sh
 # Example: ./scripts/mkbld.sh --dry-run
@@ -19,7 +19,7 @@ declare GITHUB_USER="johan162"
 declare SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 declare PROGRAMNAME="edumatcher"
 declare PROGRAMNAME_PRETTY="EduMatcher"
-declare COVERAGE="80"
+declare COVERAGE="90"
 
 # Detect CI environment
 if [ -n "${CI:-}" ] || [ -n "${GITHUB_ACTIONS:-}" ]; then
@@ -49,6 +49,7 @@ fi
 DRY_RUN=false
 HELP=false
 BUILD_INTRO=false
+NO_COV=false
 NO_DOCS=false
 NO_NPM=false
 
@@ -342,7 +343,7 @@ DESCRIPTION:
     and validates the built package.
     
     This script performs a complete build and validation process:
-    1. Runs pytest with coverage reporting
+    1. Runs pytest with coverage reporting by default
     2. Performs static analysis with flake8 and mypy
     3. Checks code formatting with black
     4. Builds the Python package
@@ -355,6 +356,7 @@ OPTIONS:
     --dry-run       Print commands that would be executed without running them
     --help          Show this help message and exit
     --intro         Also build the Exchange Intro PDF bundle (skipped by default)
+    --no-cov        Run pytest without coverage reporting or a coverage threshold
     --no-docs       Skip all documentation builds (PDF and HTML)
 
 REQUIREMENTS:
@@ -387,6 +389,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --intro)
             BUILD_INTRO=true
+            shift
+            ;;
+        --no-cov)
+            NO_COV=true
             shift
             ;;
         --no-docs)
@@ -509,11 +515,19 @@ run_command "make check" "Running static analysis and formatting checks with Mak
 
 echo ""
 print_step_colored ""
-print_step_colored "🧪 PHASE 3: CHECKING UNIT TESTS & COVERAGE"
+if [ "$NO_COV" = true ]; then
+    print_step_colored "🧪 PHASE 3: CHECKING UNIT TESTS (NO COVERAGE)"
+    PYTEST_COV="--no-cov"
+    PYTEST_DESCRIPTION="Running tests without coverage"
+else
+    print_step_colored "🧪 PHASE 3: CHECKING UNIT TESTS & COVERAGE"
+    PYTEST_COV="--cov-fail-under=${COVERAGE}"
+    PYTEST_DESCRIPTION="Running tests with coverage"
+fi
 print_step_colored ""
 
 previous_coverage_checksum=""
-if [ "$DRY_RUN" = false ] && [ -f "coverage.xml" ]; then
+if [ "$NO_COV" = false ] && [ "$DRY_RUN" = false ] && [ -f "coverage.xml" ]; then
     previous_coverage_checksum="$(shasum -a 256 coverage.xml | awk '{print $1}')"
     print_sub_step "Recorded existing coverage.xml checksum"
 fi
@@ -591,13 +605,12 @@ else
     PYTEST_TEE=""
 fi
 
-print_sub_step "Running pytest with coverage"
-# Step 3.2: Run tests with coverage
-run_command "poetry run pytest -n logical tests/ ${PYTEST_QUIET} --cov-fail-under=${COVERAGE}${PYTEST_TEE}" "Running tests with coverage"
+# Step 3.2: Run pytest
+run_command "poetry run pytest -n logical tests/ ${PYTEST_QUIET} ${PYTEST_COV}${PYTEST_TEE}" "$PYTEST_DESCRIPTION"
 [ -z "$PYTEST_DONE" ] || touch "$PYTEST_DONE"
 
 # Step 3.3: Update coverage badge in README
-if [ "$CI_MODE" = false ] && [ "$DRY_RUN" = false ]; then
+if [ "$NO_COV" = false ] && [ "$CI_MODE" = false ] && [ "$DRY_RUN" = false ]; then
     current_coverage_checksum=""
     if [ -f "coverage.xml" ]; then
         current_coverage_checksum="$(shasum -a 256 coverage.xml | awk '{print $1}')"
@@ -615,7 +628,7 @@ if [ "$CI_MODE" = false ] && [ "$DRY_RUN" = false ]; then
             print_warning "Coverage badge update script not found"
         fi
     fi
-elif [ "$CI_MODE" = false ] && [ "$DRY_RUN" = true ]; then
+elif [ "$NO_COV" = false ] && [ "$CI_MODE" = false ] && [ "$DRY_RUN" = true ]; then
     print_sub_step "Would compare coverage.xml checksum before updating README badge"
 fi
 
@@ -697,9 +710,11 @@ if [ "$DRY_RUN" = false ]; then
     else
         print_warning "No artifacts found in 'dist/'!"
     fi
-    echo ""
-    echo "📊 Coverage report:"
-    echo "     - [htmlcov/index.html](htmlcov/index.html)"
+    if [ "$NO_COV" = false ]; then
+        echo ""
+        echo "📊 Coverage report:"
+        echo "     - [htmlcov/index.html](htmlcov/index.html)"
+    fi
 else
     echo ""
     print_warning_colored "DRY-RUN completed. No commands were executed."
