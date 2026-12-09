@@ -1,0 +1,2468 @@
+[
+ {
+  "area": "trading",
+  "method": "POST",
+  "path": "/api/v1/orders",
+  "summary": "Submit an order",
+  "params": [
+   {
+    "name": "wait",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
+   }
+  ],
+  "body": "OrderRequest"
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/orders",
+  "summary": "List my orders",
+  "params": []
+ },
+ {
+  "area": "trading",
+  "method": "DELETE",
+  "path": "/api/v1/orders/{order_id}",
+  "summary": "Cancel an order",
+  "params": [
+   {
+    "name": "order_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Engine order id, as the submit reply returned it."
+   },
+   {
+    "name": "wait",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
+   },
+   {
+    "name": "request_tag",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Caller label echoed on the cancel's outcome event."
+   }
+  ]
+ },
+ {
+  "area": "trading",
+  "method": "PATCH",
+  "path": "/api/v1/orders/{order_id}",
+  "summary": "Amend an order",
+  "params": [
+   {
+    "name": "order_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Engine order id, as the submit reply returned it."
+   },
+   {
+    "name": "wait",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
+   }
+  ],
+  "body": "AmendRequest"
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/orders/{order_id}",
+  "summary": "Get one order",
+  "params": [
+   {
+    "name": "order_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Engine order id, as the submit reply returned it."
+   }
+  ]
+ },
+ {
+  "area": "trading",
+  "method": "POST",
+  "path": "/api/v1/orders/{order_id}/replace",
+  "summary": "Replace an order",
+  "params": [
+   {
+    "name": "order_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Engine order id, as the submit reply returned it."
+   },
+   {
+    "name": "wait",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
+   }
+  ],
+  "body": "OrderRequest"
+ },
+ {
+  "area": "trading",
+  "method": "POST",
+  "path": "/api/v1/oco",
+  "summary": "Submit an OCO pair",
+  "params": [
+   {
+    "name": "wait",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
+   }
+  ],
+  "body": "OcoRequest"
+ },
+ {
+  "area": "trading",
+  "method": "DELETE",
+  "path": "/api/v1/oco/{oco_id}",
+  "summary": "Cancel an OCO pair",
+  "params": [
+   {
+    "name": "oco_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The `oco_id` you submitted the pair with."
+   },
+   {
+    "name": "wait",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
+   },
+   {
+    "name": "request_tag",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Caller label echoed on the cancel's ack."
+   }
+  ]
+ },
+ {
+  "area": "trading",
+  "method": "POST",
+  "path": "/api/v1/combos",
+  "summary": "Submit a combo order",
+  "params": [
+   {
+    "name": "wait",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
+   }
+  ],
+  "body": "ComboRequest"
+ },
+ {
+  "area": "trading",
+  "method": "DELETE",
+  "path": "/api/v1/combos/{combo_id}",
+  "summary": "Cancel a combo order",
+  "params": [
+   {
+    "name": "combo_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The `combo_id` you submitted the combo with."
+   },
+   {
+    "name": "wait",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pass `ack` to hold the response until the engine acknowledges the request (up to the gateway's `wait_ack_sec`). Without it the call returns immediately with a `PENDING` status and the verdict arrives on the private WebSocket."
+   },
+   {
+    "name": "request_tag",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Caller label echoed on the cancel's ack."
+   }
+  ]
+ },
+ {
+  "area": "trading",
+  "method": "POST",
+  "path": "/api/v1/mass-cancel",
+  "summary": "Cancel all my orders",
+  "params": [],
+  "body": "MassCancelRequest"
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/reference",
+  "summary": "Full reference bundle",
+  "params": []
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/reference/config-version",
+  "summary": "Reference config version",
+  "params": []
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/reference/symbols",
+  "summary": "Reference: symbols",
+  "params": []
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/reference/risk",
+  "summary": "Reference: risk levels",
+  "params": []
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/reference/indexes",
+  "summary": "Reference: indexes",
+  "params": []
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/reference/schedule",
+  "summary": "Reference: trading schedule",
+  "params": []
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/symbols",
+  "summary": "My tradable symbols",
+  "params": []
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/news",
+  "summary": "Latest news",
+  "params": [
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Headlines per page (1-500)."
+   },
+   {
+    "name": "offset",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Headlines to skip, newest first."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only headlines at or after this ISO-8601 time; one without a timezone is UTC."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only headlines at or before this ISO-8601 time; one without a timezone is UTC."
+   },
+   {
+    "name": "filter",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "A symbol or a sector (any case). A symbol also matches its sector's headlines, a sector its symbols'; MARKET headlines always match."
+   },
+   {
+    "name": "status",
+    "in": "query",
+    "required": false,
+    "type": "enum(RUMOUR,CONFIRMED,RETRACTED)|null",
+    "description": "Only headlines with this status."
+   },
+   {
+    "name": "sentiment",
+    "in": "query",
+    "required": false,
+    "type": "enum(positive,negative)|null",
+    "description": "Only good (sentiment > 0) or bad (< 0) news."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/companies/{symbol}",
+  "summary": "Company profile",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Instrument, e.g. `AAPL` (case-insensitive)."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/session",
+  "summary": "Session state",
+  "params": []
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/halts",
+  "summary": "Halted symbols",
+  "params": []
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/positions",
+  "summary": "My positions",
+  "params": []
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/status",
+  "summary": "Who am I",
+  "params": []
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/book/{symbol}",
+  "summary": "Order book snapshot",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Instrument, e.g. `AAPL` (case-insensitive)."
+   },
+   {
+    "name": "levels",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "How many price levels to return per side."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/book",
+  "summary": "Top of book, all symbols",
+  "params": []
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/history/orders",
+  "summary": "My order events",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive), e.g. `AAPL`."
+   },
+   {
+    "name": "event_type",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this event type: ACK, REJECT, FILL, AMEND, CANCEL, EXPIRE, or a COMBO_/OCO_/QUOTE_ variant (case-insensitive). Unknown values are a 400, not an empty page."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the exchange timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Start of range, inclusive: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "End of range: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows per page (1-5000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pagination cursor: the previous page's `next_cursor`. Opaque -- pass it back unchanged with the same filters."
+   }
+  ]
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/history/orders/{order_id}",
+  "summary": "One order's event timeline",
+  "params": [
+   {
+    "name": "order_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Engine order id, as the submit reply returned it."
+   }
+  ]
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/history/fills",
+  "summary": "My fills",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive), e.g. `AAPL`."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the exchange timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Start of range, inclusive: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "End of range: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows per page (1-5000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pagination cursor: the previous page's `next_cursor`. Opaque -- pass it back unchanged with the same filters."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/history/trades",
+  "summary": "Executed trades",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive), e.g. `AAPL`."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the exchange timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Start of range, inclusive: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "End of range: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows per page (1-5000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pagination cursor: the previous page's `next_cursor`. Opaque -- pass it back unchanged with the same filters."
+   },
+   {
+    "name": "order",
+    "in": "query",
+    "required": false,
+    "type": "enum(asc,desc)",
+    "description": "Row order: `asc` (default) is oldest first; `desc` is newest first, so `limit` returns the most recent trades. The cursor continues in the chosen direction."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/history/daily",
+  "summary": "Daily OHLC per symbol",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive), e.g. `AAPL`."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the exchange timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First day of a series, `YYYY-MM-DD`, inclusive. Optional."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last day of a series, `YYYY-MM-DD`, inclusive. Optional."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows per page (1-5000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pagination cursor: the previous page's `next_cursor`. Opaque -- pass it back unchanged with the same filters."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/history/price-snapshots",
+  "summary": "Intraday price snapshots",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "Symbol to chart, e.g. `AAPL`. Required."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the exchange timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Start of range, inclusive: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "End of range: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows per page (1-5000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pagination cursor: the previous page's `next_cursor`. Opaque -- pass it back unchanged with the same filters."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/history/index-daily",
+  "summary": "Daily OHLC per index",
+  "params": [
+   {
+    "name": "index_id",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this index, e.g. `EDU3`."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the exchange timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First day of a series, `YYYY-MM-DD`, inclusive. Optional."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last day of a series, `YYYY-MM-DD`, inclusive. Optional."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows per page (1-5000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pagination cursor: the previous page's `next_cursor`. Opaque -- pass it back unchanged with the same filters."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/history/index-snapshots",
+  "summary": "Intraday index levels",
+  "params": [
+   {
+    "name": "index_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "Index to chart, e.g. `EDU3`. Required."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the exchange timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Start of range, inclusive: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "End of range: an ISO-8601 timestamp or a `YYYY-MM-DD` date. Ignored if `date` is given."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows per page (1-5000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pagination cursor: the previous page's `next_cursor`. Opaque -- pass it back unchanged with the same filters."
+   },
+   {
+    "name": "interval",
+    "in": "query",
+    "required": false,
+    "type": "enum(1m,5m,15m,1h)|null",
+    "description": "Return only the last level in each bucket of this width (aligned in UTC), for charting a whole session in one page. Omit for every raw tick."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/history/indexes",
+  "summary": "Indexes with history",
+  "params": [
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the exchange timezone."
+   }
+  ]
+ },
+ {
+  "area": "market",
+  "method": "GET",
+  "path": "/api/v1/history/index-events",
+  "summary": "Index structural events",
+  "params": [
+   {
+    "name": "index_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "Index to inspect, e.g. `EDU3`. Required."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Start: an ISO-8601 timestamp or `YYYY-MM-DD` date, like every history range (no offset means exchange time). Default: 30 days ago."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "End, same form. Default: now."
+   },
+   {
+    "name": "types",
+    "in": "query",
+    "required": false,
+    "type": "array|null",
+    "description": "Restrict to these record types (repeat the parameter): INIT, CORP_ACTION, ADD_CONSTITUENT, DELIST, REBALANCE. Default: all."
+   },
+   {
+    "name": "max_records",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Cap on records returned."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/summary",
+  "summary": "Clearing overview",
+  "params": []
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/participants",
+  "summary": "Participant gateways",
+  "params": [
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/symbols",
+  "summary": "Symbol activity",
+  "params": [
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the session timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/flows",
+  "summary": "Who traded with whom on one day",
+  "params": [
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "The trading day, `YYYY-MM-DD`, in the session timezone; default the latest day with a daily row."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/netting",
+  "summary": "One day's trades netted per gateway",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway (case-insensitive). ADMIN only: a participant key may name only itself, and is scoped to itself without it."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "The trading day, `YYYY-MM-DD`, in the session timezone; default the latest day with a daily row."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/participants/{gateway_id}",
+  "summary": "One participant gateway",
+  "params": [
+   {
+    "name": "gateway_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Engine gateway id, e.g. `TRADER01` (case-insensitive)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/position-replay",
+  "summary": "One position replayed through one day",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The symbol (case-insensitive). Required."
+   },
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway (case-insensitive). ADMIN only: a participant key may name only itself, and is scoped to itself without it."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "The trading day, `YYYY-MM-DD`, in the session timezone; default the latest day the pair traded."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/positions",
+  "summary": "Current positions",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway (case-insensitive). ADMIN only: a participant key may name only itself, and is scoped to itself without it."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive)."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/exposure",
+  "summary": "Marked exposure",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway (case-insensitive). ADMIN only: a participant key may name only itself, and is scoped to itself without it."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive)."
+   },
+   {
+    "name": "sort",
+    "in": "query",
+    "required": false,
+    "type": "enum(gross_notional,net_notional,realized_pnl,unrealized_pnl,total_pnl)",
+    "description": "Rank by this measure, largest first, in display currency."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/trades",
+  "summary": "Retained trades",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway (case-insensitive). ADMIN only: a participant key may name only itself, and is scoped to itself without it."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive)."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the session timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows per page (1-5000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Pagination cursor: the previous page's `next_cursor`, with the same filters."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/daily",
+  "summary": "Daily activity and realized P&L",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway (case-insensitive). ADMIN only: a participant key may name only itself, and is scoped to itself without it."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive)."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the session timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/close-snapshots",
+  "summary": "Positions at each close",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway (case-insensitive). ADMIN only: a participant key may name only itself, and is scoped to itself without it."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive)."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the session timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/session-events",
+  "summary": "Session events clearing recorded",
+  "params": [
+   {
+    "name": "type",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only `EOD`, `PHASE` or `GAP` (case-insensitive)."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/gateway-sessions",
+  "summary": "Gateway connect/disconnect history",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway (case-insensitive). ADMIN only: a participant key may name only itself, and is scoped to itself without it."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First trading day of the connect, `YYYY-MM-DD`, inclusive, in the session timezone."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last trading day of the connect, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "connected_only",
+    "in": "query",
+    "required": false,
+    "type": "boolean",
+    "description": "Only sessions without a recorded disconnect."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/reconciliation",
+  "summary": "Raw trades against daily rows",
+  "params": [
+   {
+    "name": "from",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "First trading day, `YYYY-MM-DD`. Required."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "Last trading day, `YYYY-MM-DD`. Required."
+   },
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this symbol (case-insensitive)."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/health",
+  "summary": "Clearing database and process health",
+  "params": []
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/settlements",
+  "summary": "EOD settlements",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this account (case-insensitive): a gateway, or `EXCHANGE` for ADMIN. A participant may name only itself."
+   },
+   {
+    "name": "date",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One trading day, `YYYY-MM-DD`, in the session timezone."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "First trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Last trading day, `YYYY-MM-DD`, inclusive."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum rows (1-5000)."
+   }
+  ]
+ },
+ {
+  "area": "clearing",
+  "method": "GET",
+  "path": "/api/v1/clearing/balances",
+  "summary": "Derived EOD balances",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this account (case-insensitive): a gateway, or `EXCHANGE` for ADMIN. A participant may name only itself."
+   },
+   {
+    "name": "as_of",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Sum settlements up to and including this trading day, `YYYY-MM-DD`; all of them without it."
+   }
+  ]
+ },
+ {
+  "area": "trading",
+  "method": "GET",
+  "path": "/api/v1/bootstrap/trader",
+  "summary": "Startup payload: trader",
+  "params": [
+   {
+    "name": "fills_limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Maximum number of today's fills to include (1\u2013500)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/collections",
+  "summary": "Audit evidence collections",
+  "params": []
+ },
+ {
+  "area": "audit",
+  "method": "POST",
+  "path": "/api/v1/audit/snapshots",
+  "summary": "Pin a collection as a snapshot",
+  "params": [],
+  "body": "AuditSnapshotRequest"
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/snapshots/{snapshot_id}",
+  "summary": "Snapshot descriptor and capabilities",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot, as `POST` returned it."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/snapshots/{snapshot_id}/coverage",
+  "summary": "Integrity & Coverage",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot, as `POST` returned it."
+   },
+   {
+    "name": "generation",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "The read-model generation a view opened on (default: the current one); a rebuild never moves a view that names its own."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/events",
+  "summary": "Audit records, canonically ordered",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "topic",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Topic prefix, e.g. `trade.executed`."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Records of this symbol."
+   },
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Records of this gateway."
+   },
+   {
+    "name": "order_id",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Records naming this order."
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "A typed filter (the filter grammar of the REST chapter), e.g. `gateway:TRADER01 topic:trade. time>=2026-06-15T07:00:00Z`; this route's own filter parameters join it."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Rows per page (1-1000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "The previous page's `next_cursor`, with the same snapshot and filters."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/stories/{entity_kind}/{entity_id}",
+  "summary": "An entity's story",
+  "params": [
+   {
+    "name": "entity_kind",
+    "in": "path",
+    "required": true,
+    "type": "enum(order,trade,quote,oco,combo,command)",
+    "description": "What the id names."
+   },
+   {
+    "name": "entity_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "Order, trade, quote, OCO or combo id, or command id; an unambiguous prefix is accepted."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "run_id",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "The engine run (`run` of `/events`), when the id appears in several."
+   },
+   {
+    "name": "depth",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Links to follow from the entity (0-3)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/findings",
+  "summary": "Findings by lane",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "lane",
+    "in": "query",
+    "required": false,
+    "type": "enum(evidence,consistency,operations,behaviour)|null",
+    "description": "Only this lane."
+   },
+   {
+    "name": "severity",
+    "in": "query",
+    "required": false,
+    "type": "enum(info,warn,error)|null",
+    "description": "At this severity or worse (`severity>=`)."
+   },
+   {
+    "name": "code",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this code."
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "A typed filter (the filter grammar of the REST chapter), e.g. `lane:evidence severity>=warn`; this route's own filter parameters join it."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Rows per page (1-1000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "The previous page's `next_cursor`, with the same snapshot and filters."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/findings/{pos}",
+  "summary": "A finding's evidence card",
+  "params": [
+   {
+    "name": "pos",
+    "in": "path",
+    "required": true,
+    "type": "integer",
+    "description": "The finding (`pos` on `/findings`)."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "generation",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "The read-model generation `pos` was read in (default: the current one)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/market/{symbol}/heatmap",
+  "summary": "Depth heatmap",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The symbol."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window end, exclusive (default: just after the snapshot's last record)."
+   },
+   {
+    "name": "bins",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Time bins wanted (1-2000); never finer than the median observation interval."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/market/{symbol}/lifelines",
+  "summary": "Order lifelines",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The symbol."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window end, exclusive (default: just after the snapshot's last record)."
+   },
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only this gateway's orders."
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "A typed filter (the filter grammar of the REST chapter), e.g. `gateway:GW3 end:cancel.owner lifetime<500ms phase:continuous`; this route's own filter parameters join it."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/episodes",
+  "summary": "Episodes",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "q",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "A typed filter (the filter grammar of the REST chapter), e.g. `kind:order gateway:TRADER02 end:cancel.owner phase:continuous`; this route's own filter parameters join it."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window end, exclusive (default: just after the snapshot's last record)."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Rows per page (1-1000)."
+   },
+   {
+    "name": "after",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "The previous page's `next_cursor`, with the same snapshot and filters."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/episodes/{episode_id}",
+  "summary": "One episode and its records",
+  "params": [
+   {
+    "name": "episode_id",
+    "in": "path",
+    "required": true,
+    "type": "integer",
+    "description": "The episode (`id` on `/episodes`)."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/graph",
+  "summary": "Causal graph",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "root",
+    "in": "query",
+    "required": true,
+    "type": "integer",
+    "description": "The episode to start from (`id` on `/episodes`)."
+   },
+   {
+    "name": "depth",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Links to follow (1-3)."
+   },
+   {
+    "name": "recorded_only",
+    "in": "query",
+    "required": false,
+    "type": "boolean",
+    "description": "Follow only links the records state (`RECORDED`), none the replay inferred."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "POST",
+  "path": "/api/v1/audit/analyze",
+  "summary": "Pivot",
+  "params": [],
+  "body": "AuditAnalyzeRequest"
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/summary",
+  "summary": "Snapshot summary",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/participants",
+  "summary": "Participants",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/participants/{gateway}",
+  "summary": "One participant",
+  "params": [
+   {
+    "name": "gateway",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The gateway."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/symbols",
+  "summary": "Symbols",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/market/{symbol}/quality",
+  "summary": "Market quality",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The symbol."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window end, exclusive (default: just after the snapshot's last record)."
+   },
+   {
+    "name": "horizons",
+    "in": "query",
+    "required": false,
+    "type": "string",
+    "description": "Comma list of 100ms, 1s, 5s, 30s, 60s."
+   },
+   {
+    "name": "depth",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Depth within this many ticks of the best (1-20)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/market/{symbol}/book",
+  "summary": "Book at the cursor",
+  "params": [
+   {
+    "name": "symbol",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The symbol."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "at",
+    "in": "query",
+    "required": true,
+    "type": "integer",
+    "description": "The cursor, epoch ns on the receipt clock."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/context",
+  "summary": "Simulator context",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "kind",
+    "in": "query",
+    "required": true,
+    "type": "enum(news,value,preset,scenario_label)",
+    "description": "`news`, `value` (true-value jumps), `preset` or `scenario_label`."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Records of this symbol."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "From, epoch ns on the simulator's clock."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "To, exclusive, on the simulator's clock."
+   },
+   {
+    "name": "window",
+    "in": "query",
+    "required": false,
+    "type": "string",
+    "description": "Pre-publication window: one of 1s, 5s, 30s, 60s."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/activity",
+  "summary": "Activity strip",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Records of this symbol."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window end, exclusive (default: just after the snapshot's last record)."
+   },
+   {
+    "name": "bins",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Time bins (10-600)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/flows",
+  "summary": "Counterparty flows",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Records of this symbol."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window end, exclusive (default: just after the snapshot's last record)."
+   },
+   {
+    "name": "bucket",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Per bucket: one of 1s, 10s, 1m, 5m, 15m, 1h."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/frames",
+  "summary": "Illustration frames",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "kind",
+    "in": "query",
+    "required": true,
+    "type": "enum(flow_ring,sankey,news_absorption,queue_ladder,layering,domino,momentum,corridor,auction,smp,swimlane)",
+    "description": "The illustration (design \u00a79.11.2)."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "The symbol (every kind but `swimlane`)."
+   },
+   {
+    "name": "from",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window start, epoch nanoseconds on the receipt clock (default: the snapshot's first record)."
+   },
+   {
+    "name": "to",
+    "in": "query",
+    "required": false,
+    "type": "integer|null",
+    "description": "Window end, exclusive (default: just after the snapshot's last record)."
+   },
+   {
+    "name": "gateway",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "`layering`, `momentum`: the gateway whose orders are followed."
+   },
+   {
+    "name": "order",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "`swimlane`: the order (its full id)."
+   },
+   {
+    "name": "job",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "`queue_ladder`: a succeeded `queue` job of the symbol's whole book, for per-order blocks."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "POST",
+  "path": "/api/v1/audit/jobs",
+  "summary": "Queue a derivative job",
+  "params": [],
+  "body": "AuditJobRequest"
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/jobs/{job_id}",
+  "summary": "A job's state and progress",
+  "params": [
+   {
+    "name": "job_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The job, as `POST /jobs` returned it."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "POST",
+  "path": "/api/v1/audit/jobs/{job_id}/cancel",
+  "summary": "Cancel a job",
+  "params": [
+   {
+    "name": "job_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The job, as `POST /jobs` returned it."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/exports/{job_id}",
+  "summary": "Download an export",
+  "params": [
+   {
+    "name": "job_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The job, as `POST /jobs` returned it."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/results/{job_id}",
+  "summary": "A job's result",
+  "params": [
+   {
+    "name": "job_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The job, as `POST /jobs` returned it."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "POST",
+  "path": "/api/v1/audit/dispositions",
+  "summary": "Set a review disposition",
+  "params": [],
+  "body": "AuditDispositionRequest"
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/dispositions",
+  "summary": "Review dispositions",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "kind",
+    "in": "query",
+    "required": false,
+    "type": "enum(finding,candidate)|null",
+    "description": "With `ref`: one subject's state and history."
+   },
+   {
+    "name": "ref",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "With `kind`: the finding's `ref` or the candidate's `<detector>:<group id>`."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/cases",
+  "summary": "Review cases",
+  "params": []
+ },
+ {
+  "area": "audit",
+  "method": "POST",
+  "path": "/api/v1/audit/cases",
+  "summary": "Open a review case",
+  "params": [],
+  "body": "AuditCaseRequest"
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/cases/{case_id}",
+  "summary": "A review case",
+  "params": [
+   {
+    "name": "case_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The case, as `POST /cases` returned it."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "PATCH",
+  "path": "/api/v1/audit/cases/{case_id}",
+  "summary": "Change a review case",
+  "params": [
+   {
+    "name": "case_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The case, as `POST /cases` returned it."
+   }
+  ],
+  "body": "AuditCaseUpdate"
+ },
+ {
+  "area": "audit",
+  "method": "POST",
+  "path": "/api/v1/audit/cases/{case_id}/items",
+  "summary": "Add an item to a case",
+  "params": [
+   {
+    "name": "case_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The case, as `POST /cases` returned it."
+   }
+  ],
+  "body": "AuditCaseItemRequest"
+ },
+ {
+  "area": "audit",
+  "method": "DELETE",
+  "path": "/api/v1/audit/cases/{case_id}/items/{item_id}",
+  "summary": "Remove an item from a case",
+  "params": [
+   {
+    "name": "case_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The case, as `POST /cases` returned it."
+   },
+   {
+    "name": "item_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The case item, as `POST /cases/{case_id}/items` returned it."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "POST",
+  "path": "/api/v1/audit/cases/{case_id}/notes",
+  "summary": "Add a note to a case",
+  "params": [
+   {
+    "name": "case_id",
+    "in": "path",
+    "required": true,
+    "type": "string",
+    "description": "The case, as `POST /cases` returned it."
+   }
+  ],
+  "body": "AuditCaseNoteRequest"
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/review-log",
+  "summary": "The review change log",
+  "params": [
+   {
+    "name": "case_id",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One case's changes."
+   },
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "One snapshot's changes."
+   },
+   {
+    "name": "limit",
+    "in": "query",
+    "required": false,
+    "type": "integer",
+    "description": "Rows per page (1-1000)."
+   }
+  ]
+ },
+ {
+  "area": "audit",
+  "method": "GET",
+  "path": "/api/v1/audit/behaviour",
+  "summary": "The behavioural lane",
+  "params": [
+   {
+    "name": "snapshot_id",
+    "in": "query",
+    "required": true,
+    "type": "string",
+    "description": "The snapshot every read is pinned to (`POST /audit/snapshots`)."
+   },
+   {
+    "name": "symbol",
+    "in": "query",
+    "required": false,
+    "type": "string|null",
+    "description": "Only candidates whose key names this symbol (the Patterns tab)."
+   }
+  ]
+ }
+]
