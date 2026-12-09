@@ -10,12 +10,14 @@ from __future__ import annotations
 
 import copy
 import textwrap
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from edumatcher.engine.config_loader import engine_config_from_raw, load_engine_config
+from tests.engine_harness import make_engine, msgs
 
 S = 1_000_000_000
 
@@ -201,3 +203,12 @@ def test_the_compiled_artifact_holds_the_scaled_values(tmp_path: Path) -> None:
     assert engine.time_scale == 24
     cb = engine.symbols["AAPL"].circuit_breaker
     assert cb is not None and cb.levels[0].halt_duration_ns == 7_500_000_000
+
+
+def test_the_session_status_reply_carries_the_time_scale(monkeypatch, tmp_path) -> None:
+    """pm-ai-swarm scales its decisions on a halted symbol by it."""
+    engine, pub = make_engine(monkeypatch, tmp_path)
+    assert engine._engine_config is not None
+    engine._engine_config = replace(engine._engine_config, time_scale=24)
+    engine._handle_session_state_request({"gateway_id": "GW01"})
+    assert msgs(pub, "system.session_status.GW01")[-1]["time_scale"] == 24

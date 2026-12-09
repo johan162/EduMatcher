@@ -162,6 +162,15 @@ class TestSession:
         m.on_session_status({"state": "CLOSED", "sessions_enabled": False}, wall=0.0)
         assert m.can_trade() and m.phase == "CONTINUOUS"
 
+    def test_the_status_carries_the_engine_time_scale(self) -> None:
+        m = MarketState()
+        assert m.time_scale == 1
+        m.on_session_status(
+            {"state": "CONTINUOUS", "sessions_enabled": True, "time_scale": 24},
+            wall=0.0,
+        )
+        assert m.time_scale == 24
+
     def test_closed_cannot_trade(self) -> None:
         m = MarketState()
         m.on_session_status({"state": "CLOSED", "sessions_enabled": True}, wall=0.0)

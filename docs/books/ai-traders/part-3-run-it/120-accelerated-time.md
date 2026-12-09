@@ -61,6 +61,7 @@ runs on the wall clock.
 |---|---|
 | The open, the auctions, the close, nights, weekends, holidays | How often each AI trader decides, how many orders a second the swarm sends |
 | Circuit-breaker halts, their reopening calls and the breaker's reference window (the container compiles them in sim time, see below) | |
+| How often the AI traders decide on a halted symbol (scaled with the halt, see below) | |
 | How far the true values move in a day: a compressed day moves as much as a real one | How long an order rests before its trader cancels it |
 | How many headlines a trading day brings, and how soon a rumour resolves | The market maker's quoting rhythm |
 | | Heartbeats, time-outs, every log and file timestamp |
@@ -98,6 +99,14 @@ in a 300-trader soak up to 180 of 300 symbols were halted at once. A new
 `EM_SPEED` redeploys the configuration at the next start. Your own
 configuration (`EM_CONFIG_FILE`) is not scaled for you: set `time_scale` in
 it, with `simulation: true`.
+
+The AI traders follow the scale on a halted symbol. The engine reports its
+`time_scale` when pm-ai-swarm asks for the session state. While a symbol is
+in a circuit-breaker halt, each trader that trades it decides on it
+`time_scale` times as often as usual, so a 7.5-second call collects the
+orders a 3-minute one would. Without that, half the reopening calls at 24
+ended without a trade. Everywhere else the traders keep their wall-clock
+pace. An operator halt is not a call, and the traders leave it alone.
 
 For teaching, 10 to 60 keeps a market that looks right; above that, use it
 to test that the exchange keeps running, not to look at prices.

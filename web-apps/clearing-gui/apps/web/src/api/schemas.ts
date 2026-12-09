@@ -467,6 +467,7 @@ export const SessionInfo = z.object({
   sessions_enabled: z.boolean(),
   next: z.object({ state: z.string(), at: z.string() }).nullable().optional(),
   last_trade_id: z.string().nullable(),
+  time_scale: z.number().int(),
   session_timezone: z.string(),
   session_date: z.string(),
 });

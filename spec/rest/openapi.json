@@ -5518,6 +5518,7 @@
                   "state_since": "2026-08-29T07:30:00.000Z",
                   "sessions_enabled": true,
                   "last_trade_id": "000003-000004217",
+                  "time_scale": 1,
                   "next": {
                     "state": "CLOSING_AUCTION",
                     "at": "2026-08-29T17:25:00+02:00"
@@ -19226,6 +19227,7 @@
                     "state_since": "2026-08-29T07:30:00.000Z",
                     "sessions_enabled": true,
                     "last_trade_id": "000003-000004217",
+                    "time_scale": 1,
                     "next": {
                       "state": "CLOSING_AUCTION",
                       "at": "2026-08-29T17:25:00+02:00"
@@ -19663,6 +19665,7 @@
                     "state_since": "2026-08-29T07:30:00.000Z",
                     "sessions_enabled": true,
                     "last_trade_id": "000003-000004217",
+                    "time_scale": 1,
                     "next": {
                       "state": "CLOSING_AUCTION",
                       "at": "2026-08-29T17:25:00+02:00"
@@ -20133,6 +20136,7 @@
                     "state_since": "2026-08-29T07:30:00.000Z",
                     "sessions_enabled": true,
                     "last_trade_id": "000003-000004217",
+                    "time_scale": 1,
                     "next": {
                       "state": "CLOSING_AUCTION",
                       "at": "2026-08-29T17:25:00+02:00"
@@ -53587,6 +53591,12 @@
             "title": "Last Trade Id",
             "description": "The id of the last trade this engine run has made so far, null before its\nfirst: what `system.eod` will name if the run ends now."
           },
+          "time_scale": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Time Scale",
+            "description": "The engine configuration's `time_scale`: its circuit-breaker durations are\ndivided by it, so a halt's reopening call lasts 1/`time_scale` of its\nconfigured time. 1 when not scaled. pm-ai-swarm multiplies its decision rate\non a halted symbol by it, so a scaled call still collects the orders an\nunscaled one would."
+          },
           "session_timezone": {
             "type": "string",
             "title": "Session Timezone",
@@ -53604,6 +53614,7 @@
           "state_since",
           "sessions_enabled",
           "last_trade_id",
+          "time_scale",
           "session_timezone",
           "session_date"
         ],

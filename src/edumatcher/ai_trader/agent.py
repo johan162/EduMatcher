@@ -7,7 +7,10 @@ an event sequence, and lets one worker host hundreds of agents.
 
 Each step does, in order: housekeeping (cancel stale orders, give up on
 unanswered cancels), due TWAP slices, position protection, and -- when the
-Poisson clock says so -- one new decision.
+Poisson clock says so -- one new decision. A second clock runs while symbols
+of the agent's universe are in a circuit-breaker halt and the engine's
+``time_scale`` is above 1: it decides on those symbols only, so a call cut to
+1/time_scale still gets the orders an unscaled one would.
 """
 
 from __future__ import annotations
@@ -130,6 +133,10 @@ class Agent:
         #: Set by the worker to share an aggregate rate budget.
         self.rate_scale = 1.0
         self.next_decision_at = now + self._interval(1.0)
+        #: The halt clock: next decision on a halted symbol, and how many
+        #: were halted when it was drawn.
+        self.next_halt_decision_at = math.inf
+        self._halted_count = 0
         self._next_housekeeping = now
         self._protect_after: dict[str, float] = {}
         #: Earliest time ``step`` has anything to do; the worker skips the
@@ -162,20 +169,53 @@ class Agent:
             )
             if not self.breaker.paused(now):
                 actions += self._decide(now, phase, market)
+        actions += self._halt_decision(now, wall, phase, market)
         self.next_due = min(
             self.next_decision_at,
+            self.next_halt_decision_at,
             self._next_housekeeping,
             *(t.next_at for t in self.executor.twaps.values()),
         )
         return actions
 
+    def _halt_decision(
+        self, now: float, wall: float, phase: str, market: MarketState
+    ) -> list[Action]:
+        """The halt clock. A halt scaled by ``time_scale`` is that much
+        shorter, so each halted symbol gets ``time_scale - 1`` times its share
+        of the usual rate on top of what the main clock gives it: per second
+        of sim time, the decisions it would get unscaled."""
+        halted = (
+            [s for s in self.universe if _in_halt_call(market, s)]
+            if market.time_scale > 1
+            else []
+        )
+        due = now >= self.next_halt_decision_at
+        if len(halted) != self._halted_count or due:
+            self._halted_count = len(halted)
+            share = (market.time_scale - 1) * len(halted) / len(self.universe)
+            self.next_halt_decision_at = (
+                now + self._interval(share * intraday_multiplier(market, wall))
+                if halted
+                else math.inf
+            )
+        if not (due and halted) or self.breaker.paused(now):
+            return []
+        return self._decide(now, phase, market, halted)
+
     # --- decisions -----------------------------------------------------------------
-    def _decide(self, now: float, phase: str, market: MarketState) -> list[Action]:
+    def _decide(
+        self,
+        now: float,
+        phase: str,
+        market: MarketState,
+        universe: list[str] | None = None,
+    ) -> list[Action]:
         self.stats.decisions += 1
         ctx = DecisionContext(
             rng=self.rng,
             market=market,
-            universe=self.universe,
+            universe=universe or self.universe,
             position=lambda s: self.orders.position(s).qty,
             now=now,
         )

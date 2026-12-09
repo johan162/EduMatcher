@@ -98,8 +98,8 @@ pm-audit --terminal | grep '\[session.state\]'
 ```
 
 ```
-[2026-10-31T11:40:59.5+00:00] [session.state] [seq=3 eseq=40 msg=… cause=… chain=…] {"state": "OPENING_AUCTION", "prev_state": "PRE_OPEN", "command_id": "cmd-…"}
-[2026-10-31T11:41:01.5+00:00] [session.state] [seq=4 eseq=52 msg=… cause=… chain=…] {"state": "CONTINUOUS", "prev_state": "OPENING_AUCTION", "command_id": "cmd-…"}
+[2026-10-31T11:40:59.5+00:00] [session.state] [seq=3 eseq=40 msg=… cause=… chain=…] {"state": "OPENING_AUCTION", "ts_ns": …, "prev_state": "PRE_OPEN", "command_id": "cmd-…"}
+[2026-10-31T11:41:01.5+00:00] [session.state] [seq=4 eseq=52 msg=… cause=… chain=…] {"state": "CONTINUOUS", "ts_ns": …, "prev_state": "OPENING_AUCTION", "command_id": "cmd-…"}
 ```
 
 :material-checkbox-blank-outline: **Checkpoint:** you see at least one session state transition.

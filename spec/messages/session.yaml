@@ -90,6 +90,19 @@ messages:
           doc: "The state departed from; absent on the first broadcast." }
       - { name: next, type: nested, ref: NextTransition, required: false,
           nullable: true, omit_when_none: true }
+      - name: ts_ns
+        type: int
+        required: true
+        unit: epoch_nanos
+        validate: { ge: 0 }
+        doc: >
+          When the state took effect, in Unix epoch nanoseconds, on the
+          engine's clock: read after the transition's uncross and expiries,
+          so the auction prints come before it and the first trade of the
+          new phase after it, as `trade.executed.ts_ns` orders them.
+          Subscribers that file the change beside trades (pm-clearing's
+          `PHASE` rows) use this, not their own receipt time, which lags by
+          whatever backlog the transition's own prints made (X60).
       - name: command_id
         type: string
         required: false

@@ -2780,6 +2780,9 @@ class Engine:
                 next_state=self._next_session_state,
                 next_at=self._next_session_at,
                 last_trade_id=last_trade_id(),
+                time_scale=(
+                    self._engine_config.time_scale if self._engine_config else 1
+                ),
             )
         )
 

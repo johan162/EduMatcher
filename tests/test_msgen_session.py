@@ -47,16 +47,20 @@ class TestOmitWhenEmpty:
 
     def test_it_round_trips_through_from_dict(self) -> None:
         """Absent and "" are the same thing to this regime."""
-        assert G.SessionState.from_dict({"state": "OPEN"}).prev_state == ""
-        assert G.SessionState.from_dict({"state": "OPEN"}).to_dict() == {
-            "state": "OPEN"
+        assert G.SessionState.from_dict({"state": "OPEN", "ts_ns": 1}).prev_state == ""
+        assert G.SessionState.from_dict({"state": "OPEN", "ts_ns": 1}).to_dict() == {
+            "state": "OPEN",
+            "ts_ns": 1,
         }
 
     def test_it_is_a_different_regime_from_omit_when_none(self) -> None:
         """``prev_state`` is a plain ``str``, never ``None``."""
         spec = {f["name"]: f for f in G.describe_session_state()}
         assert spec["prev_state"]["type"] == "string"
-        assert G.SessionState.from_dict({"state": "OPEN"}).prev_state is not None
+        assert (
+            G.SessionState.from_dict({"state": "OPEN", "ts_ns": 1}).prev_state
+            is not None
+        )
 
 
 class TestPairedPresenceIsARecord:
@@ -144,16 +148,16 @@ class TestTheEngineStillReadsIt:
 
 class TestValidation:
     def test_a_good_state_validates(self) -> None:
-        G.SessionState.from_dict({"state": "OPEN"}).validate()
+        G.SessionState.from_dict({"state": "OPEN", "ts_ns": 1}).validate()
 
     def test_the_record_is_validated_too(self) -> None:
-        bad = {"state": "OPEN", "next": {"state": "X" * 40, "at": "t"}}
+        bad = {"state": "OPEN", "ts_ns": 1, "next": {"state": "X" * 40, "at": "t"}}
         with pytest.raises(MessageValidationError, match="state"):
             G.SessionState.from_dict(bad).validate()
 
     def test_an_absent_record_is_not_validated(self) -> None:
         """A nullable record's rules apply only when the record is there."""
-        G.SessionState.from_dict({"state": "OPEN"}).validate()
+        G.SessionState.from_dict({"state": "OPEN", "ts_ns": 1}).validate()
 
 
 class TestTheTopicConstantsReplacedTheLiterals:

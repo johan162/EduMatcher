@@ -25,6 +25,7 @@ from typing import Any
 import pytest
 import zmq
 
+from edumatcher.models.clock import now_ns
 from edumatcher.clearing.main import (
     ClearingProcess,
     _parse_tick_decimals,
@@ -407,7 +408,10 @@ class TestReceiveLoopTopicRouting:
         t = self._start(p)
         time.sleep(0.2)
 
-        pub.send(TOPIC_SESSION_STATE, {"state": "continuous", "prev_state": ""})
+        pub.send(
+            TOPIC_SESSION_STATE,
+            {"state": "continuous", "prev_state": "", "ts_ns": now_ns()},
+        )
         time.sleep(0.3)
 
         self._stop(p, t)

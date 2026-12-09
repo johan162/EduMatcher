@@ -65,7 +65,7 @@ CASES = [
     ),
     (
         "session",
-        make_session_state(state="CONTINUOUS", prev_state="OPENING_AUCTION"),
+        make_session_state(state="CONTINUOUS", prev_state="OPENING_AUCTION", ts_ns=0),
         EngineEvent("SESSION", "INFO", "session", "OPENING_AUCTION -> CONTINUOUS"),
     ),
     (
@@ -117,7 +117,9 @@ class TestActivityEffects:
 
     def test_session_state_is_tracked(self, activity: Activity) -> None:
         translate(
-            make_session_state(state="PRE_OPEN", prev_state="CLOSED"), activity, WALL
+            make_session_state(state="PRE_OPEN", prev_state="CLOSED", ts_ns=0),
+            activity,
+            WALL,
         )
         assert activity.session_state == "PRE_OPEN"
         assert activity.session_opened_at == WALL

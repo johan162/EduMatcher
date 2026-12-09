@@ -60,6 +60,15 @@ class SessionState(BaseModel):
     prev_state: str | None = Field(default=None, max_length=32)
     """The state departed from; absent on the first broadcast."""
     next: NextTransition | None = Field(default=None)
+    ts_ns: int = Field(ge=0)
+    """When the state took effect, in Unix epoch nanoseconds, on the engine's clock:
+    read after the transition's uncross and expiries, so the auction prints come
+    before it and the first trade of the new phase after it, as
+    `trade.executed.ts_ns` orders them. Subscribers that file the change beside
+    trades (pm-clearing's `PHASE` rows) use this, not their own receipt time,
+    which lags by whatever backlog the transition's own prints made (X60). Unit:
+    epoch_nanos.
+    """
     command_id: str | None = Field(default=None, max_length=64)
     """AR-0.6: echoes the session.transition.reply_to.command_id that caused this
     broadcast, when the requester supplied one. Absent for a schedule-driven

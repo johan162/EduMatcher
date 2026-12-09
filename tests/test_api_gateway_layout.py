@@ -217,6 +217,7 @@ class _Engine:
                 "sessions_enabled": True,
                 "next": None,
                 "last_trade_id": None,
+                "time_scale": 1,
             }
         return {"halted": [{"symbol": "AAPL"}]}
 

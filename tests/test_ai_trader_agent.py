@@ -710,3 +710,47 @@ class TestCircuitBreakerHalt:
         )  # fmt: skip
         out = _run(agent, self._halted("ADMIN"), 10.0)
         assert [a.order_id for a in out if isinstance(a, CancelOrder)] == ["E-D"]
+
+
+class TestHaltClockScale:
+    """A halt cut to 1/time_scale by the engine's ``time_scale`` gets
+    time_scale times the decisions per second, so its reopening call collects
+    what an unscaled one would. Soak WP-TS03 (x24): 52 % of the reopen
+    auctions ended without a cross while the agents kept wall-clock pace."""
+
+    SYMBOLS = tuple(f"S{i}" for i in range(10))
+
+    def _orders_on_halted(self, time_scale: int, source: str = "CB") -> int:
+        p = get_preset("noise-retail")
+        p = replace(
+            p,
+            tempo=TempoSpec(60.0, 1, 5, p.tempo.size_distribution),
+            risk=replace(p.risk, max_live_orders_per_symbol=10_000),
+            execution=replace(p.execution, auction_participation=1.0),
+        )
+        agent = Agent("AI001", p, list(self.SYMBOLS), seed=5, now=0.0)
+        m = _market(self.SYMBOLS)
+        m.time_scale = time_scale
+        m.on_halt("S0", True, source)
+        out = _run(agent, m, 60.0)
+        return sum(1 for a in out if isinstance(a, NewOrder) and a.symbol == "S0")
+
+    def test_a_halted_symbol_gets_time_scale_times_the_orders(self) -> None:
+        plain, scaled = self._orders_on_halted(1), self._orders_on_halted(24)
+        # 1 decision/s on 10 symbols for 60 s: about 6 unscaled, 144 at x24.
+        assert 1 <= plain <= 15
+        assert 100 <= scaled <= 200
+
+    def test_an_operator_halt_gets_no_extra_decisions(self) -> None:
+        assert self._orders_on_halted(24, source="ADMIN") == 0
+
+    def test_the_halt_clock_stops_at_the_resume(self) -> None:
+        agent = _agent()
+        m = _market()
+        m.time_scale = 24
+        m.on_halt("AAPL", True, "CB")
+        agent.step(0.0, 0.0, m)
+        assert agent.next_halt_decision_at < math.inf
+        m.on_halt("AAPL", False)
+        agent.step(0.05, 0.05, m)
+        assert agent.next_halt_decision_at == math.inf
