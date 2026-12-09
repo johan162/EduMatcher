@@ -24,11 +24,12 @@ job at a time from the job store in ``STORE/jobs.db``:
 ``scan``
     run a detector profile over the snapshot (:mod:`detectors.scan`, AG26).
 
-Limits: a time limit per job, an address-space limit for the process, and
-a free-disk floor before a build. A job stops at its next progress report
-when cancelled or out of time; its scratch directory is removed on every
-ending, and nothing is published unless the build completed. The worker
-beats every second while it runs a job, and exits when its parent goes.
+Limits: a time limit per job, address-space headroom above the worker's
+startup size, and a free-disk floor before a build. A job stops at its next
+progress report when cancelled or out of time; its scratch directory is
+removed on every ending, and nothing is published unless the build completed.
+The worker beats every second while it runs a job, and exits when its parent
+goes.
 """
 
 from __future__ import annotations
@@ -36,6 +37,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -73,7 +75,7 @@ from edumatcher.audit.service.snapshot import (
     verify_snapshot,
 )
 
-#: Default limits (the design's reference: 4 GiB, an hour, 512 MiB free).
+#: Default headroom and limits (4 GiB, an hour, 512 MiB free).
 JOB_TIMEOUT_S = 3600.0
 MEMORY_MB = 4096
 MIN_FREE_MB = 512
@@ -230,12 +232,34 @@ def _beat(jobs: JobStore, job_id: str, stop: threading.Event) -> None:
         jobs.heartbeat(job_id)
 
 
+def _virtual_memory_bytes() -> int:
+    if sys.platform.startswith("linux"):
+        pages = int(Path("/proc/self/statm").read_text().split()[0])
+        return pages * os.sysconf("SC_PAGE_SIZE")
+    result = subprocess.run(
+        ["ps", "-o", "vsz=", "-p", str(os.getpid())],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return int(result.stdout.strip()) * 1024
+
+
 def _limit_memory(megabytes: int) -> None:
     try:
         import resource
     except ImportError:  # not POSIX
         return
-    limit = megabytes * 1024 * 1024
+    current = _virtual_memory_bytes()
+    limit = current + megabytes * 1024 * 1024
+    _, hard = resource.getrlimit(resource.RLIMIT_AS)
+    if hard != resource.RLIM_INFINITY:
+        limit = min(limit, hard)
+    if limit < current:
+        raise RuntimeError(
+            "worker address-space limit is below its current virtual memory "
+            f"({limit} < {current} bytes)"
+        )
     resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
 
 
@@ -274,7 +298,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("store", type=Path, help="The audit GUI derivative store")
     parser.add_argument("--job-timeout", type=float, default=JOB_TIMEOUT_S, help="Seconds per job")  # fmt: skip
     parser.add_argument(
-        "--memory-mb", type=int, default=MEMORY_MB, help="Address-space limit"
+        "--memory-mb",
+        type=int,
+        default=MEMORY_MB,
+        help="Address-space headroom above worker startup size",
     )
     parser.add_argument("--min-free-mb", type=int, default=MIN_FREE_MB, help="Free disk a job needs")  # fmt: skip
     args = parser.parse_args(argv)

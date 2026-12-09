@@ -12,8 +12,8 @@ known; before that it is None, never a made-up percentage.
 
 Identical *active* requests (same kind, snapshot and options) share one job.
 A job whose worker died, or stopped beating, is ``failed`` with reason
-``WORKER_LOST`` when the API next reconciles (on every job read and at
-start-up).
+``WORKER_LOST`` when the API next reconciles (on every job read); queued
+jobs are also failed when their worker exits before claiming them.
 """
 
 from __future__ import annotations
@@ -258,6 +258,29 @@ class JobStore:
                     )
                     lost.append(_job(conn.execute("SELECT * FROM jobs WHERE job_id = ?", (row["job_id"],)).fetchone()))  # fmt: skip
         return lost
+
+    def fail_queued(self, detail: str) -> list[Job]:
+        """Fail queued jobs when their worker exited before claiming them."""
+        with self._tx() as conn:
+            rows = conn.execute(
+                "SELECT job_id FROM jobs WHERE state = ?", (QUEUED,)
+            ).fetchall()
+            if not rows:
+                return []
+            now = _now()
+            conn.execute(
+                "UPDATE jobs SET state = ?, reason = ?, detail = ?, finished_at = ? "
+                "WHERE state = ?",
+                (FAILED, WORKER_LOST, detail, now, QUEUED),
+            )
+            return [
+                _job(
+                    conn.execute(
+                        "SELECT * FROM jobs WHERE job_id = ?", (row["job_id"],)
+                    ).fetchone()
+                )
+                for row in rows
+            ]
 
     # -- the worker side ------------------------------------------------
 
