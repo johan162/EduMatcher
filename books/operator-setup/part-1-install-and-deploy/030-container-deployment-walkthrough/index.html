@@ -9865,15 +9865,21 @@ handful of environment variables (all set by the compose files from your
     E-&gt;&gt;O: pm-opctl-cli stop
     E--&gt;&gt;CE: exit 0</code></pre>
 <h3 id="step-1-deploying-the-configuration">Step 1: deploying the configuration<a class="headerlink" href="#step-1-deploying-the-configuration" title="Permanent link">&para;</a></h3>
-<p>Which configuration is deployed depends on two variables and on a small stamp
-file, <code>/data/.container-config</code>, which records the example name the data
-directory was built from:</p>
+<p>Which configuration is deployed depends on three variables and on two small
+stamp files: <code>/data/.container-config</code> records the example name the data
+directory was built from, <code>/data/.container-time-scale</code> the circuit-breaker
+time scale it was compiled with. The scale is <code>EM_SPEED</code> when that is a whole
+number above 1 and the example is the bundled simulation (<code>s300-sim</code>), else
+none (<code>--time-scale</code> is then left off):</p>
 <pre class="mermaid"><code>flowchart TD
-    S{"EM_CONFIG_FILE\nset?"} --&gt;|yes| F["pm-setup --no-config\npm-config-deploy EM_CONFIG_FILE\n(delete the stamp)"]
+    S{"EM_CONFIG_FILE\nset?"} --&gt;|yes| F["pm-setup --no-config\npm-config-deploy EM_CONFIG_FILE\n(delete the stamps)"]
     S --&gt;|no| C{"stamp exists and\ndiffers from EM_CONFIG?"}
-    C --&gt;|yes| R["pm-setup --config EM_CONFIG --force\n(redeploy: the example changed)"]
-    C --&gt;|no| K["pm-setup --config EM_CONFIG\n(keeps an existing deployment)"]
-    R --&gt; W["write EM_CONFIG to the stamp"]
+    C --&gt;|yes| R["pm-setup --config EM_CONFIG --force --time-scale N\n(redeploy: the example changed)"]
+    C --&gt;|no| T{"deployed, and the scale\ndiffers from its stamp?"}
+    T --&gt;|yes| RS["pm-setup --config EM_CONFIG --force --time-scale N\n(redeploy: EM_SPEED changed)"]
+    T --&gt;|no| K["pm-setup --config EM_CONFIG --time-scale N\n(keeps an existing deployment)"]
+    R --&gt; W["write EM_CONFIG and the scale to the stamps"]
+    RS --&gt; W
     K --&gt; W</code></pre>
 <p>In practice:</p>
 <ul>
@@ -9883,7 +9889,14 @@ directory was built from:</p>
 <li><strong>A bundled example</strong> (<code>EM_CONFIG</code>) is deployed once and then kept across
   restarts. That is what you want when you have edited
   <code>data/ref_data/engine_config.yaml</code> by hand. Naming a <em>different</em> example
-  redeploys.</li>
+  redeploys, and so does a new <code>EM_SPEED</code> for the simulation; either
+  replaces your hand edits with the example.</li>
+<li><strong>The simulation's circuit breakers run in sim time.</strong> With <code>EM_SPEED=24</code>
+  the <code>s300-sim</code> example is compiled with every breaker duration divided by
+  24 (<code>time_scale</code>), so a 3-minute halt lasts 7.5 seconds of wall time, 3
+  minutes of the compressed day. Other examples, and a file of your own, are
+  not scaled; a file of your own can set <code>time_scale</code> itself (with
+  <code>simulation: true</code>).</li>
 </ul>
 <p>Either way the result is <code>/data/ref_data/engine_config.json</code>, the compiled
 configuration every process reads.</p>
@@ -10972,7 +10985,7 @@ GUI ports.</p>
 <tr>
 <td><code>EM_SPEED</code></td>
 <td>AI-sim image and compose file</td>
-<td>Not <code>1</code>: export <code>EDUMATCHER_SCHEDULER_SPEED</code> so the calendar runs faster</td>
+<td>Not <code>1</code>: export <code>EDUMATCHER_SCHEDULER_SPEED</code> so the calendar runs faster; a whole number above 1 also compiles the <code>s300-sim</code> example's circuit-breaker durations divided by it (<a href="#step-1-deploying-the-configuration">step 1</a>)</td>
 </tr>
 <tr>
 <td><code>EM_START</code></td>

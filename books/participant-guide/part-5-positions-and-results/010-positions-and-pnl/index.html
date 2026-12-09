@@ -9785,8 +9785,9 @@ trades) so no fill is lost before the engine processes its order
 cancellations.</p>
 <h4 id="sessionstate-session-phase-transitions"><code>session.state</code> — session phase transitions<a class="headerlink" href="#sessionstate-session-phase-transitions" title="Permanent link">&para;</a></h4>
 <p>On receipt, <code>pm-clearing</code> inserts a <code>PHASE</code> row into <code>session_events</code> recording
-the new state and the previous state (e.g. <code>CONTINUOUS</code> → <code>CLOSING_AUCTION</code>).
-This is purely informational — it does not affect P&amp;L, positions, or the EOD
+the new state and the previous state (e.g. <code>CONTINUOUS</code> → <code>CLOSING_AUCTION</code>),
+stamped with the engine's time of the change (the broadcast's <code>ts_ns</code>, the same
+clock as the trades), not the time <code>pm-clearing</code> received it. This is purely informational — it does not affect P&amp;L, positions, or the EOD
 mark — and gives <code>session_events</code> a running record of every phase transition
 the engine went through during the session. See <a href="#session_events"><code>session_events</code></a>
 below for the full event-type reference, including which types are (and are not)
@@ -10189,7 +10190,7 @@ from the persisted positions rather than overwriting them from flat.</p>
 <tr>
 <td><code>ts_ns</code></td>
 <td>INTEGER</td>
-<td>Ingestion timestamp</td>
+<td>Ingestion timestamp; for <code>PHASE</code>, the engine's time of the change (<code>session.state</code> <code>ts_ns</code>)</td>
 </tr>
 <tr>
 <td><code>trade_date</code></td>

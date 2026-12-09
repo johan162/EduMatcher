@@ -22189,6 +22189,13 @@ wire-format specification in the
 <td></td>
 </tr>
 <tr>
+<td><code>ts_ns</code></td>
+<td><code>int</code></td>
+<td>required</td>
+<td>ge 0, unit <code>epoch_nanos</code></td>
+<td>When the state took effect, in Unix epoch nanoseconds, on the engine's clock: read after the transition's uncross and expiries, so the auction prints come before it and the first trade of the new phase after it, as <code>trade.executed.ts_ns</code> orders them. Subscribers that file the change beside trades (pm-clearing's <code>PHASE</code> rows) use this, not their own receipt time, which lags by whatever backlog the transition's own prints made (X60).</td>
+</tr>
+<tr>
 <td><code>command_id</code></td>
 <td><code>string</code></td>
 <td>omitted when empty</td>
@@ -25552,6 +25559,13 @@ wire-format specification in the
 <td><code>null</code> when unset</td>
 <td>max_len 32</td>
 <td>The id of the last trade this engine run has made so far, null before its first: what <code>system.eod</code> will name if the run ends now.</td>
+</tr>
+<tr>
+<td><code>time_scale</code></td>
+<td><code>int</code></td>
+<td>required</td>
+<td>ge 1, unit <code>dimensionless</code></td>
+<td>The engine configuration's <code>time_scale</code>: its circuit-breaker durations are divided by it, so a halt's reopening call lasts 1/<code>time_scale</code> of its configured time. 1 when not scaled. pm-ai-swarm multiplies its decision rate on a halted symbol by it, so a scaled call still collects the orders an unscaled one would.</td>
 </tr>
 </tbody>
 </table>

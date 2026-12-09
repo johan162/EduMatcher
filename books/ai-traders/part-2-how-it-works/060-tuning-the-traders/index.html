@@ -9098,7 +9098,10 @@ it move:</p>
 <p>After the open the traders fire off their opening orders and the
 controller has nothing to learn from yet: in the first minutes of a day
 the swarm sends several times its budget, and settles to it within
-about four minutes. A budget is an average, not a cap.</p>
+about four minutes. A budget is an average, not a cap. The one cap
+is per trader: at most 50 actions a second, half the ALF gateway's
+limit per session, so an opening burst waits its turn and is never
+refused.</p>
 </div>
 <h3 id="the-composition-who-the-market-is-made-of">The composition: who the market is made of<a class="headerlink" href="#the-composition-who-the-market-is-made-of" title="Permanent link">&para;</a></h3>
 <p>The mix is the most powerful setting there is. In the <code>s300-sim</code> mix, 35 of

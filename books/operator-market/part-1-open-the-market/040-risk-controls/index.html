@@ -10208,6 +10208,12 @@ the symbol's opening price (see
 <a href="#day-one-ipo-behaviour">Day one (IPO) behaviour</a>).  It can otherwise only
 recur mid-session if the seed and every real trade have aged out of the window
 during a long quiet period.</p>
+<p>Every breaker duration (the window, each level's halt, the reopening's
+expansions and random tail) is in wall-clock time, except in a simulation
+whose configuration sets <code>time_scale</code>: there each one is divided by the
+simulation's speed when the configuration is compiled, so a halt lasts its
+configured time in simulated time (see
+<a href="../../../operator-setup/part-2-configure/005-the-configuration-file/#circuit_breaker_defaults">the configuration file</a>).</p>
 <h3 id="day-one-ipo-behaviour">Day one (IPO) behaviour<a class="headerlink" href="#day-one-ipo-behaviour" title="Permanent link">&para;</a></h3>
 <p>Introducing a new symbol is the exchange equivalent of an <strong>IPO</strong>: there is no
 trade history yet, only the opening reference price established during listing

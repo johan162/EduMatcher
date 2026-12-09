@@ -10243,6 +10243,13 @@ that auction ends:</p>
 <p>The built-in expansions are <code>10 % / 2 min</code> then <code>20 % / 5 min</code>. A symbol may
 override <code>reopening.enabled</code>, <code>initial_band_pct</code> and <code>random_end_max_ns</code>, but not
 <code>expansions</code> or <code>random_seed</code>: those are venue policy, not instrument traits.</p>
+<p><strong>In a simulation that runs faster than the clock</strong>, set the top-level
+<code>time_scale</code> to its speed (with <code>simulation: true</code>). Every duration above,
+the defaults' and each symbol's, is then divided by it when the file is
+compiled: with <code>time_scale: 24</code> a 5-minute halt is 12.5 seconds of wall
+time, 5 minutes of the simulated day. <code>null</code> stays <code>null</code>. The AI-sim
+container sets it from <code>EM_SPEED</code> for the bundled simulation;
+<code>pm-config-deploy --time-scale N</code> does it for any simulation file.</p>
 <h3 id="per-symbol-exceptions">Per-symbol exceptions<a class="headerlink" href="#per-symbol-exceptions" title="Permanent link">&para;</a></h3>
 <p>The step's <code>symbols</code> block shows each kind of exception:</p>
 <table>

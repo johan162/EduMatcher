@@ -17220,7 +17220,7 @@ masked, so it stays safe to run on a projector. Note that a PDF produced with
 runtime message bus.</p>
 <h2 id="pm-setup-session-bootstrap-tool">pm-setup — Session Bootstrap Tool<a class="headerlink" href="#pm-setup-session-bootstrap-tool" title="Permanent link">&para;</a></h2>
 <p>Bootstraps a runnable EduMatcher session directory with sensible defaults.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a>pm-setup<span class="w"> </span><span class="o">[</span>--data-dir<span class="w"> </span>PATH<span class="o">]</span><span class="w"> </span><span class="o">[</span>--show<span class="o">]</span><span class="w"> </span><span class="o">[</span>--config<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--force<span class="o">]</span><span class="w"> </span><span class="o">[</span>--no-config<span class="o">]</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-56-1" name="__codelineno-56-1" href="#__codelineno-56-1"></a>pm-setup<span class="w"> </span><span class="o">[</span>--data-dir<span class="w"> </span>PATH<span class="o">]</span><span class="w"> </span><span class="o">[</span>--show<span class="o">]</span><span class="w"> </span><span class="o">[</span>--config<span class="w"> </span>NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--force<span class="o">]</span><span class="w"> </span><span class="o">[</span>--time-scale<span class="w"> </span>N<span class="o">]</span><span class="w"> </span><span class="o">[</span>--no-config<span class="o">]</span>
 </code></pre></div>
 <p><strong>Startup options:</strong></p>
 <table>
@@ -17253,6 +17253,11 @@ runtime message bus.</p>
 <td>Replace an already-deployed config</td>
 </tr>
 <tr>
+<td><code>--time-scale &lt;N&gt;</code></td>
+<td>—</td>
+<td>Divide the example's circuit-breaker durations by <code>N</code>, the simulation's speed; see <code>pm-config-deploy</code></td>
+</tr>
+<tr>
 <td><code>--no-config</code></td>
 <td>off</td>
 <td>Create the data dir only; deploy nothing</td>
@@ -17280,7 +17285,8 @@ result as the one file every process reads.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-57-1" name="__codelineno-57-1" href="#__codelineno-57-1"></a>pm-config-deploy<span class="w"> </span>my_config.yaml
 <a id="__codelineno-57-2" name="__codelineno-57-2" href="#__codelineno-57-2"></a>pm-config-deploy<span class="w"> </span>--check<span class="w"> </span>my_config.yaml
 <a id="__codelineno-57-3" name="__codelineno-57-3" href="#__codelineno-57-3"></a>pm-config-deploy<span class="w"> </span>--example<span class="w"> </span>s3-basic
-<a id="__codelineno-57-4" name="__codelineno-57-4" href="#__codelineno-57-4"></a>pm-config-deploy<span class="w"> </span>--show
+<a id="__codelineno-57-4" name="__codelineno-57-4" href="#__codelineno-57-4"></a>pm-config-deploy<span class="w"> </span>--time-scale<span class="w"> </span><span class="m">24</span><span class="w"> </span>sim_config.yaml
+<a id="__codelineno-57-5" name="__codelineno-57-5" href="#__codelineno-57-5"></a>pm-config-deploy<span class="w"> </span>--show
 </code></pre></div>
 <p><strong>Startup options:</strong></p>
 <table>
@@ -17301,6 +17307,11 @@ result as the one file every process reads.</p>
 <td><code>--example NAME</code></td>
 <td>—</td>
 <td>Use a bundled example instead of <code>SOURCE</code>, e.g. <code>s3-basic</code> (from <code>docs/examples/ref_data/s3-basic-setup/engine_config.yaml</code>); append <code>-nomm</code> for the variant without market-maker quotes</td>
+</tr>
+<tr>
+<td><code>--time-scale N</code></td>
+<td>—</td>
+<td>Simulated time runs <code>N</code> times faster than the wall clock: divide every circuit-breaker duration by <code>N</code>. Replaces the file's <code>time_scale</code>; needs <code>simulation: true</code></td>
 </tr>
 <tr>
 <td><code>--check</code></td>

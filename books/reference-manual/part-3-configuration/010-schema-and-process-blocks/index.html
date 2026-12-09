@@ -9609,6 +9609,12 @@ for the formal grammar and validation rules, see
 <td>Marks the deployment as a simulation</td>
 </tr>
 <tr>
+<td><code>time_scale</code></td>
+<td style="text-align: right;">No</td>
+<td>Engine (compiled in)</td>
+<td>Sim time runs this many times faster than the wall clock; divides the circuit-breaker durations</td>
+</tr>
+<tr>
 <td><code>auction_indicative_interval_sec</code></td>
 <td style="text-align: right;">No</td>
 <td>Engine</td>
@@ -9735,7 +9741,7 @@ section.</p>
 <tr>
 <td><code>pm-engine</code></td>
 <td><code>engine/config_loader.py</code></td>
-<td><code>symbols</code>, <code>participants</code>, <code>participant_defaults</code>, <code>sessions_enabled</code>, <code>enforce_collars</code>, <code>enforce_circuit_breakers</code>, <code>require_mm_seed_quotes</code>, <code>simulation</code>, <code>auction_indicative_interval_sec</code>, <code>engine_tuning</code>, <code>mm_obligation_defaults</code>, <code>risk_controls</code>, <code>circuit_breaker_defaults</code>, <code>market_maker_combos</code>, <code>schedule</code>, <code>locale</code>, <code>indices</code></td>
+<td><code>symbols</code>, <code>participants</code>, <code>participant_defaults</code>, <code>sessions_enabled</code>, <code>enforce_collars</code>, <code>enforce_circuit_breakers</code>, <code>require_mm_seed_quotes</code>, <code>simulation</code>, <code>time_scale</code>, <code>auction_indicative_interval_sec</code>, <code>engine_tuning</code>, <code>mm_obligation_defaults</code>, <code>risk_controls</code>, <code>circuit_breaker_defaults</code>, <code>market_maker_combos</code>, <code>schedule</code>, <code>locale</code>, <code>indices</code></td>
 <td>Symbol universe, allowed order-entry gateways, session/collar/order-limit/circuit-breaker policy, runtime tuning, MM obligations, startup combo seeds, session schedule, and index definitions</td>
 </tr>
 <tr>
@@ -11988,6 +11994,14 @@ Ranges use mathematical interval notation: <code>(a, b)</code> is open (exclusiv
 <td><code>false</code></td>
 <td><code>true</code>, <code>false</code></td>
 <td>This deployment is a simulation. The engine behaves the same and announces the value in <code>system.startup</code> (every audit trail records it); <code>pm-sim-scenarios</code> refuses a configuration without <code>true</code></td>
+</tr>
+<tr>
+<td><code>time_scale</code></td>
+<td>int</td>
+<td style="text-align: right;">No</td>
+<td><code>1</code></td>
+<td><code>&gt;= 1</code></td>
+<td>Simulated time runs this many times faster than the wall clock (the container's <code>EM_SPEED</code>). Compiling divides every circuit-breaker duration by it (integer division): each level's <code>halt_duration_ns</code>, <code>reference_window_ns</code>, <code>reopening.random_end_max_ns</code> and each expansion's <code>min_duration_ns</code>; a <code>null</code> halt stays <code>null</code>. Above <code>1</code> it needs <code>simulation: true</code> (<code>S136</code>). <code>pm-config-deploy --time-scale</code> replaces it</td>
 </tr>
 <tr>
 <td><code>locale</code></td>

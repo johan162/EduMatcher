@@ -22401,8 +22401,10 @@ time, started and watched by the gateway; it never runs in a request):</p>
 <code>succeeded</code>, <code>failed</code>, <code>cancelled</code> or <code>unavailable</code>; a job ending other than
 by succeeding publishes nothing and leaves the last generation as it was, and
 its scratch directory is removed. A job whose worker died is <code>failed</code>
-(<code>WORKER_LOST</code>) on the next read of it. Limits: one hour per job, 4 GiB per
-worker, 512 MiB free disk for a build (<code>DISK_LOW</code>), <code>TIMEOUT</code> beyond.</p>
+(<code>WORKER_LOST</code>) on the next read of it. A worker that exits before claiming
+queued jobs fails them with <code>WORKER_LOST</code> and reports its exit code. Limits:
+one hour per job, 4 GiB of address-space headroom above worker startup size,
+512 MiB free disk for a build (<code>DISK_LOW</code>), <code>TIMEOUT</code> beyond.</p>
 <p><strong>Arguments</strong></p>
 <table>
 <thead>

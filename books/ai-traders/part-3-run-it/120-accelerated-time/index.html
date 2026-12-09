@@ -8907,6 +8907,14 @@ runs on the wall clock.</p>
 <td>How often each AI trader decides, how many orders a second the swarm sends</td>
 </tr>
 <tr>
+<td>Circuit-breaker halts, their reopening calls and the breaker's reference window (the container compiles them in sim time, see below)</td>
+<td></td>
+</tr>
+<tr>
+<td>How often the AI traders decide on a halted symbol (scaled with the halt, see below)</td>
+<td></td>
+</tr>
+<tr>
 <td>How far the true values move in a day: a compressed day moves as much as a real one</td>
 <td>How long an order rests before its trader cancels it</td>
 </tr>
@@ -8942,6 +8950,24 @@ you can see:</p>
   order for a sixteenth of the continuous session at 24, and for longer than
   the whole session at 600.</li>
 </ul>
+<p><strong>Circuit breakers run in sim time.</strong> The <code>s300-sim</code> set-up halts a symbol
+for 3 minutes when its price moves 4 % from the average of the last 5
+minutes. With <code>EM_SPEED</code> set to a whole number above 1, the container
+compiles the configuration with every breaker duration divided by it
+(<code>time_scale</code>): at 24 the halt is 7.5 seconds of wall time and the window
+12.5 seconds, so both are still 3 and 5 minutes of the compressed day.
+Unscaled, a halt lasted 72 sim minutes and the window covered 2 sim hours:
+in a 300-trader soak up to 180 of 300 symbols were halted at once. A new
+<code>EM_SPEED</code> redeploys the configuration at the next start. Your own
+configuration (<code>EM_CONFIG_FILE</code>) is not scaled for you: set <code>time_scale</code> in
+it, with <code>simulation: true</code>.</p>
+<p>The AI traders follow the scale on a halted symbol. The engine reports its
+<code>time_scale</code> when pm-ai-swarm asks for the session state. While a symbol is
+in a circuit-breaker halt, each trader that trades it decides on it
+<code>time_scale</code> times as often as usual, so a 7.5-second call collects the
+orders a 3-minute one would. Without that, half the reopening calls at 24
+ended without a trade. Everywhere else the traders keep their wall-clock
+pace. An operator halt is not a call, and the traders leave it alone.</p>
 <p>For teaching, 10 to 60 keeps a market that looks right; above that, use it
 to test that the exchange keeps running, not to look at prices.</p>
 <h2 id="traps">Traps<a class="headerlink" href="#traps" title="Permanent link">&para;</a></h2>

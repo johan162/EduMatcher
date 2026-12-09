@@ -9138,11 +9138,13 @@ trail takes minutes (about 2,700 records a second on a 10-million-record
 trail), and none of it runs in the gateway's request handling. Pinning
 itself is still synchronous: it hashes every file, about 80,000 records a
 second.</p>
-<p>The worker runs one job at a time, with one hour, 4 GiB of memory and
-512 MiB of free disk per job. A job that fails, times out or is cancelled
-publishes nothing, and the last generation stays in use. If the worker
-process dies, its job is marked failed (<code>WORKER_LOST</code>) and the worker is
-started again; choose <strong>Retry</strong> in the top bar to queue the job again.
+<p>The worker runs one job at a time, with one hour, 4 GiB of address-space
+headroom above its startup size and 512 MiB of free disk per job. A job that
+fails, times out or is cancelled publishes nothing, and the last generation
+stays in use. If the worker dies mid-job, that job is marked failed
+(<code>WORKER_LOST</code>) and the worker is started again. If it exits before claiming
+queued jobs, they are marked failed with the exit code in the job detail.
+Choose <strong>Retry</strong> in the top bar to queue a failed job again.
 The worker stops with the gateway.</p>
 <p><strong>Supported size.</strong> Preparation holds the whole session in memory, about
 10 KiB per audit record, so within the worker's 4 GiB a snapshot can hold
