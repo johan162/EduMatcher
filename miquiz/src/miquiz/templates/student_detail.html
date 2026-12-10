@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import post_button with context %}
+{% block title %}{{ d.user.name }} · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+{% set u = d.user %}
+{% set base = "/admin/students/" ~ u.id %}
+<p class="eyebrow"><a href="/admin/students">Students</a></p>
+<h1>{{ u.name }}</h1>
+<dl class="facts">
+  <dt>E-mail</dt><dd>{{ u.email }}</dd>
+  <dt>Status</dt><dd><span class="badge {{ u.status|status_badge }}">{{ u.status|status_label }}</span></dd>
+  <dt>Groups</dt>
+  <dd>{% for g in d.groups %}<a href="/admin/groups/{{ g.id }}">{{ g.name }}</a>{{ ", " if not loop.last }}{% else %}None{% endfor %}</dd>
+  <dt>Sign-in</dt>
+  <dd>{% if u.status == "unclaimed" %}Has not claimed the account yet{% if d.has_claim_code %} (a claim code is waiting){% endif %}{% elif u.status == "pending" %}Waiting for approval{% else %}Has a password{% endif %}</dd>
+  <dt>Submitted exams</dt><dd>{{ d.attempts }}</dd>
+</dl>
+
+{% if d.recent_failures %}
+<div class="alert alert-warn">
+  <p>{{ d.recent_failures|plural("failed sign-in", "failed sign-ins") }} in the last 15 minutes. After several the account is locked for a while.</p>
+  {{ post_button(base ~ "/clear-lockout", "Clear the lock") }}
+</div>
+{% endif %}
+
+<h2>Actions</h2>
+<div class="actions">
+  {% if u.status == "pending" %}{{ post_button(base ~ "/approve", "Approve", "button-primary") }}{% endif %}
+  {% if u.status == "disabled" %}
+  {{ post_button(base ~ "/enable", "Enable") }}
+  {% else %}
+  {{ post_button(base ~ "/disable", "Disable") }}
+  {% endif %}
+  {% if u.status != "pending" %}{{ post_button(base ~ "/reset", "Reset password") }}{% endif %}
+  {% if u.status == "unclaimed" %}{{ post_button(base ~ "/claim-code", "New claim code") }}{% endif %}
+  <a class="button button-danger" href="{{ base }}/delete">Delete…</a>
+</div>
+{% endblock %}

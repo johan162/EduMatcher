@@ -1,0 +1,76 @@
+# Market Infrastructure Quiz (miquiz) server image (design §12.3).
+#
+# Works unchanged with Docker and Podman:
+#   podman build --format docker -t localhost/miquiz:dev .   (make container-build)
+#   docker build -t localhost/miquiz:dev .
+# --format docker keeps the HEALTHCHECK under Podman, which drops it from
+# OCI-format images. compose.yaml declares the health check as well. Both
+# run `python -m miquiz.healthcheck`, which ignores proxy variables.
+#
+# Two stages: the build stage makes the wheel and a hash-pinned requirements
+# file from poetry.lock; the runtime stage installs exactly those packages
+# and the wheel, so it holds no Poetry, no compiler and no source tree.
+#
+# Networks that intercept TLS: pass the proxy's CA bundle as the optional
+# build secret "build_ca" (make container-build does so from $SSL_CERT_FILE):
+#   podman build --secret id=build_ca,src=/path/ca.pem ...
+# It is mounted only while pip runs and never becomes part of a layer.
+
+# --- build ----------------------------------------------------------------------
+FROM docker.io/library/python:3.14-slim AS build
+
+ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONDONTWRITEBYTECODE=1
+RUN --mount=type=secret,id=build_ca,required=false \
+    if [ -s /run/secrets/build_ca ]; then export PIP_CERT=/run/secrets/build_ca; fi \
+ && pip install poetry==2.5.3 poetry-plugin-export==1.10.2
+
+WORKDIR /build
+COPY pyproject.toml poetry.lock README.md ./
+COPY src ./src
+RUN poetry build --format wheel \
+ && poetry export --only main --format requirements.txt --output requirements.txt
+
+# --- runtime --------------------------------------------------------------------
+FROM docker.io/library/python:3.14-slim AS runtime
+
+ARG VERSION=dev
+ARG REVISION=unknown
+LABEL org.opencontainers.image.title="miquiz" \
+      org.opencontainers.image.description="Market Infrastructure Quiz: web-based exams from the How a Financial Exchange Works question bank" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.source="https://github.com/johan162/EduMatcher" \
+      org.opencontainers.image.licenses="MIT"
+
+ENV PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MIQUIZ_DATA_DIR=/data \
+    MIQUIZ_BIND=0.0.0.0
+
+# A fixed, non-root user. /data is created owned by it, so a fresh named
+# volume inherits the right ownership (design §12.3 ownership table).
+RUN groupadd --system --gid 10001 miquiz \
+ && useradd --system --uid 10001 --gid 10001 --no-create-home \
+      --home-dir /nonexistent --shell /usr/sbin/nologin miquiz \
+ && mkdir /data && chown 10001:10001 /data && chmod 0700 /data
+
+# Locked dependencies, verified by hash, then the app wheel on its own.
+# --compile writes the bytecode now: the root filesystem is read-only at
+# run time, and PYTHONDONTWRITEBYTECODE keeps Python from trying later.
+COPY --from=build /build/requirements.txt /build/dist/ /tmp/install/
+RUN --mount=type=secret,id=build_ca,required=false \
+    if [ -s /run/secrets/build_ca ]; then export PIP_CERT=/run/secrets/build_ca; fi \
+ && pip install --compile --require-hashes -r /tmp/install/requirements.txt \
+ && pip install --compile --no-deps /tmp/install/miquiz-*.whl \
+ && rm -rf /tmp/install
+
+USER 10001:10001
+WORKDIR /data
+EXPOSE 8700
+VOLUME /data
+STOPSIGNAL SIGTERM
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["python", "-m", "miquiz.healthcheck"]
+CMD ["miquiz-srv", "--init-if-missing"]

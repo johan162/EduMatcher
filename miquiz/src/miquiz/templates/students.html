@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, pager with context %}
+{% block title %}Students · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Students</h1>
+  <p class="page-actions">
+    <a class="button button-primary" href="/admin/students/new">Add a student</a>
+    <a class="button" href="/admin/students/import">Import from CSV</a>
+  </p>
+</div>
+
+<form class="filters" method="get" action="/admin/students">
+  <div class="field">
+    <label for="q">Search</label>
+    <input id="q" name="q" type="search" value="{{ q }}" placeholder="Name or e-mail" maxlength="200">
+  </div>
+  <div class="field">
+    <label for="status">Status</label>
+    <select id="status" name="status">
+      <option value="">Any status</option>
+      {% for value in statuses %}<option value="{{ value }}"{% if value == status %} selected{% endif %}>{{ value|status_label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="group">Group</label>
+    <select id="group" name="group">
+      <option value="">Any group</option>
+      <option value="none"{% if group == "none" %} selected{% endif %}>In no group</option>
+      {% for g in group_choices %}<option value="{{ g.id }}"{% if group|string == g.id|string %} selected{% endif %}>{{ g.name }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if sort != "name" or descending %}
+  <input type="hidden" name="sort" value="{{ sort }}">
+  {% if descending %}<input type="hidden" name="dir" value="desc">{% endif %}
+  {% endif %}
+  <div class="filter-actions">
+    <button type="submit">Filter</button>
+    {% if filtered %}<a href="/admin/students">Clear filters</a>{% endif %}
+  </div>
+</form>
+
+{% if not rows %}
+<div class="empty-state">
+  {% if filtered %}
+  <h2>No student matches these filters</h2>
+  <p>Change the search or <a href="/admin/students">clear the filters</a>.</p>
+  {% else %}
+  <h2>No students yet</h2>
+  <p>Add one by hand, or <a href="/admin/students/import">import a CSV file</a> with the whole class.</p>
+  {% endif %}
+</div>
+{% else %}
+<form id="bulk" class="bulk" method="post" action="/admin/students/bulk">
+  {{ csrf() }}
+  <input type="hidden" name="back" value="{{ back }}">
+  <input type="hidden" name="fq" value="{{ q }}">
+  <input type="hidden" name="fstatus" value="{{ status }}">
+  <input type="hidden" name="fgroup" value="{{ group }}">
+  <div class="toolbar">
+    <div class="field">
+      <label for="action">With the selected students</label>
+      <select id="action" name="action">
+        <option value="">Choose an action…</option>
+        {% for value, label in bulk_actions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label for="bulk-group">Group (for add and remove)</label>
+      <select id="bulk-group" name="group">
+        <option value="">Choose a group…</option>
+        {% for g in group_choices %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="filter-actions"><button type="submit" class="button-primary">Apply</button></div>
+  </div>
+  {% if paging.pages > 1 %}
+  <p class="select-all"><label><input type="checkbox" name="select" value="all-matching"> Apply to all {{ paging.total }} students {% if filtered %}matching the filters{% else %}in the list{% endif %}, not only the ones on this page</label></p>
+  {% endif %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col"><input type="checkbox" class="js-only" data-select-all aria-label="Select all on this page"><span class="visually-hidden">Select</span></th>
+          {% for s in sorts %}<th scope="col"{% if s.aria %} aria-sort="{{ s.aria }}"{% endif %}><a href="{{ s.href }}">{{ s.label }}</a></th>{% endfor %}
+          <th scope="col">Groups</th>
+          <th scope="col" class="num">Exams</th>
+          <th scope="col">Latest real exam</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><input type="checkbox" name="ids" value="{{ r.id }}" aria-label="Select {{ r.name }}"></td>
+          <td><a href="/admin/students/{{ r.id }}">{{ r.name }}</a></td>
+          <td>{{ r.email }}</td>
+          <td><span class="badge {{ r.status|status_badge }}">{{ r.status|status_label }}</span></td>
+          <td>{{ r.groups|join(", ") }}</td>
+          <td class="num">{{ r.attempts }}</td>
+          <td>{% if r.real_result == "passed" %}Passed{% elif r.real_result == "failed" %}Not passed{% else %}–{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</form>
+{{ pager(links, paging) }}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Import students · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/students">Students</a></p>
+  <h1>Import students from a CSV file</h1>
+  {% if error %}<p class="alert alert-bad" role="alert">{{ error }}</p>{% endif %}
+  <form class="card form" method="post" action="/admin/students/import" enctype="multipart/form-data">
+    {{ csrf() }}
+    <div class="field">
+      <label for="file">Choose a CSV file</label>
+      <input id="file" name="file" type="file" accept=".csv,text/csv" required>
+      <p class="hint">Up to 1 MB and 5,000 rows. Nothing is saved until you have seen a preview and confirmed it.</p>
+    </div>
+    <button type="submit" class="button-primary">Show a preview</button>
+  </form>
+  <h2>The file</h2>
+  <p>The first row is a header. These columns are read (the order does not matter, other columns are ignored):</p>
+  <ul>
+    <li><code>name</code>: the student's name</li>
+    <li><code>email</code>: the address they sign in with</li>
+    <li><code>groups</code> (optional): group names separated by <code>;</code>. A group that does not exist is created.</li>
+  </ul>
+  <pre class="sample">name,email,groups
+Anna Andersson,anna@school.se,Class 1
+Bo Berg,bo@school.se,Class 1;Evening</pre>
+  <p>Comma or semicolon both work, so a file saved by a spreadsheet in Swedish settings opens as it is. Save it as “CSV UTF-8”.</p>
+  <p class="hint">A student who already exists is not changed, but is added to the groups the file names.</p>
+</div>
+{% endblock %}

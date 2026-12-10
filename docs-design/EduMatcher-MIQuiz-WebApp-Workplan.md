@@ -1,11 +1,12 @@
 # Market Infrastructure Quiz (`miquiz`): Workplan
 
 Companion design: [EduMatcher-MIQuiz-WebApp.md](EduMatcher-MIQuiz-WebApp.md)
+(version 0.3.0-design)
 
-Status: **Not started.** All design questions Q1–Q7 were resolved on
-2026-12-09 (design §15); nothing blocks MQ0.
+Status: **Not started.** All design questions Q1–Q18 are resolved and
+confirmed by the owner (design §15). Nothing blocks MQ0.
 
-Started: —
+Started: 2026-12-10 (MQ0)
 
 ## Delivery rule: test first
 
@@ -13,18 +14,35 @@ Every WP follows TDD:
 
 1. Write tests that state the WP's externally observable behaviour. Pure
    modules (selection, grading, eligibility, profiles) get unit tests over
-   the synthetic bank fixture. Routes get `TestClient` tests against a
-   temporary SQLite file.
+   the synthetic bank (`tests/fixtures/bank/`). Routes get `TestClient`
+   tests against a temporary SQLite file.
 2. Run the focused tests and check that they fail because the behaviour is
    missing, not because of an import or fixture error.
 3. Implement the smallest change that passes. Add the edge cases found along
    the way as new failing tests first.
-4. Run `black --check`, `flake8`, `mypy`, `pyright` and the full `miquiz`
-   test suite (`pytest -n logical`, coverage ≥ 85 %) before the WP is marked
-   done.
+4. From `miquiz/`, run `black --check`, `flake8`, `mypy`, `pyright` and the
+   full test suite (`pytest -n logical`, coverage ≥ 85 %) before the WP is
+   marked done. A WP that touches the question bank or quizgen also runs the
+   question-bank tests. `miquiz-ci.yml` (from MQ0) runs the same gates on
+   every pull request.
 
 Work one WP at a time. After each WP, do a holistic review, then stop for
 the owner to commit.
+
+Cross-cutting rules that every WP keeps, so that no later WP has to retrofit
+them:
+
+- Every write goes through `db.transaction()` (`BEGIN IMMEDIATE`, design §3).
+  Connections from `db.connect` refuse any write outside it at run time
+  (`WriteOutsideTransaction`), and a static test keeps other modules from
+  opening connections or issuing BEGIN/COMMIT themselves (both from MQ1).
+- Every new route is either public by design (listed in one module-level
+  set that a test checks) or guarded by `require_admin`/`require_student`.
+- Every state-changing admin action writes one audit row.
+- Every form and HTMX call carries the CSRF token; every authenticated page
+  gets the security headers from MQ4.
+- Times are stored as UTC, and admin input is read in the configured zone
+  (design §11).
 
 ## Status
 
@@ -32,43 +50,63 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ⚠ blocked
 
 | # | WP | Content | Depends on | Est. | Status | Done on |
 |---|---|---|---|---|---|---|
-| 0 | MQ0 | Project scaffold, config, app factory, test harness, synthetic bank fixture | — | 0.5 d | ☐ | |
-| 1 | MQ1 | Database schema, connection policy, `miquiz-admin init/backup` | MQ0 | 1 d | ☐ | |
-| 2 | MQ2 | Bank schema 1.1 (conventions into questions.json, quizgen reads it); bank import: validation, versions, activation, CLI | MQ1 | 1.5 d | ☐ | |
-| 3 | MQ3 | Pure core: profile model, selection, grading, weak areas, eligibility | MQ0 | 2 d | ☐ | |
-| 4 | MQ4 | Auth: scrypt, sessions, CSRF, throttling, role guards, forced password change, `create-admin` | MQ1 | 1.5 d | ☐ | |
-| 5 | MQ5 | UI shell and theme: base layout, dark/light tokens, components, vendored HTMX, print.css | MQ4 | 1.5 d | ☐ | |
-| 6 | MQ6 | Admin: students, groups, CSV import, bulk actions, password reset, admins, audit log | MQ5 | 2 d | ☐ | |
-| 7 | MQ7 | Self-registration and claim; settings page | MQ6 | 1 d | ☐ | |
-| 8 | MQ8 | Admin: profiles editor with pool check, assignments, defaults, grants, resolution | MQ3, MQ6 | 1.5 d | ☐ | |
+| 0 | MQ0 | Project scaffold and tooling, config, app factory, test harness, synthetic bank files, `miquiz-ci.yml` | — | 1 d | ◐ | |
+| 1 | MQ1 | Database schema with foreign keys, transaction policy, `miquiz-admin init/backup`, restore procedure | MQ0 | 1.5 d | ☑ | 2026-12-10 |
+| 2 | MQ2 | Bank schema 1.1 (conventions into questions.json, quizgen reads it), quizgen pass rounding; bank import: validation, versions, activation, CLI | MQ1 | 1.5 d | ☑ | 2026-12-10 |
+| 3 | MQ3 | Pure core: profile model, selection, grading, weak areas, eligibility | MQ0 | 2 d | ☑ | 2026-12-10 |
+| 4 | MQ4 | Auth: scrypt, sessions, CSRF and Origin checks, throttling, security headers, role guards, password change, `create-admin` | MQ1 | 2 d | ☑ | 2026-12-10 |
+| 5 | MQ5 | UI shell and theme: base layout, dark/light tokens, text sizes XS–XXXL, components, vendored HTMX with hardened config, print.css | MQ4 | 2 d | ☑ | 2026-12-10 |
+| 6 | MQ6 | Admin: dashboard skeleton, students, groups, CSV import, bulk actions incl. bulk delete, password reset, admins, audit log, GDPR delete | MQ5 | 2.5 d | ☑ | 2026-12-10 |
+| 7 | MQ7 | Self-registration, claim with claim codes, privacy notice; settings page incl. time zone | MQ6 | 1.5 d | ☐ | |
+| 8 | MQ8 | Admin: question bank pages; profiles editor with pool check, assignments, defaults, grants, resolution | MQ2, MQ3, MQ6 | 2.5 d | ☐ | |
 | 9 | MQ9 | Exam taking: dashboard eligibility, start, paging, autosave, flags, timer, submit, sweeper, resume | MQ3, MQ8 | 2.5 d | ☐ | |
 | 10 | MQ10 | Results and feedback levels, weak areas + chapter labels/links, comparison with others, *My results* | MQ9 | 1.5 d | ☐ | |
 | 11 | MQ11 | Admin attempts: list, review, force submit, void, raise level; dashboard alerts | MQ10 | 1 d | ☐ | |
 | 12 | MQ12 | Statistics, item analysis, SVG charts | MQ11 | 1.5 d | ☐ | |
 | 13 | MQ13 | Reports: CSV exports, printable group/student reports, certificates + verify | MQ12 | 1.5 d | ☐ | |
-| 14 | MQ14 | Hardening and docs: end-to-end flow, concurrency/load smoke, accessibility pass, README/admin guide | all | 1.5 d | ☐ | |
-| 15 | MQ15 | Container: Containerfile, compose.yaml, `--init-if-missing`, ownership checks, container smoke test, docs | MQ1, MQ2, MQ4 | 1 d | ☐ | |
+| 14 | MQ14 | Hardening and docs: end-to-end flow, concurrency/load smoke, security and accessibility pass, README/admin guide | all | 1.5 d | ☐ | |
+| 15 | MQ15 | Container: Containerfile, compose.yaml, `--init-if-missing`, ownership checks, container smoke test, docs | MQ1, MQ2, MQ4 | 1 d | ☑ | 2026-12-10 |
 | 16 | MQ16 | GHCR publishing: `publish-miquiz-image.yml` (verify → amd64/arm64 build → manifest merge) on `miquiz-v*` tags, `make container-push`, release docs | MQ15 | 1 d | ☐ | |
 
 Critical path: **MQ0 → MQ1 → MQ4 → MQ5 → MQ6 → MQ8 → MQ9 → MQ10 → MQ11 →
-MQ12 → MQ13 → MQ14**. MQ2 and MQ3 can run in parallel with MQ4/MQ5. MQ7 can
-run any time after MQ6. MQ15 can be done as soon as MQ1, MQ2 and MQ4 are
-done. Doing it early means every later WP can be tried in the container.
-MQ14's docs then describe both ways to install. MQ16 follows
-MQ15. The first real `miquiz-v*` tag should wait until MQ14 is done, but the
-workflow can be tested earlier with a pre-release tag such as
-`miquiz-v0.1.0-rc1`, which never moves `latest`.
+MQ12 → MQ13 → MQ14**. MQ2 and MQ3 can run in parallel with MQ4/MQ5, and
+both must be done before MQ8. MQ7 can run any time after MQ6. MQ15 can be
+done as soon as MQ1, MQ2 and MQ4 are done. Doing it early means every later
+WP can be tried in the container. MQ14's docs then describe both ways to
+install. MQ16 follows MQ15. The first real `miquiz-v*` tag should wait until
+MQ14 is done, but the workflow can be tested earlier with a pre-release tag
+such as `miquiz-v0.1.0-rc1`, which never moves `latest`.
 
-Estimated sequential effort: about 24 days, excluding review.
+Estimated sequential effort: about 28 days (the sum of the table),
+excluding review. The review
+added about 4 days over the first plan, mostly for the question-bank admin
+pages (missing before), security headers and throttling, claim codes, the
+time-zone setting, backup/restore and CI. The second interview added about
+half a day (bulk delete, privacy notice, prerequisite practice profile,
+*Submit practice and start*, known-question rule), absorbed in the
+existing WP estimates.
 
 ## WP details
 
 ### MQ0: Scaffold
 
-- `miquiz/pyproject.toml` (Poetry; Python version as in the main repo;
-  deps fastapi, uvicorn, jinja2, python-multipart, jsonschema; dev: pytest,
-  pytest-xdist, pytest-cov, httpx, black, flake8, mypy, pyright). Console
-  scripts `miquiz-srv` and `miquiz-admin`.
+- `miquiz/pyproject.toml` (Poetry; `python = "^3.14"` as in the main repo):
+  - deps: fastapi, uvicorn, jinja2, python-multipart, jsonschema, tzdata;
+  - dev: pytest, pytest-xdist, pytest-cov, hypothesis, httpx2, black,
+    flake8, mypy, pyright, build (Starlette's test client deprecates
+    `httpx` in favour of `httpx2`);
+  - console scripts `miquiz-srv` and `miquiz-admin`;
+  - package data: `templates/`, `static/`, `schemas/`;
+  - tool config for black (88, py314), mypy (strict) and pyright (strict),
+    copied from the root `pyproject.toml` and trimmed to what miquiz uses;
+    pytest `testpaths = ["tests"]`, `--strict-markers`, coverage of
+    `src/miquiz`.
+- `miquiz/poetry.toml` (in-project `.venv`), `miquiz/.flake8` (as the root
+  one), `miquiz/.gitignore` (`miquiz-data/`, `answers.json`,
+  `claim-codes.csv`).
+- Root `pyproject.toml`: add `miquiz` to pyright's `exclude`, so the root
+  virtualenv does not analyse it. Check that the root `make check` and
+  test suite are unaffected.
 - `config.py` resolves the data directory (`--data-dir` >
   `MIQUIZ_DATA_DIR` > `./miquiz-data`, design §12.1). It reads
   `<data-dir>/miquiz.toml` (bind, port 8700, cookie_secure,
@@ -76,176 +114,457 @@ Estimated sequential effort: about 24 days, excluding review.
   default. The database and secret-key paths are always derived from the
   data directory.
 - `app.create_app(config, clock=...)` is the factory. It provides an
-  injectable clock and a `/healthz` route.
-- `tests/conftest.py` provides a temporary database, an app with a frozen
-  clock, a `client`, and a synthetic bank of about 60 questions over 4 areas
-  with mixed difficulty, numerical and source, plus its answers.
-- Makefile targets: `test`, `lint`, `run`.
-- Done when `/healthz` returns 200 under test and all linters are clean.
+  injectable clock and a `/healthz` route (no database write, no auth).
+- **Synthetic bank** as committed files: `tests/fixtures/bank/questions.json`
+  (schema 1.1, with a `conventions` map) and `answers.json`, about 60
+  questions over 4 areas with mixed difficulty, numerical and source,
+  at least one question with conventions, one with a note using
+  `{statement_id}` placeholders and one with a Markdown table in its
+  scenario. A `make_bank.py` next to them regenerates them deterministically.
+  Its schema validity is tested in MQ2, once the schemas are in the package.
+- `tests/conftest.py` provides a temporary data directory, an app with a
+  frozen clock, a `client`, and the synthetic bank loaded from the files.
+- Makefile targets: `test`, `lint` (black, flake8, mypy, pyright), `run`.
+- **CI (design D31).** `.github/workflows/miquiz-ci.yml`: on pull requests
+  to `develop`/`main` and pushes to `main`, filtered to `miquiz/**`,
+  `docs-exchange-intro/knowledge-check/question-bank/**` and the workflow
+  file. Python 3.14, Poetry in `miquiz/`, then the four linters, pytest with
+  coverage ≥ 85 %, and the question-bank tests run with the miquiz
+  virtualenv (quizgen needs only the standard library). The existing
+  `ci.yml` is not changed.
+- Done when `/healthz` returns 200 under test, all linters are clean, and
+  the workflow passes on a pull request (`actionlint` locally first).
 
 ### MQ1: Database
 
-- DDL from design §9, the `one_open` partial unique index, `SCHEMA_VERSION`
-  check (refuse to start on mismatch; no migrations).
-- Per-request connection with WAL, foreign keys and busy_timeout. A
-  `transaction()` context manager using `BEGIN IMMEDIATE` for writes that
-  must not race (attempt start, grading).
+- DDL from design §9, with the foreign keys and cascades, the `CHECK`
+  constraints, the indexes, and the `one_open` partial unique index on
+  `attempt(user_id)` (one open attempt of any kind, D28). `SCHEMA_VERSION`
+  check: refuse to start on mismatch; no migrations.
+- Per-request connection opened with `autocommit=True`, then
+  `journal_mode=WAL`, `foreign_keys=ON` and `busy_timeout=5000`. A
+  `transaction()` context manager issues `BEGIN IMMEDIATE` and commits or
+  rolls back. **All** writes use it (design §3). The connection's cursors
+  refuse write statements outside `transaction()` at run time, and a static
+  test keeps `sqlite3.connect`, BEGIN/COMMIT and `executescript` out of
+  every module but `db.py`. (Built this way instead of the planned grep:
+  a grep cannot see SQL passed through variables, and repository functions
+  that run inside a caller's transaction would trip it.)
 - `miquiz-admin init` creates the data-directory layout (design §12.1):
-  the database with mode 0600, `secret.key`, a default `miquiz.toml`,
-  `backups/` and `imports/`. It refuses to overwrite an existing database.
-  `miquiz-admin backup [OUT]` uses the online backup API and by default
-  writes `backups/miquiz-<UTC timestamp>.db`.
-- The startup check covers a missing or unwritable data directory (the
-  message names the process UID).
-- Tests: a fresh init yields the expected tables, indexes and layout; a
-  version mismatch refuses to start; init on an existing database refuses;
-  the backup of a database with an open writer can be opened.
+  the database with mode 0600, `secret.key` (32 random bytes, 0600), a
+  default `miquiz.toml`, `backups/` and `imports/` (0700). It refuses to
+  overwrite an existing database and keeps an existing `secret.key` or
+  `miquiz.toml`.
+- `miquiz-admin backup [OUT] [--keep N]` writes
+  `backups/miquiz-<UTC timestamp>/` with `miquiz.db` (online backup API,
+  then `PRAGMA integrity_check`), `secret.key` and `miquiz.toml`, all
+  0600.
+- The startup check covers a missing or unwritable data directory (a probe
+  file is written and removed; the message names the process UID), a
+  missing `miquiz.db` or `secret.key`, and the schema version.
+- Tests: a fresh init yields the expected tables, indexes and layout with
+  the right modes; foreign keys are on (deleting a user cascades to
+  sessions and attempts); a second open attempt for the same user, of
+  either kind, violates `one_open`; a version mismatch refuses to start;
+  init on an existing database refuses; the backup of a database with an
+  open writer can be opened and contains the secret; the restore procedure
+  of design §12.3 (stop, move the old files including `-wal`/`-shm`, copy,
+  start) yields a working database.
 
-### MQ2: Bank import
+### MQ2: Bank schema 1.1, quizgen and bank import
 
-- Copy both schemas into the package and add a test that they are
-  byte-identical to `docs-exchange-intro/knowledge-check/question-bank/`.
-- `bank.validate(questions, answers) -> list[Error]`: schema errors, then
-  each cross-check in design §4.1, each with one failing test.
-- Store versions with SHA-256 de-duplication, *activate* (exactly one
-  active), and `miquiz-admin import-bank Q A [--activate]`.
-- **Bank schema 1.1** (design §4.3), done first and test-first in the
-  question-bank tests:
-  - `questions.schema.json` gets `schema_version` `"1.1"` and a required
-    top-level `conventions` map.
-  - The `implied-spread` text moves from `quizgen.CONVENTIONS` into
-    `questions.json`, and quizgen renders the conventions from the bank. Its
-    output for an implied-orders quiz must stay byte-identical (golden
-    test).
-  - `extract_from_markdown.py` carries the map over.
-  - `README.md` is updated.
-- miquiz accepts only schema 1.1. A cross-check rejects a `conventions` id
-  used by a question but missing from the map.
-- A safe Markdown subset renderer with `{statement_id}` → letter
-  substitution, with an XSS test (a `<script>` inside a statement renders
-  escaped).
-- Test: the real `questions.json` passes schema validation.
+Done in this order, because the quizgen golden files must be recorded
+before quizgen changes.
+
+1. **Golden files first.** Add a test in the question-bank tests that
+   renders a quiz and key from the existing quizgen test fixture with a
+   fixed seed, including an implied-orders question, and compares them with
+   committed golden files. Record the golden files from the current code.
+2. **Bank schema 1.1** (design §4.3), test-first in the question-bank tests:
+   - `questions.schema.json` gets `schema_version` `"1.1"` and a required
+     top-level `conventions` map whose keys are the `conventions` enum
+     values. `answers.schema.json` stays at `"1.0"`.
+   - The `implied-spread` text moves from `quizgen.CONVENTIONS` into
+     `questions.json`, and quizgen renders the conventions from the bank.
+     The quizgen test fixture gets the map and schema `"1.1"`. The golden
+     quiz and key must stay byte-identical.
+   - quizgen fails with a clear message when a question names a convention
+     that the map lacks.
+   - `extract_from_markdown.py` writes questions schema 1.1 with the map.
+   - `README.md` is updated (schema version, where the conventions live).
+3. **quizgen pass rounding** (Q2, design §7): replace `PASS_FRACTION = 0.7`
+   with `PASS_PERCENT = 70` and the integer ceiling
+   `(PASS_PERCENT * max_points + 99) // 100`; change the "rounded down"
+   sentence in the quiz and the README. Update the existing assertion in
+   `test_rendered_quiz_and_key`, add a test that 90 points gives 63 and 43
+   gives 31, and regenerate the golden files deliberately, reviewing the
+   diff (only the key's PASS line and the scoring sentence change).
+4. **miquiz bank module:**
+   - Copy both schemas into the package and add a test that they are
+     byte-identical to `docs-exchange-intro/knowledge-check/question-bank/`,
+     skipped when that directory does not exist (D1).
+   - A packaging test builds the wheel and checks that the schemas are in
+     it (design §14); MQ5 extends it to templates and static files.
+   - `bank.validate(questions, answers) -> list[Error]`: size and encoding
+     limits, schema errors, then each cross-check in design §4.1, each with
+     one failing test. A cross-check rejects a `conventions` id used by a
+     question but missing from the map. Errors name the rule and the
+     question id.
+   - A minimal `audit.record()` writer, created here for the bank actions
+     (`bank.upload`, `bank.activate`, target `bank_version:<id>`); MQ6
+     builds the audit log page on it.
+   - Store versions with SHA-256 de-duplication, *activate* (exactly one
+     active, in one transaction), and
+     `miquiz-admin import-bank Q A [--activate]`.
+   - A safe Markdown subset renderer with `{statement_id}` → letter
+     substitution, with XSS tests (a `<script>` and an `onerror=` attribute
+     inside a statement, scenario and note render escaped) and a table test.
+5. Tests: the synthetic bank files and the real `questions.json` both pass
+   schema validation.
 
 ### MQ3: Pure core
 
-- `profiles.Profile` (pydantic) holds every design §6.1 field, with
-  validation such as `per_area_counts` keys ⊆ areas and mix sums of 100.
+- `profiles.Profile` (pydantic) holds every design §6.1 field, with the
+  validation rules listed there: `per_area_counts` and `difficulty_mix`
+  mutually exclusive, `per_area_counts` keys ⊆ known areas (and ⊆ `areas`
+  when set), mix keys ⊆ `difficulties` with integer percents summing to
+  100, non-empty `difficulties` and `sources`, `pass_percent` an integer,
+  and `prerequisite_practice_profile_id` required when a practice minimum
+  is set (D32; that it names a non-archived practice profile is checked
+  against the database in MQ8).
   `resolve(student, groups, assignments, defaults)` returns the profile and
-  where it came from (student/group/default).
+  where it came from (student/group/default) and reports group conflicts.
+- Signatures as built: `selection.draw(bank, profile, history, rng)` (the
+  kind comes from `profile.kind`), `grading.grade(items, profile,
+  area_order)`, `eligibility.check(kind, now, *, account, profile, ...)`.
+  `check_satisfiable` also reports unknown area ids. The editor's
+  exhaustion warning (design §6.3) compares two profiles and is left for
+  MQ8.
 - `selection.pool()`, `selection.check_satisfiable()` (per-area and
   per-difficulty counts, for the editor) and `selection.draw()` with the
-  exclusion rules. Shortfall is handled as decided in Q4 (design §6.3):
-  the gap is filled with the least-practised questions, inside each quota
-  bucket, ordered by exposures, then last exposure, then the seed. The draw
-  returns the reused count and a per-item flag. Draws are deterministic per
-  seed.
-- `grading.grade(items, profile)` covers both floors, pass rounding up
-  (design §7; 70 % of 43 → 31),
-  per-area percentages with the per-question floor, weak areas, and chapter
-  collection in book order.
-- `eligibility.check()` implements each row of design §6.4 and returns a
-  structured reason and an `until` time.
-- `quizgen.py` switches its pass score to rounding up, in both the
-  calculation and the key sentence, with its tests (Q2).
-- Tests: a table-driven test per rule, with property tests that a draw has
-  no duplicates, respects every filter, and includes practice-seen
-  questions in a real draw only when the pool without them is too small.
-  In that case it uses exactly the missing number, chosen least-practised
-  first.
+  exclusion rules: a question is *known* if it appeared in any practice
+  attempt or in a real attempt stored at `full` (D33), void attempts
+  included. Shortfall is handled as decided in Q4 (design §6.3): the gap is
+  filled with the least-exposed known questions, inside each quota bucket,
+  ordered by exposures, then last exposure, then the seed. The draw returns the reused count and a
+  per-item flag. Draws are deterministic per seed and history. Seeds are 63
+  bits.
+- `grading.grade(items, profile)` covers both floors, the integer pass
+  threshold (design §7; 70 % of 43 → 31, 70 % of 10 → 7, and a sweep over
+  every percent 1–100 and total 1–1,000 against the formula), the shown
+  per-question points in each floor mode, per-area percentages with the
+  per-question floor, weak areas, and chapter collection in book order.
+  A `display_percent(score, max)` helper rounds down to one decimal with
+  integers (design §7), and every template uses it.
+- `eligibility.check()` implements each row of design §6.4, with the
+  counting scope per (student, profile), the practice minimum counted on
+  the prerequisite practice profile (D32), and "no open attempt of any
+  kind". It returns a structured reason and an `until` time, and marks the
+  case "blocked only by an open practice attempt" so that MQ9 can offer
+  *Submit practice and start*. A helper computes the deadline
+  `min(started_at + limit, closes_at)` (D29).
+- Tests: a table-driven test per rule, with hypothesis property tests that
+  a draw has no duplicates, respects every filter and quota, and includes
+  known questions in a real draw only when the pool without them is too
+  small. In that case it uses exactly the missing number, chosen
+  least-exposed first. Further tests: a question from a real attempt at
+  `full` is known and one from a real attempt at `per_area` is not; a
+  practice minimum is unaffected by a change of the student's practice
+  assignment; `display_percent(142, 203)` is 69.9 while the attempt
+  fails, and for every total 1–1,000 a failing score displays below the
+  pass percent.
 
-### MQ4: Auth
+### MQ4: Auth and request security
 
-- scrypt hashing (with a parameter test), opaque session tokens stored
-  hashed, idle and absolute expiry, and the CSRF token checked by a
-  dependency on every unsafe method.
-- Login/logout, a throttle with an injected clock, and a generic error
-  message. Forced password change redirects everything except change
-  password and logout. Session refresh while an attempt is in progress.
-- The `require_admin` and `require_student` dependencies.
-- `miquiz-admin create-admin` and `reset-password`.
+- scrypt hashing with the pinned parameters of design §5.1 (n = 2^14,
+  r = 8, p = 1, dklen = 64, explicit `maxmem`), parameters parsed from the
+  stored hash, `hmac.compare_digest`, and a dummy-hash check for unknown
+  e-mails. Opaque session tokens stored hashed, idle and absolute expiry.
+- CSRF: the session token checked by a dependency on every unsafe method;
+  the double-submit `pre_csrf` cookie for login (and, in MQ7, register and
+  claim); the `Origin`/`Referer` host check on every unsafe request.
+- Login/logout, the three-key throttle of design §5.4 with an injected
+  clock, and a generic error message. Admin action and reset both clear a
+  lockout (the UI comes in MQ6).
+- Forced password change redirects everything except change password and
+  logout. Voluntary password change (current password required) revokes
+  the user's other sessions. Session refresh while an attempt is in
+  progress.
+- A middleware that sets the CSP (with the hash of the inline theme
+  script), `X-Content-Type-Options`, `Referrer-Policy`, and
+  `Cache-Control: no-store` for authenticated responses; request-body size
+  limits (6 MB for the bank upload route, 64 KB elsewhere).
+- The `require_admin` and `require_student` dependencies, and the
+  public-route list checked by a test.
+- `miquiz-admin create-admin` and `reset-password`, prompting without echo,
+  with `--password-stdin` for scripts.
 - Tests cover: a wrong password and an unknown e-mail give identical
-  responses; lockout after 20 failures and its expiry; a missing or wrong
-  CSRF token returns 403; a student hitting `/admin/*` gets 403; and a reset
-  revokes the user's sessions.
+  responses; the throttle matrix (the pair blocks after 10; another IP for
+  the same e-mail still logs in; 50 failures from one IP across e-mails
+  slow but do not block a correct login; expiry after 15 minutes); a
+  missing or wrong CSRF token returns 403; a foreign `Origin` returns 403;
+  a student hitting `/admin/*` gets 403; a reset revokes the user's
+  sessions; the security headers on a public and an authenticated page;
+  `--password-stdin` works and a password argument does not exist.
 
 ### MQ5: UI shell and theme
 
-- `base.html` holds the header (wordmark, nav by role, theme toggle, user
-  menu), the flash messages and the HTMX progress line. `hx-headers`
-  carries the CSRF token.
+- MQ4 left a minimal `base.html` (wordmark, sign-out form with the CSRF
+  token, *Change password* link, the inline theme script in `_theme.js`),
+  unstyled `login.html` and `password.html`, and placeholder `/admin` and
+  `/student` pages. Keep the theme script an include listed in
+  `templating.INLINE_SCRIPTS`, so its CSP hash stays automatic. Errors
+  (403/413) are still plain or JSON responses; give them pages here.
+- **Text size (D35, design §13).** The *Display* menu in the header of
+  every page (login included): a `<details>` with *Theme* and *Text size*
+  radio groups (XS, S, M, L, XL, XXL, XXXL; factors 1, 1.15, 1.25, 1.4,
+  1.55, 1.85, 2.1 — the web apps' ladder plus XXXL; default XS).
+  `theme.css` maps `data-font-size` to `--font-scale`
+  and sets the root font size from it; all type, spacing and widths in
+  `rem`/`em`/`ch`. `_theme.js` also restores `miquiz-font-size` (only the
+  seven labels) before first paint, and prefers the server-rendered
+  attributes when signed in. `app.js` applies and stores a change and, when
+  signed in, sends it with HTMX to `POST /preferences`, which stores
+  `user.theme` and `user.font_size`. Without JavaScript the menu is a
+  form with an *Apply* button. `print.css` resets the scale to 1.
+  - Schema: add `font_size TEXT CHECK (font_size IN ('XS','S','M','L',
+    'XL','XXL','XXXL'))` to `user` in `db.py`. miquiz has not been released, so
+    this edits schema version 1 in place instead of bumping it; any local
+    development database is re-created with `miquiz-admin init`.
+  - Tests: every size renders with its `data-font-size` and has a rule in
+    `theme.css` with the factor above; a signed-in user's stored size and
+    theme are rendered onto `<html>`; `POST /preferences` stores valid
+    values, rejects unknown ones (400) and needs the CSRF token; the CSP
+    hash still matches the changed `_theme.js`; no `px` font sizes or
+    spacing in `theme.css` (grep test, hairline borders excepted);
+    `print.css` sets the scale to 1; the menu's radios have labels and a
+    legend.
+- `base.html` holds the header (wordmark, nav by role, *Display* menu, user
+  menu with *Change password*), the flash messages and the HTMX progress
+  line. `hx-headers` carries the CSRF token. A `<meta name="htmx-config">`
+  sets `allowEval=false`, `allowScriptTags=false`, `selfRequestsOnly=true`,
+  `historyCacheSize=0` and `includeIndicatorStyles=false` (design §5.4).
 - `theme.css` holds the tokens and components from design §13: card,
-  table, form, button, badge, tile grid, alert, empty state. The no-flash
-  theme script goes in `<head>`. `print.css` styles printed reports.
-- Vendored `htmx.min.js` with its version recorded, and an optional Inter
-  font.
+  table, form, button, badge, tile grid, alert, empty state, and the HTMX
+  indicator styles. The no-flash theme script goes in `<head>`, and its
+  hash goes into the CSP (MQ4). `print.css` styles printed reports.
+- Vendored `htmx.min.js` with its version and SHA-256 recorded in a
+  `VENDORED.md`, and an optional Inter font.
 - Tests: pages render in both `data-theme` values; there are no external
-  URLs in templates or static files (grep test). A contrast check computes
-  the WCAG ratios of the token pairs in both themes and requires ≥ 4.5 for
-  text.
+  URLs in templates or static files (grep test); no `style=` attributes and
+  the wheel contains `templates/` and `static/` (the MQ2 packaging test);
+  no inline scripts other than the theme script in templates (grep test,
+  so the CSP holds); a contrast check computes the WCAG ratios of the token
+  pairs in both themes and requires ≥ 4.5 for text.
+
+As built (2026-12-10), beyond the list above:
+
+- **Colours** are `light-dark()` tokens under `color-scheme` (no duplicated
+  dark block, *System* without JavaScript). The light accent became
+  `#0c7885` to reach 4.5:1. `user.theme` also allows `'system'`; NULL means
+  "never chose" (design §13).
+- **Display menu** for signed-out visitors exists only with JavaScript;
+  signed-in users also get the *Apply* button. The account stores the pair
+  of choices the user sees.
+- **Navigation** is built from the real routes (`navigation.py`): a link
+  appears when a GET route exists at the path in its table, so MQ6 onward
+  get their menu entries by adding the page. The paths there are a contract:
+  `/admin/students`, `/admin/groups`, `/admin/profiles`, `/admin/attempts`,
+  `/admin/statistics`, `/admin/reports`, `/admin/bank`, `/admin/settings`,
+  `/admin/admins`, `/admin/audit`, and `/student/results`.
+- **Error pages** for every error, including those from middleware and a
+  500 page; FastAPI's 422 became a 400 page (design §5.4).
+- `/static` is a mount with `no-cache` and an ETag; `favicon.svg` stops the
+  browser asking for `/favicon.ico`.
+- The page header is not sticky (design §13).
+- The class lists in templates are checked: every class a template or the
+  component sheet uses has a rule in `theme.css`. The sheet is
+  `tests/fixtures/ui/components.html`; open it in a browser to review both
+  themes and all sizes.
+- JavaScript is tested in node against a small fake DOM
+  (`tests/js/`, run by `tests/test_ui_scripts.py`, skipped without node).
+  Browser behaviour was verified separately in headless Chrome through the
+  DevTools protocol: sign in, change size and theme, htmx saves it, the
+  server restores it after the browser storage is cleared, menus, and no
+  console or CSP errors. That check is not in the suite (it needs Chrome).
+- The container smoke test now also checks that the page shell, the static
+  files and the HTML error page are served from the image.
+- **Not done here, by design:** flash messages. The template shows a
+  `messages` list as alerts, but nothing fills it yet; MQ6 (the first
+  action followed by a redirect) adds the mechanism. Inter is not shipped.
 
 ### MQ6: Admin people
 
+- The admin **dashboard skeleton**: the counts of design §10.1 and an
+  alerts area that later WPs add to (pending approvals in MQ7, profile and
+  bank alerts in MQ8, attempt alerts in MQ11). Time-zone-not-confirmed
+  alert once MQ7 adds the setting.
 - The student list with filter, sort and paging, row selection, and the
   bulk actions available at this stage: add/remove group, approve, disable,
   reset passwords with a CSV of temporary passwords.
-- Add student and CSV import with a preview (new/existing/invalid,
-  delimiter detection, BOM, `;`-separated groups), then confirm.
-- Groups CRUD and registration codes. The student detail page (without the
-  attempts section, which comes in MQ11). Delete student (GDPR cascade).
+- Add student and CSV import with a preview (new/existing/invalid with the
+  reasons of design §5.2, delimiter detection, BOM, `;`-separated groups,
+  new groups listed and created on confirm, 1 MB / 5,000-row limit), then
+  confirm.
+- Groups CRUD including delete (design §5.5) and registration codes. The
+  student detail page (without the attempts section, which comes in MQ11),
+  with *Clear login lockout*. Disable revokes sessions.
+- Delete student (GDPR, design §9): cascade, explicit assignment cleanup,
+  `login_failure` cleanup and audit scrubbing, in one transaction.
+- **Bulk delete** (D34, design §6.2) of a selection and of all students in
+  a group, reusing the single delete in one transaction, with the
+  type-the-count confirmation; admins are never included.
 - Admins list, add, reset and disable, with protection for self and the
   last admin. An audit log writer for every action, and the audit log page.
 - Tests: CSV edge cases (missing header, duplicate e-mail inside the file,
-  invalid e-mail, existing user), the delete cascade, last-admin protection,
-  and one audit row per action.
+  invalid e-mail, existing user, existing admin e-mail, unknown group,
+  formula-like names stored verbatim and rendered escaped); the delete
+  cascade, including that no audit row still contains the e-mail or name;
+  group delete removes assignments and memberships only; bulk delete of a
+  group removes its students but keeps the group and skips an admin who is
+  a member; a wrong confirmation count deletes nothing; last-admin
+  protection; one audit row per action (and one per deleted student plus
+  one for a bulk delete).
 
+As built (2026-12-10), beyond the list above:
+- **Layers.** Domain modules with their own tests, then thin routes:
+  `csvio`, `groups`, `students`, `admins`, `audit` (write, read, scrub),
+  `dashboard`, `claims`, `flash`, `oneshot`, `timefmt`, `paging`. The
+  routes are `routes/admin_students.py`, `admin_groups.py`,
+  `admin_admins.py` (admins and the audit log) and the dashboard in
+  `routes/home.py`. The page contract is in design §10.5.
+- **Schema.** `AUTOINCREMENT` on `user`, `grp` and `attempt` ids, so an id
+  in an audit row can never point at a later person. Audit rows hold ids
+  only; scrub on delete uses an indexed search (30,000 rows, 3,000 people:
+  about 0.8 s).
+- **Settings added** (read by MQ6, edited on the MQ7 page): `time_zone`
+  (`UTC`), `default_group_id`, `require_claim_code`, `csv_delimiter`.
+- **Flash messages** exist now (signed cookie), as promised in MQ5.
+- **Downloads** of claim codes and temporary passwords are one-time `POST`s.
+- **Two-phase bulk reset**, so slow hashing never holds the write lock; a
+  test proves a second connection can write while each hash runs.
+- **Added beyond the list:** single *Approve* on a pending student's page,
+  *select all N matching* across pages, a header "select all" box
+  (`app.js`, with JavaScript), and an `Admins` page rule that nobody sees
+  buttons that would be refused.
+- **Deferred, by design:** dashboard alerts for profile and bank problems
+  (MQ8), reused known questions, group conflicts and long-open untimed
+  attempts (MQ11); the attempts section of the student page (MQ11); the
+  time-zone *setting page* (MQ7; until then it is `UTC` and the dashboard
+  says so, linking to `/admin/settings` once that page exists).
+- **Checked in headless Chrome** (not in the suite): sign in, bulk select
+  and approve, add student, real file upload, preview, confirm, one-time
+  download, every new page loads without console or CSP errors, and no page
+  scrolls sideways at 320 px and size XXXL (tables scroll inside their own
+  box). The container smoke test passes with the new templates.
+- Existing tests that assumed an empty admin menu (MQ5) now expect the five
+  pages that exist, and use `/admin/profiles` and `/admin/attempts` as the
+  pages that "do not exist yet".
 ### MQ7: Registration and claim
 
 - The */register* page and the claim flow (design §5.2), with the three
-  switches and the default group. The pending-approval page and the
-  approval queue on the dashboard.
-- *Admin → Settings* page for design §11 (registration part and general).
+  switches, the default group, and the double-submit CSRF of MQ4. The
+  pending-approval page and the approval queue on the dashboard; reject
+  deletes the account.
+- **Claim codes** (D30): generated at add and import while *Require claim
+  code* is on, stored hashed, `claim-codes.csv` offered once after import,
+  regenerate on the student page; a wrong code gives the generic response
+  and counts as a failed login for throttling.
+- *Admin → Settings* page for design §11 (registration part and general),
+  including the **time zone** (validated against `zoneinfo`), shown next
+  to every date/time input from here on, with a dashboard alert until it
+  has been saved once.
+- **Privacy notice** (D34, design §5.2): the setting, its display on the
+  register and claim forms, the public */privacy* page (added to the
+  public-route list) and the footer link, rendered with the safe Markdown
+  subset.
 - Tests: the matrix of {registration on/off} × {code on/off, valid/invalid}
   × {allow-list empty/match/miss} × {approval on/off}; a claim bypasses the
-  allow-list and approval; re-registering an existing e-mail does not
-  overwrite the password and gives the generic response.
+  allow-list and approval; a claim with a missing or wrong claim code fails
+  with the generic response; re-registering an existing e-mail does not
+  overwrite the password and gives the generic response; an admin-entered
+  local time is stored as the right UTC instant on both sides of a
+  daylight-saving change; the privacy notice appears on both forms and on
+  */privacy* when set, nothing appears when it is empty, and a `<script>`
+  in it renders escaped.
 
-### MQ8: Profiles and assignments
+### MQ8: Question bank pages, profiles and assignments
 
+- **Question bank admin pages** (design §10.1): the version list, the
+  upload form with per-rule validation errors, *Activate* (with the check
+  below), and the read-only bank browser with filters, showing the key to
+  admins. These use the MQ2 bank module.
 - The profile editor with an HTMX live pool check from
   `selection.check_satisfiable`. Unsatisfiable profiles cannot be saved.
-  Archive instead of delete.
+  Archive instead of delete, refused while the profile is assigned, a
+  default, or the prerequisite of a non-archived real profile.
+- The real-profile editor's **prerequisite practice profile** picker
+  (D32), required when a practice minimum is set, with the warning for
+  assigned students who do not resolve to that practice profile. The
+  exhaustion warning (design §6.3) uses the prerequisite profile, or the
+  default practice profile when none is named, and counts real retries as
+  known when real attempts can get `full` feedback.
+- Activating a bank version that would make an assigned or default profile
+  unsatisfiable lists those profiles and needs a second confirmation; the
+  dashboard then shows them. The dashboard also alerts when no bank is
+  active.
 - Assignments for a group or a student (single or bulk), with an optional
-  window. Default profiles in settings. Grants of extra attempts (single or
-  bulk).
+  window entered in the configured time zone. Default profiles in settings.
+  Grants of extra attempts (single or bulk), tied to a profile.
 - The student detail page shows the resolved profiles and where each came
-  from, and flags group conflicts (Q3). A practice/real exhaustion warning
-  appears in the editor (design §6.3).
+  from, and flags group conflicts (Q3), and the practice-minimum progress
+  on the prerequisite profile.
 - Tests: resolution precedence, conflict detection, archived profiles
-  cannot be assigned, and grants are counted by eligibility.
+  cannot be assigned, an assigned profile or a prerequisite cannot be
+  archived, a practice minimum without a prerequisite (or with a real or
+  archived one) cannot be saved, grants are
+  counted by eligibility on their profile only, activation warns about the
+  profiles it breaks, and a student cannot reach the bank pages.
 
 ### MQ9: Exam taking
 
 - The student dashboard shows practice and real cards with their
-  eligibility, reasons and *Start/Resume*. A confirmation step comes before
-  a real exam.
+  eligibility, reasons and *Start/Resume*. An open attempt of either kind
+  blocks starting the other (D28), and the card links to it. A confirmation
+  step comes before a real exam, stating the effective time when the window
+  shortens it (D29).
+- **Submit practice and start** (Q11, design §6.6): when only an open
+  practice attempt blocks the real exam, the confirmation page offers it.
+  One `BEGIN IMMEDIATE` transaction grades the practice attempt
+  (`submit_reason = student`), re-checks eligibility and starts the real
+  attempt, then goes straight to the first real question.
 - Start runs in a `BEGIN IMMEDIATE` transaction: eligibility is checked
-  again, the draw is made, and the snapshots and seed are stored.
-- The question page with the tile grid, autosave (idempotent `POST`
-  returning the save state and remaining time), flags, keyboard shortcuts
-  and the submit review page.
-- The server-side deadline: late writes are rejected and lazy grading
-  happens on access. The sweeper task runs every 30 s and also closes
-  attempts with no limit when their window closes.
-- Tests: the full happy path; two concurrent starts create one attempt; a
-  write after the deadline is rejected and the attempt is graded with
-  `reason=timeout`; resume restores the marks; the exam HTML never contains
-  correct flags or explanations (assert on rendered HTML); a student cannot
-  touch another student's attempt.
+  again, the draw is made, and the snapshots, seed and deadline are stored.
+- The question page with the tile grid, autosave (idempotent `POST` of the
+  whole selection, returning the save state and remaining time), flags,
+  keyboard shortcuts scoped to the question area with an off switch, and
+  the submit review page.
+- The server-side deadline with the 5 s write grace (design §6.5): later
+  writes are rejected and lazy grading happens on access. The sweeper task
+  runs every 30 s in a worker thread, grades expired attempts (including
+  untimed ones whose window closed), and prunes expired sessions and old
+  login failures.
+- After submit, the student lands on a **minimal result page** (score and
+  pass/fail at the stored level only); MQ10 replaces it with the full one.
+- Tests: the full happy path; two concurrent starts (same kind, and
+  practice plus real) create one attempt; a write within the grace is
+  saved and one after it is rejected, and the attempt is graded with
+  `reason=timeout`; the sweeper and a request racing on an expired attempt
+  grade it once; a deadline capped by `closes_at`; resume restores the
+  marks; the exam HTML never contains correct flags, explanations or
+  question ids (assert on rendered HTML); a student cannot touch another
+  student's attempt; exam pages carry `Cache-Control: no-store`. *Submit
+  practice and start* submits the practice attempt and starts the real
+  one; if the real exam turns out not eligible inside the transaction
+  (for example the window just closed), nothing changes and the practice
+  attempt stays open; it is never offered for an open real attempt.
 
 ### MQ10: Results and feedback
 
 - The result page at each of the four levels; the first-*N* full-detail
-  rule (void attempts excluded); the stored level stays fixed.
+  rule (void attempts excluded); the stored level stays fixed. Points per
+  question follow the floor mode (design §7: `raw_q` in `exam` mode).
+  Every percentage goes through `display_percent` (rounded down).
 - Weak areas with chapter labels derived from `book_refs`, linked through
   the *Book link template* setting when it is set (design §8, Q5). The
   setting and its validation are added to *Admin → Settings*.
@@ -256,34 +575,39 @@ Estimated sequential effort: about 24 days, excluding review.
 - *My results* history with practice and real attempts and void marking.
 - Tests: what is and is not visible at each level (for example,
   `pass_fail` HTML contains no score and `per_question` contains no
-  correct flags); attempt N+1 drops to the profile level; placeholder
-  letters in notes match the displayed order; label derivation from paths;
-  a link template with each placeholder, and an unknown placeholder or
-  non-http URL rejected; comparison values on a hand-built cohort; the
-  comparison hidden with 4 others and shown with 5; void and older
-  attempts excluded.
+  correct flags); attempt N+1 drops to the profile level; shown points in
+  `exam` mode add up to the pre-floor total; placeholder letters in notes
+  match the displayed order; label derivation from paths; a link template
+  with each placeholder, and an unknown placeholder or non-http URL
+  rejected; comparison values on a hand-built cohort; the comparison hidden
+  with 4 others and shown with 5; void and older attempts excluded.
 
 ### MQ11: Admin attempts
 
 - The attempt list with filters, the full review regardless of level,
   *Force submit*, *Void* (reason required), *Raise feedback level*, all
   audited.
-- The reused-practice-question count in the attempt list and on the student
-  page; reused items marked in the review (design §6.3).
-- Dashboard alerts (pending approvals, unsatisfiable profiles, recent real
-  attempts with reused practice questions, group assignment conflicts).
+- The reused-known-question count in the attempt list and on the student
+  page; reused items marked in the review (design §6.3). The *Raise
+  feedback level* dialog warns that raising a real attempt to `full` makes
+  its questions known for later real draws (D33).
+- Dashboard alerts (recent real attempts with reused known questions,
+  group assignment conflicts, untimed attempts open for more than 24 h).
 - Tests: voiding removes the attempt from limits and pass status; voiding a
   passed real attempt re-opens eligibility (subject to the other rules);
-  force submit grades the attempt.
+  force submit grades the attempt; a voided practice attempt still counts
+  as seen in the next real draw; raising a real attempt to `full` makes
+  its questions known in the next real draw.
 
 ### MQ12: Statistics
 
 - `stats.py` covers the summary, the histogram, per-area figures, item
   analysis (facility, discrimination with the item excluded, per-statement
   marking rate) and the group progress matrix. All of it uses SQL with
-  aggregation in Python, and void attempts are excluded.
+  aggregation in Python, and void attempts are excluded. Date filters are
+  read in the configured time zone.
 - The `charts.py` SVG helpers (histogram, horizontal bars) use the theme
-  variables.
+  variables through CSS classes, not `style=` attributes (CSP, design §5.4).
 - Tests: hand-computed statistics on a small fixed set of attempts;
   discrimination for a constructed perfect and inverse item; filters by
   group, date and kind.
@@ -293,11 +617,13 @@ Estimated sequential effort: about 24 days, excluding review.
 - CSV exports `attempts.csv`, `students.csv` and `items.csv` (BOM,
   configurable delimiter).
 - Printable group/profile and student reports using `print.css`.
-- Certificates with HMAC ids, the admin *Verify certificate* page, and
-  printing from *My results*.
+- Certificates with HMAC ids (design §10.4), the admin *Verify certificate*
+  page, and printing from *My results*.
 - Tests: CSV headers and row counts; formula-injection guard (cells that
-  start with `= + - @` are prefixed with `'`); a tampered certificate id
-  fails verification; no certificate for failed or void attempts.
+  start with `= + - @`, tab or carriage return are prefixed with `'`); a
+  tampered certificate id fails verification; no certificate for failed or
+  void attempts; a certificate issued before a backup verifies after the
+  restore of MQ1's procedure.
 
 ### MQ14: Hardening and docs
 
@@ -308,48 +634,78 @@ Estimated sequential effort: about 24 days, excluding review.
 - A load smoke test: 100 threaded simulated students autosave on one
   database, with no lock errors and p95 under 100 ms on the developer
   machine.
+- A security pass: walk every route against the public-route list; check
+  headers, `no-store` and CSRF on each; try XSS payloads through every
+  admin-entered text field (names, group names, descriptions, profile
+  names, institution name, void reasons).
 - An accessibility pass covering keyboard-only exam completion, focus
-  order, labels and reduced motion.
+  order, labels, the shortcut scope and off switch, timer announcements and
+  reduced motion.
 - `miquiz/README.md` covers install, the first-run commands, the LAN/HTTP
-  note with a Caddy example, backup, and handling of the decrypted
+  note with a Caddy example, the time-zone setting, backup and restore,
+  backup retention and GDPR (bulk delete at the end of a course), a
+  privacy-notice template, claim codes, and handling of the decrypted
   `answers.json`. A short admin guide and a student guide (one page each)
   have screenshots in both themes.
-- Add `miquiz` to the repo's CI as a separate job, or document why it is
-  run locally only.
 
 ### MQ15: Container
 
 - `miquiz/Containerfile`: two stages on `python:3.14-slim` (build the
-  wheel, then install only the wheel), user `miquiz` with UID/GID 10001,
-  `/data` owned by 10001, `ENV MIQUIZ_DATA_DIR=/data MIQUIZ_BIND=0.0.0.0`,
-  `EXPOSE 8700`, `VOLUME /data`, `CMD ["miquiz-srv", "--init-if-missing"]`,
-  and OCI labels with the version from `pyproject.toml`.
-- `.containerignore` excludes tests, `.venv`, `*.db`, `miquiz-data/` and
-  `answers.json`.
+  wheel, then `pip install --compile` only the wheel), user `miquiz` with
+  UID/GID 10001, `/data` owned by 10001,
+  `ENV MIQUIZ_DATA_DIR=/data MIQUIZ_BIND=0.0.0.0 PYTHONDONTWRITEBYTECODE=1
+  PYTHONUNBUFFERED=1`, `EXPOSE 8700`, `VOLUME /data`,
+  `CMD ["miquiz-srv", "--init-if-missing"]`, and OCI labels with the
+  version from `pyproject.toml`.
+- `.containerignore` excludes tests, `.venv`, `*.db`, `miquiz-data/`,
+  `answers.json` and `claim-codes.csv`.
 - `compose.yaml` as in design §12.3: `image:
   ghcr.io/johan162/miquiz:${MIQUIZ_TAG:-latest}` (no `build:`), the
-  `${MIQUIZ_DATA:-./miquiz-data}:/data:Z` mount, read-only root filesystem with a `/tmp` tmpfs, `cap_drop: ALL`,
-  `no-new-privileges`, a health check via `python -c`, `restart:
-  unless-stopped` and a 15 s stop grace period. `compose.build.yaml`
-  is a developer override that adds `build: .`.
-- `miquiz-srv --init-if-missing`. The WAL is checkpointed on SIGTERM.
-  `tzdata` is added as a dependency.
+  `${MIQUIZ_DATA:-./miquiz-data}:/data:Z` mount, read-only root filesystem
+  with a `/tmp` tmpfs, `cap_drop: ALL`, `no-new-privileges`, a health check
+  via `python -c`, `restart: unless-stopped` and a 15 s stop grace period.
+  `compose.build.yaml` is a developer override that adds `build: .`.
+- `miquiz-srv --init-if-missing` initialises when `miquiz.db` is missing
+  (design §12.1). The WAL is checkpointed on SIGTERM.
 - Makefile targets `container-build` and `container-test` (the smoke
-  script from design §14; the runtime is chosen with `ENGINE=podman|docker`,
-  default podman).
+  script `scripts/container-smoke.sh` from design §14; the runtime is
+  chosen with `ENGINE=podman|docker`, default podman).
 - The README gets a container section: the ownership table for Docker,
   Podman rootless (`podman unshare chown` and `--userns=keep-id`) and named
-  volumes; first run; bank upload versus `imports/`; backup; upgrade; and
-  the single-instance rule.
-- Tests (pytest): `--init-if-missing` on an empty directory initialises it
-  and on an initialised one leaves it untouched; a read-only data directory
-  gives the startup refusal message.
+  volumes; first run; bank upload versus `imports/`; backup and restore;
+  upgrade; the single-instance rule; client addresses under rootless
+  Podman.
+- Tests (pytest): `--init-if-missing` on an empty directory and on one
+  holding only `.DS_Store` initialises it, and on an initialised one
+  leaves it untouched; a read-only data directory gives the startup
+  refusal message.
 - Smoke test (`make container-test`, Podman on the developer machine,
   Docker if present): build; run with an empty bind mount; wait for the
-  health check; `exec create-admin`; log in over HTTP; import the synthetic
-  bank; restart; check the data persisted; run backup; check the
-  host-side file ownership; confirm that no `answers.json` is in the image
-  (`find /`).
+  health check; `exec create-admin --password-stdin`; log in over HTTP;
+  copy `tests/fixtures/bank/*.json` into the mount's `imports/` and run
+  `exec import-bank … --activate`; restart; check the data persisted; run
+  backup; check the host-side file ownership and that the backup holds
+  `secret.key`; confirm that no `answers.json` is in the image (`find /`);
+  confirm the container writes nothing outside `/data` and `/tmp` (the
+  read-only root makes such a write fail, and the log is checked for it).
+
+As built (2026-12-10), beyond the list above:
+
+- The health check is `python -m miquiz.healthcheck` (a new module) in
+  the image, `compose.yaml` and the smoke test. Podman passes the host's
+  proxy into the container, which broke a plain `urlopen` of 127.0.0.1.
+  And a compose provider split the planned `python -c` one-liner at its
+  spaces.
+- Dependencies in the image are pinned by hash from `poetry.lock`
+  (`poetry export` in the build stage, `pip --require-hashes` at run
+  time). An optional `build_ca` build secret serves TLS-intercepting
+  proxies.
+- The build context is a whitelist, with an identical `.dockerignore`.
+- `--init-if-missing` refuses a `secret.key` without a `miquiz.db`.
+- The smoke test was run with Podman 6.2 on macOS (applehv machine). The
+  Docker daemon was not running on the developer machine, so the first
+  Docker run of the smoke test will be MQ16's `verify` job. Rootless
+  Podman on Linux is also untested so far.
 
 ### MQ16: GHCR publishing
 
@@ -358,11 +714,14 @@ Estimated sequential effort: about 24 days, excluding review.
     input. It never runs on GitHub releases, so the EduMatcher PyPI and
     image workflows are unaffected, and the reverse holds too.
   - `verify`: the tag version must equal `miquiz/pyproject.toml`; then the
-    miquiz lint, type and test gates; then `make container-test`.
+    miquiz lint, type and test gates; then
+    `make container-test ENGINE=docker BUILD_CA=` (the first Docker run of
+    the smoke test, see MQ15).
   - `build`: a native amd64/arm64 matrix that pushes by digest, with OCI
     labels and the GitHub Actions cache.
   - `merge`: a manifest list with exactly two digests checked. Tags are
-    `X.Y.Z` always, and `X.Y` plus `latest` only for final versions.
+    `X.Y.Z` always, and `X.Y` plus `latest` only for final versions
+    (`^miquiz-v[0-9]+\.[0-9]+\.[0-9]+$`).
 - `make container-push` in `miquiz/`: a local, single-architecture push of
   `ghcr.io/johan162/miquiz:<version>`. It refuses `latest` and tells the
   user to run `podman login ghcr.io` first if not logged in.

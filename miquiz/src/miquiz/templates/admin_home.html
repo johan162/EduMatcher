@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<h1>Dashboard</h1>
+
+<ul class="figures">
+  {% for label, value in figures %}
+  <li><span class="figure-value num">{{ value }}</span> <span class="figure-label">{{ label }}</span></li>
+  {% endfor %}
+</ul>
+
+<section id="alerts" aria-labelledby="alerts-h">
+  <h2 id="alerts-h">Needs your attention</h2>
+  {% set alert_class = {"info": "alert-info", "warn": "alert-warn", "bad": "alert-bad"} %}
+  {% for a, href in alerts %}
+  <div class="alert {{ alert_class.get(a.kind, '') }}">{% if href %}<a href="{{ href }}">{{ a.text }}</a>{% else %}{{ a.text }}{% endif %}</div>
+  {% else %}
+  <p class="muted">Nothing needs your attention.</p>
+  {% endfor %}
+</section>
+
+<section id="latest" aria-labelledby="latest-h">
+  <h2 id="latest-h">Latest submitted exams</h2>
+  {% if latest %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Submitted ({{ zone }})</th><th scope="col">Student</th><th scope="col">Profile</th><th scope="col">Type</th><th scope="col">Result</th></tr>
+      </thead>
+      <tbody>
+        {% for when, s in latest %}
+        <tr>
+          <td class="num">{{ when }}</td>
+          <td>{{ s.student }}</td>
+          <td>{{ s.profile }}</td>
+          <td>{{ "Real" if s.kind == "real" else "Practice" }}</td>
+          <td>{% if s.passed is none %}–{% elif s.passed %}Passed{% else %}Not passed{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No exams have been submitted yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

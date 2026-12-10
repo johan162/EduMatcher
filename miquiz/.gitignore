@@ -1,0 +1,16 @@
+# Runtime state: database, secret key, backups (design §12.1, §12.5).
+miquiz-data/
+
+# The plaintext answer key and per-student claim codes must never be committed.
+answers.json
+# ...except the synthetic test bank, whose key is not secret (design §14).
+!tests/fixtures/bank/answers.json
+claim-codes.csv
+
+# Build and test output (.smoke: container smoke-test data).
+.smoke/
+dist/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/

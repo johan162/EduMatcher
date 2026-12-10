@@ -1,0 +1,103 @@
+<!doctype html>
+{#- The server writes the signed-in user's saved choices onto <html>, so the
+    page is right even before (or without) JavaScript. A user who never chose
+    gets no attribute and _theme.js uses this browser's saved choice. -#}
+<html lang="en"{% if user and user.theme %} data-theme="{{ user.theme }}"{% endif %}{% if user and user.font_size %} data-font-size="{{ user.font_size }}"{% endif %}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Market Infrastructure Quiz{% endblock %}</title>
+{#- htmx hardened for the CSP (design §5.4): no eval, no scripts in
+    responses, same-origin only, no history snapshots in localStorage, and no
+    injected style element (the indicator CSS is in theme.css). -#}
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"selfRequestsOnly":true,"historyCacheSize":0,"includeIndicatorStyles":false}'>
+{#- Sets data-theme and data-font-size before first paint, so there is no
+    flash. Its CSP hash is computed from this include at start-up
+    (templating.inline_script_hashes). -#}
+<script>{% include "_theme.js" %}</script>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/css/theme.css">
+<link rel="stylesheet" href="/static/css/print.css" media="print">
+<script src="/static/js/htmx.min.js" defer></script>
+<script src="/static/js/app.js" defer></script>
+</head>
+<body hx-indicator="#progress"{% if user %} hx-headers='{{ {"X-CSRF-Token": csrf_token} | tojson }}'{% endif %}>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-bar">
+    <a class="wordmark" href="/">Market Infrastructure Quiz</a>
+    {% if nav %}
+    <nav aria-label="Main">
+      <ul class="nav">
+        {% for item in nav %}
+        <li><a href="{{ item.href }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+        {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
+    <div class="header-tools">
+      {#- Display menu: theme and text size. Signed in, a change is saved on
+          the account through htmx (hx-post), and the Apply button is the
+          fallback without JavaScript. Signed out there is nothing to save, so
+          the menu only exists with JavaScript (it keeps the choice in this
+          browser). -#}
+      <details class="menu display-menu{% if not user %} js-only{% endif %}">
+        <summary>Display</summary>
+        <div class="menu-panel">
+          <form class="display-form"
+                {%- if user %} method="post" action="/preferences" hx-post="/preferences" hx-trigger="change" hx-swap="none"{% endif %}>
+            {% if user %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="next" value="{{ current_path }}">
+            {% endif %}
+            <fieldset>
+              <legend class="eyebrow">Theme</legend>
+              <div class="choices">
+                {% for value, label in theme_choices %}
+                <label class="choice"><input type="radio" name="theme" value="{{ value }}"{% if value == (user.theme if user and user.theme else "system") %} checked{% endif %}><span>{{ label }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend class="eyebrow">Text size</legend>
+              <div class="choices">
+                {% for value in font_sizes %}
+                <label class="choice"><input type="radio" name="font_size" value="{{ value }}"{% if value == (user.font_size if user and user.font_size else "XS") %} checked{% endif %}><span>{{ value }}</span></label>
+                {% endfor %}
+              </div>
+            </fieldset>
+            {% if user %}<button type="submit" class="no-js-only">Apply</button>{% endif %}
+          </form>
+        </div>
+      </details>
+      {% if user %}
+      <details class="menu user-menu">
+        <summary>{{ user.name }}</summary>
+        <div class="menu-panel">
+          <p class="muted">{{ user.email }}</p>
+          <p><a href="/password">Change password</a></p>
+          <form method="post" action="/logout">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Sign out</button>
+          </form>
+        </div>
+      </details>
+      {% endif %}
+    </div>
+  </div>
+  <div class="progress htmx-indicator" id="progress" aria-hidden="true"></div>
+</header>
+<main id="main" tabindex="-1">
+{#- Messages (shown once after an action): {"kind": "info|ok|warn|bad", "text": ...}.
+    An unknown kind is a plain alert; the class is never built from the data. -#}
+{% set alert_class = {"info": "alert-info", "ok": "alert-ok", "warn": "alert-warn", "bad": "alert-bad"} %}
+{% for message in messages or [] %}
+<div class="alert {{ alert_class.get(message.kind, '') }}" role="{{ 'alert' if message.kind in ('bad', 'warn') else 'status' }}">{{ message.text }}</div>
+{% endfor %}
+{% block content %}{% endblock %}
+</main>
+<footer class="site-footer">
+  <p>Market Infrastructure Quiz</p>
+</footer>
+</body>
+</html>

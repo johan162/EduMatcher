@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, post_button with context %}
+{% block title %}{{ group.name }} · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+{% set base = "/admin/groups/" ~ group.id %}
+<p class="eyebrow"><a href="/admin/groups">Groups</a></p>
+<h1>{{ group.name }}</h1>
+{% if group.description %}<p>{{ group.description }}</p>{% endif %}
+
+<h2>Registration code</h2>
+<p>Students who register themselves with this code join the group.</p>
+{% if group.reg_code %}
+<p><code class="reg-code">{{ group.reg_code }}</code></p>
+{% else %}
+<p class="muted">This group has no registration code.</p>
+{% endif %}
+<div class="actions">
+  <form class="inline-form" method="post" action="{{ base }}/code">
+    {{ csrf() }}
+    <input type="hidden" name="mode" value="set">
+    <label for="code" class="visually-hidden">Registration code</label>
+    <input id="code" name="code" type="text" placeholder="Choose a code" minlength="4" maxlength="32" autocomplete="off" required>
+    <button type="submit">Set the code</button>
+  </form>
+  <form class="inline-form" method="post" action="{{ base }}/code">
+    {{ csrf() }}
+    <input type="hidden" name="mode" value="regenerate">
+    <button type="submit">Make a new code</button>
+  </form>
+  {% if group.reg_code %}
+  <form class="inline-form" method="post" action="{{ base }}/code">
+    {{ csrf() }}
+    <input type="hidden" name="mode" value="clear">
+    <button type="submit">Remove the code</button>
+  </form>
+  {% endif %}
+</div>
+
+<h2>Members ({{ members|length }})</h2>
+{% if members %}
+<form method="post" action="{{ base }}/members">
+  {{ csrf() }}
+  <input type="hidden" name="action" value="remove">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col"><span class="visually-hidden">Select</span></th><th scope="col">Name</th><th scope="col">E-mail</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+        {% for m in members %}
+        <tr>
+          <td><input type="checkbox" name="ids" value="{{ m.id }}" aria-label="Select {{ m.name }}"></td>
+          <td><a href="/admin/students/{{ m.id }}">{{ m.name }}</a></td>
+          <td>{{ m.email }}</td>
+          <td><span class="badge {{ m.status|status_badge }}">{{ m.status|status_label }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <button type="submit">Remove the selected students from the group</button>
+</form>
+{% else %}
+<div class="empty-state"><p>No students in this group yet.</p></div>
+{% endif %}
+
+{% if candidates %}
+<h3>Add students</h3>
+<form class="form reading" method="post" action="{{ base }}/members">
+  {{ csrf() }}
+  <input type="hidden" name="action" value="add">
+  <div class="field">
+    <label for="ids">Students not in the group</label>
+    <select id="ids" name="ids" multiple size="{{ [candidates|length, 8]|min }}">
+      {% for c in candidates %}<option value="{{ c.id }}">{{ c.name }} ({{ c.email }})</option>{% endfor %}
+    </select>
+    <p class="hint">Hold Ctrl (or Cmd) to choose more than one.{% if candidates|length >= picker_limit %} Only the first {{ picker_limit }} are listed. For more, use the student list.{% endif %}</p>
+  </div>
+  <button type="submit" class="button-primary">Add to the group</button>
+</form>
+{% endif %}
+
+<h2>Rename</h2>
+<form class="form reading" method="post" action="{{ base }}/rename">
+  {{ csrf() }}
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" value="{{ group.name }}" maxlength="60" required>
+  </div>
+  <div class="field">
+    <label for="description">Description</label>
+    <input id="description" name="description" type="text" value="{{ group.description }}" maxlength="500">
+  </div>
+  <button type="submit">Save</button>
+</form>
+
+<h2>Remove</h2>
+<div class="actions">
+  <a class="button button-danger" href="{{ base }}/delete">Delete the group…</a>
+  <a class="button button-danger" href="{{ base }}/delete-students">Delete the students in the group…</a>
+</div>
+{% endblock %}

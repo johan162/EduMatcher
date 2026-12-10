@@ -1,0 +1,32 @@
+/* miquiz print stylesheet (design §10.4, §13). Loaded with media="print".
+ *
+ * Reports and certificates are laid out for A4 on white, whatever theme and
+ * text size the screen is using. The browser's "Save as PDF" makes the PDF,
+ * so no server-side PDF library is needed.
+ */
+
+:root {
+  --font-scale: 1 !important;
+  color-scheme: light !important;
+}
+
+@page { size: A4; margin: 15mm; }
+
+html { font-size: 11pt; }
+
+body { background: #fff; color: #000; min-height: 0; display: block; }
+
+/* Navigation, menus, the progress line and anything marked no-print. */
+.site-header, .site-footer, .skip-link, .no-print, .progress, .menu, .button,
+button { display: none !important; }
+
+main { max-width: none; padding: 0; }
+
+.card, .table-wrap { border: 1px solid #999; background: #fff; break-inside: avoid; }
+.table th { background: #eee; color: #000; }
+.table th, .table td { border-bottom: 1px solid #999; }
+.badge, .alert { border: 1px solid #666; background: #fff; color: #000; }
+
+a { color: #000; text-decoration: none; }
+h1, h2, h3 { break-after: avoid; }
+tr, figure, .avoid-break { break-inside: avoid; }

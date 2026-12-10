@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Delete {{ group.name }}? · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/groups/{{ group.id }}">{{ group.name }}</a></p>
+  <h1>Delete the group {{ group.name }}?</h1>
+  <p>The group has {{ impact.members|plural("student", "students") }} and {{ impact.assignments|plural("assignment", "assignments") }}. Deleting it removes the group and its assignments. Miquiz keeps their accounts, their results and their other groups.</p>
+  <form method="post" action="/admin/groups/{{ group.id }}/delete">
+    {{ csrf() }}
+    <input type="hidden" name="confirm" value="yes">
+    <button type="submit" class="button-danger">Delete the group</button>
+    <a class="button" href="/admin/groups/{{ group.id }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

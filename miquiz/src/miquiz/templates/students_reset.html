@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Passwords reset · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <h1>Passwords reset</h1>
+  <p>Made a new temporary password for {{ count|plural("student", "students") }}. Each student must choose their own password at the next sign-in, and any open session was ended.</p>
+  <div class="card secret">
+    <form class="download" method="post" action="{{ download.action }}">
+      {{ csrf() }}
+      <button type="submit" class="button-primary">Download {{ download.filename }}</button>
+    </form>
+  </div>
+  <div class="alert alert-warn" role="alert">The list can be downloaded once, within ten minutes, and is not stored. If you miss it, reset the passwords again.</div>
+  <p><a class="button" href="/admin/students">Back to the students</a></p>
+</div>
+{% endblock %}

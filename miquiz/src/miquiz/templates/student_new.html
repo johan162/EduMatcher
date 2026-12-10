@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Add a student · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/students">Students</a></p>
+  <h1>Add a student</h1>
+  {% if error %}<p class="alert alert-bad" role="alert">{{ error }}</p>{% endif %}
+  <form class="card form" method="post" action="/admin/students/new">
+    {{ csrf() }}
+    <div class="field">
+      <label for="name">Name</label>
+      <input id="name" name="name" type="text" value="{{ values.name or '' }}" maxlength="100" required autofocus>
+    </div>
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input id="email" name="email" type="email" value="{{ values.email or '' }}" maxlength="254" required>
+      <p class="hint">The student signs in with this address.</p>
+    </div>
+    {% if group_choices %}
+    <fieldset class="field checks">
+      <legend>Groups (optional)</legend>
+      {% for g in group_choices %}
+      <label class="check"><input type="checkbox" name="groups" value="{{ g.id }}"{% if g.id in chosen %} checked{% endif %}> {{ g.name }}</label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+    <button type="submit" class="button-primary">Add the student</button>
+  </form>
+</div>
+{% endblock %}

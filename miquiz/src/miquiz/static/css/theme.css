@@ -1,0 +1,636 @@
+/* miquiz theme (design §13).
+ *
+ * Rules this file keeps, each checked by tests/test_ui_assets.py:
+ *  - Colours are tokens defined once with light-dark(), so the light and dark
+ *    themes cannot drift apart, and "System" needs no script at all. Every
+ *    text/background pair meets WCAG AA (4.5:1; 3:1 for control edges).
+ *  - Sizes are rem, em or ch, never px, so the text-size setting (which
+ *    changes the root font size) scales type, spacing and widths together.
+ *    The only px values are 1-2 px hairlines on borders and outlines.
+ *  - No zoom, no inline styles: the CSP allows style-src 'self' only.
+ *  - Media queries use em, which a root font-size change does not affect, so
+ *    layouts reflow with flex-wrap and auto-fit grids instead of breakpoints.
+ */
+
+/* ---------- tokens ------------------------------------------------------ */
+
+:root {
+  color-scheme: light dark;
+
+  /* surfaces and text: light, dark */
+  --bg: light-dark(#f6f8fa, #0d1117);
+  --surface: light-dark(#ffffff, #161b22);
+  --surface-2: light-dark(#eef2f6, #1d2430);
+  --text: light-dark(#1f2328, #e6edf3);
+  --text-muted: light-dark(#57606a, #8b949e);
+
+  /* one cool cyan-teal accent; the light shade is a touch darker than the
+     design's example so it reaches 4.5:1 on the page background */
+  --accent: light-dark(#0c7885, #2bb3c0);
+  --accent-fg: light-dark(#ffffff, #04181b);
+  --accent-glow: light-dark(rgb(12 120 133 / 15%), rgb(43 179 192 / 15%));
+
+  /* muted semantic colours, each with a tinted background */
+  --ok: light-dark(#1a7f37, #56d364);
+  --ok-bg: light-dark(#dafbe1, #10301c);
+  --warn: light-dark(#8a5a00, #e3b341);
+  --warn-bg: light-dark(#fff4c2, #3a2c0a);
+  --bad: light-dark(#c4212d, #ff7b72);
+  --bad-bg: light-dark(#ffebe9, #431a1c);
+  --info: light-dark(#0b5f69, #5fd0db);
+  --info-bg: light-dark(#dff4f6, #0e3a40);
+
+  /* edges: a quiet hairline, and a stronger one for form controls */
+  --border: light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 8%));
+  --border-strong: light-dark(#7d8590, #6e7681);
+
+  /* a faint inner gradient on cards: the "hint of the future" */
+  --card-sheen: light-dark(rgb(255 255 255 / 0%), rgb(255 255 255 / 3%));
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  --radius: 0.5rem;
+  --space: 1rem;
+  --font-scale: 1;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* ---------- text size (D35) --------------------------------------------- */
+/* The factors are the ladder the other EduMatcher web apps use (XS-XXL),
+   plus XXXL. XS is the normal 16 px size. */
+
+:root[data-font-size="XS"] { --font-scale: 1; }
+:root[data-font-size="S"] { --font-scale: 1.15; }
+:root[data-font-size="M"] { --font-scale: 1.25; }
+:root[data-font-size="L"] { --font-scale: 1.4; }
+:root[data-font-size="XL"] { --font-scale: 1.55; }
+:root[data-font-size="XXL"] { --font-scale: 1.85; }
+:root[data-font-size="XXXL"] { --font-scale: 2.1; }
+
+/* Scales the user's own browser setting rather than replacing it. */
+html { font-size: calc(100% * var(--font-scale, 1)); }
+
+/* ---------- base -------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 1rem/1.6 var(--font-sans);
+  /* A long word must wrap, not widen the page, at the largest text size on
+     a 320 px screen (WCAG 1.4.10). */
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 0.75rem; font-weight: 650; }
+h1 { font-size: 1.75rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.1rem; }
+p, ul, ol { margin: 0 0 1rem; }
+
+a { color: var(--accent); text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 0.15em; }
+
+code, kbd, samp, .num { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-muted); }
+
+/* Small-caps section label. */
+.eyebrow {
+  margin: 0 0 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+}
+
+:focus-visible {
+  outline: 0.1875rem solid var(--accent);
+  outline-offset: 0.125rem;
+  border-radius: 0.125rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Elements that only make sense with, or without, JavaScript. _theme.js adds
+   .js to <html> before first paint. */
+.js-only { display: none; }
+.js .js-only { display: revert; }
+.js .no-js-only { display: none; }
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 20;
+  padding: 0.5rem 1rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.skip-link:focus { top: 0.5rem; }
+
+/* ---------- page shell -------------------------------------------------- */
+
+/* Not sticky: at the largest text sizes the header can fill most of a small
+   screen, and a sticky one would cover the page while scrolling. The exam
+   page (MQ9) keeps its own timer bar in view instead. */
+.site-header {
+  position: relative;
+  z-index: 10;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+/* The panels of the header menus are positioned against this bar and never
+   wider than it, so they stay on screen at every text size. */
+.header-bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+}
+
+.wordmark {
+  display: inline-flex;
+  flex-wrap: wrap; /* on a narrow screen the mark sits above the name */
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  max-width: 100%;
+  font-size: 0.95rem;
+  /* "anywhere" also lowers the minimum width of a flex item, which
+     "break-word" does not. */
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+.wordmark::before {
+  content: "MI";
+  flex: none; /* never squeezed into a sliver */
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font: 700 0.8rem/1 var(--font-mono);
+  box-shadow: 0 0 0 1px var(--accent-glow);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav a {
+  display: block;
+  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.nav a:hover { background: var(--surface-2); color: var(--text); }
+.nav a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: inset 0 -0.1875rem 0 var(--accent);
+}
+
+.header-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-left: auto;
+}
+
+/* Header menus: <details class="menu"> with a .menu-panel. */
+.menu > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary::after { content: " \25BE"; color: var(--text-muted); }
+.menu[open] > summary { background: var(--surface-2); }
+
+.menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 1rem;
+  z-index: 15;
+  width: min(24rem, calc(100% - 2rem));
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 1px var(--accent-glow);
+}
+.menu-panel fieldset { margin: 0 0 1rem; padding: 0; border: 0; min-width: 0; }
+.menu-panel legend { padding: 0; margin-bottom: 0.4rem; }
+
+/* Radio choices drawn as buttons; the real <input> stays focusable. */
+.choices { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.choice { position: relative; }
+.choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.choice span {
+  display: block;
+  min-width: 2.75rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+.choice input:checked + span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+.choice input:focus-visible + span {
+  outline: 0.1875rem solid var(--accent);
+  outline-offset: 0.125rem;
+}
+
+/* A thin animated line under the header while htmx has a request open. */
+.progress {
+  height: 0.1875rem;
+  overflow: hidden;
+  background: transparent;
+}
+.progress::after {
+  content: "";
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: var(--accent);
+  animation: progress-slide 1.1s ease-in-out infinite;
+}
+@keyframes progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+/* htmx adds .htmx-request to the indicator while a request is running. */
+.htmx-indicator { opacity: 0; transition: opacity 0.15s ease-in; }
+.htmx-request.htmx-indicator, .htmx-request .htmx-indicator { opacity: 1; }
+
+main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+main:focus { outline: none; }
+
+/* One reading column of about 70 characters (exam statements, forms). */
+.reading { max-width: 70ch; }
+.reading-center { margin-inline: auto; }
+
+.site-footer {
+  padding: 1rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ---------- components -------------------------------------------------- */
+
+.card {
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  background: linear-gradient(180deg, var(--card-sheen), transparent), var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.card > :last-child { margin-bottom: 0; }
+
+/* forms */
+.form { display: grid; gap: 0.25rem; }
+.form label, .form legend { font-weight: 600; }
+.form .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; margin-bottom: 0.75rem; }
+.hint { color: var(--text-muted); font-size: 0.875rem; margin: 0; }
+.field-error { color: var(--bad); font-size: 0.875rem; margin: 0; }
+
+input[type="text"], input[type="email"], input[type="password"],
+input[type="number"], input[type="search"], select, textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 0.1875rem solid var(--accent);
+  outline-offset: 0;
+  box-shadow: 0 0 0 1px var(--accent-glow);
+}
+
+/* buttons */
+.button, button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+.button:hover, button:hover { background: var(--surface-2); }
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.button-primary:hover { background: var(--accent); filter: brightness(1.1); }
+.button-danger { color: var(--bad); border-color: var(--bad); }
+.button-danger:hover { background: var(--bad-bg); }
+button:disabled, .button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+/* tables: scroll inside their own container, never the page */
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td {
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+.table th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: var(--surface-2); }
+.table .num, .table td.num { text-align: right; }
+
+/* badges */
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 100vmax;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge-ok { background: var(--ok-bg); color: var(--ok); }
+.badge-warn { background: var(--warn-bg); color: var(--warn); }
+.badge-bad { background: var(--bad-bg); color: var(--bad); }
+.badge-info { background: var(--info-bg); color: var(--info); }
+
+/* alerts: an icon-free left bar plus text, so colour is never the only cue */
+.alert {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-left-width: 0.375rem;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.alert > :last-child { margin-bottom: 0; }
+.alert-info { background: var(--info-bg); color: var(--info); border-left-color: var(--info); }
+.alert-ok { background: var(--ok-bg); color: var(--ok); border-left-color: var(--ok); }
+.alert-warn { background: var(--warn-bg); color: var(--warn); border-left-color: var(--warn); }
+.alert-bad { background: var(--bad-bg); color: var(--bad); border-left-color: var(--bad); }
+.alert a { color: inherit; font-weight: 600; }
+
+/* empty state */
+.empty-state {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+}
+.empty-state h2, .empty-state h3 { color: var(--text); }
+
+/* question tiles: the grid of numbered tiles in the exam (MQ9). State is
+   shown by shape as well as colour: filled, corner marker, thick outline. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.tile-answered { background: var(--surface-2); border-color: var(--accent); font-weight: 700; }
+.tile-flagged::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--warn);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.tile-current { outline: 0.1875rem solid var(--accent); outline-offset: 0.125rem; box-shadow: 0 0 0 1px var(--accent-glow); }
+
+/* the exam timer: a number, warn from 5 minutes, bad from 1 (MQ9) */
+.timer { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; }
+.timer-warn { color: var(--warn); }
+.timer-bad { color: var(--bad); }
+
+/* error pages */
+.status { font: 700 2.5rem/1 var(--font-mono); color: var(--accent); margin: 0 0 0.5rem; }
+
+/* ---------- admin pages (MQ6) ------------------------------------------- */
+input[type="date"] {
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+input[type="file"] { font: inherit; width: 100%; min-width: 0; }
+input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); vertical-align: middle; }
+select[multiple] { padding: 0.35rem; }
+
+/* title row with the page's main actions on the right, wrapping on a narrow screen */
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.page-head h1 { margin: 0.5rem 0; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+
+/* filter bar: fields side by side while they fit, stacked when not */
+.filters, .toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.5rem 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.filters .field, .toolbar .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.filters label, .toolbar label { font-weight: 600; font-size: 0.9rem; }
+.filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.select-all { margin: 0 0 0.75rem; }
+.bulk { margin-bottom: 1rem; }
+.table th a { color: inherit; }
+.table th[aria-sort] a::after { content: " \2191"; }
+.table th[aria-sort="descending"] a::after { content: " \2193"; }
+
+/* previous / next under a long list */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 1.25rem; }
+.pager-label { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* small forms and groups of buttons that sit in a row */
+.inline-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.check { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.checks { border: 0; padding: 0; margin: 0 0 0.75rem; min-width: 0; }
+.checks legend { font-weight: 600; padding: 0; margin-bottom: 0.25rem; }
+
+/* a person's facts: a label column and a value column that wrap on narrow screens */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+.facts dt { color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.facts dd { margin: 0 0 0.25rem; }
+
+/* a secret shown once: big, monospace, easy to read out and to copy */
+.secret { text-align: center; }
+.claim-code, .temp-password, .reg-code {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  font: 700 1.5rem/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.reg-code { font-size: 1.15rem; }
+.download { display: inline-block; margin: 0; }
+
+/* CSV import */
+.kind { white-space: nowrap; }
+.new-groups { padding: 0.5rem 0.75rem; background: var(--info-bg); color: var(--info); border-radius: var(--radius); }
+.summary { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 0; list-style: none; font-weight: 600; }
+.sample {
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+main section { margin-bottom: 1.75rem; }
+.page-head + .filters, h1 + .figures { margin-top: 1rem; }
+
+/* dashboard figures: a row of big numbers with a caption */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+.figures li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.figure-value { font: 700 2.25rem/1 var(--font-mono); color: var(--accent); }
+.figure-label { color: var(--text-muted); }
+
+/* ---------- motion ------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The page may be shown in high-contrast mode: keep borders visible. */
+@media (forced-colors: active) {
+  .choice input:checked + span { outline: 0.1875rem solid Highlight; }
+  .tile-current { outline-color: Highlight; }
+}
