@@ -23,6 +23,8 @@ import math
 import os
 import shutil
 import tempfile
+import threading
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -95,13 +97,98 @@ def save_gtc_orders(orders: list[Order], path: Path) -> None:
     order does. The distinction between a same-day and a stale DAY order is
     applied at restore time (Engine._restore_gtc), not here.
     """
-    gtc = [
+    write_json(path, gtc_orders_payload(orders))
+
+
+def gtc_orders_payload(orders: list[Order]) -> list[dict[str, Any]]:
+    """What ``save_gtc_orders`` writes, as plain data that shares nothing
+    with the live orders (a :class:`CheckpointWriter` serialises it on its
+    own thread)."""
+    return [
         {**o.to_dict(), "cum_notional_ticks": o.cum_notional_ticks}
         for o in orders
         if o.tif in (TIF.GTC, TIF.DAY)
         and o.status in (OrderStatus.NEW, OrderStatus.PARTIAL)
     ]
-    atomic_write_text(path, json.dumps(gtc, indent=2))
+
+
+def write_json(path: Path, payload: Any) -> None:
+    """*payload* as indented JSON, atomically."""
+    atomic_write_text(path, json.dumps(payload, indent=2))
+
+
+class CheckpointWriter:
+    """Writes the engine's periodic checkpoint off its loop (WP-HPL02).
+
+    The loop takes the snapshot -- plain data from the ``*_payload``
+    functions, nothing shared with the live book -- and hands it to
+    :meth:`submit`; one thread serialises, writes and fsyncs it. On a busy disk that took the
+    loop up to 632 ms every 5 s (wp15 soak).
+
+    Only the newest checkpoint waits: one submitted while another is being
+    written replaces any older one still pending, so the files never go
+    backwards and nothing queues up behind a slow disk. A failed write is
+    logged and counted, and the previous files stay intact (the writes are
+    atomic), as before.
+    """
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._pending: list[tuple[Path, Any]] | None = None
+        self._busy = False
+        self._closed = False
+        #: How long the last successful write took, in ms.
+        self.write_ms = 0.0
+        #: Failed writes since start; the loop reports the increase.
+        self.errors = 0
+        self._thread = threading.Thread(
+            target=self._run, name="engine-checkpoint", daemon=True
+        )
+        self._thread.start()
+
+    def submit(self, files: list[tuple[Path, Any]]) -> None:
+        """Write each (path, payload) in order, as soon as the thread is free."""
+        with self._cond:
+            if self._closed:
+                raise RuntimeError("checkpoint writer is closed")
+            self._pending = files
+            self._cond.notify_all()
+
+    def drain(self) -> None:
+        """Wait until everything submitted so far is on disk (or failed)."""
+        with self._cond:
+            while self._pending is not None or self._busy:
+                self._cond.wait()
+
+    def close(self) -> None:
+        """Write what is pending, then stop the thread."""
+        with self._cond:
+            self._closed = True
+            self._cond.notify_all()
+        self._thread.join()
+
+    def _run(self) -> None:
+        while True:
+            with self._cond:
+                while self._pending is None and not self._closed:
+                    self._cond.wait()
+                if self._pending is None:
+                    return  # closed, nothing left to write
+                files, self._pending = self._pending, None
+                self._busy = True
+            started = time.perf_counter()
+            try:
+                for path, payload in files:
+                    write_json(path, payload)
+            except Exception as exc:
+                self.errors += 1
+                log.error("Checkpoint failed: %s", exc)
+            else:
+                self.write_ms = (time.perf_counter() - started) * 1000.0
+            finally:
+                with self._cond:
+                    self._busy = False
+                    self._cond.notify_all()
 
 
 def keep_corrupt_copy(path: Path) -> Path:
@@ -249,6 +336,18 @@ def save_book_stats(
     (``halt``), so a restart can tell an operator's halt, which it keeps,
     from a breaker's, which it ends (L021). A halted symbol without a book
     gets an entry of its own."""
+    write_json(path, book_stats_payload(books, breakers, halts, collars=collars))
+
+
+def book_stats_payload(
+    books: dict[str, Any],  # dict[symbol, OrderBook]
+    breakers: dict[str, CircuitBreakerState],
+    halts: dict[str, dict[str, str]] | None = None,
+    *,
+    collars: dict[str, Any] | None = None,  # dict[symbol, CollarConfig]
+) -> dict[str, dict[str, Any]]:
+    """What ``save_book_stats`` writes, as plain data (see
+    :func:`gtc_orders_payload`)."""
     saved_ns = now_ns()
     stats: dict[str, dict[str, Any]] = {}
     for symbol, book in books.items():
@@ -293,8 +392,7 @@ def save_book_stats(
     for symbol, halt in (halts or {}).items():
         entry = stats.setdefault(symbol, {k: None for k in _PRICE_KEYS})
         entry["halt"] = dict(halt)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(path, json.dumps(stats, indent=2))
+    return stats
 
 
 _PRICE_KEYS = ("last_buy_price", "last_sell_price", "prev_close")
@@ -483,7 +581,13 @@ def load_book_stats(path: Path) -> tuple[dict[str, dict[str, Any]], int]:
 def save_gtc_combos(combos: list[ComboOrder], path: Path) -> None:
     """Persist resting combos (GTC or DAY) that are still PENDING or
     PARTIALLY_MATCHED; their DAY legs persist as orders, so the parent must."""
-    active = [
+    write_json(path, gtc_combos_payload(combos))
+
+
+def gtc_combos_payload(combos: list[ComboOrder]) -> list[dict[str, Any]]:
+    """What ``save_gtc_combos`` writes, as plain data (see
+    :func:`gtc_orders_payload`)."""
+    return [
         c.to_dict()
         for c in combos
         if c.status
@@ -492,8 +596,6 @@ def save_gtc_combos(combos: list[ComboOrder], path: Path) -> None:
             ComboStatus.PARTIALLY_MATCHED,
         )
     ]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(path, json.dumps(active, indent=2))
 
 
 def load_gtc_combos(path: Path) -> list[ComboOrder]:

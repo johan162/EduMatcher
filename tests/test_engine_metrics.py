@@ -707,7 +707,11 @@ class TestTheRunLoopSamples:
 
     @staticmethod
     def _run_burst(
-        engine: Any, monkeypatch: pytest.MonkeyPatch, n_msgs: int, idle_passes: int
+        engine: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        n_msgs: int,
+        idle_passes: int,
+        shutdown: Any = lambda: None,
     ) -> None:
         """Feed the real run() loop ``n_msgs`` order.new messages, then
         ``idle_passes`` idle polls, then stop it."""
@@ -747,8 +751,25 @@ class TestTheRunLoopSamples:
         monkeypatch.setattr(em.signal, "signal", lambda *_a: None)
         monkeypatch.setattr(engine, "_restore_gtc", lambda: None)
         monkeypatch.setattr(engine, "_load_config", lambda: None)
-        monkeypatch.setattr(engine, "_shutdown", lambda: None)
+        monkeypatch.setattr(engine, "_shutdown", shutdown)
         engine.run()
+
+    def test_the_checkpoint_writer_is_closed_before_the_shutdown_saves(
+        self, engine: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """WP-HPL02: run() writes its checkpoints on a thread, and stops it
+        before _shutdown writes the final files, so no late checkpoint lands
+        on them."""
+        seen: list[Any] = []
+        self._run_burst(
+            engine, monkeypatch, 1, 1,
+            shutdown=lambda: seen.append(
+                (engine._checkpoints, [t.name for t in threading.enumerate()])
+            ),
+        )  # fmt: skip
+        [(writer, threads)] = seen
+        assert writer is None
+        assert "engine-checkpoint" not in threads
 
     def test_a_burst_is_counted_exactly_and_sampled(
         self, engine: Any, monkeypatch: pytest.MonkeyPatch
@@ -937,6 +958,7 @@ def test_the_beacon_carries_every_metric_of_the_design(engine: Any) -> None:
         "engine.session_state",
         "engine.halted_symbols",
         "engine.gtc_flush_ms",
+        "engine.checkpoint_write_ms",
         "engine.book_resting_orders",
         "engine.book_gtc_orders",
         "engine.book_stop_orders",

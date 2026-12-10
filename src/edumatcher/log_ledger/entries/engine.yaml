@@ -270,6 +270,19 @@
     - "Read the error. \"No space left\" or \"Permission denied\" point at the data directory (`df -h`, `ls -l`)."
     - "Fix the disk, then check that the error stops."
 
+- logger: edumatcher.engine.persistence
+  template: "Checkpoint failed: %s"
+  level: ERROR
+  explanation: >
+    The engine's background writer could not write the periodic save of
+    resting orders, combos and book statistics to disk. Trading goes on, and
+    the previous save is still intact, but if the engine stops now, changes
+    since that save are lost when it starts again. The next save follows a
+    few seconds later.
+  actions:
+    - "Read the error. \"No space left\" or \"Permission denied\" point at the data directory (`df -h`, `ls -l`)."
+    - "Fix the disk, then check that the error stops."
+
 - logger: edumatcher.engine.main
   template: "End-of-day archive to %s failed: %s"
   level: ERROR

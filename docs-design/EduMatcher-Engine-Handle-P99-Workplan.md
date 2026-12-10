@@ -1,6 +1,6 @@
 # EduMatcher — engine handle-p99 alarms and checkpoint stalls (workplan)
 
-Status: WP-HPL01 done (2026-12-10, uncommitted); WP-HPL02 next. Follows the wp15 soak
+Status: WP-HPL01 committed (44549c1c9); WP-HPL02 done 2026-12-10, uncommitted. Next: a soak to confirm both. Follows the wp15 soak
 (Sim-Time-Scale workplan §9).
 
 ## 1. What the wp15 soak showed
@@ -95,6 +95,48 @@ hands the serialising, writing and `fsync` to one writer thread. A flush that
 finds the previous write still running is skipped (the next one covers it).
 Shutdown and forced flushes wait for the writer. `engine.gtc_flush_ms` then
 measures the loop's share only; the writer's own time gets its own gauge.
+
+**Done 2026-12-10.** As built:
+
+- `engine/persistence.py`: each save is split into a `*_payload` function
+  (plain data, nothing shared with the live book) and `write_json`;
+  `save_*` keep their signatures for shutdown, the end-of-day archive and
+  the audit re-run. `CheckpointWriter`: one daemon thread
+  (`engine-checkpoint`), `submit`/`drain`/`close`; only the newest pending
+  checkpoint is kept (not "skip while busy" as first planned: skipping could
+  hold a halt change back for a whole interval, replacing never loses the
+  newest state and never queues); failures are logged (`Checkpoint failed`,
+  new ledger row for the persistence logger) and counted in `errors`.
+- `models/combo.py`: `ComboOrder.to_dict` copies `child_order_ids` (it
+  handed out the live list, which the writer would serialise while the loop
+  appends to it).
+- `engine/main.py`: `run()` starts the writer before the loop and closes it
+  (draining what is pending) before `_shutdown`, whose final saves stay
+  synchronous. Without a running loop (tests, the audit re-run's restarts)
+  `_flush_persistence` writes in place as before. New gauge
+  `engine.checkpoint_write_ms`; `engine.gtc_flush_ms` is now the loop's
+  share (snapshot); writer failures go to the `persist_errors` debug count.
+- Tests: `tests/test_engine_checkpoint_writer.py` (order + drain, newest
+  wins with a held disk, failure counted and the next write goes on, close
+  drains and stops, payloads do not follow the live combo/order, the loop
+  returns while the disk is held, in-place write without a loop);
+  `TestTheRunLoopSamples::test_the_checkpoint_writer_is_closed_before_the_shutdown_saves`;
+  two durability tests now patch `gtc_orders_payload` / `write_json`.
+- Docs: performance chapter (why and how), operator persistence chapter,
+  Operator-Dashboard design metric table.
+- Checks: full suite 17,412 passed (92.5 %), black, flake8, mypy, pyright,
+  `make _check` clean; `make test-e2e` the same 7 pre-existing failures.
+
+Insights:
+- A failed write no longer retries on the next tick when the halts changed
+  (`_saved_halts` is updated at submit): the next periodic checkpoint, 5 s
+  later, covers it. Accepted; disk failures are rare and logged.
+- The snapshot (~18 ms at 9,000 orders, plus book stats) stays on the loop.
+  If the next soak shows `gtc_flush_ms` still matters, the snapshot could be
+  made incremental; not planned.
+- Next soak checks: `engine.gtc_flush_ms` p99 well under 50 ms,
+  `engine.checkpoint_write_ms` showing the disk time instead, and A1/A2 at
+  the PRE_OPENs.
 
 ## 3. Not in scope
 

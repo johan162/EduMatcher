@@ -178,7 +178,8 @@ class ComboOrder:
             "timestamp": self.timestamp,
             "status": self.status.value,
             "client_tag": self.client_tag,
-            "child_order_ids": self.child_order_ids,
+            # A copy: the checkpoint writer serialises this on its own thread.
+            "child_order_ids": list(self.child_order_ids),
             "leg_fill_qty": {str(k): v for k, v in self.leg_fill_qty.items()},
             "leg_statuses": {str(k): v for k, v in self.leg_statuses.items()},
         }

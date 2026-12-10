@@ -585,7 +585,8 @@ engine memory", which is the operationally useful number.
 | `engine.diagnostics` | C | component | The existing `_error_count`, `_unknown_topic_count`, `_undecodable_count`, `_flush_error_count`, and `UNRECORDED_COMMAND` (a command the audit trail never received: no envelope, or the echo failed) — published even when zero (G17) |
 | `engine.session_state` | G | | Enum ordinal of `_session_state`; `pm-monitor` maps it back to the name |
 | `engine.halted_symbols` | G | | `len(_halted_symbols)` |
-| `engine.gtc_flush_ms` | G | | Duration of the last `_flush_persistence` call that actually wrote |
+| `engine.gtc_flush_ms` | G | | The loop's share of the last checkpoint: taking the snapshot (WP-HPL02) |
+| `engine.checkpoint_write_ms` | G | | How long the checkpoint writer thread took to serialise, write and fsync the last checkpoint (WP-HPL02) |
 
 **Revision 2026-10-25 — trustworthy latency.** The figures above replaced
 per-beacon-window percentiles over all PULL messages, which misled in two

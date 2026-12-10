@@ -663,6 +663,17 @@ one. The same idea applies to persistence: the resting book is checkpointed
 every `_PERSIST_INTERVAL_SEC` (5 s), so an abrupt exit loses at most five
 seconds of changes without every order paying for a disk write.
 
+Throttling is not enough on its own, though. A checkpoint of about 9,000
+resting orders is about 6 MB of JSON and three `fsync`s; on a busy disk
+that held the loop for up to 632 ms in a soak test. So the loop only takes
+the snapshot, plain dictionaries that share nothing with the live book
+(about 18 ms at that size), and a `CheckpointWriter` thread serialises,
+writes and syncs it. If the disk is still busy with the previous
+checkpoint, a newer one replaces any that is waiting, so the files never go
+backwards and nothing queues. `engine.gtc_flush_ms` is the loop's share,
+`engine.checkpoint_write_ms` the writer's. The final save at shutdown stays
+on the loop, after the writer has finished.
+
 ### Sampled instrumentation and preallocated rings
 
 Measuring the engine must not slow the engine. Reading the clock costs about

@@ -127,6 +127,11 @@ from edumatcher.engine.metrics import (
 from edumatcher.health import HealthReporter, counter, gauge
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.engine.persistence import (
+    CheckpointWriter,
+    book_stats_payload,
+    gtc_combos_payload,
+    gtc_orders_payload,
+    write_json,
     load_gtc_orders,
     save_gtc_orders,
     load_book_stats,
@@ -701,6 +706,10 @@ class Engine:
         # so the first tick writes one immediately rather than waiting out an
         # interval on a freshly started engine.
         self._last_persist = 0.0
+        # Writes the periodic checkpoint off the loop while run() runs
+        # (WP-HPL02); None otherwise, and _flush_persistence writes in place.
+        self._checkpoints: CheckpointWriter | None = None
+        self._checkpoint_errors = 0  # the writer's failures already counted
         self._next_silence_check = 0.0
         # If None → no symbol restrictions (no configuration loaded)
         self._allowed_symbols: frozenset[str] | None = None
@@ -7928,7 +7937,16 @@ class Engine:
         Unlike :meth:`_shutdown`, this never mutates state: it does not
         expire anything and publishes nothing, so it is safe to run
         mid-session on the poll tick.
+
+        While run() runs, only the snapshot is taken here; the
+        :class:`CheckpointWriter` serialises and writes it on its own thread
+        (WP-HPL02), so ``engine.gtc_flush_ms`` is the loop's share and
+        ``engine.checkpoint_write_ms`` the writer's.
         """
+        writer = self._checkpoints
+        if writer is not None and writer.errors > self._checkpoint_errors:
+            self._dbg_count("persist_errors", writer.errors - self._checkpoint_errors)
+            self._checkpoint_errors = writer.errors
         now = time.monotonic()
         halts = self._halt_records()
         if (
@@ -7940,15 +7958,23 @@ class Engine:
         self._last_persist = now
         started = time.perf_counter()
         try:
-            save_gtc_orders(self._resting_gtc_orders(), GTC_ORDERS_FILE)
-            save_gtc_combos(list(self._combos.values()), GTC_COMBOS_FILE)
-            save_book_stats(self.books, self._circuit_breakers, BOOK_STATS_FILE, halts, collars=self._collars)  # fmt: skip
+            files = [
+                (GTC_ORDERS_FILE, gtc_orders_payload(self._resting_gtc_orders())),
+                (GTC_COMBOS_FILE, gtc_combos_payload(list(self._combos.values()))),
+                (BOOK_STATS_FILE, book_stats_payload(self.books, self._circuit_breakers, halts, collars=self._collars)),  # fmt: skip
+            ]
+            if writer is None:
+                for path, payload in files:
+                    write_json(path, payload)
+            else:
+                writer.submit(files)
             self._saved_halts = halts
             self.metrics.gtc_flush_ms = (time.perf_counter() - started) * 1000.0
         except Exception as exc:
             # A failed checkpoint must not end the session — the previous
             # checkpoint is still intact on disk because the writes are
             # atomic, so the correct response is to complain and carry on.
+            # (The writer thread does the same for a failed write.)
             self._dbg_count("persist_errors")
             log.error("Checkpoint failed: %s", exc)
         else:
@@ -8480,6 +8506,13 @@ class Engine:
         )
         out.append(gauge("engine.halted_symbols", sum(self._halted_symbols.values())))
         out.append(gauge("engine.gtc_flush_ms", m.gtc_flush_ms))
+        writer = self._checkpoints
+        out.append(
+            gauge(
+                "engine.checkpoint_write_ms",
+                writer.write_ms if writer is not None else 0.0,
+            )
+        )
 
         if now >= self._next_book_metrics:
             self._next_book_metrics = now + self._book_metrics_interval_sec
@@ -8613,6 +8646,7 @@ class Engine:
         gc_policy.start()
         if self._session_state == SessionState.CONTINUOUS:
             gc_policy.arm_freeze()
+        self._checkpoints = CheckpointWriter()
 
         while self._running:
             if tick is not None:
@@ -8738,6 +8772,9 @@ class Engine:
 
         gc_policy.stop()
         metrics.unwatch_gc()
+        # Before _shutdown's own saves, so no late checkpoint lands on them.
+        self._checkpoints.close()
+        self._checkpoints = None
         self._flush_debug_summary(force=True)
         self._shutdown()
 

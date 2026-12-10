@@ -76,7 +76,10 @@ startup so the market resumes where it left off.
     **Periodic checkpoint** = the engine re-saves the current file every
     `_PERSIST_INTERVAL_SEC` while running, so an abrupt exit — a crash,
     `SIGKILL`, container eviction — loses at most one checkpoint interval of
-    state rather than the whole session. **Clean shutdown** = the engine
+    state rather than the whole session. The engine writes the checkpoint
+    on a background thread, so a slow disk does not hold up order handling;
+    the `engine.checkpoint_write_ms` metric shows how long the last write
+    took. **Clean shutdown** = the engine
     caught `Ctrl-C`/`SIGINT` or `SIGTERM` (the latter is how container
     orchestrators request a graceful stop) and finished its shutdown sequence, which also
     performs one final save of these same files before exit. `engine_run_seq.json`

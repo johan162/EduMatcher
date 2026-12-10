@@ -247,12 +247,12 @@ def test_checkpoint_is_throttled(tmp_path: Path) -> None:
         patch("edumatcher.engine.main.GTC_ORDERS_FILE", tmp_path / "gtc.json"),
         patch("edumatcher.engine.main.GTC_COMBOS_FILE", tmp_path / "combos.json"),
         patch("edumatcher.engine.main.BOOK_STATS_FILE", tmp_path / "stats.json"),
-        patch("edumatcher.engine.main.save_gtc_orders") as save,
+        patch("edumatcher.engine.main.gtc_orders_payload") as snapshot,
     ):
         engine._flush_persistence()  # first call writes (last_persist == 0)
         engine._flush_persistence()  # immediately after — throttled
         engine._flush_persistence()
-    assert save.call_count == 1
+    assert snapshot.call_count == 1
 
 
 def test_a_failed_checkpoint_does_not_end_the_session(
@@ -269,9 +269,7 @@ def test_a_failed_checkpoint_does_not_end_the_session(
     engine = _engine_without_sockets(tmp_path)
     with (
         caplog.at_level(logging.ERROR),
-        patch(
-            "edumatcher.engine.main.save_gtc_orders", side_effect=OSError("disk full")
-        ),
+        patch("edumatcher.engine.main.write_json", side_effect=OSError("disk full")),
     ):
         engine._flush_persistence(force=True)  # must not raise
     assert "Checkpoint failed: disk full" in caplog.text
