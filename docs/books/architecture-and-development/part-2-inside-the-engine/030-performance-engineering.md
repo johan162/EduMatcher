@@ -975,12 +975,28 @@ The engine publishes its own latency in the health beacon:
 |---|---|
 | `handle_us_p50` / `p99` | Order-entry handling time over a rolling 60 s window |
 | `handle_us_p99_ex_gc` | The same with each sample's collection time subtracted |
+| `handle_us_p99_cpu` | The p99 of the time the engine thread was on a CPU during each sample |
 | `gc_pause_us_max` | Longest single collection in the window |
 | `gc_time_pct` | Share of wall time spent collecting |
 
 The pair `p99` versus `p99_ex_gc` is the quickest way to see whether tail
 latency is the engine's code or the collector: if they are close, GC is not
 your problem; if `p99` is much larger, look at `gc_pause_us_max`.
+
+The pair `p99` versus `p99_cpu` asks the other question: was the engine
+computing, or waiting? If `p99` is much larger than `p99_cpu`, the engine
+thread was off the CPU in the middle of a message — waiting for the GIL
+held by another thread, pre-empted by the OS, or blocked on I/O — and
+making the matching code faster will not help. For the worst case, the
+engine logs the slowest sampled message of each beacon window that took
+10 ms or more, once, at INFO:
+
+```text
+Slow dispatch: order.new AAPL in PRE_OPEN took 26.6 ms (on CPU 0.5 ms, GC 0.0 ms)
+```
+
+Session transitions show up there too; moving into CONTINUOUS or CLOSED
+takes about 120 ms of CPU on a 300-symbol book, by design.
 
 Order entry is reported separately from other topics. Early dashboards mixed
 them, and a 2 % share of expensive book-snapshot requests (about 2.2 ms each)

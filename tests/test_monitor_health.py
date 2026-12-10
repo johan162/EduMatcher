@@ -19,7 +19,11 @@ import pytest
 from edumatcher.models.generated.health import HealthBeacon, HealthSnapshot
 from edumatcher.monitor.collector import FORGET_AFTER_SEC, Monitor
 from edumatcher.monitor.config import MonitorConfig
-from edumatcher.monitor.thresholds import CLEAR_AFTER, RAISE_AFTER
+from edumatcher.monitor.thresholds import (
+    CLEAR_AFTER,
+    MIN_HANDLE_SAMPLES,
+    RAISE_AFTER,
+)
 from edumatcher.monitor.state import (
     STARTUP_GRACE_SEC,
     HealthRules,
@@ -31,6 +35,19 @@ from edumatcher.monitor.state import (
 from tests.conftest import free_ports
 from tests.test_monitor_main import QuietHost
 from tests.test_monitor_main import _beacon_frames
+
+
+def _p99(value: float, samples: int = 400) -> list[dict[str, Any]]:
+    """The engine's order p99 and the sample count it stands on."""
+    return [
+        {"name": "engine.handle_us_p99", "kind": "GAUGE", "label": "", "value": value},
+        {
+            "name": "engine.handle_samples",
+            "kind": "GAUGE",
+            "label": "",
+            "value": float(samples),
+        },
+    ]
 
 
 class BusyHost(QuietHost):
@@ -445,13 +462,7 @@ class TestTransitions:
         caplog: pytest.LogCaptureFixture,
     ) -> None:
         caplog.set_level(logging.INFO, logger="edumatcher.monitor.collector")
-        p99 = {
-            "name": "engine.handle_us_p99",
-            "kind": "GAUGE",
-            "label": "",
-            "value": 25000.0,
-        }
-        mon.receive(_beacon_frames(metrics=[p99]), clock.t)
+        mon.receive(_beacon_frames(metrics=_p99(25000.0)), clock.t)
         mon.snapshot()
         detail = "first seen DEGRADED: engine_handle_p99_us CRIT 25000 > 20000"
         assert ("PROCESS_STATUS", "WARN", "pm-engine@box", detail) in events
@@ -523,32 +534,48 @@ class TestTransitions:
         for second in range(120):
             p99 = 5764.4 if second < 60 else 1970.0
             if second % 2 == 0:
-                metric = {
-                    "name": "engine.handle_us_p99",
-                    "kind": "GAUGE",
-                    "label": "",
-                    "value": p99,
-                }
-                mon.receive(_beacon_frames(seq=second, metrics=[metric]), clock.t)
+                mon.receive(_beacon_frames(seq=second, metrics=_p99(p99)), clock.t)
             snap = mon.snapshot()
             assert [p["state"] for p in snap["processes"]] == ["HEALTHY"]
             clock.t += 1.0
         assert events == []
+
+    def test_a_p99_on_too_few_samples_is_not_judged(
+        self, mon: Monitor, clock: _Clock, events: list[Any]
+    ) -> None:
+        """Below 100 samples the p99 is the window's slowest message: one slow
+        order after PRE_OPEN (40 samples, wp15) is no CRIT (WP-HPL01 A3)."""
+        for seq, samples in enumerate((40, 89, MIN_HANDLE_SAMPLES - 1)):
+            mon.receive(
+                _beacon_frames(seq=seq, metrics=_p99(26593.0, samples)), clock.t
+            )
+            snap = mon.snapshot()
+            assert snap["thresholds"] == []
+            assert [p["state"] for p in snap["processes"]] == ["HEALTHY"]
+            clock.t += 2.0
+        assert events == []
+
+    def test_a_p99_on_enough_samples_is_judged(
+        self, mon: Monitor, clock: _Clock, events: list[Any]
+    ) -> None:
+        mon.receive(_beacon_frames(), clock.t)
+        mon.snapshot()
+        mon.receive(
+            _beacon_frames(seq=1, metrics=_p99(26593.0, MIN_HANDLE_SAMPLES)), clock.t
+        )
+        mon.snapshot()
+        assert [e[3] for e in events if e[0] == "PROCESS_STATUS"] == [
+            "HEALTHY -> DEGRADED: engine_handle_p99_us CRIT 26593 > 20000"
+        ]
 
     def test_host_contention_is_named_beside_a_process_breach(
         self, mon: Monitor, clock: _Clock, events: list[Any]
     ) -> None:
         """Q3: the host breach is context, appended; the process stays DEGRADED."""
         mon.host_sampler = BusyHost(cpu_pct=97.1)
-        p99 = {
-            "name": "engine.handle_us_p99",
-            "kind": "GAUGE",
-            "label": "",
-            "value": 25000.0,
-        }
         mon.receive(_beacon_frames(), clock.t)
         mon.snapshot()
-        mon.receive(_beacon_frames(seq=1, metrics=[p99]), clock.t)
+        mon.receive(_beacon_frames(seq=1, metrics=_p99(25000.0)), clock.t)
         mon.snapshot()
         assert [e[3] for e in events if e[0] == "PROCESS_STATUS"] == [
             "HEALTHY -> DEGRADED: engine_handle_p99_us CRIT 25000 > 20000; "
@@ -558,15 +585,9 @@ class TestTransitions:
     def test_no_host_breach_no_host_part(
         self, mon: Monitor, clock: _Clock, events: list[Any]
     ) -> None:
-        p99 = {
-            "name": "engine.handle_us_p99",
-            "kind": "GAUGE",
-            "label": "",
-            "value": 25000.0,
-        }
         mon.receive(_beacon_frames(), clock.t)
         mon.snapshot()
-        mon.receive(_beacon_frames(seq=1, metrics=[p99]), clock.t)
+        mon.receive(_beacon_frames(seq=1, metrics=_p99(25000.0)), clock.t)
         mon.snapshot()
         assert [e[3] for e in events if e[0] == "PROCESS_STATUS"] == [
             "HEALTHY -> DEGRADED: engine_handle_p99_us CRIT 25000 > 20000"

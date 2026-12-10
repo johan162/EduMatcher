@@ -211,7 +211,10 @@ sample, or one late loop iteration, is not a breach. Exceptions: a critical
 level, an "any increase" rule and a loop already past the HUNG limit are
 raised at once; `engine_handle_p99_us` waits 90 seconds, because its figure
 covers the engine's last minute and a burst of a few slow messages holds it
-there for the whole minute. It clears (or eases
+there for the whole minute. `engine_handle_p99_us` is also judged only when
+it stands on at least 100 sampled orders (`engine.handle_samples`): below
+that the p99 is just the slowest order of the minute, as after a quiet
+spell before the open. It clears (or eases
 from critical to warning) only after thirty consecutive seconds at the lower
 level, each with the value back inside 80 % of the threshold it crossed, so a
 value hovering around a threshold produces one breach and one clear, not a

@@ -65,6 +65,12 @@ LOOP_LAG_WARN_MS = 1000.0
 #: of three is not an exchange in trouble.
 MIN_REQUESTS_5M = 20
 
+#: ``engine_handle_p99_us`` judged only on at least this many samples
+#: (``engine.handle_samples``): below 100 the nearest-rank p99 is the window's
+#: slowest message, and one slow order right after a quiet spell (the PRE_OPEN
+#: of the wp15 soak, 40 samples) raised CRIT (WP-HPL01 A3).
+MIN_HANDLE_SAMPLES = 100
+
 _LEVELS = ("OK", "WARN", "CRIT")
 
 

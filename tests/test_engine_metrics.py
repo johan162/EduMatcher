@@ -28,6 +28,7 @@ from edumatcher.engine.metrics import (
     LATENCY_RING,
     MAX_DYNAMIC_LABELS,
     SAMPLE_EVERY,
+    SLOW_DISPATCH_NS,
     ORDER_BYTES,
     REJECT_LABELS,
     SESSION_STATE_ORDER,
@@ -551,6 +552,71 @@ class TestProcessingMetrics:
         assert _value(samples, "engine.handle_us_max") == 9_030
         assert _value(samples, "engine.handle_us_p99_ex_gc") == 30
 
+    def test_time_off_the_cpu_is_kept_apart(self) -> None:
+        """A1: a 9 ms dispatch with 30 us on the CPU was waiting (GIL, OS,
+        I/O), not computing."""
+        m = EngineMetrics()
+        for i in range(99):
+            m.record_dispatch(30_000, msgs_total=i, cpu_ns=30_000)
+        m.record_dispatch(9_030_000, msgs_total=99, cpu_ns=30_000)
+        samples = m.timing_samples()
+        assert _value(samples, "engine.handle_us_max") == 9_030
+        assert _value(samples, "engine.handle_us_p99_cpu") == 30
+
+    def test_without_cpu_time_a_sample_counts_as_on_the_cpu(self) -> None:
+        m = EngineMetrics()
+        m.record_dispatch(20_000, msgs_total=1)
+        assert _value(m.timing_samples(), "engine.handle_us_p99_cpu") == 20
+
+    def test_the_slowest_dispatch_of_a_window_is_logged_once(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        """A2: one line per window, for its worst sample, with where the time
+        went; the next window starts clean."""
+        caplog.set_level("INFO", logger="edumatcher.engine.metrics")
+        m = EngineMetrics()
+        m.record_dispatch(5_000_000, msgs_total=1, topic="order.new", symbol="MSFT")
+        m.record_dispatch(
+            12_149_669, msgs_total=2, cpu_ns=1_000_000, topic="order.new",
+            symbol="AMZN", phase="PRE_OPEN",
+        )  # fmt: skip
+        m.record_dispatch(
+            26_593_025, msgs_total=3, cpu_ns=500_000, gc_ns=0, topic="order.new",
+            symbol="AAPL", phase="PRE_OPEN",
+        )  # fmt: skip
+        m.timing_samples()
+        assert caplog.messages == [
+            "Slow dispatch: order.new AAPL in PRE_OPEN took 26.6 ms "
+            "(on CPU 0.5 ms, GC 0.0 ms)"
+        ]
+        caplog.clear()
+        m.timing_samples()
+        assert caplog.messages == []
+
+    def test_a_dispatch_without_a_symbol_is_named_by_its_topic(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level("INFO", logger="edumatcher.engine.metrics")
+        m = EngineMetrics()
+        m.record_dispatch(
+            120_000_000, msgs_total=1, order=False, topic="session.transition",
+            phase="CONTINUOUS",
+        )  # fmt: skip
+        m.timing_samples()
+        assert caplog.messages == [
+            "Slow dispatch: session.transition in CONTINUOUS took 120.0 ms "
+            "(on CPU 120.0 ms, GC 0.0 ms)"
+        ]
+
+    def test_a_dispatch_below_the_bar_is_not_logged(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level("INFO", logger="edumatcher.engine.metrics")
+        m = EngineMetrics()
+        m.record_dispatch(SLOW_DISPATCH_NS - 1, msgs_total=1, topic="order.new")
+        m.timing_samples()
+        assert caplog.messages == []
+
     def test_collections_are_timed(self) -> None:
         m = EngineMetrics()
         m.on_gc("start", {"generation": 2})
@@ -639,12 +705,14 @@ class TestProcessingMetrics:
 class TestTheRunLoopSamples:
     """I31: the real loop times 1 message in SAMPLE_EVERY, counts all."""
 
-    def test_a_burst_is_counted_exactly_and_sampled(
-        self, engine: Any, monkeypatch: pytest.MonkeyPatch
+    @staticmethod
+    def _run_burst(
+        engine: Any, monkeypatch: pytest.MonkeyPatch, n_msgs: int, idle_passes: int
     ) -> None:
+        """Feed the real run() loop ``n_msgs`` order.new messages, then
+        ``idle_passes`` idle polls, then stop it."""
         from edumatcher.models.message import encode
 
-        n_msgs, idle_passes = 100, 3 * SAMPLE_EVERY
         frames = encode(
             em.TOPIC_ORDER_NEW,
             order_payload(Side.BUY, OrderType.LIMIT, 10, "GW01", price=99.0),
@@ -682,12 +750,41 @@ class TestTheRunLoopSamples:
         monkeypatch.setattr(engine, "_shutdown", lambda: None)
         engine.run()
 
+    def test_a_burst_is_counted_exactly_and_sampled(
+        self, engine: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        n_msgs, idle_passes = 100, 3 * SAMPLE_EVERY
+        self._run_burst(engine, monkeypatch, n_msgs, idle_passes)
+
         m = engine.metrics
         assert m.msgs_in == n_msgs  # exact: idle passes synced the count
         # message 1 (forced: first of the window) + every 16th
         assert len(m._orders.since(0)) == 1 + n_msgs // SAMPLE_EVERY
         assert _value(m.timing_samples(), "engine.handle_us_max") > 0
         assert m.on_gc not in gc.callbacks  # unhooked when the loop ends
+
+    def test_a_dispatch_that_waits_is_off_the_cpu_and_named(
+        self,
+        engine: Any,
+        monkeypatch: pytest.MonkeyPatch,
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        """A1+A2 through the real loop: a handler that blocks 15 ms shows
+        wall time far above its CPU time, and the window's log line names it."""
+        caplog.set_level("INFO", logger="edumatcher.engine.metrics")
+        monkeypatch.setattr(
+            engine, "_dispatch_pull_message", lambda *_a: time.sleep(0.015)
+        )
+        self._run_burst(engine, monkeypatch, 1, 1)
+
+        [(wall, _gc, cpu)] = engine.metrics._orders.since(0)
+        assert wall >= 15_000_000
+        assert cpu < 5_000_000
+        engine.metrics.timing_samples()
+        [line] = [m for m in caplog.messages if m.startswith("Slow dispatch")]
+        assert line.startswith(
+            f"Slow dispatch: order.new AAPL in {engine._session_state.value} took "
+        )
 
 
 class _DueReporter:
@@ -820,6 +917,7 @@ def test_the_beacon_carries_every_metric_of_the_design(engine: Any) -> None:
         "engine.handle_us_p99",
         "engine.handle_us_max",
         "engine.handle_us_p99_ex_gc",
+        "engine.handle_us_p99_cpu",
         "engine.handle_samples",
         "engine.other_us_p99",
         "engine.other_us_max",

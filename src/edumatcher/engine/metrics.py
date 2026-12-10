@@ -26,6 +26,7 @@ a client inventing ids.
 from __future__ import annotations
 
 import gc
+import logging
 import sys
 import time
 from collections.abc import Iterable
@@ -36,6 +37,8 @@ from edumatcher.health.samples import counter, gauge
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.models.reject import RejectCode
 from edumatcher.models.session import SessionState
+
+log = logging.getLogger(__name__)
 
 # --- Memory estimate constants (design §8.3) ---------------------------------
 # Measured, not guessed: bytes per object beyond the containers' own storage,
@@ -79,6 +82,11 @@ _GC_MASK = GC_RING - 1
 SAMPLE_EVERY = 16
 SAMPLE_MASK = SAMPLE_EVERY - 1
 
+#: The slowest sampled dispatch of a beacon window at or above this is logged
+#: once, with its topic, symbol, phase and where the time went: a p99 says
+#: that something was slow, not what (WP-HPL01 A2).
+SLOW_DISPATCH_NS = 10_000_000
+
 #: ``engine.session_state`` is the index of the state in this tuple; pm-monitor
 #: maps it back to the name with the same tuple.
 SESSION_STATE_ORDER: tuple[SessionState, ...] = tuple(SessionState)
@@ -100,27 +108,30 @@ GATEWAY_COUNTERS: tuple[str, ...] = (
 
 class _LatencyRing:
     """The last LATENCY_RING sampled durations of one message class, each
-    with when it started and how much of it was garbage collection."""
+    with when it started, how much of it was garbage collection and how much
+    of it the engine thread was on a CPU."""
 
-    __slots__ = ("duration", "started", "gc", "pos")
+    __slots__ = ("duration", "started", "gc", "cpu", "pos")
 
     def __init__(self) -> None:
         self.duration = [0] * LATENCY_RING
         self.started = [0] * LATENCY_RING
         self.gc = [0] * LATENCY_RING
+        self.cpu = [0] * LATENCY_RING
         self.pos = 0
 
-    def add(self, started_ns: int, duration_ns: int, gc_ns: int) -> None:
+    def add(self, started_ns: int, duration_ns: int, gc_ns: int, cpu_ns: int) -> None:
         i = self.pos & _RING_MASK
         self.duration[i] = duration_ns
         self.started[i] = started_ns
         self.gc[i] = gc_ns
+        self.cpu[i] = cpu_ns
         self.pos += 1
 
-    def since(self, since_ns: int) -> list[tuple[int, int]]:
-        """(duration, gc) of every sample started at or after ``since_ns``."""
+    def since(self, since_ns: int) -> list[tuple[int, int, int]]:
+        """(duration, gc, cpu) of every sample started at or after ``since_ns``."""
         return [
-            (self.duration[i], self.gc[i])
+            (self.duration[i], self.gc[i], self.cpu[i])
             for i in range(min(self.pos, LATENCY_RING))
             if self.started[i] >= since_ns
         ]
@@ -167,6 +178,10 @@ class EngineMetrics:
         # admin -- so a book snapshot request does not count as matching.
         self._orders = _LatencyRing()
         self._other = _LatencyRing()
+        #: The window's slowest sampled dispatch at or above SLOW_DISPATCH_NS:
+        #: (wall, cpu, gc, topic, symbol, phase); logged and cleared by
+        #: timing_samples.
+        self._slowest: tuple[int, int, int, str, str, str] | None = None
         self._dispatch_ns = 0
         self._dispatch_samples = 0
         self._maint_ns = 0
@@ -285,7 +300,11 @@ class EngineMetrics:
         *,
         started_ns: int | None = None,
         gc_ns: int = 0,
+        cpu_ns: int | None = None,
         order: bool = True,
+        topic: str = "",
+        symbol: str = "",
+        phase: str = "",
     ) -> None:
         """One *sampled* PULL message (design A4.10, I31).
 
@@ -294,16 +313,27 @@ class EngineMetrics:
         ``sample_next`` -- and passes its own
         running message count, so ``msgs_in`` stays exact without an
         attribute update on every message. ``gc_ns`` is the collection time
-        inside the dispatch; ``order`` is False for anything but order entry.
+        inside the dispatch; ``cpu_ns`` the engine thread's CPU time in it
+        (None: all of it); ``order`` is False for anything but order entry.
+        ``topic``, ``symbol`` and ``phase`` only name a slow dispatch in the
+        window's log line (WP-HPL01 A2).
         """
         self.msgs_in = msgs_total
         if order:
             self.sample_next = False
         if started_ns is None:
             started_ns = time.perf_counter_ns()
-        (self._orders if order else self._other).add(started_ns, duration_ns, gc_ns)
+        if cpu_ns is None:
+            cpu_ns = duration_ns
+        (self._orders if order else self._other).add(
+            started_ns, duration_ns, gc_ns, cpu_ns
+        )
         self._dispatch_ns += duration_ns
         self._dispatch_samples += 1
+        if duration_ns >= SLOW_DISPATCH_NS and (
+            self._slowest is None or duration_ns > self._slowest[0]
+        ):
+            self._slowest = (duration_ns, cpu_ns, gc_ns, topic, symbol, phase)
 
     def on_gc(self, phase: str, info: dict[str, int]) -> None:
         """A ``gc.callbacks`` hook: times every collection."""
@@ -349,14 +379,16 @@ class EngineMetrics:
 
         Percentiles and max are over the *sampled* messages; busy time is
         estimated as mean sampled duration x count, separately for message
-        handling and for maintenance passes.
+        handling and for maintenance passes. Logs the interval's slowest
+        sampled dispatch, if one reached SLOW_DISPATCH_NS.
         """
         now_ns = time.perf_counter_ns() if now_ns is None else now_ns
         since = now_ns - LATENCY_HORIZON_NS
         orders = self._orders.since(since)
-        recent = sorted(d for d, _ in orders)
-        ex_gc = sorted(d - g for d, g in orders)
-        other = sorted(d for d, _ in self._other.since(since))
+        recent = sorted(d for d, _, _ in orders)
+        ex_gc = sorted(d - g for d, g, _ in orders)
+        on_cpu = sorted(c for _, _, c in orders)
+        other = sorted(d for d, _, _ in self._other.since(since))
         pauses = [
             self._gc_pause[i]
             for i in range(min(self._gc_pos, GC_RING))
@@ -381,11 +413,24 @@ class EngineMetrics:
         self._window_start_ns = now_ns
         self._gc_window_ns = self.gc_ns
         self.sample_next = True
+        if self._slowest is not None:
+            wall, cpu, gc_in, topic, symbol, phase = self._slowest
+            self._slowest = None
+            log.info(
+                "Slow dispatch: %s%s in %s took %.1f ms (on CPU %.1f ms, GC %.1f ms)",
+                topic,
+                f" {symbol}" if symbol else "",
+                phase,
+                wall / 1e6,
+                cpu / 1e6,
+                gc_in / 1e6,
+            )
         return [
             gauge("engine.handle_us_p50", percentile(recent, 50) / 1000.0),
             gauge("engine.handle_us_p99", percentile(recent, 99) / 1000.0),
             gauge("engine.handle_us_max", (recent[-1] if recent else 0) / 1000.0),
             gauge("engine.handle_us_p99_ex_gc", percentile(ex_gc, 99) / 1000.0),
+            gauge("engine.handle_us_p99_cpu", percentile(on_cpu, 99) / 1000.0),
             gauge("engine.handle_samples", len(recent)),
             gauge("engine.other_us_p99", percentile(other, 99) / 1000.0),
             gauge("engine.other_us_max", (other[-1] if other else 0) / 1000.0),

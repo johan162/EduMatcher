@@ -8602,6 +8602,7 @@ class Engine:
         # messages / maintenance passes is timed (design A4.10, I31).
         metrics = self.metrics
         clock_ns = time.perf_counter_ns
+        cpu_clock_ns = time.thread_time_ns
         tick = self._reporter.tick if self._reporter is not None else None
         msg_count = 0
         pass_count = 0
@@ -8691,6 +8692,7 @@ class Engine:
                     msg_count += 1
                     sampled = not msg_count & SAMPLE_MASK or metrics.sample_next
                     gc_before = metrics.gc_ns if sampled else 0
+                    cpu_before = cpu_clock_ns() if sampled else 0
                     started_ns = clock_ns() if sampled else 0
                     # ---- The message is handled HERE, to completion. ----
                     # Timing is sampled (1 in N messages), so the clock reads
@@ -8700,12 +8702,19 @@ class Engine:
                     finally:
                         self.pub_sock.clear_cause()
                         if sampled:
+                            duration_ns = clock_ns() - started_ns
                             metrics.record_dispatch(
-                                clock_ns() - started_ns,
+                                duration_ns,
                                 msg_count,
                                 started_ns=started_ns,
                                 gc_ns=metrics.gc_ns - gc_before,
+                                # Wall far above CPU: the thread was not
+                                # running (GIL, OS, I/O), not slow code.
+                                cpu_ns=cpu_clock_ns() - cpu_before,
                                 order=topic in _ORDER_ENTRY_TOPICS,
+                                topic=topic,
+                                symbol=str(payload.get("symbol") or ""),
+                                phase=self._session_state.value,
                             )
             idle = self.pull_sock not in socks
             maintenance_ns = clock_ns()
