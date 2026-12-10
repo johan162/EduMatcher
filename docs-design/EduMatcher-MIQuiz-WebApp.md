@@ -319,8 +319,9 @@ password required); the change revokes their other sessions.
    that do not exist yet are listed as "new group" and are created on
    confirm. The admin then confirms. Imported accounts are `unclaimed`.
 3. **Claim.** An unclaimed student opens */register*, enters the imported
-   e-mail and the registration code if codes are on, and sets a password. The
-   account becomes `active` at once. The admin created it, so the domain
+   e-mail (and the claim code below, while that setting is on) and sets a
+   password. No registration code is needed: the claim code is the
+   per-student proof (as built, MQ7). The account becomes `active` at once. The admin created it, so the domain
    allow-list and the approval step do not apply.
    - **Claim code (D30).** Anyone who knows a classmate's e-mail could claim
      that account first. When *Require claim code* is on (§11), each added

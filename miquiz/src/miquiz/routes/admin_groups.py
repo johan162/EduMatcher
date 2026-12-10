@@ -18,6 +18,7 @@ from miquiz.clock import Clock
 from miquiz.db import Connection, transaction
 from miquiz.deps import get_clock, get_db, get_secret
 from miquiz.flash import Message
+from miquiz.routes import assign_panel
 from miquiz.routes.common import (
     existing_id,
     parse_ids,
@@ -111,6 +112,7 @@ def group_page(request: Request, user: AdminUser, conn: Db, gid: GroupId) -> Res
             "members": groups.members(conn, gid),
             "candidates": groups.candidates(conn, gid, PICKER_LIMIT),
             "picker_limit": PICKER_LIMIT,
+            **assign_panel.panels(conn, "group", gid),
         },
     )
 

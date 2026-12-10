@@ -30,3 +30,9 @@ main { max-width: none; padding: 0; }
 a { color: #000; text-decoration: none; }
 h1, h2, h3 { break-after: avoid; }
 tr, figure, .avoid-break { break-inside: avoid; }
+
+/* The screen theme's decoration (glows, dot grid, shadows, gradient strips)
+   never reaches paper. */
+body { background: #fff !important; }
+body::before, .figures li::before { display: none !important; }
+.card, .table-wrap, .figures li, .filters, .toolbar { box-shadow: none !important; }

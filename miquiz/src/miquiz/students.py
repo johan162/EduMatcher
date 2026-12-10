@@ -512,11 +512,14 @@ def disable(
     conn: Connection, ids: list[int], *, actor_id: int | None, now: datetime
 ) -> int:
     """Disable students and end their sessions. An attempt in progress stays
-    open and is graded at its deadline (design §5.3)."""
+    open and is graded at its deadline (design §5.3).
+
+    A pending account is left alone: it is approved or rejected. Disabling it
+    and enabling it again would otherwise make it active unapproved."""
     return _set_status(
         conn,
         ids,
-        from_statuses=("active", "pending", "unclaimed"),
+        from_statuses=("active", "unclaimed"),
         action="user.disable",
         actor_id=actor_id,
         now=now,
@@ -763,6 +766,7 @@ def delete(
     actor_id: int | None,
     now: datetime,
     bulk: bool = False,
+    action: str = "user.delete",
 ) -> DeleteResult:
     """Delete students for good (GDPR), in the caller's single transaction.
 
@@ -811,7 +815,7 @@ def delete(
             conn,
             at=now,
             actor_id=actor_id,
-            action="user.delete",
+            action=action,
             target=f"user:{user_id}",
             detail={
                 "status": status,
@@ -846,3 +850,28 @@ def _missing(conn: Connection, unique: list[int], student_ids: list[int]) -> int
         ).fetchone()[0]
     )
     return len(others) - present
+
+
+def reject(
+    conn: Connection,
+    secret: bytes,
+    ids: list[int],
+    *,
+    actor_id: int | None,
+    now: datetime,
+) -> int:
+    """Reject pending registrations: the accounts are deleted (they have no
+    attempts), so the person can register again later (design §5.2). Other
+    accounts in ``ids`` are left alone. Returns how many were rejected."""
+    unique = only_students(conn, ids)
+    pending = [
+        i
+        for i in unique
+        if conn.execute("SELECT status FROM user WHERE id = ?", (i,)).fetchone()[0]
+        == "pending"
+    ]
+    if not pending:
+        return 0
+    return delete(
+        conn, secret, pending, actor_id=actor_id, now=now, action="user.reject"
+    ).deleted

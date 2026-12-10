@@ -63,3 +63,27 @@ def parse_local(text: str, zone: ZoneInfo, *, end_of_day: bool = False) -> datet
     except ValueError:
         raise ValueError(f"not a date (use YYYY-MM-DD): {text!r}") from None
     return _midnight(day + timedelta(days=1) if end_of_day else day, zone)
+
+
+# The value format of <input type="datetime-local">, minutes only.
+LOCAL_INPUT_FORMAT = "%Y-%m-%dT%H:%M"
+
+
+def parse_local_datetime(text: str, zone: ZoneInfo) -> datetime:
+    """Read ``YYYY-MM-DDTHH:MM`` (a ``datetime-local`` field) as a wall-clock
+    time in ``zone`` and return the UTC instant (design §11: exam windows).
+
+    zoneinfo settles the two odd cases of a summer-time change: a time that
+    happens twice (autumn) is the first of the two, and a time that never
+    happens (spring) is read with the offset from before the change.
+    """
+    try:
+        naive = datetime.strptime(text.strip(), LOCAL_INPUT_FORMAT)
+    except ValueError:
+        raise ValueError(f"not a date and time (YYYY-MM-DD HH:MM): {text!r}") from None
+    return naive.replace(tzinfo=zone).astimezone(UTC)
+
+
+def local_input_value(moment: datetime, zone: ZoneInfo) -> str:
+    """The ``datetime-local`` value that shows ``moment`` in ``zone``."""
+    return moment.astimezone(zone).strftime(LOCAL_INPUT_FORMAT)

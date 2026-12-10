@@ -33,7 +33,18 @@ from miquiz.db import connect
 from miquiz.deps import Sleep, get_clock, get_config, get_db, get_sleep
 from miquiz.oneshot import OneShotStore
 from miquiz.routes import auth as auth_routes
-from miquiz.routes import admin_admins, admin_groups, admin_students, home, preferences
+from miquiz.routes import (
+    admin_admins,
+    admin_assign,
+    admin_bank,
+    admin_groups,
+    admin_profiles,
+    admin_settings,
+    admin_students,
+    home,
+    preferences,
+    register,
+)
 from miquiz.security import (
     SAFE_METHODS,
     BodyLimit,
@@ -134,6 +145,11 @@ def create_app(
 
     app.include_router(auth_routes.router)
     app.include_router(preferences.router)
+    app.include_router(register.router)
+    app.include_router(admin_settings.router)
+    app.include_router(admin_bank.router)
+    app.include_router(admin_profiles.router)
+    app.include_router(admin_assign.router)
     app.include_router(admin_students.router)
     app.include_router(admin_groups.router)
     app.include_router(admin_admins.router)

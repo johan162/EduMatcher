@@ -476,3 +476,48 @@ def draw(
 def new_seed() -> int:
     """A fresh 63-bit seed for ``random.Random`` (stored on the attempt)."""
     return secrets.randbits(SEED_BITS)
+
+
+# --- the editor's exhaustion warning ----------------------------------------------------------
+
+
+def exhaustion_warning(
+    bank: BankView, real: Profile, practice: Profile | None
+) -> str | None:
+    """Warn when practice may use up a real profile's pool (design §6.3).
+
+    ``practice`` is the real profile's prerequisite practice profile, or the
+    default practice profile when it names none. A student who does every
+    allowed practice exam may know ``practice_limit × practice size``
+    questions of the overlap (all of it when practice is unlimited). When the
+    real profile shows the key to real attempts (``full`` feedback, or a
+    first-attempts allowance) and allows retries, those retries' questions are
+    known too. The warning says how many questions would be left; the draw
+    then reuses known ones (Q4), so this is advice, not a refusal.
+    """
+    if practice is None:
+        return None
+    real_pool = {q.id for q in pool(bank, real)}
+    overlap = len(real_pool & {q.id for q in pool(bank, practice)})
+    size = real.effective_count
+    if practice.practice_limit == 0:
+        known = overlap
+    else:
+        known = min(overlap, practice.practice_limit * practice.effective_count)
+    shows_key = real.feedback_level == "full" or real.full_detail_attempts > 0
+    retries = real.max_retries * size if shows_key else 0
+    known = min(len(real_pool), known + retries)
+    if known == 0 or len(real_pool) - known >= size:
+        return None
+    practice_text = (
+        "unlimited practice"
+        if practice.practice_limit == 0
+        else f"{practice.practice_limit} practice exam(s)"
+    )
+    extra = " and the retries that show the key" if retries else ""
+    return (
+        f"After {practice_text}{extra}, a student may have seen {known} of the "
+        f"{len(real_pool)} questions this real exam draws from, which leaves "
+        f"{len(real_pool) - known} for an exam of {size}. The rest would be "
+        "reused questions the student may know (they are flagged on the attempt)."
+    )

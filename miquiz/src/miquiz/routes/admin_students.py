@@ -27,14 +27,16 @@ from fastapi import (
 )
 from fastapi.responses import HTMLResponse, Response
 
-from miquiz import csvio, groups, settings, students
+from miquiz import csvio, groups, profile_store, settings, students, timefmt
 from miquiz.auth import AdminUser
 from miquiz.clock import Clock
 from miquiz.db import Connection, transaction
 from miquiz.deps import get_clock, get_db, get_secret
 from miquiz.flash import Message
 from miquiz.oneshot import OneShotStore
+from miquiz.profiles import Kind
 from miquiz.repo import users
+from miquiz.routes import assign_panel
 from miquiz.routes.common import (
     clip,
     existing_id,
@@ -56,20 +58,28 @@ Now = Annotated[Clock, Depends(get_clock)]
 STATUSES = ("active", "pending", "unclaimed", "disabled")
 BULK_ACTIONS = (
     "approve",
+    "reject",
     "disable",
     "enable",
     "reset",
     "add_group",
     "remove_group",
+    "assign_practice",
+    "assign_real",
+    "grant",
     "delete",
 )
 BULK_LABELS = {
     "approve": "Approve",
+    "reject": "Reject (deletes the account)",
     "disable": "Disable",
     "enable": "Enable",
     "reset": "Reset password",
     "add_group": "Add to group",
     "remove_group": "Remove from group",
+    "assign_practice": "Assign a practice profile…",
+    "assign_real": "Assign a real profile…",
+    "grant": "Grant extra attempts…",
     "delete": "Delete…",
 }
 # Starlette stops reading a form after 1,000 fields. A bulk request names one
@@ -415,7 +425,11 @@ def student_detail(
     detail = students.get_detail(conn, sid, clock())
     if detail is None:
         raise HTTPException(status_code=404)
-    return render(request, "student_detail.html", {"d": detail})
+    return render(
+        request,
+        "student_detail.html",
+        {"d": detail, **assign_panel.student_view(conn, sid)},
+    )
 
 
 @router.post("/admin/students/{sid:int}/disable")
@@ -448,9 +462,20 @@ def enable_one(
     return redirect_with_flash(request, f"/admin/students/{sid}", message)
 
 
+def _after_queue(back: str, sid: int) -> str:
+    """The dashboard's approval queue sends ``back=/admin``; anything else
+    goes to the student's page."""
+    return "/admin" if back == "/admin" else f"/admin/students/{sid}"
+
+
 @router.post("/admin/students/{sid:int}/approve")
 def approve_one(
-    request: Request, user: AdminUser, conn: Db, clock: Now, sid: StudentId
+    request: Request,
+    user: AdminUser,
+    conn: Db,
+    clock: Now,
+    sid: StudentId,
+    back: Annotated[str, Form(max_length=16)] = "",
 ) -> Response:
     target = _student(conn, sid)
     with transaction(conn):
@@ -460,7 +485,31 @@ def approve_one(
         if changed
         else Message("warn", f"{target.name} was not waiting for approval.")
     )
-    return redirect_with_flash(request, f"/admin/students/{sid}", message)
+    return redirect_with_flash(request, _after_queue(back, sid), message)
+
+
+@router.post("/admin/students/{sid:int}/reject")
+def reject_one(
+    request: Request,
+    user: AdminUser,
+    conn: Db,
+    clock: Now,
+    sid: StudentId,
+    back: Annotated[str, Form(max_length=16)] = "",
+) -> Response:
+    """Reject a pending registration: the account is deleted (design §5.2)."""
+    target = _student(conn, sid)
+    with transaction(conn):
+        changed = students.reject(
+            conn, get_secret(request), [sid], actor_id=user.id, now=clock()
+        )
+    if not changed:
+        message = Message("warn", f"{target.name} was not waiting for approval.")
+        return redirect_with_flash(request, _after_queue(back, sid), message)
+    message = Message("ok", f"Rejected {target.name}; the account was deleted.")
+    return redirect_with_flash(
+        request, "/admin" if back == "/admin" else "/admin/students", message
+    )
 
 
 @router.post("/admin/students/{sid:int}/clear-lockout")
@@ -581,7 +630,8 @@ def delete_one(
 # --- bulk actions ------------------------------------------------------------------------------------------------------------
 
 
-def _back(back: str) -> str:
+def back_path(back: str) -> str:
+    """The student list with the filters it was left with; anything odd is dropped."""
     return "/admin/students" + (back if _SAFE_BACK.match(back) else "")
 
 
@@ -600,7 +650,7 @@ def bulk(
     fgroup: Annotated[str, Form()] = "",
     back: Annotated[str, Form()] = "",
 ) -> Response:
-    here = _back(back)
+    here = back_path(back)
     if not action:
         return redirect_with_flash(
             request, here, Message("warn", "Choose an action first.")
@@ -629,6 +679,25 @@ def bulk(
             },
         )
 
+    if action in ("assign_practice", "assign_real", "grant"):
+        kind: Kind | None = (
+            "practice"
+            if action == "assign_practice"
+            else "real" if action == "assign_real" else None
+        )
+        return render(
+            request,
+            "students_assign.html",
+            {
+                "action": action,
+                "kind": kind,
+                "ids": students.only_students(conn, chosen),
+                "back": back,
+                "profiles": profile_store.all_profiles(conn, kind=kind, live_only=True),
+                "zone": str(timefmt.get_zone(conn)),
+            },
+        )
+
     if action == "reset":
         prepared = students.prepare_resets(
             conn, chosen
@@ -654,6 +723,28 @@ def bulk(
             render(
                 request, "students_reset.html", {"count": len(done), "download": offer}
             )
+        )
+
+    if action == "reject":
+        with transaction(conn):
+            n = students.reject(
+                conn, get_secret(request), chosen, actor_id=actor, now=now
+            )
+        if not n:
+            return redirect_with_flash(
+                request,
+                here,
+                Message(
+                    "warn", "None of the selected students was waiting for approval."
+                ),
+            )
+        return redirect_with_flash(
+            request,
+            here,
+            Message(
+                "ok",
+                f"Rejected {plural_word(n, 'student', 'students')}; their accounts were deleted.",
+            ),
         )
 
     if action in ("add_group", "remove_group"):
@@ -746,7 +837,7 @@ def bulk_delete(
         )
     return redirect_with_flash(
         request,
-        _back(back),
+        back_path(back),
         Message(
             "ok",
             f"Deleted {plural_word(result.deleted, 'student', 'students')} "

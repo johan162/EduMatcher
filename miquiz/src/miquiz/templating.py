@@ -18,8 +18,9 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 from starlette.templating import Jinja2Templates
 
-from miquiz import flash
-from miquiz.deps import get_secret
+from miquiz import flash, settings
+from miquiz.db import connect
+from miquiz.deps import get_config, get_secret
 from miquiz.navigation import links_for
 from miquiz.repo.users import FONT_SIZES
 
@@ -85,6 +86,27 @@ def inline_script_hashes() -> tuple[str, ...]:
     return tuple(out)
 
 
+def privacy_link(request: Request) -> bool:
+    """Whether the footer links to /privacy: a privacy notice is set (D34).
+
+    Read once and kept on the app, so a page does not open a second database
+    connection for its footer; the settings page clears it when it saves.
+    """
+    state = request.app.state
+    cached = getattr(state, "privacy_notice_set", None)
+    if cached is None:
+        try:
+            conn = connect(get_config(request).db_path)
+            try:
+                cached = bool(str(settings.get(conn, "privacy_notice")).strip())
+            finally:
+                conn.close()
+        except Exception:  # an error page must still render
+            return False
+        state.privacy_notice_set = cached
+    return bool(cached)
+
+
 def _shell_context(request: Request | None) -> dict[str, Any]:
     """What base.html needs on every page: who is signed in, the header
     navigation, and the Display menu's choices."""
@@ -104,6 +126,7 @@ def _shell_context(request: Request | None) -> dict[str, Any]:
         "theme_choices": THEME_CHOICES,
         "font_sizes": FONT_SIZES,
         "messages": [],
+        "privacy_link": privacy_link(request) if request is not None else False,
     }
 
 

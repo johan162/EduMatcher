@@ -35,6 +35,10 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/healthz"),
         ("GET", "/login"),
         ("POST", "/login"),
+        ("GET", "/register"),
+        ("POST", "/register"),
+        ("POST", "/claim"),
+        ("GET", "/privacy"),
     }
 )
 # What a user who must change their password may still reach.

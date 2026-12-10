@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, post_button with context %}
+{% block title %}Question bank · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<h1>Question bank</h1>
+{% if errors %}
+<div class="alert alert-bad" role="alert">
+  <p>The bank was not stored: {{ errors|length|plural("problem", "problems") }} to fix first.</p>
+</div>
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th scope="col">Rule</th><th scope="col">Question</th><th scope="col">Problem</th></tr></thead>
+    <tbody>
+      {% for e in errors %}
+      <tr><td><code>{{ e.rule }}</code></td><td>{% if e.question_id %}<code>{{ e.question_id }}</code>{% else %}–{% endif %}</td><td>{{ e.message }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<section aria-labelledby="versions-h">
+  <h2 id="versions-h">Versions</h2>
+  {% if versions %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th scope="col">Version</th><th scope="col">Book</th><th scope="col" class="num">Questions</th><th scope="col">Uploaded ({{ zone }})</th><th scope="col">By</th><th scope="col">State</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr>
+      </thead>
+      <tbody>
+        {% for when, v in versions %}
+        <tr>
+          <td><a href="/admin/bank/{{ v.id }}">#{{ v.id }}</a> <code class="muted">{{ v.sha256[:10] }}</code></td>
+          <td>{{ v.book_version }}</td>
+          <td class="num">{{ v.n_questions }}</td>
+          <td class="num">{{ when }}</td>
+          <td>{{ v.uploaded_by or "command line" }}</td>
+          <td>{% if v.active %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge">Stored</span>{% endif %}</td>
+          <td>{% if not v.active %}{{ post_button("/admin/bank/" ~ v.id ~ "/activate", "Activate") }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-state">No bank has been uploaded yet. No exam can start until one is active.</p>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="upload-h">
+  <h2 id="upload-h">Upload a bank</h2>
+  <p class="muted">Both files of the pair, as exported from the book's question bank. They are checked in full; nothing is stored if any check fails. After the upload the decrypted <code>answers.json</code> can be deleted.</p>
+  <form class="form" method="post" action="/admin/bank/upload" enctype="multipart/form-data">
+    {{ csrf() }}
+    <div class="settings-row">
+      <div class="field"><label for="questions">questions.json</label><input id="questions" name="questions" type="file" accept=".json,application/json" required></div>
+      <div class="field"><label for="answers">answers.json</label><input id="answers" name="answers" type="file" accept=".json,application/json" required></div>
+    </div>
+    <label class="check"><input type="checkbox" name="activate" checked> Make it the active version</label>
+    <div class="actions"><button type="submit" class="button-primary">Upload</button></div>
+  </form>
+</section>
+{% endblock %}

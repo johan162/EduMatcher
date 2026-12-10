@@ -29,6 +29,10 @@ EXPECTED_PUBLIC = {
     ("GET", "/healthz"),
     ("GET", "/login"),
     ("POST", "/login"),
+    ("GET", "/register"),
+    ("POST", "/register"),
+    ("POST", "/claim"),
+    ("GET", "/privacy"),
 }
 
 

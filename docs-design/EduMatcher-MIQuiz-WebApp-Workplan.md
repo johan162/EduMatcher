@@ -57,8 +57,8 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ⚠ blocked
 | 4 | MQ4 | Auth: scrypt, sessions, CSRF and Origin checks, throttling, security headers, role guards, password change, `create-admin` | MQ1 | 2 d | ☑ | 2026-12-10 |
 | 5 | MQ5 | UI shell and theme: base layout, dark/light tokens, text sizes XS–XXXL, components, vendored HTMX with hardened config, print.css | MQ4 | 2 d | ☑ | 2026-12-10 |
 | 6 | MQ6 | Admin: dashboard skeleton, students, groups, CSV import, bulk actions incl. bulk delete, password reset, admins, audit log, GDPR delete | MQ5 | 2.5 d | ☑ | 2026-12-10 |
-| 7 | MQ7 | Self-registration, claim with claim codes, privacy notice; settings page incl. time zone | MQ6 | 1.5 d | ☐ | |
-| 8 | MQ8 | Admin: question bank pages; profiles editor with pool check, assignments, defaults, grants, resolution | MQ2, MQ3, MQ6 | 2.5 d | ☐ | |
+| 7 | MQ7 | Self-registration, claim with claim codes, privacy notice; settings page incl. time zone | MQ6 | 1.5 d | ☑ | 2026-12-10 |
+| 8 | MQ8 | Admin: question bank pages; profiles editor with pool check, assignments, defaults, grants, resolution | MQ2, MQ3, MQ6 | 2.5 d | ☑ | 2026-12-10 |
 | 9 | MQ9 | Exam taking: dashboard eligibility, start, paging, autosave, flags, timer, submit, sweeper, resume | MQ3, MQ8 | 2.5 d | ☐ | |
 | 10 | MQ10 | Results and feedback levels, weak areas + chapter labels/links, comparison with others, *My results* | MQ9 | 1.5 d | ☐ | |
 | 11 | MQ11 | Admin attempts: list, review, force submit, void, raise level; dashboard alerts | MQ10 | 1 d | ☐ | |
@@ -488,6 +488,44 @@ As built (2026-12-10), beyond the list above:
   */privacy* when set, nothing appears when it is empty, and a `<script>`
   in it renders escaped.
 
+As built (2026-12-10), beyond the list above:
+
+- **Layers.** `registration.py` (allow-list, register, claim; pure of HTTP),
+  `settings.save/put` (one `settings.update` audit row naming the changed
+  keys, never the values), `routes/register.py` (`/register`, `/claim`,
+  `/privacy`) and `routes/admin_settings.py`. The pre-session token and
+  "sign in and redirect" are shared with the login (`render_pre_session`,
+  `signed_in_redirect`).
+- **Claim needs no registration code.** Design §5.2 mentioned one; the claim
+  code (D30) is the per-student proof, so the claim form asks only for it
+  while *Require claim code* is on. A student imported before that switch was
+  turned on has no code and needs *New claim code* from the admin.
+- **Form mistakes are specific, refusals are generic.** A missing name, a
+  weak or mistyped password, or registration being switched off is said
+  plainly; a wrong code, a domain off the allow-list or an existing e-mail
+  all get one message. The password is checked before anything else, so a
+  typo in a claim costs no throttle strike. Claims share the login throttle
+  and are `async` like the login.
+- **Reject** deletes pending accounts through the GDPR delete with audit
+  action `user.reject`; it is on the dashboard queue, the student page and
+  the bulk actions. A pending account can no longer be *disabled* (disable
+  then enable made it active without approval; review finding).
+- **Saving settings confirms the time zone**: every key is written on save,
+  so the dashboard alert goes away even when UTC was right. The time zone
+  field offers every tzdata zone as suggestions.
+- **Footer privacy link** is cached on the app (one read per process) and
+  cleared when the settings page saves.
+- `timefmt.parse_local_datetime` / `local_input_value` read and fill
+  `datetime-local` fields in the school zone (DST tests both ways); MQ8's
+  exam windows use them.
+- **Review of MQ0–MQ6 + MQ15 (same day):** the Poetry lock still pointed at
+  a private package mirror (CI and the image build could not install); the
+  lock was regenerated against PyPI with unchanged versions. Login could not
+  find an e-mail with non-ASCII capitals (`NOCASE` folds ASCII only;
+  `get_by_email` now lower-cases). UI refresh of `theme.css` (glows, dot grid,
+  elevation, gradient brand mark, pill navigation, status chips) and a
+  branded sign-in page; numeric table heads no longer render in monospace.
+
 ### MQ8: Question bank pages, profiles and assignments
 
 - **Question bank admin pages** (design §10.1): the version list, the
@@ -520,6 +558,43 @@ As built (2026-12-10), beyond the list above:
   archived one) cannot be saved, grants are
   counted by eligibility on their profile only, activation warns about the
   profiles it breaks, and a student cannot reach the bank pages.
+
+As built (2026-12-10), beyond the list above:
+
+- **Layers.** `profile_store.py` (profiles in the database: names, the
+  prerequisite rule, the bank check, archive and its uses, `broken_by` and
+  `unsatisfiable_in_use`), `assignments.py` (assign/unassign with upsert on
+  `(scope, target, kind)`, `resolve`, `resolve_all`, `prerequisite_gaps`,
+  `practice_progress`, grants), `profile_form.py` (form ⇄ `Profile`, pydantic
+  errors as sentences), `selection.exhaustion_warning` (pure), and the routes
+  `admin_bank.py`, `admin_profiles.py`, `admin_assign.py` with the shared
+  `routes/assign_panel.py`.
+- **Re-assigning counts as newest**: an upsert refreshes `created_at`, so the
+  admin's latest choice wins a group conflict (Q3).
+- **Bank upload**: an "activate" box on the form; if activation would break
+  profiles in use, the version is stored and the confirmation page lists
+  them. The browser is per version (`/admin/bank/{id}`), 25 per page, with
+  area/difficulty/source filters; statements are marked by badge text and
+  border, not colour alone.
+- **Pool check** is an htmx `POST /admin/profiles/check` from a `<div>` inside
+  the form (`hx-trigger="change from:closest form, keyup … from:closest
+  form"`), so the form itself still submits normally without JavaScript. An
+  empty name is not reported there (found in the browser check). Without an
+  active bank a profile can still be saved; the check says why it cannot
+  count the pool.
+- **Bulk**: *Assign a practice/real profile…* and *Grant extra attempts…* are
+  a second step after the bulk menu (like delete), posting to
+  `/admin/students/bulk/assign|grant` (bulk body and field limits).
+- **Dashboard**: an alert for profiles in use the active bank cannot satisfy.
+  The group-conflict alert stays with MQ11; the student page flags conflicts
+  now.
+- **Checked in headless Chrome** against `miquiz-srv`: sign in, the editor's
+  live pool check (area tick, impossible count), create a practice and a real
+  profile with a prerequisite, group assignment with a window, the bank
+  browser; no console or CSP errors.
+- **Not done here:** the group-delete page does not yet say how many students
+  change resolved profile (design §5.5); a natural fit for MQ11's conflict
+  work.
 
 ### MQ9: Exam taking
 

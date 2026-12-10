@@ -248,11 +248,15 @@ def test_the_bulk_form_has_every_action_and_the_token(db: Connection, web: Web) 
     ]
     assert values == [
         "approve",
+        "reject",
         "disable",
         "enable",
         "reset",
         "add_group",
         "remove_group",
+        "assign_practice",
+        "assign_real",
+        "grant",
         "delete",
     ]
 
@@ -589,7 +593,10 @@ def test_the_detail_page_offers_only_the_actions_that_fit(
             f.attr("action")[len(prefix) :]
             for f in page.find_all("form", method="post")
             if f.attr("action").startswith(prefix)
-        }
+        } - {
+            "assign",
+            "grant",
+        }  # the exam-profile forms (MQ8), on every student
 
     assert actions(active) == {"disable", "reset"}
     assert actions(unclaimed) == {"disable", "reset", "claim-code"}

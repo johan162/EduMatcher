@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Bank version {{ version.id }} · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<p class="eyebrow"><a href="/admin/bank">Question bank</a></p>
+<h1>Version {{ version.id }} <span class="muted">· book {{ version.book_version }}</span></h1>
+<p class="muted">With the key and explanations: for checking content. Students never see this page.</p>
+<form class="filters" method="get" action="/admin/bank/{{ version.id }}">
+  <div class="field"><label for="area">Area</label>
+    <select id="area" name="area"><option value="">Every area</option>{% for id, name in areas.items() %}<option value="{{ id }}"{% if f.area == id %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="difficulty">Difficulty</label>
+    <select id="difficulty" name="difficulty"><option value="">Any</option>{% for d in difficulties %}<option{% if f.difficulty == d %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="source">Source</label>
+    <select id="source" name="source"><option value="">Any</option>{% for s in sources %}<option value="{{ s }}"{% if f.source == s %} selected{% endif %}>{{ s|replace("_", " ")|capitalize }}</option>{% endfor %}</select></div>
+  <div class="filter-actions"><button type="submit">Filter</button></div>
+</form>
+{{ pager(links, paging) }}
+{% for q in questions %}
+<article class="card question-card" aria-labelledby="q-{{ q.id }}">
+  <p class="eyebrow">{{ q.area }} · {{ q.difficulty }} · {{ q.source|replace("_", " ") }}{% if q.numerical %} · numerical{% endif %} · {{ q.max_points|plural("point", "points") }}</p>
+  <h2 id="q-{{ q.id }}"><code class="muted">{{ q.id }}</code> {{ q.title }}</h2>
+  {% if q.scenario %}<div class="prose">{{ q.scenario }}</div>{% endif %}
+  {% if q.conventions %}<aside class="conventions">{{ q.conventions }}</aside>{% endif %}
+  <ol class="statements">
+    {% for s in q.statements %}
+    <li class="{{ 'statement-true' if s.correct else 'statement-false' }}">
+      <span class="statement-letter">{{ s.letter }}</span>
+      <div>
+        <p class="statement-text">{{ s.text }} <span class="badge {{ 'badge-ok' if s.correct else 'badge-bad' }}">{{ "True" if s.correct else "False" }}</span></p>
+        {% if s.explanation %}<div class="statement-why">{{ s.explanation }}</div>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if q.note %}<div class="note">{{ q.note }}</div>{% endif %}
+  {% if q.book_refs %}<p class="hint">Book: {% for r in q.book_refs %}<code>{{ r }}</code>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+</article>
+{% else %}
+<p class="empty-state">No question matches these filters.</p>
+{% endfor %}
+{{ pager(links, paging) }}
+{% endblock %}

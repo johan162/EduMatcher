@@ -500,3 +500,57 @@ def active_version(conn: Connection) -> BankVersion | None:
         uploaded_by=row["uploaded_by"],
         uploaded_at=from_db_time(row["uploaded_at"]),
     )
+
+
+@dataclass(frozen=True)
+class VersionRow:
+    """One stored version for the *Question bank* page."""
+
+    id: int
+    sha256: str
+    book_version: str
+    n_questions: int
+    active: bool
+    uploaded_by: str | None  # the admin's name; None for the CLI or a deleted admin
+    uploaded_at: datetime
+
+
+def list_versions(conn: Connection) -> list[VersionRow]:
+    """Every stored version, newest first."""
+    rows = conn.execute(
+        "SELECT b.id, b.sha256, b.book_version, b.n_questions, b.active,"
+        " u.name AS uploader, b.uploaded_at FROM bank_version b"
+        " LEFT JOIN user u ON u.id = b.uploaded_by ORDER BY b.id DESC"
+    )
+    return [
+        VersionRow(
+            r["id"],
+            r["sha256"],
+            r["book_version"],
+            r["n_questions"],
+            bool(r["active"]),
+            r["uploader"],
+            from_db_time(r["uploaded_at"]),
+        )
+        for r in rows
+    ]
+
+
+def get_version(conn: Connection, version_id: int) -> BankVersion | None:
+    row = conn.execute(
+        "SELECT id, sha256, book_version, n_questions, questions_json, answers_json,"
+        " uploaded_by, uploaded_at FROM bank_version WHERE id = ?",
+        (version_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return BankVersion(
+        id=row["id"],
+        sha256=row["sha256"],
+        book_version=row["book_version"],
+        n_questions=row["n_questions"],
+        questions_json=row["questions_json"],
+        answers_json=row["answers_json"],
+        uploaded_by=row["uploaded_by"],
+        uploaded_at=from_db_time(row["uploaded_at"]),
+    )

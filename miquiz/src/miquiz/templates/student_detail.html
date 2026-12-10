@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "_macros.html" import post_button with context %}
+{% from "_macros.html" import csrf, post_button with context %}
+{% from "_assign.html" import assign_form with context %}
 {% block title %}{{ d.user.name }} · Market Infrastructure Quiz{% endblock %}
 {% block content %}
 {% set u = d.user %}
@@ -23,12 +24,60 @@
 </div>
 {% endif %}
 
+<section id="profiles" aria-labelledby="profiles-h">
+<h2 id="profiles-h">Exam profiles</h2>
+<div class="assign-grid">
+  {% for r in resolved %}{% set p = panels[loop.index0] %}
+  <div class="card">
+    <p class="eyebrow">{{ r.kind|capitalize }}</p>
+    {% if r.profile_id %}
+    <p><a href="/admin/profiles/{{ r.profile_id }}">{{ r.profile_name }}</a> <span class="badge">{{ r.origin|capitalize }}</span></p>
+    {% else %}
+    <p class="muted">No {{ r.kind }} exam: nothing is assigned and there is no default.</p>
+    {% endif %}
+    {% if r.conflicts %}
+    <div class="alert alert-warn">Group conflict: {{ r.conflicts|join("; ") }}. The newest wins; give the student their own assignment to settle it.</div>
+    {% endif %}
+    {% if r.kind == "real" and progress %}
+    <p class="hint">Practice minimum on {{ progress.profile_name }}: {{ progress.done }} of {{ progress.needed }} done{% if progress.pass_required %}, {{ "a pass reached" if progress.passed else "no pass yet" }}{% endif %}.</p>
+    {% endif %}
+    {% if p.current %}<p class="hint">Own assignment{% if p.window %}, window {{ p.window }} ({{ zone }}){% endif %}.</p>{% endif %}
+    <details class="disclosure">
+      <summary>{{ "Change the own assignment" if p.current else "Give an own assignment" }}</summary>
+      {{ assign_form(base, p.kind, p.profiles, p.current, zone, p.values) }}
+    </details>
+  </div>
+  {% endfor %}
+</div>
+
+<h3>Extra attempts</h3>
+{% if grants %}
+<ul class="plain-list">
+  {% for g in grants %}<li><span class="num">+{{ g.extra }}</span> on {{ g.profile_name }}{% if g.reason %} — {{ g.reason }}{% endif %}</li>{% endfor %}
+</ul>
+{% else %}
+<p class="muted">None granted.</p>
+{% endif %}
+{% if grantable %}
+<form class="form grant-form" method="post" action="{{ base }}/grant">
+  {{ csrf() }}
+  <div class="settings-row">
+    <div class="field"><label for="grant-profile">Profile</label>
+      <select id="grant-profile" name="profile_id" required><option value="">Choose…</option>{% for p in grantable %}<option value="{{ p.id }}">{{ p.name }} ({{ p.kind }})</option>{% endfor %}</select></div>
+    <div class="field"><label for="grant-extra">Extra attempts</label><input id="grant-extra" name="extra" type="number" min="1" max="100" value="1" required></div>
+    <div class="field"><label for="grant-reason">Reason <span class="muted">(optional)</span></label><input id="grant-reason" name="reason" type="text" maxlength="200"></div>
+  </div>
+  <div class="actions"><button type="submit">Grant</button></div>
+</form>
+{% endif %}
+</section>
+
 <h2>Actions</h2>
 <div class="actions">
-  {% if u.status == "pending" %}{{ post_button(base ~ "/approve", "Approve", "button-primary") }}{% endif %}
+  {% if u.status == "pending" %}{{ post_button(base ~ "/approve", "Approve", "button-primary") }}{{ post_button(base ~ "/reject", "Reject", "button-danger") }}{% endif %}
   {% if u.status == "disabled" %}
   {{ post_button(base ~ "/enable", "Enable") }}
-  {% else %}
+  {% elif u.status != "pending" %}
   {{ post_button(base ~ "/disable", "Disable") }}
   {% endif %}
   {% if u.status != "pending" %}{{ post_button(base ~ "/reset", "Reset password") }}{% endif %}

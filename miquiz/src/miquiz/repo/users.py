@@ -76,7 +76,11 @@ def get_by_id(conn: Connection, user_id: int) -> User | None:
 
 
 def get_by_email(conn: Connection, email: str) -> User | None:
-    row = conn.execute(f"SELECT {_COLUMNS} FROM user WHERE email = ?", (email.strip(),))
+    # Addresses are stored lower-cased by Python (normalise_email); the
+    # column's NOCASE folds only ASCII, so fold the same way here.
+    row = conn.execute(
+        f"SELECT {_COLUMNS} FROM user WHERE email = ?", (email.strip().lower(),)
+    )
     return _user(row.fetchone())
 
 

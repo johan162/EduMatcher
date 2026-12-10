@@ -54,3 +54,11 @@ def test_set_preferences_refuses_unknown_values(
 def test_the_choices_match_the_design() -> None:
     assert users.THEMES == ("system", "light", "dark")
     assert users.FONT_SIZES == ("XS", "S", "M", "L", "XL", "XXL", "XXXL")
+
+
+def test_get_by_email_ignores_case_beyond_ascii(db: Connection) -> None:
+    # Stored addresses are lower-cased in Python; SQLite's NOCASE folds only
+    # ASCII, so "Åsa" typed at the login must still find "åsa".
+    uid = make_account(db, users.normalise_email("Åsa.Öberg@Skola.se"))
+    found = users.get_by_email(db, "  ÅSA.öberg@skola.SE ")
+    assert found is not None and found.id == uid

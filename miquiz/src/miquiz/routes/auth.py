@@ -13,7 +13,7 @@ import math
 import secrets
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse, Response
@@ -53,21 +53,18 @@ def safe_next(target: str | None) -> str:
     return target
 
 
-def _login_page(
+def render_pre_session(
     request: Request,
     config: Config,
+    name: str,
+    context: dict[str, Any],
     *,
     status: int = 200,
-    error: str | None = None,
-    next_: str | None = None,
 ) -> Response:
+    """Render a page whose forms are used before signing in (login, register,
+    claim), with the double-submit token in the page and in its cookie."""
     token = request.cookies.get(PRE_CSRF_COOKIE) or secrets.token_urlsafe(32)
-    response = render(
-        request,
-        "login.html",
-        {"csrf_token": token, "error": error, "next": next_ or ""},
-        status=status,
-    )
+    response = render(request, name, {**context, "csrf_token": token}, status=status)
     response.set_cookie(
         PRE_CSRF_COOKIE,
         token,
@@ -79,6 +76,36 @@ def _login_page(
     return response
 
 
+def signed_in_redirect(
+    session: sessions.NewSession, config: Config, target: str = "/"
+) -> Response:
+    """Go to ``target`` with the new session's cookie; the pre-session token
+    has done its job and is dropped."""
+    response = RedirectResponse(target, status_code=303)
+    response.set_cookie(
+        SESSION_COOKIE,
+        session.token,
+        httponly=True,
+        samesite="lax",
+        secure=config.cookie_secure,
+        path="/",
+    )
+    response.delete_cookie(PRE_CSRF_COOKIE, path="/")
+    return response
+
+
+def _login_page(
+    request: Request,
+    config: Config,
+    *,
+    status: int = 200,
+    error: str | None = None,
+    next_: str | None = None,
+) -> Response:
+    context = {"error": error, "next": next_ or ""}
+    return render_pre_session(request, config, "login.html", context, status=status)
+
+
 @router.get("/login")
 def login_form(
     request: Request,
@@ -86,6 +113,14 @@ def login_form(
     next: str | None = None,
 ) -> Response:
     return _login_page(request, config, next_=next)
+
+
+def blocked_message(until: datetime, now: datetime) -> str:
+    minutes = max(1, math.ceil((until - now).total_seconds() / 60))
+    return (
+        "Too many failed sign-ins for this account from this computer. "
+        f"Try again in {minutes} minute{'s' if minutes != 1 else ''}."
+    )
 
 
 @dataclass(frozen=True)
@@ -129,11 +164,7 @@ async def login(
     now = clock()
     decision = await run_in_threadpool(throttle.assess, conn, email, ip, now)
     if decision.blocked_until is not None:
-        minutes = max(1, math.ceil((decision.blocked_until - now).total_seconds() / 60))
-        error = (
-            "Too many failed sign-ins for this account from this computer. "
-            f"Try again in {minutes} minute{'s' if minutes != 1 else ''}."
-        )
+        error = blocked_message(decision.blocked_until, now)
         return _login_page(request, config, status=429, error=error, next_=next)
     if decision.delay:
         await sleep(decision.delay)
@@ -146,17 +177,7 @@ async def login(
         return _login_page(request, config, status=403, error=message, next_=next)
 
     target = "/password" if outcome.must_change else safe_next(next)
-    response = RedirectResponse(target, status_code=303)
-    response.set_cookie(
-        SESSION_COOKIE,
-        outcome.session.token,
-        httponly=True,
-        samesite="lax",
-        secure=config.cookie_secure,
-        path="/",
-    )
-    response.delete_cookie(PRE_CSRF_COOKIE, path="/")
-    return response
+    return signed_in_redirect(outcome.session, config, target)
 
 
 @router.post("/logout")

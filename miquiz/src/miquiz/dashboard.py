@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from miquiz import settings, timefmt
+from miquiz import profile_store, settings, timefmt
 from miquiz.db import Connection, from_db_time, to_db_time
 
 
@@ -102,6 +102,17 @@ def alerts(conn: Connection) -> list[Alert]:
                 "/admin/bank",
             )
         )
+    broken = profile_store.unsatisfiable_in_use(conn)
+    if broken:
+        names = ", ".join(p.name for p in broken)
+        found.append(
+            Alert(
+                "unsatisfiable_profiles",
+                "bad",
+                f"The active bank cannot satisfy these profiles, so their students cannot start: {names}.",
+                "/admin/profiles",
+            )
+        )
     if not settings.is_set(conn, "time_zone"):
         found.append(
             Alert(
@@ -124,6 +135,28 @@ def alerts(conn: Connection) -> list[Alert]:
                 )
             )
     return found
+
+
+@dataclass(frozen=True)
+class PendingStudent:
+    id: int
+    name: str
+    email: str
+    registered_at: datetime
+
+
+def pending_students(conn: Connection, limit: int = 25) -> list[PendingStudent]:
+    """Self-registered students waiting for approval, oldest first (§5.2)."""
+    rows = conn.execute(
+        "SELECT id, name, email, created_at FROM user"
+        " WHERE role = 'student' AND status = 'pending'"
+        " ORDER BY created_at, id LIMIT ?",
+        (limit,),
+    )
+    return [
+        PendingStudent(r["id"], r["name"], r["email"], from_db_time(r["created_at"]))
+        for r in rows
+    ]
 
 
 def latest_submissions(conn: Connection, limit: int = 10) -> list[Submission]:

@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, post_button with context %}
+{% set title = stored.name if stored else ("New " ~ kind ~ " profile") %}
+{% block title %}{{ title }} · Market Infrastructure Quiz{% endblock %}
+{% macro num(name, label, min=0, max=None, hint="", step=None) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" type="number" min="{{ min }}"{% if max %} max="{{ max }}"{% endif %}{% if step %} step="{{ step }}"{% endif %} value="{{ v[name] if v[name] is not none else '' }}">
+  {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% macro choose(name, label, options) %}
+<div class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}">{% for value, text in options.items() %}<option value="{{ value }}"{% if v[name] == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+</div>
+{% endmacro %}
+{% block content %}
+<p class="eyebrow"><a href="/admin/profiles">Profiles</a></p>
+<div class="page-head">
+  <h1>{{ title }} {% if stored and stored.archived %}<span class="badge">Archived</span>{% endif %}</h1>
+  <p class="page-actions"><span class="badge {{ 'badge-warn' if kind == 'real' else 'badge-info' }}">{{ kind|capitalize }} exam</span></p>
+</div>
+{% if errors %}
+<div class="alert alert-bad" role="alert"><p>Not saved:</p><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% for w in warnings %}<div class="alert alert-warn">{{ w }}</div>{% endfor %}
+
+<form class="form profile-form" method="post" action="{{ '/admin/profiles/' ~ stored.id if stored else '/admin/profiles/new?kind=' ~ kind }}">
+  {{ csrf() }}
+  <div class="editor">
+    <div class="editor-main">
+      <section class="card" aria-labelledby="about-h">
+        <h2 id="about-h">About</h2>
+        <div class="field"><label for="name">Name</label><input id="name" name="name" type="text" maxlength="80" value="{{ v.name }}" required></div>
+        <div class="field"><label for="description">Description <span class="muted">(students see it)</span></label><textarea id="description" name="description" rows="2" maxlength="1000">{{ v.description }}</textarea></div>
+      </section>
+
+      <section class="card" aria-labelledby="questions-h">
+        <h2 id="questions-h">Questions</h2>
+        <fieldset class="checks">
+          <legend>How many</legend>
+          <label class="check"><input type="radio" name="quota" value="none"{% if v.quota == "none" %} checked{% endif %}> A number of questions from the pool</label>
+          <label class="check"><input type="radio" name="quota" value="per_area"{% if v.quota == "per_area" %} checked{% endif %}> A fixed number per area</label>
+          <label class="check"><input type="radio" name="quota" value="mix"{% if v.quota == "mix" %} checked{% endif %}> A mix of difficulties</label>
+        </fieldset>
+        {{ num("question_count", "Number of questions", 1, 500, "Used unless the counts per area are chosen.") }}
+        <fieldset class="checks">
+          <legend>Areas <span class="muted">(none ticked = every area)</span></legend>
+          <div class="area-grid">
+            {% for id, name in areas %}
+            <div class="area-row">
+              <label class="check"><input type="checkbox" name="areas" value="{{ id }}"{% if id in v.areas %} checked{% endif %}> {{ name }}</label>
+              <label class="area-count"><span class="visually-hidden">Questions from {{ name }}</span><input type="number" name="count.{{ id }}" min="0" max="500" placeholder="per area" value="{{ v.per_area_counts.get(id) or '' }}"></label>
+            </div>
+            {% else %}
+            <p class="muted">No bank is active yet, so there are no areas to choose from.</p>
+            {% endfor %}
+          </div>
+          <p class="hint">The number next to an area is used with "a fixed number per area".</p>
+        </fieldset>
+        <fieldset class="checks">
+          <legend>Difficulties</legend>
+          <div class="inline-checks">
+            {% for d in difficulties %}
+            <span class="mix-item">
+              <label class="check"><input type="checkbox" name="difficulties" value="{{ d }}"{% if d in v.difficulties %} checked{% endif %}> {{ d }}</label>
+              <label class="area-count"><span class="visually-hidden">Percent {{ d }}</span><input type="number" name="mix.{{ d }}" min="0" max="100" placeholder="%" value="{{ v.difficulty_mix.get(d) or '' }}"></label>
+            </span>
+            {% endfor %}
+          </div>
+          <p class="hint">The percentages are used with "a mix of difficulties" and must add up to 100.</p>
+        </fieldset>
+        <fieldset class="checks">
+          <legend>Sources</legend>
+          <div class="inline-checks">
+            {% for s in sources %}<label class="check"><input type="checkbox" name="sources" value="{{ s }}"{% if s in v.sources %} checked{% endif %}> {{ s|replace("_", " ")|capitalize }}</label>{% endfor %}
+          </div>
+        </fieldset>
+        {{ choose("numerical", "Numerical questions", numerical) }}
+      </section>
+
+      <section class="card" aria-labelledby="rules-h">
+        <h2 id="rules-h">Time, marking and feedback</h2>
+        <div class="settings-row">
+          {{ num("time_limit_minutes", "Time limit (minutes)", 1, 1440, "Empty: no limit.") }}
+          {{ num("pass_percent", "Pass mark (%)", 1, 100) }}
+          {{ num("full_detail_attempts", "First attempts with full detail", 0, 100) }}
+        </div>
+        {{ choose("score_floor", "Score floor", floors) }}
+        {{ choose("feedback_level", "Feedback after the first attempts", feedback) }}
+      </section>
+
+      <section class="card" aria-labelledby="attempts-h">
+        <h2 id="attempts-h">Attempts</h2>
+        {% if kind == "practice" %}
+        {{ num("practice_limit", "Practice attempts per student", 0, 1000, "0 = unlimited.") }}
+        {% else %}
+        <div class="settings-row">
+          {{ num("max_retries", "Retries after a fail", 0, 100) }}
+          {{ num("cooldown_hours", "Cooldown between attempts (hours)", 0, 8760, "", "0.5") }}
+        </div>
+        <label class="check"><input type="checkbox" name="lock_after_pass"{% if v.lock_after_pass %} checked{% endif %}> No retake after a pass</label>
+        <h3 class="subhead">Practice first</h3>
+        <div class="field">
+          <label for="prerequisite_practice_profile_id">Prerequisite practice profile</label>
+          <select id="prerequisite_practice_profile_id" name="prerequisite_practice_profile_id">
+            <option value="">None</option>
+            {% for p in prerequisites %}<option value="{{ p.id }}"{% if v.prerequisite_practice_profile_id|string == p.id|string %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+          </select>
+          <p class="hint">Practice exams count towards the minimum only on this profile.</p>
+        </div>
+        {{ num("min_practice_attempts", "Practice exams needed", 0, 100) }}
+        <label class="check"><input type="checkbox" name="require_practice_pass"{% if v.require_practice_pass %} checked{% endif %}> A passed practice exam is needed</label>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="editor-side" aria-labelledby="pool-h">
+      <div class="card pool-card">
+        <h2 id="pool-h">Pool check</h2>
+        <div id="pool-check" aria-live="polite"
+             hx-post="/admin/profiles/check?kind={{ kind }}"
+             hx-trigger="change from:closest form, keyup changed delay:500ms from:closest form"
+             hx-swap="innerHTML">
+          {% include "_pool_check.html" %}
+        </div>
+      </div>
+    </aside>
+  </div>
+  {% if not (stored and stored.archived) %}
+  <div class="actions"><button type="submit" class="button-primary">{{ "Save" if stored else "Create the profile" }}</button></div>
+  {% endif %}
+</form>
+
+{% if stored %}
+<section class="card" aria-labelledby="uses-h">
+  <h2 id="uses-h">Where it is used</h2>
+  {% if uses %}<ul>{% for u in uses %}<li>{{ u|capitalize }}</li>{% endfor %}</ul>{% else %}<p class="muted">Nowhere: it is not assigned, not a default and no real profile names it.</p>{% endif %}
+  {% if stored.archived %}
+  {{ post_button("/admin/profiles/" ~ stored.id ~ "/unarchive", "Restore") }}
+  {% else %}
+  <p class="hint">Profiles are archived rather than deleted, so past attempts keep their name. A profile in use cannot be archived.</p>
+  {{ post_button("/admin/profiles/" ~ stored.id ~ "/archive", "Archive") }}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

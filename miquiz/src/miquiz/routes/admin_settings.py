@@ -1,0 +1,227 @@
+"""*Admin → Settings* (design §11; workplan MQ7).
+
+One form for every setting an admin may change. Every value is checked
+first, and nothing is stored unless all of them are valid; a refused form
+comes back with every problem listed and what was typed kept. Saving writes
+every key, so saving once also confirms the time zone (the dashboard alert
+goes away), and writes one audit row naming the keys that changed.
+"""
+
+from __future__ import annotations
+
+import zoneinfo
+from functools import cache
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import Response
+
+from miquiz import groups, profile_store, registration, settings, timefmt
+from miquiz.auth import AdminUser
+from miquiz.clock import Clock
+from miquiz.db import Connection, transaction
+from miquiz.deps import get_clock, get_db
+from miquiz.flash import Message
+from miquiz.routes.common import redirect_with_flash
+from miquiz.templating import render
+
+router = APIRouter()
+
+Db = Annotated[Connection, Depends(get_db)]
+Now = Annotated[Clock, Depends(get_clock)]
+
+MAX_IDLE_HOURS = 168
+MAX_SESSION_DAYS = 90
+MAX_INSTITUTION = 200
+MAX_PRIVACY = 10_000
+DELIMITERS = {",": "Comma ( , )", ";": "Semicolon ( ; )"}
+SWITCHES = (
+    "registration_enabled",
+    "require_reg_code",
+    "require_approval",
+    "require_claim_code",
+)
+
+
+@cache
+def time_zones() -> tuple[str, ...]:
+    """Every IANA zone name tzdata knows, sorted, for the field's suggestions."""
+    return tuple(sorted(zoneinfo.available_timezones()))
+
+
+def _current(conn: Connection) -> dict[str, Any]:
+    values = {key: settings.get(conn, key) for key in settings.DEFAULTS}
+    values["email_allow_list"] = "\n".join(values["email_allow_list"])
+    return values
+
+
+def _page(
+    request: Request,
+    conn: Connection,
+    values: dict[str, Any],
+    errors: list[str],
+    status: int = 200,
+) -> Response:
+    return render(
+        request,
+        "settings.html",
+        {
+            "v": values,
+            "errors": errors,
+            "groups": groups.list_groups(conn),
+            "practice_profiles": profile_store.all_profiles(
+                conn, kind="practice", live_only=True
+            ),
+            "real_profiles": profile_store.all_profiles(
+                conn, kind="real", live_only=True
+            ),
+            "zones": time_zones(),
+            "delimiters": DELIMITERS,
+            "zone_confirmed": settings.is_set(conn, "time_zone"),
+        },
+        status=status,
+    )
+
+
+@router.get("/admin/settings")
+def settings_page(request: Request, user: AdminUser, conn: Db) -> Response:
+    return _page(request, conn, _current(conn), [])
+
+
+def _int_in(text: str, low: int, high: int) -> int | None:
+    try:
+        value = int(text.strip())
+    except ValueError:
+        return None
+    return value if low <= value <= high else None
+
+
+def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list[str]]:
+    """The values to store, and every problem found (empty when all is well)."""
+    errors: list[str] = []
+    values: dict[str, Any] = {key: form.get(key) == "on" for key in SWITCHES}
+
+    zone = form.get("time_zone", "").strip()
+    try:
+        timefmt.zone_from_name(zone)
+    except ValueError:
+        errors.append(f"Unknown time zone {zone!r}: pick one from the list.")
+    values["time_zone"] = zone
+
+    idle = _int_in(form.get("session_idle_hours", ""), 1, MAX_IDLE_HOURS)
+    days = _int_in(form.get("session_max_days", ""), 1, MAX_SESSION_DAYS)
+    if idle is None:
+        errors.append(
+            f"The idle timeout is a whole number of hours, 1 to {MAX_IDLE_HOURS}."
+        )
+    if days is None:
+        errors.append(
+            f"The longest session is a whole number of days, 1 to {MAX_SESSION_DAYS}."
+        )
+    if idle is not None and days is not None and idle > days * 24:
+        errors.append("The idle timeout cannot be longer than the longest session.")
+    values["session_idle_hours"] = idle
+    values["session_max_days"] = days
+
+    delimiter = form.get("csv_delimiter", "")
+    if delimiter not in DELIMITERS:
+        errors.append("The CSV delimiter is a comma or a semicolon.")
+    values["csv_delimiter"] = delimiter
+
+    institution = form.get("institution_name", "").strip()
+    if len(institution) > MAX_INSTITUTION or any(
+        ord(c) < 32 or ord(c) == 127 for c in institution
+    ):
+        errors.append(
+            f"The institution name is one line of at most {MAX_INSTITUTION} characters."
+        )
+    values["institution_name"] = institution
+
+    try:
+        values["email_allow_list"] = registration.parse_allow_list(
+            form.get("email_allow_list", "")
+        )
+    except ValueError as exc:
+        errors.append(f"E-mail domains: {exc}.")
+
+    group_text = form.get("default_group_id", "").strip()
+    values["default_group_id"] = None
+    if group_text:
+        group_id = _int_in(group_text, 1, 2**62)
+        if group_id is None or groups.get(conn, group_id) is None:
+            errors.append("The default group does not exist (any more).")
+        else:
+            values["default_group_id"] = group_id
+
+    for kind, key in profile_store.DEFAULT_KEYS.items():
+        text = form.get(key, "").strip()
+        values[key] = None
+        if not text:
+            continue
+        pid = _int_in(text, 1, 2**62)
+        stored = profile_store.get(conn, pid) if pid is not None else None
+        if stored is None or stored.archived:
+            errors.append(f"The default {kind} profile does not exist or is archived.")
+        elif stored.kind != kind:
+            errors.append(f"The default {kind} profile must be a {kind} profile.")
+        else:
+            values[key] = stored.id
+
+    privacy = form.get("privacy_notice", "").replace("\r\n", "\n").strip()
+    if len(privacy) > MAX_PRIVACY:
+        errors.append(f"The privacy notice is longer than {MAX_PRIVACY:,} characters.")
+    values["privacy_notice"] = privacy
+    return values, errors
+
+
+Field = Annotated[str, Form(max_length=MAX_PRIVACY + 1000)]
+
+
+@router.post("/admin/settings")
+def save_settings(
+    request: Request,
+    user: AdminUser,
+    conn: Db,
+    clock: Now,
+    time_zone: Field = "",
+    session_idle_hours: Field = "",
+    session_max_days: Field = "",
+    csv_delimiter: Field = "",
+    institution_name: Field = "",
+    email_allow_list: Field = "",
+    default_group_id: Field = "",
+    privacy_notice: Field = "",
+    default_practice_profile_id: Field = "",
+    default_real_profile_id: Field = "",
+    registration_enabled: Field = "",
+    require_reg_code: Field = "",
+    require_approval: Field = "",
+    require_claim_code: Field = "",
+) -> Response:
+    form = {
+        "time_zone": time_zone,
+        "session_idle_hours": session_idle_hours,
+        "session_max_days": session_max_days,
+        "csv_delimiter": csv_delimiter,
+        "institution_name": institution_name,
+        "email_allow_list": email_allow_list,
+        "default_group_id": default_group_id,
+        "privacy_notice": privacy_notice,
+        "default_practice_profile_id": default_practice_profile_id,
+        "default_real_profile_id": default_real_profile_id,
+        "registration_enabled": registration_enabled,
+        "require_reg_code": require_reg_code,
+        "require_approval": require_approval,
+        "require_claim_code": require_claim_code,
+    }
+    values, errors = _parse(conn, form)
+    if errors:
+        typed: dict[str, Any] = {**_current(conn), **form}
+        for key in SWITCHES:
+            typed[key] = form[key] == "on"
+        return _page(request, conn, typed, errors, status=400)
+    with transaction(conn):
+        changed = settings.save(conn, values, actor_id=user.id, now=clock())
+    request.app.state.privacy_notice_set = None  # the footer reads it again
+    text = "Settings saved." if changed else "Settings saved; nothing had changed."
+    return redirect_with_flash(request, "/admin/settings", Message("ok", text))

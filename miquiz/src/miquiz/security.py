@@ -44,7 +44,14 @@ CSV_UPLOAD_LIMIT = 1_500_000
 # Bulk actions post every selected id: 5,000 students is about 45 KB of
 # "ids=1234&", so the default 64 KB would be hit by a whole-course selection.
 BULK_BODY_LIMIT = 512 * 1024
-_BULK_PATHS = frozenset({"/admin/students/bulk", "/admin/students/bulk/delete"})
+_BULK_PATHS = frozenset(
+    {
+        "/admin/students/bulk",
+        "/admin/students/bulk/delete",
+        "/admin/students/bulk/assign",
+        "/admin/students/bulk/grant",
+    }
+)
 _BULK_GROUP_DELETE = re.compile(r"^/admin/groups/\d+/delete-students$")
 STATIC_PREFIX = "/static/"
 

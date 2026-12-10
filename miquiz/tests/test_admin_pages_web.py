@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import pytest
+
 from datetime import timedelta
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from miquiz import sessions
+from miquiz import dashboard
 from miquiz.auth import AdminUser
 from miquiz.db import Connection, transaction
 from miquiz.passwords import verify_password
@@ -47,7 +50,7 @@ def test_the_dashboard_shows_counts_as_a_list_of_figures(
 
 
 def test_alerts_link_to_the_fixing_page_only_when_it_exists(
-    db: Connection, web: Web, app: FastAPI
+    db: Connection, web: Web, app: FastAPI, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     make_user(db, "p@school.se", status="pending")
     alerts = web.page("/admin").find("section", id="alerts")
@@ -56,18 +59,27 @@ def test_alerts_link_to_the_fixing_page_only_when_it_exists(
         "No question bank is active" in t for t in texts
     )
     assert alerts.find("a", href="/admin/students?status=pending")  # this page exists
-    assert (
-        alerts.find_all("a", href="/admin/bank") == []
-        and alerts.find_all("a", href="/admin/settings") == []
-    )  # later WPs
+    assert alerts.find("a", href="/admin/bank")  # and so does this one (MQ8)
 
-    @app.get("/admin/bank")
-    def bank_page(
+    # An alert for a page a later WP builds is shown without a link.
+    later = dashboard.Alert("later", "info", "Coming later.", "/admin/attempts")
+
+    def only_later(conn: Connection) -> list[dashboard.Alert]:
+        return [later]
+
+    monkeypatch.setattr(dashboard, "alerts", only_later)
+    section = web.page("/admin").find("section", id="alerts")
+    assert "Coming later." in section.text()
+    assert section.find_all("a", href="/admin/attempts") == []
+
+    @app.get("/admin/attempts")
+    def attempts_page(
         user: AdminUser,
     ) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
         return {}
 
-    assert web.page("/admin").find("section", id="alerts").find("a", href="/admin/bank")
+    section = web.page("/admin").find("section", id="alerts")
+    assert section.find("a", href="/admin/attempts")
 
 
 def test_no_alerts_says_all_clear(db: Connection, web: Web) -> None:

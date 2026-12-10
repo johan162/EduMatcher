@@ -51,6 +51,10 @@ def admin_home(
         (timefmt.fmt(s.submitted_at, zone), s)
         for s in dashboard.latest_submissions(conn)
     ]
+    pending = [
+        (timefmt.fmt(p.registered_at, zone), p)
+        for p in dashboard.pending_students(conn)
+    ]
     return render(
         request,
         "admin_home.html",
@@ -63,6 +67,7 @@ def admin_home(
             ],
             "alerts": alerts,
             "latest": latest,
+            "pending": pending,
             "zone": str(zone),
         },
     )

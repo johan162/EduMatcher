@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import csrf, post_button with context %}
+{% from "_assign.html" import assign_form with context %}
 {% block title %}{{ group.name }} · Market Infrastructure Quiz{% endblock %}
 {% block content %}
 {% set base = "/admin/groups/" ~ group.id %}
@@ -35,6 +36,24 @@
   </form>
   {% endif %}
 </div>
+
+<section id="profiles" aria-labelledby="profiles-h">
+<h2 id="profiles-h">Exam profiles</h2>
+<p class="muted">Every member gets these, unless they have their own assignment. A student in two groups with different profiles gets the newest assignment; their page flags it.</p>
+<div class="assign-grid">
+  {% for p in panels %}
+  <div class="card">
+    <p class="eyebrow">{{ p.kind|capitalize }}</p>
+    {% if p.current %}
+    <p><a href="/admin/profiles/{{ p.current.profile_id }}">{{ p.current.profile_name }}</a>{% if p.window %}<br><span class="muted">Window {{ p.window }} ({{ zone }})</span>{% endif %}</p>
+    {% else %}
+    <p class="muted">Nothing assigned: members get the default.</p>
+    {% endif %}
+    {{ assign_form(base, p.kind, p.profiles, p.current, zone, p.values) }}
+  </div>
+  {% endfor %}
+</div>
+</section>
 
 <h2>Members ({{ members|length }})</h2>
 {% if members %}

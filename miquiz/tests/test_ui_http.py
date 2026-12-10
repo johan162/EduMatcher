@@ -188,6 +188,9 @@ def test_admin_nav_lists_only_pages_that_exist(admin_client: TestClient) -> None
         ("Dashboard", "/admin"),
         ("Students", "/admin/students"),
         ("Groups", "/admin/groups"),
+        ("Profiles", "/admin/profiles"),
+        ("Question bank", "/admin/bank"),
+        ("Settings", "/admin/settings"),
         ("Admins", "/admin/admins"),
         ("Audit log", "/admin/audit"),
     ]
@@ -197,8 +200,8 @@ def test_admin_nav_lists_only_pages_that_exist(admin_client: TestClient) -> None
 def test_a_new_route_shows_up_in_the_nav_by_itself(
     app: FastAPI, admin_client: TestClient
 ) -> None:
-    @app.get("/admin/profiles")
-    def profiles(
+    @app.get("/admin/statistics")
+    def statistics(
         user: AdminUser,
     ) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
         return {}
@@ -216,6 +219,9 @@ def test_a_new_route_shows_up_in_the_nav_by_itself(
         ("Groups", "/admin/groups"),
         ("Profiles", "/admin/profiles"),
         ("Attempts", "/admin/attempts"),
+        ("Statistics", "/admin/statistics"),
+        ("Question bank", "/admin/bank"),
+        ("Settings", "/admin/settings"),
         ("Admins", "/admin/admins"),
         ("Audit log", "/admin/audit"),
     ]

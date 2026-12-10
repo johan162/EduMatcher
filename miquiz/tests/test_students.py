@@ -528,6 +528,18 @@ def test_enable_restores_the_right_state(db: Connection) -> None:
     assert user_row(db, unclaimed)["status"] == "unclaimed"  # never had a password
 
 
+def test_a_pending_student_cannot_be_disabled_and_so_skip_approval(
+    db: Connection,
+) -> None:
+    # Disable, then enable, would otherwise turn a pending account active
+    # without anyone approving it. Pending accounts are approved or rejected.
+    pending = make_account(db, "p@school.se", status="pending")
+    with transaction(db):
+        assert students.disable(db, [pending], actor_id=ACTOR, now=NOW) == 0
+        assert students.enable(db, [pending], actor_id=ACTOR, now=NOW) == 0
+    assert user_row(db, pending)["status"] == "pending"
+
+
 def test_enable_ignores_accounts_that_are_not_disabled(db: Connection) -> None:
     uid = make_account(db, "a@school.se")
     with transaction(db):

@@ -1,0 +1,25 @@
+{#- The live pool check of the profile editor (design §6.1). Rendered inside
+    the editor and, alone, as the answer to the htmx check. -#}
+{% if check.errors %}
+<div class="alert alert-bad"><ul class="plain-list">{% for e in check.errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% elif not check.bank %}
+<div class="alert alert-warn">No question bank is active, so the pool cannot be checked yet.</div>
+{% elif check.pool is none %}
+<p class="muted">Fix the problems above to see the pool.</p>
+{% else %}
+{% set pool = check.pool %}
+<p class="pool-total"><span class="num">{{ pool.total }}</span> {{ "question matches" if pool.total == 1 else "questions match" }} the filters; an exam draws <span class="num">{{ check.needed }}</span>.</p>
+{% for i in pool.problems %}<div class="alert alert-bad">{{ i.message }}</div>{% endfor %}
+{% for i in pool.warnings %}<div class="alert alert-warn">{{ i.message }}</div>{% endfor %}
+{% if pool.ok and not pool.warnings %}<div class="alert alert-ok">The active bank can satisfy this profile.</div>{% endif %}
+<div class="pool-grid">
+  <table class="table pool-table">
+    <thead><tr><th scope="col">Area</th><th scope="col" class="num">In pool</th></tr></thead>
+    <tbody>{% for area, n in pool.per_area.items() %}<tr><td>{{ check.areas.get(area, area) }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
+  </table>
+  <table class="table pool-table">
+    <thead><tr><th scope="col">Difficulty</th><th scope="col" class="num">In pool</th></tr></thead>
+    <tbody>{% for level, n in pool.per_difficulty.items() %}<tr><td>{{ level }}</td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endif %}
