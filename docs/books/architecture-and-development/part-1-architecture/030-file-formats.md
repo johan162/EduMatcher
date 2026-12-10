@@ -49,7 +49,7 @@ leaves the previous version intact, never a truncated file.
 
 | File | Written | Read | Contents |
 |---|---|---|---|
-| `gtc_orders.json` | every 5 s while running, and at shutdown | at startup | every resting order (`TIF=GTC` and `TIF=DAY`) as `Order.to_dict()`, with its `arrival_seq`; restored in that order so queue priority survives. A DAY order whose business day has passed is dropped at startup |
+| `gtc_orders.json` | every 10 s while running, and at shutdown | at startup | every resting order (`TIF=GTC` and `TIF=DAY`) as `Order.to_dict()`, with its `arrival_seq`; restored in that order so queue priority survives. A DAY order whose business day has passed is dropped at startup |
 | `gtc_combos.json` | with `gtc_orders.json` | at startup | live combo parents and the ids of their child legs |
 | `book_stats.json` | with `gtc_orders.json` | at startup | per symbol: last buy and sell price, previous close, each circuit breaker's reference window (`cb_window`) and any operator halt still in force |
 | `engine_run_seq.json` | once, at every engine start | at every engine start | `{"run_seq": N}` — the engine-run number in every trade id (`{run_seq:06d}-{n:09d}`). A corrupt file stops the engine rather than risk reissuing trade ids |

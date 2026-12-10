@@ -763,7 +763,7 @@ atomic_write_text(path, json.dumps(gtc, indent=2))   # temp file, fsync, rename
 **A `TIF=DAY` order is persisted to `data/gtc_orders.json` on shutdown,
 exactly like a `GTC` order.** Nothing is expired, nothing is discarded — a
 clean shutdown (SIGINT/SIGTERM) and a crash both leave the file in this
-state (a crash loses at most `_PERSIST_INTERVAL_SEC` = 5 seconds of changes,
+state (a crash loses at most `_PERSIST_INTERVAL_SEC` = 10 seconds of changes,
 via the periodic `_flush_persistence` checkpoint that runs the same
 save on every maintenance tick — see `_run_maintenance`). **A process exit
 is not a day boundary.**

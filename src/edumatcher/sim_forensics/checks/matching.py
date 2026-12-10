@@ -1262,6 +1262,9 @@ class _Replay:
             self.remaining_after[(buyer.id, t["id"])] = buyer.remaining
             book.fill(seller, qty, self._next_seq())
             self.remaining_after[(seller.id, t["id"])] = seller.remaining
+            # X61: a leg the print fills pulls its sibling, as in continuous.
+            self._leg_filled(buyer)
+            self._leg_filled(seller)
         if not prints:
             return
         book.last = price

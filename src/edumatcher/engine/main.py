@@ -476,10 +476,13 @@ def _book_may_reject(order: Order, do_match: bool) -> bool:
 
 
 #: How often the resting book is checkpointed to disk while the session runs.
-#: This is the upper bound on what an abrupt termination can lose. Five
+#: This is the upper bound on what an abrupt termination can lose. Ten
 #: seconds keeps the write volume negligible next to the 200 ms poll tick
-#: while bounding the exposure to something an operator can reason about.
-_PERSIST_INTERVAL_SEC = 5.0
+#: while bounding the exposure to something an operator can reason about;
+#: the loop's share of a checkpoint (the snapshot, up to ~120 ms at 9,000
+#: resting orders in the wp16 soak) is paid half as often as at 5 s. A halt
+#: change is checkpointed at once regardless.
+_PERSIST_INTERVAL_SEC = 10.0
 
 #: A session that has sent a system.gateway_heartbeat is disconnected once
 #: this many of its own beat intervals pass without another one.

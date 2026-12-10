@@ -747,7 +747,7 @@ boundary: DAY orders are saved with the book and restored, and dropped at
 startup only if their business day has passed.
 
 **GTC (Good-Till-Cancelled)** — persists until explicitly cancelled or filled.
-Survives engine restarts (checkpointed to `gtc_orders.json` every 5 seconds and at
+Survives engine restarts (checkpointed to `gtc_orders.json` every 10 seconds and at
 shutdown, restored on startup). Institutional participants often use GTC to maintain standing limit orders.
 
 **ATO (At-The-Open)** — valid only during the opening auction. The engine rejects
@@ -2067,7 +2067,7 @@ while self._running:
         self._dispatch_pull_message(topic, payload)  # an if/elif ladder:
                                                      # order.new → _handle_new_order, ...
     if idle or 10 ms since the last pass:
-        self._run_maintenance()  # throttled snapshots, timers, 5 s checkpoint, ...
+        self._run_maintenance()  # throttled snapshots, timers, 10 s checkpoint, ...
 ```
 
 Because only one message is processed at a time, there are **no race conditions**.
@@ -2777,7 +2777,7 @@ seconds.
 **What is missing:** If the engine crashes mid-processing (after receiving an order
 but before publishing its ack), that order is not replayed on restart. The
 gateway never receives an ack or rejection — it is left in an unknown state, and
-the book comes back from a checkpoint up to 5 seconds old.
+the book comes back from a checkpoint up to 10 seconds old.
 
 **What production requires:** A **write-ahead log (WAL)** — before processing any
 order, the engine writes it to a durable log. On restart, the engine replays the log

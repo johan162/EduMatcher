@@ -630,7 +630,7 @@ flowchart TB
         MT --> G["GcPolicy.tick(idle)"]
     end
     MT -.->|"snapshot publish<br/>(throttled)"| X1["book / depth snapshots"]
-    MT -.->|"every 5 s"| X2["persistence checkpoint"]
+    MT -.->|"every 10 s"| X2["persistence checkpoint"]
     MT -.->|"timers"| X3["circuit-breaker resume"]
     MT -.->|"1 pass in 16"| X4["maintenance timing sample"]
 ```
@@ -660,7 +660,7 @@ def _flush_snapshots(self) -> None:
 The cost of a snapshot is proportional to book size, not to the number of
 trades, so throttling converts a per-trade O(book) cost into a per-interval
 one. The same idea applies to persistence: the resting book is checkpointed
-every `_PERSIST_INTERVAL_SEC` (5 s), so an abrupt exit loses at most five
+every `_PERSIST_INTERVAL_SEC` (10 s), so an abrupt exit loses at most ten
 seconds of changes without every order paying for a disk write.
 
 Throttling is not enough on its own, though. A checkpoint of about 9,000
@@ -1000,7 +1000,8 @@ thread was off the CPU in the middle of a message — waiting for the GIL
 held by another thread, pre-empted by the OS, or blocked on I/O — and
 making the matching code faster will not help. For the worst case, the
 engine logs the slowest sampled message of each beacon window that took
-10 ms or more, once, at INFO:
+10 ms or more, once, at WARNING (the engine logs at WARNING by default,
+so the line reaches pm-log-srv; its ledger entry explains it):
 
 ```text
 Slow dispatch: order.new AAPL in PRE_OPEN took 26.6 ms (on CPU 0.5 ms, GC 0.0 ms)

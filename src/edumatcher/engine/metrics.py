@@ -416,7 +416,7 @@ class EngineMetrics:
         if self._slowest is not None:
             wall, cpu, gc_in, topic, symbol, phase = self._slowest
             self._slowest = None
-            log.info(
+            log.warning(
                 "Slow dispatch: %s%s in %s took %.1f ms (on CPU %.1f ms, GC %.1f ms)",
                 topic,
                 f" {symbol}" if symbol else "",

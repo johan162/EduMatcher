@@ -255,6 +255,23 @@ def test_checkpoint_is_throttled(tmp_path: Path) -> None:
     assert snapshot.call_count == 1
 
 
+def test_the_checkpoint_runs_every_ten_seconds(tmp_path: Path) -> None:
+    """wp16 soak: the loop's snapshot took up to 121 ms, so it is paid every
+    10 s rather than every 5 s."""
+    engine = _engine_without_sockets(tmp_path)
+    with (
+        patch("edumatcher.engine.main.GTC_ORDERS_FILE", tmp_path / "gtc.json"),
+        patch("edumatcher.engine.main.GTC_COMBOS_FILE", tmp_path / "combos.json"),
+        patch("edumatcher.engine.main.BOOK_STATS_FILE", tmp_path / "stats.json"),
+        patch("edumatcher.engine.main.gtc_orders_payload") as snapshot,
+        patch("edumatcher.engine.main.time.monotonic") as now,
+    ):
+        for t in (1000.0, 1006.0, 1012.0):  # writes, skips, writes
+            now.return_value = t
+            engine._flush_persistence()
+    assert snapshot.call_count == 2
+
+
 def test_a_failed_checkpoint_does_not_end_the_session(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

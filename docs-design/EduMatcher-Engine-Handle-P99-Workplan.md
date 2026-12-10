@@ -2,7 +2,8 @@
 
 Status: WP-HPL01 committed (44549c1c9); WP-HPL02 committed (786f2ae67).
 wp16 soak 2026-12-10 (§4): checkpoint fix confirmed, one p99 CRIT left
-(off-CPU, after a close), one forensics oracle bug (X61). Follows the wp15
+(off-CPU, after a close), one forensics oracle bug (X61). X61, WP-HPL03 and the
+10 s checkpoint done 2026-12-10, uncommitted (§5); next soak after commit. Follows the wp15
 soak (Sim-Time-Scale workplan §9).
 
 ## 1. What the wp15 soak showed
@@ -231,3 +232,64 @@ cascade.
   `WINDOWED_RAISE_AFTER` as WARN does. Decide after HPL03 shows what the
   slow dispatches are.
 - Then a soak to read the slow-dispatch lines at the closes (B3 or not).
+
+## 5. Follow-up from wp16
+
+### X61: the replay pulls the OCO sibling of a leg an uncross fills
+
+**Done 2026-12-10.** `sim_forensics/checks/matching.py` `_uncross` calls
+`_leg_filled` for the buyer and the seller of each print, as
+`_continuous_trade` does, so `_checkpoint` pulls the sibling (X15) before
+the print's stop cascade. Test:
+`test_a_reopen_cascade_does_not_trigger_the_stop_sibling_of_a_leg_it_filled`
+(a reopen fills K1; the print triggers X, whose trade is past K2's stop),
+C7 before the fix, clean after. C7 re-run on the full wp16 data with the
+fix: PASS (96,721 stops).
+
+### WP-HPL03: the slow-dispatch line reaches the operator
+
+**Done 2026-12-10.** `engine/metrics.py` logs the line at WARNING (pm-engine
+logs at WARNING by default, so at INFO it never left the process). At most
+one per health beacon; a session transition (~120 ms CPU) logs one too,
+which the new ledger entry (`edumatcher.engine.metrics`, "Slow dispatch: …")
+calls normal and explains how to read the CPU/GC/wait split. The
+slow-dispatch tests capture at WARNING, so they fail on INFO. Docs:
+performance chapter.
+
+### Checkpoint every 10 s (decision 2026-12-10)
+
+`_PERSIST_INTERVAL_SEC` 5 → 10 s: the loop's snapshot (p90 57 ms, max
+121 ms in wp16) is paid half as often; an abrupt exit can lose up to 10 s of
+book changes. A halt change is still checkpointed at once. Test:
+`test_engine_durability::test_the_checkpoint_runs_every_ten_seconds`
+(fails at 5 s). Docs: every "5 s" for the engine checkpoint in the
+architecture book (overview, message architecture, file formats, guided
+tour, order flow, performance) and the reference manual.
+
+### Halt outliers in wp16 (look only, no code)
+
+- **Longest L1, 26.2 s (UAL, 13:07:29Z)**: two extensions (8 s halt plus
+  two ~9 s extensions), the first double extension in a soak. Every other L1
+  over 12 s (10 of them; wp15: 8) has exactly one extension. Extensions
+  31 vs 22, in line with the higher load. The mechanism, not a stall.
+- **Reopen no-cross 38 vs 24**: all after L1 halts; no symbol dominates
+  (SONY 3, K and UNP 2 each); spread over the day; not tied to many
+  concurrent halts (median 4 concurrent halts at a no-cross reopen against
+  5 at all reopens). The rise is about 2.4 σ on a Poisson count: watch it
+  in the next soak, no action now.
+
+### Decisions (2026-12-10)
+
+- p99 CRIT on a draining window: no change until the next soak's
+  slow-dispatch lines show which messages wait.
+- Next soak: after this work is committed, same set-up as wp15/wp16,
+  analysed automatically.
+- Snapshot on the loop: checkpoint interval 10 s (above), no incremental
+  snapshot.
+- Halt drift: looked at the outliers (above); nothing to fix.
+
+Checks (X61, HPL03 and the 10 s interval together): full suite 17,414
+passed (92 %), black, flake8, mypy, pyright, `make _check` clean. An
+earlier run had one failure in
+`test_log_srv_pubsub::test_a_wedged_subscriber_does_not_grow_the_server`,
+which passes alone 3 of 3 times (timing under `-n logical`, unrelated).

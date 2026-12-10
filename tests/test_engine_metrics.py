@@ -573,7 +573,7 @@ class TestProcessingMetrics:
     ) -> None:
         """A2: one line per window, for its worst sample, with where the time
         went; the next window starts clean."""
-        caplog.set_level("INFO", logger="edumatcher.engine.metrics")
+        caplog.set_level("WARNING", logger="edumatcher.engine.metrics")
         m = EngineMetrics()
         m.record_dispatch(5_000_000, msgs_total=1, topic="order.new", symbol="MSFT")
         m.record_dispatch(
@@ -596,7 +596,7 @@ class TestProcessingMetrics:
     def test_a_dispatch_without_a_symbol_is_named_by_its_topic(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level("INFO", logger="edumatcher.engine.metrics")
+        caplog.set_level("WARNING", logger="edumatcher.engine.metrics")
         m = EngineMetrics()
         m.record_dispatch(
             120_000_000, msgs_total=1, order=False, topic="session.transition",
@@ -611,7 +611,7 @@ class TestProcessingMetrics:
     def test_a_dispatch_below_the_bar_is_not_logged(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        caplog.set_level("INFO", logger="edumatcher.engine.metrics")
+        caplog.set_level("WARNING", logger="edumatcher.engine.metrics")
         m = EngineMetrics()
         m.record_dispatch(SLOW_DISPATCH_NS - 1, msgs_total=1, topic="order.new")
         m.timing_samples()
@@ -792,7 +792,7 @@ class TestTheRunLoopSamples:
     ) -> None:
         """A1+A2 through the real loop: a handler that blocks 15 ms shows
         wall time far above its CPU time, and the window's log line names it."""
-        caplog.set_level("INFO", logger="edumatcher.engine.metrics")
+        caplog.set_level("WARNING", logger="edumatcher.engine.metrics")
         monkeypatch.setattr(
             engine, "_dispatch_pull_message", lambda *_a: time.sleep(0.015)
         )
