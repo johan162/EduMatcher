@@ -33,11 +33,6 @@ dependencies = [
 [project.urls]
 repository = "https://github.com/johan162/EduMatcher"
 
-[[tool.poetry.source]]
-name = "artifactory"
-url = "https://bvartifactory01.org.nasdaqomx.com/artifactory/api/pypi/mme-pypi-virtual/simple"
-priority = "primary"
-
 
 [project.scripts]
 miquiz-srv = "miquiz.cli:srv_main"
