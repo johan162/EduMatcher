@@ -1,7 +1,9 @@
 # EduMatcher — engine handle-p99 alarms and checkpoint stalls (workplan)
 
-Status: WP-HPL01 committed (44549c1c9); WP-HPL02 done 2026-12-10, uncommitted. Next: a soak to confirm both. Follows the wp15 soak
-(Sim-Time-Scale workplan §9).
+Status: WP-HPL01 committed (44549c1c9); WP-HPL02 committed (786f2ae67).
+wp16 soak 2026-12-10 (§4): checkpoint fix confirmed, one p99 CRIT left
+(off-CPU, after a close), one forensics oracle bug (X61). Follows the wp15
+soak (Sim-Time-Scale workplan §9).
 
 ## 1. What the wp15 soak showed
 
@@ -142,3 +144,90 @@ Insights:
 
 B2 (shorter session transitions), B3 (smaller health beacon, only if A1 shows
 GIL wait), B4 (data directory volume) — see the analysis in §1.
+
+## 4. wp16 soak (2026-12-10, 10:02–17:02)
+
+Same set-up as wp15 (Sim-Time-Scale §9): image `0.88.0-wp16` from
+154951928 (HPL01 + HPL02 + e2e fixes), clean data directory, 300 AI traders,
+`EM_SPEED=24`, 7 h, then `pm-sim-forensics --jobs 4 --slow`.
+
+| | wp15 | wp16 |
+|---|---|---|
+| Forensics | 53/53 PASS | 52 PASS, 1 FAIL (C7, oracle bug X61) |
+| Halts (L1/L2/L3) | 2,993 (2,926/66/1) | 3,193 (3,110/80/3) |
+| Median wall L1 / L2 | 8.1 s / 25.9 s | 8.1 s / 25.8 s |
+| Longest L1 | 14.4 s | 26.2 s |
+| Max concurrent halts | 26 | 27 |
+| Reopen no-cross | 24 of 2,989 (0.8 %) | 38 of 3,190 (1.2 %) |
+| `engine.msgs_in` p99 / max per s | 1,584 / – | 1,860 / 2,109 |
+| Engine thread CPU mean | 12.8 % | 11.7 % (+ `engine-checkpoint` 2.1 %) |
+| `engine.gtc_flush_ms` p50/p90/p99/max | 27 / 128 / 192 / 632 | 14 / 57 / 82 / 121 |
+| `engine.checkpoint_write_ms` p50/p90/p99/max | – | 21 / 87 / 125 / 436 |
+| `handle_us_p99` p99 / max | 2,141 / 26,593 µs | 2,424 / 43,569 µs |
+| `handle_us_p99_cpu` p99 / max | – | 2,037 / 2,372 µs |
+| p99 CRIT events | 2 | 1 |
+| stats / audit feed lag max | 0.9 / 1.8 s | 1.1 / 2.5 s |
+
+The load was about 7 % higher than wp15's (halts, msgs_in p99).
+
+**HPL02 works.** The loop's share of the checkpoint (the snapshot) fell
+from p99 192 ms / max 632 ms to 82 / 121 ms. The disk time, up to 436 ms, is
+now on the writer thread, and no write failed (no `Checkpoint failed`). The
+target "p99 well under 50 ms" was not met: the snapshot of ~9,000 orders
+plus book stats is the loop stall that remains (p90 57 ms). Making it
+incremental is the next step if that matters; not planned.
+
+**No PRE_OPEN spike recurred.** The one CRIT (36.3 ms at 13:21:21Z, cleared
+33 s later) came 47 s after a `CLOSING_AUCTION -> CLOSED`, not after a
+PRE_OPEN. A1 settles where the time went: the window's wall p99 was
+43.6 ms while its CPU p99 was 1.1 ms. With 179 samples the nearest-rank p99
+is the second slowest, so at least one sampled dispatch waited ≥ 43 ms
+off the CPU (GIL, OS or I/O), not in matching code. The second spike over
+5 ms (7.9 ms, 15:21:31Z, also ~1 min after a close) had 14 samples and was
+not judged (A3).
+
+Why A3 did not stop it: the window drains after the close. At 13:21:12 the
+60 s window held 896 samples, so the slow dispatches during the closing
+auction were hidden below the p99. Eleven seconds later the busy minute
+before the close had left the window, 179 samples remained (above the
+100 floor), and the p99 became the second slowest of them. The floor stops
+a p99 on a quiet window but not on the tail end of a busy one.
+
+**A2 was not seen.** The slow-dispatch line is logged at INFO, and pm-engine
+runs at WARNING by default (`_configure_logging`): log.db has no pm-engine
+row at all, and `emo/engine.log` is empty. So the topic and phase of the
+43 ms dispatch are unknown, and B3 (beacon size) versus OS/I/O cannot yet be
+decided. The writer thread is a new candidate: `json.dumps(indent=2)` runs
+the pure-Python encoder, so serialising ~6 MB competes with the loop for the
+GIL (the loop waits up to the 5 ms switch interval each time). Its writes
+ran 80–108 ms just before the close. Waiting 43 ms would take several such
+switches within one dispatch, so OS scheduling or I/O is at least as
+likely.
+
+**C7 FAIL is an oracle bug (X61), not an engine bug.** In a LIN
+circuit-breaker reopen (chain `01M9FXE0F9AF6X20PTHN3434JJ`, 12:04:15Z) the
+uncross at 118.57 filled OCO leg `5340230c` (SELL LIMIT 116.76). The engine
+pulled its sibling, SELL STOP 113.69 `799c57230e…`, at once (X15:
+`oco.cancelled` before the stop cascade). Trailing stops released by the
+print then sold down to 113.68, which triggered the other 113.69 stops. The
+replay triggered `799c57230e…` as well: `_uncross` fills the printed orders
+with `book.fill` but never calls `_leg_filled`, so `oco_filled` stays
+empty and `_checkpoint` does not pull the sibling. Continuous fills
+(`_continuous_trade`) do call it. E2 (fresh-engine re-run) passed, so the
+engine is consistent with itself. Fix: call `self._leg_filled(buyer)` and
+`self._leg_filled(seller)` after the uncross fills, with a matching test of
+an OCO leg filled in a reopen whose stop sibling would trigger in the
+cascade.
+
+### Proposed next steps
+
+- **X61** (forensics): the fix above, test-first. Small.
+- **WP-HPL03**: make A2 visible. Either log the slow-dispatch line at
+  WARNING (one per beacon window at most, with a log-ledger entry), or run
+  pm-engine at INFO in the soak image. WARNING is better: an operator
+  sees it too, and the classroom default stays quiet otherwise.
+- **CRIT on the window's tail**: raise the CRIT only when the 100-sample
+  floor held for the previous beacon too, or let CRIT wait
+  `WINDOWED_RAISE_AFTER` as WARN does. Decide after HPL03 shows what the
+  slow dispatches are.
+- Then a soak to read the slow-dispatch lines at the closes (B3 or not).
