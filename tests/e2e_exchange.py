@@ -79,8 +79,10 @@ class Exchange:
         return done.stdout
 
     def pid(self, name: str) -> int:
-        """The PID pm-opctl-cli recorded for a profile entry."""
-        return int((self.data_dir / "emo" / f"{name}.pid").read_text().strip())
+        """The PID pm-opctl-cli recorded for a profile entry: the first field
+        of ``<pid> <start time>`` (then the argv), see ``emo.cli.write_pid``."""
+        text = (self.data_dir / "emo" / f"{name}.pid").read_text(encoding="ascii")
+        return int(text.split()[0])
 
     @property
     def today(self) -> str:

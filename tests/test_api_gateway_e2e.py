@@ -24,6 +24,7 @@ from typing import Any
 import pytest
 from websockets.sync.client import connect
 
+from edumatcher.emo.cli import process_start_time
 from tests.e2e_exchange import BIN, Exchange, port_taken, running_exchange
 
 pytestmark = [
@@ -147,18 +148,22 @@ def test_snapshot_after_a_gateway_restart(exchange: Exchange) -> None:
     while _alive(desk) or port_taken(8080):
         assert time.monotonic() < deadline, "the desk gateway did not stop"
         time.sleep(0.2)
+    argv = [str(BIN / "pm-api-gwy"), "--instance", "desk"]
     log = (exchange.data_dir / "emo" / "api-desk-gwy-restarted.log").open("ab")
     with log:
         restarted = subprocess.Popen(
-            [str(BIN / "pm-api-gwy"), "--instance", "desk"],
+            argv,
             env=exchange.env,
             stdout=log,
             stderr=subprocess.STDOUT,
             start_new_session=True,
         )
-    # Recorded where pm-opctl-cli keeps it, so the fixture's stop ends it.
+    # Recorded where and as pm-opctl-cli keeps it (PID, start time, argv), so
+    # the fixture's stop ends it; a bare PID reads as stale and is dropped.
     (exchange.data_dir / "emo" / "api-desk-gwy.pid").write_text(
-        f"{restarted.pid}\n", encoding="ascii"
+        f"{restarted.pid} {process_start_time(restarted.pid)!r}\n"
+        f"{json.dumps(argv)}\n",
+        encoding="ascii",
     )
     _wait_healthy()
 

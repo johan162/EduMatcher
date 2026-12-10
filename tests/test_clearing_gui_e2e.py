@@ -185,6 +185,23 @@ def _click(page: Page, text: str) -> None:
     )
 
 
+def _click_row(page: Page, caption: str, first_cell: str) -> None:
+    """Click the row of table *caption* whose first cell is *first_cell*
+    (a selectable row, not a link)."""
+    page.wait(
+        f"""(() => {{
+          const t = [...document.querySelectorAll('table')]
+            .find((x) => x.caption && x.caption.textContent === {json.dumps(caption)});
+          const row = t && [...t.querySelectorAll('tbody tr')]
+            .find((r) => r.cells[0] && r.cells[0].textContent.trim() === {json.dumps(first_cell)});
+          if (!row) return false;
+          row.click();
+          return true;
+        }})()""",
+        f"the {first_cell!r} row of {caption!r}",
+    )
+
+
 def _login(page: Page, gui: str, key: str) -> None:
     # A load is a fresh tab: the key is held in memory only.
     page.goto(gui + "/login")
@@ -226,10 +243,14 @@ def test_admin_journey(page: Page, gui: str) -> None:
     _contains(page, "2 trades missing between ids 3 and 6", "the GAP interval")
     _contains(page, "Database: readable", "database health")
     _contains(page, "pm-clearing process: not answering", "process liveness")
+    # The table has its own page since the Overview became "what needs
+    # attention" (d30981dc1).
+    _click(page, "Participants")
+    _path(page, "/participants")
     participants = _table_text(page, "Participants")
     assert "TRADER01" in participants and "MM01" in participants
 
-    _click(page, "TRADER01")
+    _click_row(page, "Participants", "TRADER01")
     _path(page, "/participants/TRADER01")
     positions = _table_text(page, "TRADER01 positions")
     assert "EURUSD" in positions and "1.0862" in positions  # its own 4 decimals
