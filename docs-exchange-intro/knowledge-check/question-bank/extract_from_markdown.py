@@ -5,10 +5,12 @@ Reads the 30-question self-study checks (``../self-study-30-questions``) and the
 20-question quizzes (``../quiz-20-questions``, whose plaintext key must be
 decrypted first) and writes the whole bank as ONE questions file and ONE answers
 file. Area, difficulty, numerical and tag classification lives in the tables
-below. Two things are carried over from an existing bank rather than rebuilt:
+below. Three things are carried over from an existing bank rather than rebuilt:
 each Markdown question's ``book_refs`` (refined per question after the first
-migration) and every question written directly in the bank (``source_file`` is
-null). Once the Markdown sources are retired, the JSON files are the source of
+migration), every question written directly in the bank (``source_file`` is
+null) and the text of the conventions boxes (the ``conventions`` map of
+questions schema 1.1; ``CONVENTIONS`` below is only the fallback for a first
+run without a bank). Once the Markdown sources are retired, the JSON files are the source of
 truth and this script is no longer needed.
 """
 
@@ -33,6 +35,23 @@ A_REF = re.compile(
     r"A(?=( false| true| is | states| reverses| describes| claims| has |'s|:|\)|,"
     r"| and [B-E]\b| or [B-E]\b|\.?$))"
 )
+
+QUESTIONS_SCHEMA_VERSION = "1.1"
+ANSWERS_SCHEMA_VERSION = "1.0"
+
+# Text of each conventions box, keyed by the id questions[].conventions uses.
+# The Markdown quizzes print it by hand, so it cannot be parsed per question.
+CONVENTIONS: dict[str, str] = {
+    "implied-spread": (
+        "- Spread price S = Near month − Far month (for example S = January − February).\n"
+        "- Buying one spread = buying one lot of the near month and selling one lot "
+        "of the far month.\n"
+        "- Prices are in US dollars per barrel with a $0.01 tick unless a question "
+        "states otherwise. One lot = 1,000 barrels.\n"
+        "- Unless stated otherwise, the engine is first-generation: an implied quote "
+        "is built from exactly two real orders.\n"
+    ),
+}
 
 AREA_NAMES: dict[str, str] = {
     "capital-listings": "Capital & Listings",
@@ -385,20 +404,23 @@ def build() -> tuple[dict[str, Any], dict[str, Any]]:
             }
         )
     qdoc = {
-        "schema_version": "1.0",
+        "schema_version": QUESTIONS_SCHEMA_VERSION,
         "book_version": m[1],
+        "conventions": dict(CONVENTIONS),
         "areas": [{"id": k, "name": v} for k, v in AREA_NAMES.items()],
         "questions": questions,
     }
-    return qdoc, {"schema_version": "1.0", "answers": answers}
+    return qdoc, {"schema_version": ANSWERS_SCHEMA_VERSION, "answers": answers}
 
 
 def merge_existing(qdoc: dict[str, Any], adoc: dict[str, Any]) -> None:
-    """Keep refined book_refs and bank-native questions from the current bank."""
+    """Keep refined book_refs, bank-native questions and conventions texts."""
     qpath, apath = HERE / "questions.json", HERE / "answers.json"
     if not qpath.exists():
         return
-    old_q = json.loads(qpath.read_text(encoding="utf-8"))["questions"]
+    old = json.loads(qpath.read_text(encoding="utf-8"))
+    qdoc["conventions"] |= old.get("conventions", {})  # a 1.0 bank has none
+    old_q = old["questions"]
     refs = {q["id"]: q["book_refs"] for q in old_q}
     for q in qdoc["questions"]:
         q["book_refs"] = refs.get(q["id"], q["book_refs"])

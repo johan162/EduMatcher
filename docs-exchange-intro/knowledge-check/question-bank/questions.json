@@ -1,6 +1,9 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "book_version": "1.12.0",
+  "conventions": {
+    "implied-spread": "- Spread price S = Near month − Far month (for example S = January − February).\n- Buying one spread = buying one lot of the near month and selling one lot of the far month.\n- Prices are in US dollars per barrel with a $0.01 tick unless a question states otherwise. One lot = 1,000 barrels.\n- Unless stated otherwise, the engine is first-generation: an implied quote is built from exactly two real orders.\n"
+  },
   "areas": [
     {
       "id": "capital-listings",
@@ -11386,7 +11389,7 @@
         },
         {
           "id": "QZ-01-17-5",
-          "text": "After a kill switch fires, the participant typically must reconnect and re-authenticate before resuming"
+          "text": "After a kill switch fires, the venue may block new orders until an authorised user re-enables access; the exact reactivation process is venue-specific"
         }
       ]
     },
@@ -12408,7 +12411,7 @@
         },
         {
           "id": "QZ-03-03-3",
-          "text": "Level 1 US market-wide circuit breakers were triggered four times during the March 2020 COVID-19 crash"
+          "text": "Repeated market-wide halts during the March 2020 selloff showed that circuit breakers can trigger more than once during a sustained decline"
         },
         {
           "id": "QZ-03-03-4",
@@ -13596,7 +13599,7 @@
         },
         {
           "id": "QZ-04-13-3",
-          "text": "The BATS IPO failure came about eight weeks before the Facebook IPO glitch"
+          "text": "The BATS IPO failure, shortly before Facebook's, showed that an exchange's own software can fail during a high-profile launch"
         },
         {
           "id": "QZ-04-13-4",
@@ -13706,7 +13709,7 @@
       "statements": [
         {
           "id": "QZ-04-16-1",
-          "text": "Passive index funds' contractually obligatory buying on an index-reconstitution date is one hazard cited around index-inclusion events"
+          "text": "Funds that closely track an index generally need to adjust their exposure around an inclusion date, which can create predictable demand"
         },
         {
           "id": "QZ-04-16-2",
@@ -14184,11 +14187,11 @@
         },
         {
           "id": "QZ-05-08-2",
-          "text": "A short seller must arrange to borrow shares through a locate process before selling shares they do not own"
+          "text": "Regulation SHO generally requires broker-dealers to document a locate before accepting a short-sale order"
         },
         {
           "id": "QZ-05-08-3",
-          "text": "Naked short selling, meaning selling short without a locate, is generally illegal under Regulation SHO"
+          "text": "Naked short selling is automatically unlawful in every circumstance, even without manipulative conduct or a failure to deliver"
         },
         {
           "id": "QZ-05-08-4",
@@ -14271,7 +14274,7 @@
         },
         {
           "id": "QZ-05-10-4",
-          "text": "IEX's speed bump imposes a fixed 350-microsecond delay using coiled fiber-optic cable"
+          "text": "IEX's speed bump deliberately delays incoming orders, reducing the benefit of reacting to market data a few microseconds earlier"
         },
         {
           "id": "QZ-05-10-5",
@@ -14784,7 +14787,7 @@
         },
         {
           "id": "QZ-06-03-5",
-          "text": "The book's illustrative Apple example uses roughly 15.4 billion shares at $190 to arrive at a market cap of roughly $2.9 trillion"
+          "text": "A company's share price alone does not determine its market capitalization; the number of shares outstanding also matters"
         }
       ]
     },
@@ -14895,7 +14898,7 @@
         },
         {
           "id": "QZ-06-06-3",
-          "text": "In the book's reference exchange, snapshots aggregated by price level are published periodically, every 500 milliseconds per symbol"
+          "text": "Periodic aggregated snapshots let subscribers reconstruct a book state instead of relying only on incremental updates"
         },
         {
           "id": "QZ-06-06-4",
@@ -16040,7 +16043,7 @@
       "statements": [
         {
           "id": "QZ-07-15-1",
-          "text": "Without implication, an arbitrageur could lock in $50 per lot with no risk"
+          "text": "If all three legs execute at those prices, the separate trades yield $50 per lot; without implication, the trader remains exposed to leg risk until they all fill"
         },
         {
           "id": "QZ-07-15-2",
@@ -18926,19 +18929,19 @@
       "statements": [
         {
           "id": "KC-11-18-1",
-          "text": "In 2026 S&P Dow Jones Indices decided not to shorten that wait for mega-cap companies"
+          "text": "Index providers may retain a minimum trading-history requirement even for very large IPOs; exceptions depend on the provider's methodology"
         },
         {
           "id": "KC-11-18-2",
-          "text": "Nasdaq's 2026 fast-entry rule lets a very large new listing join the Nasdaq-100 after 15 trading days"
+          "text": "Some index providers use fast-entry rules that let exceptionally large new listings join earlier than standard eligibility would allow"
         },
         {
           "id": "KC-11-18-3",
-          "text": "The S&P 500 requires an IPO to have traded for at least 12 months before it can join"
+          "text": "An index's seasoning period is an eligibility rule separate from the company's market capitalization"
         },
         {
           "id": "KC-11-18-4",
-          "text": "Critics of fast entry noted that IPO buyers could soon sell to index funds obliged to buy"
+          "text": "Critics of fast entry note that IPO investors may soon sell to index-tracking funds that need to adjust exposure around the effective date"
         },
         {
           "id": "KC-11-18-5",
@@ -20197,6 +20200,163 @@
         {
           "id": "QZ-09-20-5",
           "text": "Platforms such as MarketAxess and Tradeweb electronified the RFQ workflow rather than replacing it with a matching engine"
+        }
+      ]
+    },
+    {
+      "id": "KC-12-01",
+      "source": "knowledge_check",
+      "source_file": null,
+      "variant": 12,
+      "number": 1,
+      "title": "Triggered stops and breaker timing",
+      "scenario": null,
+      "area": "risk-controls",
+      "tags": ["case-study"],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/09-when-simple-rules-collide-anatomy-of-a-stop-avalanche.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-12-01-1",
+          "text": "In the reference market, a newly triggered stop joins the back of the FIFO trigger queue"
+        },
+        {
+          "id": "KC-12-01-2",
+          "text": "A plain stop is guaranteed to fill once it triggers because it becomes a market order"
+        },
+        {
+          "id": "KC-12-01-3",
+          "text": "A stop-limit can remain resting after it triggers if the book cannot execute it at its limit or better"
+        },
+        {
+          "id": "KC-12-01-4",
+          "text": "The breaker checks after the incoming order and triggered stops are matched, so more trades can occur before a halt takes effect"
+        },
+        {
+          "id": "KC-12-01-5",
+          "text": "The breaker is checked between each fill, preventing any additional fill once a threshold-crossing trade occurs"
+        }
+      ]
+    },
+    {
+      "id": "KC-12-02",
+      "source": "knowledge_check",
+      "source_file": null,
+      "variant": 12,
+      "number": 2,
+      "title": "Reopening rules and stop cascades",
+      "scenario": null,
+      "area": "risk-controls",
+      "tags": ["case-study"],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/09-when-simple-rules-collide-anatomy-of-a-stop-avalanche.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-12-02-1",
+          "text": "A reopening-auction price can trigger dormant stops even though the auction print itself does not trip the circuit breaker"
+        },
+        {
+          "id": "KC-12-02-2",
+          "text": "Every venue must use the same auction tie-break rule after executable volume and imbalance tie"
+        },
+        {
+          "id": "KC-12-02-3",
+          "text": "Changing an auction tie-break rule can change whether stops trigger and whether another halt follows"
+        },
+        {
+          "id": "KC-12-02-4",
+          "text": "A stop triggered by another triggered stop always runs immediately, ahead of any already-queued stop"
+        },
+        {
+          "id": "KC-12-02-5",
+          "text": "Different stop-processing or auction tie-break rules can produce different trades from the same initial orders"
+        }
+      ]
+    },
+    {
+      "id": "KC-12-03",
+      "source": "knowledge_check",
+      "source_file": null,
+      "variant": 12,
+      "number": 3,
+      "title": "Testing interacting market rules",
+      "scenario": null,
+      "area": "technology",
+      "tags": ["case-study"],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/09-when-simple-rules-collide-anatomy-of-a-stop-avalanche.md",
+        "04-technology-and-infrastructure/15-determinism-replay-and-persistence-the-exchange-must-not-forget.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-12-03-1",
+          "text": "Long randomized soak tests can expose order interactions that hand-written cases do not anticipate"
+        },
+        {
+          "id": "KC-12-03-2",
+          "text": "A deterministic audit trail can help reconstruct the exact event order around a disputed trade"
+        },
+        {
+          "id": "KC-12-03-3",
+          "text": "If each component passes its isolated tests, the combined system's behavior is guaranteed"
+        },
+        {
+          "id": "KC-12-03-4",
+          "text": "An independent model that disagrees with the engine on whether a trade occurred can reveal ambiguous or inconsistent matching rules"
+        },
+        {
+          "id": "KC-12-03-5",
+          "text": "The stop-avalanche scenario was scripted in advance to guarantee that all of its events occurred"
+        }
+      ]
+    },
+    {
+      "id": "KC-12-04",
+      "source": "knowledge_check",
+      "source_file": null,
+      "variant": 12,
+      "number": 4,
+      "title": "Keeping conformance testing meaningful",
+      "scenario": null,
+      "area": "technology",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "04-technology-and-infrastructure/03-conformance-testing-and-onboarding.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-12-04-1",
+          "text": "Certification should test how participant systems handle rejects, partial fills and recovery, not just whether they can connect"
+        },
+        {
+          "id": "KC-12-04-2",
+          "text": "Certification predicts production behavior only if the test environment's protocols, reference data and matching behavior stay aligned with production"
+        },
+        {
+          "id": "KC-12-04-3",
+          "text": "A stale UAT environment remains a valid certification target as long as it accepts the same logon"
+        },
+        {
+          "id": "KC-12-04-4",
+          "text": "An exchange-side change to a participant-facing protocol or risk behavior may require affected participants to recertify before rollout"
+        },
+        {
+          "id": "KC-12-04-5",
+          "text": "Only the participant's implementation needs validation; the exchange does not need to keep UAT behavior aligned with production"
         }
       ]
     }

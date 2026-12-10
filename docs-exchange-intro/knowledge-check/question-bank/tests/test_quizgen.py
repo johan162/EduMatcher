@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import random
 import re
 import sys
@@ -20,6 +21,19 @@ AREAS = [
     {"id": "order-types", "name": "Order Types & Time in Force"},
     {"id": "implied-orders", "name": "Implied Orders"},
 ]
+# The text that quizgen.CONVENTIONS held before it moved into the bank
+# (schema 1.1); the golden files prove the move changed no output.
+CONVENTIONS = {
+    "implied-spread": (
+        "- Spread price S = Near month − Far month (for example S = January − February).\n"
+        "- Buying one spread = buying one lot of the near month and selling one lot "
+        "of the far month.\n"
+        "- Prices are in US dollars per barrel with a $0.01 tick unless a question "
+        "states otherwise. One lot = 1,000 barrels.\n"
+        "- Unless stated otherwise, the engine is first-generation: an implied quote "
+        "is built from exactly two real orders.\n"
+    ),
+}
 
 
 def make_question(
@@ -88,8 +102,9 @@ def bank_files(tmp_path: Path) -> tuple[Path, Path]:
     qpath.write_text(
         json.dumps(
             {
-                "schema_version": "1.0",
+                "schema_version": "1.1",
                 "book_version": "1.0.0",
+                "conventions": CONVENTIONS,
                 "areas": AREAS,
                 "questions": questions,
             }
@@ -152,7 +167,7 @@ def test_rendered_quiz_and_key(bank_files: tuple[Path, Path]) -> None:
     bank = quizgen.load_bank(bank_files[0])
     answers = quizgen.load_answers(bank_files[1])
     items = quizgen.build_items(select(bank, count=8), answers, random.Random(3))
-    quiz = quizgen.render_quiz(items, "Test quiz")
+    quiz = quizgen.render_quiz(items, bank, "Test quiz")
     key = quizgen.render_key(items, bank, "Test quiz", "--seed 1")
 
     assert len(re.findall(r"(?m)^### \d+\. ", quiz)) == 8
@@ -162,7 +177,9 @@ def test_rendered_quiz_and_key(bank_files: tuple[Path, Path]) -> None:
     assert "— true" not in quiz and "Why " not in quiz  # no answers leak into the quiz
 
     max_points = sum(i.answer["max_points"] for i in items)
-    assert f"**MAX: {max_points}p, PASS: {int(max_points * 0.7)}p**" in key
+    threshold = (70 * max_points + 99) // 100  # integer ceiling (design §7)
+    assert f"**MAX: {max_points}p, PASS: {threshold}p**" in key
+    assert "70% of the maximum rounded up to the nearest integer." in quiz
     for n, item in enumerate(items, 1):
         assert (
             f"| {n} | {', '.join(item.correct_letters())} | {item.question['id']} |"
@@ -212,6 +229,7 @@ def test_real_bank_is_consistent() -> None:
     for q in bank.questions:
         a = answers[q["id"]]
         assert q["area"] in area_ids
+        assert q["conventions"] is None or q["conventions"] in bank.conventions
         assert [s["id"] for s in q["statements"]] == [
             s["statement_id"] for s in a["statements"]
         ]
@@ -239,3 +257,178 @@ def test_cli_exclusions(bank_files: tuple[Path, Path], tmp_path: Path) -> None:
     everything = "order-types,implied-orders"
     assert quizgen.main([*base, "--exclude-area", everything]) == 2
     assert quizgen.main([*base, "--exclude-area", "nowhere"]) == 2
+
+
+GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
+UPDATE_GOLDEN = "QUIZGEN_UPDATE_GOLDEN"
+
+
+def test_output_matches_golden_files(
+    bank_files: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A fixed seed renders byte-identical quiz and key files.
+
+    The golden files guard refactorings of quizgen (for example moving the
+    conventions text into the bank). To record them again on purpose, run
+    with QUIZGEN_UPDATE_GOLDEN=1 and review the diff.
+    """
+    out = tmp_path / "golden.md"
+    argv = ["--count", "8", "--seed", "11", "--output", str(out), "--title", "Golden"]
+    argv += ["--questions", str(bank_files[0]), "--answers", str(bank_files[1])]
+    assert quizgen.main(argv) == 0
+    quiz = out.read_text(encoding="utf-8")
+    key = (tmp_path / "golden-answer-key.md").read_text(encoding="utf-8")
+    assert "## Conventions" in quiz  # at least one implied-orders question
+    assert "| Implied Orders |" in key and "| Order Types & Time in Force |" in key
+    # Paths must not leak into the output, or the golden files would vary.
+    assert str(tmp_path) not in quiz + key
+
+    expected = {"quiz.md": quiz, "quiz-answer-key.md": key}
+    if os.environ.get(UPDATE_GOLDEN):
+        GOLDEN_DIR.mkdir(exist_ok=True)
+        for name, text in expected.items():
+            (GOLDEN_DIR / name).write_text(text, encoding="utf-8")
+    for name, text in expected.items():
+        golden = (GOLDEN_DIR / name).read_text(encoding="utf-8")
+        assert text == golden, f"{name} differs; see {UPDATE_GOLDEN} in this test"
+
+
+def test_conventions_come_from_the_bank(bank_files: tuple[Path, Path]) -> None:
+    assert not hasattr(quizgen, "CONVENTIONS")  # moved into questions.json
+    bank = quizgen.load_bank(bank_files[0])
+    assert bank.conventions == CONVENTIONS
+    answers = quizgen.load_answers(bank_files[1])
+    implied = [q for q in bank.questions if q["conventions"]]
+    items = quizgen.build_items(implied[:1], answers, random.Random(1))
+    quiz = quizgen.render_quiz(items, bank, "T")
+    assert CONVENTIONS["implied-spread"] in quiz
+
+
+def rewrite_questions(path: Path, change: Any) -> None:
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    change(doc)
+    path.write_text(json.dumps(doc), encoding="utf-8")
+
+
+def test_cli_rejects_an_undefined_convention(
+    bank_files: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def drop(doc: dict[str, Any]) -> None:
+        doc["conventions"] = {}
+
+    rewrite_questions(bank_files[0], drop)
+    out = tmp_path / "q.md"
+    argv = ["--questions", str(bank_files[0]), "--answers", str(bank_files[1])]
+    assert quizgen.main([*argv, "--output", str(out)]) == 2
+    err = capsys.readouterr().err
+    assert "error: question KC-01-02 uses conventions 'implied-spread'" in err
+    assert "not defined" in err
+    assert not out.exists()
+
+
+def test_cli_rejects_a_bank_without_a_conventions_map(
+    bank_files: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def old_schema(doc: dict[str, Any]) -> None:
+        doc["schema_version"] = "1.0"
+        del doc["conventions"]
+
+    rewrite_questions(bank_files[0], old_schema)
+    argv = ["--questions", str(bank_files[0]), "--answers", str(bank_files[1])]
+    assert quizgen.main([*argv, "--output", str(tmp_path / "q.md")]) == 2
+    assert "no conventions map" in capsys.readouterr().err
+
+
+def load_schema(name: str) -> dict[str, Any]:
+    return json.loads((BANK_DIR / name).read_text(encoding="utf-8"))
+
+
+def schema_errors(schema: dict[str, Any], doc: Any) -> list[str]:
+    jsonschema = pytest.importorskip("jsonschema")
+    validator = jsonschema.Draft202012Validator(schema)
+    return [e.message for e in validator.iter_errors(doc)]
+
+
+def test_schema_versions() -> None:
+    questions = load_schema("questions.schema.json")
+    assert questions["properties"]["schema_version"] == {
+        "description": "Version of this schema the file conforms to.",
+        "const": "1.1",
+    }
+    assert "conventions" in questions["required"]
+    answers = load_schema("answers.schema.json")
+    assert answers["properties"]["schema_version"]["const"] == "1.0"
+
+
+def test_fixture_and_real_bank_match_the_questions_schema(
+    bank_files: tuple[Path, Path],
+) -> None:
+    schema = load_schema("questions.schema.json")
+    fixture = json.loads(bank_files[0].read_text(encoding="utf-8"))
+    assert schema_errors(schema, fixture) == []
+    real = json.loads((BANK_DIR / "questions.json").read_text(encoding="utf-8"))
+    assert schema_errors(schema, real) == []
+    used = {q["conventions"] for q in real["questions"]} - {None}
+    assert used <= set(real["conventions"])
+
+
+@pytest.mark.parametrize(
+    ("change", "fragment"),
+    [
+        (lambda d: d.pop("conventions"), "'conventions' is a required property"),
+        (lambda d: d["conventions"].update({"other": "x"}), "'other' is not one of"),
+        (
+            lambda d: d["conventions"].update({"implied-spread": ""}),
+            "should be non-empty",
+        ),
+        (lambda d: d["conventions"].update({"implied-spread": 1}), "is not of type"),
+        (lambda d: d.update({"schema_version": "1.0"}), "'1.1' was expected"),
+    ],
+)
+def test_questions_schema_rejects_bad_conventions(
+    bank_files: tuple[Path, Path], change: Any, fragment: str
+) -> None:
+    doc = json.loads(bank_files[0].read_text(encoding="utf-8"))
+    change(doc)
+    errors = schema_errors(load_schema("questions.schema.json"), doc)
+    assert any(fragment in e for e in errors), errors
+
+
+def test_extract_writes_schema_1_1_with_the_conventions_map(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import extract_from_markdown as extract
+
+    real = json.loads((BANK_DIR / "questions.json").read_text(encoding="utf-8"))
+    assert extract.QUESTIONS_SCHEMA_VERSION == "1.1"
+    assert extract.CONVENTIONS == real["conventions"]
+    # merge_existing reads the bank next to the script; point it at a copy
+    # without bank-native questions, so it needs no answers.json.
+    edited = {"implied-spread": "Edited in the bank.\n"}
+    (tmp_path / "questions.json").write_text(
+        json.dumps({"conventions": edited, "questions": []}), encoding="utf-8"
+    )
+    monkeypatch.setattr(extract, "HERE", tmp_path)
+    qdoc: dict[str, Any] = {
+        "schema_version": "1.1",
+        "book_version": "1.0.0",
+        "conventions": dict(extract.CONVENTIONS),
+        "areas": [],
+        "questions": [],
+    }
+    extract.merge_existing(qdoc, {"answers": []})
+    # The existing bank's text wins, as for book_refs: the bank is the source.
+    assert qdoc["conventions"] == edited
+    assert list(qdoc)[:3] == ["schema_version", "book_version", "conventions"]
+
+
+@pytest.mark.parametrize(
+    ("max_points", "threshold"), [(90, 63), (43, 31), (10, 7), (18, 13), (1, 1)]
+)
+def test_pass_threshold_rounds_up_without_floats(
+    max_points: int, threshold: int
+) -> None:
+    # 90 * 0.7 is 62.99999999999999 in floating point: int() gave 62.
+    assert quizgen.PASS_PERCENT == 70
+    assert not hasattr(quizgen, "PASS_FRACTION")
+    assert quizgen.pass_threshold(max_points) == threshold
