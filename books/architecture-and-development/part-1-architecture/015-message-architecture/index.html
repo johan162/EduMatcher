@@ -9408,13 +9408,13 @@ bus; at a thousand trades a second nobody needs a thousand books. Throttling
 turns a per-trade cost into a per-interval one and is the single largest
 lever on bus volume.</p>
 <h3 id="durability-by-checkpoint-and-recorders-not-a-write-ahead-log">Durability by checkpoint and recorders, not a write-ahead log<a class="headerlink" href="#durability-by-checkpoint-and-recorders-not-a-write-ahead-log" title="Permanent link">&para;</a></h3>
-<p><strong>Choice.</strong> The engine checkpoints its resting book to JSON every 5 s and at
+<p><strong>Choice.</strong> The engine checkpoints its resting book to JSON every 10 s and at
 shutdown (atomic write, fsync before rename). Trades are made durable by the
 recorders — clearing, stats, audit — which write them as they arrive.</p>
 <p><strong>Why.</strong> A write-ahead log would put a disk write on every command's path.
 A five-second checkpoint bounds what a crash can lose while costing nothing
 per order.</p>
-<p><strong>Cost.</strong> A <code>SIGKILL</code> or power loss loses up to five seconds of book changes
+<p><strong>Cost.</strong> A <code>SIGKILL</code> or power loss loses up to ten seconds of book changes
 and whatever was in flight on the bus. See <a href="#resilience-how-failures-are-detected-and-survived">Resilience: how failures are detected and survived</a>.</p>
 <h3 id="a-separate-socket-for-drop-copy">A separate socket for drop copy<a class="headerlink" href="#a-separate-socket-for-drop-copy" title="Permanent link">&para;</a></h3>
 <p><strong>Choice.</strong> Fill records for compliance consumers go out on their own PUB
@@ -9836,7 +9836,7 @@ window; see <a href="#known-limits">Known limits</a>.</p>
 <tbody>
 <tr>
 <td><code>SIGKILL</code>, OOM, power loss of the engine</td>
-<td>Up to 5 s of book changes since the last checkpoint; messages in ZeroMQ queues</td>
+<td>Up to 10 s of book changes since the last checkpoint; messages in ZeroMQ queues</td>
 <td>The last checkpoint; every trade the recorders had already written</td>
 </tr>
 <tr>

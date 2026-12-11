@@ -10518,7 +10518,7 @@ resting DAY order receives <code>order.expired</code>. A process restart is not 
 boundary: DAY orders are saved with the book and restored, and dropped at
 startup only if their business day has passed.</p>
 <p><strong>GTC (Good-Till-Cancelled)</strong> — persists until explicitly cancelled or filled.
-Survives engine restarts (checkpointed to <code>gtc_orders.json</code> every 5 seconds and at
+Survives engine restarts (checkpointed to <code>gtc_orders.json</code> every 10 seconds and at
 shutdown, restored on startup). Institutional participants often use GTC to maintain standing limit orders.</p>
 <p><strong>ATO (At-The-Open)</strong> — valid only during the opening auction. The engine rejects
 ATO orders submitted outside <code>OPENING_AUCTION</code> state:</p>
@@ -11633,7 +11633,7 @@ choice:</p>
 <a id="__codelineno-58-8" name="__codelineno-58-8" href="#__codelineno-58-8"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_dispatch_pull_message</span><span class="p">(</span><span class="n">topic</span><span class="p">,</span> <span class="n">payload</span><span class="p">)</span>  <span class="c1"># an if/elif ladder:</span>
 <a id="__codelineno-58-9" name="__codelineno-58-9" href="#__codelineno-58-9"></a>                                                     <span class="c1"># order.new → _handle_new_order, ...</span>
 <a id="__codelineno-58-10" name="__codelineno-58-10" href="#__codelineno-58-10"></a>    <span class="k">if</span> <span class="n">idle</span> <span class="ow">or</span> <span class="mi">10</span> <span class="n">ms</span> <span class="n">since</span> <span class="n">the</span> <span class="n">last</span> <span class="k">pass</span><span class="p">:</span>
-<a id="__codelineno-58-11" name="__codelineno-58-11" href="#__codelineno-58-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_run_maintenance</span><span class="p">()</span>  <span class="c1"># throttled snapshots, timers, 5 s checkpoint, ...</span>
+<a id="__codelineno-58-11" name="__codelineno-58-11" href="#__codelineno-58-11"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_run_maintenance</span><span class="p">()</span>  <span class="c1"># throttled snapshots, timers, 10 s checkpoint, ...</span>
 </code></pre></div>
 <p>Because only one message is processed at a time, there are <strong>no race conditions</strong>.
 Every data structure in the engine — <code>self.books</code>, <code>self._order_symbol</code>,
@@ -12209,7 +12209,7 @@ seconds.</p>
 <p><strong>What is missing:</strong> If the engine crashes mid-processing (after receiving an order
 but before publishing its ack), that order is not replayed on restart. The
 gateway never receives an ack or rejection — it is left in an unknown state, and
-the book comes back from a checkpoint up to 5 seconds old.</p>
+the book comes back from a checkpoint up to 10 seconds old.</p>
 <p><strong>What production requires:</strong> A <strong>write-ahead log (WAL)</strong> — before processing any
 order, the engine writes it to a durable log. On restart, the engine replays the log
 to reconstruct the exact order book state up to the crash point. Gateways that

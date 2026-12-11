@@ -8836,7 +8836,7 @@ leaves the previous version intact, never a truncated file.</p>
 <tbody>
 <tr>
 <td><code>gtc_orders.json</code></td>
-<td>every 5 s while running, and at shutdown</td>
+<td>every 10 s while running, and at shutdown</td>
 <td>at startup</td>
 <td>every resting order (<code>TIF=GTC</code> and <code>TIF=DAY</code>) as <code>Order.to_dict()</code>, with its <code>arrival_seq</code>; restored in that order so queue priority survives. A DAY order whose business day has passed is dropped at startup</td>
 </tr>

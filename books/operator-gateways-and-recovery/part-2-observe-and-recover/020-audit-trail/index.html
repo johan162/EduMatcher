@@ -9486,10 +9486,16 @@ can indicate a missed restart marker or duplicate/out-of-order publication; it
 does not reveal an exact number of missing messages. Check the trail and
 recorder health before treating the run as complete.</p>
 <p><code>audit.feed_lag_ms</code> shows how far the trail runs behind the engine: the age of
-the oldest message recorded since the previous beacon, measured from the time
-in its message id. A healthy exchange keeps it well under a second. A lag that
-keeps growing means <code>pm-audit</code> is falling behind, and the receive queue is
-filling towards the point where it drops messages.</p>
+the oldest message the engine published since the previous beacon, measured
+from the time in its message id. A healthy exchange keeps it well under a
+second. A lag that keeps growing means <code>pm-audit</code> is falling behind, and the
+receive queue is filling towards the point where it drops messages.</p>
+<p>The commands the engine records for the trail (<code>order.new</code>, <code>order.cancel</code>,
+admin commands, and so on) are left out. They keep the message id their
+gateway gave them, so their age also includes the time they waited in the
+engine's input queue, which can be seconds at a busy open without
+<code>pm-audit</code> being behind at all. The engine reports that wait itself, as
+<code>engine.queue_ms_p99</code>.</p>
 <h3 id="log-format">Log format<a class="headerlink" href="#log-format" title="Permanent link">&para;</a></h3>
 <p>Every line is an independent record in this format:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>[2026-07-08T09:30:00.123+00:00] [trade.executed] [seq=42 msg=01J… cause=01J… chain=01J…] {"id": "TRD-001", ...}

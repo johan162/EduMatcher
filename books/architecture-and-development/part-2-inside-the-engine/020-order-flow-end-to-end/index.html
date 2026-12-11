@@ -9596,7 +9596,7 @@ engine ever expires a DAY order on a clock. It rests exactly as long as a
 <p><strong>A <code>TIF=DAY</code> order is persisted to <code>data/gtc_orders.json</code> on shutdown,
 exactly like a <code>GTC</code> order.</strong> Nothing is expired, nothing is discarded — a
 clean shutdown (SIGINT/SIGTERM) and a crash both leave the file in this
-state (a crash loses at most <code>_PERSIST_INTERVAL_SEC</code> = 5 seconds of changes,
+state (a crash loses at most <code>_PERSIST_INTERVAL_SEC</code> = 10 seconds of changes,
 via the periodic <code>_flush_persistence</code> checkpoint that runs the same
 save on every maintenance tick — see <code>_run_maintenance</code>). <strong>A process exit
 is not a day boundary.</strong></p>

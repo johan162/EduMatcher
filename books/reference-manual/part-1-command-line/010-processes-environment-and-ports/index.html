@@ -10883,7 +10883,7 @@ for the full flag reference and example output.</p>
 7. Publishes what restoring left in the books' trace, the collar bands (<code>risk.band.&lt;SYM&gt;</code>) and a <code>system.book_checkpoint.&lt;SYM&gt;</code> for every book (reason <code>STARTUP</code>)
 8. Binds the dedicated drop-copy PUB :5557 socket (if that fails, it logs a warning and runs without drop copy), then enters the poll loop</p>
 <p>The loop waits up to 200 ms for a message, handles it completely, then runs a
-maintenance tick (snapshots, timers, persistence checkpoint every 5 s). Every
+maintenance tick (snapshots, timers, persistence checkpoint every 10 s). Every
 decoded inbound <em>command</em> (not the <code>*_request</code> queries) is re-published once,
 unchanged, so that <code>pm-audit</code> records what the exchange was <em>asked</em> to do, not just
 what it did, including a cancel the engine ignored.</p>

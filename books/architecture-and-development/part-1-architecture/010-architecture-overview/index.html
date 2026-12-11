@@ -11883,7 +11883,7 @@ reason "Gateway not connected: {GW_ID}".</p>
 <a id="__codelineno-24-19" name="__codelineno-24-19" href="#__codelineno-24-19"></a>                clear_cause()
 <a id="__codelineno-24-20" name="__codelineno-24-20" href="#__codelineno-24-20"></a>
 <a id="__codelineno-24-21" name="__codelineno-24-21" href="#__codelineno-24-21"></a>        if idle or 10 ms since the last pass:
-<a id="__codelineno-24-22" name="__codelineno-24-22" href="#__codelineno-24-22"></a>            run_maintenance()   // snapshots, breaker timers, 5 s checkpoint,
+<a id="__codelineno-24-22" name="__codelineno-24-22" href="#__codelineno-24-22"></a>            run_maintenance()   // snapshots, breaker timers, 10 s checkpoint,
 <a id="__codelineno-24-23" name="__codelineno-24-23" href="#__codelineno-24-23"></a>                                // auction indicatives, silent gateways, metrics
 <a id="__codelineno-24-24" name="__codelineno-24-24" href="#__codelineno-24-24"></a>        gc_policy.tick(idle)
 <a id="__codelineno-24-25" name="__codelineno-24-25" href="#__codelineno-24-25"></a>
@@ -11897,7 +11897,7 @@ that combo status transitions and cascade-cancels are atomic from the system's
 perspective.</p>
 <h2 id="persistence-crash-recovery">Persistence &amp; Crash Recovery<a class="headerlink" href="#persistence-crash-recovery" title="Permanent link">&para;</a></h2>
 <p>The engine holds the authoritative order book <strong>in memory</strong>. Durability is provided
-by two independent tiers: engine <strong>state files</strong>, checkpointed every 5 seconds
+by two independent tiers: engine <strong>state files</strong>, checkpointed every 10 seconds
 while the engine runs and again at shutdown, and reloaded at startup; and
 subscriber <strong>data stores</strong>, written continuously during the session.</p>
 <table>
@@ -11914,21 +11914,21 @@ subscriber <strong>data stores</strong>, written continuously during the session
 <tr>
 <td><code>gtc_orders.json</code></td>
 <td>engine</td>
-<td>every 5 s · shutdown</td>
+<td>every 10 s · shutdown</td>
 <td>reloaded at startup</td>
 <td>resting GTC and DAY orders (queue priority preserved; a DAY order whose business day has passed is dropped at startup)</td>
 </tr>
 <tr>
 <td><code>gtc_combos.json</code></td>
 <td>engine</td>
-<td>every 5 s · shutdown</td>
+<td>every 10 s · shutdown</td>
 <td>reloaded at startup</td>
 <td>live combo parents and their child links</td>
 </tr>
 <tr>
 <td><code>book_stats.json</code></td>
 <td>engine</td>
-<td>every 5 s · shutdown</td>
+<td>every 10 s · shutdown</td>
 <td>reloaded at startup</td>
 <td>last buy/sell price per symbol; reseeds collar &amp; circuit-breaker references at the next open; each breaker's reference window (<code>cb_window</code>), taken back by a same-day restart</td>
 </tr>
@@ -12002,7 +12002,7 @@ per-<code>(channel,symbol)</code> sequence so consumers can detect and replay ga
 hard kill, and messages still queued for a stalled subscriber are lost even on a
 clean stop (see <a href="../015-message-architecture/#what-zeromq-does-with-unsent-messages-at-exit">What ZeroMQ does with unsent messages at exit</a>).
 A <code>SIGKILL</code> skips the shutdown sequence, so the book comes back from the last
-periodic checkpoint: up to 5 seconds of changes are lost. A process restart is
+periodic checkpoint: up to 10 seconds of changes are lost. A process restart is
 not a day boundary — DAY orders are saved and restored, and dropped only when
 their business day has passed. Trade ids are <code>{run_seq:06d}-{n:09d}</code>: the run
 sequence is persisted (<code>engine_run_seq.json</code> in the data directory) and bumped at every
@@ -12059,8 +12059,8 @@ Replay itself exists only at the external edges: CALF <code>replay_window_sec</c
 </tr>
 <tr>
 <td>Engine crash (hard)</td>
-<td>whole exchange down; in-flight messages lost; book changes since the last checkpoint lost (at most 5 s)</td>
-<td>single-writer SPOF by design; no HA. The book is checkpointed every 5 s</td>
+<td>whole exchange down; in-flight messages lost; book changes since the last checkpoint lost (at most 10 s)</td>
+<td>single-writer SPOF by design; no HA. The book is checkpointed every 10 s</td>
 </tr>
 <tr>
 <td>Engine restart (clean)</td>
