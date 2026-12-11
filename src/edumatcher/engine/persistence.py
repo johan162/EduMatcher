@@ -16,6 +16,7 @@ end-of-day expiry remains driven by the scheduler's transition to CLOSED.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 import json
@@ -37,8 +38,9 @@ from edumatcher.models.price import from_ticks
 log = logging.getLogger(__name__)
 
 
-def atomic_write_text(path: Path, text: str) -> None:
-    """Write *text* to *path* so a crash can never leave it truncated.
+def atomic_write_text(path: Path, text: str | Iterable[str]) -> None:
+    """Write *text* (a string, or its pieces in order) to *path* so a crash
+    can never leave it truncated.
 
     ``Path.write_text`` truncates the target before writing, so an interrupted
     write leaves a partial file — and ``load_gtc_orders`` treats an unparseable
@@ -57,7 +59,10 @@ def atomic_write_text(path: Path, text: str) -> None:
     tmp = Path(tmp_name)
     try:
         with os.fdopen(fd, "w") as handle:
-            handle.write(text)
+            if isinstance(text, str):
+                handle.write(text)
+            else:
+                handle.writelines(text)
             handle.flush()
             # fsync before the rename, or the rename can land while the data
             # is still only in the page cache.
@@ -112,9 +117,58 @@ def gtc_orders_payload(orders: list[Order]) -> list[dict[str, Any]]:
     ]
 
 
-def write_json(path: Path, payload: Any) -> None:
-    """*payload* as indented JSON, atomically."""
-    atomic_write_text(path, json.dumps(payload, indent=2))
+#: WP-HPL04: top-level entries the checkpoint writer serialises at a time,
+#: and its pause between slices. One ``json.dumps`` holds the GIL for the
+#: whole call (the C encoder, with ``indent`` too), so the engine loop's
+#: dispatches waited behind a whole checkpoint, up to ~110 ms (wp17 soak).
+#: A slice of 100 orders takes ~0.3 ms; a real sleep, not ``sleep(0)``,
+#: lets the loop in, since the writer would otherwise take the GIL straight
+#: back. 9,000 orders then take ~0.5 s of writer time, well inside the
+#: checkpoint interval.
+SLICE_ENTRIES = 100
+SLICE_PAUSE_SEC = 0.001
+
+
+def write_json(
+    path: Path, payload: Any, pause: Callable[[], None] | None = None
+) -> None:
+    """*payload* as indented JSON, atomically; with *pause*, serialised in
+    slices with ``pause()`` between them (:func:`json_slices`)."""
+    if pause is None:
+        atomic_write_text(path, json.dumps(payload, indent=2))
+    else:
+        atomic_write_text(path, json_slices(payload, pause))
+
+
+def json_slices(payload: Any, pause: Callable[[], None]) -> Iterator[str]:
+    """The text of ``json.dumps(payload, indent=2)`` in pieces, built from
+    slices of :data:`SLICE_ENTRIES` top-level entries of a list or dict, with
+    ``pause()`` between slices.
+
+    A slice dumped with ``indent=2`` is already indented as one level inside
+    the whole, so its text between the opening and closing bracket lines is
+    the whole's text for those entries. The pieces go to the file as they
+    come: joining ~6 MB first, and writing it in one call, held the GIL for
+    ~20 ms more.
+    """
+    items: list[Any] = []
+    brackets = "[]"
+    if isinstance(payload, dict):
+        items, brackets = list(payload.items()), "{}"
+    elif isinstance(payload, list):
+        items = payload
+    if not items:
+        yield json.dumps(payload, indent=2)
+        return
+    yield f"{brackets[0]}\n"
+    for start in range(0, len(items), SLICE_ENTRIES):
+        if start:
+            pause()
+            yield ",\n"
+        part = items[start : start + SLICE_ENTRIES]
+        text = json.dumps(dict(part) if brackets == "{}" else part, indent=2)
+        yield text[2:-2]  # without "[\n" and "\n]"
+    yield f"\n{brackets[1]}"
 
 
 class CheckpointWriter:
@@ -123,7 +177,8 @@ class CheckpointWriter:
     The loop takes the snapshot -- plain data from the ``*_payload``
     functions, nothing shared with the live book -- and hands it to
     :meth:`submit`; one thread serialises, writes and fsyncs it. On a busy disk that took the
-    loop up to 632 ms every 5 s (wp15 soak).
+    loop up to 632 ms every 5 s (wp15 soak). It serialises in slices with a
+    pause between them (WP-HPL04), so it never holds the GIL for long.
 
     Only the newest checkpoint waits: one submitted while another is being
     written replaces any older one still pending, so the files never go
@@ -141,6 +196,7 @@ class CheckpointWriter:
         self.write_ms = 0.0
         #: Failed writes since start; the loop reports the increase.
         self.errors = 0
+        self._pause = lambda: time.sleep(SLICE_PAUSE_SEC)
         self._thread = threading.Thread(
             target=self._run, name="engine-checkpoint", daemon=True
         )
@@ -179,7 +235,7 @@ class CheckpointWriter:
             started = time.perf_counter()
             try:
                 for path, payload in files:
-                    write_json(path, payload)
+                    write_json(path, payload, pause=self._pause)
             except Exception as exc:
                 self.errors += 1
                 log.error("Checkpoint failed: %s", exc)

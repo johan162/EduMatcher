@@ -674,6 +674,18 @@ backwards and nothing queues. `engine.gtc_flush_ms` is the loop's share,
 `engine.checkpoint_write_ms` the writer's. The final save at shutdown stays
 on the loop, after the writer has finished.
 
+A thread of its own does not make the serialising free. `json.dumps` (the
+C encoder, with `indent` too) holds the GIL for the whole call, so the
+loop could not run while one checkpoint was being encoded: messages being
+handled meanwhile took up to ~110 ms, almost all of it waiting. So the
+writer encodes 100 entries at a time (`SLICE_ENTRIES`, ~0.3 ms each),
+writes each piece to the temporary file as it comes, and sleeps 1 ms
+(`SLICE_PAUSE_SEC`) between pieces. A real sleep, not `sleep(0)`: a thread
+that only yields takes the GIL straight back. The file is the same text a
+single `json.dumps(payload, indent=2)` writes; a checkpoint of 9,000 orders
+takes about half a second of writer time, and the loop never waits more
+than a couple of milliseconds for it.
+
 ### Sampled instrumentation and preallocated rings
 
 Measuring the engine must not slow the engine. Reading the clock costs about

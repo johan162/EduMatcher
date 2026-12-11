@@ -2,6 +2,10 @@
 
 The engine loop takes the snapshot; a CheckpointWriter thread writes it. On a
 busy disk the in-loop write took up to 632 ms every 5 s (wp15 soak).
+
+WP-HPL04: the writer serialises in slices with a pause between them, because
+one ``json.dumps`` holds the GIL for the whole call and the loop's
+dispatches waited behind it for up to ~110 ms (wp17 soak).
 """
 
 from __future__ import annotations
@@ -9,6 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -18,6 +23,7 @@ import pytest
 
 from edumatcher.engine import persistence
 from edumatcher.engine.persistence import (
+    SLICE_ENTRIES,
     CheckpointWriter,
     gtc_combos_payload,
     gtc_orders_payload,
@@ -44,10 +50,10 @@ class _Gate:
         self.written: list[Any] = []
         real = persistence.write_json
 
-        def write(path: Path, payload: Any) -> None:
+        def write(path: Path, payload: Any, **kw: Any) -> None:
             self.entered.set()
             assert self.release.wait(5), "the test never released the write"
-            real(path, payload)
+            real(path, payload, **kw)
             self.written.append(payload)
 
         monkeypatch.setattr(persistence, "write_json", write)
@@ -118,6 +124,90 @@ class TestCheckpointWriter:
         assert _no_writer_thread()
         with pytest.raises(RuntimeError):
             w.submit([(tmp_path / "book.json", "late")])
+
+
+def _orders(n: int) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": f"{i:032d}",
+            "client_tag": 'line\nbreak "quoted" ünï',
+            "price": 100.25,
+            "legs": [{"qty": i, "tags": []}, {}],
+            "peak_qty": None,
+        }
+        for i in range(n)
+    ]
+
+
+class TestSlicedSerialisation:
+    """The writer's text is exactly what ``json.dumps(indent=2)`` writes."""
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            _orders(2 * SLICE_ENTRIES + 7),
+            _orders(SLICE_ENTRIES),
+            _orders(1),
+            {f"SYM{i}": {"prev_close": i, "cb_window": {"trades": [[i, i]]}} for i in range(SLICE_ENTRIES + 3)},
+            {"AAPL": {}},
+            [],
+            {},
+            [[], {}],
+        ],
+        ids=["list-3-slices", "list-1-slice", "list-1", "dict-2-slices", "dict-1", "empty-list", "empty-dict", "nested-empties"],
+    )  # fmt: skip
+    def test_the_text_is_the_one_shot_text(self, payload: Any) -> None:
+        assert "".join(persistence.json_slices(payload, lambda: None)) == json.dumps(
+            payload, indent=2
+        )
+
+    def test_it_pauses_between_slices_only(self) -> None:
+        pauses: list[None] = []
+        pieces = persistence.json_slices(
+            _orders(2 * SLICE_ENTRIES + 1), lambda: pauses.append(None)
+        )
+        assert pauses == []  # nothing is done before the file asks for it
+        list(pieces)
+        assert len(pauses) == 2  # three slices
+        pauses.clear()
+        list(
+            persistence.json_slices(_orders(SLICE_ENTRIES), lambda: pauses.append(None))
+        )
+        assert pauses == []
+
+    def test_a_synchronous_save_does_not_pause(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Shutdown, the end-of-day archive and the audit re-run write in
+        one go."""
+        monkeypatch.setattr(persistence, "json_slices", _never)
+        persistence.write_json(tmp_path / "a.json", _orders(3 * SLICE_ENTRIES))
+        assert _read(tmp_path / "a.json") == _orders(3 * SLICE_ENTRIES)
+
+    def test_the_writer_pauses_between_slices(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        slept: list[float] = []
+        real_sleep = time.sleep
+
+        def sleep(sec: float) -> None:
+            if threading.current_thread().name == "engine-checkpoint":
+                slept.append(sec)
+            real_sleep(sec)
+
+        monkeypatch.setattr(time, "sleep", sleep)
+        w = CheckpointWriter()
+        try:
+            w.submit([(tmp_path / "gtc.json", _orders(3 * SLICE_ENTRIES))])
+            w.drain()
+        finally:
+            w.close()
+        assert slept == [persistence.SLICE_PAUSE_SEC] * 2
+        assert _read(tmp_path / "gtc.json") == _orders(3 * SLICE_ENTRIES)
+
+
+def _never(*_: Any) -> str:
+    raise AssertionError("a synchronous save must not slice")
 
 
 class TestThePayloadsShareNothing:

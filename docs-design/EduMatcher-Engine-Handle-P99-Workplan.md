@@ -5,7 +5,8 @@ wp16 soak 2026-12-10 (§4): checkpoint fix confirmed, one p99 CRIT left
 (off-CPU, after a close), one forensics oracle bug (X61). X61, WP-HPL03 and the
 10 s checkpoint committed (ca9feb440). wp17 soak 2026-12-11 (§6): 53/53;
 the checkpoint writer's serialisation holds the GIL and is now the main
-source of slow dispatches; WP-HPL04 proposed. Follows the wp15
+source of slow dispatches. WP-HPL04 done 2026-12-11, uncommitted (§7);
+next: a soak to confirm. Follows the wp15
 soak (Sim-Time-Scale workplan §9).
 
 ## 1. What the wp15 soak showed
@@ -380,3 +381,53 @@ higher (it includes the pauses).
 Not proposed: serialising on the loop again (orders queue for it, as in
 wp15); `sys.setswitchinterval` (process-wide, hides the cause); B3 (the
 beacon is not the source of the new tail).
+
+## 7. WP-HPL04: the writer serialises in slices (done 2026-12-11)
+
+As built (`engine/persistence.py`):
+
+- `json_slices(payload, pause)` yields the text of
+  `json.dumps(payload, indent=2)` in pieces: a list or dict is encoded
+  `SLICE_ENTRIES` (100) top-level entries at a time, each slice's text
+  between its bracket lines, with `pause()` between slices. A scalar or an
+  empty payload is one piece.
+- `write_json(path, payload, pause=None)`: no pause, one `json.dumps` as
+  before (shutdown, end-of-day archive, audit re-run); with a pause, the
+  pieces. `CheckpointWriter` passes a 1 ms sleep (`SLICE_PAUSE_SEC`).
+- `atomic_write_text` takes the text or its pieces, and writes the pieces to
+  the temporary file as they come. Planned was to join the slices first; a
+  measurement showed joining ~10 MB (13 ms) and writing it in one call
+  (7 ms) still held the GIL for ~20 ms more, so the pieces are streamed.
+
+Measured with the real `CheckpointWriter` (18,000 order dicts, ~10 MB) and
+a stand-in loop thread doing 20 GIL releases per dispatch, the longest gap
+between two loop dispatches during the write:
+
+| Writer | Write time | Longest loop gap |
+|---|---|---|
+| one `json.dumps` (HPL02) | 81–113 ms | 71–104 ms |
+| slices, joined, one write | ~460 ms | 28–30 ms |
+| slices streamed (HPL04) | ~425 ms | 2.0–2.2 ms |
+
+The file read back equals the payload; the text is byte-identical to the
+one-shot text (tested).
+
+Tests (`tests/test_engine_checkpoint_writer.py::TestSlicedSerialisation`):
+the pieces join to `json.dumps(indent=2)` for lists over one, at and under
+one slice, a dict over one slice, one-entry, empty and nested-empty
+payloads (strings with escaped newlines, quotes, non-ASCII); a pause
+between slices only, none before the file asks for the pieces; a
+synchronous save never slices; the writer thread sleeps `SLICE_PAUSE_SEC`
+between slices (twice for three slices) and the file is right. The
+`_Gate` fake `write_json` takes the new keyword.
+
+Docs: performance chapter (why a thread is not enough, slices, real sleep),
+operator persistence chapter (`checkpoint_write_ms` of a few hundred ms is
+normal), Operator-Dashboard metric row.
+
+Checks: full suite 17,425 passed (92 %), black, flake8, mypy, pyright,
+`make _check` clean.
+
+Next soak checks: beacons with a dispatch ≥ 50 ms back to ~0 (wp17: 253),
+the slowest sampled dispatch ≤ wp15's 47 ms, fewer off-CPU slow-dispatch
+lines than wp17's 405, `checkpoint_write_ms` around 0.5 s.
