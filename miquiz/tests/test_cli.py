@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import os
 import sys
+import tomllib
 from pathlib import Path
 from typing import Any
 
 import pytest
 import uvicorn
+from packaging.version import Version
 from fastapi import FastAPI
 
 from miquiz import __version__
@@ -178,7 +180,11 @@ def test_admin_backup_errors_exit_1(
 
 
 def test_version_is_the_package_version() -> None:
-    assert __version__ == "0.1.0"
+    # As versions, not strings: the metadata holds the normalised form
+    # (pyproject "0.1.0-rc1" is installed as "0.1.0rc1").
+    pyproject = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    declared = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
+    assert Version(__version__) == Version(declared["version"])
 
 
 def test_admin_init_again_after_removing_the_db_keeps_the_rest(
