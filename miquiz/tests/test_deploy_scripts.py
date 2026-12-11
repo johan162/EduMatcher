@@ -21,6 +21,7 @@ SCRIPTS = [
     CONTROL,
     ROOT / "scripts" / "container-smoke.sh",
     ROOT / "scripts" / "installer-smoke.sh",
+    ROOT / "scripts" / "mkrelease.sh",
     ROOT / "docs-build" / "cover" / "render-cover.sh",
 ]
 SHELLCHECK = shutil.which("shellcheck", path=str(Path(sys.executable).parent)) or (

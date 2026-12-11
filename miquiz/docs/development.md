@@ -152,14 +152,35 @@ tags, so a miquiz release never publishes an EduMatcher wheel or images,
 and an EduMatcher release (a `vX.Y.Z` GitHub release) never publishes
 miquiz.
 
-**To release:**
+**To release:** set the version and push it, then let the release script
+check, tag and publish:
 
 ```bash
-# 1. set version = "1.0.0" in miquiz/pyproject.toml, commit, merge
-# 2. tag that commit and push the tag
-git tag miquiz-v1.0.0
-git push origin miquiz-v1.0.0
+# 1. set version = "1.0.0" in miquiz/pyproject.toml, commit on develop, push
+# 2. check, then release
+miquiz/scripts/mkrelease.sh --dry-run
+miquiz/scripts/mkrelease.sh            # or: make -C miquiz release
 ```
+
+The script mirrors the repository's `scripts/mkrelease.sh`, with the
+differences miquiz needs. It tags the **current `develop` commit** as
+`miquiz-v<version>` and pushes only the tag: nothing is merged into `main`
+(EduMatcher's release branch) and no GitHub release is made. It stops,
+before changing anything, unless:
+
+- the version in `pyproject.toml` is `X.Y.Z` or `X.Y.Z-rcN`, and higher than
+  every existing `miquiz-v*` tag (a final release is higher than its
+  release candidates);
+- you are on `develop`, `miquiz/` has no uncommitted changes, and `develop`
+  is in step with `origin/develop`, so the tagged commit is on GitHub;
+- the tag exists neither locally nor on `origin`;
+- the release carries the installer (`deploy/install.sh`, `deploy/miquiz.sh`);
+- `make lint` and `make test` pass (`--skip-checks` leaves them to CI).
+
+A dry run checks all of this and reports every problem at once. After the
+push, the script watches the publish workflow with `gh` when it is installed
+and signed in (`--no-wait` skips that), and on a failure says how to move the
+tag. `tests/test_mkrelease.py` runs it for real against a scratch repository.
 
 The workflow then:
 
