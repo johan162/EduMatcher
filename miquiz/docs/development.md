@@ -19,7 +19,7 @@ Everything runs from `miquiz/`, with its own virtualenv in `.venv`:
 
 ```bash
 cd miquiz
-poetry install
+poetry install --with docs   # make lint type-checks docs-build, which needs Pillow
 make test     # pytest -n logical, coverage >= 85 %
 make lint     # black --check, flake8, mypy (strict), pyright (strict)
 make run      # miquiz-srv on 0.0.0.0:8700 with ./miquiz-data

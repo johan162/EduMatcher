@@ -140,7 +140,7 @@ jobs:
         run: python -m pip install poetry
 
       - name: Install dependencies
-        run: poetry sync
+        run: poetry sync --with docs  # docs-build imports Pillow; mypy checks it
 
       - name: Formatting (black)
         run: poetry run black --check src tests docs-build

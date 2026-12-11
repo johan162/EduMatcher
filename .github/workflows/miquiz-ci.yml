@@ -57,10 +57,10 @@ jobs:
         uses: actions/cache@v5
         with:
           path: miquiz/.venv
-          key: miquiz-venv-${{ runner.os }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('miquiz/poetry.lock') }}
+          key: miquiz-venv-docs-${{ runner.os }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('miquiz/poetry.lock') }}
 
       - name: Install dependencies
-        run: poetry sync
+        run: poetry sync --with docs  # docs-build imports Pillow; mypy checks it
 
       - name: Formatting (black)
         run: poetry run black --check src tests docs-build

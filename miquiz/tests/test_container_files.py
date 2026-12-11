@@ -188,3 +188,14 @@ def test_a_verify_only_run_never_publishes() -> None:
     merge = text.split("\n  merge:", 1)[1]
     gate = "if: needs.verify.outputs.publish == 'true'"
     assert gate in build and gate in merge
+
+
+@needs_repo
+@pytest.mark.parametrize("name", ["publish-miquiz-image.yml", "miquiz-ci.yml"])
+def test_the_type_checking_jobs_install_the_docs_group(name: str) -> None:
+    # docs-build/assemble.py imports Pillow, which only the optional docs
+    # group installs; without it mypy fails with import-not-found.
+    text = (WORKFLOW.parent / name).read_text(encoding="utf-8")
+    assert "mypy src tests docs-build" in text
+    syncs = [ln.strip() for ln in text.splitlines() if "poetry sync" in ln]
+    assert syncs and all("--with docs" in ln for ln in syncs), syncs

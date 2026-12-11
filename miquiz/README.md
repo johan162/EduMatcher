@@ -36,7 +36,7 @@ manages it (`status`, `backup`, `upgrade`, …). See
 ## Development
 
 ```bash
-cd miquiz && poetry install
+cd miquiz && poetry install --with docs
 make test lint run
 ```
 
