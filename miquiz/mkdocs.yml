@@ -63,6 +63,7 @@ not_in_nav: |
 nav:
   - Home: index.md
   - Installing: install.md
+  - Without a container: install-package.md
   - Running a course: operations.md
   - Admin guide: admin-guide.md
   - Student guide: student-guide.md

@@ -145,7 +145,8 @@ keeps the books and the site as workflow artifacts.
 
 ## Releasing
 
-Images are published to `ghcr.io/johan162/miquiz` by
+Images are published to `ghcr.io/johan162/miquiz`, and the wheel and sdist
+to [PyPI](https://pypi.org/project/miquiz/), by
 `.github/workflows/publish-miquiz-image.yml` when a `miquiz-v*` tag is
 pushed. miquiz has its own version, in `miquiz/pyproject.toml`, and its own
 tags, so a miquiz release never publishes an EduMatcher wheel or images,
@@ -197,21 +198,39 @@ The workflow then:
 
 1. **verify**: checks that the tag's version equals `pyproject.toml`, runs
    the four linters and the tests, and runs the container and installer
-   smoke tests with Docker. Nothing is pushed unless this passes.
+   smoke tests with Docker. It then builds the wheel and sdist and
+   smoke-tests the wheel (`make wheel-test`, below). Nothing is pushed
+   unless all of this passes.
 2. **build**: builds natively on amd64 and arm64 runners and pushes each
    image by digest.
 3. **merge**: joins exactly two digests into one manifest list, tagged
    `1.0.0`, `1.0` and `latest`. It prints the result
    (`imagetools inspect`) in the job log.
+4. **pypi**: once the image is out, uploads the wheel and sdist that
+   *verify* tested (not a rebuild) to PyPI. It uses the repository secret
+   `PYPI_API_TOKEN`, the same one as EduMatcher's `publish-to-pypi.yml`.
+   That token must be allowed to upload to the `miquiz` project. The first
+   upload creates the project, which needs an account-wide token, since a
+   token scoped to `edumatcher` cannot. A re-run skips files that are
+   already on PyPI, which never accepts the same version twice.
 
 **Pre-releases** (`version = "1.1.0-rc1"`, tag `miquiz-v1.1.0-rc1`) get only
-their own tag, `1.1.0-rc1`. `X.Y` and `latest` move only for a final
+their own image tag, `1.1.0-rc1`. On PyPI they become `1.1.0rc1`, a
+pre-release that `uv` and `pip` install only when asked for by number. `X.Y` and `latest` move only for a final
 `miquiz-vX.Y.Z`. A failed run can be repeated from the *Actions* tab with
 *Run workflow* and the tag.
 
+**The wheel locally:** `make dist` builds the wheel and sdist into
+`dist/pypi/`. `make wheel-test` builds them, checks their contents (the
+templates, static files and schemas are in; tests and any `answers.json`
+are not), installs the wheel into a fresh virtualenv and runs it the way
+[Running without a container](install-package.md) describes: init,
+create-admin, sign-in, bank import, backup and a clean stop. `PYTHON=`
+picks the interpreter (default `python3.14`).
+
 **Verify without publishing:** *Run workflow* with no tag runs only the
-verify job on the branch you pick (the gates plus the Docker container and
-installer smoke tests, which the pull-request CI does not run), so you can
+verify job on the branch you pick (the gates plus the Docker container,
+installer and wheel smoke tests, which the pull-request CI does not run), so you can
 check `develop` before tagging. With a tag and *Verify only* ticked, it
 verifies that tag and publishes nothing.
 

@@ -7,7 +7,7 @@ that point back to the book's chapters. Teachers manage students, groups,
 exam profiles and the bank, and get statistics, reports and certificates.
 
 It is one Python process with an SQLite database, meant for a classroom
-network. It runs from the published container image or from a checkout,
+network. It runs from the published container image, from the PyPI package, or from a checkout,
 and works without internet access. With Podman or Docker installed, one
 command sets it up:
 
@@ -20,6 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/dep
 | Guide | For |
 |---|---|
 | [Installing](install.md) | Running it from GHCR or natively; the data directory, configuration, HTTPS |
+| [Running without a container](install-package.md) | Installing the PyPI package with uv; a Linux service, backups and upgrades |
 | [Running a course](operations.md) | Time zone, student accounts and claim codes, privacy notice, backup and restore, upgrades, the end of a course |
 | [Admin guide](admin-guide.md) | A one-page tour for teachers |
 | [Student guide](student-guide.md) | A one-page tour for students |

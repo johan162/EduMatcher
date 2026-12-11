@@ -13,7 +13,7 @@ files = ["front/010-about-this-handbook.md"]
 
 [[parts]]
 title = "Setting up"
-files = ["install.md", "operations.md"]
+files = ["install.md", "install-package.md", "operations.md"]
 
 [[parts]]
 title = "Using miquiz"

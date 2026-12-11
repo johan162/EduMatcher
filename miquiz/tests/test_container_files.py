@@ -199,3 +199,20 @@ def test_the_type_checking_jobs_install_the_docs_group(name: str) -> None:
     assert "mypy src tests docs-build" in text
     syncs = [ln.strip() for ln in text.splitlines() if "poetry sync" in ln]
     assert syncs and all("--with docs" in ln for ln in syncs), syncs
+
+
+@needs_repo
+def test_pypi_gets_the_smoke_tested_files_after_the_image() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    verify = text.split("\n  verify:", 1)[1].split("\n  build:", 1)[0]
+    assert "make wheel-test" in verify  # also in a verify-only run
+    assert "path: miquiz/dist/pypi/" in verify  # the tested files are the ones uploaded
+    pypi = text.split("\n  pypi:", 1)[1]
+    assert "needs: [verify, merge]" in pypi  # only once the image is out
+    assert "if: needs.verify.outputs.publish == 'true'" in pypi
+    # The same credential as EduMatcher's publish-to-pypi.yml.
+    assert "password: ${{ secrets.PYPI_API_TOKEN }}" in pypi
+    assert "id-token" not in pypi  # no trusted publishing
+    assert "pypa/gh-action-pypi-publish@release/v1" in pypi
+    assert "skip-existing: true" in pypi  # a re-run of a release must not fail
+    assert "poetry build" not in pypi and "make dist" not in pypi  # no rebuild

@@ -1,14 +1,17 @@
 # Installing miquiz
 
 miquiz runs as one server process with all of its state in one **data
-directory**. There are three ways to run it:
+directory**. There are four ways to run it:
 
 - **One command** that installs and starts the published container image
   and leaves a small control script behind. This is the recommended way for
   a school.
 - **Compose or a plain container command**, for those who manage
   containers themselves.
-- **Natively** with Python 3.14 and Poetry, from a checkout.
+- **The PyPI package**, `uv tool install miquiz`, with no container. It
+  has its own guide: [Running without a container](install-package.md).
+- **Natively** with Python 3.14 and Poetry, from a checkout (for
+  development).
 
 Either way the server listens on port **8700** and the first admin is
 created on the command line. Everything after that happens in the browser.
@@ -37,7 +40,9 @@ Day-to-day running (backup, restore, upgrade, the end of a course) is in
 - **For the container:** Podman or Docker, on Linux, macOS or Windows
   (WSL). Nothing else: no compose, no Python. Both amd64 and arm64 hosts
   work.
-- **For a native install:** Python 3.14 and Poetry 2.
+- **For the PyPI package:** uv, which brings its own Python 3.14 if
+  needed ([Running without a container](install-package.md)).
+- **For a native install from a checkout:** Python 3.14 and Poetry 2.
 - The data directory must be on a **local filesystem**, not NFS or SMB,
   because SQLite needs working file locks.
 - No internet access is needed once the image has been pulled or the
@@ -208,6 +213,9 @@ with an empty database would hide it. Restore `miquiz.db`
 really start afresh.
 
 ## Native install
+
+From a checkout, for development. To run miquiz without a container, the
+[PyPI package](install-package.md) is simpler.
 
 ```bash
 git clone https://github.com/johan162/EduMatcher.git && cd EduMatcher/miquiz

@@ -1,5 +1,5 @@
-# Publish the miquiz image (the quiz web app in miquiz/) to GHCR
-# (design §12.4, workplan MQ16).
+# Publish the miquiz image (the quiz web app in miquiz/) to GHCR, and its
+# wheel and sdist to PyPI (design §12.4, workplan MQ16).
 #
 # Trigger: a tag push matching miquiz-v*, e.g. miquiz-v1.0.0, or a manual
 # run (Actions → Run workflow):
@@ -12,13 +12,19 @@
 # must not publish an EduMatcher wheel or images (nor the reverse).
 # EduMatcher's own tags are vX.Y.Z and never match.
 #
-# verify:  tag version == miquiz/pyproject.toml, the miquiz gates, and the
-#          container and installer smoke tests with Docker. Nothing is pushed
-#          unless they pass.
+# verify:  tag version == miquiz/pyproject.toml, the miquiz gates, the
+#          container and installer smoke tests with Docker, and the wheel
+#          smoke test (make wheel-test). Nothing is pushed unless they pass.
 # build:   one native build per architecture (amd64, arm64; no QEMU), pushed
 #          by digest.
 # merge:   one manifest list with exactly two digests, tagged X.Y.Z always,
 #          and X.Y plus latest only for a final version (no suffix).
+# pypi:    uploads the wheel and sdist that verify built and smoke-tested,
+#          only after the image is published, with the repository secret
+#          PYPI_API_TOKEN (the same one as EduMatcher's publish-to-pypi.yml;
+#          it must be allowed to upload to the PyPI project "miquiz"). A
+#          release candidate goes to PyPI too, as a pre-release, which pip
+#          and uv skip unless asked. Re-runs skip files already uploaded.
 name: Publish miquiz image to GHCR
 
 on:
@@ -164,6 +170,19 @@ jobs:
       - name: Installer smoke test (Docker)
         run: make installer-test ENGINE=docker BUILD_CA=
 
+      # Builds dist/pypi and installs the wheel in a clean venv, as a user would.
+      - name: Wheel smoke test
+        run: make wheel-test PYTHON=python
+
+      - name: Keep the wheel and sdist for the pypi job
+        if: steps.ref.outputs.publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: miquiz-pypi-dist
+          path: miquiz/dist/pypi/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Say that nothing is published
         if: steps.ref.outputs.publish != 'true'
         run: echo "Verify only - all checks passed; nothing was built or pushed." >> "$GITHUB_STEP_SUMMARY"
@@ -294,3 +313,27 @@ jobs:
         run: |
           docker buildx imagetools inspect \
             "$REGISTRY/${{ github.repository_owner }}/$IMAGE_NAME:$VERSION"
+
+  # -------------------------------------------------------------------------
+  # Upload the smoke-tested wheel and sdist to PyPI, once the image is out.
+  # -------------------------------------------------------------------------
+  pypi:
+    needs: [verify, merge]
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download the wheel and sdist
+        uses: actions/download-artifact@v4
+        with:
+          name: miquiz-pypi-dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          skip-existing: true
+          password: ${{ secrets.PYPI_API_TOKEN }}

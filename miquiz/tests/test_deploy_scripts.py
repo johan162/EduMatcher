@@ -24,6 +24,7 @@ SCRIPTS = [
     ROOT / "scripts" / "mkrelease.sh",
     ROOT / "scripts" / "mkbump.sh",
     ROOT / "scripts" / "ci-verify.sh",
+    ROOT / "scripts" / "wheel-smoke.sh",
     ROOT / "docs-build" / "cover" / "render-cover.sh",
 ]
 SHELLCHECK = shutil.which("shellcheck", path=str(Path(sys.executable).parent)) or (

@@ -140,6 +140,7 @@ def test_a_release_tags_develop_and_pushes_only_the_tag(repo: Path) -> None:
     assert remote.split()[0] == head  # the pushed tag points at develop's commit
     assert git(repo, "rev-parse", "origin/main") == main_before  # main untouched
     assert "0.2.0 released" in done.stdout and ":latest" in done.stdout
+    assert "uv tool install miquiz " in done.stdout
 
 
 def test_a_release_candidate_does_not_promise_latest(repo: Path) -> None:
@@ -149,6 +150,7 @@ def test_a_release_candidate_does_not_promise_latest(repo: Path) -> None:
     assert done.returncode == 0, done.stdout + done.stderr
     assert "latest is not moved" in done.stdout
     assert "--version 0.2.0-rc1" in done.stdout
+    assert "uv tool install miquiz==0.2.0-rc1" in done.stdout
 
 
 @pytest.mark.parametrize(

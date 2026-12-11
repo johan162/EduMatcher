@@ -5,7 +5,7 @@ SHELL := $(shell which bash)
 
 SRC := src tests docs-build
 
-.PHONY: help test lint run bump release ci-verify ci-verify-start container-build container-test container-push installer-test
+.PHONY: help test lint run bump release ci-verify ci-verify-start dist wheel-test container-build container-test container-push installer-test
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -37,6 +37,17 @@ ci-verify: ## Run the publish workflow verify-only on BRANCH (default: current) 
 
 ci-verify-start: ## Start the verify-only run on BRANCH without waiting for it
 	scripts/ci-verify.sh --branch $(BRANCH) --no-wait
+
+# --- the PyPI package (docs/install-package.md) -------------------------------------
+# Built into dist/pypi, not dist/: the handbook writes to dist/docs.
+PYTHON ?= python3.14
+
+dist: ## Build the wheel and sdist into dist/pypi (what PyPI gets)
+	rm -rf dist/pypi
+	poetry build --output dist/pypi
+
+wheel-test: dist ## Build, then install the wheel in a fresh venv and smoke-test it (PYTHON=python3.14)
+	PYTHON=$(PYTHON) scripts/wheel-smoke.sh dist/pypi
 
 # --- container (design §12.3) ----------------------------------------------------------
 ENGINE ?= podman

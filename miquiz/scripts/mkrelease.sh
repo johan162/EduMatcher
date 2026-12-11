@@ -98,7 +98,8 @@ DESCRIPTION:
     tests with Docker, builds amd64 and arm64 images and publishes them to
     ${IMAGE}. A final version (X.Y.Z) also moves X.Y and latest, so the
     one-command installer picks it up; a release candidate (X.Y.Z-rcN) gets
-    only its own tag.
+    only its own tag. Then it uploads the smoke-tested wheel and sdist to
+    PyPI (a release candidate as a pre-release).
 
 USAGE:
     $0 [options]
@@ -318,9 +319,11 @@ Image: ${IMAGE}:${VERSION}\"" "Creating annotated tag ${TAG}"
 		echo "   Image:   ${IMAGE}:${VERSION}, :${VERSION%.*} and :latest"
 		echo "   Install: curl -fsSL ${INSTALL_URL} | bash     (reports 'latest release: ${VERSION}')"
 		echo "   Upgrade: ~/.miquiz/miquiz.sh upgrade"
+		echo "   PyPI:    uv tool install miquiz     (upgrade: uv tool upgrade miquiz)"
 	else
 		echo "   Image:   ${IMAGE}:${VERSION} (a release candidate: latest is not moved)"
 		echo "   Install: curl -fsSL ${INSTALL_URL} | bash -s -- --version ${VERSION}"
+		echo "   PyPI:    uv tool install miquiz==${VERSION}     (a pre-release)"
 	fi
 	echo ""
 }
