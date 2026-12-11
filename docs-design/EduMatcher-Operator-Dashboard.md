@@ -577,6 +577,7 @@ engine memory", which is the operationally useful number.
 | `engine.handle_us_p50` / `_p99` / `_max` | G | | **Order entry** (new, cancel, amend, quote, combo, OCO) only: `time.perf_counter_ns()` around the dispatch of **1 message in 16** (plus every message until an order is timed in a window), percentiles over the samples of the **last 60 s**, at most 1024 (A4.10 decision; revised, see below) |
 | `engine.handle_us_p99_ex_gc` | G | | The same p99 with each sample's GC time (from `gc.callbacks`) taken out |
 | `engine.handle_samples` | G | | Samples behind the percentiles; under 100 the nearest-rank p99 is their maximum |
+| `engine.queue_ms_p99` | G | | Order entry: how long each sampled message waited before its dispatch, wall clock at dispatch minus the time in its sender's ULID `msg_id` (transit plus the PULL queue), p99 over the same samples; messages without an envelope are left out (WP-HPL06) |
 | `engine.other_us_p99` / `_max` | G | | Every other PULL message: heartbeats, connects, queries (book snapshots, order lists), admin |
 | `engine.gc_pause_us_max` | G | | Longest single collection in the last 60 s, every collection timed via `gc.callbacks` |
 | `engine.gc_time_pct` | G | | Share of the beacon interval spent in GC |
@@ -642,7 +643,7 @@ stop the circuit-breaker timers behind it.
 | | `audit.decode_errors` | C | | Added in A6: frames that could not be decoded and so are missing from the trail |
 | | `audit.missed_messages` | C | | Proven forward gaps in the engine's socket-wide sequence |
 | | `audit.sequence_discontinuities` | C | | Repeated or decreasing engine sequence without an observed startup; exact loss count is unknown |
-| | `audit.feed_lag_ms` | G | | As `stats.feed_lag_ms`, for the trail. Added after the WP-5 soak |
+| | `audit.feed_lag_ms` | G | | As `stats.feed_lag_ms`, for the trail. Added after the WP-5 soak. Leaves out the commands the engine echoes (topics on `engine_push`): they keep their gateway's `msg_id`, so their age includes the engine's input queue (WP-HPL06) |
 | `pm-clearing` | `clearing.trades_settled` | C | | Settlement path |
 | | `clearing.flush_failures` | C | | Failed writes of the trade buffer to `clearing.db` (clearing review 2026-11, WP-CLR03); the trades stay buffered and are retried |
 | `pm-scheduler` | `sched.next_transition_in_s` | G | | Seconds until next scheduled transition |

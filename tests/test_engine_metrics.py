@@ -39,6 +39,7 @@ from edumatcher.engine.metrics import (
 )
 from edumatcher.engine.order_book import OrderBook
 from edumatcher.health import HealthReporter
+from edumatcher.models.envelope import _B32, Envelope, new_ulid
 from edumatcher.models.generated.health import MetricSample, parse_health_beacon
 from edumatcher.models.order import Order, OrderType, Side, TIF
 from edumatcher.models.trade import reset_trade_ids_for_tests
@@ -563,6 +564,20 @@ class TestProcessingMetrics:
         assert _value(samples, "engine.handle_us_max") == 9_030
         assert _value(samples, "engine.handle_us_p99_cpu") == 30
 
+    def test_the_queue_p99_is_over_order_entry_with_a_known_wait(self) -> None:
+        """WP-HPL06: how long an order waited before its dispatch, which the
+        handling time does not show (wp17: seconds at the open)."""
+        m = EngineMetrics()
+        for i in range(99):
+            m.record_dispatch(30_000, msgs_total=i, queue_ms=5)
+        m.record_dispatch(30_000, msgs_total=99, queue_ms=2_400)
+        m.record_dispatch(30_000, msgs_total=100)  # no envelope: unknown
+        m.record_dispatch(30_000, msgs_total=101, queue_ms=9_000, order=False)
+        samples = m.timing_samples()
+        assert _value(samples, "engine.queue_ms_p99") == 5
+        m.record_dispatch(30_000, msgs_total=102, queue_ms=2_500)
+        assert _value(m.timing_samples(), "engine.queue_ms_p99") == 2_400
+
     def test_without_cpu_time_a_sample_counts_as_on_the_cpu(self) -> None:
         m = EngineMetrics()
         m.record_dispatch(20_000, msgs_total=1)
@@ -702,6 +717,13 @@ class TestProcessingMetrics:
         assert SESSION_STATE_ORDER[int(state)] == engine._session_state
 
 
+def _ulid_ms_ago(ms: int) -> str:
+    """A ULID minted ``ms`` milliseconds ago."""
+    stamp = time.time_ns() // 1_000_000 - ms
+    head = "".join(_B32[(stamp >> (5 * k)) & 31] for k in range(9, -1, -1))
+    return head + new_ulid()[10:]
+
+
 class TestTheRunLoopSamples:
     """I31: the real loop times 1 message in SAMPLE_EVERY, counts all."""
 
@@ -712,6 +734,7 @@ class TestTheRunLoopSamples:
         n_msgs: int,
         idle_passes: int,
         shutdown: Any = lambda: None,
+        envelope: Envelope | None = None,
     ) -> None:
         """Feed the real run() loop ``n_msgs`` order.new messages, then
         ``idle_passes`` idle polls, then stop it."""
@@ -721,6 +744,8 @@ class TestTheRunLoopSamples:
             em.TOPIC_ORDER_NEW,
             order_payload(Side.BUY, OrderType.LIMIT, 10, "GW01", price=99.0),
         )
+        if envelope is not None:
+            frames = [*frames, envelope.to_frame()]
 
         class Pull:
             def recv_multipart(self) -> list[bytes]:
@@ -771,6 +796,16 @@ class TestTheRunLoopSamples:
         assert writer is None
         assert "engine-checkpoint" not in threads
 
+    def test_the_wait_since_the_sender_minted_the_id_is_sampled(
+        self, engine: Any, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """WP-HPL06: an order whose id is half a second old waited half a
+        second before its dispatch."""
+        envelope = Envelope(msg_id=_ulid_ms_ago(500))
+        self._run_burst(engine, monkeypatch, 1, 1, envelope=envelope)
+        waited = _value(engine.metrics.timing_samples(), "engine.queue_ms_p99")
+        assert 500 <= waited < 5_000
+
     def test_a_burst_is_counted_exactly_and_sampled(
         self, engine: Any, monkeypatch: pytest.MonkeyPatch
     ) -> None:
@@ -798,7 +833,7 @@ class TestTheRunLoopSamples:
         )
         self._run_burst(engine, monkeypatch, 1, 1)
 
-        [(wall, _gc, cpu)] = engine.metrics._orders.since(0)
+        [(wall, _gc, cpu, _queue)] = engine.metrics._orders.since(0)
         assert wall >= 15_000_000
         assert cpu < 5_000_000
         engine.metrics.timing_samples()
@@ -940,6 +975,7 @@ def test_the_beacon_carries_every_metric_of_the_design(engine: Any) -> None:
         "engine.handle_us_p99_ex_gc",
         "engine.handle_us_p99_cpu",
         "engine.handle_samples",
+        "engine.queue_ms_p99",
         "engine.other_us_p99",
         "engine.other_us_max",
         "engine.busy_pct",

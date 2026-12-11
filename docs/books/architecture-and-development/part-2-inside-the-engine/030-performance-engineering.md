@@ -686,6 +686,15 @@ single `json.dumps(payload, indent=2)` writes; a checkpoint of 9,000 orders
 takes about half a second of writer time, and the loop never waits more
 than a couple of milliseconds for it.
 
+A halt has to reach the disk at once, so that a crash right after one
+still restarts halted. It used to force a full checkpoint, and at the open
+the circuit breakers trip and reopen several times a second: every 200 ms
+maintenance tick took a full snapshot, and orders queued for seconds. A
+halt change now writes `book_stats.json` alone, where the halts live
+(about 2 ms); the orders and combos keep the 10 s interval. The writer's
+newest-wins rule is per file, so a halt-only write never drops a full
+checkpoint that is still waiting.
+
 ### Sampled instrumentation and preallocated rings
 
 Measuring the engine must not slow the engine. Reading the clock costs about
@@ -999,6 +1008,7 @@ The engine publishes its own latency in the health beacon:
 | `handle_us_p50` / `p99` | Order-entry handling time over a rolling 60 s window |
 | `handle_us_p99_ex_gc` | The same with each sample's collection time subtracted |
 | `handle_us_p99_cpu` | The p99 of the time the engine thread was on a CPU during each sample |
+| `queue_ms_p99` | The p99 of how long each sampled order waited before its handling began, from the time in its message id |
 | `gc_pause_us_max` | Longest single collection in the window |
 | `gc_time_pct` | Share of wall time spent collecting |
 
@@ -1021,6 +1031,17 @@ Slow dispatch: order.new AAPL in PRE_OPEN took 26.6 ms (on CPU 0.5 ms, GC 0.0 ms
 
 Session transitions show up there too; moving into CONTINUOUS or CLOSED
 takes about 120 ms of CPU on a 300-symbol book, by design.
+
+The handling time is only part of what a trader waits for. The engine
+handles one message at a time, so a message also waits behind every message
+before it, and ZeroMQ does not report how many are queued. `queue_ms_p99`
+measures that wait directly: the gateway minted the message's id (a ULID,
+which starts with the time in milliseconds) when it sent it, and the engine
+subtracts that from the wall clock when it starts handling the message. It
+includes the transport, normally well under a millisecond. When it is
+seconds while `handle_us_p99` is still small, the loop was busy with
+something other than the messages: look at `busy_pct` and at the
+maintenance work, such as checkpoints.
 
 Order entry is reported separately from other topics. Early dashboards mixed
 them, and a 2 % share of expensive book-snapshot requests (about 2.2 ms each)

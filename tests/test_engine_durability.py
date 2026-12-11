@@ -272,6 +272,41 @@ def test_the_checkpoint_runs_every_ten_seconds(tmp_path: Path) -> None:
     assert snapshot.call_count == 2
 
 
+def test_a_halt_change_writes_only_the_halts_and_keeps_the_interval(
+    tmp_path: Path,
+) -> None:
+    """WP-HPL05: at the open the breakers trip and reopen several times a
+    second; a full snapshot on each change queued orders for seconds (wp17
+    soak). A halt change writes book_stats.json, where the halts live."""
+    engine = _engine_without_sockets(tmp_path)
+    engine._book("AAPL")
+    stats = tmp_path / "stats.json"
+    with (
+        patch("edumatcher.engine.main.GTC_ORDERS_FILE", tmp_path / "gtc.json"),
+        patch("edumatcher.engine.main.GTC_COMBOS_FILE", tmp_path / "combos.json"),
+        patch("edumatcher.engine.main.BOOK_STATS_FILE", stats),
+        patch("edumatcher.engine.main.gtc_orders_payload", return_value=[]) as orders,
+        patch("edumatcher.engine.main.time.monotonic") as now,
+    ):
+        now.return_value = 1000.0
+        engine._flush_persistence()  # full
+        stats.unlink()
+        engine.metrics.gtc_flush_ms = -1.0
+        engine._halted_symbols["AAPL"] = True
+        now.return_value = 1003.0
+        engine._flush_persistence()  # the halt alone
+        assert orders.call_count == 1
+        assert stats.exists()
+        assert engine._saved_halts == engine._halt_records() != {}
+        assert engine.metrics.gtc_flush_ms == -1.0  # the full snapshot's gauge
+        now.return_value = 1006.0
+        engine._flush_persistence()  # nothing changed, interval not up
+        assert orders.call_count == 1
+        now.return_value = 1010.0
+        engine._flush_persistence()  # ten seconds after the last full one
+        assert orders.call_count == 2
+
+
 def test_a_failed_checkpoint_does_not_end_the_session(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:

@@ -5,8 +5,10 @@ wp16 soak 2026-12-10 (§4): checkpoint fix confirmed, one p99 CRIT left
 (off-CPU, after a close), one forensics oracle bug (X61). X61, WP-HPL03 and the
 10 s checkpoint committed (ca9feb440). wp17 soak 2026-12-11 (§6): 53/53;
 the checkpoint writer's serialisation holds the GIL and is now the main
-source of slow dispatches. WP-HPL04 done 2026-12-11, uncommitted (§7);
-next: a soak to confirm. Follows the wp15
+source of slow dispatches. WP-HPL04 committed (6ce424253, §7). §8:
+pm-audit needs no change; order queueing at the opens comes from
+halt-forced full checkpoints. WP-HPL05 and WP-HPL06 done 2026-12-11,
+uncommitted (§9); next: a soak to confirm HPL04-06. Follows the wp15
 soak (Sim-Time-Scale workplan §9).
 
 ## 1. What the wp15 soak showed
@@ -431,3 +433,151 @@ Checks: full suite 17,425 passed (92 %), black, flake8, mypy, pyright,
 Next soak checks: beacons with a dispatch ≥ 50 ms back to ~0 (wp17: 253),
 the slowest sampled dispatch ≤ wp15's 47 ms, fewer off-CPU slow-dispatch
 lines than wp17's 405, `checkpoint_write_ms` around 0.5 s.
+
+## 8. Does pm-audit need batching or a writer thread? (2026-12-11)
+
+Question: `audit.feed_lag_ms` reached 2.5–2.7 s in wp16/wp17 (p99 ~480 ms).
+Is pm-audit too slow, and should it batch writes or write on a thread?
+
+**No.** pm-audit keeps up, and most of what its lag gauge shows is not its
+own delay:
+
+- **It already batches.** One `write` per 100 lines (or at least every
+  10 s), `fsync` at most once a second, file rolls and zstd archiving in a
+  separate process.
+- **It keeps up at the open.** wp17's open (02:16:56–02:18:30): pm-audit
+  recorded up to 18,700 messages/s; its backlog (messages the engine had
+  created, by msg id, minus messages recorded) peaked at ~7,100 for one
+  second at the first burst and stayed under ~4,200 (about 0.5 s of
+  traffic) after that. No loss all run (`missed_messages`,
+  `sequence_discontinuities`, `decode_errors` 0); the 200,000 receive HWM
+  is ~40× the largest backlog. Mean receive-thread CPU 9 %.
+- **The disk is not the problem.** Writing like pm-audit at the open's rate
+  (70 KB `write`s at 150/s, `fsync` every second) on the same btrfs volume:
+  `write` p99 0.2 ms, `fsync` ≤ 6 ms, unchanged with a SQLite WAL writer,
+  a 6 MB checkpoint and a 10 MB/s appender running next to it.
+- **It is off the trading path.** The engine publishes; a slow subscriber
+  can only fall behind or (past its HWM) drop, never slow the engine.
+
+**What the 2–3 s really is.** The late lines are all inbound commands
+(`order.new`, `order.cancel`, `order.amend`, OCO, combo): in the busiest
+minute, half of the `order.new` lines were ≥ 1 s late, while acks, fills,
+trades and book messages were not late at all. A command keeps the msg id
+its gateway gave it, so its "lag" includes the time it waited in the
+engine's input queue. That queue is the finding:
+
+| Gateway msg id → engine `order.ack` | wp15 | wp17 |
+|---|---|---|
+| p50 / p90 | 5 / 193 ms | 5 / 198 ms |
+| p99 / p99.9 / max | 1,124 / 1,790 / 2,592 ms | 1,546 / 2,684 / 3,121 ms |
+| orders waiting ≥ 100 ms / ≥ 1 s | 17.5 % / 1.3 % | 17.9 % / 1.8 % |
+| minute :17 (the open) p99, share ≥ 1 s | 1,579 ms, 4.9 % | 2,494 ms, 7.2 % |
+| continuous minutes :19–:32 p99 | 184–480 ms | 168–402 ms |
+
+(`acklat.py` in the run directory; both stamps are on the same host clock,
+and pm-audit's own delay is not in it.)
+
+**Why the engine queues at the open: halt-forced full checkpoints.**
+`_flush_persistence` writes a checkpoint whenever the halt set changed
+(`halts != self._saved_halts`), not only every 10 s. At the open the
+breakers trip and reopen continuously: 3–9 halt/resume events every
+second from 02:16:56 to past 02:18:20. So every 200 ms maintenance tick
+takes a full checkpoint: a 34–80 ms snapshot of every resting order on
+the loop (`gtc_flush_ms` at 02:17), up to five times a second, i.e.
+roughly 20–40 % of the loop, plus the writer serialising non-stop (its
+thread at 22–39 % CPU in those windows, against ~1 % for one checkpoint
+per 10 s), competing for the GIL. The engine thread ran only 54–71 % with
+seconds of orders queued, acking 1,000–1,500 orders/s. Over the run there
+were ~5,900 halt changes against 2,520 periodic checkpoints, so most
+checkpoints are halt-forced, and most of those fall in the first two
+minutes of each sim day. wp15 (checkpoint on the loop) had the same
+pattern; HPL02/HPL04 make each checkpoint cheaper for the loop but not
+fewer.
+
+### Proposed
+
+- **WP-HPL05 — a halt change saves only the halts.** The halts live in
+  `book_stats.json` (~340 KB, ~2 ms to build and dump). On a halt-only
+  change, checkpoint that file alone and leave the orders and combos to
+  the 10 s cadence; a restart already accepts orders up to 10 s old, and
+  the halt state stays as fresh as now. Expected: no full snapshot more
+  than every 10 s, the open's ack p99 down from ~2.5 s, fewer
+  ≥ 1 s orders. Check why halts were made to force a checkpoint (restart
+  while halted) and keep that test passing.
+- **WP-HPL06 — measure the queue, and keep pm-audit's gauge honest.** An
+  engine gauge `engine.queue_ms_p99`: for sampled commands, dispatch start
+  minus the time in the command's msg id (gateway send to engine pickup),
+  the number traders feel and that no metric shows today. And
+  `audit.feed_lag_ms` over engine-originated messages only (or a separate
+  gauge for commands), so it measures pm-audit and no longer looks like an
+  audit problem.
+
+Not proposed: batching or a writer thread in pm-audit (it is neither
+CPU- nor I/O-bound and has 40× buffer headroom).
+
+## 9. WP-HPL05 and WP-HPL06 (done 2026-12-11)
+
+### WP-HPL05: a halt change writes only the halts
+
+Why halts forced a checkpoint: L021 (WP-FL03), so an operator halt
+survives an abrupt exit and a restart re-announces it. Only
+`book_stats.json` carries the halts, and the restart tests
+(`test_engine_restart_contract.py`, halts across a restart) read the halts
+from that file and the orders from the live engine, so they hold as
+before.
+
+As built (`engine/main.py::_flush_persistence`): a checkpoint is *full*
+when forced or when `_PERSIST_INTERVAL_SEC` has passed since the last full
+one; a halt change in between submits `BOOK_STATS_FILE` alone and leaves
+`_last_persist` as it is, so the next full checkpoint stays on its 10 s
+cadence. `engine.gtc_flush_ms` is set by full checkpoints only (a 2 ms
+halt-only write would hide the snapshot cost at the open); the debug
+counters are `persist_checkpoints` and `persist_halt_checkpoints`.
+
+`CheckpointWriter` newest-wins is now per file (`_pending` is a dict keyed
+by path, merged on submit): before, a halt-only submit would have replaced
+a full checkpoint still waiting, and its orders would never be written.
+
+Tests: `test_engine_durability.py::test_a_halt_change_writes_only_the_halts_and_keeps_the_interval`
+(full at t, halt at t+3 writes the stats file without a snapshot and
+leaves `gtc_flush_ms`, nothing at t+6, full at t+10; fails on the old code
+with 2 snapshots) and
+`test_engine_checkpoint_writer.py::test_a_partial_checkpoint_keeps_the_other_pending_files`.
+
+### WP-HPL06: measure the queue; pm-audit's gauge measures pm-audit
+
+- **`engine.queue_ms_p99`.** For each sampled dispatch the loop reads the
+  wall clock and subtracts the time in the sender's ULID (`cause.msg_id`,
+  already decoded for causality), clamped at 0; -1 when there is no
+  envelope. Stored in the latency ring beside the other per-sample
+  figures; the gauge is the p99 over the order-entry samples of the last
+  60 s that have a known wait. Cost: one `time.time_ns()` and one
+  `ulid_millis` on 1 message in 16.
+- **`audit.feed_lag_ms`** leaves out topics on the `engine_push` transport
+  (`TOPIC_REGISTRY`): every command the engine echoes is one, and nothing
+  the engine originates is.
+
+Tests: `test_engine_metrics.py`: the p99 over order entry with a known
+wait (unknown and non-order samples left out); the real `run()` loop
+records ~500 ms for an order whose id was minted 500 ms earlier (fails
+without the loop wiring); the beacon's metric set includes the new gauge.
+`test_audit_main_runtime.py::test_feed_lag_leaves_out_the_commands_the_engine_echoes`
+(`order.new` and `risk.symbol_halt` 3 s old: recorded, lag 0).
+
+Docs: performance chapter (halt-only write, `queue_ms_p99` and how to read
+it), operator persistence chapter (only `book_stats.json` on a halt),
+operator audit-trail chapter (what `feed_lag_ms` leaves out and why),
+Operator-Dashboard §8.4 row and the `audit.feed_lag_ms` row.
+
+Not done: no dashboard panel or monitor threshold for `queue_ms_p99`; the
+beacon carries it, and pm-monitor's snapshot passes it on like every
+unlabelled engine gauge, so the soak analysis can read it.
+
+Checks: full suite 17,430 passed, 2 skipped (92.5 %), black, flake8, mypy,
+pyright, `make _check` clean.
+
+Next soak checks: `persist_checkpoints` about 2,520 for 7 h with no
+halt-forced full ones; at the open (minute :17) the gateway→ack p99 well
+under wp17's 2.5 s and the share of orders waiting ≥ 1 s well under 7.2 %
+(`acklat.py`); `engine.queue_ms_p99` tracks that p99; `audit.feed_lag_ms`
+peaks well under a second; plus the HPL04 checks in §7.

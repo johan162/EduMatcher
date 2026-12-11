@@ -108,30 +108,36 @@ GATEWAY_COUNTERS: tuple[str, ...] = (
 
 class _LatencyRing:
     """The last LATENCY_RING sampled durations of one message class, each
-    with when it started, how much of it was garbage collection and how much
-    of it the engine thread was on a CPU."""
+    with when it started, how much of it was garbage collection, how much
+    of it the engine thread was on a CPU, and how long the message waited
+    before it (ms, -1 when unknown)."""
 
-    __slots__ = ("duration", "started", "gc", "cpu", "pos")
+    __slots__ = ("duration", "started", "gc", "cpu", "queue", "pos")
 
     def __init__(self) -> None:
         self.duration = [0] * LATENCY_RING
         self.started = [0] * LATENCY_RING
         self.gc = [0] * LATENCY_RING
         self.cpu = [0] * LATENCY_RING
+        self.queue = [-1] * LATENCY_RING
         self.pos = 0
 
-    def add(self, started_ns: int, duration_ns: int, gc_ns: int, cpu_ns: int) -> None:
+    def add(
+        self, started_ns: int, duration_ns: int, gc_ns: int, cpu_ns: int, queue_ms: int
+    ) -> None:
         i = self.pos & _RING_MASK
         self.duration[i] = duration_ns
         self.started[i] = started_ns
         self.gc[i] = gc_ns
         self.cpu[i] = cpu_ns
+        self.queue[i] = queue_ms
         self.pos += 1
 
-    def since(self, since_ns: int) -> list[tuple[int, int, int]]:
-        """(duration, gc, cpu) of every sample started at or after ``since_ns``."""
+    def since(self, since_ns: int) -> list[tuple[int, int, int, int]]:
+        """(duration, gc, cpu, queue) of every sample started at or after
+        ``since_ns``."""
         return [
-            (self.duration[i], self.gc[i], self.cpu[i])
+            (self.duration[i], self.gc[i], self.cpu[i], self.queue[i])
             for i in range(min(self.pos, LATENCY_RING))
             if self.started[i] >= since_ns
         ]
@@ -301,6 +307,7 @@ class EngineMetrics:
         started_ns: int | None = None,
         gc_ns: int = 0,
         cpu_ns: int | None = None,
+        queue_ms: int = -1,
         order: bool = True,
         topic: str = "",
         symbol: str = "",
@@ -314,7 +321,9 @@ class EngineMetrics:
         running message count, so ``msgs_in`` stays exact without an
         attribute update on every message. ``gc_ns`` is the collection time
         inside the dispatch; ``cpu_ns`` the engine thread's CPU time in it
-        (None: all of it); ``order`` is False for anything but order entry.
+        (None: all of it); ``queue_ms`` how long the message waited between
+        its sender minting its id and this dispatch (-1: unknown);
+        ``order`` is False for anything but order entry.
         ``topic``, ``symbol`` and ``phase`` only name a slow dispatch in the
         window's log line (WP-HPL01 A2).
         """
@@ -326,7 +335,7 @@ class EngineMetrics:
         if cpu_ns is None:
             cpu_ns = duration_ns
         (self._orders if order else self._other).add(
-            started_ns, duration_ns, gc_ns, cpu_ns
+            started_ns, duration_ns, gc_ns, cpu_ns, queue_ms
         )
         self._dispatch_ns += duration_ns
         self._dispatch_samples += 1
@@ -385,10 +394,11 @@ class EngineMetrics:
         now_ns = time.perf_counter_ns() if now_ns is None else now_ns
         since = now_ns - LATENCY_HORIZON_NS
         orders = self._orders.since(since)
-        recent = sorted(d for d, _, _ in orders)
-        ex_gc = sorted(d - g for d, g, _ in orders)
-        on_cpu = sorted(c for _, _, c in orders)
-        other = sorted(d for d, _, _ in self._other.since(since))
+        recent = sorted(d for d, _, _, _ in orders)
+        ex_gc = sorted(d - g for d, g, _, _ in orders)
+        on_cpu = sorted(c for _, _, c, _ in orders)
+        queued = sorted(q for _, _, _, q in orders if q >= 0)
+        other = sorted(d for d, _, _, _ in self._other.since(since))
         pauses = [
             self._gc_pause[i]
             for i in range(min(self._gc_pos, GC_RING))
@@ -432,6 +442,7 @@ class EngineMetrics:
             gauge("engine.handle_us_p99_ex_gc", percentile(ex_gc, 99) / 1000.0),
             gauge("engine.handle_us_p99_cpu", percentile(on_cpu, 99) / 1000.0),
             gauge("engine.handle_samples", len(recent)),
+            gauge("engine.queue_ms_p99", percentile(queued, 99)),
             gauge("engine.other_us_p99", percentile(other, 99) / 1000.0),
             gauge("engine.other_us_max", (other[-1] if other else 0) / 1000.0),
             gauge("engine.busy_pct", busy_pct),

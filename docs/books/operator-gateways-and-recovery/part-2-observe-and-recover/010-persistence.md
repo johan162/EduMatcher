@@ -479,8 +479,9 @@ back on restore, so values round-trip exactly regardless of a symbol's `tick_dec
 ```
 
 A halted symbol also has a `halt` entry (its level and source). The engine
-writes the file as soon as a halt starts or ends, not only at the next
-checkpoint, so a crash right after a halt still restarts with it. What a
+writes this file as soon as a halt starts or ends, not only at the next
+checkpoint, so a crash right after a halt still restarts with it. It writes
+only this file then; the orders keep their 10 s checkpoint. What a
 restart does with each kind of halt is step 6a of
 [At Startup](#at-startup).
 

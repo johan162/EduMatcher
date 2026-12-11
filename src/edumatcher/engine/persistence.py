@@ -180,16 +180,18 @@ class CheckpointWriter:
     loop up to 632 ms every 5 s (wp15 soak). It serialises in slices with a
     pause between them (WP-HPL04), so it never holds the GIL for long.
 
-    Only the newest checkpoint waits: one submitted while another is being
-    written replaces any older one still pending, so the files never go
-    backwards and nothing queues up behind a slow disk. A failed write is
+    Only the newest version of each file waits: one submitted while another
+    is being written replaces any older one still pending, so the files never
+    go backwards and nothing queues up behind a slow disk. A submit of some
+    files leaves the others pending (WP-HPL05: a halt change sends
+    ``book_stats.json`` alone, and must not drop pending orders). A failed write is
     logged and counted, and the previous files stay intact (the writes are
     atomic), as before.
     """
 
     def __init__(self) -> None:
         self._cond = threading.Condition()
-        self._pending: list[tuple[Path, Any]] | None = None
+        self._pending: dict[Path, Any] | None = None
         self._busy = False
         self._closed = False
         #: How long the last successful write took, in ms.
@@ -207,7 +209,7 @@ class CheckpointWriter:
         with self._cond:
             if self._closed:
                 raise RuntimeError("checkpoint writer is closed")
-            self._pending = files
+            self._pending = {**(self._pending or {}), **dict(files)}
             self._cond.notify_all()
 
     def drain(self) -> None:
@@ -230,7 +232,7 @@ class CheckpointWriter:
                     self._cond.wait()
                 if self._pending is None:
                     return  # closed, nothing left to write
-                files, self._pending = self._pending, None
+                files, self._pending = list(self._pending.items()), None
                 self._busy = True
             started = time.perf_counter()
             try:

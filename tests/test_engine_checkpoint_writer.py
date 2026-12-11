@@ -6,6 +6,9 @@ busy disk the in-loop write took up to 632 ms every 5 s (wp15 soak).
 WP-HPL04: the writer serialises in slices with a pause between them, because
 one ``json.dumps`` holds the GIL for the whole call and the loop's
 dispatches waited behind it for up to ~110 ms (wp17 soak).
+
+WP-HPL05: newest wins per file, so a halt change's book_stats alone does not
+drop a full checkpoint still pending.
 """
 
 from __future__ import annotations
@@ -97,6 +100,28 @@ class TestCheckpointWriter:
             w.close()
         assert gate.written == [1, 3]
         assert _read(path) == 3
+
+    def test_a_partial_checkpoint_keeps_the_other_pending_files(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """WP-HPL05: a halt change sends book_stats alone; the orders of a
+        full checkpoint still pending must not be dropped for it."""
+        gate = _Gate(monkeypatch)
+        w = CheckpointWriter()
+        orders, stats = tmp_path / "orders.json", tmp_path / "stats.json"
+        try:
+            w.submit([(stats, "first")])
+            assert gate.entered.wait(5)
+            w.submit([(orders, "full"), (stats, "full")])
+            w.submit([(stats, "halt")])
+            gate.release.set()
+            w.drain()
+        finally:
+            gate.release.set()
+            w.close()
+        assert gate.written == ["first", "full", "halt"]
+        assert _read(orders) == "full"
+        assert _read(stats) == "halt"
 
     def test_a_failed_write_is_counted_and_the_next_one_goes_on(
         self,
