@@ -2,7 +2,7 @@
 # Install and start miquiz, the Market Infrastructure Quiz, from its
 # published container image.
 #
-#   curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/deploy/install.sh | bash
 #
 # With options (note the '-s --' so bash passes them on to the script):
 #

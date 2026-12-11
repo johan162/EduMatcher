@@ -973,9 +973,10 @@ As built (2026-12-11), with checks still open:
 
 One-command install (2026-12-11, owner's request, after MQ16):
 
-- `curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash`.
+- `curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/deploy/install.sh | bash`.
   It works like EduMatcher's curl installer, but there is no compose and no
-  version in any URL. The installer, served from `main`, picks the newest
+  version in any URL. The installer, served from `HEAD` (the default branch,
+  `develop`; `main` is EduMatcher's release branch), picks the newest
   final `miquiz-vX.Y.Z` tag through the GitHub API (miquiz has no GitHub
   releases), pins it in `~/.miquiz/miquiz.env`, and fetches `miquiz.sh`
   from that tag. It chowns the data directory from a throwaway root

@@ -177,7 +177,7 @@ their own tag, `1.1.0-rc1`. `X.Y` and `latest` move only for a final
 `miquiz-vX.Y.Z`. A failed run can be repeated from the *Actions* tab with
 *Run workflow* and the tag.
 
-**The installer finds releases by tag.** `install.sh` (served from `main`)
+**The installer finds releases by tag.** `install.sh` (served from `HEAD`, the default branch `develop`)
 asks GitHub for the `miquiz-v*` tags, takes the newest final one, and fetches
 `deploy/miquiz.sh` from that tag. A release tag must therefore contain
 `deploy/miquiz.sh` (every tag from this version on does). Release

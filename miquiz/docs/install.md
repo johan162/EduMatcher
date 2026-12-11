@@ -46,7 +46,7 @@ Day-to-day running (backup, restore, upgrade, the end of a course) is in
 ## Install with one command
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/deploy/install.sh | bash
 ```
 
 ```text
@@ -91,7 +91,7 @@ What the command does:
 Options go after `bash -s --`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash -s -- --port 80 --dir /srv/miquiz
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/deploy/install.sh | bash -s -- --port 80 --dir /srv/miquiz
 ```
 
 | Option | Meaning |
@@ -107,7 +107,7 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/dep
 To read the script before running it:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh
+curl -fsSLO https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/deploy/install.sh
 less install.sh
 bash install.sh
 ```
@@ -152,7 +152,7 @@ control script:
 
 ```bash
 mkdir miquiz && cd miquiz
-curl -fsSLO https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/compose.yaml
+curl -fsSLO https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/compose.yaml
 echo "MIQUIZ_TAG=1.2.0" > .env                 # pin a release for the course
 mkdir miquiz-data && podman unshare chown 10001:10001 miquiz-data   # see the table below
 podman compose up -d                           # or: docker compose up -d

@@ -12,7 +12,7 @@ and works without internet access. With Podman or Docker installed, one
 command sets it up:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/deploy/install.sh | bash
 ```
 
 ## The guides

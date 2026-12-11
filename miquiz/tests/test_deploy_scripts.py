@@ -144,6 +144,11 @@ def test_the_control_script_runs_the_hardened_container() -> None:
 
 def test_the_installer_takes_the_control_script_from_the_release_tag() -> None:
     text = INSTALL.read_text(encoding="utf-8")
+    assert (
+        "githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/deploy/install.sh"
+        in text
+    )
+    assert "/main/" not in text
     assert "local ref=${MIQUIZ_REF:-miquiz-v$version}" in text
     assert '"$RAW_BASE/$ref/miquiz/deploy/miquiz.sh"' in text
 
@@ -158,5 +163,7 @@ def test_published_install_lines_carry_no_version() -> None:
     ]
     assert lines, "the docs show the one-line install"
     for line in lines:
-        assert "/main/miquiz/" in line, line
+        # HEAD is the repository's default branch (develop). Not main: that is
+        # EduMatcher's release branch and need not carry miquiz.
+        assert "/HEAD/miquiz/" in line, line
         assert not re.search(r"miquiz-v\d", line), line
