@@ -10,6 +10,7 @@ the web site (MkDocs, `../mkdocs.yml`).
 | PDF, A4 dark (screen) | ″ | `…_dark_a4-<version>.pdf` |
 | PDF, B5 light | ″ | `…_b5-<version>.pdf` |
 | PDF, B5 dark (tablet) | ″ | `…_dark_b5-<version>.pdf` |
+| The four PDFs, zipped | `make docs-bundle` | `dist/docs/miquiz-handbook-bundle-<version>.zip` |
 | EPUB 3 | `make docs-epub` | `dist/docs/miquiz-handbook-<version>.epub` |
 | Web site | `make docs-html` | `site/`, with the books under `downloads/` |
 | All of it | `make docs-all` | |

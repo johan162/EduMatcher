@@ -107,6 +107,8 @@ BOOK_META = $(shell python3 $(DOCS_KIT)/assemble.py --meta $(1))
 BOOK_INPUTS := $(shell python3 $(DOCS_KIT)/assemble.py --sources 2>/dev/null)
 BOOK_PDFS := $(foreach v,$(BOOK_VARIANTS),$(DOCS_DIST)/$(BOOK)_$(v)-$(VERSION).pdf)
 BOOK_EPUB := $(DOCS_DIST)/$(BOOK)-$(VERSION).epub
+# The four PDFs in one zip: a release asset of the EduMatcher GitHub release.
+BOOK_BUNDLE := $(DOCS_DIST)/$(BOOK)-bundle-$(VERSION).zip
 BOOK_COVER_PNG := $(DOCS_BUILD)/cover.png
 BOOK_COVER := $(DOCS_BUILD)/cover.jpg
 BOOK_FONTS := $(abspath $(DOCS_KIT)/cover/fonts)
@@ -115,11 +117,13 @@ BOOK_FILTERS := --lua-filter $(DOCS_KIT)/filters/parts.lua \
 	--lua-filter $(DOCS_KIT)/filters/admonitions.lua
 LATEX_ENGINE ?= xelatex
 
-.PHONY: docs-all docs-pdf docs-epub docs-html docs-serve docs-cover docs-clean docs-check-tools
+.PHONY: docs-all docs-pdf docs-bundle docs-epub docs-html docs-serve docs-cover docs-clean docs-check-tools
 
-docs-all: docs-pdf docs-epub docs-html ## Build the handbook: 4 PDFs, the EPUB and the site
+docs-all: docs-pdf docs-bundle docs-epub docs-html ## Build the handbook: 4 PDFs, their zip, the EPUB and the site
 
 docs-pdf: docs-check-tools $(BOOK_PDFS) ## Build the handbook PDFs (A4, B5, each light and dark)
+
+docs-bundle: $(BOOK_BUNDLE) ## Zip the four handbook PDFs into one bundle
 
 docs-epub: $(BOOK_EPUB) ## Build the handbook EPUB
 
@@ -172,6 +176,12 @@ $(eval $(call BOOK_PDF_RULE,a4,a4))
 $(eval $(call BOOK_PDF_RULE,b5,b5))
 $(eval $(call BOOK_PDF_RULE,dark_a4,a4))
 $(eval $(call BOOK_PDF_RULE,dark_b5,b5))
+
+# -j: the PDFs only, without their directories. Rebuilt whole, so a stale
+# PDF of an older version never lingers in it.
+$(BOOK_BUNDLE): $(BOOK_PDFS)
+	rm -f $@
+	zip -9 -j -q $@ $^
 
 $(BOOK_EPUB): $(DOCS_BUILD)/book.md $(BOOK_COVER) $(DOCS_KIT)/epub.css.in $(DOCS_KIT)/epub_a11y.py $(wildcard $(DOCS_KIT)/filters/*.lua)
 	@echo "docs: building $(notdir $@)"

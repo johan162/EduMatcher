@@ -132,7 +132,7 @@ so it works the same in a standalone checkout.
 
 ```bash
 poetry install --with docs
-make docs-all       # dist/docs/*.pdf, dist/docs/*.epub and site/
+make docs-all       # dist/docs/: the PDFs, their zip and the EPUB; and site/
 make docs-serve     # the site with live reload
 ```
 
@@ -142,6 +142,13 @@ DejaVu fonts, and Chrome or Chromium for the cover. See
 `.github/workflows/miquiz-docs.yml` builds everything on pull requests that
 touch the docs and on `miquiz-v*` tags, checks the EPUB with epubcheck, and
 keeps the books and the site as workflow artifacts.
+
+The handbook also ships with each **EduMatcher** GitHub release:
+`scripts/mkbld.sh` runs `make -C miquiz docs-bundle docs-epub`, and
+`scripts/mkghrelease.sh` attaches `miquiz-handbook-bundle-<version>.zip` (the
+four PDFs) and `miquiz-handbook-<version>.epub`, named by miquiz's own
+version in `pyproject.toml`. That needs this `.venv` with the `docs` group
+on the release machine.
 
 ## Releasing
 

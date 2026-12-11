@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import tomllib
+import zipfile
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -239,3 +240,31 @@ def test_the_epub_gets_a_real_date() -> None:
     epub_rule = makefile.split("$(BOOK_EPUB):", 1)[1].split("\n\n", 1)[0]
     assert '--metadata date="$(shell date -u +%Y-%m-%d)"' in epub_rule
     assert 'date="v$(VERSION)' not in epub_rule
+
+
+@pytest.mark.skipif(
+    shutil.which("make") is None or shutil.which("zip") is None,
+    reason="make or zip not installed",
+)
+def test_the_bundle_zips_the_four_pdfs(tmp_path: Path) -> None:
+    version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
+    variants = ["a4", "b5", "dark_a4", "dark_b5"]
+    pdfs = [f"miquiz-handbook_{v}-{version}.pdf" for v in variants]
+    for name in pdfs:
+        (tmp_path / name).write_bytes(b"%PDF-1.5 " + name.encode())
+    # -o: take the stand-in PDFs as up to date instead of rebuilding them.
+    keep = [arg for name in pdfs for arg in ("-o", str(tmp_path / name))]
+    done = subprocess.run(
+        ["make", "--no-print-directory", "docs-bundle", f"DOCS_DIST={tmp_path}", *keep],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    bundle = tmp_path / f"miquiz-handbook-bundle-{version}.zip"
+    with zipfile.ZipFile(bundle) as archive:
+        assert sorted(archive.namelist()) == sorted(pdfs)  # flat, no directories
+        assert archive.read(pdfs[0]).startswith(b"%PDF")
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    assert re.search(r"^docs-all:.*\bdocs-bundle\b", makefile, re.M)

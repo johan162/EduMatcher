@@ -323,6 +323,14 @@ build_docs() {
         fi
     fi
 
+    # The miquiz handbook: release assets of the GitHub release (mkghrelease.sh
+    # attaches the PDF zip and the EPUB). miquiz is its own Poetry project and
+    # builds with its own venv: poetry install --with docs in miquiz/.
+    if [ -d "miquiz" ]; then
+        print_sub_step "Building the miquiz handbook (PDF bundle and EPUB)"
+        run_command "make -C miquiz -j${NUM_CORES} docs-bundle docs-epub" "Building the miquiz handbook"
+    fi
+
     # Step 5.3: Build HTML docs site/
     print_sub_step "Generating HTML version of User Guide for site/ ..."
     run_command "make -C docs -j${NUM_CORES} docs" "Building HTML docs with Makefile"
