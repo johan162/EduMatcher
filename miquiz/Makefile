@@ -159,9 +159,9 @@ $(BOOK_EPUB): $(DOCS_BUILD)/book.md $(BOOK_COVER) $(DOCS_KIT)/epub.css.in $(DOCS
 		--epub-embed-font=$(BOOK_FONTS)/Montserrat-SemiBold.otf \
 		--epub-embed-font=$(BOOK_FONTS)/Montserrat-Black.otf \
 		--metadata title="$(call BOOK_META,title)" \
-		--metadata subtitle="$(call BOOK_META,subtitle)" \
+		--metadata subtitle="$(call BOOK_META,subtitle) (miquiz $(VERSION))" \
 		--metadata author="$(call BOOK_META,author)" \
-		--metadata date="v$(VERSION)" --metadata lang=en-GB \
+		--metadata date="$(shell date -u +%Y-%m-%d)" --metadata lang=en-GB \
 		$(foreach f,$(BOOK_FILTERS),$(if $(filter --lua-filter,$(f)),$(f),$(abspath $(f)))) \
 		book.md -o $(abspath $@)
 	$(DOCS_PY) $(DOCS_KIT)/epub_a11y.py $@

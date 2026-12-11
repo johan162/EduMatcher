@@ -230,3 +230,12 @@ def test_ci_installs_every_latex_package_the_templates_load() -> None:
     for package in LATEX_COLLECTIONS:
         assert package in apt, package
     assert "texlive-pictures" in apt  # pgf, which tcolorbox loads
+
+
+def test_the_epub_gets_a_real_date() -> None:
+    # epubcheck rejects an empty dc:date, which is what pandoc writes when the
+    # date it is given is not a date (the version "v0.1.1" once was).
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    epub_rule = makefile.split("$(BOOK_EPUB):", 1)[1].split("\n\n", 1)[0]
+    assert '--metadata date="$(shell date -u +%Y-%m-%d)"' in epub_rule
+    assert 'date="v$(VERSION)' not in epub_rule
