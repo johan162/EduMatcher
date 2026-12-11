@@ -1,0 +1,7 @@
+<dl class="facts exam-facts">
+  <dt>Questions</dt><dd>{{ c.p.effective_count }}</dd>
+  <dt>Time</dt><dd>{% if c.p.time_limit_minutes %}{{ c.p.time_limit_minutes }} minutes{% else %}No limit{% endif %}</dd>
+  <dt>Pass mark</dt><dd>{{ c.p.pass_percent }} %</dd>
+  <dt>Attempts</dt><dd>{{ c.a.attempts_used }} used{% if c.a.attempts_allowed %} of {{ c.a.attempts_allowed }}{% else %}, no limit{% endif %}</dd>
+  {% if c.window %}<dt>Window</dt><dd>{{ c.window }}</dd>{% endif %}
+</dl>

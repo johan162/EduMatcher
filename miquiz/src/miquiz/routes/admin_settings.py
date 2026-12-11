@@ -16,7 +16,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 
-from miquiz import groups, profile_store, registration, settings, timefmt
+from miquiz import groups, profile_store, registration, results, settings, timefmt
 from miquiz.auth import AdminUser
 from miquiz.clock import Clock
 from miquiz.db import Connection, transaction
@@ -167,6 +167,17 @@ def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list
         else:
             values[key] = stored.id
 
+    try:
+        values["book_link_template"] = results.validate_link_template(
+            form.get("book_link_template", "")
+        )
+    except ValueError as exc:
+        errors.append(f"Book link: {exc}.")
+    comparison = form.get("comparison", "none") or "none"
+    if comparison not in results.COMPARISONS:
+        errors.append("The comparison is none, the group average or the percentile.")
+    values["comparison"] = comparison
+
     privacy = form.get("privacy_notice", "").replace("\r\n", "\n").strip()
     if len(privacy) > MAX_PRIVACY:
         errors.append(f"The privacy notice is longer than {MAX_PRIVACY:,} characters.")
@@ -191,6 +202,8 @@ def save_settings(
     email_allow_list: Field = "",
     default_group_id: Field = "",
     privacy_notice: Field = "",
+    book_link_template: Field = "",
+    comparison: Field = "",
     default_practice_profile_id: Field = "",
     default_real_profile_id: Field = "",
     registration_enabled: Field = "",
@@ -207,6 +220,8 @@ def save_settings(
         "email_allow_list": email_allow_list,
         "default_group_id": default_group_id,
         "privacy_notice": privacy_notice,
+        "book_link_template": book_link_template,
+        "comparison": comparison,
         "default_practice_profile_id": default_practice_profile_id,
         "default_real_profile_id": default_real_profile_id,
         "registration_enabled": registration_enabled,

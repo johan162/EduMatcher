@@ -43,6 +43,12 @@ DEFAULTS: dict[str, Any] = {
     # Profiles for students with no assignment (§6.2); None = "no exam".
     "default_practice_profile_id": None,
     "default_real_profile_id": None,
+    # Chapter links on result pages (§8, Q5): "" = plain labels; otherwise an
+    # http(s) URL with {path}, {dir}, {stem} and {html} placeholders.
+    "book_link_template": "",
+    # What a result page says about others (§8.1): none, group_average or
+    # percentile.
+    "comparison": "none",
 }
 
 

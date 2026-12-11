@@ -100,7 +100,8 @@ def app(config: Config, frozen_clock: FrozenClock, sleeps: list[float]) -> FastA
     async def fake_sleep(seconds: float) -> None:
         sleeps.append(seconds)
 
-    return create_app(config, clock=frozen_clock, sleep=fake_sleep)
+    # No background sweeper: tests call attempts.sweep() when they mean to.
+    return create_app(config, clock=frozen_clock, sleep=fake_sleep, sweep_every=None)
 
 
 ORIGIN = "http://testserver"

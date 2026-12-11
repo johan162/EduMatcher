@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Attempts · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Attempts</h1>
+  <p class="page-actions"><a class="button" href="/admin/attempts/verify">Verify a certificate</a></p>
+</div>
+{% for p in problems %}<div class="alert alert-warn">{{ p }}</div>{% endfor %}
+<form class="filters" method="get" action="/admin/attempts">
+  <div class="field"><label for="q">Student</label><input id="q" name="q" type="search" value="{{ f.q }}" placeholder="Name or e-mail"></div>
+  <div class="field"><label for="group">Group</label><select id="group" name="group"><option value="">Any group</option>{% for g in groups %}<option value="{{ g.id }}"{% if f.group_id == g.id %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="profile">Profile</label><select id="profile" name="profile"><option value="">Any profile</option>{% for p in profiles %}<option value="{{ p.id }}"{% if f.profile_id == p.id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="kind">Kind</label><select id="kind" name="kind"><option value="">Both</option><option value="real"{% if f.kind == "real" %} selected{% endif %}>Real</option><option value="practice"{% if f.kind == "practice" %} selected{% endif %}>Practice</option></select></div>
+  <div class="field"><label for="status">Status</label><select id="status" name="status"><option value="">Any</option>{% for v, l in (("in_progress", "In progress"), ("submitted", "Submitted"), ("void", "Void")) %}<option value="{{ v }}"{% if f.status == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="since">From <span class="muted">({{ zone }})</span></label><input id="since" name="since" type="date" value="{{ since }}"></div>
+  <div class="field"><label for="until">To</label><input id="until" name="until" type="date" value="{{ until }}"></div>
+  <div class="filter-actions"><button type="submit">Filter</button><a href="/admin/attempts">Clear</a></div>
+</form>
+{{ pager(links, paging) }}
+{% if rows %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th scope="col">Started ({{ zone }})</th><th scope="col">Student</th><th scope="col">Profile</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col" class="num">Score</th><th scope="col">Result</th><th scope="col" class="num">Reused</th></tr></thead>
+    <tbody>
+      {% for when, r, pct in rows %}{% set a = r.attempt %}
+      <tr{% if a.status == "void" %} class="void"{% endif %}>
+        <td class="num"><a href="/admin/attempts/{{ a.id }}">{{ when }}</a></td>
+        <td>{{ r.student }}</td>
+        <td>{{ a.profile_name }}</td>
+        <td>{{ "Real" if a.kind == "real" else "Practice" }}</td>
+        <td>{% if a.status == "in_progress" %}<span class="badge badge-info">In progress</span>{% elif a.status == "void" %}<span class="badge">Void</span>{% else %}<span class="badge badge-ok">Submitted</span>{% endif %}</td>
+        <td class="num">{{ pct }}{% if pct != "–" %} %{% endif %}</td>
+        <td>{% if a.passed is none %}–{% elif a.passed %}Passed{% else %}Not passed{% endif %}</td>
+        <td class="num">{% if a.reused_known_questions %}<span class="badge badge-warn">{{ a.reused_known_questions }}</span>{% else %}0{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty-state">No attempt matches.</p>
+{% endif %}
+{{ pager(links, paging) }}
+{% endblock %}

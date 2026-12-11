@@ -14,6 +14,7 @@ page; a client never gets the framework's bare JSON or text.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -25,7 +26,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from miquiz import __version__
+from miquiz import __version__, attempts
 from miquiz.auth import SESSION_COOKIE, LoginRequired, PasswordChangeRequired
 from miquiz.clock import Clock, system_clock
 from miquiz.config import Config
@@ -36,11 +37,14 @@ from miquiz.routes import auth as auth_routes
 from miquiz.routes import (
     admin_admins,
     admin_assign,
+    admin_attempts,
     admin_bank,
     admin_groups,
     admin_profiles,
     admin_settings,
+    admin_stats,
     admin_students,
+    exam,
     home,
     preferences,
     register,
@@ -108,9 +112,38 @@ def checkpoint_wal(config: Config) -> None:
         conn.close()
 
 
+SWEEP_EVERY = 30.0  # seconds (design §6.6)
+
+
+def run_sweep(config: Config, clock: Clock) -> None:
+    """One sweeper pass on its own connection (it runs in a worker thread)."""
+    conn = connect(config.db_path)
+    try:
+        attempts.sweep(conn, clock())
+    finally:
+        conn.close()
+
+
+async def _sweeper(app: FastAPI, every: float) -> None:
+    """Grade expired attempts and prune sessions forever; a failed pass is
+    logged and the next one tries again."""
+    while True:
+        await asyncio.sleep(every)
+        try:
+            await asyncio.to_thread(run_sweep, app.state.config, app.state.clock)
+        except Exception:
+            log.exception("sweeper pass failed")
+
+
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
+    every = app.state.sweep_every
+    task = asyncio.create_task(_sweeper(app, every)) if every else None
     yield
+    if task is not None:
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
     try:
         await asyncio.to_thread(checkpoint_wal, app.state.config)
     except Exception:  # a failed checkpoint must not turn a clean stop into a crash
@@ -118,7 +151,11 @@ async def _lifespan(app: FastAPI) -> AsyncGenerator[None]:
 
 
 def create_app(
-    config: Config, *, clock: Clock = system_clock, sleep: Sleep = asyncio.sleep
+    config: Config,
+    *,
+    clock: Clock = system_clock,
+    sleep: Sleep = asyncio.sleep,
+    sweep_every: float | None = SWEEP_EVERY,
 ) -> FastAPI:
     # No interactive API docs or schema: this is an HTML app, and the routes
     # are not a public API to advertise on a classroom LAN.
@@ -133,6 +170,7 @@ def create_app(
     app.state.config = config
     app.state.clock = clock
     app.state.sleep = sleep
+    app.state.sweep_every = sweep_every  # None: no background sweeper (tests)
     app.state.oneshot = (
         OneShotStore()
     )  # temporary passwords and claim codes, shown once
@@ -150,6 +188,9 @@ def create_app(
     app.include_router(admin_bank.router)
     app.include_router(admin_profiles.router)
     app.include_router(admin_assign.router)
+    app.include_router(exam.router)
+    app.include_router(admin_attempts.router)
+    app.include_router(admin_stats.router)
     app.include_router(admin_students.router)
     app.include_router(admin_groups.router)
     app.include_router(admin_admins.router)

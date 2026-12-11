@@ -1,0 +1,206 @@
+"""Statistics, CSV exports, printable reports and certificates over HTTP
+(design §10.2–§10.4; workplan MQ12, MQ13)."""
+
+from __future__ import annotations
+
+import csv
+import io
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from miquiz import attempts, profile_store, settings
+from miquiz import bank as bank_module
+from miquiz.db import Connection, transaction
+from miquiz.profiles import Profile
+from tests.conftest import FROZEN_AT, SyntheticBank
+from tests.factories import make_account
+from tests.people_helpers import ACTOR, add_member, make_group
+from tests.webhelpers import Web, sign_in
+
+NOW = FROZEN_AT
+
+
+@pytest.fixture
+def active(db: Connection, bank: SyntheticBank) -> int:
+    return bank_module.import_bank(
+        db,
+        bank.questions_path.read_bytes(),
+        bank.answers_path.read_bytes(),
+        now=NOW,
+        uploaded_by=None,
+        activate=True,
+    ).version_id
+
+
+def make(db: Connection, kind: str, **kw: Any) -> int:
+    kw.setdefault("question_count", 4)
+    with transaction(db):
+        pid = profile_store.create(db, Profile(name=f"{kind} exam", kind=kind, **kw), actor_id=ACTOR, now=NOW)  # type: ignore[arg-type]
+        settings.put(db, f"default_{kind}_profile_id", pid)
+    return pid
+
+
+def sit(db: Connection, uid: int, kind: str, *, right: bool) -> int:
+    aid = attempts.start(db, uid, kind, NOW)  # type: ignore[arg-type]
+    for it in attempts.items(db, aid):
+        mask = sum(1 << k for k, s in enumerate(it.statements) if s.correct == right)
+        attempts.save_answer(
+            db, aid, uid, it.pos, selected=mask, flagged=False, now=NOW
+        )
+    attempts.submit(db, aid, uid, NOW)
+    return aid
+
+
+@pytest.fixture
+def cohort(db: Connection, active: int) -> dict[str, int]:
+    make(db, "practice")
+    make(db, "real")
+    gid = make_group(db, "3A")
+    ids: dict[str, int] = {"group": gid}
+    for n, (email, right) in enumerate(
+        (("ann@school.se", True), ("=cmd@school.se", False), ("cy@school.se", False))
+    ):
+        uid = make_account(db, email)
+        ids[email] = uid
+        add_member(db, gid, uid)
+        ids[f"real{n}"] = sit(db, uid, "real", right=right)
+    sit(db, ids["ann@school.se"], "practice", right=True)
+    with transaction(db):
+        db.execute(
+            "UPDATE user SET name = '=HYPERLINK(1)' WHERE email = '=cmd@school.se'"
+        )
+    return ids
+
+
+def rows_of(body: bytes, delimiter: str = ",") -> list[list[str]]:
+    assert body.startswith(b"\xef\xbb\xbf")
+    return list(csv.reader(io.StringIO(body[3:].decode("utf-8")), delimiter=delimiter))
+
+
+def test_the_statistics_page(web: Web, cohort: dict[str, int]) -> None:
+    page = web.page("/admin/statistics")
+    figures = page.find("ul", class_="figures").text()
+    assert "3 Attempts" in figures and "33.3 % Pass rate" in figures
+    assert page.find_all("svg", class_="chart")
+    assert (
+        len(page.find("table", class_="item-table").find("tbody").find_all("tr")) >= 4
+    )
+    practice = (
+        web.page("/admin/statistics?kind=practice").find("ul", class_="figures").text()
+    )
+    assert "1 Attempts" in practice
+    grouped = web.page(f"/admin/statistics?group={cohort['group']}")
+    assert "Progress of 3A" in grouped.find("main").text()
+
+
+def test_statistics_survive_odd_filters(web: Web, cohort: dict[str, int]) -> None:
+    page = web.get("/admin/statistics?profile=abc&kind=weird&group=-1&since=nope")
+    assert page.status_code == 200 and "not a date" in page.text
+
+
+def test_attempts_csv(web: Web, cohort: dict[str, int]) -> None:
+    response = web.get("/admin/reports/attempts.csv")
+    assert response.headers["content-type"].startswith("text/csv")
+    assert 'filename="attempts.csv"' in response.headers["content-disposition"]
+    rows = rows_of(response.content)
+    assert rows[0][:4] == ["attempt_id", "student", "email", "profile"]
+    assert any(h.startswith("area: ") for h in rows[0])
+    assert len(rows) == 4  # three real attempts
+    names = {r[1] for r in rows[1:]}
+    assert "'=HYPERLINK(1)" in names  # formula guard
+    assert "'=cmd@school.se" in {r[2] for r in rows[1:]}
+
+
+def test_students_csv_with_the_semicolon_setting(
+    web: Web, db: Connection, cohort: dict[str, int]
+) -> None:
+    with transaction(db):
+        settings.put(db, "csv_delimiter", ";")
+    rows = rows_of(web.get("/admin/reports/students.csv").content, ";")
+    assert rows[0] == [
+        "name",
+        "email",
+        "status",
+        "groups",
+        "practice_attempts",
+        "best_practice_percent",
+        "real_attempts",
+        "real_result",
+    ]
+    by_email = {r[1]: r for r in rows[1:]}
+    assert by_email["ann@school.se"][4:] == ["1", "100.0", "1", "passed"]
+    assert by_email["cy@school.se"][7] == "failed"
+
+
+def test_items_csv(web: Web, cohort: dict[str, int]) -> None:
+    rows = rows_of(web.get("/admin/reports/items.csv").content)
+    assert rows[0][:5] == ["question_id", "area", "n", "facility", "discrimination"]
+    assert len(rows) > 1 and len(rows[1]) == len(rows[0])
+
+
+def test_void_attempts_are_left_out_of_reports(
+    web: Web, db: Connection, cohort: dict[str, int]
+) -> None:
+    attempts.void(db, cohort["real0"], "x", actor_id=ACTOR, now=NOW)
+    assert len(rows_of(web.get("/admin/reports/attempts.csv").content)) == 3
+
+
+def test_printable_group_and_student_reports(web: Web, cohort: dict[str, int]) -> None:
+    report = (
+        web.page(f"/admin/reports/print?group={cohort['group']}").find("main").text()
+    )
+    assert "3A" in report and "Results" in report and "Not passed" in report
+    student = (
+        web.page(f"/admin/students/{cohort['cy@school.se']}/report").find("main").text()
+    )
+    assert "Every attempt" in student and "chapters to re-read" in student
+    assert web.get("/admin/students/999/report").status_code == 404
+
+
+def test_the_reports_page_links_keep_the_selection(
+    web: Web, cohort: dict[str, int]
+) -> None:
+    page = web.page(f"/admin/reports?kind=both&group={cohort['group']}")
+    hrefs = [a.get("href") or "" for a in page.find("main").find_all("a")]
+    assert any(
+        h.startswith("/admin/reports/attempts.csv?") and "kind=both" in h for h in hrefs
+    )
+
+
+def test_certificates_for_passed_real_exams_only(
+    client: TestClient, db: Connection, cohort: dict[str, int]
+) -> None:
+    ann = Web(client, sign_in(client, "ann@school.se"))
+    page = (
+        ann.page(f"/student/results/{cohort['real0']}/certificate").find("main").text()
+    )
+    assert "This certifies that" in page and "Ann" in page and "100.0 %" in page
+    assert (
+        ann.get(f"/student/results/{cohort['real1']}/certificate").status_code == 404
+    )  # not hers
+    result = ann.page(f"/student/results/{cohort['real0']}")
+    assert result.find_all("a", href=f"/student/results/{cohort['real0']}/certificate")
+    attempts.void(db, cohort["real0"], "x", actor_id=ACTOR, now=NOW)
+    assert ann.get(f"/student/results/{cohort['real0']}/certificate").status_code == 404
+
+
+def test_no_certificate_for_a_failed_exam(
+    client: TestClient, cohort: dict[str, int]
+) -> None:
+    cy = Web(client, sign_in(client, "cy@school.se"))
+    assert cy.get(f"/student/results/{cohort['real2']}/certificate").status_code == 404
+
+
+def test_students_cannot_reach_statistics_or_reports(
+    client: TestClient, cohort: dict[str, int]
+) -> None:
+    sign_in(client, "cy@school.se")
+    for path in (
+        "/admin/statistics",
+        "/admin/reports",
+        "/admin/reports/attempts.csv",
+        "/admin/reports/print",
+    ):
+        assert client.get(path).status_code == 403, path

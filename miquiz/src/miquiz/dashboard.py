@@ -12,10 +12,10 @@ later work package builds.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from zoneinfo import ZoneInfo
 
-from miquiz import profile_store, settings, timefmt
+from miquiz import assignments, attempts, profile_store, settings, timefmt
 from miquiz.db import Connection, from_db_time, to_db_time
 
 
@@ -78,7 +78,8 @@ def counts(conn: Connection, now: datetime, zone: ZoneInfo) -> Counts:
     )
 
 
-def alerts(conn: Connection) -> list[Alert]:
+def alerts(conn: Connection, now: datetime | None = None) -> list[Alert]:
+    now = now or datetime.now(UTC)
     found: list[Alert] = []
     pending = _count(
         conn, "SELECT count(*) FROM user WHERE role = 'student' AND status = 'pending'"
@@ -111,6 +112,39 @@ def alerts(conn: Connection) -> list[Alert]:
                 "bad",
                 f"The active bank cannot satisfy these profiles, so their students cannot start: {names}.",
                 "/admin/profiles",
+            )
+        )
+    reused = attempts.reused_recently(conn, now)
+    if reused:
+        found.append(
+            Alert(
+                "reused_known",
+                "warn",
+                f"{reused} real exam{'s' if reused != 1 else ''} in the last two weeks "
+                "reused questions the student may know (the pool ran short).",
+                "/admin/attempts?kind=real",
+            )
+        )
+    conflicts = assignments.conflicted_students(conn)
+    if conflicts:
+        found.append(
+            Alert(
+                "group_conflicts",
+                "warn",
+                f"{conflicts} student{'s are' if conflicts != 1 else ' is'} in groups "
+                "with different profiles; the newest assignment wins. Give them their own.",
+                "/admin/students",
+            )
+        )
+    untimed = attempts.long_open_untimed(conn, now)
+    if untimed:
+        found.append(
+            Alert(
+                "untimed_open",
+                "info",
+                f"{untimed} exam{'s' if untimed != 1 else ''} without a time limit "
+                f"{'has' if untimed == 1 else 'have'} been open for more than a day.",
+                "/admin/attempts?status=in_progress",
             )
         )
     if not settings.is_set(conn, "time_zone"):

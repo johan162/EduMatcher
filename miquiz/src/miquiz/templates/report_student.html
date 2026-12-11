@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Report · {{ student.name }}{% endblock %}
+{% block content %}
+<article class="report">
+  <header class="report-head">
+    {% if institution %}<p class="eyebrow">{{ institution }}</p>{% endif %}
+    <h1>{{ student.name }}</h1>
+    <p class="muted">{{ student.email }} · {{ student.status|status_label }}</p>
+    <p class="no-print"><button type="button" class="button-primary js-only" data-print>Print</button> <a class="button" href="/admin/students/{{ student.id }}">Back</a></p>
+  </header>
+  <section aria-labelledby="all-h">
+    <h2 id="all-h">Every attempt</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Started</th><th scope="col">Exam</th><th scope="col">Kind</th><th scope="col" class="num">Score</th><th scope="col">Result</th></tr></thead>
+      <tbody>{% for when, a, pct in rows %}<tr{% if a.status == "void" %} class="void"{% endif %}><td class="num">{{ when }}</td><td>{{ a.profile_name }}</td><td>{{ "Real" if a.kind == "real" else "Practice" }}</td><td class="num">{{ pct }}{% if pct != "–" %} %{% endif %}</td><td>{% if a.status == "void" %}Void{% elif a.status == "in_progress" %}In progress{% elif a.passed %}Passed{% else %}Not passed{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="muted">No attempts.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+  {% if latest %}
+  <section class="avoid-break" aria-labelledby="latest-h">
+    <h2 id="latest-h">Latest real exam: {{ latest.attempt.profile_name }} · {{ latest.percent }} % · {{ "passed" if latest.attempt.passed else "not passed" }}</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Area</th><th scope="col" class="num">Score</th><th scope="col">Status</th></tr></thead>
+      <tbody>{% for a in latest.areas %}<tr><td>{{ a.name }}</td><td class="num">{{ a.percent }} %</td><td>{{ "Work on this" if a.weak else "OK" }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% for w in latest.weak %}
+    <h3>{{ w.name }}: chapters to re-read</h3>
+    <ul>{% for c in w.chapters %}<li>{{ c.label }}</li>{% endfor %}</ul>
+    {% endfor %}
+  </section>
+  {% endif %}
+</article>
+{% endblock %}

@@ -1,0 +1,28 @@
+{#- Summary, distribution and areas; shared by Statistics and the printable
+    report. Void attempts are never in these figures. -#}
+<ul class="figures">
+  <li><span class="figure-value num">{{ summary.attempts }}</span> <span class="figure-label">Attempts</span></li>
+  <li><span class="figure-value num">{{ summary.students }}</span> <span class="figure-label">Students</span></li>
+  <li><span class="figure-value num">{{ pass_rate }}{% if pass_rate != "–" %} %{% endif %}</span> <span class="figure-label">Pass rate</span></li>
+  <li><span class="figure-value num">{{ mean }}{% if mean != "–" %} %{% endif %}</span> <span class="figure-label">Mean score · median {{ median }}{% if median != "–" %} %{% endif %}</span></li>
+  <li><span class="figure-value num">{{ mean_time }}</span> <span class="figure-label">Mean time used</span></li>
+</ul>
+{% if summary.attempts %}
+<section class="card chart-card avoid-break" aria-labelledby="dist-h">
+  <h2 id="dist-h">Score distribution</h2>
+  {{ histogram }}
+  <details class="disclosure no-print"><summary>The numbers</summary>
+    <p class="num">{% for n in bins %}{{ loop.index0 * 5 }}–{{ loop.index * 5 }} %: {{ n }}{{ "; " if not loop.last }}{% endfor %}</p>
+  </details>
+</section>
+{% if areas %}
+<section class="card chart-card avoid-break" aria-labelledby="area-h">
+  <h2 id="area-h">By area</h2>
+  {{ area_chart }}
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Area</th><th scope="col" class="num">Attempts</th><th scope="col" class="num">Mean score</th><th scope="col" class="num">Weak in it</th></tr></thead>
+    <tbody>{% for a in areas %}<tr><td>{{ a.name }}</td><td class="num">{{ a.attempts }}</td><td class="num">{{ pct(a.mean_percent) }} %</td><td class="num">{{ pct(100 * a.weak_share) }} %</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endif %}

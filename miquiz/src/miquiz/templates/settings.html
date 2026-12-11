@@ -90,6 +90,22 @@
     </div>
   </section>
 
+  <section class="card" aria-labelledby="results-h">
+    <h2 id="results-h">Results</h2>
+    <div class="field">
+      <label for="book_link_template">Book link for chapter references</label>
+      <input id="book_link_template" name="book_link_template" type="text" maxlength="500" spellcheck="false" value="{{ v.book_link_template }}">
+      <p class="hint">Empty: chapters are plain text. Placeholders: <code>{path}</code> (as in the bank), <code>{dir}</code>, <code>{stem}</code> (file name without .md), <code>{html}</code> (<code>{dir}/{stem}.html</code>).</p>
+    </div>
+    <div class="field">
+      <label for="comparison">Show students how they compare</label>
+      <select id="comparison" name="comparison">
+        {% for value, label in (("none", "No comparison"), ("group_average", "The average of the others on the same exam"), ("percentile", "The share of others they scored better than")) %}<option value="{{ value }}"{% if v.comparison == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <p class="hint">Shown only once at least 5 other students have a result on the same exam, and never at pass/fail feedback.</p>
+    </div>
+  </section>
+
   <section class="card" aria-labelledby="privacy-h">
     <h2 id="privacy-h">Privacy notice</h2>
     <div class="field">

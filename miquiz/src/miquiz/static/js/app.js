@@ -126,5 +126,13 @@
     }
   });
 
+  // Print buttons on reports and certificates (no inline handlers: CSP).
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest ? event.target.closest("[data-print]") : null;
+    if (button) {
+      window.print();
+    }
+  });
+
   syncRadios();
 })();

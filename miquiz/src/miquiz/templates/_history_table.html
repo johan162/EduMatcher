@@ -1,0 +1,18 @@
+{% macro _row(row) %}{% set a = row.a %}
+<tr{% if a.status == "void" %} class="void"{% endif %}>
+  <td class="num">{{ row.when }}</td>
+  <td>{% if a.status == "in_progress" %}<a href="/student/attempt/{{ a.id }}">{{ a.profile_name }}</a>{% else %}<a href="/student/results/{{ a.id }}">{{ a.profile_name }}</a>{% endif %}</td>
+  <td>{% if a.kind == "real" %}<span class="badge badge-warn">Real · counts</span>{% else %}<span class="badge badge-info">Practice</span>{% endif %}</td>
+  <td class="num">{{ row.percent ~ " %" if row.percent else "–" }}</td>
+  <td>{% if a.status == "void" %}<span class="badge">Void</span>{% elif a.status == "in_progress" %}<span class="badge badge-info">In progress</span>{% elif a.passed %}<span class="badge badge-ok">Passed</span>{% else %}<span class="badge badge-bad">Not passed</span>{% endif %}</td>
+  <td class="num">{{ row.used }}</td>
+</tr>
+{% endmacro %}
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th scope="col">Started</th><th scope="col">Exam</th><th scope="col">Kind</th><th scope="col" class="num">Score</th><th scope="col">Result</th><th scope="col" class="num">Time used</th></tr></thead>
+    <tbody>
+      {% for row in (rows if rows is defined else recent) %}{{ _row(row) }}{% endfor %}
+    </tbody>
+  </table>
+</div>

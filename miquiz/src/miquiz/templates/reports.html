@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Reports · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+{% set action = "/admin/reports" %}
+{% include "_stats_filters.html" %}
+<div class="report-grid">
+  <section class="card" aria-labelledby="csv-h">
+    <h2 id="csv-h">Spreadsheets (CSV)</h2>
+    <p class="muted">UTF-8 with a BOM, so Excel opens them correctly. The delimiter is set in Settings.</p>
+    <ul>
+      <li><a href="/admin/reports/attempts.csv?{{ sel.query }}">attempts.csv</a> — one row per attempt in the selection, with each area as a column</li>
+      <li><a href="/admin/reports/items.csv?{{ sel.query }}">items.csv</a> — the item analysis of the selection</li>
+      <li><a href="/admin/reports/students.csv{% if sel.raw.group %}?group={{ sel.raw.group }}{% endif %}">students.csv</a> — one row per student{% if sel.group %} of {{ sel.group.name }}{% endif %}</li>
+    </ul>
+  </section>
+  <section class="card" aria-labelledby="print-h">
+    <h2 id="print-h">Printable reports</h2>
+    <p class="muted">Open, then print or save as PDF from the browser.</p>
+    <ul>
+      <li><a href="/admin/reports/print?{{ sel.query }}">Group and profile report</a> — summary, distribution, areas and every student's result in the selection</li>
+      <li>Student report — on each student's page</li>
+      <li>Certificates — students print their own from <em>My results</em>; check one under <a href="/admin/attempts/verify">Verify a certificate</a></li>
+    </ul>
+  </section>
+</div>
+{% endblock %}

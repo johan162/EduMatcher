@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Question {{ item.pos }} · {{ attempt.profile_name }}{% endblock %}
+{% block content %}
+{#- Leak control (design §6.5): only texts and the student's own marks. -#}
+{% set base = "/student/attempt/" ~ attempt.id %}
+<div class="exam" data-exam="{{ attempt.id }}">
+  {% include "_exam_bar.html" %}
+  <form class="exam-form" method="post" action="{{ base }}/q/{{ item.pos }}"
+        hx-post="{{ base }}/q/{{ item.pos }}" hx-trigger="change" hx-target="#save-state" hx-swap="outerHTML">
+    {{ csrf() }}
+    <section class="card question" id="question" tabindex="-1" aria-labelledby="q-title">
+      <p class="eyebrow">Question {{ item.pos }} of {{ items|length }} · {{ item.area_name }}</p>
+      <h1 id="q-title" class="question-title">{{ title }}</h1>
+      {% if scenario %}<div class="prose">{{ scenario }}</div>{% endif %}
+      {% if conventions %}<aside class="conventions" aria-label="Conventions">{{ conventions }}</aside>{% endif %}
+      <fieldset class="answers">
+        <legend>Mark every statement you think is true</legend>
+        <p class="hint">Each true statement you mark earns a point; each false one you mark costs two. Leave a statement unmarked if you are unsure.</p>
+        {% for letter, text, marked in statements %}
+        <label class="answer">
+          <input type="checkbox" name="s" value="{{ letter }}"{% if marked %} checked{% endif %}>
+          <span class="answer-letter" aria-hidden="true">{{ letter }}</span>
+          <span class="answer-text"><span class="visually-hidden">{{ letter }}: </span>{{ text }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <label class="check flag-toggle"><input type="checkbox" name="flag"{% if item.flagged %} checked{% endif %}> Flag this question for review</label>
+    </section>
+    <div class="exam-nav">
+      <button type="submit" name="go" value="prev"{% if item.pos == 1 %} disabled{% endif %} data-key="prev">← Previous</button>
+      {% if item.pos < items|length %}
+      <button type="submit" name="go" value="next" class="button-primary" data-key="next">Next →</button>
+      {% else %}
+      <button type="submit" name="go" value="review" class="button-primary">Review and submit</button>
+      {% endif %}
+    </div>
+    <nav class="tile-nav" aria-label="Questions">
+      <p class="eyebrow">Questions</p>
+      <ul class="tiles">
+        {% for i in items %}
+        <li><button type="submit" name="go" value="{{ i.pos }}" class="tile{% if i.answered %} tile-answered{% endif %}{% if i.flagged %} tile-flagged{% endif %}{% if i.pos == item.pos %} tile-current{% endif %}"{% if i.pos == item.pos %} aria-current="step"{% endif %} aria-label="Question {{ i.pos }}{% if i.answered %}, answered{% endif %}{% if i.flagged %}, flagged{% endif %}">{{ i.pos }}</button></li>
+        {% endfor %}
+      </ul>
+      <p><button type="submit" name="go" value="review">Review and submit…</button></p>
+    </nav>
+  </form>
+</div>
+<script src="/static/js/exam.js" defer></script>
+{% endblock %}

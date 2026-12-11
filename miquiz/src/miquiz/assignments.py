@@ -260,6 +260,20 @@ def prerequisite_gaps(conn: Connection, real_profile_id: int) -> int:
     return gaps
 
 
+def conflicted_students(conn: Connection) -> int:
+    """Students whose groups disagree for some kind with no own assignment
+    to settle it (Q3), for the dashboard (MQ11)."""
+    kinds: tuple[Kind, ...] = ("practice", "real")
+    return len(
+        {
+            uid
+            for kind in kinds
+            for uid, res in resolve_all(conn, kind).items()
+            if res is not None and res.conflicts
+        }
+    )
+
+
 @dataclass(frozen=True)
 class Progress:
     """The practice minimum of a real profile, counted on its prerequisite."""

@@ -1,5 +1,5 @@
 """Landing pages. ``/`` sends each role to its home. The admin dashboard is
-here; the student home is a placeholder until MQ9."""
+here; the student dashboard is in ``routes/exam.py``."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
 from miquiz import dashboard, timefmt
-from miquiz.auth import AdminUser, CurrentUser, StudentUser
+from miquiz.auth import AdminUser, CurrentUser
 from miquiz.clock import Clock
 from miquiz.db import Connection
 from miquiz.deps import get_clock, get_db
@@ -45,7 +45,7 @@ def admin_home(
                 else None
             ),
         )
-        for a in dashboard.alerts(conn)
+        for a in dashboard.alerts(conn, clock())
     ]
     latest = [
         (timefmt.fmt(s.submitted_at, zone), s)
@@ -71,8 +71,3 @@ def admin_home(
             "zone": str(zone),
         },
     )
-
-
-@router.get("/student")
-def student_home(request: Request, user: StudentUser) -> Response:
-    return render(request, "student_home.html")

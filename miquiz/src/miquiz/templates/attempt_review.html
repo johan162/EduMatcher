@@ -1,0 +1,39 @@
+{% extends "result.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Attempt {{ attempt.id }} · {{ student.name if student else "deleted student" }}{% endblock %}
+{% block admin_panel %}
+<dl class="facts">
+  <dt>Student</dt><dd>{% if student %}<a href="/admin/students/{{ student.id }}">{{ student.name }}</a> <span class="muted">{{ student.email }}</span>{% else %}–{% endif %}</dd>
+  <dt>Status</dt><dd>{% if attempt.status == "in_progress" %}<span class="badge badge-info">In progress</span>{% elif attempt.status == "void" %}<span class="badge">Void</span>{% else %}<span class="badge badge-ok">Submitted</span>{% endif %}</dd>
+  <dt>Started</dt><dd class="num">{{ started }}</dd>
+  <dt>Deadline</dt><dd class="num">{{ deadline }}{% if remaining and attempt.status == "in_progress" %} <span class="muted">({{ remaining }} left)</span>{% endif %}</dd>
+  <dt>Student sees</dt><dd>{{ level_names.get(attempt.feedback_level, "–") }}</dd>
+  <dt>Reused known questions</dt><dd>{% if attempt.reused_known_questions %}<span class="badge badge-warn">{{ attempt.reused_known_questions }}</span>{% else %}0{% endif %}</dd>
+  <dt>Bank version</dt><dd><a href="/admin/bank/{{ attempt.bank_version_id }}">#{{ attempt.bank_version_id }}</a> · seed <code>{{ attempt.seed }}</code></dd>
+  {% if certificate_id %}<dt>Certificate</dt><dd><code>{{ certificate_id }}</code></dd>{% endif %}
+  {% if attempt.status == "void" %}<dt>Voided</dt><dd>{{ voided }}: {{ attempt.void_reason }}</dd>{% endif %}
+</dl>
+<section class="card attempt-actions" aria-labelledby="actions-h">
+  <h2 id="actions-h">Actions</h2>
+  {% if attempt.status == "in_progress" %}
+  <form class="inline-form" method="post" action="/admin/attempts/{{ attempt.id }}/force-submit">{{ csrf() }}<button type="submit">Force submit and grade</button></form>
+  {% endif %}
+  {% if higher %}
+  <form class="form" method="post" action="/admin/attempts/{{ attempt.id }}/raise">
+    {{ csrf() }}
+    <div class="field"><label for="level">Show the student more</label>
+      <select id="level" name="level">{% for value, label in higher %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+    {% if attempt.kind == "real" %}<p class="hint">Raising a real attempt to full review shows the key: its questions then count as known, and later real exams avoid them.</p>{% endif %}
+    <div class="actions"><button type="submit">Raise the feedback level</button></div>
+  </form>
+  {% endif %}
+  {% if attempt.status != "void" %}
+  <form class="form" method="post" action="/admin/attempts/{{ attempt.id }}/void">
+    {{ csrf() }}
+    <div class="field"><label for="reason">Void: reason (required)</label><input id="reason" name="reason" type="text" maxlength="500" required></div>
+    <p class="hint">A void attempt is kept but counts nowhere: not for limits, pass status or statistics. Its questions still count as seen.</p>
+    <div class="actions"><button type="submit" class="button-danger">Void the attempt</button></div>
+  </form>
+  {% endif %}
+</section>
+{% endblock %}

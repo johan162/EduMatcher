@@ -36,3 +36,11 @@ tr, figure, .avoid-break { break-inside: avoid; }
 body { background: #fff !important; }
 body::before, .figures li::before { display: none !important; }
 .card, .table-wrap, .figures li, .filters, .toolbar { box-shadow: none !important; }
+
+/* Charts in print: the accent bars stay, the theme's muted text turns grey. */
+.chart-bar { fill: #444 !important; }
+.chart-track { fill: #eee !important; }
+.chart-label, .chart-value { fill: #000 !important; }
+.disclosure { display: none !important; }
+/* The certificate fills the page, framed, with nothing else on it. */
+.certificate { border: 3pt double #000; box-shadow: none; margin: 20mm auto; page-break-inside: avoid; }

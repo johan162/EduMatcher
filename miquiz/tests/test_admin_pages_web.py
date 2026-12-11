@@ -62,24 +62,24 @@ def test_alerts_link_to_the_fixing_page_only_when_it_exists(
     assert alerts.find("a", href="/admin/bank")  # and so does this one (MQ8)
 
     # An alert for a page a later WP builds is shown without a link.
-    later = dashboard.Alert("later", "info", "Coming later.", "/admin/attempts")
+    later = dashboard.Alert("later", "info", "Coming later.", "/admin/not-built-yet")
 
-    def only_later(conn: Connection) -> list[dashboard.Alert]:
+    def only_later(conn: Connection, now: object = None) -> list[dashboard.Alert]:
         return [later]
 
     monkeypatch.setattr(dashboard, "alerts", only_later)
     section = web.page("/admin").find("section", id="alerts")
     assert "Coming later." in section.text()
-    assert section.find_all("a", href="/admin/attempts") == []
+    assert section.find_all("a", href="/admin/not-built-yet") == []
 
-    @app.get("/admin/attempts")
-    def attempts_page(
+    @app.get("/admin/not-built-yet")
+    def later_page(
         user: AdminUser,
     ) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
         return {}
 
     section = web.page("/admin").find("section", id="alerts")
-    assert section.find("a", href="/admin/attempts")
+    assert section.find("a", href="/admin/not-built-yet")
 
 
 def test_no_alerts_says_all_clear(db: Connection, web: Web) -> None:

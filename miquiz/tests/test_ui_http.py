@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
+from miquiz import navigation
 from miquiz.auth import AdminUser
 from miquiz.db import Connection
 from miquiz.repo import users
@@ -184,47 +185,48 @@ def test_admin_nav_lists_only_pages_that_exist(admin_client: TestClient) -> None
     assert nav.get("aria-label") == "Main"
     links = [(a.text(), a.get("href")) for a in nav.find_all("a")]
     # the pages that exist so far; the other entries appear when their work package adds them
-    assert links == [
-        ("Dashboard", "/admin"),
-        ("Students", "/admin/students"),
-        ("Groups", "/admin/groups"),
-        ("Profiles", "/admin/profiles"),
-        ("Question bank", "/admin/bank"),
-        ("Settings", "/admin/settings"),
-        ("Admins", "/admin/admins"),
-        ("Audit log", "/admin/audit"),
-    ]
+    assert links == FULL_ADMIN_NAV
     assert nav.find("a", href="/admin").get("aria-current") == "page"
 
 
+FULL_ADMIN_NAV = [
+    ("Dashboard", "/admin"),
+    ("Students", "/admin/students"),
+    ("Groups", "/admin/groups"),
+    ("Profiles", "/admin/profiles"),
+    ("Attempts", "/admin/attempts"),
+    ("Statistics", "/admin/statistics"),
+    ("Reports", "/admin/reports"),
+    ("Question bank", "/admin/bank"),
+    ("Settings", "/admin/settings"),
+    ("Admins", "/admin/admins"),
+    ("Audit log", "/admin/audit"),
+]
+
+
 def test_a_new_route_shows_up_in_the_nav_by_itself(
-    app: FastAPI, admin_client: TestClient
+    app: FastAPI, admin_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    @app.get("/admin/statistics")
-    def statistics(
+    # Every page of the design exists now (MQ13); a made-up entry shows that a
+    # link still appears only once its route does.
+    monkeypatch.setattr(
+        navigation, "ADMIN_NAV", (*navigation.ADMIN_NAV, ("Later", "/admin/later"))
+    )
+    monkeypatch.setitem(navigation.NAV_BY_ROLE, "admin", navigation.ADMIN_NAV)
+
+    def links() -> list[tuple[str, str | None]]:
+        nav = html_of(admin_client.get("/admin")).find("nav")
+        return [(a.text(), a.get("href")) for a in nav.find_all("a")]
+
+    assert links() == FULL_ADMIN_NAV
+
+    @app.get("/admin/later")
+    def later(
         user: AdminUser,
     ) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
         return {}
 
-    @app.get("/admin/attempts")
-    def attempts(
-        user: AdminUser,
-    ) -> dict[str, str]:  # pyright: ignore[reportUnusedFunction]
-        return {}
-
-    nav = html_of(admin_client.get("/admin")).find("nav")
-    assert [(a.text(), a.get("href")) for a in nav.find_all("a")] == [
-        ("Dashboard", "/admin"),
-        ("Students", "/admin/students"),
-        ("Groups", "/admin/groups"),
-        ("Profiles", "/admin/profiles"),
-        ("Attempts", "/admin/attempts"),
-        ("Statistics", "/admin/statistics"),
-        ("Question bank", "/admin/bank"),
-        ("Settings", "/admin/settings"),
-        ("Admins", "/admin/admins"),
-        ("Audit log", "/admin/audit"),
-    ]
+    assert links() == [*FULL_ADMIN_NAV, ("Later", "/admin/later")]
 
 
 def test_current_page_is_marked_for_nested_paths(
@@ -263,7 +265,8 @@ def test_students_never_see_admin_navigation(
         return {}
 
     nav = html_of(signed_in.get("/student")).find("nav")
-    assert [a.get("href") for a in nav.find_all("a")] == ["/student"]
+    hrefs = [a.get("href") for a in nav.find_all("a")]
+    assert hrefs == ["/student", "/student/results"]  # no admin page
 
 
 # --- the Display menu -------------------------------------------------------------------------------

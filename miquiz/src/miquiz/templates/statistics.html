@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Statistics · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Statistics</h1>
+  <p class="page-actions"><a class="button" href="/admin/reports?{{ sel.query }}">Reports and exports</a></p>
+</div>
+{% set action = "/admin/statistics" %}
+{% include "_stats_filters.html" %}
+{% include "_stats_body.html" %}
+{% if not summary.attempts %}<p class="empty-state">No submitted exams match this selection.</p>{% endif %}
+
+{% if progress is defined %}
+<section aria-labelledby="progress-h">
+  <h2 id="progress-h">Progress of {{ sel.group.name }}</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Student</th><th scope="col" class="num">Practice exams</th><th scope="col" class="num">Best practice</th><th scope="col" class="num">Real attempts</th><th scope="col">Real result</th></tr></thead>
+    <tbody>{% for r in progress %}<tr><td><a href="/admin/students/{{ r.user_id }}">{{ r.name }}</a></td><td class="num">{{ r.practice_count }}</td><td class="num">{{ pct(r.best_practice) }}{% if r.best_practice is not none %} %{% endif %}</td><td class="num">{{ r.real_count }}</td><td>{% if r.real_result == "passed" %}<span class="badge badge-ok">Passed</span>{% elif r.real_result == "failed" %}<span class="badge badge-bad">Not passed</span>{% elif r.real_result == "in progress" %}<span class="badge badge-info">In progress</span>{% else %}–{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="muted">No students in this group.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{% if items %}
+<section aria-labelledby="items-h">
+  <h2 id="items-h">Item analysis</h2>
+  <p class="muted">Facility: the mean share of a question's points earned. Discrimination: how well the question separates strong from weak attempts (−1 to 1; shown from 5 attempts). For each statement, the share of students who marked it: a true statement few mark, or a false one many mark, may have a wrong key.</p>
+  <div class="table-wrap"><table class="table item-table">
+    <thead><tr><th scope="col">Question</th><th scope="col" class="num">n</th><th scope="col" class="num">Facility</th><th scope="col" class="num">Discrimination</th><th scope="col">Marked (true statements in bold)</th><th scope="col">Flags</th></tr></thead>
+    <tbody>
+      {% for q in items %}
+      <tr>
+        <td><code>{{ q.question_id }}</code><br><span class="muted">{{ q.area_name }}{% if q.versions|length > 1 %} · bank versions {{ q.versions|join(", ") }}{% endif %}</span></td>
+        <td class="num">{{ q.n }}</td>
+        <td class="num">{{ "%.2f"|format(q.facility) }}</td>
+        <td class="num">{{ "–" if q.discrimination is none else "%.2f"|format(q.discrimination) }}</td>
+        <td class="num mark-rates">{% for s in q.statements %}<span class="{{ 'mark-true' if s.correct else 'mark-false' }}">{{ (100 * s.mark_rate)|round|int }} %</span>{{ " · " if not loop.last }}{% endfor %}</td>
+        <td>{% for f in q.flags %}<span class="badge badge-warn">{{ f }}</span> {% endfor %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

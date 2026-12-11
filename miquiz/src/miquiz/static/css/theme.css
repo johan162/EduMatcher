@@ -270,14 +270,15 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
 .nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.1rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .nav a {
   display: block;
-  padding: 0.35rem 0.8rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.95rem;
   border-radius: 100vmax;
   color: var(--text-muted);
   text-decoration: none;
@@ -293,6 +294,9 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
   box-shadow: inset 0 0 0 1px var(--accent-glow);
 }
 
+/* Brand and menus share the first row; the navigation gets a row of its
+   own, so eleven admin pages never push the menus onto a third line. */
+.header-bar > nav { order: 3; flex: 1 1 100%; margin: 0 -0.6rem; }
 .header-tools {
   display: flex;
   flex-wrap: wrap;
@@ -892,6 +896,157 @@ main section { margin-bottom: 1.75rem; }
 }
 .statement-text { margin: 0; }
 .statement-why { margin-top: 0.35rem; color: var(--text-muted); font-size: 0.92rem; }
+
+/* ---------- the exam (MQ9) ---------------------------------------------- */
+
+.exam { max-width: 52rem; margin-inline: auto; }
+/* The exam keeps its own bar in view (the site header is not sticky). */
+.exam-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 1rem;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.exam-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-weight: 600; }
+.exam-bar .timer { font-size: 1.35rem; margin-left: auto; }
+.save-state { color: var(--text-muted); font-size: 0.9rem; }
+.save-failed { color: var(--bad); font-weight: 600; }
+.shortcut-switch { font-size: 0.85rem; color: var(--text-muted); }
+.exam-form { display: grid; gap: 1rem; }
+.question { max-width: 70ch; width: 100%; margin-inline: auto; }
+.question:focus { outline: none; }
+.question:focus-visible { outline: 0.125rem solid var(--accent); outline-offset: 0.25rem; }
+.question-title { font-size: 1.4rem; }
+.answers { display: grid; gap: 0.6rem; margin: 1rem 0; padding: 0; border: 0; min-width: 0; }
+.answers legend { font-weight: 600; margin-bottom: 0.25rem; }
+/* Large click targets; the selected state shows by border, fill and the
+   letter badge, not by colour alone. */
+.answer {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.answer:hover { border-color: var(--accent); }
+.answer input { margin-top: 0.2rem; }
+.answer-text { min-width: 0; }
+.answer-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font: 700 0.85rem/1 var(--font-mono);
+}
+.answer:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0.25rem 0 0 var(--accent);
+}
+.answer:has(input:checked) .answer-letter { background: var(--accent); color: var(--accent-fg); }
+.answer:has(input:focus-visible) { outline: 0.1875rem solid var(--accent); outline-offset: 0.125rem; }
+.flag-toggle { margin-top: 0.5rem; }
+.exam-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; max-width: 70ch; width: 100%; margin-inline: auto; }
+.tile-nav { max-width: 70ch; width: 100%; margin-inline: auto; }
+.tiles button.tile { width: 100%; font-weight: 500; box-shadow: none; }
+.tiles button.tile.tile-answered { font-weight: 700; }
+
+/* the student dashboard */
+.exam-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.exam-card { position: relative; overflow: hidden; }
+.exam-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.1875rem;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.exam-card-real::before { background: linear-gradient(90deg, var(--warn), var(--accent-2)); }
+/* label and value side by side, one pair per row */
+.exam-facts { grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 1.25rem; align-items: baseline; }
+.exam-facts dd { margin: 0; }
+.reasons { padding-left: 1.1rem; color: var(--text-muted); }
+.table tr.void td { text-decoration: line-through; color: var(--text-muted); }
+
+/* the result page */
+.result-summary { border-top: 0.25rem solid var(--border-strong); }
+.result-pass { border-top-color: var(--ok); }
+.result-fail { border-top-color: var(--bad); }
+.verdict { margin: 0 0 0.25rem; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+.result-pass .verdict { color: var(--ok); }
+.result-fail .verdict { color: var(--bad); }
+.score { font-size: 1.15rem; }
+.score .num { font-size: 1.6rem; font-weight: 700; }
+.comparison { font-weight: 600; }
+.weak-area h3 { margin-bottom: 0.25rem; }
+.points { float: inline-end; margin-left: 0.75rem; color: var(--accent); font-size: 1rem; }
+.question-card.reused { border-left: 0.25rem solid var(--warn); }
+.attempt-actions .form { margin-top: 1rem; max-width: 40rem; }
+
+/* ---------- statistics, reports, certificates (MQ12, MQ13) ----------------- */
+
+.chart { display: block; width: 100%; height: auto; max-height: 24rem; overflow: visible; }
+.chart-bar { fill: var(--accent); }
+.chart-bar:hover { fill: var(--accent-2); }
+.chart-track { fill: var(--surface-2); }
+.chart-axis { stroke: var(--border-strong); stroke-width: 1; }
+.chart-pass { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 4 3; }
+.chart-label, .chart-value { fill: var(--text-muted); font: 0.75rem var(--font-sans); }
+.chart-value { fill: var(--text); font-family: var(--font-mono); }
+.chart-pass-label { fill: var(--warn); font: 600 0.75rem var(--font-sans); }
+.chart-card h2 { font-size: 1.15rem; }
+.item-table td { vertical-align: middle; }
+.mark-rates { white-space: nowrap; }
+.mark-true { font-weight: 700; color: var(--ok); }
+.mark-false { color: var(--text-muted); }
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  gap: 1.25rem;
+}
+.report { max-width: 60rem; margin-inline: auto; }
+.report-head { margin-bottom: 1.25rem; }
+/* Hooks for print.css: a block that should not split across pages, and
+   controls that never print. On screen they change nothing. */
+.avoid-break, .no-print { break-inside: auto; }
+
+/* the certificate: a centred sheet with a gradient frame */
+.certificate {
+  max-width: 44rem;
+  margin: 1rem auto;
+  padding: 3rem 2rem;
+  text-align: center;
+  background: var(--surface);
+  border: 0.375rem double var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.certificate-institution { font-weight: 700; letter-spacing: 0.04em; }
+.certificate-lead { margin: 0.5rem 0; color: var(--text-muted); }
+.certificate-name { font-size: 2.4rem; margin: 0.25rem 0; }
+.certificate-exam { font-size: 1.4rem; font-weight: 600; margin: 0.25rem 0 1rem; }
+.certificate-id { margin-top: 2rem; }
 
 /* ---------- motion ------------------------------------------------------ */
 

@@ -6,7 +6,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from miquiz import assignments, profile_store, timefmt
+from miquiz import assignments, attempts, profile_store, results, timefmt
 from miquiz.db import Connection
 from miquiz.profiles import Kind, Scope
 
@@ -75,6 +75,7 @@ def _profile_name(conn: Connection, pid: int) -> str:
 def student_view(conn: Connection, student_id: int) -> dict[str, Any]:
     resolved: list[Resolved] = []
     progress = None
+    zone = timefmt.get_zone(conn)
     for kind in KINDS:
         res = assignments.resolve(conn, student_id, kind)
         if res is None:
@@ -108,4 +109,8 @@ def student_view(conn: Connection, student_id: int) -> dict[str, Any]:
         "progress": progress,
         "grants": assignments.grants_for(conn, student_id),
         "grantable": profile_store.all_profiles(conn, live_only=True),
+        "attempt_rows": [
+            (timefmt.fmt(a.started_at, zone), a, results.percent_text(a))
+            for a in attempts.of_student(conn, student_id)
+        ],
     }

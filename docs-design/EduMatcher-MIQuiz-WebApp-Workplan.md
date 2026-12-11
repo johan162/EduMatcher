@@ -59,11 +59,11 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ⚠ blocked
 | 6 | MQ6 | Admin: dashboard skeleton, students, groups, CSV import, bulk actions incl. bulk delete, password reset, admins, audit log, GDPR delete | MQ5 | 2.5 d | ☑ | 2026-12-10 |
 | 7 | MQ7 | Self-registration, claim with claim codes, privacy notice; settings page incl. time zone | MQ6 | 1.5 d | ☑ | 2026-12-10 |
 | 8 | MQ8 | Admin: question bank pages; profiles editor with pool check, assignments, defaults, grants, resolution | MQ2, MQ3, MQ6 | 2.5 d | ☑ | 2026-12-10 |
-| 9 | MQ9 | Exam taking: dashboard eligibility, start, paging, autosave, flags, timer, submit, sweeper, resume | MQ3, MQ8 | 2.5 d | ☐ | |
-| 10 | MQ10 | Results and feedback levels, weak areas + chapter labels/links, comparison with others, *My results* | MQ9 | 1.5 d | ☐ | |
-| 11 | MQ11 | Admin attempts: list, review, force submit, void, raise level; dashboard alerts | MQ10 | 1 d | ☐ | |
-| 12 | MQ12 | Statistics, item analysis, SVG charts | MQ11 | 1.5 d | ☐ | |
-| 13 | MQ13 | Reports: CSV exports, printable group/student reports, certificates + verify | MQ12 | 1.5 d | ☐ | |
+| 9 | MQ9 | Exam taking: dashboard eligibility, start, paging, autosave, flags, timer, submit, sweeper, resume | MQ3, MQ8 | 2.5 d | ☑ | 2026-12-10 |
+| 10 | MQ10 | Results and feedback levels, weak areas + chapter labels/links, comparison with others, *My results* | MQ9 | 1.5 d | ☑ | 2026-12-10 |
+| 11 | MQ11 | Admin attempts: list, review, force submit, void, raise level; dashboard alerts | MQ10 | 1 d | ☑ | 2026-12-10 |
+| 12 | MQ12 | Statistics, item analysis, SVG charts | MQ11 | 1.5 d | ☑ | 2026-12-10 |
+| 13 | MQ13 | Reports: CSV exports, printable group/student reports, certificates + verify | MQ12 | 1.5 d | ☑ | 2026-12-10 |
 | 14 | MQ14 | Hardening and docs: end-to-end flow, concurrency/load smoke, security and accessibility pass, README/admin guide | all | 1.5 d | ☐ | |
 | 15 | MQ15 | Container: Containerfile, compose.yaml, `--init-if-missing`, ownership checks, container smoke test, docs | MQ1, MQ2, MQ4 | 1 d | ☑ | 2026-12-10 |
 | 16 | MQ16 | GHCR publishing: `publish-miquiz-image.yml` (verify → amd64/arm64 build → manifest merge) on `miquiz-v*` tags, `make container-push`, release docs | MQ15 | 1 d | ☐ | |
@@ -699,6 +699,45 @@ As built (2026-12-10), beyond the list above:
   tampered certificate id fails verification; no certificate for failed or
   void attempts; a certificate issued before a backup verifies after the
   restore of MQ1's procedure.
+
+As built (2026-12-10), MQ9–MQ13 together:
+
+- **Layers.** `attempts.py` (start with the draw and snapshots, autosave,
+  grading, `expire_if_due`, `sweep`, *Submit practice and start*, force
+  submit, void, raise level, the admin search), `results.py` (chapter labels
+  and links, link-template check, comparison), `stats.py` (pure figures over
+  loaded records), `charts.py` (SVG), `certificates.py`; routes `exam.py`
+  (student side), `admin_attempts.py`, `admin_stats.py` (statistics,
+  reports, CSV, printable reports, certificate). `exam.js` runs the timer,
+  the save state with retry, tile updates and the scoped shortcuts.
+- **Sweeper**: `create_app(..., sweep_every=30.0)` starts it in the
+  lifespan; tests pass `sweep_every=None` and call `attempts.sweep()`. One
+  test runs the real task with a short interval.
+- **No-JS exam**: every question-page button (previous, next, tiles,
+  review) submits the one form, so moving always saves; htmx adds the save
+  on each change (`hx-trigger="change"`). At 0 the timer reloads after the
+  grace, so the server grades (`timeout`, recorded at the deadline).
+- **Snapshot** holds the statements in displayed order with their key and
+  explanations; grading, results, statistics and the admin review read only
+  snapshots (D19; tested against a later bank upload).
+- **Feedback level** is fixed at grading: attempt number (non-void, same
+  profile and kind, by id) ≤ `full_detail_attempts` → `full`.
+- **Leak test** strips the rendered texts a student reads and then finds no
+  question id, statement id, explanation or note in any exam page (the
+  synthetic texts name their own question).
+- **Statistics**: item score = `max(0, raw)/max`; discrimination is Pearson
+  against the rest-of-attempt percent, from 5 attempts; flags: facility <
+  0.3 or negative discrimination. Small numbers are assumed (< 600
+  students), so everything is computed in Python.
+- **Certificates**: `<attempt id>-<10 base32 of HMAC>`; verify forgives case
+  and spaces; a void or failed attempt has none (404) and does not verify;
+  a backup restored with its `secret.key` still verifies (tested).
+- **Header** now puts the navigation on its own row (eleven admin pages).
+- **Checked in headless Chrome** against `miquiz-srv`: student sign-in,
+  dashboard, start, ticking timer, keys 1/3 and → with focus in the
+  question, the shortcut switch, htmx save state, review, submit, the full
+  result with chapter links and percentile, statistics, admin review; no
+  console or CSP errors.
 
 ### MQ14: Hardening and docs
 
