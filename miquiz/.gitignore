@@ -19,3 +19,7 @@ htmlcov/
 .build-docs/
 site/
 docs/downloads/
+
+# The handbook cover sources. The repository root ignores every cover/ directory
+# (coverage output); this one is source and must be committed.
+!docs-build/cover/

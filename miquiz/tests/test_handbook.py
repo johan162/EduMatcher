@@ -8,6 +8,7 @@ The full build (pandoc, xelatex, Chrome) runs in miquiz-docs.yml and with
 from __future__ import annotations
 
 import importlib.util
+import shutil
 import re
 import subprocess
 import sys
@@ -147,3 +148,29 @@ def test_the_site_loads_nothing_from_the_internet() -> None:
     text = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     assert "font: false" in text
     assert "extra_javascript" not in text
+
+
+def test_every_source_file_is_in_git() -> None:
+    """A file that exists only on the developer's disk builds locally and
+    fails in CI. That happened: the repository's `cover/` ignore rule (meant
+    for coverage output) swallowed docs-build/cover/."""
+    git = shutil.which("git")
+    inside = git and subprocess.run(
+        [git, "rev-parse", "--is-inside-work-tree"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if not git or not inside or inside.returncode != 0:
+        pytest.skip("not a git checkout")
+    roots = ["docs-build", "deploy", "docs", "scripts", "src"]
+    ignored = subprocess.run(
+        [git, "ls-files", "--others", "--ignored", "--exclude-standard", *roots],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    generated = ("docs/downloads/", "__pycache__/", ".pyc")
+    assert [p for p in ignored if not any(g in p for g in generated)] == []
