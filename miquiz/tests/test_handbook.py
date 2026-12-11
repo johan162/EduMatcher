@@ -174,3 +174,59 @@ def test_every_source_file_is_in_git() -> None:
     ).stdout.split()
     generated = ("docs/downloads/", "__pycache__/", ".pyc")
     assert [p for p in ignored if not any(g in p for g in generated)] == []
+
+
+# Every LaTeX package the templates load, by TeX Live collection (from
+# texlive.tlpdb). CI installs the Ubuntu package of each collection; a package
+# added to a template must be added here, which shows whether CI needs another.
+LATEX_COLLECTIONS = {
+    "texlive-latex-base": {
+        "graphicx",
+        "calc",
+        "amsmath",
+        "amssymb",
+        "longtable",
+        "array",
+        "fancyhdr",
+        "hyperref",
+        "colortbl",
+        "geometry",
+    },
+    "texlive-latex-recommended": {
+        "fontspec",
+        "xcolor",
+        "booktabs",
+        "fancyvrb",
+        "eso-pic",
+        "parskip",
+        "setspace",
+        "etoolbox",
+    },
+    "texlive-latex-extra": {
+        "titlesec",
+        "tcolorbox",
+        "shorttoc",
+        "xurl",
+        "newunicodechar",
+    },
+    "texlive-plain-generic": {"soul"},
+}
+
+
+def test_ci_installs_every_latex_package_the_templates_load() -> None:
+    sources = [*(KIT / "templates").glob("*.tex.in"), KIT / "latex-tables.tex"]
+    used: set[str] = set()
+    for path in sources:
+        for group in re.findall(
+            r"\\usepackage(?:\[[^\]]*\])?\{([^}]+)\}", path.read_text(encoding="utf-8")
+        ):
+            used.update(name.strip() for name in group.split(","))
+    known = set().union(*LATEX_COLLECTIONS.values())
+    assert used - known == set(), "map the new package to its TeX Live collection"
+    workflow = ROOT.parent / ".github" / "workflows" / "miquiz-docs.yml"
+    if not workflow.exists():
+        pytest.skip("outside the EduMatcher repository")
+    apt = workflow.read_text(encoding="utf-8")
+    for package in LATEX_COLLECTIONS:
+        assert package in apt, package
+    assert "texlive-pictures" in apt  # pgf, which tcolorbox loads

@@ -21,8 +21,9 @@ removes all output. Run from `miquiz/`.
 
 - `poetry install --with docs` (MkDocs, Material for MkDocs, Pillow).
 - pandoc 3.8 or newer.
-- xelatex with TeX Live's `latex-extra`, `pictures` and
-  `fonts-recommended` collections, and the DejaVu fonts.
+- xelatex with TeX Live's `latex`, `latex-recommended`, `latex-extra`,
+  `pictures`, `plain-generic` and `fonts-recommended` collections (Debian and
+  Ubuntu name the packages `texlive-<collection>`), and the DejaVu fonts.
 - Chrome or Chromium, for the cover (`CHROME=` picks a binary).
 
 `.github/workflows/miquiz-docs.yml` installs exactly these on a clean
