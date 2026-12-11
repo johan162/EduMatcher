@@ -66,15 +66,17 @@ jobs:
             exit 1
           fi
           VERSION="${TAG#miquiz-v}"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "minor=$(cut -d. -f1-2 <<<"$VERSION")" >> "$GITHUB_OUTPUT"
           # 'latest' and X.Y never point at a pre-release.
+          IS_FINAL=false
           if [[ "$TAG" =~ ^miquiz-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "is_final=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "is_final=false" >> "$GITHUB_OUTPUT"
+            IS_FINAL=true
           fi
+          {
+            echo "tag=$TAG"
+            echo "version=$VERSION"
+            echo "minor=$(cut -d. -f1-2 <<<"$VERSION")"
+            echo "is_final=$IS_FINAL"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Checkout the tag
         uses: actions/checkout@v5
