@@ -13,7 +13,7 @@ build-backend = "poetry.core.masonry.api"
 
 [project]
 name = "miquiz"
-version = "0.1.0"
+version = "0.1.1"
 description = "Market Infrastructure Quiz: web-based exams from the How a Financial Exchange Works question bank"
 authors = [{ name = "Johan Persson", email = "johan162@gmail.com" }]
 license = "MIT"
