@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% set grant = action == "grant" %}
+{% block title %}{{ "Grant extra attempts" if grant else "Assign a " ~ kind ~ " profile" }} · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/students{{ back }}">Students</a></p>
+  <h1>{% if grant %}Grant extra attempts{% else %}Assign a {{ kind }} profile{% endif %}</h1>
+  <p>For {{ ids|length|plural("selected student", "selected students") }}.{% if not grant %} Their own assignment replaces what their groups give them.{% endif %}</p>
+  {% if not profiles %}
+  <p class="empty-state">There is no live {{ kind or "" }} profile yet. <a href="/admin/profiles">Create one first</a>.</p>
+  {% elif ids %}
+  <form class="card form" method="post" action="/admin/students/bulk/{{ 'grant' if grant else 'assign' }}">
+    {{ csrf() }}
+    {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+    <input type="hidden" name="back" value="{{ back }}">
+    {% if not grant %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+    <div class="field">
+      <label for="profile_id">Profile</label>
+      <select id="profile_id" name="profile_id" required>
+        <option value="">Choose…</option>
+        {% for p in profiles %}<option value="{{ p.id }}">{{ p.name }}{% if grant %} ({{ p.kind }}){% endif %}</option>{% endfor %}
+      </select>
+    </div>
+    {% if grant %}
+    <div class="settings-row">
+      <div class="field"><label for="extra">Extra attempts</label><input id="extra" name="extra" type="number" min="1" max="100" value="1" required></div>
+      <div class="field"><label for="reason">Reason <span class="muted">(optional)</span></label><input id="reason" name="reason" type="text" maxlength="200"></div>
+    </div>
+    {% elif kind == "real" %}
+    <div class="settings-row">
+      <div class="field"><label for="opens_at">Window opens <span class="muted">({{ zone }})</span></label><input id="opens_at" name="opens_at" type="datetime-local"></div>
+      <div class="field"><label for="closes_at">Window closes <span class="muted">({{ zone }})</span></label><input id="closes_at" name="closes_at" type="datetime-local"></div>
+    </div>
+    {% endif %}
+    <div class="actions"><button type="submit" class="button-primary">{{ "Grant" if grant else "Assign" }}</button><a class="button" href="/admin/students{{ back }}">Cancel</a></div>
+  </form>
+  {% else %}
+  <p class="empty-state">None of the selected accounts is a student.</p>
+  {% endif %}
+</div>
+{% endblock %}

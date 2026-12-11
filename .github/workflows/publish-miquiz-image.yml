@@ -1,0 +1,339 @@
+# Publish the miquiz image (the quiz web app in miquiz/) to GHCR, and its
+# wheel and sdist to PyPI (design §12.4, workplan MQ16).
+#
+# Trigger: a tag push matching miquiz-v*, e.g. miquiz-v1.0.0, or a manual
+# run (Actions → Run workflow):
+#   - with a tag: re-run that release; with "verify only" ticked, run the
+#     verify job for it and publish nothing;
+#   - without a tag: verify the chosen branch (e.g. develop before tagging),
+#     always verify only. The tag-vs-pyproject check is skipped then.
+# Never a GitHub release: publish-to-pypi.yml and
+# publish-images.yml run on every published release, and a miquiz release
+# must not publish an EduMatcher wheel or images (nor the reverse).
+# EduMatcher's own tags are vX.Y.Z and never match.
+#
+# verify:  tag version == miquiz/pyproject.toml, the miquiz gates, the
+#          container and installer smoke tests with Docker, and the wheel
+#          smoke test (make wheel-test). Nothing is pushed unless they pass.
+# build:   one native build per architecture (amd64, arm64; no QEMU), pushed
+#          by digest.
+# merge:   one manifest list with exactly two digests, tagged X.Y.Z always,
+#          and X.Y plus latest only for a final version (no suffix).
+# pypi:    uploads the wheel and sdist that verify built and smoke-tested,
+#          only after the image is published, with the repository secret
+#          PYPI_API_TOKEN (the same one as EduMatcher's publish-to-pypi.yml;
+#          it must be allowed to upload to the PyPI project "edumatcher-miquiz"). A
+#          release candidate goes to PyPI too, as a pre-release, which pip
+#          and uv skip unless asked. Re-runs skip files already uploaded.
+name: Publish miquiz image to GHCR
+
+on:
+  push:
+    tags: ["miquiz-v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "miquiz tag to build (e.g. miquiz-v1.0.0); empty verifies the chosen branch"
+        required: false
+        default: ""
+      verify_only:
+        description: "Verify only: run the gates and smoke tests, publish nothing"
+        type: boolean
+        default: false
+
+run-name: >-
+  ${{ (github.event_name == 'workflow_dispatch' && (inputs.verify_only || inputs.tag == ''))
+  && format('miquiz verify only: {0}', inputs.tag || github.ref_name)
+  || format('miquiz publish: {0}', inputs.tag || github.ref_name) }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-miquiz-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: miquiz
+  PYTHON_VERSION: "3.14"
+  POETRY_NO_INTERACTION: "1"
+  POETRY_VIRTUALENVS_IN_PROJECT: "true"
+
+jobs:
+  # -------------------------------------------------------------------------
+  # Resolve the tag once; every later job uses these outputs.
+  # -------------------------------------------------------------------------
+  verify:
+    name: Verify the tag, the gates and the container
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.ref.outputs.tag }}
+      version: ${{ steps.ref.outputs.version }}
+      minor: ${{ steps.ref.outputs.minor }}
+      is_final: ${{ steps.ref.outputs.is_final }}
+      publish: ${{ steps.ref.outputs.publish }}
+    defaults:
+      run:
+        working-directory: miquiz
+
+    steps:
+      - name: Resolve the tag being built
+        id: ref
+        working-directory: .
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          VERIFY_ONLY: ${{ inputs.verify_only || false }}
+        run: |
+          if [[ "$EVENT" == "workflow_dispatch" && -z "$TAG" ]]; then
+            # No tag: verify the branch the run was started on.
+            {
+              echo "tag="
+              echo "checkout=$GITHUB_SHA"
+              echo "publish=false"
+            } >> "$GITHUB_OUTPUT"
+            echo "verify only: $GITHUB_REF_NAME at $GITHUB_SHA"
+            exit 0
+          fi
+          if [[ ! "$TAG" =~ ^miquiz-v[0-9]+\.[0-9]+\.[0-9]+([-.+a-zA-Z0-9]*)?$ ]]; then
+            echo "::error::'$TAG' is not a miquiz-vX.Y.Z tag" >&2
+            exit 1
+          fi
+          VERSION="${TAG#miquiz-v}"
+          # 'latest' and X.Y never point at a pre-release.
+          IS_FINAL=false
+          if [[ "$TAG" =~ ^miquiz-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            IS_FINAL=true
+          fi
+          PUBLISH=true
+          if [[ "$VERIFY_ONLY" == "true" ]]; then
+            PUBLISH=false
+          fi
+          {
+            echo "tag=$TAG"
+            echo "checkout=$TAG"
+            echo "publish=$PUBLISH"
+            echo "version=$VERSION"
+            echo "minor=$(cut -d. -f1-2 <<<"$VERSION")"
+            echo "is_final=$IS_FINAL"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Checkout the tag (or the branch, without one)
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ steps.ref.outputs.checkout }}
+
+      - name: The tag must match miquiz/pyproject.toml
+        if: steps.ref.outputs.tag != ''
+        env:
+          VERSION: ${{ steps.ref.outputs.version }}
+        run: |
+          PROJECT=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [[ "$PROJECT" != "$VERSION" ]]; then
+            echo "::error::tag version $VERSION differs from pyproject.toml version $PROJECT" >&2
+            exit 1
+          fi
+          echo "version $VERSION"
+
+      - name: Set up Python
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Poetry
+        run: python -m pip install poetry
+
+      - name: Install dependencies
+        run: poetry sync --with docs  # docs-build imports Pillow; mypy checks it
+
+      - name: Formatting (black)
+        run: poetry run black --check src tests docs-build
+
+      - name: Lint (flake8)
+        run: poetry run flake8 src tests docs-build
+
+      - name: Types (mypy)
+        run: poetry run mypy src tests docs-build
+
+      - name: Types (pyright)
+        run: poetry run pyright
+
+      - name: Tests with coverage
+        run: poetry run pytest -n logical
+
+      # Docker is preinstalled on the runner. BUILD_CA= : no proxy CA here.
+      - name: Container smoke test (Docker)
+        run: make container-test ENGINE=docker BUILD_CA=
+
+      - name: Installer smoke test (Docker)
+        run: make installer-test ENGINE=docker BUILD_CA=
+
+      # Builds dist/pypi and installs the wheel in a clean venv, as a user would.
+      - name: Wheel smoke test
+        run: make wheel-test PYTHON=python
+
+      - name: Keep the wheel and sdist for the pypi job
+        if: steps.ref.outputs.publish == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: miquiz-pypi-dist
+          path: miquiz/dist/pypi/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Say that nothing is published
+        if: steps.ref.outputs.publish != 'true'
+        run: echo "Verify only - all checks passed; nothing was built or pushed." >> "$GITHUB_STEP_SUMMARY"
+
+  # -------------------------------------------------------------------------
+  # One native build per architecture, pushed by digest only.
+  # -------------------------------------------------------------------------
+  build:
+    needs: verify
+    if: needs.verify.outputs.publish == 'true'
+    strategy:
+      fail-fast: true
+      matrix:
+        platform:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.platform.runner }}
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.verify.outputs.tag }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: miquiz
+          file: miquiz/Containerfile
+          platforms: linux/${{ matrix.platform.arch }}
+          build-args: |
+            VERSION=${{ needs.verify.outputs.version }}
+            REVISION=${{ github.sha }}
+          # Links the package to this repository on its GHCR page.
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.version=${{ needs.verify.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=miquiz-${{ matrix.platform.arch }}
+          cache-to: type=gha,mode=max,scope=miquiz-${{ matrix.platform.arch }}
+
+      - name: Export the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          mkdir -p /tmp/digests
+          touch "/tmp/digests/${DIGEST#sha256:}"
+
+      - name: Upload the digest
+        uses: actions/upload-artifact@v4
+        with:
+          name: miquiz-digest-${{ matrix.platform.arch }}
+          path: /tmp/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # -------------------------------------------------------------------------
+  # Join the two digests into one multi-arch manifest list and tag it.
+  # -------------------------------------------------------------------------
+  merge:
+    needs: [verify, build]
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Download the digests
+        uses: actions/download-artifact@v4
+        with:
+          pattern: miquiz-digest-*
+          merge-multiple: true
+          path: /tmp/digests
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create and push the manifest list
+        working-directory: /tmp/digests
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+          MINOR: ${{ needs.verify.outputs.minor }}
+          IS_FINAL: ${{ needs.verify.outputs.is_final }}
+        run: |
+          IMAGE="$REGISTRY/${{ github.repository_owner }}/$IMAGE_NAME"
+          TAGS=(-t "$IMAGE:$VERSION")
+          if [[ "$IS_FINAL" == "true" ]]; then
+            TAGS+=(-t "$IMAGE:$MINOR" -t "$IMAGE:latest")
+          fi
+          # Exactly one digest per architecture. Fewer would silently publish
+          # a single-architecture tag.
+          mapfile -t DIGESTS < <(find . -maxdepth 1 -type f -printf '%f\n')
+          if [[ ${#DIGESTS[@]} -ne 2 ]]; then
+            echo "::error::expected 2 digests, found ${#DIGESTS[@]}: ${DIGESTS[*]}" >&2
+            exit 1
+          fi
+          docker buildx imagetools create "${TAGS[@]}" \
+            "$IMAGE@sha256:${DIGESTS[0]}" "$IMAGE@sha256:${DIGESTS[1]}"
+
+      - name: Show what was published
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          docker buildx imagetools inspect \
+            "$REGISTRY/${{ github.repository_owner }}/$IMAGE_NAME:$VERSION"
+
+  # -------------------------------------------------------------------------
+  # Upload the smoke-tested wheel and sdist to PyPI, once the image is out.
+  # -------------------------------------------------------------------------
+  pypi:
+    needs: [verify, merge]
+    if: needs.verify.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+
+    steps:
+      - name: Download the wheel and sdist
+        uses: actions/download-artifact@v4
+        with:
+          name: miquiz-pypi-dist
+          path: dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
+          skip-existing: true
+          password: ${{ secrets.PYPI_API_TOKEN }}

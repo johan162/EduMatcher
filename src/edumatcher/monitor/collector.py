@@ -64,6 +64,7 @@ from edumatcher.monitor.thresholds import (
     LOOP_AGE_WARN_MS,
     LOOP_LAG_RULE,
     LOOP_LAG_WARN_MS,
+    MIN_HANDLE_SAMPLES,
     MIN_REQUESTS_5M,
     RAISE_AFTER,
     Change,
@@ -599,13 +600,17 @@ class Monitor:
             if growth is not None:
                 out.append(band_reading(t, "rss_growth_pct_1h", state.key, growth))
             if b.process == "pm-engine":
+                p99: float | None = None
+                samples = 0.0
                 for sample in b.metrics:
-                    if sample.name == "engine.handle_us_p99" and not sample.label:
-                        out.append(
-                            band_reading(
-                                t, "engine_handle_p99_us", state.key, sample.value
-                            )
-                        )
+                    if sample.label:
+                        continue
+                    if sample.name == "engine.handle_us_p99":
+                        p99 = sample.value
+                    elif sample.name == "engine.handle_samples":
+                        samples = sample.value
+                if p99 is not None and samples >= MIN_HANDLE_SAMPLES:
+                    out.append(band_reading(t, "engine_handle_p99_us", state.key, p99))
         engine_live = any(
             s.beacon.process == "pm-engine" and s.is_live(now, self.rules)
             for s in self.table.states()

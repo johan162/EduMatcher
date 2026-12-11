@@ -247,12 +247,64 @@ def test_checkpoint_is_throttled(tmp_path: Path) -> None:
         patch("edumatcher.engine.main.GTC_ORDERS_FILE", tmp_path / "gtc.json"),
         patch("edumatcher.engine.main.GTC_COMBOS_FILE", tmp_path / "combos.json"),
         patch("edumatcher.engine.main.BOOK_STATS_FILE", tmp_path / "stats.json"),
-        patch("edumatcher.engine.main.save_gtc_orders") as save,
+        patch("edumatcher.engine.main.gtc_orders_payload") as snapshot,
     ):
         engine._flush_persistence()  # first call writes (last_persist == 0)
         engine._flush_persistence()  # immediately after — throttled
         engine._flush_persistence()
-    assert save.call_count == 1
+    assert snapshot.call_count == 1
+
+
+def test_the_checkpoint_runs_every_ten_seconds(tmp_path: Path) -> None:
+    """wp16 soak: the loop's snapshot took up to 121 ms, so it is paid every
+    10 s rather than every 5 s."""
+    engine = _engine_without_sockets(tmp_path)
+    with (
+        patch("edumatcher.engine.main.GTC_ORDERS_FILE", tmp_path / "gtc.json"),
+        patch("edumatcher.engine.main.GTC_COMBOS_FILE", tmp_path / "combos.json"),
+        patch("edumatcher.engine.main.BOOK_STATS_FILE", tmp_path / "stats.json"),
+        patch("edumatcher.engine.main.gtc_orders_payload") as snapshot,
+        patch("edumatcher.engine.main.time.monotonic") as now,
+    ):
+        for t in (1000.0, 1006.0, 1012.0):  # writes, skips, writes
+            now.return_value = t
+            engine._flush_persistence()
+    assert snapshot.call_count == 2
+
+
+def test_a_halt_change_writes_only_the_halts_and_keeps_the_interval(
+    tmp_path: Path,
+) -> None:
+    """WP-HPL05: at the open the breakers trip and reopen several times a
+    second; a full snapshot on each change queued orders for seconds (wp17
+    soak). A halt change writes book_stats.json, where the halts live."""
+    engine = _engine_without_sockets(tmp_path)
+    engine._book("AAPL")
+    stats = tmp_path / "stats.json"
+    with (
+        patch("edumatcher.engine.main.GTC_ORDERS_FILE", tmp_path / "gtc.json"),
+        patch("edumatcher.engine.main.GTC_COMBOS_FILE", tmp_path / "combos.json"),
+        patch("edumatcher.engine.main.BOOK_STATS_FILE", stats),
+        patch("edumatcher.engine.main.gtc_orders_payload", return_value=[]) as orders,
+        patch("edumatcher.engine.main.time.monotonic") as now,
+    ):
+        now.return_value = 1000.0
+        engine._flush_persistence()  # full
+        stats.unlink()
+        engine.metrics.gtc_flush_ms = -1.0
+        engine._halted_symbols["AAPL"] = True
+        now.return_value = 1003.0
+        engine._flush_persistence()  # the halt alone
+        assert orders.call_count == 1
+        assert stats.exists()
+        assert engine._saved_halts == engine._halt_records() != {}
+        assert engine.metrics.gtc_flush_ms == -1.0  # the full snapshot's gauge
+        now.return_value = 1006.0
+        engine._flush_persistence()  # nothing changed, interval not up
+        assert orders.call_count == 1
+        now.return_value = 1010.0
+        engine._flush_persistence()  # ten seconds after the last full one
+        assert orders.call_count == 2
 
 
 def test_a_failed_checkpoint_does_not_end_the_session(
@@ -269,9 +321,7 @@ def test_a_failed_checkpoint_does_not_end_the_session(
     engine = _engine_without_sockets(tmp_path)
     with (
         caplog.at_level(logging.ERROR),
-        patch(
-            "edumatcher.engine.main.save_gtc_orders", side_effect=OSError("disk full")
-        ),
+        patch("edumatcher.engine.main.write_json", side_effect=OSError("disk full")),
     ):
         engine._flush_persistence(force=True)  # must not raise
     assert "Checkpoint failed: disk full" in caplog.text

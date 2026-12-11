@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Delete the students in {{ group.name }}? · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/groups/{{ group.id }}">{{ group.name }}</a></p>
+  <h1>Delete the students in {{ group.name }}?</h1>
+  {% if not impact.students %}
+  <p>This group has no students, so there is nothing to delete.</p>
+  <p><a class="button" href="/admin/groups/{{ group.id }}">Back to the group</a></p>
+  {% else %}
+  <p>This deletes {{ impact.students|plural("student", "students") }} for good, including students who are also in other groups, with their accounts and {{ impact.attempts|plural("attempt", "attempts") }}. Their names and e-mail addresses are also removed from the audit log. The group itself is kept. It cannot be undone.</p>
+  {% if impact.in_progress %}
+  <div class="alert alert-warn" role="alert">{{ impact.in_progress|plural("exam", "exams") }} in progress will be lost.</div>
+  {% endif %}
+  <p class="hint">Backups made earlier still hold the data until they are deleted.</p>
+  <form class="card form" method="post" action="/admin/groups/{{ group.id }}/delete-students">
+    {{ csrf() }}
+    <input type="hidden" name="expected" value="{{ impact.students }}">
+    <div class="field">
+      <label for="typed">Type {{ impact.students }} to confirm</label>
+      <input id="typed" name="typed" type="text" inputmode="numeric" autocomplete="off" required>
+    </div>
+    <div>
+      <button type="submit" class="button-danger">Delete {{ impact.students|plural("student", "students") }}</button>
+      <a class="button" href="/admin/groups/{{ group.id }}">Cancel</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

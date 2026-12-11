@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}My results · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<h1>My results</h1>
+{% if rows %}
+<p class="muted">Times in {{ zone }}. Real exams count; practice exams do not.</p>
+{% include "_history_table.html" %}
+{% else %}
+<p class="empty-state">You have not taken an exam yet.</p>
+{% endif %}
+{% endblock %}

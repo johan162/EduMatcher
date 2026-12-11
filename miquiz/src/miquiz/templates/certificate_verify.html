@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Verify a certificate · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/attempts">Attempts</a></p>
+  <h1>Verify a certificate</h1>
+  <form class="card form" method="get" action="/admin/attempts/verify">
+    <div class="field"><label for="id">Certificate id</label><input id="id" name="id" type="text" value="{{ id }}" placeholder="42-K7Q2M4ZP9A" autocomplete="off" spellcheck="false" required></div>
+    <div class="actions"><button type="submit" class="button-primary">Check</button></div>
+  </form>
+  {% if outcome == "valid" %}
+  <div class="alert alert-ok" role="status"><p><strong>Genuine.</strong> Compare the printed name and score with these.</p></div>
+  <dl class="facts">
+    <dt>Student</dt><dd>{{ student.name if student else "deleted student" }}</dd>
+    <dt>Exam</dt><dd>{{ attempt.profile_name }}</dd>
+    <dt>Score</dt><dd>{{ percent }} %</dd>
+    <dt>Submitted</dt><dd>{{ submitted }}</dd>
+  </dl>
+  <p><a href="/admin/attempts/{{ attempt.id }}">Open the attempt</a></p>
+  {% elif outcome == "invalid" %}
+  <div class="alert alert-bad" role="alert"><p><strong>Not valid.</strong> No passed exam has this id: it was mistyped, forged, or the attempt was voided.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

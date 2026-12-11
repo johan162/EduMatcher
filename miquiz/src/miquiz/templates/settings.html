@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Settings · Market Infrastructure Quiz{% endblock %}
+{% macro switch(name, label, hint="") %}
+<label class="check"><input type="checkbox" name="{{ name }}"{% if v[name] %} checked{% endif %}> {{ label }}</label>
+{% if hint %}<p class="hint settings-hint">{{ hint }}</p>{% endif %}
+{% endmacro %}
+{% block content %}
+<h1>Settings</h1>
+{% if errors %}
+<div class="alert alert-bad" role="alert">
+  <p>Nothing was saved. Fix these first:</p>
+  <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+<form class="form settings" method="post" action="/admin/settings">
+  {{ csrf() }}
+  <section class="card" aria-labelledby="general-h">
+    <h2 id="general-h">General</h2>
+    <div class="field">
+      <label for="time_zone">Time zone</label>
+      <input id="time_zone" name="time_zone" type="text" list="zones" value="{{ v.time_zone }}" autocomplete="off" spellcheck="false" required>
+      <datalist id="zones">{% for z in zones %}<option value="{{ z }}">{% endfor %}</datalist>
+      <p class="hint">Every date and time an admin types or reads is in this zone, for example Europe/Stockholm.{% if not zone_confirmed %} <strong>Not confirmed yet:</strong> save this page once.{% endif %}</p>
+    </div>
+    <div class="field">
+      <label for="institution_name">Institution name</label>
+      <input id="institution_name" name="institution_name" type="text" maxlength="200" value="{{ v.institution_name }}">
+      <p class="hint">Printed on reports and certificates.</p>
+    </div>
+    <div class="settings-row">
+      <div class="field">
+        <label for="session_idle_hours">Sign out after idle (hours)</label>
+        <input id="session_idle_hours" name="session_idle_hours" type="number" min="1" max="168" value="{{ v.session_idle_hours }}" required>
+      </div>
+      <div class="field">
+        <label for="session_max_days">Longest session (days)</label>
+        <input id="session_max_days" name="session_max_days" type="number" min="1" max="90" value="{{ v.session_max_days }}" required>
+      </div>
+      <div class="field">
+        <label for="csv_delimiter">CSV delimiter</label>
+        <select id="csv_delimiter" name="csv_delimiter">
+          {% for value, label in delimiters.items() %}<option value="{{ value }}"{% if v.csv_delimiter == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="defaults-h">
+    <h2 id="defaults-h">Default exams</h2>
+    <p class="muted">Students with no assignment of their own or from a group get these. Without a default they see "no exam assigned".</p>
+    <div class="settings-row">
+      {% for kind, options in (("practice", practice_profiles), ("real", real_profiles)) %}
+      {% set key = "default_" ~ kind ~ "_profile_id" %}
+      <div class="field">
+        <label for="{{ key }}">Default {{ kind }} profile</label>
+        <select id="{{ key }}" name="{{ key }}">
+          <option value="">None</option>
+          {% for p in options %}<option value="{{ p.id }}"{% if v[key]|string == p.id|string %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="accounts-h">
+    <h2 id="accounts-h">Accounts and registration</h2>
+    <fieldset class="checks">
+      <legend>Students you add or import</legend>
+      {{ switch("require_claim_code", "Require a claim code to set up the account", "Each added or imported student gets a code you hand out; without it, anyone who knows their e-mail could claim the account.") }}
+    </fieldset>
+    <fieldset class="checks">
+      <legend>Self-registration</legend>
+      {{ switch("registration_enabled", "Students may create their own account") }}
+      {{ switch("require_reg_code", "Require a group's registration code", "The code puts the student in that group. Codes are set on each group's page.") }}
+      {{ switch("require_approval", "A teacher approves each new account", "New accounts wait on the dashboard until approved or rejected.") }}
+    </fieldset>
+    <div class="field">
+      <label for="email_allow_list">Allowed e-mail domains</label>
+      <textarea id="email_allow_list" name="email_allow_list" rows="3" spellcheck="false">{{ v.email_allow_list }}</textarea>
+      <p class="hint">One per line: <code>school.se</code> for exactly that domain, <code>*.school.se</code> for its subdomains. Empty allows any domain.</p>
+    </div>
+    <div class="field">
+      <label for="default_group_id">Default group</label>
+      <select id="default_group_id" name="default_group_id">
+        <option value="">No group</option>
+        {% for g in groups %}<option value="{{ g.id }}"{% if v.default_group_id|string == g.id|string %} selected{% endif %}>{{ g.name }}</option>{% endfor %}
+      </select>
+      <p class="hint">Self-registered students join it when registration codes are not required.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="results-h">
+    <h2 id="results-h">Results</h2>
+    <div class="field">
+      <label for="book_link_template">Book link for chapter references</label>
+      <input id="book_link_template" name="book_link_template" type="text" maxlength="500" spellcheck="false" value="{{ v.book_link_template }}">
+      <p class="hint">Empty: chapters are plain text. Placeholders: <code>{path}</code> (as in the bank), <code>{dir}</code>, <code>{stem}</code> (file name without .md), <code>{html}</code> (<code>{dir}/{stem}.html</code>).</p>
+    </div>
+    <div class="field">
+      <label for="comparison">Show students how they compare</label>
+      <select id="comparison" name="comparison">
+        {% for value, label in (("none", "No comparison"), ("group_average", "The average of the others on the same exam"), ("percentile", "The share of others they scored better than")) %}<option value="{{ value }}"{% if v.comparison == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <p class="hint">Shown only once at least 5 other students have a result on the same exam, and never at pass/fail feedback.</p>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="privacy-h">
+    <h2 id="privacy-h">Privacy notice</h2>
+    <div class="field">
+      <label for="privacy_notice">Text shown when students set up their account</label>
+      <textarea id="privacy_notice" name="privacy_notice" rows="8">{{ v.privacy_notice }}</textarea>
+      <p class="hint">What is stored (name, e-mail, answers, results), why, who sees it, how long it is kept and whom to ask for deletion. <code>**bold**</code>, <code>*italic*</code> and <code>- </code> lists work. When set, it is also linked from the footer of every page. Empty shows nothing.</p>
+    </div>
+  </section>
+
+  <div class="actions"><button type="submit" class="button-primary">Save settings</button></div>
+</form>
+{% endblock %}

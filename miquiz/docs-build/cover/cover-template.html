@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>The miquiz Handbook — cover</title>
+<!--
+  The miquiz handbook cover (A4, 210 × 297 mm), rendered to PNG by
+  render-cover.sh with headless Chrome. Self-contained: the only font is the
+  vendored Montserrat (SIL OFL, fonts/OFL.txt) and the artwork is inline SVG,
+  so nothing is fetched from the network.
+
+  Placeholders filled by the Makefile: @@VERSION@@, @@FONT_DIR@@ (a file://
+  URL of fonts/), @@TITLE@@ and @@SUBTITLE@@.
+
+  Identity: the app's own colours (teal #0c7885 / #2bb3c0, indigo #5b5bd6 /
+  #8b93ff, amber for a flag) on deep ink, with the exam itself as the motif:
+  a question card with statements A–E, the countdown ring, the score
+  histogram with its pass line, and the strip of question tiles.
+-->
+<style>
+@font-face { font-family: "Montserrat"; font-weight: 400; src: url("@@FONT_DIR@@/Montserrat-Regular.otf"); }
+@font-face { font-family: "Montserrat"; font-weight: 600; src: url("@@FONT_DIR@@/Montserrat-SemiBold.otf"); }
+@font-face { font-family: "Montserrat"; font-weight: 700; src: url("@@FONT_DIR@@/Montserrat-Bold.otf"); }
+@font-face { font-family: "Montserrat"; font-weight: 900; src: url("@@FONT_DIR@@/Montserrat-Black.otf"); }
+
+@page { size: 210mm 297mm; margin: 0; }
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --ink: #06121a;
+  --ink-2: #0b1730;
+  --teal: #2bb3c0;
+  --teal-deep: #0c7885;
+  --indigo: #8b93ff;
+  --indigo-deep: #5b5bd6;
+  --amber: #f5b544;
+  --paper: #eef6f8;
+  --muted: #8ea7b3;
+}
+
+html, body {
+  width: 210mm; height: 297mm; overflow: hidden;
+  background: var(--ink);
+  font-family: "Montserrat", sans-serif;
+  color: var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+
+.cover { position: relative; width: 210mm; height: 297mm; overflow: hidden; }
+
+/* Background: two soft glows in the app's accents, and a fine dot grid. */
+.bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(70mm 60mm at 82% 30%, rgb(91 91 214 / 34%), transparent 70%),
+    radial-gradient(90mm 70mm at 18% 22%, rgb(12 120 133 / 42%), transparent 70%),
+    radial-gradient(120mm 80mm at 50% 105%, rgb(43 179 192 / 16%), transparent 70%),
+    linear-gradient(170deg, var(--ink) 0%, var(--ink-2) 55%, var(--ink) 100%);
+}
+.dots {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(rgb(142 167 179 / 16%) 0.35mm, transparent 0.4mm);
+  background-size: 6mm 6mm;
+  mask-image: linear-gradient(to bottom, black 0%, black 45%, transparent 70%);
+}
+
+/* Header: the app tile and the wordmark. */
+.header {
+  position: absolute; top: 14mm; left: 16mm; right: 16mm;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.brand { display: flex; align-items: center; gap: 4mm; }
+.tile-logo {
+  width: 13mm; height: 13mm; border-radius: 3.4mm;
+  background: linear-gradient(135deg, var(--teal-deep), var(--indigo-deep));
+  box-shadow: 0 1.5mm 5mm -1mm rgb(43 179 192 / 55%);
+  display: grid; place-items: center;
+  font-weight: 900; font-size: 6.2mm; letter-spacing: -0.2mm; color: #fff;
+}
+.wordmark { font-weight: 900; font-size: 9mm; letter-spacing: -0.3mm; }
+.wordmark span { color: var(--teal); }
+.edition {
+  font-weight: 600; font-size: 3.1mm; letter-spacing: 0.9mm; text-transform: uppercase;
+  color: var(--teal); border: 0.3mm solid rgb(43 179 192 / 55%);
+  border-radius: 1.6mm; padding: 1.6mm 3mm;
+}
+
+/* The illustration. */
+.art { position: absolute; top: 40mm; left: 0; width: 210mm; height: 128mm; }
+
+/* Title block. */
+.titles { position: absolute; left: 16mm; right: 16mm; top: 176mm; }
+.eyebrow {
+  display: flex; align-items: center; gap: 3mm;
+  font-weight: 600; font-size: 3.2mm; letter-spacing: 1.2mm; text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow::before {
+  content: ""; width: 12mm; height: 0.6mm; border-radius: 0.3mm;
+  background: linear-gradient(90deg, var(--teal), var(--indigo));
+}
+h1 {
+  margin-top: 5mm;
+  font-weight: 900; font-size: 21mm; line-height: 0.95; letter-spacing: -0.6mm;
+}
+h1 .the { display: block; font-size: 8mm; font-weight: 600; letter-spacing: 0.4mm; color: var(--muted); margin-bottom: 2mm; }
+h1 .accent {
+  background: linear-gradient(90deg, var(--teal) 0%, var(--indigo) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.subtitle {
+  margin-top: 6mm; max-width: 150mm;
+  font-weight: 400; font-size: 5.2mm; line-height: 1.35; color: #c9dbe2;
+}
+
+/* The question-tile strip, as on the exam page. */
+.strip { position: absolute; left: 16mm; right: 16mm; bottom: 26mm; display: flex; gap: 2.2mm; }
+.q {
+  flex: 1; height: 9.5mm; border-radius: 1.8mm;
+  display: grid; place-items: center; position: relative;
+  font-weight: 700; font-size: 3.6mm; color: var(--muted);
+  border: 0.3mm solid rgb(142 167 179 / 35%);
+}
+.q.done { color: #04181b; background: var(--teal); border-color: var(--teal); }
+.q.now { color: #fff; border: 0.5mm solid var(--indigo); box-shadow: 0 0 4mm rgb(139 147 255 / 55%); }
+.q.flag::after {
+  content: ""; position: absolute; top: 0; right: 0;
+  border-top: 2.6mm solid var(--amber); border-left: 2.6mm solid transparent;
+  border-top-right-radius: 1.6mm;
+}
+
+.footer {
+  position: absolute; left: 16mm; right: 16mm; bottom: 11mm;
+  display: flex; justify-content: space-between; align-items: baseline;
+  font-size: 3.2mm; letter-spacing: 0.5mm; color: var(--muted);
+  border-top: 0.3mm solid rgb(142 167 179 / 25%); padding-top: 3.5mm;
+}
+.footer b { font-weight: 700; color: var(--paper); letter-spacing: 0.3mm; }
+</style>
+</head>
+<body>
+<div class="cover">
+  <div class="bg"></div>
+  <div class="dots"></div>
+
+  <div class="header">
+    <div class="brand">
+      <div class="tile-logo">mi</div>
+      <div class="wordmark">mi<span>quiz</span></div>
+    </div>
+    <div class="edition">Handbook</div>
+  </div>
+
+  <svg class="art" viewBox="0 0 210 128" xmlns="http://www.w3.org/2000/svg" font-family="Montserrat, sans-serif">
+    <defs>
+      <linearGradient id="g-accent" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#2bb3c0"/><stop offset="1" stop-color="#8b93ff"/>
+      </linearGradient>
+      <linearGradient id="g-card" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#13263a"/><stop offset="1" stop-color="#0d1b2c"/>
+      </linearGradient>
+      <linearGradient id="g-bar" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stop-color="#0c7885"/><stop offset="1" stop-color="#2bb3c0"/>
+      </linearGradient>
+      <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="2.2" result="b"/>
+        <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="2.5" stdDeviation="3" flood-color="#000" flood-opacity="0.55"/>
+      </filter>
+    </defs>
+
+    <!-- Back card: the score histogram with the pass line. -->
+    <g transform="translate(118 14) rotate(6)" filter="url(#shadow)">
+      <rect width="76" height="56" rx="4" fill="url(#g-card)" stroke="#2a4257" stroke-width="0.4"/>
+      <text x="70" y="9" font-size="3.3" font-weight="700" fill="#8ea7b3" letter-spacing="0.5" text-anchor="end">SCORES</text>
+      <g transform="translate(6 48)">
+        <line x1="0" y1="0" x2="64" y2="0" stroke="#3a556b" stroke-width="0.4"/>
+        <rect x="2"  y="-6"  width="5" height="6"  rx="0.8" fill="url(#g-bar)" opacity="0.65"/>
+        <rect x="9"  y="-10" width="5" height="10" rx="0.8" fill="url(#g-bar)" opacity="0.7"/>
+        <rect x="16" y="-17" width="5" height="17" rx="0.8" fill="url(#g-bar)" opacity="0.75"/>
+        <rect x="23" y="-24" width="5" height="24" rx="0.8" fill="url(#g-bar)" opacity="0.8"/>
+        <rect x="30" y="-30" width="5" height="30" rx="0.8" fill="url(#g-bar)" opacity="0.85"/>
+        <rect x="37" y="-33" width="5" height="33" rx="0.8" fill="url(#g-bar)"/>
+        <rect x="44" y="-26" width="5" height="26" rx="0.8" fill="url(#g-bar)"/>
+        <rect x="51" y="-19" width="5" height="19" rx="0.8" fill="url(#g-bar)"/>
+        <rect x="58" y="-9"  width="5" height="9"  rx="0.8" fill="url(#g-bar)"/>
+        <line x1="42.5" y1="-37" x2="42.5" y2="2" stroke="#f5b544" stroke-width="0.6" stroke-dasharray="1.6 1.2"/>
+        <text x="44" y="-34" font-size="2.9" font-weight="700" fill="#f5b544">pass 70 %</text>
+      </g>
+    </g>
+
+    <!-- Front card: a question with statements A–E. -->
+    <g transform="translate(22 10) rotate(-4)" filter="url(#shadow)">
+      <rect width="104" height="98" rx="5" fill="url(#g-card)" stroke="#2f4a61" stroke-width="0.5"/>
+      <text x="8" y="11" font-size="3.1" font-weight="700" fill="#8ea7b3" letter-spacing="0.6">QUESTION 7 OF 20 · ORDER BOOK</text>
+      <rect x="8" y="16" width="62" height="3.4" rx="1.7" fill="#cfe3ea"/>
+      <rect x="8" y="22" width="44" height="3.4" rx="1.7" fill="#cfe3ea" opacity="0.75"/>
+
+      <!-- Five statements; A and C marked true, the rest open. -->
+      <g transform="translate(8 31)">
+        <g>
+          <rect width="88" height="10.5" rx="2.2" fill="rgb(43 179 192 / 0.14)" stroke="#2bb3c0" stroke-width="0.5"/>
+          <rect x="3" y="2.75" width="5" height="5" rx="1.1" fill="#2bb3c0"/>
+          <path d="M4.1 5.3 l1.4 1.4 l2.4 -2.8" fill="none" stroke="#04181b" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="13.5" cy="5.25" r="2.7" fill="#2bb3c0"/><text x="13.5" y="6.35" font-size="3" font-weight="900" fill="#04181b" text-anchor="middle">A</text>
+          <rect x="19" y="4" width="52" height="2.6" rx="1.3" fill="#e6f2f5"/>
+        </g>
+        <g transform="translate(0 13)">
+          <rect width="88" height="10.5" rx="2.2" fill="none" stroke="#3a556b" stroke-width="0.5"/>
+          <rect x="3" y="2.75" width="5" height="5" rx="1.1" fill="none" stroke="#6f8796" stroke-width="0.5"/>
+          <circle cx="13.5" cy="5.25" r="2.7" fill="#22384a"/><text x="13.5" y="6.35" font-size="3" font-weight="900" fill="#b9ccd5" text-anchor="middle">B</text>
+          <rect x="19" y="4" width="44" height="2.6" rx="1.3" fill="#9fb5c0"/>
+        </g>
+        <g transform="translate(0 26)">
+          <rect width="88" height="10.5" rx="2.2" fill="rgb(43 179 192 / 0.14)" stroke="#2bb3c0" stroke-width="0.5"/>
+          <rect x="3" y="2.75" width="5" height="5" rx="1.1" fill="#2bb3c0"/>
+          <path d="M4.1 5.3 l1.4 1.4 l2.4 -2.8" fill="none" stroke="#04181b" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="13.5" cy="5.25" r="2.7" fill="#2bb3c0"/><text x="13.5" y="6.35" font-size="3" font-weight="900" fill="#04181b" text-anchor="middle">C</text>
+          <rect x="19" y="4" width="58" height="2.6" rx="1.3" fill="#e6f2f5"/>
+        </g>
+        <g transform="translate(0 39)">
+          <rect width="88" height="10.5" rx="2.2" fill="none" stroke="#3a556b" stroke-width="0.5"/>
+          <rect x="3" y="2.75" width="5" height="5" rx="1.1" fill="none" stroke="#6f8796" stroke-width="0.5"/>
+          <circle cx="13.5" cy="5.25" r="2.7" fill="#22384a"/><text x="13.5" y="6.35" font-size="3" font-weight="900" fill="#b9ccd5" text-anchor="middle">D</text>
+          <rect x="19" y="4" width="38" height="2.6" rx="1.3" fill="#9fb5c0"/>
+        </g>
+        <g transform="translate(0 52)">
+          <rect width="88" height="10.5" rx="2.2" fill="none" stroke="#3a556b" stroke-width="0.5"/>
+          <rect x="3" y="2.75" width="5" height="5" rx="1.1" fill="none" stroke="#6f8796" stroke-width="0.5"/>
+          <circle cx="13.5" cy="5.25" r="2.7" fill="#22384a"/><text x="13.5" y="6.35" font-size="3" font-weight="900" fill="#b9ccd5" text-anchor="middle">E</text>
+          <rect x="19" y="4" width="49" height="2.6" rx="1.3" fill="#9fb5c0"/>
+        </g>
+      </g>
+      <!-- The flag: amber corner, as on a flagged tile. -->
+      <path d="M86 0 h13 a5 5 0 0 1 5 5 v13 z" fill="#f5b544"/>
+    </g>
+
+    <!-- The countdown ring, overlapping both cards. -->
+    <g transform="translate(150 92)" filter="url(#shadow)">
+      <circle r="24" fill="#0d1b2c" stroke="#2a4257" stroke-width="0.5"/>
+      <circle r="18.5" fill="none" stroke="#1d3347" stroke-width="3.6"/>
+      <circle r="18.5" fill="none" stroke="url(#g-accent)" stroke-width="3.6" stroke-linecap="round"
+              stroke-dasharray="84 116.2" transform="rotate(-90)" filter="url(#glow)"/>
+      <text y="2.6" font-size="8.2" font-weight="900" fill="#eef6f8" text-anchor="middle" letter-spacing="0.2">19:58</text>
+      <text y="9" font-size="2.6" font-weight="700" fill="#8ea7b3" text-anchor="middle" letter-spacing="0.6">LEFT</text>
+    </g>
+
+    <!-- A "Saved" chip under the question card. -->
+    <g transform="translate(30 113)">
+      <rect width="60" height="9" rx="4.5" fill="rgb(43 179 192 / 0.12)" stroke="rgb(43 179 192 / 0.6)" stroke-width="0.4"/>
+      <circle cx="6" cy="4.5" r="1.6" fill="#2bb3c0" filter="url(#glow)"/>
+      <text x="10.5" y="5.8" font-size="3.4" font-weight="600" fill="#bfe6eb">Saved · 7 of 20 answered</text>
+    </g>
+  </svg>
+
+  <div class="titles">
+    <div class="eyebrow">Practice · Real exams · Results</div>
+    <h1><span class="the">The</span>mi<span class="accent">quiz</span><br>Handbook</h1>
+    <p class="subtitle">@@SUBTITLE@@</p>
+  </div>
+
+  <div class="strip">
+    <div class="q done">1</div><div class="q done">2</div><div class="q done">3</div>
+    <div class="q done flag">4</div><div class="q done">5</div><div class="q done">6</div>
+    <div class="q now">7</div><div class="q">8</div><div class="q flag">9</div>
+    <div class="q">10</div><div class="q">11</div><div class="q">12</div>
+  </div>
+
+  <div class="footer">
+    <span><b>Market Infrastructure Quiz</b> · exams from How a Financial Exchange Works</span>
+    <span>@@VERSION@@</span>
+  </div>
+</div>
+</body>
+</html>

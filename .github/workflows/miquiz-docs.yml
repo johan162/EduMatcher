@@ -1,0 +1,118 @@
+# Build the miquiz handbook: four PDFs (A4/B5, light/dark), the EPUB and the
+# MkDocs site (miquiz/docs-build/README.md).
+#
+# Self-contained, like the rest of miquiz/: the templates, filters, cover and
+# font are in miquiz/docs-build/, the Python tools in miquiz's optional Poetry
+# group `docs`, and the system tools are installed here (a pinned pandoc,
+# TeX Live and DejaVu from apt; Chrome is on the runner image). It shares
+# nothing with docs.yml, which builds the EduMatcher documentation.
+#
+# The books and the site are uploaded as workflow artifacts. Nothing is
+# deployed: the repository's GitHub Pages site belongs to docs.yml.
+name: miquiz docs
+
+on:
+  push:
+    branches: [main]
+    tags: ["miquiz-v*"]
+    paths:
+      - "miquiz/docs/**"
+      - "miquiz/docs-build/**"
+      - "miquiz/mkdocs.yml"
+      - "miquiz/Makefile"
+      - "miquiz/pyproject.toml"
+      - "miquiz/poetry.lock"
+      - ".github/workflows/miquiz-docs.yml"
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "miquiz/docs/**"
+      - "miquiz/docs-build/**"
+      - "miquiz/mkdocs.yml"
+      - "miquiz/Makefile"
+      - "miquiz/pyproject.toml"
+      - "miquiz/poetry.lock"
+      - ".github/workflows/miquiz-docs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miquiz-docs-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.14"
+  # The version the handbook was developed with; 3.8 or newer is needed
+  # (--syntax-highlighting).
+  PANDOC_VERSION: "3.11"
+  POETRY_NO_INTERACTION: "1"
+  POETRY_VIRTUALENVS_IN_PROJECT: "true"
+  NO_MKDOCS_2_WARNING: "1"
+
+jobs:
+  handbook:
+    name: PDFs, EPUB and site
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: miquiz
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Poetry and the docs group
+        run: |
+          python -m pip install poetry
+          poetry sync --only docs --no-root
+
+      # The TeX Live collections the templates need, from the packages a local
+      # build loads (xelatex log) looked up in texlive.tlpdb:
+      #   latex           base, amsmath, hyperref, geometry, fancyhdr, colortbl, ...
+      #   latexrecommended  fontspec, xcolor, booktabs, fancyvrb, eso-pic, parskip, setspace
+      #   latexextra      titlesec, tcolorbox, shorttoc, xurl, newunicodechar, environ
+      #   pictures        pgf, tikzfill (for tcolorbox)
+      #   plaingeneric    soul
+      #   fontsrecommended  lm (Latin Modern)
+      - name: Install pandoc, TeX Live and fonts
+        working-directory: .
+        run: |
+          curl -fsSL -o /tmp/pandoc.deb \
+            "https://github.com/jgm/pandoc/releases/download/${PANDOC_VERSION}/pandoc-${PANDOC_VERSION}-1-amd64.deb"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends /tmp/pandoc.deb \
+            texlive-xetex texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-pictures texlive-plain-generic texlive-fonts-recommended lmodern \
+            fonts-dejavu epubcheck
+          pandoc --version | head -1
+          xelatex --version | head -1
+          google-chrome --version
+
+      - name: Build the handbook (PDFs, EPUB, site)
+        run: make docs-all
+
+      - name: Check the EPUB
+        run: epubcheck dist/docs/*.epub
+
+      - name: Upload the books
+        uses: actions/upload-artifact@v6
+        with:
+          name: miquiz-handbook
+          path: miquiz/dist/docs/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload the site
+        uses: actions/upload-artifact@v6
+        with:
+          name: miquiz-handbook-site
+          path: miquiz/site/
+          if-no-files-found: error
+          retention-days: 30

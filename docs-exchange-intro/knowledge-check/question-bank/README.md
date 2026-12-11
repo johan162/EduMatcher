@@ -5,9 +5,9 @@ place, plus a generator that builds a quiz and its answer key on demand.
 
 | File | Contents |
 |---|---|
-| `questions.json` | Every question (410) with its five statements, area, difficulty, calculation flag and source. No answers. |
+| `questions.json` | Every question (514) with its five statements, area, difficulty, calculation flag and source, plus the text of the conventions boxes. No answers. Schema version 1.1. |
 | `answers.json` | Correct/incorrect for every statement, explanations and notes. **Kept encrypted** as `answers.json.gpg`. |
-| `questions.schema.json`, `answers.schema.json` | JSON Schemas (2020-12) for the two files. |
+| `questions.schema.json`, `answers.schema.json` | JSON Schemas (2020-12) for the two files: questions schema 1.1, answers schema 1.0. A copy of each ships with `miquiz` and must stay identical. |
 | `quizgen.py` | Quiz and answer-key generator (Python 3, standard library only). |
 | `extract_from_markdown.py` | One-time migration that built the JSON from the old Markdown quizzes. |
 
@@ -54,9 +54,12 @@ The `--output midterm.md` example writes `midterm.md` (hand this out) and
 Questions are picked at random, printed in book order (by area), and each
 question's statements are shuffled, so the same question gets different letters
 in different quizzes. The conventions box for implied orders is added
-automatically when such a question is picked. The key lists every question's
-bank id, area and difficulty, the maximum and pass score (70%, rounded down), and
-explanations where the bank has them.
+automatically when such a question is picked. Its text lives in the bank, in the
+top-level `conventions` map of `questions.json` (keyed by the id that a
+question's `conventions` field names), not in `quizgen.py`; quizgen refuses a
+bank in which a question names a box that the map does not define. The key lists every question's
+bank id, area and difficulty, the maximum and pass score (70%, rounded up, so a
+pass always means at least 70%), and explanations where the bank has them.
 
 Encrypt the answers again when done (`make encrypt-answers`) and never commit
 the plaintext `answers.json` (it is git-ignored).
@@ -66,7 +69,9 @@ the plaintext `answers.json` (it is git-ignored).
 Edit `questions.json` and `answers.json` directly. Ids are `KC-vv-nn`
 (self-study knowledge checks) or `QZ-vv-nn` (course quizzes); statement ids add
 `-1` … `-5`. Notes refer to statements by placeholder, e.g. `{KC-01-06-2}`,
-never by letter. Run the tests after editing:
+never by letter. To change a conventions box, edit its text in the
+`conventions` map; to add one, add its id to the `conventions` enum in
+`questions.schema.json` and its text to the map. Run the tests after editing:
 
 ```bash
 poetry run pytest docs-exchange-intro/knowledge-check/question-bank/tests --no-cov

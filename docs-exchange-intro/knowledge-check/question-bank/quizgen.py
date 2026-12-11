@@ -31,21 +31,9 @@ SOURCES = {
     "knowledge_check": ("knowledge_check",),
     "both": ("quiz", "knowledge_check"),
 }
-PASS_FRACTION = 0.7
+PASS_PERCENT = 70
 PAGE_BREAK = '<div style="page-break-after: always;"></div>'
 DEFAULT_TITLE = "Exchange Concepts Knowledge Check"
-
-CONVENTIONS = {
-    "implied-spread": (
-        "- Spread price S = Near month − Far month (for example S = January − February).\n"
-        "- Buying one spread = buying one lot of the near month and selling one lot "
-        "of the far month.\n"
-        "- Prices are in US dollars per barrel with a $0.01 tick unless a question "
-        "states otherwise. One lot = 1,000 barrels.\n"
-        "- Unless stated otherwise, the engine is first-generation: an implied quote "
-        "is built from exactly two real orders.\n"
-    ),
-}
 
 
 class Statement(TypedDict):
@@ -92,9 +80,19 @@ class Area(TypedDict):
 class Bank:
     areas: list[Area]
     questions: list[Question]
+    conventions: dict[str, str]  # conventions id -> Markdown text of the box
 
     def area_name(self, area_id: str) -> str:
         return next(a["name"] for a in self.areas if a["id"] == area_id)
+
+    def undefined_conventions(self) -> list[str]:
+        """One message per question whose conventions box has no text."""
+        return [
+            f"question {q['id']} uses conventions {c!r}, which is not defined "
+            "in the conventions map of questions.json"
+            for q in self.questions
+            if (c := q["conventions"]) and c not in self.conventions
+        ]
 
 
 @dataclass
@@ -118,11 +116,29 @@ class QuizItem:
         ]
 
 
+def pass_threshold(max_points: int) -> int:
+    """Points needed to pass: PASS_PERCENT of the maximum, rounded up.
+
+    Integers only, so "70%" means at least 70%: ``int(90 * 0.7)`` would give
+    62, because the float product is 62.99999999999999 (miquiz design §7).
+    """
+    return (PASS_PERCENT * max_points + 99) // 100
+
+
+class BankError(Exception):
+    """questions.json cannot be used; the message says why."""
+
+
 def load_bank(path: Path) -> Bank:
     data = cast(dict[str, object], json.loads(path.read_text(encoding="utf-8")))
+    if "conventions" not in data:
+        raise BankError(
+            f"{path} has no conventions map; quizgen needs questions schema 1.1"
+        )
     return Bank(
         areas=cast(list[Area], data["areas"]),
         questions=cast(list[Question], data["questions"]),
+        conventions=cast(dict[str, str], data["conventions"]),
     )
 
 
@@ -170,7 +186,7 @@ def build_items(
     return items
 
 
-def render_quiz(items: list[QuizItem], title: str) -> str:
+def render_quiz(items: list[QuizItem], bank: Bank, title: str) -> str:
     conventions = sorted({c for i in items if (c := i.question["conventions"])})
     out = [
         f"# {title}",
@@ -201,7 +217,7 @@ def render_quiz(items: list[QuizItem], title: str) -> str:
     ]
     if conventions:
         out += ["## Conventions", ""]
-        out += [CONVENTIONS[c] for c in conventions]
+        out += [bank.conventions[c] for c in conventions]
     out += [
         "## Scoring",
         "",
@@ -210,7 +226,8 @@ def render_quiz(items: list[QuizItem], title: str) -> str:
         "- 0 points for options not selected.",
         "- Final test score is capped at a minimum of 0: if raw total is negative, "
         "recorded score is 0.",
-        "- A passing score is 70% of the maximum rounded down to the nearest integer.",
+        f"- A passing score is {PASS_PERCENT}% of the maximum rounded up to the "
+        "nearest integer.",
         "",
         PAGE_BREAK,
         "",
@@ -250,7 +267,7 @@ def render_key(items: list[QuizItem], bank: Bank, title: str, settings: str) -> 
         )
     out += [
         "",
-        f"**MAX: {max_points}p, PASS: {int(max_points * PASS_FRACTION)}p**",
+        f"**MAX: {max_points}p, PASS: {pass_threshold(max_points)}p**",
         "",
     ]
     explained = [
@@ -340,7 +357,16 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    bank = load_bank(args.questions)
+    try:
+        bank = load_bank(args.questions)
+    except BankError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    undefined = bank.undefined_conventions()
+    for message in undefined:
+        print(f"error: {message}", file=sys.stderr)
+    if undefined:
+        return 2
     if args.list_areas:
         for a in bank.areas:
             n = sum(q["area"] == a["id"] for q in bank.questions)
@@ -413,7 +439,7 @@ def main(argv: list[str] | None = None) -> int:
         + f" --seed {seed}"
     )
     key_path = args.output.with_name(f"{args.output.stem}-answer-key.md")
-    args.output.write_text(render_quiz(items, args.title), encoding="utf-8")
+    args.output.write_text(render_quiz(items, bank, args.title), encoding="utf-8")
     key_path.write_text(render_key(items, bank, args.title, settings), encoding="utf-8")
     print(f"wrote {args.output} and {key_path} (seed {seed})")
     return 0

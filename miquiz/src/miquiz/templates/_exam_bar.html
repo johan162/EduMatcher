@@ -1,0 +1,13 @@
+{#- The bar that stays in view during an exam: what, how far, the timer and
+    the save state. The timer counts down from the server's figure. -#}
+<div class="exam-bar">
+  <span class="exam-name">{{ attempt.profile_name }} <span class="badge {{ 'badge-warn' if attempt.kind == 'real' else 'badge-info' }}">{{ "Real exam" if attempt.kind == "real" else "Practice" }}</span></span>
+  {% if remaining is not none %}
+  <span class="timer" id="timer" role="timer" data-remaining="{{ remaining }}" aria-label="Time left">{{ "%d:%02d"|format(remaining // 60, remaining % 60) }}</span>
+  {% else %}
+  <span class="muted">No time limit</span>
+  {% endif %}
+  {% include "_save_state.html" %}
+  <label class="check shortcut-switch js-only"><input type="checkbox" id="shortcuts" checked> Keys 1–5, ← →</label>
+  <p class="visually-hidden" id="timer-announce" aria-live="polite"></p>
+</div>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Result · {{ attempt.profile_name }}{% endblock %}
+{% block content %}
+{#- One page for every feedback level (design §8); what is in the context is
+    already cut to the level, so the template cannot show too much. -#}
+<p class="eyebrow">{% if admin %}<a href="/admin/attempts">Attempts</a>{% else %}<a href="/student/results">My results</a>{% endif %}</p>
+<div class="page-head">
+  <h1>{{ attempt.profile_name }}</h1>
+  <p class="page-actions">{% if attempt.kind == "real" %}<span class="badge badge-warn">Real exam</span>{% else %}<span class="badge badge-info">Practice</span>{% endif %}</p>
+</div>
+{% block admin_panel %}{% endblock %}
+{% if attempt.status == "void" %}
+<div class="alert alert-warn" role="alert"><p>This attempt was voided and does not count.{% if admin or attempt.void_reason %} Reason: {{ attempt.void_reason }}{% endif %}</p></div>
+{% endif %}
+<section class="card result-summary{% if attempt.passed %} result-pass{% elif attempt.passed is false %} result-fail{% endif %}" aria-labelledby="verdict">
+  <p class="verdict" id="verdict">{% if attempt.passed %}Passed{% elif attempt.passed is false %}Not passed{% else %}Not graded{% endif %}</p>
+  {% if level != "pass_fail" %}
+  <p class="score"><span class="num">{{ percent }} %</span> <span class="muted">· {{ attempt.score }} of {{ attempt.max_score }} points · {% if pass_percent %}pass mark {{ pass_percent }} %{% endif %}</span></p>
+  {% endif %}
+  {% if comparison %}<p class="comparison">{% if comparison.text %}{{ comparison.text }}{% else %}<span class="muted">Not enough results yet to compare with others.</span>{% endif %}</p>{% endif %}
+  <p class="hint">Submitted {{ submitted }} · time used {{ used }}{% if attempt.submit_reason == "timeout" %} · the time ran out{% elif attempt.submit_reason == "admin" %} · submitted by a teacher{% endif %}{% if not admin %} · detail: {{ level_name }}{% endif %}</p>
+  {% if certificate and not admin %}<p><a class="button" href="/student/results/{{ attempt.id }}/certificate">Print the certificate</a></p>{% endif %}
+</section>
+
+{% if areas %}
+<section aria-labelledby="areas-h">
+  <h2 id="areas-h">By area</h2>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Area</th><th scope="col" class="num">Score</th><th scope="col">Status</th></tr></thead>
+    <tbody>{% for a in areas %}<tr><td>{{ a.name }}</td><td class="num">{{ a.percent }} %</td><td>{% if a.weak %}<span class="badge badge-warn">Work on this</span>{% else %}<span class="badge badge-ok">OK</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+
+{% if weak %}
+<section aria-labelledby="weak-h">
+  <h2 id="weak-h">Areas to work on</h2>
+  {% for w in weak %}
+  <div class="card weak-area">
+    <h3>{{ w.name }}</h3>
+    {% if w.chapters %}<p class="muted">Re-read:</p><ul>{% for c in w.chapters %}<li>{% if c.href %}<a href="{{ c.href }}" target="_blank" rel="noopener noreferrer">{{ c.label }}</a>{% else %}{{ c.label }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% if questions %}
+<section aria-labelledby="questions-h">
+  <h2 id="questions-h">Questions</h2>
+  {% for q in questions %}{% set i = q.item %}
+  <article class="card question-card{% if admin and i.reused_known %} reused{% endif %}" aria-labelledby="rq-{{ i.pos }}">
+    <p class="eyebrow">Question {{ i.pos }} · {{ i.area_name }}{% if admin %} · <code>{{ i.question_id }}</code>{% endif %}{% if admin and i.reused_known %} · <span class="badge badge-warn">Reused known question</span>{% endif %}</p>
+    <h3 id="rq-{{ i.pos }}">{{ q.title }} <span class="points num">{{ i.score if i.score is not none else 0 }} / {{ i.max_points }}</span></h3>
+    {% if q.statements %}
+    {% if q.scenario %}<div class="prose">{{ q.scenario }}</div>{% endif %}
+    {% if q.conventions %}<aside class="conventions">{{ q.conventions }}</aside>{% endif %}
+    <ol class="statements">
+      {% for letter, text, marked, correct, why in q.statements %}
+      <li class="{{ 'statement-true' if correct else 'statement-false' }}">
+        <span class="statement-letter">{{ letter }}</span>
+        <div>
+          <p class="statement-text">{{ text }}
+            <span class="badge {{ 'badge-ok' if correct else 'badge-bad' }}">{{ "True" if correct else "False" }}</span>
+            {% if marked %}<span class="badge {{ 'badge-ok' if correct else 'badge-bad' }}">{{ "You marked it: +1" if correct else "You marked it: −2" }}</span>{% elif correct %}<span class="badge">Not marked</span>{% endif %}
+          </p>
+          {% if why %}<div class="statement-why">{{ why }}</div>{% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% if q.note %}<div class="note">{{ q.note }}</div>{% endif %}
+    {% if q.chapters %}<p class="hint">Book: {% for c in q.chapters %}{% if c.href %}<a href="{{ c.href }}" target="_blank" rel="noopener noreferrer">{{ c.label }}</a>{% else %}{{ c.label }}{% endif %}{{ "; " if not loop.last }}{% endfor %}</p>{% endif %}
+    {% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% endif %}
+{% endblock %}

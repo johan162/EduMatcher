@@ -181,6 +181,8 @@ def make_engine(
         # The health metrics time dispatch and persistence (engine/metrics.py).
         perf_counter=_time.perf_counter,
         perf_counter_ns=_time.perf_counter_ns,
+        # The run loop's CPU clock for a sampled dispatch (WP-HPL01 A1).
+        thread_time_ns=_time.thread_time_ns,
     )
     monkeypatch.setattr("edumatcher.engine.main.time", _engine_time)
 

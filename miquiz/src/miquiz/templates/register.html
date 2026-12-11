@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Set up your account · Market Infrastructure Quiz{% endblock %}
+{#- Two ways in (design §5.2): claim an account a teacher made, or register a
+    new one while self-registration is on. Neither form echoes what was typed,
+    so a refusal says nothing about which accounts exist. -#}
+{% macro privacy_note() %}
+{% if privacy %}
+<div class="privacy-note">
+  <p class="eyebrow">How your data is used</p>
+  {{ privacy }}
+</div>
+{% endif %}
+{% endmacro %}
+{% block content %}
+<div class="auth auth-wide">
+  <div class="auth-brand">
+    <span class="auth-mark" aria-hidden="true">MI</span>
+    <h1>Set up your account</h1>
+    <p class="muted">Already have a password? <a href="/login">Sign in</a>.</p>
+  </div>
+  <div class="auth-grid">
+    <section class="card auth-card" aria-labelledby="claim-h">
+      <h2 id="claim-h">My teacher added me</h2>
+      <p class="muted">Use the e-mail address your teacher entered{% if require_claim_code %} and the claim code they gave you{% endif %}, and choose a password.</p>
+      {% if claim_error %}<p class="alert alert-bad" role="alert">{{ claim_error }}</p>{% endif %}
+      <form class="form" method="post" action="/claim">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+          <label for="claim-email">E-mail</label>
+          <input id="claim-email" name="email" type="email" autocomplete="username" required>
+        </div>
+        {% if require_claim_code %}
+        <div class="field">
+          <label for="claim-code">Claim code</label>
+          <input id="claim-code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        </div>
+        {% endif %}
+        <div class="field">
+          <label for="claim-password">New password</label>
+          <input id="claim-password" name="password" type="password" autocomplete="new-password" minlength="10" required>
+          <p class="hint">At least 10 characters.</p>
+        </div>
+        <div class="field">
+          <label for="claim-repeat">Repeat the password</label>
+          <input id="claim-repeat" name="repeat" type="password" autocomplete="new-password" required>
+        </div>
+        {{ privacy_note() }}
+        <button type="submit" class="button-primary">Activate my account</button>
+      </form>
+    </section>
+
+    <section class="card auth-card" aria-labelledby="register-h">
+      <h2 id="register-h">I am new here</h2>
+      {% if registration_enabled %}
+      <p class="muted">Create an account{% if require_reg_code %} with the registration code of your class{% endif %}.</p>
+      {% if register_error %}<p class="alert alert-bad" role="alert">{{ register_error }}</p>{% endif %}
+      <form class="form" method="post" action="/register">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+          <label for="reg-name">Name</label>
+          <input id="reg-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="reg-email">E-mail</label>
+          <input id="reg-email" name="email" type="email" autocomplete="email" required>
+        </div>
+        {% if require_reg_code %}
+        <div class="field">
+          <label for="reg-code">Registration code</label>
+          <input id="reg-code" name="reg_code" type="text" autocomplete="off" spellcheck="false" required>
+        </div>
+        {% endif %}
+        <div class="field">
+          <label for="reg-password">Password</label>
+          <input id="reg-password" name="password" type="password" autocomplete="new-password" minlength="10" required>
+          <p class="hint">At least 10 characters.</p>
+        </div>
+        <div class="field">
+          <label for="reg-repeat">Repeat the password</label>
+          <input id="reg-repeat" name="repeat" type="password" autocomplete="new-password" required>
+        </div>
+        {{ privacy_note() }}
+        <button type="submit" class="button-primary">Create my account</button>
+      </form>
+      {% else %}
+      {% if register_error %}<p class="alert alert-bad" role="alert">{{ register_error }}</p>{% endif %}
+      <p class="empty-state">Self-registration is switched off. Ask your teacher to add you.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

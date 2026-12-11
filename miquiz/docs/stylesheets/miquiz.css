@@ -1,0 +1,64 @@
+/* miquiz handbook site: the app's colours for Material, and booktabs-style
+ * tables (the web counterpart of docs-build/latex-tables.tex). */
+
+:root,
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #0c7885;
+  --md-primary-fg-color--light: #2bb3c0;
+  --md-primary-fg-color--dark: #085a64;
+  --md-accent-fg-color: #5b5bd6;
+  --md-typeset-a-color: #0c7885;
+  --mq-rule: var(--md-default-fg-color);
+  --mq-rule-thin: rgb(0 0 0 / 12%);
+  --mq-stripe: rgb(0 0 0 / 2.2%);
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #0b1730;
+  --md-primary-fg-color--light: #2bb3c0;
+  --md-primary-fg-color--dark: #06121a;
+  --md-accent-fg-color: #8b93ff;
+  --md-typeset-a-color: #2bb3c0;
+  --md-default-bg-color: #0b1220;
+  --mq-rule: var(--md-default-fg-color--light);
+  --mq-rule-thin: rgb(255 255 255 / 12%);
+  --mq-stripe: rgb(255 255 255 / 2.5%);
+}
+
+/* A thin teal-to-indigo line under the header, as in the app. */
+.md-header {
+  box-shadow: none;
+  border-bottom: 2px solid transparent;
+  border-image: linear-gradient(90deg, #2bb3c0, #8b93ff) 1;
+}
+
+.md-typeset h1 { font-weight: 800; letter-spacing: -0.01em; color: var(--md-typeset-a-color); }
+
+/* Booktabs tables. */
+.md-typeset table:not([class]) {
+  border: none;
+  border-radius: 0;
+  border-top: 2px solid var(--mq-rule);
+  border-bottom: 2px solid var(--mq-rule);
+  border-collapse: collapse;
+}
+.md-typeset table:not([class]) th {
+  border-bottom: 1px solid var(--mq-rule);
+  background: transparent;
+}
+.md-typeset table:not([class]) td { border-top: 1px solid var(--mq-rule-thin); }
+.md-typeset table:not([class]) tbody tr:nth-child(even) { background: var(--mq-stripe); }
+
+/* Screenshots in the light/dark tables fill their column. */
+.md-typeset table:not([class]) td img { display: block; width: 100%; height: auto; }
+
+/* The home page's book downloads. */
+.mq-books {
+  display: grid;
+  grid-template-columns: minmax(9rem, 14rem) 1fr;
+  gap: 1.5rem;
+  align-items: start;
+  margin: 1.5rem 0;
+}
+.mq-books img { width: 100%; border-radius: 0.4rem; box-shadow: 0 0.5rem 1.5rem -0.6rem rgb(0 0 0 / 55%); }
+@media (max-width: 40rem) { .mq-books { grid-template-columns: 1fr; } }

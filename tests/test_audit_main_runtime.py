@@ -512,6 +512,30 @@ def test_feed_lag_reports_the_oldest_message_of_the_interval(tmp_path: Path) -> 
     assert _samples(proc)["audit.feed_lag_ms"] == 0
 
 
+def test_feed_lag_leaves_out_the_commands_the_engine_echoes(tmp_path: Path) -> None:
+    """WP-HPL06: an echoed command keeps its gateway's msg id, so its age
+    includes the engine's input queue, which is not pm-audit's delay."""
+    with (
+        patch("edumatcher.audit.main.make_subscriber", return_value=_FakeSub(0)),
+        patch("edumatcher.audit.main.make_replier"),
+    ):
+        proc = AuditProcess(log_path=tmp_path / "audit.log", to_terminal=False)
+    opened(proc._file)
+    b32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+    ms = int(time.time() * 1000) - 3_000
+    ulid = "".join(b32[(ms >> (5 * (9 - i))) & 31] for i in range(10)) + "0" * 16
+    env = Envelope.from_frame(f"{ulid}||".encode())
+    for topic in ("order.new", "risk.symbol_halt"):
+        proc.sub = _FakeSub(frame_count=1)
+        with (
+            patch("edumatcher.audit.main.decode", return_value=(topic, {})),
+            patch("edumatcher.audit.main.decode_envelope", return_value=env),
+        ):
+            proc._receive_one_message()
+    assert proc._records == 2
+    assert _samples(proc)["audit.feed_lag_ms"] == 0
+
+
 # ---------------------------------------------------------------------------
 # WP-AUD04: a write error is counted as one, and a dead loop ends the process
 # ---------------------------------------------------------------------------

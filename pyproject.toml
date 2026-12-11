@@ -8,7 +8,7 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
 name = "edumatcher"
-version = "0.88.0"
+version = "0.89.0"
 description = "Educational multi-process trading simulator"
 authors = ["Johan Persson <johan162@gmail.com>"]
 readme = "README.md"
@@ -227,6 +227,10 @@ disable_error_code = ["assignment", "call-overload", "type-arg"]
 pythonVersion = "3.14"
 venvPath = "."
 venv = ".venv"
+# miquiz/ is a separate Poetry project with its own venv and pyright config;
+# the root venv cannot resolve its imports. Setting exclude replaces pyright's
+# defaults, so the first three entries restore them.
+exclude = ["**/node_modules", "**/__pycache__", "**/.*", "miquiz"]
 typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 reportUnknownMemberType = false

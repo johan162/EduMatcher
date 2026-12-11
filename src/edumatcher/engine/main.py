@@ -127,6 +127,11 @@ from edumatcher.engine.metrics import (
 from edumatcher.health import HealthReporter, counter, gauge
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.engine.persistence import (
+    CheckpointWriter,
+    book_stats_payload,
+    gtc_combos_payload,
+    gtc_orders_payload,
+    write_json,
     load_gtc_orders,
     save_gtc_orders,
     load_book_stats,
@@ -144,6 +149,7 @@ from edumatcher.logclient.discovery import resolve_handler
 from edumatcher.messaging.bus import make_puller, make_publisher
 from edumatcher.models.combo import ComboOrder, ComboStatus, ComboType
 from edumatcher.models.clock import now_ns
+from edumatcher.models.envelope import ulid_millis
 from edumatcher.models.generated.session import (
     TOPIC_SESSION_NEXT,
     TOPIC_SESSION_TRANSITION,
@@ -471,10 +477,13 @@ def _book_may_reject(order: Order, do_match: bool) -> bool:
 
 
 #: How often the resting book is checkpointed to disk while the session runs.
-#: This is the upper bound on what an abrupt termination can lose. Five
+#: This is the upper bound on what an abrupt termination can lose. Ten
 #: seconds keeps the write volume negligible next to the 200 ms poll tick
-#: while bounding the exposure to something an operator can reason about.
-_PERSIST_INTERVAL_SEC = 5.0
+#: while bounding the exposure to something an operator can reason about;
+#: the loop's share of a checkpoint (the snapshot, up to ~120 ms at 9,000
+#: resting orders in the wp16 soak) is paid half as often as at 5 s. A halt
+#: change writes the halts at once regardless (WP-HPL05).
+_PERSIST_INTERVAL_SEC = 10.0
 
 #: A session that has sent a system.gateway_heartbeat is disconnected once
 #: this many of its own beat intervals pass without another one.
@@ -701,6 +710,10 @@ class Engine:
         # so the first tick writes one immediately rather than waiting out an
         # interval on a freshly started engine.
         self._last_persist = 0.0
+        # Writes the periodic checkpoint off the loop while run() runs
+        # (WP-HPL02); None otherwise, and _flush_persistence writes in place.
+        self._checkpoints: CheckpointWriter | None = None
+        self._checkpoint_errors = 0  # the writer's failures already counted
         self._next_silence_check = 0.0
         # If None → no symbol restrictions (no configuration loaded)
         self._allowed_symbols: frozenset[str] | None = None
@@ -728,8 +741,8 @@ class Engine:
         #: True while the session closes: no trade printed then trips a
         #: breaker (the close never halts a symbol, decided 2026-12-06).
         self._closing = False
-        # The halts the last checkpoint wrote (_halt_records): a change forces
-        # the next one, so a halt survives an abrupt exit (L021).
+        # The halts the last checkpoint wrote (_halt_records): a change writes
+        # them at once, so a halt survives an abrupt exit (L021, WP-HPL05).
         self._saved_halts: dict[str, dict[str, str]] = {}
         # What _load_config found in the checkpoint: operator halts it put
         # back, and other halts the restart ended (symbol, halt_source).
@@ -7928,31 +7941,58 @@ class Engine:
         Unlike :meth:`_shutdown`, this never mutates state: it does not
         expire anything and publishes nothing, so it is safe to run
         mid-session on the poll tick.
+
+        While run() runs, only the snapshot is taken here; the
+        :class:`CheckpointWriter` serialises and writes it on its own thread
+        (WP-HPL02), so ``engine.gtc_flush_ms`` is the loop's share and
+        ``engine.checkpoint_write_ms`` the writer's.
+
+        A halt change between two checkpoints writes ``book_stats.json``
+        alone, where the halts live (WP-HPL05): at the open the breakers
+        trip and reopen several times a second, and a full snapshot on each
+        change queued orders for seconds (wp17 soak). The orders and combos
+        keep the interval, as they do without a halt change.
         """
+        writer = self._checkpoints
+        if writer is not None and writer.errors > self._checkpoint_errors:
+            self._dbg_count("persist_errors", writer.errors - self._checkpoint_errors)
+            self._checkpoint_errors = writer.errors
         now = time.monotonic()
         halts = self._halt_records()
-        if (
-            not force
-            and halts == self._saved_halts
-            and now - self._last_persist < _PERSIST_INTERVAL_SEC
-        ):
+        full = force or now - self._last_persist >= _PERSIST_INTERVAL_SEC
+        if not full and halts == self._saved_halts:
             return
-        self._last_persist = now
+        if full:
+            self._last_persist = now
         started = time.perf_counter()
         try:
-            save_gtc_orders(self._resting_gtc_orders(), GTC_ORDERS_FILE)
-            save_gtc_combos(list(self._combos.values()), GTC_COMBOS_FILE)
-            save_book_stats(self.books, self._circuit_breakers, BOOK_STATS_FILE, halts, collars=self._collars)  # fmt: skip
+            files: list[tuple[Path, Any]] = [
+                (BOOK_STATS_FILE, book_stats_payload(self.books, self._circuit_breakers, halts, collars=self._collars)),  # fmt: skip
+            ]
+            if full:
+                files[:0] = [
+                    (GTC_ORDERS_FILE, gtc_orders_payload(self._resting_gtc_orders())),
+                    (GTC_COMBOS_FILE, gtc_combos_payload(list(self._combos.values()))),
+                ]
+            if writer is None:
+                for path, payload in files:
+                    write_json(path, payload)
+            else:
+                writer.submit(files)
             self._saved_halts = halts
-            self.metrics.gtc_flush_ms = (time.perf_counter() - started) * 1000.0
+            if full:
+                self.metrics.gtc_flush_ms = (time.perf_counter() - started) * 1000.0
         except Exception as exc:
             # A failed checkpoint must not end the session — the previous
             # checkpoint is still intact on disk because the writes are
             # atomic, so the correct response is to complain and carry on.
+            # (The writer thread does the same for a failed write.)
             self._dbg_count("persist_errors")
             log.error("Checkpoint failed: %s", exc)
         else:
-            self._dbg_count("persist_checkpoints")
+            self._dbg_count(
+                "persist_checkpoints" if full else "persist_halt_checkpoints"
+            )
 
     def _shutdown(self) -> None:
         log.info("Shutting down …")
@@ -8480,6 +8520,13 @@ class Engine:
         )
         out.append(gauge("engine.halted_symbols", sum(self._halted_symbols.values())))
         out.append(gauge("engine.gtc_flush_ms", m.gtc_flush_ms))
+        writer = self._checkpoints
+        out.append(
+            gauge(
+                "engine.checkpoint_write_ms",
+                writer.write_ms if writer is not None else 0.0,
+            )
+        )
 
         if now >= self._next_book_metrics:
             self._next_book_metrics = now + self._book_metrics_interval_sec
@@ -8602,6 +8649,7 @@ class Engine:
         # messages / maintenance passes is timed (design A4.10, I31).
         metrics = self.metrics
         clock_ns = time.perf_counter_ns
+        cpu_clock_ns = time.thread_time_ns
         tick = self._reporter.tick if self._reporter is not None else None
         msg_count = 0
         pass_count = 0
@@ -8612,6 +8660,7 @@ class Engine:
         gc_policy.start()
         if self._session_state == SessionState.CONTINUOUS:
             gc_policy.arm_freeze()
+        self._checkpoints = CheckpointWriter()
 
         while self._running:
             if tick is not None:
@@ -8691,7 +8740,21 @@ class Engine:
                     msg_count += 1
                     sampled = not msg_count & SAMPLE_MASK or metrics.sample_next
                     gc_before = metrics.gc_ns if sampled else 0
+                    cpu_before = cpu_clock_ns() if sampled else 0
                     started_ns = clock_ns() if sampled else 0
+                    # How long it waited since the sender minted its id:
+                    # transit and this queue, what a trader feels on top of
+                    # the dispatch (WP-HPL06). Both clocks are wall time.
+                    sent_ms = (
+                        ulid_millis(cause.msg_id)
+                        if sampled and cause is not None
+                        else None
+                    )
+                    queue_ms = (
+                        -1
+                        if sent_ms is None
+                        else max(0, time.time_ns() // 1_000_000 - sent_ms)
+                    )
                     # ---- The message is handled HERE, to completion. ----
                     # Timing is sampled (1 in N messages), so the clock reads
                     # around this call cost nothing on the other N-1.
@@ -8700,12 +8763,20 @@ class Engine:
                     finally:
                         self.pub_sock.clear_cause()
                         if sampled:
+                            duration_ns = clock_ns() - started_ns
                             metrics.record_dispatch(
-                                clock_ns() - started_ns,
+                                duration_ns,
                                 msg_count,
                                 started_ns=started_ns,
                                 gc_ns=metrics.gc_ns - gc_before,
+                                # Wall far above CPU: the thread was not
+                                # running (GIL, OS, I/O), not slow code.
+                                cpu_ns=cpu_clock_ns() - cpu_before,
+                                queue_ms=queue_ms,
                                 order=topic in _ORDER_ENTRY_TOPICS,
+                                topic=topic,
+                                symbol=str(payload.get("symbol") or ""),
+                                phase=self._session_state.value,
                             )
             idle = self.pull_sock not in socks
             maintenance_ns = clock_ns()
@@ -8729,6 +8800,9 @@ class Engine:
 
         gc_policy.stop()
         metrics.unwatch_gc()
+        # Before _shutdown's own saves, so no late checkpoint lands on them.
+        self._checkpoints.close()
+        self._checkpoints = None
         self._flush_debug_summary(force=True)
         self._shutdown()
 

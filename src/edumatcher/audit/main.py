@@ -87,6 +87,7 @@ from edumatcher.models.message import (
     decode_sequence,
 )
 from edumatcher.models.generated.book import PREFIX_BOOK_SNAPSHOT
+from edumatcher.models.generated.registry import TOPIC_REGISTRY
 from edumatcher.models.generated.system import TOPIC_EOD, TOPIC_STARTUP
 
 _CLIENT_NAME = "pm-audit"
@@ -115,6 +116,17 @@ _DAY_CHECK_INTERVAL_SEC = 1.0
 _ARCHIVE_RETRY_SEC = 60.0
 
 log = logging.getLogger(__name__)
+
+#: Topics sent to the engine. It re-publishes the commands among them for
+#: the trail with the sender's msg id (Engine._echo_command), so their age
+#: includes the engine's input queue: seconds at a busy open, none of it
+#: pm-audit's delay. feed_lag_ms leaves them out (WP-HPL06); the engine
+#: reports that queue itself as engine.queue_ms_p99.
+_SENT_TO_ENGINE = frozenset(
+    topic
+    for topic, entry in TOPIC_REGISTRY.items()
+    if "engine_push" in entry["transport"]
+)
 
 
 def _meta_section(frames: list[bytes]) -> str | None:
@@ -635,7 +647,8 @@ class AuditProcess:
             ts = now.isoformat(timespec="milliseconds")
             day = now.astimezone(self._session_tz).date().isoformat()
             self._note_eseq(topic, decode_publisher_sequence(frames))
-            self._note_lag(frames, now)
+            if topic not in _SENT_TO_ENGINE:
+                self._note_lag(frames, now)
             meta = _meta_section(frames)
             if meta is None:
                 self._dbg_count("messages_without_envelope")
@@ -750,8 +763,9 @@ class AuditProcess:
 
     def metric_samples(self) -> list[MetricSample]:
         """Design §8.5: records and bytes accepted for the audit file, and
-        feed_lag_ms: the age of the oldest message recorded since the
-        previous sample (0 when idle)."""
+        feed_lag_ms: the age of the oldest message the engine published
+        since the previous sample (0 when idle); the commands it echoes are
+        left out, see _SENT_TO_ENGINE."""
         lag, self._feed_lag_ms = self._feed_lag_ms, 0.0
         return [
             counter("audit.records", self._records),

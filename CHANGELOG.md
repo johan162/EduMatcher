@@ -1,3 +1,34 @@
+## [v0.89.0] - 2026-12-11
+
+Release Type: major
+
+### 📋 Summary
+This release introduces miquiz, a web app for practice quizzes and timed exams based on *How a Financial Exchange Works*. It also moves checkpoint writes off the matching loop and improves monitoring so operators can distinguish queueing delays from slow command handling.
+
+### ⚠️ Breaking Changes
+- Updated the quiz question-bank schema to 1.1. Custom banks used with `quizgen.py` must add a top-level `conventions` map defining any conventions boxes their questions reference; the answers schema stays at 1.0.
+
+### ✨ Additions
+- Added miquiz with student registration, practice quizzes and timed exams, plus tools for teachers to manage groups, question banks, exam profiles, assignments and attempts
+- Added exam results, statistics, reports and certificates, and support for installing miquiz from a container image or the separate `edumatcher-miquiz` package on PyPI
+
+### 🚀 Improvements
+- Moved checkpoint encoding and disk writes to a background worker; full checkpoints run every 10 seconds, and changes to halt state between checkpoints write only book statistics
+- Added `engine.queue_ms_p99` to distinguish time waiting for dispatch from time spent handling a command, suppressed p99 alarms with too few samples, and excluded echoed commands from the audit feed lag gauge
+- Expanded the Exchange Intro question bank from 410 to 514 questions
+
+### 🐛 Bug Fixes
+- Fixed simulation forensics reporting false matching discrepancies when an auction fill cancels the other leg of a one-cancels-other order
+- Fixed quiz answer keys rounding the pass mark down, which could let a score below 70% count as a pass
+
+### 📚 Documentation
+- Added the miquiz handbook and installation guides, with four PDF editions and an EPUB attached to the EduMatcher release
+- Updated the operator and architecture guides for background checkpointing and the new latency metrics
+
+### 🛠 Internal
+- Added `--no-cov` to `scripts/mkbld.sh` for running pytest without coverage and refreshed end-to-end tests
+- Added separate miquiz CI, versioning and publishing workflows with a verify-only mode
+
 ## [v0.88.0] - 2026-12-08
 
 ### 📋 Summary

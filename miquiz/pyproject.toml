@@ -1,0 +1,129 @@
+# Market Infrastructure Quiz (miquiz): a standalone web app for exams drawn
+# from the question bank of "How a Financial Exchange Works".
+#
+# Its own Poetry project (design D1): it does not import edumatcher, so it can
+# move to its own repository unchanged. Run everything from this directory.
+#
+#   poetry install
+#   make test lint run
+
+[build-system]
+requires = ["poetry-core>=2.0"]
+build-backend = "poetry.core.masonry.api"
+
+[project]
+# The distribution name on PyPI, which refused "miquiz" as too similar to an
+# existing project. The import package and the commands are still miquiz.
+name = "edumatcher-miquiz"
+version = "0.2.2"
+description = "Market Infrastructure Quiz: web-based exams from the How a Financial Exchange Works question bank"
+authors = [{ name = "Johan Persson", email = "johan162@gmail.com" }]
+license = "MIT"
+readme = "README.md"
+requires-python = ">=3.14,<4.0"
+dependencies = [
+    "fastapi>=0.165.0",
+    "uvicorn>=0.54.0",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.34",
+    "jsonschema>=4.26.0",
+    # zoneinfo needs it in slim containers (design §11, §12.3).
+    "tzdata>=2026.6",
+    "markupsafe (>=3.0.2)",
+]
+
+[project.urls]
+repository = "https://github.com/johan162/EduMatcher"
+
+
+[project.scripts]
+miquiz-srv = "miquiz.cli:srv_main"
+miquiz-admin = "miquiz.cli:admin_main"
+
+[tool.poetry]
+packages = [{ include = "miquiz", from = "src" }]
+# Package data: the container installs only the wheel (design §3, §12.3).
+include = [
+    { path = "src/miquiz/templates/**/*", format = ["sdist", "wheel"] },
+    { path = "src/miquiz/static/**/*", format = ["sdist", "wheel"] },
+    { path = "src/miquiz/schemas/**/*", format = ["sdist", "wheel"] },
+]
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.2.0"
+pytest-xdist = ">=3.8.0"
+pytest-cov = "^7.1.0"
+hypothesis = "^6.170.40"
+black = "^26.5.1"
+flake8 = "^7.5.0"
+mypy = "^2.4.1"
+pyright = "^1.1.414"
+build = "^1.6.1"
+httpx2 = ">=2.18.1"
+types-jsonschema = "^4.26.0.20261006"
+
+# The handbook: MkDocs site and PDF/EPUB build (make docs-all; docs/development.md).
+# Optional, so neither `poetry install` nor the container image pulls it in.
+shellcheck-py = "^0.11.0.1"
+[tool.poetry.group.docs]
+optional = true
+
+[tool.poetry.group.docs.dependencies]
+mkdocs = "^1.6.1"
+mkdocs-material = "^9.7.6"
+pillow = "^12.0.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+markers = [
+    "real_scrypt: use the production scrypt cost instead of the fast test cost",
+]
+addopts = [
+    "--strict-markers",
+    "--cov=miquiz",
+    "--cov-report=term-missing",
+    "--cov-fail-under=85",
+]
+
+[tool.coverage.run]
+source = ["src/miquiz"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "if TYPE_CHECKING:",
+    "if __name__ == .__main__.:",
+    "raise NotImplementedError",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py314"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+warn_unused_configs = true
+warn_return_any = true
+warn_unused_ignores = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_incomplete_defs = false
+
+[tool.pyright]
+pythonVersion = "3.14"
+venvPath = "."
+venv = ".venv"
+include = ["src", "tests", "docs-build"]
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+executionEnvironments = [
+    { root = "tests", extraPaths = ["."], reportPrivateUsage = false },
+    { root = "src" },
+]

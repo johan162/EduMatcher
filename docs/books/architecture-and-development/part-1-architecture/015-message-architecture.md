@@ -290,7 +290,7 @@ lever on bus volume.
 
 ### Durability by checkpoint and recorders, not a write-ahead log
 
-**Choice.** The engine checkpoints its resting book to JSON every 5 s and at
+**Choice.** The engine checkpoints its resting book to JSON every 10 s and at
 shutdown (atomic write, fsync before rename). Trades are made durable by the
 recorders — clearing, stats, audit — which write them as they arrive.
 
@@ -298,7 +298,7 @@ recorders — clearing, stats, audit — which write them as they arrive.
 A five-second checkpoint bounds what a crash can lose while costing nothing
 per order.
 
-**Cost.** A `SIGKILL` or power loss loses up to five seconds of book changes
+**Cost.** A `SIGKILL` or power loss loses up to ten seconds of book changes
 and whatever was in flight on the bus. See [Resilience: how failures are detected and survived](#resilience-how-failures-are-detected-and-survived).
 
 ### A separate socket for drop copy
@@ -648,7 +648,7 @@ window; see [Known limits](#known-limits).
 
 | Event | Lost | Kept |
 |---|---|---|
-| `SIGKILL`, OOM, power loss of the engine | Up to 5 s of book changes since the last checkpoint; messages in ZeroMQ queues | The last checkpoint; every trade the recorders had already written |
+| `SIGKILL`, OOM, power loss of the engine | Up to 10 s of book changes since the last checkpoint; messages in ZeroMQ queues | The last checkpoint; every trade the recorders had already written |
 | A recorder killed | Messages in its receive queue; its uncommitted batch | Its database up to the last commit; the trades, which it can rebuild from the audit trail |
 | A gateway killed | Lines queued to its clients | Nothing at the engine is lost; the engine notices the missing heartbeats and applies the session's disconnect behaviour |
 

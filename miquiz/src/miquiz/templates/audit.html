@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Audit log · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<p>What admins and the command line changed, newest first. The log can be read here and never changed. Times are in {{ zone }}.</p>
+{% for note in notes %}<p class="alert alert-warn" role="alert">{{ note }}</p>{% endfor %}
+<form class="filters" method="get" action="/admin/audit">
+  <div class="field">
+    <label for="actor">Who</label>
+    <select id="actor" name="actor">
+      <option value="">Anyone</option>
+      <option value="system"{% if actor == "system" %} selected{% endif %}>System / command line</option>
+      {% for a in admin_choices %}<option value="{{ a.id }}"{% if actor|string == a.id|string %} selected{% endif %}>{{ a.name }} ({{ a.email }})</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="action">What</label>
+    <select id="action" name="action">
+      <option value="">Any action</option>
+      {% for f in families %}<option value="{{ f }}"{% if action == f %} selected{% endif %}>All {{ f }}…</option>{% endfor %}
+      {% for a in actions %}<option value="{{ a }}"{% if action == a %} selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="since">From</label>
+    <input id="since" name="since" type="date" value="{{ since }}">
+  </div>
+  <div class="field">
+    <label for="until">To</label>
+    <input id="until" name="until" type="date" value="{{ until }}">
+  </div>
+  <div class="filter-actions">
+    <button type="submit">Filter</button>
+    <a href="/admin/audit">Clear filters</a>
+  </div>
+</form>
+
+{% if rows %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">Time</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">About</th><th scope="col">Details</th></tr>
+    </thead>
+    <tbody>
+      {% for when, e in rows %}
+      <tr>
+        <td class="when">{{ when }}</td>
+        <td>{{ e.actor_label }}</td>
+        <td>{{ e.action }}</td>
+        <td>{{ e.target_label }}</td>
+        <td>{{ e.detail|detail_text }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{{ pager(links, paging) }}
+{% else %}
+<div class="empty-state"><h2>Nothing in the log</h2><p>No entry matches.</p></div>
+{% endif %}
+{% endblock %}

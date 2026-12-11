@@ -5,16 +5,22 @@
   "description": "All knowledge-check (self-study) and quiz questions, without answers. Correctness lives in the answers file, matched by question_id and statement_id.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "book_version", "areas", "questions"],
+  "required": ["schema_version", "book_version", "conventions", "areas", "questions"],
   "properties": {
     "schema_version": {
       "description": "Version of this schema the file conforms to.",
-      "const": "1.0"
+      "const": "1.1"
     },
     "book_version": {
       "description": "Version of How a Financial Exchange Works the questions were checked against (docs-exchange-intro/version.toml).",
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "conventions": {
+      "description": "Text (Markdown) of each conventions box, keyed by the id that questions[].conventions uses. Printed once above the questions when a quiz includes a question that names it. Keys are the non-null values of questions[].conventions.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/question/properties/conventions" },
+      "additionalProperties": { "type": "string", "minLength": 1 }
     },
     "areas": {
       "description": "Display names for the area ids used by the questions.",
@@ -99,7 +105,7 @@
           "type": "boolean"
         },
         "conventions": {
-          "description": "Conventions block that must be printed with the question, or null.",
+          "description": "Id of the conventions box (in the top-level conventions map) that must be printed with the question, or null.",
           "enum": ["implied-spread", null]
         },
         "book_refs": {

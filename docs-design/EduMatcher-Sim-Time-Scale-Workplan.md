@@ -295,3 +295,45 @@ cut to 1/24.
   generated.
 - **To verify on the next soak:** reopening auctions without a cross, down
   from 53 % towards wp13's 0.6 %, and the engine's load during halt clusters.
+
+
+## 9. Final soak wp15 (2026-12-10)
+
+Image `0.88.0-wp15`, built from the clean release commit 5953cd94c (v0.88.0:
+X60 and WP-TS04 committed), the wp14 harness: 300 AI traders, `EM_SPEED=24`,
+seven hours (00:15–07:15, after midnight so no wall-clock date change),
+fresh data directory, quiet host, forensics `--slow` until 08:01. Data:
+`wp15-runs/`. Halt figures come from the same audit script as §7 (it
+reproduces wp14 exactly). Reopen auctions without a cross are now counted
+over `auction.result` with reason `REOPEN`.
+
+| Measure | wp14 | wp15 (WP-TS04) |
+|---|---:|---:|
+| Halts (L1 / L2 / L3) | 3,309 (3,204 / 101 / 4) | 2,993 (2,926 / 66 / 1) |
+| Median halt, wall: L1 / L2 | 8.2 s / 25.8 s | 8.1 s / 25.9 s |
+| Longest L1 halt, wall | 14.8 s | 14.4 s |
+| Most symbols halted at once | 33 | 26 |
+| Reopen auctions without a cross | 1,736 of 3,303 (53 %) | **24 of 2,989 (0.8 %)** |
+| Engine msgs in per s, p50 / p99 / max (1 min) | 141 / 1,770 / 2,077 | 121 / 1,584 / 1,808 |
+| Engine thread CPU, mean / p99 (10 s) | 12.9 % / 77.2 % | 12.8 % / 77.2 % |
+| Stats / audit feed lag max | 0.9 s / 2.5 s | 0.9 s / 1.8 s |
+| Stats feed gaps, process restarts | 0, 0 | 0, 0 |
+| Forensics FAIL / PASS (of 53) | 0 / 53 | **0 / 53** |
+
+WP-TS04 is confirmed. Reopening calls cross again: 0.8 % without a print,
+back to wp13's unscaled 0.6 %. The extra halt-call decisions do not show in
+the load: engine input and thread CPU are the same as wp14 or lower. Halts
+fell by 10 % and the largest cluster from 33 to 26. One plausible reading is
+that reopens which print give the symbol a fresh price, so the next leg needs
+a real move to trip again. A single run cannot show this.
+
+One new monitor finding, not caused by TS04: `engine_handle_p99_us` went
+CRIT twice (21.2 ms at 01:15:40Z, 26.6 ms at 04:15:42Z), each time about
+16 s after a `PRE_OPEN` transition (300 book checkpoints plus about 2,700
+re-entered orders, no halts) and cleared within a minute. WP-TS03 had the
+same one-off spike (15.4 ms at a PRE_OPEN); wp14 had none. Engine GC time
+stayed at most 3.9 %, as in wp14. It is intermittent and existed before
+TS04. Worth a look outside this workplan.
+
+End-of-run noise as in §7: 300 `GATEWAY_SHUTDOWN` and 51 "session lost"
+warnings from pm-ai-swarm at the stop.

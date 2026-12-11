@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Profiles · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Profiles</h1>
+  <p class="page-actions">
+    <a class="button button-primary" href="/admin/profiles/new?kind=practice">New practice profile</a>
+    <a class="button button-primary" href="/admin/profiles/new?kind=real">New real profile</a>
+  </p>
+</div>
+<p class="muted">A profile sets an exam's size, filters, time, pass mark, attempt rules and feedback. Assign profiles on a group's or a student's page; the defaults in <a href="/admin/settings">Settings</a> cover everyone else.</p>
+{% if rows %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">Kind</th><th scope="col" class="num">Questions</th><th scope="col" class="num">Time</th><th scope="col" class="num">Pass</th><th scope="col">Feedback</th><th scope="col">Assigned to</th><th scope="col">State</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}{% set p = r.stored.profile %}
+      <tr>
+        <td><a href="/admin/profiles/{{ r.id }}">{{ r.stored.name }}</a></td>
+        <td><span class="badge {{ 'badge-warn' if r.stored.kind == 'real' else 'badge-info' }}">{{ r.stored.kind|capitalize }}</span></td>
+        <td class="num">{{ p.effective_count }}</td>
+        <td class="num">{% if p.time_limit_minutes %}{{ p.time_limit_minutes }} min{% else %}–{% endif %}</td>
+        <td class="num">{{ p.pass_percent }} %</td>
+        <td>{{ feedback[p.feedback_level] }}</td>
+        <td>{% if r.groups or r.students %}{% if r.groups %}{{ r.groups|plural("group", "groups") }}{% endif %}{% if r.groups and r.students %}, {% endif %}{% if r.students %}{{ r.students|plural("student", "students") }}{% endif %}{% else %}<span class="muted">–</span>{% endif %}{% if r.default %} <span class="badge badge-ok">Default</span>{% endif %}</td>
+        <td>{% if r.stored.archived %}<span class="badge">Archived</span>{% else %}<span class="badge badge-ok">Live</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty-state">No profiles yet. Start with a practice profile; a real profile can then name it as its prerequisite.</p>
+{% endif %}
+{% endblock %}

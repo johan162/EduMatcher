@@ -76,7 +76,11 @@ startup so the market resumes where it left off.
     **Periodic checkpoint** = the engine re-saves the current file every
     `_PERSIST_INTERVAL_SEC` while running, so an abrupt exit — a crash,
     `SIGKILL`, container eviction — loses at most one checkpoint interval of
-    state rather than the whole session. **Clean shutdown** = the engine
+    state rather than the whole session. The engine writes the checkpoint
+    on a background thread, so a slow disk does not hold up order handling;
+    the `engine.checkpoint_write_ms` metric shows how long the last write
+    took (a few hundred milliseconds on a large book is normal: the writer
+    pauses between slices so that it never holds up the engine). **Clean shutdown** = the engine
     caught `Ctrl-C`/`SIGINT` or `SIGTERM` (the latter is how container
     orchestrators request a graceful stop) and finished its shutdown sequence, which also
     performs one final save of these same files before exit. `engine_run_seq.json`
@@ -475,8 +479,9 @@ back on restore, so values round-trip exactly regardless of a symbol's `tick_dec
 ```
 
 A halted symbol also has a `halt` entry (its level and source). The engine
-writes the file as soon as a halt starts or ends, not only at the next
-checkpoint, so a crash right after a halt still restarts with it. What a
+writes this file as soon as a halt starts or ends, not only at the next
+checkpoint, so a crash right after a halt still restarts with it. It writes
+only this file then; the orders keep their 10 s checkpoint. What a
 restart does with each kind of halt is step 6a of
 [At Startup](#at-startup).
 

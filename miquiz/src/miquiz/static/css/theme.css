@@ -1,0 +1,1069 @@
+/* miquiz theme (design §13).
+ *
+ * Rules this file keeps, each checked by tests/test_ui_assets.py:
+ *  - Colours are tokens defined once with light-dark(), so the light and dark
+ *    themes cannot drift apart, and "System" needs no script at all. Every
+ *    text/background pair meets WCAG AA (4.5:1; 3:1 for control edges).
+ *  - Sizes are rem, em or ch, never px, so the text-size setting (which
+ *    changes the root font size) scales type, spacing and widths together.
+ *    The only px values are 1-2 px hairlines on borders and outlines.
+ *  - No zoom, no inline styles: the CSP allows style-src 'self' only.
+ *  - Media queries use em, which a root font-size change does not affect, so
+ *    layouts reflow with flex-wrap and auto-fit grids instead of breakpoints.
+ */
+
+/* ---------- tokens ------------------------------------------------------ */
+
+:root {
+  color-scheme: light dark;
+
+  /* surfaces and text: light, dark */
+  --bg: light-dark(#f6f8fa, #0d1117);
+  --surface: light-dark(#ffffff, #161b22);
+  --surface-2: light-dark(#eef2f6, #1d2430);
+  --text: light-dark(#1f2328, #e6edf3);
+  --text-muted: light-dark(#57606a, #8b949e);
+
+  /* one cool cyan-teal accent; the light shade is a touch darker than the
+     design's example so it reaches 4.5:1 on the page background */
+  --accent: light-dark(#0c7885, #2bb3c0);
+  --accent-fg: light-dark(#ffffff, #04181b);
+  --accent-glow: light-dark(rgb(12 120 133 / 15%), rgb(43 179 192 / 15%));
+
+  /* muted semantic colours, each with a tinted background */
+  --ok: light-dark(#1a7f37, #56d364);
+  --ok-bg: light-dark(#dafbe1, #10301c);
+  --warn: light-dark(#8a5a00, #e3b341);
+  --warn-bg: light-dark(#fff4c2, #3a2c0a);
+  --bad: light-dark(#c4212d, #ff7b72);
+  --bad-bg: light-dark(#ffebe9, #431a1c);
+  --info: light-dark(#0b5f69, #5fd0db);
+  --info-bg: light-dark(#dff4f6, #0e3a40);
+
+  /* edges: a quiet hairline, and a stronger one for form controls */
+  --border: light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 8%));
+  --border-strong: light-dark(#7d8590, #6e7681);
+
+  /* a faint inner gradient on cards: the "hint of the future" */
+  --card-sheen: light-dark(rgb(255 255 255 / 0%), rgb(255 255 255 / 3%));
+
+  /* Decoration only, never text: a second, cooler hue that the accent fades
+     into on gradients (brand mark, figure strips, the header hairline). */
+  --accent-2: light-dark(#5b5bd6, #8b93ff);
+  --accent-2-glow: light-dark(rgb(91 91 214 / 10%), rgb(139 147 255 / 10%));
+  /* a whisper of the accent behind the current nav item and hovered rows */
+  --accent-soft: light-dark(rgb(12 120 133 / 7%), rgb(43 179 192 / 9%));
+  /* soft, layered elevation; deeper in the dark theme, never heavy */
+  --shadow-color: light-dark(rgb(16 24 40 / 8%), rgb(0 0 0 / 40%));
+  --shadow-sm: 0 0.0625rem 0.125rem var(--shadow-color);
+  --shadow: 0 0.0625rem 0.125rem var(--shadow-color),
+    0 0.5rem 1.5rem -0.75rem var(--shadow-color);
+  --shadow-lg: 0 1rem 2.5rem -1rem var(--shadow-color),
+    0 0.25rem 0.75rem -0.25rem var(--shadow-color);
+  /* the dot grid that fades out under the header */
+  --grid-dot: light-dark(rgb(15 23 42 / 9%), rgb(255 255 255 / 6%));
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono",
+    monospace;
+
+  --radius: 0.5rem;
+  --radius-lg: 0.75rem;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --space: 1rem;
+  --font-scale: 1;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* ---------- text size (D35) --------------------------------------------- */
+/* The factors are the ladder the other EduMatcher web apps use (XS-XXL),
+   plus XXXL. XS is the normal 16 px size. */
+
+:root[data-font-size="XS"] { --font-scale: 1; }
+:root[data-font-size="S"] { --font-scale: 1.15; }
+:root[data-font-size="M"] { --font-scale: 1.25; }
+:root[data-font-size="L"] { --font-scale: 1.4; }
+:root[data-font-size="XL"] { --font-scale: 1.55; }
+:root[data-font-size="XXL"] { --font-scale: 1.85; }
+:root[data-font-size="XXXL"] { --font-scale: 2.1; }
+
+/* Scales the user's own browser setting rather than replacing it. */
+html { font-size: calc(100% * var(--font-scale, 1)); }
+
+/* ---------- base -------------------------------------------------------- */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  /* Two faint glows at the top of the page, accent left, accent-2 right:
+     depth without any image, and they scroll away with the header. */
+  background:
+    radial-gradient(70rem 30rem at 0% -6rem, var(--accent-glow), transparent 70%),
+    radial-gradient(60rem 26rem at 100% -8rem, var(--accent-2-glow), transparent 70%),
+    var(--bg);
+  background-repeat: no-repeat;
+  color: var(--text);
+  font: 400 1rem/1.6 var(--font-sans);
+  /* A long word must wrap, not widen the page, at the largest text size on
+     a 320 px screen (WCAG 1.4.10). */
+  overflow-wrap: break-word;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* A dot grid behind the top of the page that fades to nothing: the quiet
+   "instrument panel" texture of the theme. Purely decorative. */
+body::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 28rem;
+  pointer-events: none;
+  background-image: radial-gradient(var(--grid-dot) 0.06rem, transparent 0.08rem);
+  background-size: 1.5rem 1.5rem;
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+::selection { background: var(--accent); color: var(--accent-fg); }
+html { scrollbar-color: var(--border-strong) transparent; }
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 0.75rem; font-weight: 650; }
+h1 { font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 1.35rem; letter-spacing: -0.01em; }
+h3 { font-size: 1.1rem; }
+p, ul, ol { margin: 0 0 1rem; }
+
+/* Underlines are kept (colour is never the only cue) but drawn in a faded
+   accent, and come to full strength on hover. */
+a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color 0.15s;
+}
+a:hover { text-decoration-color: currentColor; text-decoration-thickness: 0.1em; }
+
+code, kbd, samp, .num { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; }
+/* Dates and times: aligned digits, but read left to right like their header. */
+.when { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--text-muted); }
+
+/* Small-caps section label. */
+.eyebrow {
+  margin: 0 0 0.25rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.08em;
+}
+
+:focus-visible {
+  outline: 0.1875rem solid var(--accent);
+  outline-offset: 0.125rem;
+  border-radius: 0.125rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 0.0625rem;
+  height: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Elements that only make sense with, or without, JavaScript. _theme.js adds
+   .js to <html> before first paint. */
+.js-only { display: none; }
+.js .js-only { display: revert; }
+.js .no-js-only { display: none; }
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  z-index: 20;
+  padding: 0.5rem 1rem;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border-radius: var(--radius);
+  font-weight: 600;
+}
+.skip-link:focus { top: 0.5rem; }
+
+/* ---------- page shell -------------------------------------------------- */
+
+/* Not sticky: at the largest text sizes the header can fill most of a small
+   screen, and a sticky one would cover the page while scrolling. The exam
+   page (MQ9) keeps its own timer bar in view instead. */
+.site-header {
+  position: relative;
+  z-index: 10;
+  /* translucent, so the page glow shows faintly through */
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+/* A hairline that fades from the accent into accent-2 under the header. */
+.site-header::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -0.0625rem;
+  height: 0.0625rem;
+  background: linear-gradient(90deg, transparent, var(--accent) 25%, var(--accent-2) 75%, transparent);
+  opacity: 0.6;
+}
+
+/* The panels of the header menus are positioned against this bar and never
+   wider than it, so they stay on screen at every text size. */
+.header-bar {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
+}
+
+.wordmark {
+  display: inline-flex;
+  flex-wrap: wrap; /* on a narrow screen the mark sits above the name */
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  max-width: 100%;
+  font-size: 0.95rem;
+  /* "anywhere" also lowers the minimum width of a flex item, which
+     "break-word" does not. */
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+.wordmark::before {
+  content: "MI";
+  flex: none; /* never squeezed into a sliver */
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.55rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-fg);
+  font: 700 0.8rem/1 var(--font-mono);
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%),
+    0 0.35rem 0.9rem -0.35rem var(--accent);
+}
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav a {
+  display: block;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.95rem;
+  border-radius: 100vmax;
+  color: var(--text-muted);
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+.nav a:hover { background: var(--surface-2); color: var(--text); }
+/* The current page: a tinted pill with a ring, bold text (shape and weight,
+   not only colour). */
+.nav a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-glow);
+}
+
+/* Brand and menus share the first row; the navigation gets a row of its
+   own, so eleven admin pages never push the menus onto a third line. */
+.header-bar > nav { order: 3; flex: 1 1 100%; margin: 0 -0.6rem; }
+.header-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin-left: auto;
+}
+
+/* Header menus: <details class="menu"> with a .menu-panel. */
+.menu > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.menu > summary:hover { border-color: var(--accent); }
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary::after { content: " \25BE"; color: var(--text-muted); }
+.menu[open] > summary { background: var(--surface-2); }
+
+.menu-panel {
+  position: absolute;
+  top: 100%;
+  right: 1rem;
+  z-index: 15;
+  width: min(24rem, calc(100% - 2rem));
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg), 0 0 0 1px var(--accent-glow);
+  animation: menu-in 0.16s var(--ease);
+}
+@keyframes menu-in {
+  from { opacity: 0; transform: translateY(-0.35rem); }
+}
+.menu-panel fieldset { margin: 0 0 1rem; padding: 0; border: 0; min-width: 0; }
+.menu-panel legend { padding: 0; margin-bottom: 0.4rem; }
+
+/* Radio choices drawn as buttons; the real <input> stays focusable. */
+.choices { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.choice { position: relative; }
+.choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.choice span {
+  display: block;
+  min-width: 2.75rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+.choice input:checked + span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+.choice input:focus-visible + span {
+  outline: 0.1875rem solid var(--accent);
+  outline-offset: 0.125rem;
+}
+
+/* A thin animated line under the header while htmx has a request open. */
+.progress {
+  height: 0.1875rem;
+  overflow: hidden;
+  background: transparent;
+}
+.progress::after {
+  content: "";
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  animation: progress-slide 1.1s ease-in-out infinite;
+}
+@keyframes progress-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+/* htmx adds .htmx-request to the indicator while a request is running. */
+.htmx-indicator { opacity: 0; transition: opacity 0.15s ease-in; }
+.htmx-request.htmx-indicator, .htmx-request .htmx-indicator { opacity: 1; }
+
+main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+main:focus { outline: none; }
+
+/* One reading column of about 70 characters (exam statements, forms). */
+.reading { max-width: 70ch; }
+.reading-center { margin-inline: auto; }
+
+.site-footer {
+  padding: 1.25rem 1rem;
+  border-top: 1px solid var(--border);
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ---------- components -------------------------------------------------- */
+
+.card {
+  padding: 1.25rem;
+  margin-bottom: 1.25rem;
+  background: linear-gradient(180deg, var(--card-sheen), transparent), var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.card > :last-child { margin-bottom: 0; }
+
+/* forms */
+.form { display: grid; gap: 0.25rem; }
+.form label, .form legend { font-weight: 600; }
+.form .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; margin-bottom: 0.75rem; }
+.hint { color: var(--text-muted); font-size: 0.875rem; margin: 0; }
+.field-error { color: var(--bad); font-size: 0.875rem; margin: 0; }
+
+input[type="text"], input[type="email"], input[type="password"],
+input[type="number"], input[type="search"], select, textarea {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:hover, select:hover, textarea:hover { border-color: var(--text-muted); }
+/* A crisp ring plus a soft halo of the accent. */
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 0.125rem solid var(--accent);
+  outline-offset: 0;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 0.3rem var(--accent-glow);
+}
+
+/* buttons */
+.button, button {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s,
+    transform 0.15s var(--ease);
+}
+.button:hover, button:hover { background: var(--surface-2); border-color: var(--accent); }
+.button:active, button:active { transform: translateY(0.0625rem); }
+/* The fill stays the plain accent (its text contrast is tested); depth comes
+   from a top highlight, a coloured shadow, and a halo on hover. */
+.button-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 0.4rem 1rem -0.5rem var(--accent);
+}
+.button-primary:hover {
+  background: var(--accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 18%),
+    0 0 0 0.25rem var(--accent-glow), 0 0.5rem 1.25rem -0.5rem var(--accent);
+}
+.button-danger { color: var(--bad); border-color: var(--bad); }
+.button-danger:hover { background: var(--bad-bg); }
+button:disabled, .button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+/* tables: scroll inside their own container, never the page */
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td {
+  padding: 0.6rem 0.85rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+/* Column heads as small-caps labels, quieter than the data under them. */
+.table th {
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody td { transition: background-color 0.12s; }
+.table tbody tr:hover td { background: var(--accent-soft); }
+.table .num, .table td.num { text-align: right; }
+/* A numeric column's head is a label like the others, not a number. */
+.table th.num { font-family: inherit; }
+.table td a { font-weight: 600; }
+
+/* badges */
+/* Status chips: a dot in the text colour, a tinted fill and a faint ring. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.1rem 0.6rem;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 100vmax;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.badge::before {
+  content: "";
+  flex: none;
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+}
+.badge-ok { background: var(--ok-bg); color: var(--ok); }
+.badge-warn { background: var(--warn-bg); color: var(--warn); }
+.badge-bad { background: var(--bad-bg); color: var(--bad); }
+.badge-info { background: var(--info-bg); color: var(--info); }
+
+/* alerts: an icon-free left bar plus text, so colour is never the only cue */
+.alert {
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-left-width: 0.375rem;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.alert > :last-child { margin-bottom: 0; }
+.alert-info { background: var(--info-bg); color: var(--info); border-left-color: var(--info); }
+.alert-ok { background: var(--ok-bg); color: var(--ok); border-left-color: var(--ok); }
+.alert-warn { background: var(--warn-bg); color: var(--warn); border-left-color: var(--warn); }
+.alert-bad { background: var(--bad-bg); color: var(--bad); border-left-color: var(--bad); }
+.alert a { color: inherit; font-weight: 600; }
+
+/* empty state */
+.empty-state {
+  padding: 2rem 1rem;
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+  text-align: center;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+}
+.empty-state h2, .empty-state h3 { color: var(--text); }
+
+/* question tiles: the grid of numbered tiles in the exam (MQ9). State is
+   shown by shape as well as colour: filled, corner marker, thick outline. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(3rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+a.tile:hover { border-color: var(--accent); }
+.tile-answered { background: var(--surface-2); border-color: var(--accent); font-weight: 700; }
+.tile-flagged::after {
+  content: "";
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  width: 0.55rem;
+  height: 0.55rem;
+  background: var(--warn);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.tile-current { outline: 0.1875rem solid var(--accent); outline-offset: 0.125rem; box-shadow: 0 0 0 1px var(--accent-glow); }
+
+/* the exam timer: a number, warn from 5 minutes, bad from 1 (MQ9) */
+.timer { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 700; }
+.timer-warn { color: var(--warn); }
+.timer-bad { color: var(--bad); }
+
+/* error pages */
+.status {
+  margin: 0 0 0.5rem;
+  font: 700 3.5rem/1 var(--font-mono);
+  letter-spacing: -0.03em;
+  color: var(--accent);
+}
+
+/* ---------- admin pages (MQ6) ------------------------------------------- */
+input[type="date"], input[type="datetime-local"] {
+  max-width: 100%;
+  padding: 0.55rem 0.7rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+}
+input[type="file"] { font: inherit; width: 100%; min-width: 0; }
+input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); vertical-align: middle; }
+select[multiple] { padding: 0.35rem; }
+
+/* title row with the page's main actions on the right, wrapping on a narrow screen */
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.page-head h1 { margin: 0.5rem 0; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+
+/* filter bar: fields side by side while they fit, stacked when not */
+.filters, .toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 0.5rem 1rem;
+  align-items: end;
+  margin-bottom: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.filters .field, .toolbar .field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+.filters label, .toolbar label { font-weight: 600; font-size: 0.9rem; }
+.filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.select-all { margin: 0 0 0.75rem; }
+.bulk { margin-bottom: 1rem; }
+.table th a { color: inherit; }
+.table th[aria-sort] a::after { content: " \2191"; }
+.table th[aria-sort="descending"] a::after { content: " \2193"; }
+
+/* previous / next under a long list */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 1.25rem; }
+.pager-label { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* small forms and groups of buttons that sit in a row */
+.inline-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
+/* A field in an inline form shares the line with its button. */
+.inline-form input:not([type="hidden"]), .inline-form select { width: auto; flex: 1 1 12rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.check { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.checks { border: 0; padding: 0; margin: 0 0 0.75rem; min-width: 0; }
+.checks legend { font-weight: 600; padding: 0; margin-bottom: 0.25rem; }
+
+/* a person's facts: a label column and a value column that wrap on narrow screens */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1.25rem;
+}
+.facts dt { color: var(--text-muted); font-size: 0.95rem; font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: 0.06em; }
+.facts dd { margin: 0 0 0.25rem; }
+
+/* a secret shown once: big, monospace, easy to read out and to copy */
+.secret { text-align: center; }
+.claim-code, .temp-password, .reg-code {
+  display: inline-block;
+  padding: 0.4rem 0.9rem;
+  font: 700 1.5rem/1.3 var(--font-mono);
+  letter-spacing: 0.08em;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  overflow-wrap: anywhere;
+}
+.reg-code { font-size: 1.15rem; }
+.download { display: inline-block; margin: 0; }
+
+/* CSV import */
+.kind { white-space: nowrap; }
+.new-groups { padding: 0.5rem 0.75rem; background: var(--info-bg); color: var(--info); border-radius: var(--radius); }
+.summary { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; padding: 0; list-style: none; font-weight: 600; }
+.sample {
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+main section { margin-bottom: 1.75rem; }
+.page-head + .filters, h1 + .figures { margin-top: 1rem; }
+
+/* dashboard figures: a row of big numbers with a caption */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+/* Each figure is a small instrument: a gradient strip on top, the number
+   large and tight, the caption as a small-caps label. */
+.figures li {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 0.4rem;
+  padding: 1.15rem 1.25rem 1rem;
+  background: linear-gradient(180deg, var(--card-sheen), transparent), var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.figures li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.1875rem;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.figure-value { font: 700 2.5rem/1 var(--font-mono); letter-spacing: -0.03em; color: var(--text); }
+.figure-label {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-caps: all-small-caps;
+  letter-spacing: 0.06em;
+}
+
+/* ---------- sign-in and other pages before an account -------------------- */
+.auth { width: min(100%, 26rem); margin: 2.5rem auto 0; }
+.auth-brand { margin-bottom: 1.5rem; text-align: center; }
+.auth-brand h1 { margin-bottom: 0.25rem; }
+.auth-brand .muted { margin: 0; }
+.auth-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1rem;
+  border-radius: 0.9rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: var(--accent-fg);
+  font: 700 1.2rem/1 var(--font-mono);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 25%),
+    0 0 0 0.5rem var(--accent-glow), 0 1rem 2rem -0.75rem var(--accent);
+}
+.auth-card { padding: 1.5rem; box-shadow: var(--shadow-lg); }
+.auth-card .button-primary { width: 100%; margin-top: 0.25rem; }
+.auth-card h2 { font-size: 1.2rem; }
+.auth-foot { margin-top: 1.25rem; text-align: center; }
+/* The register page: claim and register side by side while they fit. */
+.auth-wide { width: min(100%, 56rem); }
+.auth-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: 1.25rem;
+  align-items: start;
+}
+/* The privacy notice inside a form, and on its own page. */
+.privacy-note {
+  margin: 0.25rem 0 1rem;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  background: var(--surface-2);
+  border-radius: var(--radius);
+}
+.privacy-note > :last-child, .prose > :last-child { margin-bottom: 0; }
+.prose { line-height: 1.7; }
+
+/* the settings form: one card per topic, numbers side by side */
+.settings { gap: 0; max-width: 52rem; }
+.settings-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: 0 1rem;
+}
+.settings-hint { margin: -0.1rem 0 0.6rem 1.65rem; }
+
+/* the approval queue on the dashboard */
+.queue-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+
+/* ---------- profiles, assignments and the bank (MQ8) --------------------- */
+
+/* The profile editor: the form beside a pool check that stays in view while
+   it fits; on a narrow screen (or a large text size) the check goes below. */
+.profile-form { gap: 0; }
+.editor {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: 0 1.25rem;
+  align-items: start;
+}
+.editor-main { min-width: 0; }
+.editor-side { position: sticky; top: 1rem; min-width: 0; }
+.pool-card h2 { font-size: 1.1rem; }
+.pool-total { font-size: 1.05rem; }
+.pool-total .num { font-weight: 700; color: var(--accent); }
+.pool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+.pool-table { font-size: 0.9rem; border: 1px solid var(--border); border-radius: var(--radius); }
+.pool-table th, .pool-table td { padding: 0.35rem 0.6rem; }
+.plain-list { margin: 0; padding-left: 1.1rem; }
+.subhead { margin-top: 1.25rem; font-size: 1rem; }
+
+/* areas with their per-area count, difficulties with their percent */
+.area-grid { display: grid; gap: 0.35rem; margin-bottom: 0.25rem; }
+.area-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 1rem; }
+.area-count input { width: 6.5rem; padding: 0.3rem 0.5rem; }
+.inline-checks { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+.mix-item { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+
+/* assignment cards on the group and student pages */
+.assign-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: 1rem;
+}
+.assign-form, .grant-form { margin-top: 0.5rem; }
+.disclosure > summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.disclosure[open] > summary { margin-bottom: 0.5rem; }
+
+/* the bank browser: one card per question, the key marked by shape, word
+   and colour (a tick or cross badge, never colour alone) */
+.question-card h2 { font-size: 1.15rem; }
+.conventions, .note {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border-left: 0.25rem solid var(--accent-2);
+  border-radius: var(--radius);
+  font-size: 0.95rem;
+}
+.note { border-left-color: var(--accent); }
+.conventions > :last-child, .note > :last-child, .statement-why > :last-child { margin-bottom: 0; }
+.statements { display: grid; gap: 0.5rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.statements li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.statements .statement-true { border-left: 0.25rem solid var(--ok); }
+.statements .statement-false { border-left: 0.25rem solid var(--border-strong); }
+.statement-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font: 700 0.85rem/1 var(--font-mono);
+}
+.statement-text { margin: 0; }
+.statement-why { margin-top: 0.35rem; color: var(--text-muted); font-size: 0.92rem; }
+
+/* ---------- the exam (MQ9) ---------------------------------------------- */
+
+.exam { max-width: 52rem; margin-inline: auto; }
+/* The exam keeps its own bar in view (the site header is not sticky). */
+.exam-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin: 0 0 1rem;
+  padding: 0.6rem 1rem;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.exam-name { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-weight: 600; }
+.exam-bar .timer { font-size: 1.35rem; margin-left: auto; }
+.save-state { color: var(--text-muted); font-size: 0.9rem; }
+.save-failed { color: var(--bad); font-weight: 600; }
+.shortcut-switch { font-size: 0.85rem; color: var(--text-muted); }
+.exam-form { display: grid; gap: 1rem; }
+.question { max-width: 70ch; width: 100%; margin-inline: auto; }
+.question:focus { outline: none; }
+.question:focus-visible { outline: 0.125rem solid var(--accent); outline-offset: 0.25rem; }
+.question-title { font-size: 1.4rem; }
+.answers { display: grid; gap: 0.6rem; margin: 1rem 0; padding: 0; border: 0; min-width: 0; }
+.answers legend { font-weight: 600; margin-bottom: 0.25rem; }
+/* Large click targets; the selected state shows by border, fill and the
+   letter badge, not by colour alone. */
+.answer {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+.answer:hover { border-color: var(--accent); }
+.answer input { margin-top: 0.2rem; }
+.answer-text { min-width: 0; }
+.answer-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--surface-2);
+  font: 700 0.85rem/1 var(--font-mono);
+}
+.answer:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: inset 0.25rem 0 0 var(--accent);
+}
+.answer:has(input:checked) .answer-letter { background: var(--accent); color: var(--accent-fg); }
+.answer:has(input:focus-visible) { outline: 0.1875rem solid var(--accent); outline-offset: 0.125rem; }
+.flag-toggle { margin-top: 0.5rem; }
+.exam-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; max-width: 70ch; width: 100%; margin-inline: auto; }
+.tile-nav { max-width: 70ch; width: 100%; margin-inline: auto; }
+.tiles button.tile { width: 100%; font-weight: 500; box-shadow: none; }
+.tiles button.tile.tile-answered { font-weight: 700; }
+
+/* the student dashboard */
+.exam-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+.exam-card { position: relative; overflow: hidden; }
+.exam-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 0.1875rem;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+.exam-card-real::before { background: linear-gradient(90deg, var(--warn), var(--accent-2)); }
+/* label and value side by side, one pair per row */
+.exam-facts { grid-template-columns: max-content minmax(0, 1fr); gap: 0.2rem 1.25rem; align-items: baseline; }
+.exam-facts dd { margin: 0; }
+.reasons { padding-left: 1.1rem; color: var(--text-muted); }
+.table tr.void td { text-decoration: line-through; color: var(--text-muted); }
+
+/* the result page */
+.result-summary { border-top: 0.25rem solid var(--border-strong); }
+.result-pass { border-top-color: var(--ok); }
+.result-fail { border-top-color: var(--bad); }
+.verdict { margin: 0 0 0.25rem; font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+.result-pass .verdict { color: var(--ok); }
+.result-fail .verdict { color: var(--bad); }
+.score { font-size: 1.15rem; }
+.score .num { font-size: 1.6rem; font-weight: 700; }
+.comparison { font-weight: 600; }
+.weak-area h3 { margin-bottom: 0.25rem; }
+.points { float: inline-end; margin-left: 0.75rem; color: var(--accent); font-size: 1rem; }
+.question-card.reused { border-left: 0.25rem solid var(--warn); }
+.attempt-actions .form { margin-top: 1rem; max-width: 40rem; }
+
+/* ---------- statistics, reports, certificates (MQ12, MQ13) ----------------- */
+
+.chart { display: block; width: 100%; height: auto; max-height: 24rem; overflow: visible; }
+.chart-bar { fill: var(--accent); }
+.chart-bar:hover { fill: var(--accent-2); }
+.chart-track { fill: var(--surface-2); }
+.chart-axis { stroke: var(--border-strong); stroke-width: 1; }
+.chart-pass { stroke: var(--warn); stroke-width: 2; stroke-dasharray: 4 3; }
+.chart-label, .chart-value { fill: var(--text-muted); font: 0.75rem var(--font-sans); }
+.chart-value { fill: var(--text); font-family: var(--font-mono); }
+.chart-pass-label { fill: var(--warn); font: 600 0.75rem var(--font-sans); }
+.chart-card h2 { font-size: 1.15rem; }
+.item-table td { vertical-align: middle; }
+.mark-rates { white-space: nowrap; }
+.mark-true { font-weight: 700; color: var(--ok); }
+.mark-false { color: var(--text-muted); }
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  gap: 1.25rem;
+}
+.report { max-width: 60rem; margin-inline: auto; }
+.report-head { margin-bottom: 1.25rem; }
+/* Hooks for print.css: a block that should not split across pages, and
+   controls that never print. On screen they change nothing. */
+.avoid-break, .no-print { break-inside: auto; }
+
+/* the certificate: a centred sheet with a gradient frame */
+.certificate {
+  max-width: 44rem;
+  margin: 1rem auto;
+  padding: 3rem 2rem;
+  text-align: center;
+  background: var(--surface);
+  border: 0.375rem double var(--accent);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.certificate-institution { font-weight: 700; letter-spacing: 0.04em; }
+.certificate-lead { margin: 0.5rem 0; color: var(--text-muted); }
+.certificate-name { font-size: 2.4rem; margin: 0.25rem 0; }
+.certificate-exam { font-size: 1.4rem; font-weight: 600; margin: 0.25rem 0 1rem; }
+.certificate-id { margin-top: 2rem; }
+
+/* ---------- motion ------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The page may be shown in high-contrast mode: keep borders visible. */
+@media (forced-colors: active) {
+  .choice input:checked + span { outline: 0.1875rem solid Highlight; }
+  .tile-current { outline-color: Highlight; }
+}

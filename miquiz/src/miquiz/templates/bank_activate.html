@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Activate version {{ version.id }} · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<p class="eyebrow"><a href="/admin/bank">Question bank</a></p>
+<h1>Activate version {{ version.id }}?</h1>
+<div class="alert alert-warn" role="alert">
+  <p>This version cannot satisfy {{ broken|length|plural("profile", "profiles") }} that students get. Until each is changed, those students cannot start that exam.</p>
+</div>
+<ul class="card">
+  {% for p in broken %}<li><a href="/admin/profiles/{{ p.id }}">{{ p.name }}</a> <span class="badge">{{ p.kind|capitalize }}</span></li>{% endfor %}
+</ul>
+<div class="actions">
+  <form class="inline-form" method="post" action="/admin/bank/{{ version.id }}/activate">
+    {{ csrf() }}
+    <input type="hidden" name="confirm" value="yes">
+    <button type="submit" class="button-danger">Activate anyway</button>
+  </form>
+  <a class="button" href="/admin/bank">Cancel</a>
+</div>
+{% endblock %}

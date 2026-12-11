@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Certificate · {{ attempt.profile_name }}{% endblock %}
+{% block content %}
+<p class="no-print"><button type="button" class="button-primary js-only" data-print>Print</button> <a class="button" href="/student/results/{{ attempt.id }}">Back</a></p>
+<article class="certificate">
+  <span class="auth-mark" aria-hidden="true">MI</span>
+  {% if institution %}<p class="certificate-institution">{{ institution }}</p>{% endif %}
+  <p class="eyebrow">Certificate</p>
+  <p class="certificate-lead">This certifies that</p>
+  <h1 class="certificate-name">{{ student.name }}</h1>
+  <p class="certificate-lead">has passed</p>
+  <p class="certificate-exam">{{ attempt.profile_name }}</p>
+  <p>with a score of <strong class="num">{{ percent }} %</strong> on {{ date }}.</p>
+  <p class="certificate-id">Certificate id <code>{{ certificate_id }}</code></p>
+  <p class="hint">Market Infrastructure Quiz · <cite>How a Financial Exchange Works</cite></p>
+</article>
+{% endblock %}

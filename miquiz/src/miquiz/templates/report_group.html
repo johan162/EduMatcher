@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Report · {{ sel.profile.name if sel.profile else "every profile" }}{% endblock %}
+{% block content %}
+<article class="report">
+  <header class="report-head">
+    {% if institution %}<p class="eyebrow">{{ institution }}</p>{% endif %}
+    <h1>{{ sel.profile.name if sel.profile else "Every profile" }}{% if sel.group %} · {{ sel.group.name }}{% endif %}</h1>
+    <p class="muted">{{ {"real": "Real exams", "practice": "Practice exams", "both": "Real and practice exams"}[sel.raw.kind] }}{% if sel.raw.since or sel.raw.until %}, submitted {{ sel.raw.since or "…" }} to {{ sel.raw.until or "…" }} ({{ zone }}){% endif %}. Void attempts are not included.</p>
+    <p class="no-print"><button type="button" class="button-primary js-only" data-print>Print</button> <a class="button" href="/admin/reports?{{ sel.query }}">Back</a></p>
+  </header>
+  {% include "_stats_body.html" %}
+  <section class="avoid-break" aria-labelledby="students-h">
+    <h2 id="students-h">Results</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col" class="num">Score</th><th scope="col">Result</th></tr></thead>
+      <tbody>{% for name, when, r in rows %}<tr><td>{{ name }}</td><td class="when">{{ when }}</td><td class="num">{{ pct(r.percent) }} %</td><td>{{ "Passed" if r.passed else "Not passed" }}</td></tr>{% else %}<tr><td colspan="4" class="muted">No results.</td></tr>{% endfor %}</tbody>
+    </table></div>
+  </section>
+</article>
+{% endblock %}

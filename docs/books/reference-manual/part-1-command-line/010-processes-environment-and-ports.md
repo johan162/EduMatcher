@@ -461,7 +461,7 @@ None. `pm-engine` is a long-running background process after startup.
 8. Binds the dedicated drop-copy PUB :5557 socket (if that fails, it logs a warning and runs without drop copy), then enters the poll loop
 
 The loop waits up to 200 ms for a message, handles it completely, then runs a
-maintenance tick (snapshots, timers, persistence checkpoint every 5 s). Every
+maintenance tick (snapshots, timers, persistence checkpoint every 10 s). Every
 decoded inbound *command* (not the `*_request` queries) is re-published once,
 unchanged, so that `pm-audit` records what the exchange was *asked* to do, not just
 what it did, including a cancel the engine ignored.

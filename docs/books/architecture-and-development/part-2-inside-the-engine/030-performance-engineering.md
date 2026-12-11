@@ -630,7 +630,7 @@ flowchart TB
         MT --> G["GcPolicy.tick(idle)"]
     end
     MT -.->|"snapshot publish<br/>(throttled)"| X1["book / depth snapshots"]
-    MT -.->|"every 5 s"| X2["persistence checkpoint"]
+    MT -.->|"every 10 s"| X2["persistence checkpoint"]
     MT -.->|"timers"| X3["circuit-breaker resume"]
     MT -.->|"1 pass in 16"| X4["maintenance timing sample"]
 ```
@@ -660,8 +660,40 @@ def _flush_snapshots(self) -> None:
 The cost of a snapshot is proportional to book size, not to the number of
 trades, so throttling converts a per-trade O(book) cost into a per-interval
 one. The same idea applies to persistence: the resting book is checkpointed
-every `_PERSIST_INTERVAL_SEC` (5 s), so an abrupt exit loses at most five
+every `_PERSIST_INTERVAL_SEC` (10 s), so an abrupt exit loses at most ten
 seconds of changes without every order paying for a disk write.
+
+Throttling is not enough on its own, though. A checkpoint of about 9,000
+resting orders is about 6 MB of JSON and three `fsync`s; on a busy disk
+that held the loop for up to 632 ms in a soak test. So the loop only takes
+the snapshot, plain dictionaries that share nothing with the live book
+(about 18 ms at that size), and a `CheckpointWriter` thread serialises,
+writes and syncs it. If the disk is still busy with the previous
+checkpoint, a newer one replaces any that is waiting, so the files never go
+backwards and nothing queues. `engine.gtc_flush_ms` is the loop's share,
+`engine.checkpoint_write_ms` the writer's. The final save at shutdown stays
+on the loop, after the writer has finished.
+
+A thread of its own does not make the serialising free. `json.dumps` (the
+C encoder, with `indent` too) holds the GIL for the whole call, so the
+loop could not run while one checkpoint was being encoded: messages being
+handled meanwhile took up to ~110 ms, almost all of it waiting. So the
+writer encodes 100 entries at a time (`SLICE_ENTRIES`, ~0.3 ms each),
+writes each piece to the temporary file as it comes, and sleeps 1 ms
+(`SLICE_PAUSE_SEC`) between pieces. A real sleep, not `sleep(0)`: a thread
+that only yields takes the GIL straight back. The file is the same text a
+single `json.dumps(payload, indent=2)` writes; a checkpoint of 9,000 orders
+takes about half a second of writer time, and the loop never waits more
+than a couple of milliseconds for it.
+
+A halt has to reach the disk at once, so that a crash right after one
+still restarts halted. It used to force a full checkpoint, and at the open
+the circuit breakers trip and reopen several times a second: every 200 ms
+maintenance tick took a full snapshot, and orders queued for seconds. A
+halt change now writes `book_stats.json` alone, where the halts live
+(about 2 ms); the orders and combos keep the 10 s interval. The writer's
+newest-wins rule is per file, so a halt-only write never drops a full
+checkpoint that is still waiting.
 
 ### Sampled instrumentation and preallocated rings
 
@@ -975,12 +1007,41 @@ The engine publishes its own latency in the health beacon:
 |---|---|
 | `handle_us_p50` / `p99` | Order-entry handling time over a rolling 60 s window |
 | `handle_us_p99_ex_gc` | The same with each sample's collection time subtracted |
+| `handle_us_p99_cpu` | The p99 of the time the engine thread was on a CPU during each sample |
+| `queue_ms_p99` | The p99 of how long each sampled order waited before its handling began, from the time in its message id |
 | `gc_pause_us_max` | Longest single collection in the window |
 | `gc_time_pct` | Share of wall time spent collecting |
 
 The pair `p99` versus `p99_ex_gc` is the quickest way to see whether tail
 latency is the engine's code or the collector: if they are close, GC is not
 your problem; if `p99` is much larger, look at `gc_pause_us_max`.
+
+The pair `p99` versus `p99_cpu` asks the other question: was the engine
+computing, or waiting? If `p99` is much larger than `p99_cpu`, the engine
+thread was off the CPU in the middle of a message — waiting for the GIL
+held by another thread, pre-empted by the OS, or blocked on I/O — and
+making the matching code faster will not help. For the worst case, the
+engine logs the slowest sampled message of each beacon window that took
+10 ms or more, once, at WARNING (the engine logs at WARNING by default,
+so the line reaches pm-log-srv; its ledger entry explains it):
+
+```text
+Slow dispatch: order.new AAPL in PRE_OPEN took 26.6 ms (on CPU 0.5 ms, GC 0.0 ms)
+```
+
+Session transitions show up there too; moving into CONTINUOUS or CLOSED
+takes about 120 ms of CPU on a 300-symbol book, by design.
+
+The handling time is only part of what a trader waits for. The engine
+handles one message at a time, so a message also waits behind every message
+before it, and ZeroMQ does not report how many are queued. `queue_ms_p99`
+measures that wait directly: the gateway minted the message's id (a ULID,
+which starts with the time in milliseconds) when it sent it, and the engine
+subtracts that from the wall clock when it starts handling the message. It
+includes the transport, normally well under a millisecond. When it is
+seconds while `handle_us_p99` is still small, the loop was busy with
+something other than the messages: look at `busy_pct` and at the
+maintenance work, such as checkpoints.
 
 Order entry is reported separately from other topics. Early dashboards mixed
 them, and a 2 % share of expensive book-snapshot requests (about 2.2 ms each)

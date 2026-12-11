@@ -577,6 +577,21 @@ DOC_ARTIFACTS+=(
     "docs-exchange-intro/dist/exchange_intro_quiz_bundle-${EXCHANGE_INTRO_VERSION}.zip"
 )
 
+# The miquiz handbook (miquiz/, its own project and version): the four PDFs
+# zipped, and the EPUB. Built by `make -C miquiz docs-bundle docs-epub`.
+if [[ -f "miquiz/pyproject.toml" ]]; then
+    MIQUIZ_VERSION=$(python3 -c "import tomllib; print(tomllib.load(open('miquiz/pyproject.toml', 'rb'))['project']['version'])")
+    print_sub_step "Detected miquiz version: ${MIQUIZ_VERSION}"
+else
+    print_error "miquiz/pyproject.toml not found"
+    exit 1
+fi
+
+DOC_ARTIFACTS+=(
+    "miquiz/dist/docs/miquiz-handbook-bundle-${MIQUIZ_VERSION}.zip"
+    "miquiz/dist/docs/miquiz-handbook-${MIQUIZ_VERSION}.epub"
+)
+
 # 4.4: Fail fast if any documentation artifact is missing
 print_sub_step "Checking documentation artifacts..."
 for artifact in "${DOC_ARTIFACTS[@]}"; do

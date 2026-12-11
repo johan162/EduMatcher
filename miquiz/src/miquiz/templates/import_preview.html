@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Check the import · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<p class="eyebrow"><a href="/admin/students/import">Import</a></p>
+<h1>Check the import</h1>
+<p>Delimiter found in the file: <strong>{{ delimiter }}</strong>. Nothing has been saved yet.</p>
+<ul class="summary">
+  <li>{{ plan.new_count|plural("new student", "new students") }}</li>
+  <li>{{ plan.existing_count }} already exist{{ "s" if plan.existing_count == 1 }}</li>
+  <li>{{ plan.invalid_count|plural("invalid row", "invalid rows") }}</li>
+</ul>
+{% if plan.new_groups %}
+<p class="new-groups">These groups do not exist yet and will be created: {{ plan.new_groups|join(", ") }}.</p>
+{% endif %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th scope="col" class="num">Line</th><th scope="col">Name</th><th scope="col">E-mail</th><th scope="col">Groups</th><th scope="col">What happens</th><th scope="col">Note</th></tr>
+    </thead>
+    <tbody>
+      {% for row in shown %}
+      <tr>
+        <td class="num">{{ row.line }}</td>
+        <td>{{ row.name }}</td>
+        <td>{{ row.email }}</td>
+        <td>{{ row.groups|join(", ") }}</td>
+        <td class="kind"><span class="badge {{ {'new': 'badge-ok', 'existing': 'badge-info', 'invalid': 'badge-bad'}[row.kind] }}">{{ kind_labels[row.kind] }}</span></td>
+        <td>{% if row.reason %}{{ row.reason }}{% elif row.adds %}Joins {{ row.adds|join(", ") }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% if hidden_rows %}<p class="hint">Only the first {{ shown|length }} rows are listed here. The counts above cover the whole file.</p>{% endif %}
+{% if importable %}
+<form class="inline-form" method="post" action="/admin/students/import/confirm">
+  {{ csrf() }}
+  <input type="hidden" name="token" value="{{ token }}">
+  <button type="submit" class="button-primary">Import {{ (plan.new_count + plan.existing_count)|plural("row", "rows") }}</button>
+  <a class="button" href="/admin/students/import">Cancel</a>
+</form>
+{% if plan.invalid_count %}<p class="hint">Invalid rows are skipped.</p>{% endif %}
+{% else %}
+<div class="alert alert-bad" role="alert">No row can be imported. Fix the file and <a href="/admin/students/import">choose it again</a>.</div>
+{% endif %}
+{% endblock %}

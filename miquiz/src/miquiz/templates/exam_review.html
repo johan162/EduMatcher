@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Review · {{ attempt.profile_name }}{% endblock %}
+{% block content %}
+{% set base = "/student/attempt/" ~ attempt.id %}
+<div class="exam" data-exam="{{ attempt.id }}">
+  {% include "_exam_bar.html" %}
+  <div class="reading">
+    <h1>Review and submit</h1>
+    <p>{{ answered }} of {{ items|length }} questions answered.</p>
+    {% if unanswered %}
+    <div class="alert alert-warn"><p>Not answered: {% for p in unanswered %}<a href="{{ base }}/q/{{ p }}">{{ p }}</a>{{ ", " if not loop.last }}{% endfor %}. An unanswered question scores 0.</p></div>
+    {% endif %}
+    {% if flagged %}
+    <div class="alert alert-info"><p>Flagged: {% for p in flagged %}<a href="{{ base }}/q/{{ p }}">{{ p }}</a>{{ ", " if not loop.last }}{% endfor %}.</p></div>
+    {% endif %}
+    <ul class="tiles">
+      {% for i in items %}<li><a class="tile{% if i.answered %} tile-answered{% endif %}{% if i.flagged %} tile-flagged{% endif %}" href="{{ base }}/q/{{ i.pos }}" aria-label="Question {{ i.pos }}{% if i.answered %}, answered{% endif %}{% if i.flagged %}, flagged{% endif %}">{{ i.pos }}</a></li>{% endfor %}
+    </ul>
+    <form class="card form" method="post" action="{{ base }}/submit">
+      {{ csrf() }}
+      <p><strong>Submitting is final.</strong> {% if attempt.kind == "real" %}This real exam counts towards your result.{% else %}This is a practice exam; it does not count.{% endif %}</p>
+      <div class="actions"><button type="submit" class="button-primary">Submit the exam</button><a class="button" href="{{ base }}">Back to the questions</a></div>
+    </form>
+  </div>
+</div>
+<script src="/static/js/exam.js" defer></script>
+{% endblock %}

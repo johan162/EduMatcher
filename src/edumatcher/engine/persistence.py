@@ -16,6 +16,7 @@ end-of-day expiry remains driven by the scheduler's transition to CLOSED.
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable, Iterable, Iterator
 from typing import Any
 
 import json
@@ -23,6 +24,8 @@ import math
 import os
 import shutil
 import tempfile
+import threading
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -35,8 +38,9 @@ from edumatcher.models.price import from_ticks
 log = logging.getLogger(__name__)
 
 
-def atomic_write_text(path: Path, text: str) -> None:
-    """Write *text* to *path* so a crash can never leave it truncated.
+def atomic_write_text(path: Path, text: str | Iterable[str]) -> None:
+    """Write *text* (a string, or its pieces in order) to *path* so a crash
+    can never leave it truncated.
 
     ``Path.write_text`` truncates the target before writing, so an interrupted
     write leaves a partial file — and ``load_gtc_orders`` treats an unparseable
@@ -55,7 +59,10 @@ def atomic_write_text(path: Path, text: str) -> None:
     tmp = Path(tmp_name)
     try:
         with os.fdopen(fd, "w") as handle:
-            handle.write(text)
+            if isinstance(text, str):
+                handle.write(text)
+            else:
+                handle.writelines(text)
             handle.flush()
             # fsync before the rename, or the rename can land while the data
             # is still only in the page cache.
@@ -95,13 +102,151 @@ def save_gtc_orders(orders: list[Order], path: Path) -> None:
     order does. The distinction between a same-day and a stale DAY order is
     applied at restore time (Engine._restore_gtc), not here.
     """
-    gtc = [
+    write_json(path, gtc_orders_payload(orders))
+
+
+def gtc_orders_payload(orders: list[Order]) -> list[dict[str, Any]]:
+    """What ``save_gtc_orders`` writes, as plain data that shares nothing
+    with the live orders (a :class:`CheckpointWriter` serialises it on its
+    own thread)."""
+    return [
         {**o.to_dict(), "cum_notional_ticks": o.cum_notional_ticks}
         for o in orders
         if o.tif in (TIF.GTC, TIF.DAY)
         and o.status in (OrderStatus.NEW, OrderStatus.PARTIAL)
     ]
-    atomic_write_text(path, json.dumps(gtc, indent=2))
+
+
+#: WP-HPL04: top-level entries the checkpoint writer serialises at a time,
+#: and its pause between slices. One ``json.dumps`` holds the GIL for the
+#: whole call (the C encoder, with ``indent`` too), so the engine loop's
+#: dispatches waited behind a whole checkpoint, up to ~110 ms (wp17 soak).
+#: A slice of 100 orders takes ~0.3 ms; a real sleep, not ``sleep(0)``,
+#: lets the loop in, since the writer would otherwise take the GIL straight
+#: back. 9,000 orders then take ~0.5 s of writer time, well inside the
+#: checkpoint interval.
+SLICE_ENTRIES = 100
+SLICE_PAUSE_SEC = 0.001
+
+
+def write_json(
+    path: Path, payload: Any, pause: Callable[[], None] | None = None
+) -> None:
+    """*payload* as indented JSON, atomically; with *pause*, serialised in
+    slices with ``pause()`` between them (:func:`json_slices`)."""
+    if pause is None:
+        atomic_write_text(path, json.dumps(payload, indent=2))
+    else:
+        atomic_write_text(path, json_slices(payload, pause))
+
+
+def json_slices(payload: Any, pause: Callable[[], None]) -> Iterator[str]:
+    """The text of ``json.dumps(payload, indent=2)`` in pieces, built from
+    slices of :data:`SLICE_ENTRIES` top-level entries of a list or dict, with
+    ``pause()`` between slices.
+
+    A slice dumped with ``indent=2`` is already indented as one level inside
+    the whole, so its text between the opening and closing bracket lines is
+    the whole's text for those entries. The pieces go to the file as they
+    come: joining ~6 MB first, and writing it in one call, held the GIL for
+    ~20 ms more.
+    """
+    items: list[Any] = []
+    brackets = "[]"
+    if isinstance(payload, dict):
+        items, brackets = list(payload.items()), "{}"
+    elif isinstance(payload, list):
+        items = payload
+    if not items:
+        yield json.dumps(payload, indent=2)
+        return
+    yield f"{brackets[0]}\n"
+    for start in range(0, len(items), SLICE_ENTRIES):
+        if start:
+            pause()
+            yield ",\n"
+        part = items[start : start + SLICE_ENTRIES]
+        text = json.dumps(dict(part) if brackets == "{}" else part, indent=2)
+        yield text[2:-2]  # without "[\n" and "\n]"
+    yield f"\n{brackets[1]}"
+
+
+class CheckpointWriter:
+    """Writes the engine's periodic checkpoint off its loop (WP-HPL02).
+
+    The loop takes the snapshot -- plain data from the ``*_payload``
+    functions, nothing shared with the live book -- and hands it to
+    :meth:`submit`; one thread serialises, writes and fsyncs it. On a busy disk that took the
+    loop up to 632 ms every 5 s (wp15 soak). It serialises in slices with a
+    pause between them (WP-HPL04), so it never holds the GIL for long.
+
+    Only the newest version of each file waits: one submitted while another
+    is being written replaces any older one still pending, so the files never
+    go backwards and nothing queues up behind a slow disk. A submit of some
+    files leaves the others pending (WP-HPL05: a halt change sends
+    ``book_stats.json`` alone, and must not drop pending orders). A failed write is
+    logged and counted, and the previous files stay intact (the writes are
+    atomic), as before.
+    """
+
+    def __init__(self) -> None:
+        self._cond = threading.Condition()
+        self._pending: dict[Path, Any] | None = None
+        self._busy = False
+        self._closed = False
+        #: How long the last successful write took, in ms.
+        self.write_ms = 0.0
+        #: Failed writes since start; the loop reports the increase.
+        self.errors = 0
+        self._pause = lambda: time.sleep(SLICE_PAUSE_SEC)
+        self._thread = threading.Thread(
+            target=self._run, name="engine-checkpoint", daemon=True
+        )
+        self._thread.start()
+
+    def submit(self, files: list[tuple[Path, Any]]) -> None:
+        """Write each (path, payload) in order, as soon as the thread is free."""
+        with self._cond:
+            if self._closed:
+                raise RuntimeError("checkpoint writer is closed")
+            self._pending = {**(self._pending or {}), **dict(files)}
+            self._cond.notify_all()
+
+    def drain(self) -> None:
+        """Wait until everything submitted so far is on disk (or failed)."""
+        with self._cond:
+            while self._pending is not None or self._busy:
+                self._cond.wait()
+
+    def close(self) -> None:
+        """Write what is pending, then stop the thread."""
+        with self._cond:
+            self._closed = True
+            self._cond.notify_all()
+        self._thread.join()
+
+    def _run(self) -> None:
+        while True:
+            with self._cond:
+                while self._pending is None and not self._closed:
+                    self._cond.wait()
+                if self._pending is None:
+                    return  # closed, nothing left to write
+                files, self._pending = list(self._pending.items()), None
+                self._busy = True
+            started = time.perf_counter()
+            try:
+                for path, payload in files:
+                    write_json(path, payload, pause=self._pause)
+            except Exception as exc:
+                self.errors += 1
+                log.error("Checkpoint failed: %s", exc)
+            else:
+                self.write_ms = (time.perf_counter() - started) * 1000.0
+            finally:
+                with self._cond:
+                    self._busy = False
+                    self._cond.notify_all()
 
 
 def keep_corrupt_copy(path: Path) -> Path:
@@ -249,6 +394,18 @@ def save_book_stats(
     (``halt``), so a restart can tell an operator's halt, which it keeps,
     from a breaker's, which it ends (L021). A halted symbol without a book
     gets an entry of its own."""
+    write_json(path, book_stats_payload(books, breakers, halts, collars=collars))
+
+
+def book_stats_payload(
+    books: dict[str, Any],  # dict[symbol, OrderBook]
+    breakers: dict[str, CircuitBreakerState],
+    halts: dict[str, dict[str, str]] | None = None,
+    *,
+    collars: dict[str, Any] | None = None,  # dict[symbol, CollarConfig]
+) -> dict[str, dict[str, Any]]:
+    """What ``save_book_stats`` writes, as plain data (see
+    :func:`gtc_orders_payload`)."""
     saved_ns = now_ns()
     stats: dict[str, dict[str, Any]] = {}
     for symbol, book in books.items():
@@ -293,8 +450,7 @@ def save_book_stats(
     for symbol, halt in (halts or {}).items():
         entry = stats.setdefault(symbol, {k: None for k in _PRICE_KEYS})
         entry["halt"] = dict(halt)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(path, json.dumps(stats, indent=2))
+    return stats
 
 
 _PRICE_KEYS = ("last_buy_price", "last_sell_price", "prev_close")
@@ -483,7 +639,13 @@ def load_book_stats(path: Path) -> tuple[dict[str, dict[str, Any]], int]:
 def save_gtc_combos(combos: list[ComboOrder], path: Path) -> None:
     """Persist resting combos (GTC or DAY) that are still PENDING or
     PARTIALLY_MATCHED; their DAY legs persist as orders, so the parent must."""
-    active = [
+    write_json(path, gtc_combos_payload(combos))
+
+
+def gtc_combos_payload(combos: list[ComboOrder]) -> list[dict[str, Any]]:
+    """What ``save_gtc_combos`` writes, as plain data (see
+    :func:`gtc_orders_payload`)."""
+    return [
         c.to_dict()
         for c in combos
         if c.status
@@ -492,8 +654,6 @@ def save_gtc_combos(combos: list[ComboOrder], path: Path) -> None:
             ComboStatus.PARTIALLY_MATCHED,
         )
     ]
-    path.parent.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(path, json.dumps(active, indent=2))
 
 
 def load_gtc_combos(path: Path) -> list[ComboOrder]:

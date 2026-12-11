@@ -270,6 +270,35 @@
     - "Read the error. \"No space left\" or \"Permission denied\" point at the data directory (`df -h`, `ls -l`)."
     - "Fix the disk, then check that the error stops."
 
+- logger: edumatcher.engine.metrics
+  template: "Slow dispatch: %s%s in %s took %.1f ms (on CPU %.1f ms, GC %.1f ms)"
+  level: WARNING
+  explanation: >
+    One message took the engine 10 ms or more to handle (the slowest of the
+    timed messages in the last few seconds; one line at most per health
+    beacon). The figures in brackets say where the time went: "on CPU" is
+    the engine computing, GC is Python's garbage collector, and the rest is
+    the engine thread waiting -- for another thread, the operating system or
+    the disk. A session transition (into CONTINUOUS or CLOSED) takes about
+    100-150 ms of CPU on a large book; that is normal.
+  actions:
+    - "Once in a while: nothing to do; orders that arrived meanwhile waited that long."
+    - "On CPU close to the total, for an order message: the book or the order is unusually expensive; note the symbol and report it."
+    - "On CPU far below the total, often: the host is overloaded or the disk is slow; check other load on the machine (`top`) and the engine's `checkpoint_write_ms`."
+
+- logger: edumatcher.engine.persistence
+  template: "Checkpoint failed: %s"
+  level: ERROR
+  explanation: >
+    The engine's background writer could not write the periodic save of
+    resting orders, combos and book statistics to disk. Trading goes on, and
+    the previous save is still intact, but if the engine stops now, changes
+    since that save are lost when it starts again. The next save follows a
+    few seconds later.
+  actions:
+    - "Read the error. \"No space left\" or \"Permission denied\" point at the data directory (`df -h`, `ls -l`)."
+    - "Fix the disk, then check that the error stops."
+
 - logger: edumatcher.engine.main
   template: "End-of-day archive to %s failed: %s"
   level: ERROR

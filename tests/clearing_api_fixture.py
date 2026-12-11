@@ -48,6 +48,7 @@ from edumatcher.models.generated.system import (
     PREFIX_GATEWAY_BYE,
     TOPIC_EOD,
     topic_gateways,
+    topic_session_status,
     topic_symbols,
 )
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED, TradeExecuted
@@ -309,8 +310,9 @@ SYMBOLS: dict[str, list[dict[str, Any]]] = {
 
 class FakeEngine:
     """The engine calls the clearing GUI's routes make: auth, role lookup,
-    the ADMIN gateway roster (``/status``) and the per-requester symbol
-    settings (``/symbols``)."""
+    the ADMIN gateway roster (``/status``), the per-requester symbol
+    settings (``/symbols``) and the session phase (``/session``, which the
+    GUI reads for the venue's clock)."""
 
     def __init__(self, roles: dict[str, str] | None = None) -> None:
         self.roles = dict(ROLES if roles is None else roles)
@@ -329,7 +331,19 @@ class FakeEngine:
     def request_symbols(self, gateway_id: str) -> None:
         pass
 
+    def request_session(self, correlation: str) -> None:
+        pass
+
     async def await_topic(self, topic: str, timeout: float) -> dict[str, Any]:
+        if topic.startswith(topic_session_status("")):
+            return {
+                "state": "CLOSED",
+                "state_since": "2026-11-03T16:00:00Z",
+                "sessions_enabled": True,
+                "next": None,
+                "last_trade_id": None,
+                "time_scale": 1,
+            }
         for gateway in self.roles:
             if topic == topic_gateways(gateway):
                 return {

@@ -1,0 +1,25 @@
+{#- Pieces several admin pages share. Import with context where the macro
+    needs the page's CSRF token: {% from "_macros.html" import csrf with context %} -#}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{%- endmacro %}
+
+{#- Previous / next links and "51–100 of 120". Links keep the filters. -#}
+{% macro pager(links, paging) %}
+{% if paging.total %}
+<nav class="pager" aria-label="Pages">
+  {% if links.prev %}<a rel="prev" href="{{ links.prev }}">Previous</a>{% endif %}
+  <span class="pager-label">{{ links.label }}</span>
+  {% if links.next %}<a rel="next" href="{{ links.next }}">Next</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}
+
+{#- A one-button form that posts to ``action``. -#}
+{% macro post_button(action, label, class="") %}
+<form class="inline-form" method="post" action="{{ action }}">
+  {{ csrf() }}
+  <button type="submit"{% if class %} class="{{ class }}"{% endif %}>{{ label }}</button>
+</form>
+{% endmacro %}

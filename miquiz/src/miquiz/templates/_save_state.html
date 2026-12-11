@@ -1,0 +1,1 @@
+<span id="save-state" class="save-state" role="status"{% if remaining is not none %} data-remaining="{{ remaining }}"{% endif %}>{% if saved %}Saved ✓ · {{ saved.answered }} of {{ saved.total }} answered{% else %}{{ answered }} of {{ items|length }} answered{% endif %}</span>

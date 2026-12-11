@@ -84,6 +84,7 @@ def _run_with_fake_poll_clock(
             monotonic=lambda: state["now"] / 1e9,
             time=lambda: state["now"] / 1e9,
             time_ns=lambda: state["now"],
+            thread_time_ns=lambda: state["now"],
             sleep=lambda *_args: None,
         ),
     )

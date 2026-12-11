@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Dashboard · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<p class="eyebrow">Student</p>
+<h1>Welcome, {{ user.name }}</h1>
+<div class="exam-cards">
+  {% for c in cards %}{% set kind = c.a.kind %}
+  <section class="card exam-card{% if kind == 'real' %} exam-card-real{% endif %}" id="card-{{ kind }}" aria-labelledby="h-{{ kind }}">
+    <p class="eyebrow">{{ "Practice" if kind == "practice" else "Real exam" }}</p>
+    {% if c.p %}
+    <h2 id="h-{{ kind }}">{{ c.a.stored.name }}</h2>
+    {% if c.p.description %}<p class="muted">{{ c.p.description }}</p>{% endif %}
+    {% include "_exam_facts.html" %}
+    {% if kind == "real" and c.a.progress %}
+    <p class="hint">Practice first: {{ c.a.progress.done }} of {{ c.a.progress.needed }} practice exams on {{ c.a.progress.profile_name }}{% if c.a.progress.pass_required %}, {{ "passed" if c.a.progress.passed else "not passed yet" }}{% endif %}.</p>
+    {% endif %}
+    {% else %}
+    <h2 id="h-{{ kind }}">No {{ "practice" if kind == "practice" else "real" }} exam assigned</h2>
+    {% endif %}
+    {% if c.resume %}
+    <p><a class="button button-primary" href="/student/attempt/{{ c.resume.id }}">Resume</a></p>
+    {% elif c.a.allowed %}
+      {% if kind == "practice" %}
+      <form method="post" action="/student/start/practice">{{ csrf() }}<button type="submit" class="button-primary">Start a practice exam</button></form>
+      {% else %}
+      <p><a class="button button-primary" href="/student/start/real">Start the real exam…</a></p>
+      {% endif %}
+    {% else %}
+      {% if c.reasons %}<ul class="reasons">{% for r in c.reasons %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+      {% if c.a.open_attempt and not c.resume %}<p><a href="/student/attempt/{{ c.a.open_attempt.id }}">Go to the open {{ c.a.open_attempt.kind }} exam</a></p>{% endif %}
+      {% if c.offer_switch %}<p><a class="button" href="/student/start/real">Submit the practice exam and start…</a></p>{% endif %}
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+{% if recent %}
+<section aria-labelledby="recent-h">
+  <h2 id="recent-h">Recent exams</h2>
+  {% include "_history_table.html" %}
+  <p><a href="/student/results">All my results</a></p>
+</section>
+{% endif %}
+{% endblock %}
