@@ -221,7 +221,7 @@ def test_ci_installs_every_latex_package_the_templates_load() -> None:
             r"\\usepackage(?:\[[^\]]*\])?\{([^}]+)\}", path.read_text(encoding="utf-8")
         ):
             used.update(name.strip() for name in group.split(","))
-    known = set().union(*LATEX_COLLECTIONS.values())
+    known = {name for names in LATEX_COLLECTIONS.values() for name in names}
     assert used - known == set(), "map the new package to its TeX Live collection"
     workflow = ROOT.parent / ".github" / "workflows" / "miquiz-docs.yml"
     if not workflow.exists():

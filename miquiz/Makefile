@@ -5,7 +5,7 @@ SHELL := $(shell which bash)
 
 SRC := src tests docs-build
 
-.PHONY: help test lint run release container-build container-test container-push installer-test
+.PHONY: help test lint run bump release container-build container-test container-push installer-test
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -21,6 +21,9 @@ lint: ## Check formatting (black), lint (flake8) and types (mypy, pyright)
 
 run: ## Run miquiz-srv on 0.0.0.0:8700 with ./miquiz-data
 	poetry run miquiz-srv
+
+bump: ## Set, commit and push a new version: make bump V=0.2.3 (ARGS=--dry-run to check first)
+	scripts/mkbump.sh $(V) $(ARGS)
 
 release: ## Tag and publish the version in pyproject.toml (ARGS=--dry-run to check first)
 	scripts/mkrelease.sh $(ARGS)

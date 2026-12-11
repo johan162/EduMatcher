@@ -22,6 +22,7 @@ SCRIPTS = [
     ROOT / "scripts" / "container-smoke.sh",
     ROOT / "scripts" / "installer-smoke.sh",
     ROOT / "scripts" / "mkrelease.sh",
+    ROOT / "scripts" / "mkbump.sh",
     ROOT / "docs-build" / "cover" / "render-cover.sh",
 ]
 SHELLCHECK = shutil.which("shellcheck", path=str(Path(sys.executable).parent)) or (
@@ -53,7 +54,10 @@ def pick(path: Path, tags: list[str]) -> str:
 def test_shellcheck_is_clean(script: Path) -> None:
     assert SHELLCHECK is not None
     done = subprocess.run(
-        [SHELLCHECK, str(script)], capture_output=True, text=True, check=False
+        [SHELLCHECK, "-x", str(script)],
+        capture_output=True,
+        text=True,
+        check=False,
     )
     assert done.returncode == 0, done.stdout
 

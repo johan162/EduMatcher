@@ -152,15 +152,25 @@ tags, so a miquiz release never publishes an EduMatcher wheel or images,
 and an EduMatcher release (a `vX.Y.Z` GitHub release) never publishes
 miquiz.
 
-**To release:** set the version and push it, then let the release script
-check, tag and publish:
+**To release:** two scripts, each with a dry run that checks everything
+and changes nothing:
 
 ```bash
-# 1. set version = "1.0.0" in miquiz/pyproject.toml, commit on develop, push
-# 2. check, then release
+miquiz/scripts/mkbump.sh 1.0.0 --dry-run
+miquiz/scripts/mkbump.sh 1.0.0         # or: make -C miquiz bump V=1.0.0
 miquiz/scripts/mkrelease.sh --dry-run
 miquiz/scripts/mkrelease.sh            # or: make -C miquiz release
 ```
+
+`mkbump.sh` sets the version (`poetry version`), refreshes the installed
+package (`poetry install`), commits `chore(miquiz): version X.Y.Z` on
+`develop` and pushes it. It refuses unless the version is strict semantic
+versioning (`X.Y.Z`, no leading zeros) and strictly higher than both
+`pyproject.toml` and every `miquiz-v*` tag. You must be on `develop`, with
+`miquiz/` clean and not behind `origin/develop`. A failed `poetry install`
+restores `pyproject.toml`, and a rejected push leaves the commit local and
+says how to push it. A release candidate (`X.Y.Z-rcN`) is set by editing
+`pyproject.toml` by hand.
 
 The script mirrors the repository's `scripts/mkrelease.sh`, with the
 differences miquiz needs. It tags the **current `develop` commit** as
@@ -180,7 +190,8 @@ before changing anything, unless:
 A dry run checks all of this and reports every problem at once. After the
 push, the script watches the publish workflow with `gh` when it is installed
 and signed in (`--no-wait` skips that), and on a failure says how to move the
-tag. `tests/test_mkrelease.py` runs it for real against a scratch repository.
+tag. `tests/test_mkbump.py` and `tests/test_mkrelease.py` run both scripts
+for real against a scratch repository with a bare `origin`.
 
 The workflow then:
 
@@ -197,6 +208,13 @@ The workflow then:
 their own tag, `1.1.0-rc1`. `X.Y` and `latest` move only for a final
 `miquiz-vX.Y.Z`. A failed run can be repeated from the *Actions* tab with
 *Run workflow* and the tag.
+
+**Verify without publishing:** *Run workflow* with no tag runs only the
+verify job on the branch you pick (the gates plus the Docker container and
+installer smoke tests, which the pull-request CI does not run), so you can
+check `develop` before tagging. With a tag and *Verify only* ticked, it
+verifies that tag and publishes nothing. From the command line:
+`gh workflow run publish-miquiz-image.yml --ref develop`.
 
 **The installer finds releases by tag.** `install.sh` (served from `HEAD`, the default branch `develop`)
 asks GitHub for the `miquiz-v*` tags, takes the newest final one, and fetches

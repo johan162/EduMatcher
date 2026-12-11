@@ -2,7 +2,12 @@
 # (design §12.4, workplan MQ16).
 #
 # Trigger: a tag push matching miquiz-v*, e.g. miquiz-v1.0.0, or a manual
-# re-run for such a tag. Never a GitHub release: publish-to-pypi.yml and
+# run (Actions → Run workflow):
+#   - with a tag: re-run that release; with "verify only" ticked, run the
+#     verify job for it and publish nothing;
+#   - without a tag: verify the chosen branch (e.g. develop before tagging),
+#     always verify only. The tag-vs-pyproject check is skipped then.
+# Never a GitHub release: publish-to-pypi.yml and
 # publish-images.yml run on every published release, and a miquiz release
 # must not publish an EduMatcher wheel or images (nor the reverse).
 # EduMatcher's own tags are vX.Y.Z and never match.
@@ -22,8 +27,18 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "miquiz tag to build (e.g. miquiz-v1.0.0)"
-        required: true
+        description: "miquiz tag to build (e.g. miquiz-v1.0.0); empty verifies the chosen branch"
+        required: false
+        default: ""
+      verify_only:
+        description: "Verify only: run the gates and smoke tests, publish nothing"
+        type: boolean
+        default: false
+
+run-name: >-
+  ${{ (github.event_name == 'workflow_dispatch' && (inputs.verify_only || inputs.tag == ''))
+  && format('miquiz verify only: {0}', inputs.tag || github.ref_name)
+  || format('miquiz publish: {0}', inputs.tag || github.ref_name) }}
 
 permissions:
   contents: read
@@ -51,6 +66,7 @@ jobs:
       version: ${{ steps.ref.outputs.version }}
       minor: ${{ steps.ref.outputs.minor }}
       is_final: ${{ steps.ref.outputs.is_final }}
+      publish: ${{ steps.ref.outputs.publish }}
     defaults:
       run:
         working-directory: miquiz
@@ -60,8 +76,20 @@ jobs:
         id: ref
         working-directory: .
         env:
-          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+          VERIFY_ONLY: ${{ inputs.verify_only || false }}
         run: |
+          if [[ "$EVENT" == "workflow_dispatch" && -z "$TAG" ]]; then
+            # No tag: verify the branch the run was started on.
+            {
+              echo "tag="
+              echo "checkout=$GITHUB_SHA"
+              echo "publish=false"
+            } >> "$GITHUB_OUTPUT"
+            echo "verify only: $GITHUB_REF_NAME at $GITHUB_SHA"
+            exit 0
+          fi
           if [[ ! "$TAG" =~ ^miquiz-v[0-9]+\.[0-9]+\.[0-9]+([-.+a-zA-Z0-9]*)?$ ]]; then
             echo "::error::'$TAG' is not a miquiz-vX.Y.Z tag" >&2
             exit 1
@@ -72,19 +100,26 @@ jobs:
           if [[ "$TAG" =~ ^miquiz-v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             IS_FINAL=true
           fi
+          PUBLISH=true
+          if [[ "$VERIFY_ONLY" == "true" ]]; then
+            PUBLISH=false
+          fi
           {
             echo "tag=$TAG"
+            echo "checkout=$TAG"
+            echo "publish=$PUBLISH"
             echo "version=$VERSION"
             echo "minor=$(cut -d. -f1-2 <<<"$VERSION")"
             echo "is_final=$IS_FINAL"
           } >> "$GITHUB_OUTPUT"
 
-      - name: Checkout the tag
+      - name: Checkout the tag (or the branch, without one)
         uses: actions/checkout@v5
         with:
-          ref: ${{ steps.ref.outputs.tag }}
+          ref: ${{ steps.ref.outputs.checkout }}
 
       - name: The tag must match miquiz/pyproject.toml
+        if: steps.ref.outputs.tag != ''
         env:
           VERSION: ${{ steps.ref.outputs.version }}
         run: |
@@ -129,11 +164,16 @@ jobs:
       - name: Installer smoke test (Docker)
         run: make installer-test ENGINE=docker BUILD_CA=
 
+      - name: Say that nothing is published
+        if: steps.ref.outputs.publish != 'true'
+        run: echo "Verify only - all checks passed; nothing was built or pushed." >> "$GITHUB_STEP_SUMMARY"
+
   # -------------------------------------------------------------------------
   # One native build per architecture, pushed by digest only.
   # -------------------------------------------------------------------------
   build:
     needs: verify
+    if: needs.verify.outputs.publish == 'true'
     strategy:
       fail-fast: true
       matrix:
@@ -202,6 +242,7 @@ jobs:
   # -------------------------------------------------------------------------
   merge:
     needs: [verify, build]
+    if: needs.verify.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

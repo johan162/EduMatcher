@@ -174,3 +174,17 @@ def test_latest_moves_only_for_a_final_version() -> None:
     assert 'if [[ "$IS_FINAL" == "true" ]]; then' in merge
     assert ':latest"' in merge.split('if [[ "$IS_FINAL"', 1)[1].split("fi", 1)[0]
     assert "-ne 2" in merge  # exactly two digests
+
+
+@needs_repo
+def test_a_verify_only_run_never_publishes() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    dispatch = text.split("workflow_dispatch:", 1)[1].split("\npermissions:", 1)[0]
+    assert "verify_only:" in dispatch and "type: boolean" in dispatch
+    assert "required: false" in dispatch  # no tag: verify the chosen branch
+    verify = text.split("\n  verify:", 1)[1].split("\n  build:", 1)[0]
+    assert 'echo "publish=$PUBLISH"' in verify
+    build = text.split("\n  build:", 1)[1].split("\n  merge:", 1)[0]
+    merge = text.split("\n  merge:", 1)[1]
+    gate = "if: needs.verify.outputs.publish == 'true'"
+    assert gate in build and gate in merge

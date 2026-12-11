@@ -176,7 +176,7 @@ check_condition() {
 	if eval "$condition"; then
 		print_success "$message"
 	elif [[ $DRY_RUN == true ]]; then
-		print_error "$message  [would stop the release]"
+		print_error "$message  [would stop this run]"
 		FAILED_CHECKS=$((FAILED_CHECKS + 1))
 	else
 		print_error_colored "$message: check failed. Aborting."
