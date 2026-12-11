@@ -971,3 +971,26 @@ As built (2026-12-11), with checks still open:
   package made public and an anonymous `podman pull`; the §12.3 first-run
   commands verbatim on a clean host.
 
+One-command install (2026-12-11, owner's request, after MQ16):
+
+- `curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash`.
+  It works like EduMatcher's curl installer, but there is no compose and no
+  version in any URL. The installer, served from `main`, picks the newest
+  final `miquiz-vX.Y.Z` tag through the GitHub API (miquiz has no GitHub
+  releases), pins it in `~/.miquiz/miquiz.env`, and fetches `miquiz.sh`
+  from that tag. It chowns the data directory from a throwaway root
+  container, starts the hardened container, waits for health, and asks for
+  the first admin on `/dev/tty`.
+- `miquiz.sh`: status/start/stop/restart/logs/url, admin, reset-password,
+  import-bank, backup (copied out, owned by the user), restore, upgrade
+  (backup first, rollback when the new version does not start), autostart,
+  uninstall.
+- Tests: `tests/test_deploy_scripts.py` (shellcheck on every script through
+  the `shellcheck-py` dev dependency, the tag picker, usage errors, and no
+  version in published install lines). `make installer-test`
+  (`scripts/installer-smoke.sh`) passed with rootless Podman, including the
+  rollback, and runs with Docker in the publish workflow. The interactive
+  admin prompt through a pipe was checked in a pseudo-terminal.
+- Docs: `docs/install.md` leads with the one-liner; compose and plain `run`
+  are an advanced section. `docs/operations.md` uses `miquiz.sh`.
+

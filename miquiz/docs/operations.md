@@ -1,10 +1,10 @@
 # Running miquiz
 
 How to run a course with miquiz once it is installed
-([Installing miquiz](install.md)). Commands are shown for the container
-(`podman compose exec miquiz …`). For a native install, run the same
-`miquiz-admin` command with `--data-dir`. Docker users replace `podman`
-with `docker`.
+([Installing miquiz](install.md)). Commands are shown for the one-command
+install, whose control script is `~/.miquiz/miquiz.sh` (written `miquiz.sh`
+below). With compose, the same `miquiz-admin` commands run through
+`podman compose exec miquiz …`; on a native install, add `--data-dir`.
 
 - [The time zone](#the-time-zone)
 - [Getting students in: claim codes and registration codes](#getting-students-in)
@@ -101,31 +101,45 @@ data at any time.
 ## Backup
 
 ```bash
-podman compose exec miquiz miquiz-admin backup
-podman compose exec miquiz miquiz-admin backup --keep 14   # and prune old ones
+miquiz.sh backup
+miquiz.sh backup --keep 14     # and keep only the newest 14
 ```
 
-A backup is safe while the server runs. It writes the directory
-`miquiz-data/backups/miquiz-<UTC timestamp>/` with three files: a
-consistent copy of `miquiz.db` (SQLite online backup, then an integrity
-check), `secret.key` and `miquiz.toml`. `miquiz-admin backup OUT` writes to
-the directory `OUT` instead (it must not exist yet).
+A backup is safe while the server runs. It makes a backup directory
+`miquiz-<UTC timestamp>/` with three files: a consistent copy of
+`miquiz.db` (SQLite online backup, then an integrity check), `secret.key`
+and `miquiz.toml`. The control script then copies it to
+`~/.miquiz/backups/`, owned by you, so it can go to another disk.
 
 - **Retention.** `--keep N` deletes all but the newest *N* timestamped
-  backups in `backups/`. Other entries there are never touched. A nightly
-  host cron job, for example:
+  backups, both inside the data directory and in `~/.miquiz/backups/`.
+  Other entries are never touched. A nightly cron job, for example:
 
   ```cron
-  30 2 * * * cd /srv/miquiz && podman compose exec -T miquiz miquiz-admin backup --keep 14
+  30 2 * * * $HOME/.miquiz/miquiz.sh backup --keep 14 >/dev/null
   ```
 
-- **Off the machine.** Copy `miquiz-data/backups/` to another disk by your
+- **Off the machine.** Copy `~/.miquiz/backups/` to another disk by your
   usual means. Backups are confidential (below).
+- **With compose:** `podman compose exec miquiz miquiz-admin backup` writes
+  to `miquiz-data/backups/` (owned by UID 10001; `miquiz-admin backup OUT`
+  writes to a directory of your choice).
 - **Never copy the live `miquiz.db` itself**: while the server runs, part
   of the data is in `miquiz.db-wal`, and such a copy is unreliable.
 - **Before a risky step** (an upgrade, a bulk delete), make a backup first.
 
 ## Restore
+
+```bash
+miquiz.sh restore ~/.miquiz/backups/miquiz-20261211T023000Z
+```
+
+It asks first, stops the server, moves the current database aside into
+`data/pre-restore-<timestamp>/` (nothing is deleted), copies in the
+backup's `miquiz.db` and `secret.key` with the right ownership, and starts
+again.
+
+With compose, by hand:
 
 1. Stop the server: `podman compose down`.
 2. Move `miquiz.db`, `miquiz.db-wal` and `miquiz.db-shm` out of
@@ -144,22 +158,30 @@ longer verify and everyone is signed out.
 
 ## Upgrade
 
-1. Make a backup.
-2. Set the new version in `.env`: `MIQUIZ_TAG=1.1.0`.
-3. `podman compose pull && podman compose up -d`. The container is
-   recreated, and the data directory carries over.
+```bash
+miquiz.sh upgrade                    # to the latest release
+miquiz.sh upgrade --version 1.3.0    # to a given one
+```
 
-If the new version has a different database schema, the server refuses to
-start against the old database and says so. Keep the old tag for that
-database. A schema change is named in the release notes.
+It makes a backup, pulls the new image, takes the control script of the
+new release, recreates the container and waits until it is healthy. If the
+new version does not start, for example because its database schema is
+newer than your database, it **rolls back** to the version you had. Your
+data is not changed by a failed upgrade. The installed version changes
+only through this command.
+
+With compose: make a backup, set `MIQUIZ_TAG=1.3.0` in `.env`, then
+`podman compose pull && podman compose up -d`. If the new version refuses
+the database (a schema change, named in the release notes), set the old
+tag back.
 
 Native install: `git pull` (or check out the new `miquiz-v*` tag),
 `poetry install --only main`, and restart the service.
 
 ## Stop and restart
 
-`podman compose stop` (or SIGTERM to a native server) stops the server
-cleanly. It finishes open requests, folds the WAL into `miquiz.db` and exits
+`miquiz.sh stop` (or `podman compose stop`, or SIGTERM to a native server)
+stops the server cleanly. It finishes open requests, folds the WAL into `miquiz.db` and exits
 within the 15-second grace period.
 
 Exams in progress survive a restart. Their deadlines are stored, so any
@@ -205,17 +227,19 @@ Treat these like a gradebook:
 
 ## Logs and troubleshooting
 
-- Logs go to standard output: `podman compose logs -f miquiz`.
-- **The container restarts at once**: read the log. It is almost always
-  the [ownership](install.md#ownership-of-the-data-directory) step or a
-  `secret.key` without a database.
+- **Logs:** `miquiz.sh logs -f` (with compose: `podman compose logs -f miquiz`).
+- **`miquiz.sh status`** shows the version, whether it is healthy, and
+  the address.
+- **The container stops at once**: read the log. With compose it is almost
+  always the [ownership](install.md#ownership-of-the-data-directory) step;
+  otherwise a `secret.key` without a database.
 - **"Time zone is not set" on the dashboard**: save *Settings → General*.
 - **A student cannot sign in**: the student's page shows a lockout
   (*Clear the lock*). Failed sign-ins are throttled per account and
   computer. *Reset password* gives a temporary password that must be
   changed at the next sign-in. On the command line:
-  `miquiz-admin reset-password student@school.se`.
-- **All admins locked out**: `miquiz-admin create-admin` or
-  `miquiz-admin reset-password` on the server.
+  `miquiz.sh reset-password student@school.se`.
+- **All admins locked out**: `miquiz.sh admin` or
+  `miquiz.sh reset-password` on the server.
 - **A certificate's authenticity**: *Attempts → Verify a certificate* takes
   the id printed on it.

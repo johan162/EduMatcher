@@ -1,18 +1,22 @@
 # Installing miquiz
 
 miquiz runs as one server process with all of its state in one **data
-directory**. There are two ways to run it:
+directory**. There are three ways to run it:
 
-- **In a container** from the published image `ghcr.io/johan162/miquiz`.
-  This is the recommended way for a school, and the only file you need is
-  `compose.yaml`.
+- **One command** that installs and starts the published container image
+  and leaves a small control script behind. This is the recommended way for
+  a school.
+- **Compose or a plain container command**, for those who manage
+  containers themselves.
 - **Natively** with Python 3.14 and Poetry, from a checkout.
 
 Either way the server listens on port **8700** and the first admin is
 created on the command line. Everything after that happens in the browser.
 
 - [Requirements](#requirements)
-- [Deploy from GHCR (container)](#deploy-from-ghcr-container)
+- [Install with one command](#install-with-one-command)
+- [The control script](#the-control-script)
+- [Compose or a plain container (advanced)](#compose-or-a-plain-container-advanced)
 - [Ownership of the data directory](#ownership-of-the-data-directory)
 - [Native install](#native-install)
 - [Loading the question bank](#loading-the-question-bank)
@@ -30,40 +34,134 @@ Day-to-day running (backup, restore, upgrade, the end of a course) is in
   runs containers, or a teacher's laptop. A class of 30 needs very little
   CPU or memory. A load test with 100 students autosaving had a p95
   response time of about 25 ms.
-- **For the container:** Docker or Podman, with `docker compose` or
-  `podman compose`. Both amd64 and arm64 hosts work.
+- **For the container:** Podman or Docker, on Linux, macOS or Windows
+  (WSL). Nothing else: no compose, no Python. Both amd64 and arm64 hosts
+  work.
 - **For a native install:** Python 3.14 and Poetry 2.
 - The data directory must be on a **local filesystem**, not NFS or SMB,
   because SQLite needs working file locks.
 - No internet access is needed once the image has been pulled or the
   packages installed. All styles, scripts and fonts are bundled.
 
-## Deploy from GHCR (container)
+## Install with one command
 
-No checkout and no build are needed. In an empty directory on the server:
+```bash
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash
+```
+
+```text
+miquiz installer
+  ✓ podman 5.8.9 found
+  ✓ latest release: 1.2.0
+  ✓ installed into /home/teacher/.miquiz
+  ✓ image ghcr.io/johan162/miquiz:1.2.0
+  ✓ data directory /home/teacher/.miquiz/data, owned by UID 10001 inside the container
+  ✓ started ghcr.io/johan162/miquiz:1.2.0; healthy after 2 s
+
+Create an admin account
+  E-mail: t@school.se
+  Name:   Ada Teacher
+Password:
+Repeat password:
+created admin t@school.se
+
+miquiz is running:  http://192.168.1.40:8700   (this machine: http://localhost:8700)
+Manage it with:     /home/teacher/.miquiz/miquiz.sh   (status, logs, backup, upgrade, ...)
+```
+
+Open the address, sign in, and continue with the
+[admin guide](admin-guide.md).
+
+What the command does:
+
+- It uses Podman if it is installed, else Docker.
+- It looks up the **latest release** (the newest `miquiz-vX.Y.Z` tag; release
+  candidates are skipped) and **pins** it in `~/.miquiz/miquiz.env`. Restarts
+  never change the version in the middle of a course. Only
+  `miquiz.sh upgrade` does.
+- It downloads the control script `miquiz.sh` from that same release, so
+  script and image always match.
+- It gives the data directory to the server's user inside the container,
+  whatever the runtime. No `sudo` and no ownership table are needed.
+- It starts the container with the same hardening as `compose.yaml`
+  (read-only root, no capabilities, `no-new-privileges`), waits until it is
+  healthy, and asks for the first admin. The questions go to your
+  terminal, even though the script arrives through a pipe.
+
+Options go after `bash -s --`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash -s -- --port 80 --dir /srv/miquiz
+```
+
+| Option | Meaning |
+|---|---|
+| `--version X.Y.Z` | install this release instead of the latest (also a release candidate such as `1.3.0-rc1`) |
+| `--port N` | the host port (default 8700) |
+| `--dir PATH` | the install location (default `~/.miquiz`) |
+| `--engine podman\|docker` | choose the runtime when both are installed |
+| `--admin-email ADDR`, `--admin-name NAME` | answer those questions in advance |
+| `--no-admin` | create the first admin later with `miquiz.sh admin` |
+| `--no-start` | download and prepare only |
+
+To read the script before running it:
+
+```bash
+curl -fsSLO https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh
+less install.sh
+bash install.sh
+```
+
+## The control script
+
+Everything lives in one directory, by default `~/.miquiz`:
+
+```text
+~/.miquiz/
+  miquiz.sh    the control script
+  miquiz.env   the pinned version, port and runtime
+  data/        the server's data directory (/data in the container)
+  backups/     backups copied out of the container, owned by you
+```
+
+| Command | Does |
+|---|---|
+| `miquiz.sh status` | version, state and address |
+| `miquiz.sh start`, `stop`, `restart` | the container |
+| `miquiz.sh logs [-f]` | the server log |
+| `miquiz.sh url` | the addresses to open |
+| `miquiz.sh admin` | create another admin account |
+| `miquiz.sh reset-password EMAIL` | a temporary password for any account |
+| `miquiz.sh import-bank Q.json A.json` | import and activate a question bank |
+| `miquiz.sh backup [--keep N]` | a backup while running, copied to `backups/` |
+| `miquiz.sh restore DIR` | restore one of those backups |
+| `miquiz.sh upgrade [--version X.Y.Z]` | back up, then move to the latest (or given) release; rolls back if it does not start |
+| `miquiz.sh autostart` | start miquiz when the machine boots |
+| `miquiz.sh uninstall [--keep-data]` | remove the container and, unless kept, all data |
+
+**Starting at boot.** Docker restarts miquiz by itself once the Docker
+service starts at boot. Rootless Podman needs a user service:
+`miquiz.sh autostart` enables `podman-restart.service` and lingering for your
+account, so miquiz starts even when nobody logs in.
+
+## Compose or a plain container (advanced)
+
+The image is `ghcr.io/johan162/miquiz`, public, with a tag per release plus
+`X.Y` and `latest`. `compose.yaml` runs it with the same hardening as the
+control script:
 
 ```bash
 mkdir miquiz && cd miquiz
-curl -fsSLO https://raw.githubusercontent.com/johan162/EduMatcher/miquiz-v1.0.0/miquiz/compose.yaml
-echo "MIQUIZ_TAG=1.0.0" > .env                 # pin the version for the course
-mkdir miquiz-data                              # then prepare its ownership, see below
-podman unshare chown 10001:10001 miquiz-data   # rootless Podman; see the table for Docker
+curl -fsSLO https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/compose.yaml
+echo "MIQUIZ_TAG=1.2.0" > .env                 # pin a release for the course
+mkdir miquiz-data && podman unshare chown 10001:10001 miquiz-data   # see the table below
 podman compose up -d                           # or: docker compose up -d
 podman compose exec miquiz miquiz-admin create-admin --email t@school.se --name "Teacher"
 ```
 
-`create-admin` asks for the password twice. Then open
-`http://<server>:8700`, sign in, and continue with the
-[admin guide](admin-guide.md).
-
-- **Pin the tag.** `MIQUIZ_TAG` defaults to `latest`. Pin a version for a
-  course in `.env`, so a `pull` in the middle of an exam period cannot
-  change the app. Replace `1.0.0` (and the tag in the `curl` URL) with the
-  release you want. The releases are the `miquiz-v*` tags of the
-  repository.
-- **Another directory or port.** `MIQUIZ_DATA=/srv/miquiz` and
-  `MIQUIZ_PORT=80` in `.env` move the data directory and the host port.
-- **The image is public**, so `pull` needs no login.
+Without `.env`, `MIQUIZ_TAG` is `latest`, and a `pull` in the middle of an
+exam period would change the app. `MIQUIZ_DATA=/srv/miquiz` and
+`MIQUIZ_PORT=80` in `.env` move the data directory and the host port.
 
 Without compose, one command does the same (Podman shown; Docker takes the
 same flags):
@@ -72,25 +170,21 @@ same flags):
 podman run -d --name miquiz -p 8700:8700 \
   -v ./miquiz-data:/data:Z --read-only --tmpfs /tmp \
   --cap-drop ALL --security-opt no-new-privileges \
-  --restart unless-stopped ghcr.io/johan162/miquiz:1.0.0
+  --restart unless-stopped ghcr.io/johan162/miquiz:1.2.0
 podman exec -it miquiz miquiz-admin create-admin --email t@school.se --name "Teacher"
 ```
 
 On the first start with an empty `/data`, the container initialises it
 (database, `secret.key`, `miquiz.toml`, `backups/`, `imports/`) and says so
-in its log (`podman compose logs`). Later starts just run.
-
-The container runs read-only with every capability dropped and
-`no-new-privileges`. It writes only to `/data` and a `/tmp` tmpfs. The
-health check is `python -m miquiz.healthcheck`.
-
-To run an image built from a checkout instead, see
+in its log. Later starts just run. The health check is
+`python -m miquiz.healthcheck`. To run an image built from a checkout, see
 [The container image](development.md#the-container-image).
 
 ## Ownership of the data directory
 
-The server runs as UID/GID **10001** inside the container, so the
-bind-mounted directory must be writable by that UID:
+The one-command install does this for you. With compose or a plain `run`,
+the bind-mounted directory must be writable by UID/GID **10001**, the
+server's user inside the container:
 
 | Runtime | One-time preparation |
 |---|---|
@@ -148,7 +242,10 @@ disk. Delete your decrypted copy afterwards.
 **Scripted, from the command line:**
 
 ```bash
-# container: copy into the mounted imports/ folder, import, then delete
+# one-command install: streams both files in, imports, activates, cleans up
+~/.miquiz/miquiz.sh import-bank questions.json answers.json
+
+# compose: copy into the mounted imports/ folder, import, then delete
 cp questions.json answers.json miquiz-data/imports/
 podman compose exec miquiz miquiz-admin import-bank \
     /data/imports/questions.json /data/imports/answers.json --activate

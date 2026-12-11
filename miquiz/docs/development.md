@@ -85,6 +85,25 @@ says. It checks:
 It has passed with rootless Podman on Linux (Fedora, SELinux) and with
 Podman on macOS. Docker runs it in the publish workflow.
 
+**The one-command installer** (`deploy/install.sh`, which installs
+`deploy/miquiz.sh`) has its own end-to-end test:
+
+```bash
+make installer-test                   # with Podman
+make installer-test ENGINE=docker
+```
+
+`scripts/installer-smoke.sh` installs the locally built image into a scratch
+directory without questions (`--admin-password-file`), then signs in over
+HTTP and runs `import-bank`, `backup` (the copy must be readable by you),
+`restart`, `restore` and `upgrade` to another tag. It also upgrades to an
+image that exits at once, which must roll back, and finally `uninstall`.
+Three environment variables point the installer at local files instead of
+a release: `MIQUIZ_IMAGE=localhost/miquiz`, `MIQUIZ_SCRIPTS_FROM=deploy` and
+`MIQUIZ_NAME`; `MIQUIZ_REF=develop` fetches `miquiz.sh` from a branch.
+`tests/test_deploy_scripts.py` runs shellcheck on every shell script and
+tests the release lookup.
+
 To run the locally built image with compose:
 
 ```bash
@@ -145,8 +164,8 @@ git push origin miquiz-v1.0.0
 The workflow then:
 
 1. **verify**: checks that the tag's version equals `pyproject.toml`, runs
-   the four linters and the tests, and runs the container smoke test with
-   Docker. Nothing is pushed unless this passes.
+   the four linters and the tests, and runs the container and installer
+   smoke tests with Docker. Nothing is pushed unless this passes.
 2. **build**: builds natively on amd64 and arm64 runners and pushes each
    image by digest.
 3. **merge**: joins exactly two digests into one manifest list, tagged
@@ -157,6 +176,12 @@ The workflow then:
 their own tag, `1.1.0-rc1`. `X.Y` and `latest` move only for a final
 `miquiz-vX.Y.Z`. A failed run can be repeated from the *Actions* tab with
 *Run workflow* and the tag.
+
+**The installer finds releases by tag.** `install.sh` (served from `main`)
+asks GitHub for the `miquiz-v*` tags, takes the newest final one, and fetches
+`deploy/miquiz.sh` from that tag. A release tag must therefore contain
+`deploy/miquiz.sh` (every tag from this version on does). Release
+candidates are installed only with `--version`.
 
 **One-time, after the first push:** on GitHub, open the `miquiz` package
 (*Packages* on the profile or repository), check that it is linked to the

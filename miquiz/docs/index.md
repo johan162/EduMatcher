@@ -8,7 +8,12 @@ exam profiles and the bank, and get statistics, reports and certificates.
 
 It is one Python process with an SQLite database, meant for a classroom
 network. It runs from the published container image or from a checkout,
-and works without internet access.
+and works without internet access. With Podman or Docker installed, one
+command sets it up:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash
+```
 
 ## The guides
 

@@ -96,8 +96,9 @@ owner_mode() { in_box stat -c '%u:%g %a' "$1"; }
 # ----------------------------------------------------------------------------------
 step "compose files parse"
 if "$ENGINE" compose version >/dev/null 2>&1; then
-	"$ENGINE" compose -f compose.yaml -f compose.build.yaml config >/dev/null 2>&1 &&
-		ok "compose.yaml + compose.build.yaml" || fail "compose config rejected the files"
+	"$ENGINE" compose -f compose.yaml -f compose.build.yaml config >/dev/null 2>&1 ||
+		fail "compose config rejected the files"
+	ok "compose.yaml + compose.build.yaml"
 else
 	echo "   skipped: no compose provider for $ENGINE"
 fi
@@ -149,8 +150,9 @@ for f in questions.json answers.json; do
 	in_box sh -c "cat > /data/imports/$f" <"tests/fixtures/bank/$f"
 done
 out=$(in_box miquiz-admin import-bank /data/imports/questions.json /data/imports/answers.json --activate)
-grep -q "^imported  bank version 1" <<<"$out" && grep -q "^activated bank version 1" <<<"$out" ||
+if ! grep -q "^imported  bank version 1" <<<"$out" || ! grep -q "^activated bank version 1" <<<"$out"; then
 	fail "import-bank said: $out"
+fi
 in_box rm /data/imports/questions.json /data/imports/answers.json
 ok "bank version 1 imported and active; drop files removed"
 

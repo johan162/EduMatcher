@@ -8,7 +8,8 @@
 # EduMatcher's own tags are vX.Y.Z and never match.
 #
 # verify:  tag version == miquiz/pyproject.toml, the miquiz gates, and the
-#          container smoke test with Docker. Nothing is pushed unless it passes.
+#          container and installer smoke tests with Docker. Nothing is pushed
+#          unless they pass.
 # build:   one native build per architecture (amd64, arm64; no QEMU), pushed
 #          by digest.
 # merge:   one manifest list with exactly two digests, tagged X.Y.Z always,
@@ -124,6 +125,9 @@ jobs:
       # Docker is preinstalled on the runner. BUILD_CA= : no proxy CA here.
       - name: Container smoke test (Docker)
         run: make container-test ENGINE=docker BUILD_CA=
+
+      - name: Installer smoke test (Docker)
+        run: make installer-test ENGINE=docker BUILD_CA=
 
   # -------------------------------------------------------------------------
   # One native build per architecture, pushed by digest only.

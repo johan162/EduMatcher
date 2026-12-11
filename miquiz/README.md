@@ -20,17 +20,18 @@ and works without internet access.
 | [Student guide](docs/student-guide.md) | A one-page tour for students |
 | [Developing and releasing](docs/development.md) | Tests, the container image, publishing a release |
 
-## Quick start (container)
+## Quick start
+
+With Podman or Docker installed:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/johan162/EduMatcher/miquiz-v1.0.0/miquiz/compose.yaml
-echo "MIQUIZ_TAG=1.0.0" > .env
-mkdir miquiz-data && podman unshare chown 10001:10001 miquiz-data   # see docs/install.md
-podman compose up -d
-podman compose exec miquiz miquiz-admin create-admin --email t@school.se --name "Teacher"
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/miquiz/deploy/install.sh | bash
 ```
 
-Then open `http://<server>:8700`.
+It installs the latest release, starts it, asks for the first admin
+account and prints the address to open. Afterwards `~/.miquiz/miquiz.sh`
+manages it (`status`, `backup`, `upgrade`, …). See
+[docs/install.md](docs/install.md).
 
 ## Development
 

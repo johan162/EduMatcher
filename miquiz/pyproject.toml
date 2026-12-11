@@ -62,6 +62,7 @@ types-jsonschema = "^4.26.0.20261006"
 
 # The handbook: MkDocs site and PDF/EPUB build (make docs-all; docs/development.md).
 # Optional, so neither `poetry install` nor the container image pulls it in.
+shellcheck-py = "^0.11.0.1"
 [tool.poetry.group.docs]
 optional = true
 

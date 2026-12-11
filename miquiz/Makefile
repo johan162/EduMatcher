@@ -5,7 +5,7 @@ SHELL := $(shell which bash)
 
 SRC := src tests docs-build
 
-.PHONY: help test lint run container-build container-test container-push
+.PHONY: help test lint run container-build container-test container-push installer-test
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -42,6 +42,9 @@ container-build: ## Build the image as $(IMAGE):<version> and :dev (ENGINE=podma
 
 container-test: container-build ## Build, then run the container smoke test
 	ENGINE=$(ENGINE) IMAGE=$(IMAGE):dev scripts/container-smoke.sh
+
+installer-test: container-build ## Build, then run deploy/install.sh + miquiz.sh end to end
+	ENGINE=$(ENGINE) IMAGE_REPO=$(IMAGE) VERSION=$(VERSION) scripts/installer-smoke.sh
 
 # A local, single-architecture push for trying a pre-release on the classroom
 # server (design §12.4). Releases are published by publish-miquiz-image.yml
