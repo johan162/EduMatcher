@@ -3,7 +3,7 @@
 <div class="exam-bar">
   <span class="exam-name">{{ attempt.profile_name }} <span class="badge {{ 'badge-warn' if attempt.kind == 'real' else 'badge-info' }}">{{ "Real exam" if attempt.kind == "real" else "Practice" }}</span></span>
   {% if remaining is not none %}
-  <span class="timer" id="timer" data-remaining="{{ remaining }}" aria-label="Time left">{{ "%d:%02d"|format(remaining // 60, remaining % 60) }}</span>
+  <span class="timer" id="timer" role="timer" data-remaining="{{ remaining }}" aria-label="Time left">{{ "%d:%02d"|format(remaining // 60, remaining % 60) }}</span>
   {% else %}
   <span class="muted">No time limit</span>
   {% endif %}

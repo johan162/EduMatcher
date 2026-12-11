@@ -31,7 +31,7 @@
       <tbody>
         {% for when, p in pending %}
         <tr>
-          <td class="num">{{ when }}</td>
+          <td class="when">{{ when }}</td>
           <td><a href="/admin/students/{{ p.id }}">{{ p.name }}</a></td>
           <td>{{ p.email }}</td>
           <td>
@@ -59,7 +59,7 @@
       <tbody>
         {% for when, s in latest %}
         <tr>
-          <td class="num">{{ when }}</td>
+          <td class="when">{{ when }}</td>
           <td>{{ s.student }}</td>
           <td>{{ s.profile }}</td>
           <td>{{ "Real" if s.kind == "real" else "Practice" }}</td>

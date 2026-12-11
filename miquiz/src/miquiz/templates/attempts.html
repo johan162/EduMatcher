@@ -25,7 +25,7 @@
     <tbody>
       {% for when, r, pct in rows %}{% set a = r.attempt %}
       <tr{% if a.status == "void" %} class="void"{% endif %}>
-        <td class="num"><a href="/admin/attempts/{{ a.id }}">{{ when }}</a></td>
+        <td class="when"><a href="/admin/attempts/{{ a.id }}">{{ when }}</a></td>
         <td>{{ r.student }}</td>
         <td>{{ a.profile_name }}</td>
         <td>{{ "Real" if a.kind == "real" else "Practice" }}</td>

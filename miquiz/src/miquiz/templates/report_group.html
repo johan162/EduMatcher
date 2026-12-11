@@ -13,7 +13,7 @@
     <h2 id="students-h">Results</h2>
     <div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Student</th><th scope="col">Submitted</th><th scope="col" class="num">Score</th><th scope="col">Result</th></tr></thead>
-      <tbody>{% for name, when, r in rows %}<tr><td>{{ name }}</td><td class="num">{{ when }}</td><td class="num">{{ pct(r.percent) }} %</td><td>{{ "Passed" if r.passed else "Not passed" }}</td></tr>{% else %}<tr><td colspan="4" class="muted">No results.</td></tr>{% endfor %}</tbody>
+      <tbody>{% for name, when, r in rows %}<tr><td>{{ name }}</td><td class="when">{{ when }}</td><td class="num">{{ pct(r.percent) }} %</td><td>{{ "Passed" if r.passed else "Not passed" }}</td></tr>{% else %}<tr><td colspan="4" class="muted">No results.</td></tr>{% endfor %}</tbody>
     </table></div>
   </section>
 </article>

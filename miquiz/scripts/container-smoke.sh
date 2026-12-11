@@ -74,6 +74,8 @@ wait_healthy() {
 	for _ in $(seq 1 60); do
 		status=$("$ENGINE" inspect --format '{{.State.Health.Status}}' "$NAME" 2>/dev/null || true)
 		[[ $status == healthy ]] && return 0
+		[[ $("$ENGINE" inspect --format '{{.State.Running}}' "$NAME" 2>/dev/null) == true ]] ||
+			fail "the container stopped (see its log below)"
 		sleep 1
 	done
 	fail "not healthy after 60 s (status: ${status:-none})"
@@ -99,6 +101,14 @@ if "$ENGINE" compose version >/dev/null 2>&1; then
 else
 	echo "   skipped: no compose provider for $ENGINE"
 fi
+
+step "prepare the bind mount for UID 10001 (docs/install.md ownership table)"
+# The same effect as `sudo chown` (rootful Docker) or `podman unshare chown`
+# (rootless Podman), done from inside so it works for every runtime. On
+# macOS the VM maps ownership anyway. Without it, a Linux run stops at the
+# startup check: /data is not writable by UID 10001.
+"$ENGINE" run --rm --user 0 -v "$DATA:/data:Z" --entrypoint chown "$IMAGE" 10001:10001 /data
+ok "data directory owned by 10001 inside the container"
 
 step "first start on an empty bind mount ($ENGINE)"
 start
@@ -167,7 +177,7 @@ done
 in_box cmp -s /data/secret.key "$backup_dir/secret.key" || fail "backup secret.key differs"
 ok "backup holds miquiz.db, secret.key and miquiz.toml (0600, UID 10001)"
 host_owner=$(stat -c '%u' "$DATA/miquiz.db" 2>/dev/null || stat -f '%u' "$DATA/miquiz.db")
-echo "   host sees miquiz.db owned by UID $host_owner (see the README ownership table)"
+echo "   host sees miquiz.db owned by UID $host_owner (see the ownership table in docs/install.md)"
 if [[ $ENGINE == docker && $(uname -s) == Linux ]]; then
 	[[ $host_owner == 10001 ]] || fail "rootful Docker: host owner should be 10001"
 fi

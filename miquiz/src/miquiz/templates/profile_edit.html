@@ -136,7 +136,7 @@
 {% if stored %}
 <section class="card" aria-labelledby="uses-h">
   <h2 id="uses-h">Where it is used</h2>
-  {% if uses %}<ul>{% for u in uses %}<li>{{ u|capitalize }}</li>{% endfor %}</ul>{% else %}<p class="muted">Nowhere: it is not assigned, not a default and no real profile names it.</p>{% endif %}
+  {% if uses %}<ul>{% for u in uses %}<li>{{ u[:1]|upper ~ u[1:] }}</li>{% endfor %}</ul>{% else %}<p class="muted">Nowhere: it is not assigned, not a default and no real profile names it.</p>{% endif %}
   {% if stored.archived %}
   {{ post_button("/admin/profiles/" ~ stored.id ~ "/unarchive", "Restore") }}
   {% else %}

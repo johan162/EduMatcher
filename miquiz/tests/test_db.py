@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+import time
 from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -23,6 +24,8 @@ from miquiz.db import (
     to_db_time,
     transaction,
 )
+from miquiz.datadir import init_data_dir
+from tests.conftest import FROZEN_AT
 from tests.factories import make_attempt, make_bank_version, make_profile, make_user
 
 EXPECTED_TABLES = {
@@ -222,6 +225,71 @@ def test_transaction_takes_the_write_lock_at_begin(
     finally:
         other.close()
     assert count(db, "setting") == 1
+
+
+def test_connections_to_one_file_share_one_write_gate(
+    db: Connection, config: Config, tmp_path: Path
+) -> None:
+    other = connect(config.db_path)
+    elsewhere_cfg = Config(data_dir=tmp_path / "elsewhere")
+    elsewhere_cfg.data_dir.mkdir()
+    init_data_dir(elsewhere_cfg, FROZEN_AT)
+    elsewhere = connect(elsewhere_cfg.db_path)
+    try:
+        assert other.gate is db.gate
+        assert elsewhere.gate is not db.gate
+    finally:
+        other.close()
+        elsewhere.close()
+
+
+def test_a_crowd_of_writers_in_one_process_all_get_through(config: Config) -> None:
+    # SQLite's busy handler polls with growing sleeps, so with many threads
+    # in one process a writer could lose every retry until its timeout ran
+    # out ("database is locked" at a class's sign-in). The in-process gate
+    # queues them instead and hands the lock on at once.
+    errors: list[BaseException] = []
+
+    def writer(n: int) -> None:
+        conn = connect(config.db_path, busy_timeout_ms=2000)
+        try:
+            for k in range(10):
+                with transaction(conn):
+                    conn.execute(
+                        "INSERT INTO setting (key, value) VALUES (?, '1')",
+                        (f"w{n}-{k}",),
+                    )
+                    time.sleep(0.001)
+        except BaseException as exc:  # pragma: no cover - reported below
+            errors.append(exc)
+        finally:
+            conn.close()
+
+    threads = [threading.Thread(target=writer, args=(n,)) for n in range(100)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert errors == []
+    check = connect(config.db_path)
+    try:
+        assert count(check, "setting") == 1000
+    finally:
+        check.close()
+
+
+def test_the_gate_is_released_when_begin_fails(db: Connection, config: Config) -> None:
+    other = connect(config.db_path, busy_timeout_ms=50)
+    try:
+        other.execute("BEGIN IMMEDIATE")  # holds SQLite's lock, not the gate
+        with pytest.raises(sqlite3.OperationalError, match="locked"):
+            with transaction(db):
+                pass  # pragma: no cover
+        other.execute("ROLLBACK")
+    finally:
+        other.close()
+    assert db.gate.acquire(blocking=False)
+    db.gate.release()
 
 
 def test_readers_are_not_blocked_by_a_writer(db: Connection, config: Config) -> None:

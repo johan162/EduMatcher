@@ -184,7 +184,7 @@ def test_startup_refuses_an_unwritable_dir_and_names_the_uid(config: Config) -> 
     message = str(exc.value)
     assert "not writable" in message
     assert f"UID {os.getuid()}" in message
-    assert "README" in message
+    assert "docs/install.md" in message
 
 
 @needs_non_root

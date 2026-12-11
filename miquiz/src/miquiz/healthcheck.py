@@ -25,6 +25,8 @@ _ANY_ADDRESS = {"0.0.0.0", "::", ""}
 
 def url(config: Config) -> str:
     host = "127.0.0.1" if config.bind in _ANY_ADDRESS else config.bind
+    if ":" in host:  # an IPv6 literal
+        host = f"[{host}]"
     return f"http://{host}:{config.port}/healthz"
 
 

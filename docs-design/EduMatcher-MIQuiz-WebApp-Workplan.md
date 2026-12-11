@@ -64,9 +64,9 @@ Legend: ☐ not started · ◐ in progress · ☑ done · ⚠ blocked
 | 11 | MQ11 | Admin attempts: list, review, force submit, void, raise level; dashboard alerts | MQ10 | 1 d | ☑ | 2026-12-10 |
 | 12 | MQ12 | Statistics, item analysis, SVG charts | MQ11 | 1.5 d | ☑ | 2026-12-10 |
 | 13 | MQ13 | Reports: CSV exports, printable group/student reports, certificates + verify | MQ12 | 1.5 d | ☑ | 2026-12-10 |
-| 14 | MQ14 | Hardening and docs: end-to-end flow, concurrency/load smoke, security and accessibility pass, README/admin guide | all | 1.5 d | ☐ | |
+| 14 | MQ14 | Hardening and docs: end-to-end flow, concurrency/load smoke, security and accessibility pass, README/admin guide | all | 1.5 d | ☑ | 2026-12-11 |
 | 15 | MQ15 | Container: Containerfile, compose.yaml, `--init-if-missing`, ownership checks, container smoke test, docs | MQ1, MQ2, MQ4 | 1 d | ☑ | 2026-12-10 |
-| 16 | MQ16 | GHCR publishing: `publish-miquiz-image.yml` (verify → amd64/arm64 build → manifest merge) on `miquiz-v*` tags, `make container-push`, release docs | MQ15 | 1 d | ☐ | |
+| 16 | MQ16 | GHCR publishing: `publish-miquiz-image.yml` (verify → amd64/arm64 build → manifest merge) on `miquiz-v*` tags, `make container-push`, release docs | MQ15 | 1 d | ◐ | |
 
 Critical path: **MQ0 → MQ1 → MQ4 → MQ5 → MQ6 → MQ8 → MQ9 → MQ10 → MQ11 →
 MQ12 → MQ13 → MQ14**. MQ2 and MQ3 can run in parallel with MQ4/MQ5, and
@@ -762,6 +762,73 @@ As built (2026-12-10), MQ9–MQ13 together:
   `answers.json`. A short admin guide and a student guide (one page each)
   have screenshots in both themes.
 
+As built (2026-12-11):
+
+- **Docs live in `miquiz/docs/`** (owner's decision): `install.md`,
+  `operations.md`, `admin-guide.md`, `student-guide.md`, `development.md`
+  and `images/` (32 WebP screenshots, every guide screen in light and
+  dark). `README.md` is a short entry page with links. `test_docs.py`
+  checks every relative link, anchor and image, and that the guides show
+  both themes. The startup error messages now point at
+  `docs/install.md` and `docs/operations.md` instead of README sections.
+- **End to end:** `test_end_to_end.py`, all over HTTP. The admin sends the
+  settings form; the student registers with the group code and is shown in
+  the group. Only the answer key is read from the database, to play the
+  student.
+- **Load smoke:** `test_load_smoke.py` starts a real `miquiz-srv`
+  subprocess and drives it with 100 `httpx2` threads. First a burst (all
+  100 save at once; every save must succeed), then a paced class (4 saves
+  each, 1–3 s apart, about 50 saves/s): p95 about 24 ms on the developer
+  machine, hard limit 300 ms for CI. A TestClient version in one process
+  measured the test's own GIL contention (p95 1.6 s in the burst), not the
+  server, so it was replaced.
+- **Bug found by the load test: SQLite lock starvation.** With about 100
+  concurrent writers in one process, `BEGIN IMMEDIATE` waiters poll with
+  growing sleeps and could lose every retry for the whole 5 s busy timeout
+  (500s at sign-in). `db.transaction()` now queues on an in-process write
+  gate (one `threading.Lock` per database file, taken before `BEGIN
+  IMMEDIATE`, released after COMMIT/ROLLBACK, same timeout). SQLite's busy
+  timeout still covers other processes. `test_db` reproduces it: 100
+  threads × 10 transactions fail 3 of 3 runs without the gate and pass with
+  it. uvicorn's 40-thread pool did not hit it in 5 s, so the gate is a
+  margin, not a fix for a seen production failure.
+- **Security pass:** `test_security_pass.py` walks the app's own route
+  table (with `tests/route_world.py`, which fills path parameters from a
+  populated world). It checks every GET page's CSP, `nosniff`,
+  `Referrer-Policy` and `no-store`. It checks that every unsafe route
+  refuses a missing CSRF token and a foreign `Origin` with nothing changed
+  in any table. And it puts an XSS payload in student, group and admin
+  names, group and profile descriptions, the profile name, the institution
+  name, the privacy notice and a void reason, and checks that no page
+  (admin, student, anonymous) has it unescaped. CSV is plain text by design
+  and guarded by `csvio`. No finding.
+- **Accessibility pass:** `test_accessibility.py` checks that every page
+  has `lang`, one `main`, one `h1`, unique ids, a name on every control,
+  button, image and chart, plus the exam page's live regions, and the
+  reduced-motion rule. One finding: the timer was a `span` with
+  `aria-label` and no role; it is now `role="timer"` (named, implicit
+  `aria-live=off`). A **keyboard-only run** in headless Chrome over CDP
+  (real key events only) passed every step with no console or CSP errors:
+  - sign in;
+  - start a practice exam, with focus starting in the question;
+  - key 1 with focus in the header changes nothing;
+  - keys 1/3 mark and autosave on all 6 questions; → and ← move;
+  - Space on the switch turns the shortcuts off (key 2 then does nothing,
+    and the choice is remembered);
+  - Tab, then Enter on *Review* and on *Submit*;
+  - the 1-minute real exam announces "1 minute left" once and turns red;
+  - with reduced motion emulated, transitions are 0s.
+- **UI fixes found while taking screenshots:**
+  - Date and time cells were right-aligned under left-aligned headers. A
+    new `when` class (monospace, tabular, left-aligned) is used in 8
+    tables.
+  - On the group page, the registration-code input pushed its button onto
+    a second line; inline-form fields now share the line.
+  - Jinja's `capitalize` lowercased group and student names in the origin
+    badge ("Group class 3a") and in the profile's "used by" list. Both now
+    keep the names as written, with tests.
+- **Healthcheck:** an IPv6 bind address gets brackets in the URL.
+
 ### MQ15: Container
 
 - `miquiz/Containerfile`: two stages on `python:3.14-slim` (build the
@@ -821,6 +888,26 @@ As built (2026-12-10), beyond the list above:
   Docker run of the smoke test will be MQ16's `verify` job. Rootless
   Podman on Linux is also untested so far.
 
+Review (2026-12-11):
+
+- **Smoke test broken on Linux, fixed.** It used a fresh host directory as
+  the bind mount without the ownership step of the README table. That
+  works on macOS (the VM maps owners) but stops on Linux at the startup
+  check ("not writable by UID 10001"). It would have failed MQ16's Docker
+  `verify` job too. The script now chowns the mount to 10001 from inside a
+  throwaway root container, which works for rootful Docker, rootless
+  Podman and macOS alike. `wait_healthy` also fails at once when the
+  container stops, instead of waiting 60 s.
+- **Rootless Podman 5.8 on Linux (Fedora, SELinux): the smoke test
+  passes.** The host shows the files owned by a subordinate UID (534288),
+  as the ownership table says.
+- `healthcheck.url` gave `http://::1:8700` for an IPv6 bind address; it now
+  brackets IPv6 literals.
+- Checked and fine: the Containerfile (hash-pinned install, `--compile`,
+  user 10001, labels), the whitelist build context, the compose hardening,
+  `--init-if-missing` and its refusals, the WAL checkpoint at shutdown, and
+  the static tests.
+
 ### MQ16: GHCR publishing
 
 - `.github/workflows/publish-miquiz-image.yml` as in design §12.4:
@@ -855,3 +942,32 @@ As built (2026-12-10), beyond the list above:
     once the package is public.
   - The design §12.3 first-run commands, run verbatim on a clean machine (or
     container host) with no checkout, end in a working login page.
+
+As built (2026-12-11), with checks still open:
+
+- `.github/workflows/publish-miquiz-image.yml` as above. **verify** resolves
+  the tag (refusing anything that is not `miquiz-vX.Y.Z…`). It compares the
+  tag with `pyproject.toml` (an exact string: a pre-release needs
+  `version = "1.1.0-rc1"`), runs the four linters and pytest, then
+  `make container-test ENGINE=docker BUILD_CA=`. **build** checks out the
+  tag and uses `file: miquiz/Containerfile` (build-push-action looks for a
+  `Dockerfile` by default), with the VERSION/REVISION build args and the
+  OCI labels. **merge** tags `X.Y.Z`, plus `X.Y` and `latest` when final,
+  and refuses anything but exactly two digests. Static tests in
+  `test_container_files.py` pin the trigger (no `release:`), verify before
+  push, and the `latest` rule.
+- `make container-push`: refuses `latest` or an empty version, checks the
+  login first (`podman login --get-login`; for Docker,
+  `docker login ghcr.io </dev/null`), builds, tags and pushes
+  `ghcr.io/johan162/miquiz:<version>` for one architecture.
+- Docs: *Deploy from GHCR*, the one-line `podman run`, upgrade and the
+  ownership table in `docs/install.md` and `docs/operations.md`. The
+  release procedure, pre-releases, the one-time *make package public* step
+  and the local push are in `docs/development.md`.
+- **Open checks (need the owner):** `actionlint` (running it from its
+  container image was not allowed in the session); a pre-release tag
+  `miquiz-v0.1.0-rc1` with `version = "0.1.0-rc1"` (two-arch manifest in
+  the log, `latest` not moved; the first Docker run of the smoke test); the
+  package made public and an anonymous `podman pull`; the §12.3 first-run
+  commands verbatim on a clean host.
+

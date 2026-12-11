@@ -775,7 +775,7 @@ def delete(
     records. The audit log is then scrubbed of their e-mail and name, and one
     row per student records the deletion by a token, never the address. A
     bulk delete adds one summary row. Backups made earlier still hold the data;
-    the README says so.
+    docs/operations.md says so.
     """
     unique = list(dict.fromkeys(ids))
     student_ids = only_students(conn, unique)

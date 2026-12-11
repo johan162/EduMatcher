@@ -5,8 +5,8 @@
 #   podman compose up -d                # or: docker compose up -d
 #   podman compose exec miquiz miquiz-admin create-admin --email t@school.se --name "Teacher"
 #
-# See miquiz/README.md, "Running in a container", for the ownership table,
-# backup, restore and upgrade. To run a locally built image instead:
+# See miquiz/docs/install.md for the ownership table and miquiz/docs/operations.md
+# for backup, restore and upgrade. To run a locally built image instead:
 #   podman compose -f compose.yaml -f compose.build.yaml up --build
 services:
   miquiz:

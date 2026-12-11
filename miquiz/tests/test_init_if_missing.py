@@ -129,7 +129,7 @@ def test_srv_on_a_read_only_dir_refuses_with_the_uid(
     assert code == 1 and runs == []
     err = capsys.readouterr().err
     assert err.startswith("miquiz-srv: error:")
-    assert f"UID {os.getuid()}" in err and "README" in err
+    assert f"UID {os.getuid()}" in err and "docs/install.md" in err
 
 
 def test_srv_refuses_a_secret_without_a_database(
@@ -137,7 +137,8 @@ def test_srv_refuses_a_secret_without_a_database(
 ) -> None:
     config.db_path.unlink()
     assert srv_main(["--data-dir", str(config.data_dir), "--init-if-missing"]) == 1
-    assert "restore miquiz.db from a backup" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "restore miquiz.db from a backup" in err and "docs/operations.md" in err
 
 
 # --- WAL checkpoint at shutdown -----------------------------------------------------------

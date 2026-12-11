@@ -23,8 +23,8 @@ from miquiz.datadir import init_data_dir
 from miquiz.db import Connection, connect
 from tests.clocks import FrozenClock
 
-# Fixtures for the page tests: ``web``, ``admin_id``.
-pytest_plugins = ["tests.webhelpers"]
+# Fixtures for the page tests: ``web``, ``admin_id``; ``world``, ``browsers``.
+pytest_plugins = ["tests.webhelpers", "tests.route_world"]
 
 BANK_DIR = Path(__file__).resolve().parent / "fixtures" / "bank"
 FROZEN_AT = datetime(2026, 12, 10, 9, 0, tzinfo=UTC)

@@ -33,7 +33,7 @@
           <td><a href="/admin/bank/{{ v.id }}">#{{ v.id }}</a> <code class="muted">{{ v.sha256[:10] }}</code></td>
           <td>{{ v.book_version }}</td>
           <td class="num">{{ v.n_questions }}</td>
-          <td class="num">{{ when }}</td>
+          <td class="when">{{ when }}</td>
           <td>{{ v.uploaded_by or "command line" }}</td>
           <td>{% if v.active %}<span class="badge badge-ok">Active</span>{% else %}<span class="badge">Stored</span>{% endif %}</td>
           <td>{% if not v.active %}{{ post_button("/admin/bank/" ~ v.id ~ "/activate", "Activate") }}{% endif %}</td>

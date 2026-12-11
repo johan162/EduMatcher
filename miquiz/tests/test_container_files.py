@@ -11,6 +11,8 @@ import fnmatch
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 CONTAINERFILE = (ROOT / "Containerfile").read_text(encoding="utf-8")
 COMPOSE = (ROOT / "compose.yaml").read_text(encoding="utf-8")
@@ -136,3 +138,39 @@ def test_smoke_script_is_executable_and_strict() -> None:
     text = SMOKE.read_text(encoding="utf-8")
     assert text.startswith("#!/usr/bin/env bash")
     assert "set -euo pipefail" in text
+
+
+# --- the GHCR publish workflow (MQ16) ----------------------------------------------------------
+
+WORKFLOW = ROOT.parent / ".github" / "workflows" / "publish-miquiz-image.yml"
+needs_repo = pytest.mark.skipif(
+    not WORKFLOW.exists(), reason="outside the EduMatcher repository"
+)
+
+
+@needs_repo
+def test_publish_runs_on_its_own_tags_never_on_releases() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert 'tags: ["miquiz-v*"]' in text and "workflow_dispatch:" in text
+    code = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+    assert not any("release:" in ln for ln in code)  # releases are EduMatcher's
+
+
+@needs_repo
+def test_publish_verifies_before_it_pushes() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "make container-test ENGINE=docker BUILD_CA=" in text
+    assert "differs from pyproject.toml version" in text
+    build = text.split("\n  build:", 1)[1].split("\n  merge:", 1)[0]
+    assert "needs: verify" in build and "file: miquiz/Containerfile" in build
+    assert "ubuntu-24.04-arm" in build and "push-by-digest=true" in build
+
+
+@needs_repo
+def test_latest_moves_only_for_a_final_version() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert r"^miquiz-v[0-9]+\.[0-9]+\.[0-9]+$" in text
+    merge = text.split("\n  merge:", 1)[1]
+    assert 'if [[ "$IS_FINAL" == "true" ]]; then' in merge
+    assert ':latest"' in merge.split('if [[ "$IS_FINAL"', 1)[1].split("fi", 1)[0]
+    assert "-ne 2" in merge  # exactly two digests

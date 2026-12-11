@@ -72,7 +72,12 @@ def test_proxy_variables_are_ignored(
 
 @pytest.mark.parametrize(
     ("bind", "host"),
-    [("0.0.0.0", "127.0.0.1"), ("::", "127.0.0.1"), ("10.1.2.3", "10.1.2.3")],
+    [
+        ("0.0.0.0", "127.0.0.1"),
+        ("::", "127.0.0.1"),
+        ("10.1.2.3", "10.1.2.3"),
+        ("::1", "[::1]"),  # an IPv6 literal needs brackets in a URL
+    ],
 )
 def test_url_follows_the_bind_address(data_dir: Path, bind: str, host: str) -> None:
     url = healthcheck.url(config_for(data_dir, 8700, bind))

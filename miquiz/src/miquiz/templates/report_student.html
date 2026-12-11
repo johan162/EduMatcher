@@ -12,7 +12,7 @@
     <h2 id="all-h">Every attempt</h2>
     <div class="table-wrap"><table class="table">
       <thead><tr><th scope="col">Started</th><th scope="col">Exam</th><th scope="col">Kind</th><th scope="col" class="num">Score</th><th scope="col">Result</th></tr></thead>
-      <tbody>{% for when, a, pct in rows %}<tr{% if a.status == "void" %} class="void"{% endif %}><td class="num">{{ when }}</td><td>{{ a.profile_name }}</td><td>{{ "Real" if a.kind == "real" else "Practice" }}</td><td class="num">{{ pct }}{% if pct != "–" %} %{% endif %}</td><td>{% if a.status == "void" %}Void{% elif a.status == "in_progress" %}In progress{% elif a.passed %}Passed{% else %}Not passed{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="muted">No attempts.</td></tr>{% endfor %}</tbody>
+      <tbody>{% for when, a, pct in rows %}<tr{% if a.status == "void" %} class="void"{% endif %}><td class="when">{{ when }}</td><td>{{ a.profile_name }}</td><td>{{ "Real" if a.kind == "real" else "Practice" }}</td><td class="num">{{ pct }}{% if pct != "–" %} %{% endif %}</td><td>{% if a.status == "void" %}Void{% elif a.status == "in_progress" %}In progress{% elif a.passed %}Passed{% else %}Not passed{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="muted">No attempts.</td></tr>{% endfor %}</tbody>
     </table></div>
   </section>
   {% if latest %}

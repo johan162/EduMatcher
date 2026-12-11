@@ -153,6 +153,8 @@ a:hover { text-decoration-color: currentColor; text-decoration-thickness: 0.1em;
 
 code, kbd, samp, .num { font-family: var(--font-mono); }
 .num { font-variant-numeric: tabular-nums; }
+/* Dates and times: aligned digits, but read left to right like their header. */
+.when { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .muted { color: var(--text-muted); }
 
 /* Small-caps section label. */
@@ -681,6 +683,8 @@ select[multiple] { padding: 0.35rem; }
 
 /* small forms and groups of buttons that sit in a row */
 .inline-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; }
+/* A field in an inline form shares the line with its button. */
+.inline-form input:not([type="hidden"]), .inline-form select { width: auto; flex: 1 1 12rem; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
 .check { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
 .checks { border: 0; padding: 0; margin: 0 0 0.75rem; min-width: 0; }

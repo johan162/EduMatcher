@@ -37,7 +37,8 @@ FILE_MODE = 0o600
 DIR_MODE = 0o700
 BACKUP_NAME = re.compile(r"^miquiz-\d{8}T\d{6}Z$")
 _OWNERSHIP_HINT = (
-    "for a container bind mount, see the data-directory ownership section of the README"
+    "for a container bind mount, see 'Ownership of the data directory' in "
+    "miquiz/docs/install.md"
 )
 
 DEFAULT_TOML = """\
@@ -318,7 +319,8 @@ def init_if_missing(config: Config, now: datetime) -> InitReport | None:
     if config.secret_key_path.exists():
         raise StartupError(
             f"{directory} has a secret.key but no miquiz.db; restore miquiz.db from "
-            "a backup (README: restore), or move secret.key away to start afresh"
+            "a backup (miquiz/docs/operations.md, Restore), or move secret.key away "
+            "to start afresh"
         )
     try:
         return init_data_dir(config, now)

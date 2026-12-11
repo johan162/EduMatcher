@@ -1,6 +1,6 @@
 {% macro _row(row) %}{% set a = row.a %}
 <tr{% if a.status == "void" %} class="void"{% endif %}>
-  <td class="num">{{ row.when }}</td>
+  <td class="when">{{ row.when }}</td>
   <td>{% if a.status == "in_progress" %}<a href="/student/attempt/{{ a.id }}">{{ a.profile_name }}</a>{% else %}<a href="/student/results/{{ a.id }}">{{ a.profile_name }}</a>{% endif %}</td>
   <td>{% if a.kind == "real" %}<span class="badge badge-warn">Real · counts</span>{% else %}<span class="badge badge-info">Practice</span>{% endif %}</td>
   <td class="num">{{ row.percent ~ " %" if row.percent else "–" }}</td>

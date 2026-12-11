@@ -388,6 +388,30 @@ def test_student_page_shows_resolution_conflicts_and_progress(
     assert "0 of 2" in section
 
 
+def test_the_origin_badge_keeps_the_group_name_as_written(
+    web: Web, db: Connection, active: int
+) -> None:
+    p = make(db, "P")
+    uid = make_account(db, "s@school.se")
+    gid = make_group(db, "Class 3A")
+    add_member(db, gid, uid)
+    with transaction(db):
+        assignments.assign(
+            db,
+            scope="group",
+            target_ids=[gid],
+            kind="practice",
+            profile_id=p,
+            actor_id=ACTOR,
+            now=NOW,
+        )
+    section = web.page(f"/admin/students/{uid}").find("section", id="profiles")
+    badges = [b.text() for b in section.find_all("span", class_="badge")]
+    assert "Group Class 3A" in badges  # Jinja's capitalize gave "Group class 3a"
+    used = web.page(f"/admin/profiles/{p}").find("main").text()
+    assert "Assigned to the group Class 3A (practice)" in used
+
+
 def test_assign_and_grant_on_the_student_page(
     web: Web, db: Connection, active: int
 ) -> None:

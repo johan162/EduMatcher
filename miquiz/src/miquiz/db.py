@@ -14,12 +14,20 @@ The rule is enforced at run time: the connection's cursors refuse any
 INSERT, UPDATE, DELETE, REPLACE or DDL statement unless ``transaction()``
 is active (``WriteOutsideTransaction``). A static test keeps every other
 module from opening connections or steering transactions by hand.
+
+Writers in this process also queue on an in-process lock per database file
+(the *write gate*) before ``BEGIN IMMEDIATE``. SQLite's busy handler polls
+with growing sleeps, so with many request threads a writer could lose every
+retry until its busy timeout ran out: a class signing in at once got
+"database is locked". The gate hands the lock to the next waiter at once;
+the busy timeout still covers writers in other processes (``miquiz-admin``).
 """
 
 from __future__ import annotations
 
 import re
 import sqlite3
+import threading
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -94,6 +102,8 @@ class Connection(sqlite3.Connection):
     """A connection whose cursors enforce the transaction rule."""
 
     write_ok: bool = False  # set only by transaction()
+    gate: threading.Lock  # shared by every connection to the file (connect)
+    busy_timeout_s: float
 
     @override
     def cursor(self, factory: Any = _Cursor) -> Any:
@@ -118,6 +128,16 @@ def _fold(text: str | None) -> str | None:
     return None if text is None else text.casefold()
 
 
+_GATES: dict[str, threading.Lock] = {}
+_GATES_LOCK = threading.Lock()
+
+
+def _gate_for(path: Path) -> threading.Lock:
+    key = str(path.resolve())
+    with _GATES_LOCK:
+        return _GATES.setdefault(key, threading.Lock())
+
+
 def connect(
     path: Path, *, busy_timeout_ms: int = DEFAULT_BUSY_TIMEOUT_MS
 ) -> Connection:
@@ -138,6 +158,8 @@ def connect(
     )
     try:
         conn.row_factory = sqlite3.Row
+        conn.gate = _gate_for(path)
+        conn.busy_timeout_s = busy_timeout_ms / 1000
         # SQLite's lower() only folds ASCII, so "åsa" would not find "Åsa".
         conn.create_function("fold", 1, _fold, deterministic=True)
         conn.execute("PRAGMA journal_mode = WAL")
@@ -160,17 +182,22 @@ def transaction(conn: Connection) -> Generator[Connection]:
     """
     if conn.in_transaction:
         raise RuntimeError("already in a transaction; transactions do not nest")
-    conn.execute("BEGIN IMMEDIATE")
-    conn.write_ok = True
+    if not conn.gate.acquire(timeout=conn.busy_timeout_s):
+        raise sqlite3.OperationalError("database is locked (write gate timeout)")
     try:
-        yield conn
-        conn.execute("COMMIT")
-    except BaseException:
-        if conn.in_transaction:
-            conn.execute("ROLLBACK")
-        raise
+        conn.execute("BEGIN IMMEDIATE")
+        conn.write_ok = True
+        try:
+            yield conn
+            conn.execute("COMMIT")
+        except BaseException:
+            if conn.in_transaction:
+                conn.execute("ROLLBACK")
+            raise
+        finally:
+            conn.write_ok = False
     finally:
-        conn.write_ok = False
+        conn.gate.release()
 
 
 # --- schema -----------------------------------------------------------------------

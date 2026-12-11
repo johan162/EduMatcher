@@ -31,7 +31,7 @@
   <div class="card">
     <p class="eyebrow">{{ r.kind|capitalize }}</p>
     {% if r.profile_id %}
-    <p><a href="/admin/profiles/{{ r.profile_id }}">{{ r.profile_name }}</a> <span class="badge">{{ r.origin|capitalize }}</span></p>
+    <p><a href="/admin/profiles/{{ r.profile_id }}">{{ r.profile_name }}</a> <span class="badge">{{ r.origin }}</span></p>
     {% else %}
     <p class="muted">No {{ r.kind }} exam: nothing is assigned and there is no default.</p>
     {% endif %}
@@ -81,7 +81,7 @@
     <tbody>
       {% for when, a, pct in attempt_rows %}
       <tr{% if a.status == "void" %} class="void"{% endif %}>
-        <td class="num"><a href="/admin/attempts/{{ a.id }}">{{ when }}</a></td>
+        <td class="when"><a href="/admin/attempts/{{ a.id }}">{{ when }}</a></td>
         <td>{{ a.profile_name }}</td>
         <td>{{ "Real" if a.kind == "real" else "Practice" }}</td>
         <td>{{ {"in_progress": "In progress", "submitted": "Submitted", "void": "Void"}[a.status] }}</td>

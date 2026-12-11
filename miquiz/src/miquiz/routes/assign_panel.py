@@ -58,7 +58,7 @@ class Resolved:
     kind: Kind
     profile_id: int | None
     profile_name: str
-    origin: str  # "own assignment", "group 3A", "default", or "none"
+    origin: str  # "Own assignment", "Group 3A", "Default", or "" (shown as is)
     conflicts: list[str]  # "G1: Practice A" for each disagreeing group, newest first
 
 
@@ -79,11 +79,11 @@ def student_view(conn: Connection, student_id: int) -> dict[str, Any]:
     for kind in KINDS:
         res = assignments.resolve(conn, student_id, kind)
         if res is None:
-            resolved.append(Resolved(kind, None, "", "none", []))
+            resolved.append(Resolved(kind, None, "", "", []))
             continue
-        origin = {"student": "own assignment", "default": "default"}.get(res.origin, "")
+        origin = {"student": "Own assignment", "default": "Default"}.get(res.origin, "")
         if res.origin == "group" and res.assignment is not None:
-            origin = f"group {_group_name(conn, res.assignment.target_id)}"
+            origin = f"Group {_group_name(conn, res.assignment.target_id)}"
         conflicts = [
             f"{_group_name(conn, c.target_id)}: {_profile_name(conn, c.profile_id)}"
             for c in res.conflicts
