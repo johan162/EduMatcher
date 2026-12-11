@@ -213,8 +213,21 @@ their own tag, `1.1.0-rc1`. `X.Y` and `latest` move only for a final
 verify job on the branch you pick (the gates plus the Docker container and
 installer smoke tests, which the pull-request CI does not run), so you can
 check `develop` before tagging. With a tag and *Verify only* ticked, it
-verifies that tag and publishes nothing. From the command line:
-`gh workflow run publish-miquiz-image.yml --ref develop`.
+verifies that tag and publishes nothing.
+
+From the command line (needs `gh`, signed in with `gh auth login`):
+
+```bash
+make -C miquiz ci-verify                   # the current branch: start, watch, exit with the result
+make -C miquiz ci-verify BRANCH=develop    # another branch
+make -C miquiz ci-verify-start             # start it and return; prints the run's URL
+```
+
+Both run `scripts/ci-verify.sh` (`--branch NAME`, `--no-wait`). The run
+tests the branch as it is on GitHub, so push first. The script refuses a
+branch that `origin` doesn't have, and warns when your local branch differs
+from `origin`. A failed run prints the command for its logs
+(`gh run view <id> --log-failed`).
 
 **The installer finds releases by tag.** `install.sh` (served from `HEAD`, the default branch `develop`)
 asks GitHub for the `miquiz-v*` tags, takes the newest final one, and fetches

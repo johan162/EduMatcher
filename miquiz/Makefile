@@ -5,7 +5,7 @@ SHELL := $(shell which bash)
 
 SRC := src tests docs-build
 
-.PHONY: help test lint run bump release container-build container-test container-push installer-test
+.PHONY: help test lint run bump release ci-verify ci-verify-start container-build container-test container-push installer-test
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
@@ -27,6 +27,16 @@ bump: ## Set, commit and push a new version: make bump V=0.2.3 (ARGS=--dry-run t
 
 release: ## Tag and publish the version in pyproject.toml (ARGS=--dry-run to check first)
 	scripts/mkrelease.sh $(ARGS)
+
+# Verify-only run of the publish workflow on GitHub (no tag, nothing pushed).
+# BRANCH defaults to the current branch; push it first.
+BRANCH ?= $(shell git symbolic-ref --short HEAD 2>/dev/null || echo develop)
+
+ci-verify: ## Run the publish workflow verify-only on BRANCH (default: current) and watch it
+	scripts/ci-verify.sh --branch $(BRANCH)
+
+ci-verify-start: ## Start the verify-only run on BRANCH without waiting for it
+	scripts/ci-verify.sh --branch $(BRANCH) --no-wait
 
 # --- container (design §12.3) ----------------------------------------------------------
 ENGINE ?= podman
