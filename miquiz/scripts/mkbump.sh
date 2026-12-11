@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Set a new miquiz version, commit it on develop and push it: the step
-# before scripts/mkrelease.sh.
+# Set a new miquiz version,the step before scripts/mkrelease.sh.
 #
 #   miquiz/scripts/mkbump.sh 0.2.3 --dry-run
 #   miquiz/scripts/mkbump.sh 0.2.3
