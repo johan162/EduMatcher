@@ -3,7 +3,9 @@
 Status: WP-HPL01 committed (44549c1c9); WP-HPL02 committed (786f2ae67).
 wp16 soak 2026-12-10 (§4): checkpoint fix confirmed, one p99 CRIT left
 (off-CPU, after a close), one forensics oracle bug (X61). X61, WP-HPL03 and the
-10 s checkpoint done 2026-12-10, uncommitted (§5); next soak after commit. Follows the wp15
+10 s checkpoint committed (ca9feb440). wp17 soak 2026-12-11 (§6): 53/53;
+the checkpoint writer's serialisation holds the GIL and is now the main
+source of slow dispatches; WP-HPL04 proposed. Follows the wp15
 soak (Sim-Time-Scale workplan §9).
 
 ## 1. What the wp15 soak showed
@@ -198,12 +200,11 @@ a p99 on a quiet window but not on the tail end of a busy one.
 runs at WARNING by default (`_configure_logging`): log.db has no pm-engine
 row at all, and `emo/engine.log` is empty. So the topic and phase of the
 43 ms dispatch are unknown, and B3 (beacon size) versus OS/I/O cannot yet be
-decided. The writer thread is a new candidate: `json.dumps(indent=2)` runs
-the pure-Python encoder, so serialising ~6 MB competes with the loop for the
-GIL (the loop waits up to the 5 ms switch interval each time). Its writes
-ran 80–108 ms just before the close. Waiting 43 ms would take several such
-switches within one dispatch, so OS scheduling or I/O is at least as
-likely.
+decided. The writer thread is a new candidate: it serialises ~6 MB of JSON
+while the loop runs. (Corrected after wp17, §6: on Python 3.14 `json.dumps`
+uses the C encoder also with `indent`, so it holds the GIL for the whole
+call; the guess at the time, a pure-Python encoder with 5 ms switches, was
+wrong.)
 
 **C7 FAIL is an oracle bug (X61), not an engine bug.** In a LIN
 circuit-breaker reopen (chain `01M9FXE0F9AF6X20PTHN3434JJ`, 12:04:15Z) the
@@ -293,3 +294,89 @@ passed (92 %), black, flake8, mypy, pyright, `make _check` clean. An
 earlier run had one failure in
 `test_log_srv_pubsub::test_a_wedged_subscriber_does_not_grow_the_server`,
 which passes alone 3 of 3 times (timing under `-n logical`, unrelated).
+
+## 6. wp17 soak (2026-12-11, 00:15–07:15)
+
+Image `0.88.0-wp17` from ca9feb440 (X61, WP-HPL03, 10 s checkpoint, plus
+80f9b072e), clean data directory, the wp15/wp16 set-up. Started at 00:15
+so the run does not cross a date change.
+
+| | wp15 | wp16 | wp17 |
+|---|---|---|---|
+| Forensics | 53/53 | 52/53 (C7, X61) | **53/53** |
+| Halts (L1/L2/L3) | 2,993 (2,926/66/1) | 3,193 (3,110/80/3) | 2,920 (2,847/69/4) |
+| Median wall L1 / L2 | 8.1 / 25.9 s | 8.1 / 25.8 s | 8.2 / 25.7 s |
+| Longest L1 | 14.4 s | 26.2 s (2 ext.) | 14.3 s |
+| Max concurrent halts | 26 | 27 | 32 |
+| Reopen no-cross | 0.8 % (24) | 1.2 % (38) | 0.9 % (27) |
+| `engine.msgs_in` p99 / max per s | 1,584 / – | 1,860 / 2,109 | 1,935 / 2,225 |
+| `gtc_flush_ms` p90 / p99 / max | 128 / 192 / 632 | 57 / 82 / 121 | 58 / 79 / 96 |
+| `checkpoint_write_ms` p99 / max | – | 125 / 436 | 135 / 563 |
+| Beacons with a dispatch ≥ 20 ms / ≥ 50 ms | 145 / 0 | 448 / 312 | 389 / 253 |
+| Slowest sampled dispatch | 47.1 ms | 121.1 ms | 113.4 ms |
+| `engine_handle_p99_us` CRIT | 2 | 1 | 0 |
+| Other THRESHOLD | – | – | `host_cpu_pct` CRIT 95.6 % for 31 s (05:58Z) |
+
+(wp14, before WP-TS04 and HPL: 146 / 0 beacons ≥ 20 / ≥ 50 ms, slowest
+47.3 ms, so wp15 is the baseline before HPL02.)
+
+**X61 confirmed**: C7 passes. **No-cross is back to 0.9 %**: wp16's 1.2 %
+was noise. **The 10 s interval** left `gtc_flush_ms` per checkpoint as it
+was (the snapshot, max 96 ms) and halves how often it happens.
+
+**HPL03 works: 413 slow-dispatch lines, and they settle the question.**
+
+- 405 were off the CPU (on CPU < 50 % of the wall time): `order.new` 181,
+  `book.snapshot_request` 86, `system.session_state_request` 45,
+  `quote.new` 41, `system.gateways_request` 22, cancels. Wall p50 18.5 ms,
+  p90 69 ms, max 113 ms, with 0.4–2.7 ms on the CPU. Even a session-state
+  request (trivial) in CLOSED waited 10+ ms. GC was over 1 ms in one line.
+- 8 were real CPU: the 7 `session.transition` into PRE_OPEN (18–32 ms) and
+  one reference request (10.7 ms).
+
+So the slow dispatches are the engine thread waiting for the GIL, not the
+matching code, and the wait grew with HPL02: windows with a dispatch of
+50 ms or more went from 0 (wp14, wp15) to 250–310 per run, the worst from
+47 to ~120 ms. The health beacon (B3) was there in wp14/wp15 too, so it is
+at most the ≤ 47 ms baseline.
+
+**Why the writer thread does this.** On Python 3.14 `json.dumps` (also
+with `indent`) is the C encoder: it holds the GIL for the whole call,
+~30–60 ms for the order file at 9,000 orders, then the book stats. A
+dispatch that is running when it starts cannot go on until it ends, and a
+dispatch releases the GIL at every ZeroMQ send, so it can wait behind the
+writer more than once. In wp15 the same serialising ran on the loop
+between dispatches: arriving orders queued for it (invisible to
+`handle_us`), and the disk time came on top. Now the disk time is gone from
+the loop, but the serialising shows inside dispatches. Real waits are
+still shorter than wp15's (no 632 ms disk stalls), but up to ~110 ms every
+10 s is avoidable.
+
+Measured (stand-in loop thread doing 20 GIL releases per dispatch, writer
+serialising 18,000 order dicts):
+
+| Writer | Writer time | Loop's worst dispatch meanwhile |
+|---|---|---|
+| one `json.dumps` (now) | 77–114 ms | the whole dump (loop got 1 turn) |
+| chunks of 250, `sleep(0)` between | 66–91 ms | 48–66 ms (the writer takes the GIL straight back) |
+| chunks of 100, `sleep(0.001)` between | ~425 ms | ~14 ms, p99 < 1 ms |
+| chunks of 50, `sleep(0.002)` between | ~1,040 ms | ~15 ms, p99 < 1 ms |
+
+### Proposed: WP-HPL04 — the writer serialises in small slices
+
+`write_json` in the writer thread encodes a list payload in slices of about
+100 entries (`json.dumps` of each slice, joined), sleeping 1 ms between
+slices, so it never holds the GIL for more than ~1–2 ms; the book-stats
+dict likewise by symbol. The output stays the same JSON (a test compares
+it with `json.dumps(payload, indent=2)` byte for byte, or at least loads
+equal). The synchronous saves (shutdown, end-of-day archive, audit re-run)
+need no pause. A checkpoint then takes ~0.5 s of writer time, well inside
+the 10 s interval; newest-wins already covers a slow one.
+
+Expected in the next soak: beacons with a dispatch ≥ 50 ms back to ~0, the
+slowest sampled dispatch at or below wp15's 47 ms, `checkpoint_write_ms`
+higher (it includes the pauses).
+
+Not proposed: serialising on the loop again (orders queue for it, as in
+wp15); `sys.setswitchinterval` (process-wide, hides the cause); B3 (the
+beacon is not the source of the new tail).
