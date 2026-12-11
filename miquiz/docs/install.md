@@ -22,7 +22,7 @@ created on the command line. Everything after that happens in the browser.
 - [Rules and limits](#rules-and-limits)
 
 Day-to-day running (backup, restore, upgrade, the end of a course) is in
-[operations.md](operations.md).
+[Running miquiz](operations.md).
 
 ## Requirements
 
@@ -85,7 +85,7 @@ The container runs read-only with every capability dropped and
 health check is `python -m miquiz.healthcheck`.
 
 To run an image built from a checkout instead, see
-[development.md](development.md#the-container-image).
+[The container image](development.md#the-container-image).
 
 ## Ownership of the data directory
 
@@ -110,7 +110,7 @@ miquiz-srv: error: data directory /data is not writable by UID 10001 (GID 10001)
 The container also refuses to start when `/data` holds a `secret.key` but no
 `miquiz.db`. That looks like a lost or half-finished restore, and starting
 with an empty database would hide it. Restore `miquiz.db`
-([operations.md](operations.md#restore)), or move `secret.key` away to
+([Restore](operations.md#restore)), or move `secret.key` away to
 really start afresh.
 
 ## Native install
@@ -165,7 +165,7 @@ whitelist, and the smoke test searches the image for one.
 
 **Handling the answer key.** After the import, the answer key lives only
 inside `miquiz.db`. That makes the database and every backup confidential
-([operations.md](operations.md#confidential-files)). Never commit a
+([Confidential files](operations.md#confidential-files)). Never commit a
 plaintext `answers.json`, and do not leave it in `imports/`.
 
 ## The data directory
@@ -198,7 +198,7 @@ Server settings come from, in order of precedence: a `miquiz-srv` flag, a
 
 Everything else is set in the browser on *Admin → Settings*, including the
 **school time zone**. Set it first; see
-[operations.md](operations.md#the-time-zone).
+[The time zone](operations.md#the-time-zone).
 
 ## HTTP on a LAN, or HTTPS behind Caddy
 
@@ -235,4 +235,4 @@ service in the same compose file: use `reverse_proxy miquiz:8700`, and set
   gives real client addresses.
 - **Upgrades across a schema change** refuse to start against an old
   database. Keep the old image for it
-  ([operations.md](operations.md#upgrade)).
+  ([Upgrade](operations.md#upgrade)).

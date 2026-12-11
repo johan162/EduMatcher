@@ -2,8 +2,8 @@
 
 A one-page tour for the teacher who runs the exams. Each screen is shown in
 the light and the dark theme (*Display* menu, top right). Setting up the
-server is in [install.md](install.md); backups, upgrades and the end of a
-course are in [operations.md](operations.md).
+server is in [Installing miquiz](install.md); backups, upgrades and the end of a
+course are in [Running miquiz](operations.md).
 
 ## 1. Dashboard
 

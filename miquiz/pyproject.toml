@@ -60,6 +60,16 @@ build = "^1.6.1"
 httpx2 = ">=2.18.1"
 types-jsonschema = "^4.26.0.20261006"
 
+# The handbook: MkDocs site and PDF/EPUB build (make docs-all; docs/development.md).
+# Optional, so neither `poetry install` nor the container image pulls it in.
+[tool.poetry.group.docs]
+optional = true
+
+[tool.poetry.group.docs.dependencies]
+mkdocs = "^1.6.1"
+mkdocs-material = "^9.7.6"
+pillow = "^12.0.0"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
@@ -106,7 +116,7 @@ disallow_incomplete_defs = false
 pythonVersion = "3.14"
 venvPath = "."
 venv = ".venv"
-include = ["src", "tests"]
+include = ["src", "tests", "docs-build"]
 typeCheckingMode = "strict"
 reportMissingTypeStubs = false
 reportUnknownMemberType = false

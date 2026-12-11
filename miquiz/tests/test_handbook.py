@@ -1,0 +1,149 @@
+"""The handbook build kit (docs-build/): the book stays in step with the site,
+links between guides resolve, and the kit is self-contained.
+
+The full build (pandoc, xelatex, Chrome) runs in miquiz-docs.yml and with
+``make docs-all``; these checks need none of those tools.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+KIT = ROOT / "docs-build"
+DOCS = ROOT / "docs"
+VARIANTS = ("a4", "b5", "dark_a4", "dark_b5")
+
+
+def load_assemble() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("assemble", KIT / "assemble.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+assemble: Any = load_assemble()
+
+
+def manifest() -> dict[str, Any]:
+    return tomllib.loads((KIT / "book.toml").read_text(encoding="utf-8"))
+
+
+def book_guides() -> list[str]:
+    return [name for part in manifest()["parts"] for name in part["files"]]
+
+
+def test_the_book_has_every_guide_once() -> None:
+    guides = sorted(p.name for p in DOCS.glob("*.md") if p.name != "index.md")
+    assert sorted(book_guides()) == guides
+    assert len(book_guides()) == len(set(book_guides()))
+
+
+def test_the_site_nav_has_the_same_guides() -> None:
+    text = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    nav = re.findall(r"^  - [^:]+: (\S+\.md)$", text, re.M)
+    assert nav[0] == "index.md"
+    assert sorted(nav[1:]) == sorted(book_guides())
+
+
+def test_the_book_assembles(tmp_path: Path) -> None:
+    out = tmp_path / "book.md"
+    done = subprocess.run(
+        [sys.executable, str(KIT / "assemble.py"), "--out", str(out), "--no-images"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    text = out.read_text(encoding="utf-8")
+    parts = re.findall(r"^# (.+) \{\.part\}$", text, re.M)
+    assert parts == [p["title"] for p in manifest()["parts"]]
+    # Inside the book no link points at a guide file any more.
+    assert not re.search(r"\]\([a-z-]+\.md", text)
+    assert "](images/admin-home-light.jpg)" in text
+    assert ".webp)" not in text
+
+
+def test_links_between_guides_become_anchors() -> None:
+    src = DOCS / "install.md"
+    ops = DOCS / "operations.md"
+    ids = {src: ["installing-miquiz", "x"], ops: ["running-miquiz", "restore"]}
+    images: list[str] = []
+    text = "[a](operations.md#restore) [b](operations.md) ![c](images/p.webp) [d](#x)"
+    out = assemble.rewrite_links(text, src, ids, images)
+    assert out == "[a](#restore) [b](#running-miquiz) ![c](images/p.jpg) [d](#x)"
+    assert images == ["p.webp"]
+    shown = "Write `[a](nowhere.md)` to link."
+    assert assemble.rewrite_links(shown, src, ids, []) == shown
+
+
+@pytest.mark.parametrize(
+    ("text", "why"),
+    [
+        ("[a](operations.md#missing)", "no heading for operations.md#missing"),
+        ("[a](#missing)", "no heading for #missing"),
+        ("[a](../README.md)", "not in the book"),
+        ("[a](notes.txt)", "cannot place link"),
+    ],
+)
+def test_a_broken_link_stops_the_build(text: str, why: str) -> None:
+    src, ops = DOCS / "install.md", DOCS / "operations.md"
+    ids = {src: ["installing-miquiz"], ops: ["running-miquiz"]}
+    with pytest.raises(assemble.AssemblyError, match=re.escape(why)):
+        assemble.rewrite_links(text, src, ids, [])
+
+
+def test_code_blocks_are_left_alone() -> None:
+    src = DOCS / "install.md"
+    text = "```\n[a](nowhere.md#x)\n```\n"
+    assert assemble.rewrite_links(text, src, {src: ["t"]}, []) == text.rstrip("\n")
+
+
+def test_slugs_match_pandoc_and_mkdocs() -> None:
+    assert assemble.slug("Deploy from GHCR (container)") == "deploy-from-ghcr-container"
+    assert assemble.slug("HTTP on a LAN, or HTTPS behind Caddy") == (
+        "http-on-a-lan-or-https-behind-caddy"
+    )
+    assert assemble.slug("The `miquiz` image") == "the-miquiz-image"
+
+
+@pytest.mark.parametrize("variant", VARIANTS)
+def test_templates_are_complete_and_own(variant: str) -> None:
+    text = (KIT / "templates" / f"{variant}.tex.in").read_text(encoding="utf-8")
+    assert text.count("%%__BOOK_CONTENT__%%") == 1
+    for placeholder in ("@@BOOK_TITLE@@", "@@VERSION@@", "@@AUTHOR@@", "@@FONT_DIR@@"):
+        assert placeholder in text, placeholder
+    assert "assets/cover.jpg" in text
+    assert "\\newcommand*\\pandocbounded" in text  # images scale to their column
+    assert text.count("\\titleformat{\\chapter}") == 1
+    assert "EduMatcher" not in text.replace("johan162/EduMatcher", "")
+
+
+def test_the_kit_never_reaches_outside_miquiz() -> None:
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    docs_part = makefile.split("# --- the handbook", 1)[1]
+    # No path into the rest of the repository (the build dir's own
+    # `ln -s ../images` is local).
+    assert not re.search(r"\.\./(\.\.|docs|scripts|build-tools)\b", docs_part)
+    cover = (KIT / "cover" / "cover-template.html").read_text(encoding="utf-8")
+    assert not re.search(r"(src|href)=\"https?://", cover)
+    assert "@import" not in cover and "googleapis" not in cover
+    fonts = {p.name for p in (KIT / "cover" / "fonts").iterdir()}
+    assert "OFL.txt" in fonts  # the font's licence travels with it
+    assert {"Montserrat-SemiBold.otf", "Montserrat-Black.otf"} <= fonts
+
+
+def test_the_site_loads_nothing_from_the_internet() -> None:
+    text = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
+    assert "font: false" in text
+    assert "extra_javascript" not in text

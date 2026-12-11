@@ -3,7 +3,7 @@ SHELL := $(shell which bash)
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := help
 
-SRC := src tests
+SRC := src tests docs-build
 
 .PHONY: help test lint run container-build container-test container-push
 
@@ -60,3 +60,117 @@ container-push: ## Build, then push $(REGISTRY_IMAGE):<version> for this machine
 	$(MAKE) container-build
 	$(ENGINE) tag $(IMAGE):$(VERSION) $(REGISTRY_IMAGE):$(VERSION)
 	$(ENGINE) push $(REGISTRY_IMAGE):$(VERSION)
+
+# --- the handbook: PDF (4 variants), EPUB and the MkDocs site ---------------------------
+# Self-contained: everything it uses is in docs-build/ (templates, Lua filters,
+# cover, vendored font) and the optional Poetry group `docs` (MkDocs, Material,
+# Pillow). System tools: pandoc 3.8+, xelatex with the usual LaTeX packages and
+# the DejaVu fonts, and Chrome or Chromium for the cover. See docs-build/README.md.
+DOCS_KIT := docs-build
+DOCS_BUILD := .build-docs
+DOCS_DIST := dist/docs
+DOCS_DOWNLOADS := docs/downloads
+DOCS_PY := poetry run python
+BOOK := miquiz-handbook
+BOOK_VARIANTS := a4 b5 dark_a4 dark_b5
+BOOK_META = $(shell python3 $(DOCS_KIT)/assemble.py --meta $(1))
+BOOK_INPUTS := $(shell python3 $(DOCS_KIT)/assemble.py --sources 2>/dev/null)
+BOOK_PDFS := $(foreach v,$(BOOK_VARIANTS),$(DOCS_DIST)/$(BOOK)_$(v)-$(VERSION).pdf)
+BOOK_EPUB := $(DOCS_DIST)/$(BOOK)-$(VERSION).epub
+BOOK_COVER_PNG := $(DOCS_BUILD)/cover.png
+BOOK_COVER := $(DOCS_BUILD)/cover.jpg
+BOOK_FONTS := $(abspath $(DOCS_KIT)/cover/fonts)
+BOOK_FILTERS := --lua-filter $(DOCS_KIT)/filters/parts.lua \
+	--lua-filter $(DOCS_KIT)/filters/pagebreaks.lua \
+	--lua-filter $(DOCS_KIT)/filters/admonitions.lua
+LATEX_ENGINE ?= xelatex
+
+.PHONY: docs-all docs-pdf docs-epub docs-html docs-serve docs-cover docs-clean docs-check-tools
+
+docs-all: docs-pdf docs-epub docs-html ## Build the handbook: 4 PDFs, the EPUB and the site
+
+docs-pdf: docs-check-tools $(BOOK_PDFS) ## Build the handbook PDFs (A4, B5, each light and dark)
+
+docs-epub: $(BOOK_EPUB) ## Build the handbook EPUB
+
+docs-cover: $(BOOK_COVER) ## Render the cover image
+
+docs-check-tools:
+	@for tool in pandoc $(LATEX_ENGINE); do \
+		command -v $$tool >/dev/null || { echo "docs: $$tool not found (see docs-build/README.md)" >&2; exit 1; }; done
+
+$(BOOK_COVER): $(BOOK_COVER_PNG)
+	$(DOCS_PY) $(DOCS_KIT)/assemble.py --cover $< $@
+
+$(BOOK_COVER_PNG): $(DOCS_KIT)/cover/cover-template.html $(DOCS_KIT)/cover/render-cover.sh $(wildcard $(DOCS_KIT)/cover/fonts/*.otf) pyproject.toml $(DOCS_KIT)/book.toml
+	@echo "docs: rendering the cover"
+	$(DOCS_KIT)/cover/render-cover.sh $@ v$(VERSION) "$(call BOOK_META,subtitle)"
+
+# One Markdown file for the whole book, with links between guides turned into
+# internal anchors and the screenshots converted to PNG (images/).
+$(DOCS_BUILD)/book.md: $(BOOK_INPUTS) $(DOCS_KIT)/assemble.py
+	@echo "docs: assembling the book"
+	$(DOCS_PY) $(DOCS_KIT)/assemble.py --out $@ --images $(DOCS_BUILD)/images
+
+# $(1) variant, $(2) paper format for pagebreaks.lua
+define BOOK_PDF_RULE
+$(DOCS_DIST)/$(BOOK)_$(1)-$(VERSION).pdf: $(DOCS_BUILD)/book.md $(BOOK_COVER) $(DOCS_KIT)/templates/$(1).tex.in \
+		$(DOCS_KIT)/latex-tables.tex $(DOCS_KIT)/latex-table-rules.awk $(wildcard $(DOCS_KIT)/filters/*.lua)
+	@echo "docs: building $$(notdir $$@)"
+	rm -rf $(DOCS_BUILD)/$(1) && mkdir -p $(DOCS_BUILD)/$(1)/assets $(DOCS_DIST)
+	ln -s ../images $(DOCS_BUILD)/$(1)/images
+	cp $(BOOK_COVER) $(DOCS_BUILD)/$(1)/assets/cover.jpg
+	pandoc --from=markdown --to=latex --top-level-division=chapter --syntax-highlighting=none \
+		$(BOOK_FILTERS) --metadata paper_format=$(2) $(DOCS_BUILD)/book.md -o $(DOCS_BUILD)/$(1)/body.tex
+	sed -i.bak 's/\\def\\LTcaptype{none}/\\def\\LTcaptype{table}/g' $(DOCS_BUILD)/$(1)/body.tex
+	awk -f $(DOCS_KIT)/latex-table-rules.awk $(DOCS_BUILD)/$(1)/body.tex > $(DOCS_BUILD)/$(1)/body.ruled.tex
+	sed -e 's|@@VERSION@@|v$(VERSION)|g' \
+		-e 's|@@BOOK_TITLE@@|$$(call BOOK_META,title)|g' \
+		-e 's|@@BOOK_SUBTITLE@@|$$(call BOOK_META,subtitle)|g' \
+		-e 's|@@AUTHOR@@|$$(call BOOK_META,author)|g' \
+		-e 's|@@FONT_DIR@@|$(BOOK_FONTS)|g' $(DOCS_KIT)/templates/$(1).tex.in \
+	| awk -v body="$(DOCS_BUILD)/$(1)/body.ruled.tex" \
+		'/%%__BOOK_CONTENT__%%/ { while ((getline line < body) > 0) print line; close(body); done = 1; next } { print } END { if (!done) exit 2 }' \
+		> $(DOCS_BUILD)/$(1)/report.tex
+	cd $(DOCS_BUILD)/$(1) && for pass in 1 2; do \
+		TEXINPUTS="$(abspath $(DOCS_KIT))//:" $(LATEX_ENGINE) -interaction=nonstopmode -halt-on-error report.tex \
+			> latex-pass$$$$pass.log 2>&1 || { tail -40 latex-pass$$$$pass.log >&2; exit 1; }; done
+	! grep -n "Missing character" $(DOCS_BUILD)/$(1)/report.log
+	cp $(DOCS_BUILD)/$(1)/report.pdf $$@
+endef
+$(eval $(call BOOK_PDF_RULE,a4,a4))
+$(eval $(call BOOK_PDF_RULE,b5,b5))
+$(eval $(call BOOK_PDF_RULE,dark_a4,a4))
+$(eval $(call BOOK_PDF_RULE,dark_b5,b5))
+
+$(BOOK_EPUB): $(DOCS_BUILD)/book.md $(BOOK_COVER) $(DOCS_KIT)/epub.css.in $(DOCS_KIT)/epub_a11y.py $(wildcard $(DOCS_KIT)/filters/*.lua)
+	@echo "docs: building $(notdir $@)"
+	mkdir -p $(DOCS_DIST)
+	sed -e 's/@@EPUB_FIGURE_MAX_WIDTH@@/100%/g' $(DOCS_KIT)/epub.css.in > $(DOCS_BUILD)/epub.css
+	cd $(DOCS_BUILD) && pandoc --from=markdown-raw_html --to=epub3 --math-method=mathml --syntax-highlighting=none \
+		--toc --toc-depth=2 --split-level=1 --css epub.css \
+		--epub-cover-image=cover.jpg \
+		--epub-embed-font=$(BOOK_FONTS)/Montserrat-SemiBold.otf \
+		--epub-embed-font=$(BOOK_FONTS)/Montserrat-Black.otf \
+		--metadata title="$(call BOOK_META,title)" \
+		--metadata subtitle="$(call BOOK_META,subtitle)" \
+		--metadata author="$(call BOOK_META,author)" \
+		--metadata date="v$(VERSION)" --metadata lang=en-GB \
+		$(foreach f,$(BOOK_FILTERS),$(if $(filter --lua-filter,$(f)),$(f),$(abspath $(f)))) \
+		book.md -o $(abspath $@)
+	$(DOCS_PY) $(DOCS_KIT)/epub_a11y.py $@
+
+# The site, with unversioned copies of the books under docs/downloads/ (git
+# ignores them) so the home page links never change with a version bump.
+docs-html: docs-pdf docs-epub ## Build the MkDocs site into site/, with the books as downloads
+	mkdir -p $(DOCS_DOWNLOADS)
+	for v in $(BOOK_VARIANTS); do cp $(DOCS_DIST)/$(BOOK)_$$v-$(VERSION).pdf $(DOCS_DOWNLOADS)/$(BOOK)_$$v.pdf; done
+	cp $(BOOK_EPUB) $(DOCS_DOWNLOADS)/$(BOOK).epub
+	cp $(BOOK_COVER) $(DOCS_DOWNLOADS)/$(BOOK)-cover.jpg
+	poetry run mkdocs build --strict
+
+docs-serve: ## Serve the site with live reload (books only if built before)
+	poetry run mkdocs serve
+
+docs-clean: ## Remove the handbook build output
+	rm -rf $(DOCS_BUILD) $(DOCS_DIST) $(DOCS_DOWNLOADS) site

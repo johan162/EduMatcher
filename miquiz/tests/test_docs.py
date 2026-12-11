@@ -34,6 +34,8 @@ def test_relative_links_and_anchors_resolve(doc: Path) -> None:
     for target in links(doc):
         if re.match(r"^[a-z]+:", target):
             continue  # http(s), mailto: not checked offline
+        if target.startswith("downloads/"):
+            continue  # the built books, copied there by make docs-html
         file_part, _, anchor = target.partition("#")
         dest = (doc.parent / file_part).resolve() if file_part else doc
         if not dest.exists():

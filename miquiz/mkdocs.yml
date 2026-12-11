@@ -1,0 +1,69 @@
+# The miquiz handbook as a web site (make docs-html; docs/development.md).
+# Self-contained: no web fonts or scripts from the internet (theme.font is
+# off, and nothing is loaded from a CDN), so the built site works offline.
+site_name: miquiz handbook
+site_description: Running practice and real exams with the Market Infrastructure Quiz
+site_author: Johan Persson
+repo_name: johan162/EduMatcher
+repo_url: https://github.com/johan162/EduMatcher
+edit_uri: edit/develop/miquiz/docs/
+
+docs_dir: docs
+site_dir: site
+
+theme:
+  name: material
+  font: false
+  logo: assets/logo.svg
+  favicon: assets/logo.svg
+  icon:
+    repo: material/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.instant
+    - navigation.tracking
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+extra_css:
+  - stylesheets/miquiz.css
+
+not_in_nav: |
+  /downloads/
+
+nav:
+  - Home: index.md
+  - Installing: install.md
+  - Running a course: operations.md
+  - Admin guide: admin-guide.md
+  - Student guide: student-guide.md
+  - Developing and releasing: development.md

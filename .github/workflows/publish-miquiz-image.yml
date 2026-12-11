@@ -107,13 +107,13 @@ jobs:
         run: poetry sync
 
       - name: Formatting (black)
-        run: poetry run black --check src tests
+        run: poetry run black --check src tests docs-build
 
       - name: Lint (flake8)
-        run: poetry run flake8 src tests
+        run: poetry run flake8 src tests docs-build
 
       - name: Types (mypy)
-        run: poetry run mypy src tests
+        run: poetry run mypy src tests docs-build
 
       - name: Types (pyright)
         run: poetry run pyright

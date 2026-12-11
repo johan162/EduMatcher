@@ -1,0 +1,24 @@
+# The miquiz handbook: one book built from the guides in ../docs/.
+#
+# Order comes from this manifest. Paths in `files` are relative to ../docs/,
+# except front matter, which is relative to this directory (book-only text
+# that the web site does not show). Every guide in ../docs/ except index.md
+# (the site's home page) must appear exactly once; a test checks that.
+title = "The miquiz Handbook"
+subtitle = "Running practice and real exams with the Market Infrastructure Quiz"
+author = "Johan Persson"
+
+[frontmatter]
+files = ["front/010-about-this-handbook.md"]
+
+[[parts]]
+title = "Setting up"
+files = ["install.md", "operations.md"]
+
+[[parts]]
+title = "Using miquiz"
+files = ["admin-guide.md", "student-guide.md"]
+
+[[parts]]
+title = "Developing miquiz"
+files = ["development.md"]

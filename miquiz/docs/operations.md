@@ -1,7 +1,7 @@
 # Running miquiz
 
 How to run a course with miquiz once it is installed
-([install.md](install.md)). Commands are shown for the container
+([Installing miquiz](install.md)). Commands are shown for the container
 (`podman compose exec miquiz …`). For a native install, run the same
 `miquiz-admin` command with `--data-dir`. Docker users replace `podman`
 with `docker`.

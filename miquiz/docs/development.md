@@ -3,13 +3,14 @@
 miquiz is its own Poetry project inside the EduMatcher repository. It does
 not import `edumatcher`, so it could move to its own repository unchanged.
 The design is in
-[`docs-design/EduMatcher-MIQuiz-WebApp.md`](../../docs-design/EduMatcher-MIQuiz-WebApp.md)
+[`docs-design/EduMatcher-MIQuiz-WebApp.md`](https://github.com/johan162/EduMatcher/blob/develop/docs-design/EduMatcher-MIQuiz-WebApp.md)
 and the work plan in
-[`docs-design/EduMatcher-MIQuiz-WebApp-Workplan.md`](../../docs-design/EduMatcher-MIQuiz-WebApp-Workplan.md).
+[`docs-design/EduMatcher-MIQuiz-WebApp-Workplan.md`](https://github.com/johan162/EduMatcher/blob/develop/docs-design/EduMatcher-MIQuiz-WebApp-Workplan.md).
 
 - [Setup and gates](#setup-and-gates)
 - [Tests worth knowing](#tests-worth-knowing)
 - [The container image](#the-container-image)
+- [Building this handbook](#building-this-handbook)
 - [Releasing](#releasing)
 
 ## Setup and gates
@@ -101,6 +102,27 @@ the build needs the proxy's CA. `make container-build` passes
 use another file, or `BUILD_CA=` for none. `compose … up --build` cannot pass
 the secret with every compose provider, so on such a network run
 `make container-build` first and then start without `--build`.
+
+## Building this handbook
+
+The guides in `docs/` are both a web site (MkDocs with Material) and a book:
+four PDFs (A4 and B5, each light or dark) and an EPUB. The book has its own
+cover and the app's colours and font. Everything the build uses is inside
+`miquiz/` (the kit in `docs-build/` and the optional Poetry group `docs`),
+so it works the same in a standalone checkout.
+
+```bash
+poetry install --with docs
+make docs-all       # dist/docs/*.pdf, dist/docs/*.epub and site/
+make docs-serve     # the site with live reload
+```
+
+It needs pandoc 3.8+, xelatex with the usual TeX Live collections and the
+DejaVu fonts, and Chrome or Chromium for the cover. See
+`docs-build/README.md` for the pipeline and how to write for both outputs.
+`.github/workflows/miquiz-docs.yml` builds everything on pull requests that
+touch the docs and on `miquiz-v*` tags, checks the EPUB with epubcheck, and
+keeps the books and the site as workflow artifacts.
 
 ## Releasing
 
