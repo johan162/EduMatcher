@@ -146,7 +146,7 @@ keeps the books and the site as workflow artifacts.
 ## Releasing
 
 Images are published to `ghcr.io/johan162/miquiz`, and the wheel and sdist
-to [PyPI](https://pypi.org/project/miquiz/), by
+to [PyPI](https://pypi.org/project/edumatcher-miquiz/), by
 `.github/workflows/publish-miquiz-image.yml` when a `miquiz-v*` tag is
 pushed. miquiz has its own version, in `miquiz/pyproject.toml`, and its own
 tags, so a miquiz release never publishes an EduMatcher wheel or images,
@@ -209,7 +209,7 @@ The workflow then:
 4. **pypi**: once the image is out, uploads the wheel and sdist that
    *verify* tested (not a rebuild) to PyPI. It uses the repository secret
    `PYPI_API_TOKEN`, the same one as EduMatcher's `publish-to-pypi.yml`.
-   That token must be allowed to upload to the `miquiz` project. The first
+   That token must be allowed to upload to the `edumatcher-miquiz` project. The first
    upload creates the project, which needs an account-wide token, since a
    token scoped to `edumatcher` cannot. A re-run skips files that are
    already on PyPI, which never accepts the same version twice.

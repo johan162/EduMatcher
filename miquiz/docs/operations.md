@@ -175,8 +175,8 @@ With compose: make a backup, set `MIQUIZ_TAG=1.3.0` in `.env`, then
 the database (a schema change, named in the release notes), set the old
 tag back.
 
-PyPI package: make a backup, `uv tool upgrade miquiz` (or
-`uv tool install miquiz==1.3.0`), and restart the service
+PyPI package: make a backup, `uv tool upgrade edumatcher-miquiz` (or
+`uv tool install edumatcher-miquiz==1.3.0`), and restart the service
 ([Upgrade](install-package.md#upgrade)). Native install from a checkout:
 `git pull` (or check out the new `miquiz-v*` tag),
 `poetry install --only main`, and restart the service.

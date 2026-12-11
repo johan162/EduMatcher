@@ -1,7 +1,7 @@
 # Running without a container
 
-miquiz is also published on PyPI as the package `miquiz`. Installing it
-gives two commands, `miquiz-srv` (the server) and `miquiz-admin` (setup,
+miquiz is also published on PyPI as the package `edumatcher-miquiz` (PyPI
+did not accept the shorter name). Installing it gives two commands, `miquiz-srv` (the server) and `miquiz-admin` (setup,
 admins, bank imports, backups). There is no container, no Poetry and no
 source checkout. This suits a teacher's laptop, or a Linux server where
 containers are not wanted.
@@ -37,7 +37,7 @@ containers are not wanted.
 ## Try it on your own machine
 
 ```bash
-uv tool install miquiz
+uv tool install edumatcher-miquiz
 export MIQUIZ_DATA_DIR=~/miquiz-data     # where all of miquiz's state lives
 miquiz-admin init
 miquiz-admin create-admin --email t@school.se --name "Ada Teacher"
@@ -80,7 +80,7 @@ uv installs (miquiz, its packages, and a Python 3.14 if needed) under
 ```bash
 sudo env UV_TOOL_DIR=/opt/miquiz/tools UV_TOOL_BIN_DIR=/opt/miquiz/bin \
     UV_PYTHON_INSTALL_DIR=/opt/miquiz/python \
-    "$(command -v uv)" tool install miquiz
+    "$(command -v uv)" tool install edumatcher-miquiz
 ```
 
 **2. Create the account and the data directory:**
@@ -197,7 +197,7 @@ On the server, a nightly backup in the `miquiz` account's crontab
 Make a backup first, then:
 
 ```bash
-uv tool upgrade miquiz                   # on your own machine
+uv tool upgrade edumatcher-miquiz                   # on your own machine
 ```
 
 On the server, upgrade with the same three variables as the install, then
@@ -207,11 +207,11 @@ restart:
 miquiz-admin backup
 sudo env UV_TOOL_DIR=/opt/miquiz/tools UV_TOOL_BIN_DIR=/opt/miquiz/bin \
     UV_PYTHON_INSTALL_DIR=/opt/miquiz/python \
-    "$(command -v uv)" tool upgrade miquiz
+    "$(command -v uv)" tool upgrade edumatcher-miquiz
 sudo systemctl restart miquiz
 ```
 
-- **Choosing the version.** `uv tool install miquiz==1.3.0` installs
+- **Choosing the version.** `uv tool install edumatcher-miquiz==1.3.0` installs
   exactly that release (or goes back to it). A release installed that way
   stays put: `uv tool upgrade` keeps to the `==1.3.0` until you install
   another version. For a course, pin the version you tested.
@@ -219,7 +219,7 @@ sudo systemctl restart miquiz
   for by number.
 - **A schema change.** A release that changes the database refuses to
   start against an older database and says so; it changes nothing. Install
-  the previous version again (`uv tool install miquiz==<old version>`) and
+  the previous version again (`uv tool install edumatcher-miquiz==<old version>`) and
   read the release notes.
 - `uv tool list` shows the installed version, and so does
   `miquiz-srv --version`.
@@ -227,7 +227,7 @@ sudo systemctl restart miquiz
 ## Uninstall
 
 ```bash
-uv tool uninstall miquiz
+uv tool uninstall edumatcher-miquiz
 ```
 
 That removes the program, not the data directory, which you delete
@@ -244,11 +244,11 @@ sudo userdel miquiz               # /var/lib/miquiz, the data, stays until you r
 ## Without uv
 
 Any tool that installs a Python package works, given a Python 3.14 or
-newer. With pipx: `pipx install miquiz`. With a plain virtual environment:
+newer. With pipx: `pipx install edumatcher-miquiz`. With a plain virtual environment:
 
 ```bash
 python3.14 -m venv /opt/miquiz
-/opt/miquiz/bin/pip install miquiz
+/opt/miquiz/bin/pip install edumatcher-miquiz
 /opt/miquiz/bin/miquiz-srv --version
 ```
 
@@ -259,7 +259,7 @@ guide is the same.
 
 | | Container | This package |
 |---|---|---|
-| Install | one command, needs Podman or Docker | `uv tool install miquiz` |
+| Install | one command, needs Podman or Docker | `uv tool install edumatcher-miquiz` |
 | Isolation | non-root user, read-only file system, no capabilities | what you set up (the service above comes close) |
 | Control | `miquiz.sh` (status, backup, upgrade with rollback, ...) | `miquiz-admin`, `uv`, and your service manager |
 | Upgrade rollback | automatic | install the previous version by hand |

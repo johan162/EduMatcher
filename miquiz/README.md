@@ -38,7 +38,7 @@ Without a container, with [uv](https://docs.astral.sh/uv/) (it fetches
 Python 3.14 if needed):
 
 ```bash
-uv tool install miquiz
+uv tool install edumatcher-miquiz
 export MIQUIZ_DATA_DIR=~/miquiz-data
 miquiz-admin init && miquiz-admin create-admin --email you@school.se --name "Your Name"
 miquiz-srv

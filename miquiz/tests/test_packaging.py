@@ -7,6 +7,7 @@ The templates and static files, htmx included, are listed in ``ASSETS``.
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import zipfile
@@ -38,7 +39,7 @@ def wheel(tmp_path_factory: pytest.TempPathFactory) -> zipfile.ZipFile:
         check=True,
         capture_output=True,
     )
-    [path] = list(out.glob("miquiz-*.whl"))
+    [path] = list(out.glob("edumatcher_miquiz-*.whl"))
     return zipfile.ZipFile(path)
 
 
@@ -83,3 +84,28 @@ def test_wheel_holds_no_tests_or_bank_answers(wheel: zipfile.ZipFile) -> None:
     names = wheel.namelist()
     assert not any(n.startswith("tests/") for n in names)
     assert not any(n.endswith("answers.json") for n in names)
+
+
+def test_the_distribution_is_edumatcher_miquiz(wheel: zipfile.ZipFile) -> None:
+    # PyPI refused "miquiz" as too similar to an existing project. Only the
+    # distribution is renamed: the import package and the commands are not.
+    [metadata] = [n for n in wheel.namelist() if n.endswith(".dist-info/METADATA")]
+    assert "\nName: edumatcher-miquiz\n" in wheel.read(metadata).decode()
+    [entry_points] = [n for n in wheel.namelist() if n.endswith("entry_points.txt")]
+    scripts = wheel.read(entry_points).decode()
+    assert "miquiz-srv=miquiz.cli:srv_main" in scripts.replace(" ", "")
+    assert "miquiz-admin=miquiz.cli:admin_main" in scripts.replace(" ", "")
+
+
+def test_install_commands_use_the_distribution_name() -> None:
+    # `uv tool install miquiz` would fetch someone else's project, or nothing.
+    bare = re.compile(r"(uv tool (install|upgrade|uninstall)|pipx? install)\s+miquiz\b")
+    files = [PROJECT / "README.md", PROJECT / "scripts" / "mkrelease.sh"]
+    files += sorted((PROJECT / "docs").glob("*.md"))
+    found = [
+        f"{path.name}: {line.strip()}"
+        for path in files
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if bare.search(line)
+    ]
+    assert not found, found

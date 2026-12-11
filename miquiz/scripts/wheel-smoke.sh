@@ -47,8 +47,8 @@ cleanup() {
 trap cleanup EXIT
 
 shopt -s nullglob
-wheels=("$DIST"/miquiz-*.whl)
-sdists=("$DIST"/miquiz-*.tar.gz)
+wheels=("$DIST"/edumatcher_miquiz-*.whl)
+sdists=("$DIST"/edumatcher_miquiz-*.tar.gz)
 shopt -u nullglob
 [[ ${#wheels[@]} -eq 1 && ${#sdists[@]} -eq 1 ]] ||
 	fail "expected one wheel and one sdist in $DIST, found: ${wheels[*]-} ${sdists[*]-}"

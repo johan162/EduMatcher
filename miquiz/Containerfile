@@ -63,7 +63,7 @@ COPY --from=build /build/requirements.txt /build/dist/ /tmp/install/
 RUN --mount=type=secret,id=build_ca,required=false \
     if [ -s /run/secrets/build_ca ]; then export PIP_CERT=/run/secrets/build_ca; fi \
  && pip install --compile --require-hashes -r /tmp/install/requirements.txt \
- && pip install --compile --no-deps /tmp/install/miquiz-*.whl \
+ && pip install --compile --no-deps /tmp/install/edumatcher_miquiz-*.whl \
  && rm -rf /tmp/install
 
 USER 10001:10001

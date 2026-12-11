@@ -22,7 +22,7 @@
 # pypi:    uploads the wheel and sdist that verify built and smoke-tested,
 #          only after the image is published, with the repository secret
 #          PYPI_API_TOKEN (the same one as EduMatcher's publish-to-pypi.yml;
-#          it must be allowed to upload to the PyPI project "miquiz"). A
+#          it must be allowed to upload to the PyPI project "edumatcher-miquiz"). A
 #          release candidate goes to PyPI too, as a pre-release, which pip
 #          and uv skip unless asked. Re-runs skip files already uploaded.
 name: Publish miquiz image to GHCR
