@@ -258,6 +258,7 @@ nav:
       - "Deterministic Verification of the Matching Engine": books/architecture-and-development/part-4-developing/030-verification.md
       - "Message Generator (`pm-msgen`)": books/architecture-and-development/part-4-developing/040-message-generation.md
       - "Container and Network Setup": books/architecture-and-development/part-4-developing/050-containers-and-networks.md
+      - "Reporting a Defect": books/architecture-and-development/part-4-developing/060-reporting-a-defect.md
       - "Exchange Experiments Roadmap": books/architecture-and-development/part-4-developing/070-extension-experiments.md
     - "Part IV: Releasing":
       - "The Release Process": books/architecture-and-development/part-5-releasing/010-release-process.md
