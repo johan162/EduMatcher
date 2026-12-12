@@ -5732,6 +5732,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pm-submit-bug-defect-report-to-github" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        pm-submit-bug — Defect Report to GitHub
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#see-also" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7442,6 +7453,34 @@
     
   
     Container and Network Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../architecture-and-development/part-4-developing/060-reporting-a-defect/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reporting a Defect
   
 
     
@@ -10428,6 +10467,12 @@ must be run from <code>~/.edumatcher</code>, where rule 4 finds <code>./data</co
 <td><code>pm-sim-forensics [--data DIR] [--out DIR]</code></td>
 <td>Cross-checks a stopped simulation run's records and writes a findings report</td>
 <td>Optional</td>
+</tr>
+<tr>
+<td><strong>pm-submit-bug</strong></td>
+<td><code>pm-submit-bug --title TEXT --happened TEXT --expected TEXT --setup TEXT --at UTC_TIME [options]</code></td>
+<td>Builds a defect report with its logs and forensics and files it as a GitHub issue; refuses an incomplete one</td>
+<td>No</td>
 </tr>
 </tbody>
 </table>
@@ -18968,6 +19013,205 @@ was not committed alongside a spec change.</p>
 <p>This tool is local build tooling — it edits source files under version
 control and does not participate in the ZeroMQ runtime message bus.</p>
 <p>See <a href="../../../protocols-and-clients/part-5-message-reference/010-message-reference/">Messages</a> for the generated message catalog itself.</p>
+<h2 id="pm-submit-bug-defect-report-to-github">pm-submit-bug — Defect Report to GitHub<a class="headerlink" href="#pm-submit-bug-defect-report-to-github" title="Permanent link">&para;</a></h2>
+<p>Builds a defect report from your description and the run's own records,
+writes it with every piece of evidence to a local directory, and files it as
+an issue on GitHub with the GitHub CLI (<code>gh</code>). It refuses to file a report a
+reader could not debug. <a href="../../../architecture-and-development/part-4-developing/060-reporting-a-defect/">Reporting a Defect</a>
+in the Architecture and Developer Guide explains what a report needs and why.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-71-1" name="__codelineno-71-1" href="#__codelineno-71-1"></a>pm-submit-bug<span class="w"> </span>--title<span class="w"> </span>TEXT<span class="w"> </span>--happened<span class="w"> </span>TEXT<span class="w"> </span>--expected<span class="w"> </span>TEXT
+<a id="__codelineno-71-2" name="__codelineno-71-2" href="#__codelineno-71-2"></a><span class="w">              </span><span class="o">(</span>--steps<span class="w"> </span>TEXT<span class="w"> </span><span class="p">|</span><span class="w"> </span>--seen-once<span class="o">)</span><span class="w"> </span>--setup<span class="w"> </span>TEXT<span class="w"> </span>--at<span class="w"> </span>UTC_TIME
+<a id="__codelineno-71-3" name="__codelineno-71-3" href="#__codelineno-71-3"></a><span class="w">              </span><span class="o">[</span>--data<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--forensics<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--window<span class="w"> </span>MIN<span class="o">]</span><span class="w"> </span><span class="o">[</span>--attach<span class="w"> </span>FILE<span class="w"> </span>...<span class="o">]</span>
+<a id="__codelineno-71-4" name="__codelineno-71-4" href="#__codelineno-71-4"></a><span class="w">              </span><span class="o">[</span>--out<span class="w"> </span>DIR<span class="o">]</span><span class="w"> </span><span class="o">[</span>--repo<span class="w"> </span>OWNER/NAME<span class="o">]</span><span class="w"> </span><span class="o">[</span>--dry-run<span class="o">]</span><span class="w"> </span><span class="o">[</span>-y<span class="o">]</span>
+</code></pre></div>
+<p><strong>The report</strong> (all required; <code>TEXT</code> may be <code>@FILE</code> to read it from a file,
+and <code>@@</code> starts a text with a literal <code>@</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--title TEXT</code></td>
+<td>One line, at most 256 characters: what is wrong</td>
+</tr>
+<tr>
+<td><code>--happened TEXT</code></td>
+<td>What happened</td>
+</tr>
+<tr>
+<td><code>--expected TEXT</code></td>
+<td>What you expected, and why</td>
+</tr>
+<tr>
+<td><code>--steps TEXT</code></td>
+<td>How to reproduce it</td>
+</tr>
+<tr>
+<td><code>--seen-once</code></td>
+<td>Not reproduced: seen once. Stands in for <code>--steps</code></td>
+</tr>
+<tr>
+<td><code>--setup TEXT</code></td>
+<td>How the exchange was run: container or local, configuration, simulation settings</td>
+</tr>
+<tr>
+<td><code>--at UTC_TIME</code></td>
+<td>When it happened, as ISO with an explicit UTC offset: <code>2026-12-11T16:58:00Z</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Evidence and submitting:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--data DIR</code></td>
+<td><code>EDUMATCHER_DATA_DIR</code></td>
+<td>The run's data directory</td>
+</tr>
+<tr>
+<td><code>--forensics DIR</code></td>
+<td><code>forensics/</code> beside the data directory</td>
+<td><code>pm-sim-forensics</code>' <code>--out</code> for this run</td>
+</tr>
+<tr>
+<td><code>--window MIN</code></td>
+<td><code>10</code></td>
+<td>Log rows this many minutes either side of <code>--at</code></td>
+</tr>
+<tr>
+<td><code>--attach FILE</code></td>
+<td>—</td>
+<td>Another text file, such as <code>pm-opctl-cli health</code> output; repeat for several</td>
+</tr>
+<tr>
+<td><code>--out DIR</code></td>
+<td><code>./edumatcher-defect-&lt;UTC time&gt;</code></td>
+<td>Where the report and bundle go; must not exist</td>
+</tr>
+<tr>
+<td><code>--repo OWNER/NAME</code></td>
+<td><code>johan162/EduMatcher</code></td>
+<td>The repository to file the issue in</td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>off</td>
+<td>Build the report and bundle, submit nothing; needs no <code>gh</code></td>
+</tr>
+<tr>
+<td><code>-y</code> / <code>--yes</code></td>
+<td>off</td>
+<td>Submit without asking first</td>
+</tr>
+<tr>
+<td><code>--version</code></td>
+<td>—</td>
+<td>Print version and exit</td>
+</tr>
+</tbody>
+</table>
+<p><strong>What it collects:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>From</th>
+<th>In the issue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Version and host</td>
+<td>The installed package, the OS</td>
+<td>In full</td>
+</tr>
+<tr>
+<td>The run's version</td>
+<td>The compiled configuration the engine started on, from the audit trail</td>
+<td>In full</td>
+</tr>
+<tr>
+<td>Log window</td>
+<td><code>log.db</code>: WARNING and above, <code>--window</code> minutes either side of <code>--at</code>; at most 20,000 rows, those nearest <code>--at</code></td>
+<td>Cut to fit, around <code>--at</code></td>
+</tr>
+<tr>
+<td>Diagnose</td>
+<td><code>pm-log-cli diagnose</code> over the whole log</td>
+<td>Cut to fit</td>
+</tr>
+<tr>
+<td>Forensics, for a simulation run</td>
+<td><code>report.md</code> and <code>findings.json</code> in <code>--forensics</code></td>
+<td>The report's facts, a count per status, every check that did not pass with three sample rows</td>
+</tr>
+<tr>
+<td>Attachments</td>
+<td><code>--attach</code></td>
+<td>Cut to fit, colour codes removed</td>
+</tr>
+</tbody>
+</table>
+<p><code>gh</code> cannot attach files to an issue, so the body carries each piece cut to
+fit GitHub's limit of 65,536 characters, and <code>--out</code> keeps the full files:
+<code>issue.md</code> (the body as filed), <code>log-window.txt</code>, <code>diagnose.txt</code>,
+<code>report.md</code>, <code>findings.json</code>, the attachments, and all of them in
+<code>&lt;out&gt;.tar.gz</code> for a maintainer who asks. The bundle's copies of <code>report.md</code>
+and <code>findings.json</code> leave out the data directory's path and have credentials
+redacted; <code>findings.json</code> keeps its <code>inputs</code>. A cut keeps the log rows
+nearest <code>--at</code> and says how many earlier and later rows are in the bundle.</p>
+<p><strong>It refuses</strong>, listing every problem at once and filing nothing, when:</p>
+<ul>
+<li>a field is missing or empty, or the title is more than one line or longer
+  than 256 characters;</li>
+<li><code>--at</code> has no offset or is not UTC, or falls outside the times <code>log.db</code> covers;</li>
+<li>the data directory has no <code>log.db</code>, or it cannot be read (another schema
+  version, a damaged file);</li>
+<li>the data directory is a simulation run (it holds <code>market_sim_state.json</code> or
+  <code>ai_swarm/</code>) and <code>--forensics</code> has no report, the report was made without
+  <code>--slow</code>, or its <code>inputs</code> do not match the data: a store or audit file has
+  another size or SHA-256, or an audit file is newer than the report. The
+  message gives the <code>pm-sim-forensics</code> command to run. The <code>inputs</code> are only
+  hashed once every other problem is fixed;</li>
+<li>what you wrote or attached has a line that looks like a credential
+  (<code>password: …</code>, <code>api_key = …</code>, <code>"token": "…"</code>), or an attachment comes from
+  the data directory's <code>ref_data/</code>, which holds the deployed configuration;</li>
+<li>an attachment cannot be read, is not text, or has the name of a file the
+  report writes (<code>issue.md</code>, <code>report.md</code>, <code>findings.json</code>, <code>log-window.txt</code>,
+  <code>diagnose.txt</code>, <code>&lt;out&gt;.tar.gz</code>);</li>
+<li><code>--out</code> exists;</li>
+<li>without <code>--dry-run</code>: <code>gh</code> is missing or not logged in to github.com
+  (<code>gh auth login</code>), or there is no terminal to confirm on and <code>--yes</code> was
+  not given.</li>
+</ul>
+<p>Before it asks, it names the file to read and lists each section of the
+body with its size: the issue is public, and log rows can name hosts,
+addresses and participants. Ctrl-C or end of input at the prompt is a no.</p>
+<p>Credential-looking values in the log rows and the forensics samples are
+replaced by <code>&lt;redacted&gt;</code> rather than refused, since you cannot edit them.
+Checking a simulation's report hashes every store and audit file, which
+takes a minute or so on a full day's run.</p>
+<p><strong>Exit codes:</strong> <code>0</code> submitted (or, with <code>--dry-run</code>, built); <code>1</code> not
+submitted: declined at the prompt, or <code>gh issue create</code> failed. The report
+in <code>--out</code> is kept. <code>2</code> refused.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-72-1" name="__codelineno-72-1" href="#__codelineno-72-1"></a>pm-sim-forensics<span class="w"> </span>--data<span class="w"> </span>~/.edumatcher-sim/data<span class="w"> </span>--slow
+<a id="__codelineno-72-2" name="__codelineno-72-2" href="#__codelineno-72-2"></a>pm-submit-bug<span class="w"> </span>--data<span class="w"> </span>~/.edumatcher-sim/data<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-72-3" name="__codelineno-72-3" href="#__codelineno-72-3"></a><span class="w">    </span>--title<span class="w"> </span><span class="s2">"Daily summary row wrong across midnight"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-72-4" name="__codelineno-72-4" href="#__codelineno-72-4"></a><span class="w">    </span>--happened<span class="w"> </span>@happened.md<span class="w"> </span>--expected<span class="w"> </span>@expected.md<span class="w"> </span>--seen-once<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-72-5" name="__codelineno-72-5" href="#__codelineno-72-5"></a><span class="w">    </span>--setup<span class="w"> </span><span class="s2">"container 0.90.0, s300-sim, 300 traders, EM_SPEED=24"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-72-6" name="__codelineno-72-6" href="#__codelineno-72-6"></a><span class="w">    </span>--at<span class="w"> </span><span class="m">2026</span>-12-11T23:59:58Z<span class="w"> </span>--attach<span class="w"> </span>health.txt<span class="w"> </span>--dry-run
+</code></pre></div>
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>
 <p><strong>Participant Guide:</strong></p>
 <ul>
