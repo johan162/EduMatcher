@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import os
 import shutil
 import socket
@@ -105,19 +106,53 @@ def free_ports(count: int) -> list[int]:
     come.
 
     Holding every socket open until all *count* have been bound makes a
-    duplicate impossible: the kernel cannot allocate a port it has already
-    given out. The window between closing them and the caller binding is
-    still a race against the rest of the machine, but that one is inherent to
-    asking for a port before you need it, and it is not the one that bites.
+    duplicate impossible within one call.
+
+    The ports are also taken from *below* the kernel's ephemeral range
+    (32768-60999 on Linux, 49152+ on macOS), never via ``bind(port 0)``.
+    An ephemeral port is free only until the caller binds it, and in that
+    window any outgoing ``connect()`` -- another xdist worker's ZMQ or HTTP
+    client -- may be handed the same number as its source port. On a slow CI
+    runner that window is wide enough to lose: the service then dies with
+    EADDRINUSE. The kernel never picks a source port outside the ephemeral
+    range, and each xdist worker scans its own block of it, so neither the
+    machine nor a sibling worker can take a port between the probe here and
+    the caller's bind.
     """
-    sockets = [socket.socket(socket.AF_INET, socket.SOCK_STREAM) for _ in range(count)]
+    picked: list[socket.socket] = []
     try:
-        for sock in sockets:
-            sock.bind(("127.0.0.1", 0))
-        return [int(sock.getsockname()[1]) for sock in sockets]
+        for _ in range(_PORT_BLOCK_SIZE):
+            if len(picked) == count:
+                break
+            port = _PORT_BLOCK_START + next(_port_cursor) % _PORT_BLOCK_SIZE
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            try:
+                sock.bind(("127.0.0.1", port))
+            except OSError:
+                sock.close()
+                continue
+            picked.append(sock)
+        if len(picked) < count:
+            raise RuntimeError(f"no {count} free ports in this worker's block")
+        return [int(sock.getsockname()[1]) for sock in picked]
     finally:
-        for sock in sockets:
+        for sock in picked:
             sock.close()
+
+
+def _port_block() -> tuple[int, int]:
+    """(start, size) of this xdist worker's share of ports 20000-32767."""
+    low, high = 20000, 32768
+    workers = int(os.environ.get("PYTEST_XDIST_WORKER_COUNT", "1"))
+    index = int(os.environ.get("PYTEST_XDIST_WORKER", "gw0").removeprefix("gw"))
+    size = (high - low) // max(workers, 1)
+    return low + index * size, size
+
+
+_PORT_BLOCK_START, _PORT_BLOCK_SIZE = _port_block()
+#: Advances on every probe, so a port just handed out is not offered again
+#: until the whole block has been cycled through.
+_port_cursor = itertools.count()
 
 
 def free_port() -> int:

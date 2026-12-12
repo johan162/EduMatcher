@@ -637,11 +637,9 @@ def test_a_failed_deploy_after_a_discard_says_the_state_is_gone(
 
 
 def _free_tcp_addr() -> str:
-    import socket
+    from tests.conftest import free_port
 
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return f"tcp://127.0.0.1:{s.getsockname()[1]}"
+    return f"tcp://127.0.0.1:{free_port()}"
 
 
 def _see_only_pid(monkeypatch: pytest.MonkeyPatch, pid: int) -> None:

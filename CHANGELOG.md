@@ -1,4 +1,4 @@
-## [v0.90.1] - 2026-12-12
+## [v0.90.2] - 2026-12-12
 
 Release Type: minor
 
@@ -13,6 +13,7 @@ This release adds a command for preparing and filing evidence-backed defect repo
 - Fixed inconsistent exam results across the miquiz student list, CSV export and group progress views
 - Fixed voided exam attempts to display as void and no longer offer feedback release
 - Fixed failed registration-code attempts to count toward miquiz sign-in rate limits
+- Fixed test port race condition
 
 ### 📚 Documentation
 - Added a defect-reporting chapter that explains how to capture live evidence before shutdown, preserve the run for forensics and review evidence before making it public
