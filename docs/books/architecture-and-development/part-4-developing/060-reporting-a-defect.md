@@ -10,6 +10,8 @@
     - Read the forensics report and know which part of it to attach
     - Pull the log rows, health output and container log that support the
       report, without attaching credentials
+    - File the report with `pm-submit-bug`, which collects the evidence and
+      refuses a report that is missing any of it
 
 
 ## Summary
@@ -26,7 +28,10 @@ happened and check it against the code. That takes five things:
 | 5 | **The supporting logs** | `pm-log-cli`, `pm-opctl-cli health`, the container log |
 
 Report it on GitHub, at <https://github.com/johan162/EduMatcher/issues>.
-One defect per issue.
+One defect per issue. `pm-submit-bug` builds the report from the run's
+records and files it for you; see [Filing it with `pm-submit-bug`](#filing-it-with-pm-submit-bug).
+The sections before it explain what goes into a report, for when you file
+one by hand.
 
 
 ## Before you report
@@ -258,6 +263,78 @@ maintainer asks for a store, send that one file, privately.
 from any YAML you attach. The structure of a configuration is what matters.
 
 
+## Filing it with `pm-submit-bug`
+
+<a id="pm-submit-bug-defect-report-to-github"></a>
+
+`pm-submit-bug` does the collecting above for you and files the issue with
+the GitHub CLI, `gh`. You write the description; it reads the rest from the
+run's data directory:
+
+- the version, OS and Python it runs on, and the version that compiled the
+  run's configuration, from the audit trail;
+- the WARNING and above rows of `log.db`, ten minutes either side of the time
+  you give (`--window` changes that). When they do not all fit, the issue
+  keeps the rows nearest that time;
+- `pm-log-cli diagnose` over the whole log;
+- for a simulation run, the forensics report: its facts, a count per status,
+  and every check that did not pass, with sample rows;
+- any text file you name with `--attach`, such as `health.txt`.
+
+It refuses to file a report that a reader could not debug, and lists
+everything that is missing at once. Every field is required, the time must be
+explicit UTC and inside the log, and a simulation run needs a `--slow`
+forensics report made on this very data. The tool checks that report's
+`inputs` against the data directory, so a report from before the run went on,
+or from another run, is refused too. Text that looks like a credential is
+refused, and so is any file from `ref_data/`.
+
+Install `gh` and log in once:
+
+```bash
+gh auth login
+```
+
+Then, with the run stopped and its forensics report written:
+
+```bash
+pm-sim-forensics --data ~/.edumatcher-sim/data --out ~/.edumatcher-sim/forensics --slow
+pm-submit-bug --data ~/.edumatcher-sim/data \
+    --title "Daily summary row wrong across midnight" \
+    --happened @happened.md --expected @expected.md --steps @steps.md \
+    --setup "container 0.90.0, s300-sim, 300 traders, EM_SPEED=24" \
+    --at 2026-12-11T23:59:58Z --attach health.txt
+```
+
+`@FILE` reads a field from a file, which is easier for anything longer than a
+line; `@@` starts a field with a literal `@`. Use `--seen-once` instead of `--steps` for a defect you could not make
+happen again.
+
+It writes everything to a new directory (`--out`, by default
+`./edumatcher-defect-<UTC time>`). Before it files the issue it names the file
+to read and lists each section with its size, then asks. The issue is public,
+and log rows can name hosts, addresses and participants, so read it:
+
+| File | What it is |
+|---|---|
+| `issue.md` | The issue body, exactly as filed |
+| `log-window.txt`, `diagnose.txt` | The full log extract and diagnose report |
+| `report.md`, `findings.json` | The forensics report, for a simulation run, without the data directory's path |
+| your attachments | As given, colour codes removed |
+| `<out>.tar.gz` | All of the above |
+
+`gh` cannot attach files to an issue, so the body carries each piece of
+evidence cut to fit GitHub's 65,536 characters, and the bundle keeps the full
+files. Drag the `.tar.gz` into the issue if it is small enough, or keep it for
+when a maintainer asks.
+
+Run it with `--dry-run` first to read `issue.md` before anything is filed; it
+needs no `gh`. `--repo` files the issue in another repository, a fork for
+example. The reference manual's
+[pm-submit-bug](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-submit-bug-defect-report-to-github)
+section lists every refusal and exit code.
+
+
 ## Checklist
 
 - Report on GitHub, one defect per issue, with the version, what happened,
@@ -268,3 +345,4 @@ from any YAML you attach. The structure of a configuration is what matters.
 - Add the process table, health, a narrow `pm-log-cli` window, `diagnose` and
   the container log.
 - Never attach the data directory or credentials.
+- Or let `pm-submit-bug` do all of this: `--dry-run` first, then file it.
