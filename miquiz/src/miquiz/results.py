@@ -28,6 +28,19 @@ MAX_TEMPLATE = 500
 COMPARISONS = ("none", "group_average", "percentile")
 _PREFIX = re.compile(r"^(\d+)-(.*)$")
 _POSSESSIVE = re.compile(r"-s(?=-|$)")
+# Chapters whose file name is shorter than their title, so that the heading's
+# id cannot be worked out from it. If a title changes in the book, *Check link*
+# on the settings page reports the chapter; correct it here.
+_ANCHORS = {
+    "02-orders-and-matching/15-indexes.md": "indexes-the-markets-single-number",
+    "02-orders-and-matching/16-benchmark-integrity.md": (
+        "benchmark-integrity-libor-the-fx-fix-and-the-anatomy-of-a-riggable-number"
+    ),
+    "03-risk-and-compliance/00-part.md": "part-iii-risk-compliance-and-post-trade",
+    "04-technology-and-infrastructure/09-fixed-income.md": (
+        "fixed-income-market-structure-where-the-order-book-model-breaks-down"
+    ),
+}
 
 
 # --- chapters -----------------------------------------------------------------------------------
@@ -87,7 +100,7 @@ def link_values(ref: str) -> dict[str, str]:
     directory, _, name = path.rpartition("/")
     stem = name[: -len(".md")] if name.endswith(".md") else name
     return {
-        "anchor": _anchor(stem),
+        "anchor": _ANCHORS.get(path) or _anchor(stem),
         "path": path,
         "dir": directory,
         "stem": stem,

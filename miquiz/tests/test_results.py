@@ -57,6 +57,10 @@ def test_chapter_links(template: str, href: str | None) -> None:
         ("02-o/15-traders-s.md", "traderss"),
         ("02-o/08-a-sell-side.md", "a-sell-side"),
         ("no-number.md", "no-number"),
+        (
+            "02-orders-and-matching/15-indexes.md",
+            "indexes-the-markets-single-number",
+        ),
     ],
 )
 def test_the_anchor_is_the_headings_id(ref: str, anchor: str) -> None:
