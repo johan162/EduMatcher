@@ -9143,7 +9143,7 @@ quieter than the day.</p>
 </tr>
 <tr>
 <td><strong>Engine latency</strong></td>
-<td>How long the matching engine takes per message over the last minute: order p50 and p99 with the number of samples behind them, the p99 with garbage-collection time taken out, the p99 of every other message, the longest GC pause and the share of time in GC. Below, the order latency and the longest GC pause over the range. See <a href="#reading-engine-latency">Reading engine latency</a></td>
+<td>How long the matching engine takes per message over the last minute: order p50 and p99 with the number of samples behind them, how long orders waited before the engine began handling them (<em>Order wait p99</em>), the p99 with garbage-collection time taken out, the p99 of every other message, the longest GC pause and the share of time in GC. Below, the order latency and the longest GC pause over the range. See <a href="#reading-engine-latency">Reading engine latency</a></td>
 </tr>
 <tr>
 <td><strong>Processes</strong></td>
@@ -9193,6 +9193,17 @@ honest:</p>
 <p>The maximum is the slowest <em>timed</em> message, so it can miss outliers that
 were not sampled; the longest GC pause and the process's loop lag cover the
 worst stalls.</p>
+<p><em>Order wait p99</em> is the other half of what a trader waits for. The engine
+handles one message at a time, so an order also waits behind every message
+before it. The wait runs from the moment the gateway sent the order (the time
+in its message id) to the moment the engine starts on it, over the same
+sampled orders. A few milliseconds is normal; hundreds of milliseconds at the
+open, when every participant sends at once, is the engine catching up. The
+tile turns yellow when the p99 stays above 500 ms for 90 seconds and red above
+2 s (<code>engine_queue_p99_ms</code>). A long wait with a small order p99 means the
+engine was busy with something other than orders: look at <em>Busy</em> and at the
+other-messages p99. The wait needs the gateway's and the engine's clocks to
+agree, which they do on one host.</p>
 <p><img alt="The trading activity and participants rows." src="../../../../assets/dash-gui/dashboard-trading.png" /></p>
 <p><em>Per-minute bars count a minute once it is over, so the current minute
 appears at the next refresh after it closes.</em></p>
@@ -9417,6 +9428,11 @@ needed when you open the GUIs from another machine.</p>
 <td>Session schedule row says "Timetable unavailable"</td>
 <td>No read-only key, or <code>pm-api-gwy</code> not reachable at <code>API_GATEWAY_URL</code></td>
 <td><code>curl localhost:8095/api/reference/schedule</code> shows the gateway's answer; set <code>PM_DASH_API_KEY</code> (the stacks do it for you)</td>
+</tr>
+<tr>
+<td>"Thresholds unavailable: … <code>monitor.thresholds.engine_queue_p99_ms</code> is missing"</td>
+<td>The deployed configuration was compiled by a version without that rule</td>
+<td>Compile and deploy the configuration again (<code>pm-config-deploy</code>); the compiler writes every rule</td>
 </tr>
 <tr>
 <td>Bands differ from <code>monitor.thresholds</code></td>

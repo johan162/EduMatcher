@@ -14940,6 +14940,13 @@ wire-format specification in the
 <td>engine.handle_samples: how many samples the percentiles stand on; below 100 the p99 is their maximum.</td>
 </tr>
 <tr>
+<td><code>queue_p99_ms</code></td>
+<td><code>float</code></td>
+<td>required</td>
+<td>ge 0, unit <code>duration_millis</code></td>
+<td>engine.queue_ms_p99: how long order-entry messages waited before the engine began handling them (since their gateway minted the message id), p99 over the same samples.</td>
+</tr>
+<tr>
 <td><code>other_p99_us</code></td>
 <td><code>float</code></td>
 <td>required</td>

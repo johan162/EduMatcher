@@ -9683,10 +9683,12 @@ This tree is normative for <em>shape</em>; §4–§6 are normative for <em>field
 <a id="__codelineno-0-220" name="__codelineno-0-220" href="#__codelineno-0-220"></a>  reject_pct_5m:                ? ThresholdBandSpec = {warn: 10,   crit: 30}
 <a id="__codelineno-0-221" name="__codelineno-0-221" href="#__codelineno-0-221"></a>  rss_growth_pct_1h:            ? ThresholdBandSpec = {warn: 50,   crit: 100}
 <a id="__codelineno-0-222" name="__codelineno-0-222" href="#__codelineno-0-222"></a>  heap_bloat_ratio:             ? ThresholdBandSpec = {warn: 1.5,  crit: 3}
-<a id="__codelineno-0-223" name="__codelineno-0-223" href="#__codelineno-0-223"></a>
-<a id="__codelineno-0-224" name="__codelineno-0-224" href="#__codelineno-0-224"></a>ThresholdBandSpec:
-<a id="__codelineno-0-225" name="__codelineno-0-225" href="#__codelineno-0-225"></a>  warn:                         ! Float                       ∈ &gt;= 0
-<a id="__codelineno-0-226" name="__codelineno-0-226" href="#__codelineno-0-226"></a>  crit:                         ! Float                       ∈ &gt;= 0; warn &lt; crit (disk_free_pct: warn &gt; crit)
+<a id="__codelineno-0-223" name="__codelineno-0-223" href="#__codelineno-0-223"></a>  engine_queue_p99_ms:          ? ThresholdBandSpec = {warn: 500,  crit: 2000}
+<a id="__codelineno-0-224" name="__codelineno-0-224" href="#__codelineno-0-224"></a>  stats_feed_lag_ms:            ? ThresholdBandSpec = {warn: 10000, crit: 30000}
+<a id="__codelineno-0-225" name="__codelineno-0-225" href="#__codelineno-0-225"></a>
+<a id="__codelineno-0-226" name="__codelineno-0-226" href="#__codelineno-0-226"></a>ThresholdBandSpec:
+<a id="__codelineno-0-227" name="__codelineno-0-227" href="#__codelineno-0-227"></a>  warn:                         ! Float                       ∈ &gt;= 0
+<a id="__codelineno-0-228" name="__codelineno-0-228" href="#__codelineno-0-228"></a>  crit:                         ! Float                       ∈ &gt;= 0; warn &lt; crit (disk_free_pct: warn &gt; crit)
 </code></pre></div>
 <hr />
 <h2 id="4-domain-sub-structures">4. Domain sub-structures<a class="headerlink" href="#4-domain-sub-structures" title="Permanent link">&para;</a></h2>

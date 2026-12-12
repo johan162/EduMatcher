@@ -9210,6 +9210,18 @@ and nothing is MISSING.</p>
 <td>&gt; 3</td>
 </tr>
 <tr>
+<td><code>engine_queue_p99_ms</code> — how long orders waited before the engine began handling them, from the time their gateway sent them, 99th percentile over the engine's last minute</td>
+<td>the engine</td>
+<td>&gt; 500 ms</td>
+<td>&gt; 2 000 ms</td>
+</tr>
+<tr>
+<td><code>stats_feed_lag_ms</code> — how far <code>pm-stats</code> runs behind the engine: the age of the oldest message it recorded since its previous beacon</td>
+<td><code>pm-stats</code></td>
+<td>&gt; 10 000 ms</td>
+<td>&gt; 30 000 ms</td>
+</tr>
+<tr>
 <td><code>loop_age_ms</code> (fixed) — time since the main loop last ticked</td>
 <td>a process</td>
 <td>&gt; 1 000 ms</td>
@@ -9281,12 +9293,12 @@ percentage still includes them.</p>
 is raised after five consecutive seconds over a warn level, so one noisy
 sample, or one late loop iteration, is not a breach. Exceptions: a critical
 level, an "any increase" rule and a loop already past the HUNG limit are
-raised at once; <code>engine_handle_p99_us</code> waits 90 seconds, because its figure
-covers the engine's last minute and a burst of a few slow messages holds it
-there for the whole minute. <code>engine_handle_p99_us</code> is also judged only when
-it stands on at least 100 sampled orders (<code>engine.handle_samples</code>): below
-that the p99 is just the slowest order of the minute, as after a quiet
-spell before the open. It clears (or eases
+raised at once; <code>engine_handle_p99_us</code> and <code>engine_queue_p99_ms</code> wait 90
+seconds, because their figures cover the engine's last minute and a burst of
+a few slow messages holds them there for the whole minute. Both are also
+judged only when they stand on at least 100 sampled orders
+(<code>engine.handle_samples</code>): below that the p99 is just the slowest order of
+the minute, as after a quiet spell before the open. It clears (or eases
 from critical to warning) only after thirty consecutive seconds at the lower
 level, each with the value back inside 80 % of the threshold it crossed, so a
 value hovering around a threshold produces one breach and one clear, not a
@@ -9366,6 +9378,14 @@ process counted meanwhile is partly the earlier day's (and the engine resets
 its daily trade counters at PRE_OPEN), so <code>pm-monitor</code> begins the day at zero
 for processes that started on an earlier day, as on the first start of a new
 <code>metrics.db</code>. A process that started today counts in full.</p>
+<p>At midnight the day's totals are exact only to one beacon interval. A
+process reports each counter as a running total every 2 seconds, and
+<code>pm-monitor</code> books each increase to the date on which it receives it. The
+increase reported by the first beacon after midnight belongs partly to the day
+before, and all of it is counted in the new day: with trading across
+midnight, a few seconds of trades move to the next date. The totals over
+both days are right. For trades by day to the trade, use clearing, which
+dates every trade by its own time.</p>
 <h2 id="metricsdb"><code>metrics.db</code><a class="headerlink" href="#metricsdb" title="Permanent link">&para;</a></h2>
 <p><code>&lt;data dir&gt;/metrics.db</code> (SQLite, WAL mode) holds:</p>
 <table>
@@ -9394,7 +9414,7 @@ for processes that started on an earlier day, as on the first start of a new
 </tr>
 <tr>
 <td><code>daily_totals</code></td>
-<td>Per trading date and series, the day's increments</td>
+<td>Per trading date and series, the day's increments, by the date they were received (exact to one beacon interval at midnight)</td>
 <td>For good</td>
 </tr>
 <tr>

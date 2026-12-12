@@ -10111,12 +10111,12 @@ from the persisted positions rather than overwriting them from flat.</p>
 <tr>
 <td><code>end_net_qty</code></td>
 <td>INTEGER</td>
-<td>Net quantity at last flush for this date</td>
+<td>Net quantity at the last flush for this date; never including a later date's trades, even when one flush holds trades from both sides of midnight</td>
 </tr>
 <tr>
 <td><code>end_avg_cost</code></td>
 <td>REAL</td>
-<td>Average cost at last flush, in ticks</td>
+<td>Average cost at last flush, in ticks (the same rule)</td>
 </tr>
 <tr>
 <td><code>end_unrealized_pnl</code></td>
