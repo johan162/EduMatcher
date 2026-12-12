@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Set a new miquiz version,the step before scripts/mkrelease.sh.
 #
+#   miquiz/scripts/mkbump.sh                    # print the current version
 #   miquiz/scripts/mkbump.sh 0.2.3 --dry-run
 #   miquiz/scripts/mkbump.sh 0.2.3
 #
@@ -31,6 +32,7 @@ show_bump_help() {
 🔖 miquiz Version Bump Script
 
 USAGE:
+    $0                      Print the current version and exit
     $0 X.Y.Z [--dry-run] [--help]
 
     Sets X.Y.Z in miquiz/pyproject.toml (poetry version), refreshes the
@@ -50,6 +52,10 @@ EOF
 }
 
 bump_main() {
+	if [[ $# -eq 0 ]]; then
+		project_version
+		exit 0
+	fi
 	local new=""
 	for arg in "$@"; do
 		case $arg in

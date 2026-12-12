@@ -109,6 +109,13 @@ def test_a_bump_sets_commits_and_pushes(repo: Path) -> None:
     assert "mkrelease.sh" in done.stdout
 
 
+def test_without_arguments_it_prints_the_current_version(repo: Path) -> None:
+    done = bump(repo)
+    assert (done.returncode, done.stdout, done.stderr) == (0, "0.1.1\n", "")
+    assert git(repo, "status", "--porcelain") == ""
+    assert bump(repo, "--dry-run").returncode == 1  # an option still needs a version
+
+
 def test_a_leading_v_is_accepted(repo: Path) -> None:
     assert bump(repo, "v0.1.2").returncode == 0
     assert 'version = "0.1.2"' in version_in(repo)
