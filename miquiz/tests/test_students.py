@@ -913,3 +913,58 @@ def test_a_whole_day_of_failures_does_not_survive_a_delete(db: Connection) -> No
         )
     delete(db, [ids["user"]])
     assert count(db, "login_failure") == 0
+
+
+# --- claim codes in bulk (review 2026-12, WP-MQZ01) ------------------------------------------
+
+
+def test_students_imported_without_codes_get_them_in_bulk_and_can_claim(
+    db: Connection,
+) -> None:
+    from miquiz import registration
+
+    add_setting(db, "require_claim_code", False)
+    parsed = parse_students(b"name,email\nAsa,asa@school.se\nBo,bo@school.se\n")
+    with transaction(db):
+        imported = students.apply_import(db, SECRET, parsed, actor_id=ACTOR, now=NOW)
+    assert imported.claim_codes == []
+    add_setting(db, "require_claim_code", True)
+    ids = [
+        u
+        for u in (users.get_by_email(db, e) for e in ("asa@school.se", "bo@school.se"))
+        if u
+    ]
+    with transaction(db):
+        items = students.regenerate_claim_codes(
+            db, SECRET, [u.id for u in ids], actor_id=ACTOR, now=NOW
+        )
+    assert [i.email for i in items] == ["asa@school.se", "bo@school.se"]
+    uid = registration.claim(
+        db,
+        SECRET,
+        email="asa@school.se",
+        code=items[0].code,
+        password="longpassword1",
+        repeat="longpassword1",
+        ip="10.0.0.5",
+        now=NOW,
+    )
+    assert uid == ids[0].id
+    assert len(audit_rows(db, "user.claim_code")) == 2
+
+
+def test_bulk_claim_codes_skip_students_who_cannot_claim(db: Connection) -> None:
+    unclaimed = make_user(db, "u@school.se", status="unclaimed")
+    active = make_account(db, "a@school.se")
+    pending = make_user(db, "p@school.se", status="pending")
+    admin = make_account(db, "t@school.se", role="admin")
+    with transaction(db):
+        items = students.regenerate_claim_codes(
+            db,
+            SECRET,
+            [active, pending, admin, unclaimed, 999],
+            actor_id=ACTOR,
+            now=NOW,
+        )
+    assert [i.email for i in items] == ["u@school.se"]
+    assert user_row(db, active)["claim_code_hash"] is None

@@ -538,3 +538,32 @@ def test_snapshot_survives_a_new_bank(
     ]
     assert before == after
     assert all(i.note != "changed" for i in attempts.items(db, aid))
+
+
+def test_saving_into_a_voided_attempt_says_it_was_voided(
+    db: Connection, active: int, student: int
+) -> None:
+    default(db, "practice", make(db, "P"))
+    aid = attempts.start(db, student, "practice", NOW)
+    attempts.void(db, aid, "wrong room", actor_id=ACTOR, now=NOW)
+    with pytest.raises(attempts.Closed, match="voided"):
+        attempts.save_answer(db, aid, student, 1, selected=1, flagged=False, now=NOW)
+
+
+def test_a_start_reads_the_bank_questions_once(
+    db: Connection, active: int, student: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    default(db, "practice", make(db, "P"))
+    version = bank_module.active_version(db)
+    assert version is not None
+    parsed: list[int] = []
+    real_loads = json.loads
+
+    def counting(text: Any, *args: Any, **kw: Any) -> Any:
+        if text == version.questions_json:
+            parsed.append(1)
+        return real_loads(text, *args, **kw)
+
+    monkeypatch.setattr(json, "loads", counting)
+    attempts.start(db, student, "practice", NOW)
+    assert len(parsed) == 1

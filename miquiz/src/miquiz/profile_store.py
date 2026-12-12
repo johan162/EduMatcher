@@ -305,6 +305,7 @@ def unarchive(
 ) -> None:
     stored = _require(conn, profile_id)
     if stored.archived:
+        check_prerequisite(conn, stored.profile)
         _set_archived(conn, stored, False, actor_id, now)
 
 

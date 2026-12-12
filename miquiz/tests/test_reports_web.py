@@ -204,3 +204,49 @@ def test_students_cannot_reach_statistics_or_reports(
         "/admin/reports/print",
     ):
         assert client.get(path).status_code == 403, path
+
+
+# --- one meaning of "real result" (review 2026-12, WP-MQZ02) ---------------------------------
+
+
+def test_a_pass_then_a_failed_retake_reads_passed_everywhere(
+    web: Web, db: Connection, active: int
+) -> None:
+    from miquiz import stats, students
+
+    make(db, "real", max_retries=2, lock_after_pass=False)
+    uid = make_account(db, "ann@school.se")
+    gid = make_group(db, "3A")
+    add_member(db, gid, uid)
+    sit(db, uid, "real", right=True)
+    sit(db, uid, "real", right=False)
+    csv_row = rows_of(web.get("/admin/reports/students.csv").content)[1]
+    listed = students.list_students(db, students.Filters(q="ann"))[0][0]
+    progress = stats.group_progress(db, gid)[0]
+    assert (csv_row[6], csv_row[7]) == ("2", "passed")
+    assert (listed.real_result, progress.real_result, progress.real_count) == (
+        "passed",
+        "passed",
+        2,
+    )
+
+
+def test_an_open_real_attempt_reads_in_progress_and_is_not_counted(
+    web: Web, db: Connection, active: int
+) -> None:
+    from miquiz import stats, students
+
+    make(db, "real")
+    uid = make_account(db, "ann@school.se")
+    gid = make_group(db, "3A")
+    add_member(db, gid, uid)
+    attempts.start(db, uid, "real", NOW)
+    csv_row = rows_of(web.get("/admin/reports/students.csv").content)[1]
+    listed = students.list_students(db, students.Filters(q="ann"))[0][0]
+    progress = stats.group_progress(db, gid)[0]
+    assert (csv_row[6], csv_row[7]) == ("0", "in progress")
+    assert (listed.real_result, progress.real_result, progress.real_count) == (
+        "in progress",
+        "in progress",
+        0,
+    )

@@ -465,7 +465,8 @@ number of groups. Groups are used for registration codes, bulk assignment
 **Deleting a group** removes its memberships and its assignments. Students
 and their attempts are untouched, and their profiles resolve again by the
 rules of §6.2. The confirmation page lists how many students will change
-resolved profile. The default group for self-registration (§11) cannot be
+resolved profile (as built: it shows the number of members and of the
+group's assignments, not a per-student resolution). The default group for self-registration (§11) cannot be
 deleted until the setting is changed.
 
 ## 6. Exam profiles, assignment and the attempt lifecycle

@@ -34,6 +34,7 @@ files = [
   "030-verification.md",
   "040-message-generation.md",
   "050-containers-and-networks.md",
+  "060-reporting-a-defect.md",
   "070-extension-experiments.md",
 ]
 

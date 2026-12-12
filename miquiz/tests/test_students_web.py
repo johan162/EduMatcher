@@ -252,6 +252,7 @@ def test_the_bulk_form_has_every_action_and_the_token(db: Connection, web: Web) 
         "disable",
         "enable",
         "reset",
+        "claim_codes",
         "add_group",
         "remove_group",
         "assign_practice",
@@ -970,3 +971,42 @@ def test_the_secret_in_the_app_matches_the_file(web: Web, config: Config) -> Non
         "/admin/groups/new", {"name": "G"}
     )  # any action that ends in a flash message reads the key
     assert web.client.app.state.secret == config.secret_key_path.read_bytes()  # type: ignore[attr-defined]
+
+
+def test_bulk_new_claim_codes_give_a_one_time_csv_for_unclaimed_students(
+    db: Connection, web: Web
+) -> None:
+    unclaimed = student(db, "u@school.se", "Una", status="unclaimed")
+    active = student(db, "a@school.se", "Alpha")
+    pending = student(db, "p@school.se", "Pia", status="pending")
+    response = web.post(
+        "/admin/students/bulk",
+        {
+            "action": "claim_codes",
+            "ids": [str(i) for i in (unclaimed, active, pending)],
+        },
+    )
+    assert response.status_code == 200
+    assert "no-store" in response.headers["cache-control"]
+    href = parse(response.text).find("form", class_="download").attr("action")
+    lines = web.post(href).content.decode("utf-8-sig").splitlines()
+    assert lines[0] == "name,email,claim_code" and len(lines) == 2
+    name, email, code = lines[1].split(",")
+    assert (name, email) == ("Una", "u@school.se")
+    stored = db.execute(
+        "SELECT claim_code_hash FROM user WHERE id = ?", (unclaimed,)
+    ).fetchone()[0]
+    assert claims.verify(SECRET_OF(db, web), email, code, stored)
+    assert web.post(href).status_code == 404
+
+
+def test_bulk_new_claim_codes_without_unclaimed_students_says_so(
+    db: Connection, web: Web
+) -> None:
+    active = student(db, "a@school.se", "Alpha")
+    page = web.follow(
+        web.post(
+            "/admin/students/bulk", {"action": "claim_codes", "ids": [str(active)]}
+        )
+    )
+    assert any("claim" in text for _, text in alerts_on(parse(page.text)))

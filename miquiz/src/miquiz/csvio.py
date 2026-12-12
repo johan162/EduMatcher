@@ -8,7 +8,8 @@ with its reason, so the preview can show every problem at once.
 
 Writing guards against formula injection. A cell that starts with ``=``,
 ``+``, ``-``, ``@``, a tab or a carriage return is prefixed with an
-apostrophe, because a spreadsheet would otherwise run it as a formula. The
+apostrophe, because a spreadsheet would otherwise run it as a formula; a
+plain number (``-0.250``) is left as it is. The
 text of a name or a group is *not* altered on the way in: it is stored as
 typed and escaped when it is shown or exported.
 """
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from dataclasses import dataclass
 
 from miquiz.repo.users import InvalidEmail, normalise_email
@@ -31,6 +33,7 @@ _NAME_COLUMNS = {"name"}
 _EMAIL_COLUMNS = {"email", "e-mail"}
 _GROUP_COLUMNS = {"groups", "group"}
 _FORMULA_STARTERS = ("=", "+", "-", "@", "\t", "\r")
+_PLAIN_NUMBER = re.compile(r"-?\d+(\.\d+)?")
 
 
 class CsvError(ValueError):
@@ -179,7 +182,10 @@ def parse_students(data: bytes) -> ParsedCsv:
 
 
 def csv_safe(cell: str) -> str:
-    """Stop a spreadsheet from running ``cell`` as a formula."""
+    """Stop a spreadsheet from running ``cell`` as a formula. A plain number
+    such as ``-0.250`` cannot be one and is left alone, so it stays a number."""
+    if _PLAIN_NUMBER.fullmatch(cell):
+        return cell
     return "'" + cell if cell.startswith(_FORMULA_STARTERS) else cell
 
 

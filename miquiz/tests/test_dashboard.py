@@ -175,3 +175,22 @@ def test_latest_submissions_skips_open_and_void_attempts(db: Connection) -> None
     make_attempt(db, make_user(db, "a@school.se"), profile, bank)
     make_attempt(db, make_user(db, "b@school.se"), profile, bank, status="void")
     assert dashboard.latest_submissions(db) == []
+
+
+def test_unclaimed_students_without_a_code_are_flagged_while_codes_are_required(
+    db: Connection,
+) -> None:
+    make_user(db, "u@school.se", status="unclaimed")  # no claim_code_hash
+    make_user(db, "v@school.se", status="unclaimed")
+    alert = next(a for a in dashboard.alerts(db) if a.code == "unclaimed_without_code")
+    assert "2 unclaimed students" in alert.text
+    assert alert.href == "/admin/students?status=unclaimed"
+    add_setting(db, "require_claim_code", False)
+    assert "unclaimed_without_code" not in kinds(db)
+
+
+def test_unclaimed_students_with_codes_raise_no_alert(db: Connection) -> None:
+    uid = make_user(db, "u@school.se", status="unclaimed")
+    with transaction(db):
+        db.execute("UPDATE user SET claim_code_hash = 'x' WHERE id = ?", (uid,))
+    assert "unclaimed_without_code" not in kinds(db)

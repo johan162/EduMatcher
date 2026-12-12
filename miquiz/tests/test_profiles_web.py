@@ -469,3 +469,21 @@ def test_default_profiles_in_settings(web: Web, db: Connection, active: int) -> 
         "/admin/settings", settings_form(default_practice_profile_id=str(real))
     )
     assert wrong.status_code == 400 and "practice profile" in wrong.text
+
+
+def test_a_bank_file_over_its_limit_is_named_not_a_bare_413(
+    web: Web, db: Connection, bank: SyntheticBank
+) -> None:
+    big = bank.questions_path.read_bytes() + b" " * (5 * 1024 * 1024 + 100_000)
+    answers = bank.answers_path.read_bytes() + b" " * 1_000_000
+    response = web.post(
+        "/admin/bank/upload",
+        files={
+            "questions": ("questions.json", big, "application/json"),
+            "answers": ("answers.json", answers, "application/json"),
+        },
+    )
+    assert response.status_code == 400
+    text = parse(response.text).find("main").text()
+    assert "questions.json is larger than the 5 MB limit" in text
+    assert count(db, "bank_version") == 0

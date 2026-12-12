@@ -17,7 +17,7 @@ through the code, the development workflow, verification, and releases.
 |---|---|
 | **I. Architecture** | Why the system is a set of processes on a message bus, how they are connected, the design decisions and data flows behind the message architecture — buffers, shutdown and resilience included — a guided tour of the whole design, and the formats of its data files |
 | **II. Inside the engine** | The order book's data structures and matching algorithm, and one order's path through the engine, step by step |
-| **III. Developing** | Setting up, the development loop, deterministic verification, message generation, containers and networks, and ideas for extensions |
+| **III. Developing** | Setting up, the development loop, deterministic verification, message generation, containers and networks, reporting a defect with a forensics report, and ideas for extensions |
 | **IV. Releasing** | How a release is produced and published |
 
 ## Where to start

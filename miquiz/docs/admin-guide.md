@@ -9,7 +9,8 @@ course are in [Running miquiz](operations.md).
 
 The first page after signing in. It counts active students, accounts
 waiting for approval and exams in progress, and lists what *needs your
-attention*: an unsaved time zone, no active question bank, profiles the bank
+attention*: an unsaved time zone, no active question bank, unclaimed
+students without a claim code, profiles the bank
 cannot satisfy, students in two groups with different profiles, real exams
 that had to reuse questions the student had already seen, and untimed exams
 left open for more than a day. Each alert links to the page that fixes it.
@@ -55,7 +56,8 @@ could have seen most of a real exam's questions in practice.
 *Students → Add a student* or *Import from CSV* (`name,email[,groups]`).
 Hand out the claim codes from the one-time `claim-codes.csv`. Select
 students for bulk actions: add to or remove from a group, assign a profile,
-grant extra attempts, reset passwords, approve, disable, or delete.
+grant extra attempts, reset passwords, make new claim codes, approve,
+disable, or delete.
 
 A **group** gives all its members the same practice and real profile,
 optionally with a time window for the real exam (in the school time zone).
@@ -76,7 +78,9 @@ marks, whatever feedback level the student saw. From the review you can:
 
 - **Force submit** an exam that is still open (it is graded at once).
 - **Void** an attempt, with a reason (a fire alarm, a technical fault). It
-  then does not count towards the student's attempts or in statistics.
+  then does not count towards the student's attempts, pass status or
+  statistics. The student's result page says "Void: does not count" and
+  shows your reason, so write it for the student.
 - **Raise the feedback level** after the exam period, so students can see
   more. A warning says when that would reveal questions the student may
   meet again in a retake.

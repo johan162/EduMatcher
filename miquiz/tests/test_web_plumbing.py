@@ -90,7 +90,8 @@ def test_the_app_has_a_one_shot_store(app: FastAPI) -> None:
 
 def test_each_big_path_has_its_own_limit() -> None:
     assert security.body_limit("/login") == security.DEFAULT_BODY_LIMIT == 64 * 1024
-    assert security.body_limit("/admin/bank/upload") == 6 * 1024 * 1024
+    # Both bank files at their 5 MB limit, plus room for the multipart framing.
+    assert security.body_limit("/admin/bank/upload") == 10 * 1024 * 1024 + 64 * 1024
     assert security.body_limit("/admin/students/import") == 1_500_000
     assert (
         security.body_limit("/admin/students/bulk")

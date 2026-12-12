@@ -29,6 +29,7 @@ from datetime import datetime
 from statistics import mean, median
 
 from miquiz.db import Connection, from_db_time, to_db_time
+from miquiz.students import real_results
 
 BINS = 20  # 5 % each (§10.2)
 LOW_FACILITY = 0.3
@@ -354,38 +355,35 @@ class ProgressRow:
 
 def group_progress(conn: Connection, group_id: int) -> list[ProgressRow]:
     """Students of a group × (practice count, best practice %, real attempts,
-    real result); void attempts never count (§10.2)."""
+    real result); void attempts never count (§10.2). Real attempts and the
+    result follow ``students.real_results``, like every other page."""
     rows: list[ProgressRow] = []
     members = conn.execute(
         "SELECT u.id, u.name FROM grp_member m JOIN user u ON u.id = m.user_id"
         " WHERE m.grp_id = ? AND u.role = 'student' ORDER BY fold(u.name), u.id",
         (group_id,),
     ).fetchall()
+    real = real_results(conn, [m["id"] for m in members])
     for m in members:
-        found = conn.execute(
-            "SELECT kind, status, score, max_score, passed FROM attempt"
-            " WHERE user_id = ? AND status <> 'void' ORDER BY started_at, id",
+        practice = conn.execute(
+            "SELECT score, max_score FROM attempt WHERE user_id = ?"
+            " AND kind = 'practice' AND status = 'submitted'",
             (m["id"],),
         ).fetchall()
-        practice = [
-            a for a in found if a["kind"] == "practice" and a["status"] == "submitted"
-        ]
-        real = [a for a in found if a["kind"] == "real"]
         best = max(
             (100 * a["score"] / a["max_score"] for a in practice if a["max_score"]),
             default=None,
         )
-        result = "–"
-        if real:
-            latest = real[-1]
-            if latest["status"] == "in_progress":
-                result = "in progress"
-            elif any(a["passed"] for a in real if a["status"] == "submitted"):
-                result = "passed"
-            else:
-                result = "failed"
+        mine = real.get(m["id"])
         rows.append(
-            ProgressRow(m["id"], m["name"], len(practice), best, len(real), result)
+            ProgressRow(
+                m["id"],
+                m["name"],
+                len(practice),
+                best,
+                mine.attempts if mine else 0,
+                (mine.result if mine else None) or "–",
+            )
         )
     return rows
 

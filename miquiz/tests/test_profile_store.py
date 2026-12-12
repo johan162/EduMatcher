@@ -493,3 +493,26 @@ def test_practice_progress_counts_on_the_prerequisite(
     progress = assignments.practice_progress(db, uid, real_profile)
     assert progress is not None
     assert (progress.done, progress.needed, progress.passed) == (1, 2, False)
+
+
+def test_a_real_profile_with_an_archived_prerequisite_cannot_be_restored(
+    db: Connection, active_bank: int
+) -> None:
+    practice = create(db, prof("Drill"))
+    real = create(
+        db,
+        prof(
+            "Final",
+            "real",
+            min_practice_attempts=1,
+            prerequisite_practice_profile_id=practice,
+        ),
+    )
+    with transaction(db):
+        profile_store.archive(db, real, actor_id=ACTOR, now=NOW)
+        profile_store.archive(db, practice, actor_id=ACTOR, now=NOW)
+    with pytest.raises(ProfileError, match="Drill"):
+        with transaction(db):
+            profile_store.unarchive(db, real, actor_id=ACTOR, now=NOW)
+    stored = profile_store.get(db, real)
+    assert stored is not None and stored.archived

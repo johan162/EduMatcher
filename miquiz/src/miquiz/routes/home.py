@@ -35,8 +35,7 @@ def admin_home(
     figures = dashboard.counts(conn, clock(), zone)
     routes = list(request.app.routes)
     alerts = [
-        # A link is offered only to a page that exists; a later work package
-        # builds the page and the link appears.
+        # A link is offered only to a page that exists (never a dead link).
         (
             a,
             (

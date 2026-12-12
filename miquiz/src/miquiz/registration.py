@@ -18,7 +18,9 @@ mistyped password) is reported precisely: that reveals nothing. Everything
 that depends on the database or the switches is reported with one generic
 message (``Refused``), so neither form can be used to learn which e-mails
 have accounts or which codes exist. Failed claims count as failed sign-ins
-for the login throttle (§5.4); the route checks the throttle first.
+for the login throttle (§5.4), and so does a wrong registration code, under
+``REGISTER_KEY`` for the client's address; the routes check the throttle
+first.
 
 Password hashing (about 50 ms) runs before the write transaction, so the
 database is never locked while it runs.
@@ -26,6 +28,7 @@ database is never locked while it runs.
 
 from __future__ import annotations
 
+import logging
 import re
 from dataclasses import dataclass
 from datetime import datetime
@@ -36,6 +39,13 @@ from miquiz.db import Connection, transaction
 from miquiz.passwords import PasswordPolicyError, check_policy, hash_password
 from miquiz.repo import users
 from miquiz.repo.users import InvalidEmail, normalise_email
+
+log = logging.getLogger("miquiz")
+
+# The throttle key wrong registration codes are recorded under. It is no
+# e-mail address, so it never matches an account; the failures count only
+# towards the per-address rule of ``throttle.assess``.
+REGISTER_KEY = "register:"
 
 REGISTER_REFUSED = (
     "The account could not be created. Check your e-mail address and the "
@@ -133,8 +143,12 @@ def _clean_name(name: str) -> str:
     return clean
 
 
+class _WrongCode(Refused):
+    """A needed registration code was missing or wrong."""
+
+
 def _group_for(conn: Connection, code: str) -> int | None:
-    """The group to join; raises Refused when a needed code is missing or wrong."""
+    """The group to join; raises _WrongCode when a needed code is missing or wrong."""
     if settings.get(conn, "require_reg_code"):
         clean = code.strip()
         row = (
@@ -143,7 +157,7 @@ def _group_for(conn: Connection, code: str) -> int | None:
             else None
         )
         if row is None:
-            raise Refused(REGISTER_REFUSED)
+            raise _WrongCode(REGISTER_REFUSED)
         return int(row[0])
     default = settings.get(conn, "default_group_id")
     if default is None:
@@ -160,6 +174,7 @@ def register(
     password: str,
     repeat: str,
     code: str,
+    ip: str,
     now: datetime,
 ) -> Registered:
     """Create a self-registered student, in its own transaction.
@@ -167,14 +182,22 @@ def register(
     Raises ``FormProblem`` for a mistake in the form (or registration being
     switched off, which is no secret) and ``Refused`` for a wrong code, a
     domain off the allow-list or an e-mail that already has an account. An
-    existing account is never changed.
+    existing account is never changed. A wrong or missing code is recorded
+    as a failed sign-in of ``ip`` (``REGISTER_KEY``), so guessing codes is
+    slowed down by the throttle and leaves a trace.
     """
     if not settings.get(conn, "registration_enabled"):
         raise FormProblem("Self-registration is switched off. Ask your teacher.")
     clean_name = _clean_name(name)
     address = _address(email)
     _check_password(password, repeat, address)
-    group_id = _group_for(conn, code)
+    try:
+        group_id = _group_for(conn, code)
+    except _WrongCode:
+        with transaction(conn):
+            throttle.record_failure(conn, REGISTER_KEY, ip, now)
+        log.warning("registration with a wrong code from %s", ip)
+        raise
     if not domain_allowed(address, list(settings.get(conn, "email_allow_list"))):
         raise Refused(REGISTER_REFUSED)
     status = "pending" if settings.get(conn, "require_approval") else "active"

@@ -118,9 +118,19 @@ def test_a_new_group_has_no_code_and_one_can_be_set(db: Connection) -> None:
 
 
 @pytest.mark.parametrize(
-    "code", ["abc", "x" * 33, "has space", "åäö12345", "semi;colon", "<b>1234</b>"]
+    "code",
+    [
+        "abc",
+        "Q7ZK",
+        "abcdefg",
+        "x" * 33,
+        "has space",
+        "åäö12345",
+        "semi;colon",
+        "<b>1234</b>",
+    ],
 )
-def test_codes_are_four_to_32_plain_characters(db: Connection, code: str) -> None:
+def test_codes_are_eight_to_32_plain_characters(db: Connection, code: str) -> None:
     gid = create(db)
     with pytest.raises(GroupError, match="code"):
         with transaction(db):
@@ -320,3 +330,12 @@ def test_delete_impact_matches_what_delete_does(db: Connection) -> None:
     assert groups.delete_impact(db, gid) == groups.DeleteImpact(
         members=1, assignments=1
     )
+
+
+def test_an_eight_character_code_is_accepted(db: Connection) -> None:
+    gid = create(db)
+    with transaction(db):
+        assert (
+            groups.set_reg_code(db, gid, "abcdefgh", actor_id=ACTOR, now=NOW)
+            == "abcdefgh"
+        )

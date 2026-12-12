@@ -1,3 +1,26 @@
+## [v0.90.1] - 2026-12-12
+
+Release Type: minor
+
+### 📋 Summary
+This release adds a command for preparing and filing evidence-backed defect reports. It also includes miquiz 0.3.0 updates for student registration and exam reporting.
+
+### ✨ Additions
+- Added `pm-submit-bug` to assemble a defect report from a focused log extract, diagnostics, simulation forensics and optional text attachments. Use `--dry-run` to review the issue and local archive before filing on GitHub.
+- Added bulk claim-code generation in miquiz and a dashboard alert for unclaimed students without a code
+
+### 🐛 Bug Fixes
+- Fixed inconsistent exam results across the miquiz student list, CSV export and group progress views
+- Fixed voided exam attempts to display as void and no longer offer feedback release
+- Fixed failed registration-code attempts to count toward miquiz sign-in rate limits
+
+### 📚 Documentation
+- Added a defect-reporting chapter that explains how to capture live evidence before shutdown, preserve the run for forensics and review evidence before making it public
+- Documented `pm-submit-bug` in the CLI reference and refreshed the Exchange Intro back cover
+
+### 🛠 Internal
+- Added regression tests for defect-report validation and bundling, and for miquiz registration, attempts and reporting
+
 ## [v0.90.0] - 2026-12-12
 
 Release Type: major

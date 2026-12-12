@@ -8,7 +8,7 @@ build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
 name = "edumatcher"
-version = "0.90.0"
+version = "0.90.1"
 description = "Educational multi-process trading simulator"
 authors = ["Johan Persson <johan162@gmail.com>"]
 readme = "README.md"
@@ -78,6 +78,7 @@ pm-audit    = "edumatcher.audit.main:main"
 pm-audit-cli = "edumatcher.audit.cli:main"
 pm-audit-replay = "edumatcher.audit.replay.cli:main"
 pm-sim-forensics = "edumatcher.sim_forensics.cli:main"
+pm-submit-bug = "edumatcher.submit_bug.cli:main"
 pm-sim-scenarios = "edumatcher.sim_scenarios.cli:main"
 pm-clearing = "edumatcher.clearing.main:main"
 pm-clearing-cli = "edumatcher.clearing.cli:main"

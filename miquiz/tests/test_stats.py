@@ -255,3 +255,8 @@ def test_charts_are_svg_with_classes_and_escaped_labels() -> None:
     bars = str(charts.bars([("<script>", 50.0)], marker=70, title="t"))
     assert "<script>" not in bars and "&lt;script&gt;" in bars
     assert str(charts.histogram([], pass_percent=None, title="t")) == ""
+
+
+def test_bar_labels_round_down_like_every_other_percent() -> None:
+    bars = str(charts.bars([("A", 69.96)], marker=70, title="t"))
+    assert "69.9 %" in bars and "70 %" not in bars

@@ -149,7 +149,7 @@ def review(
             for x in attempts.LEVELS
             if attempts.LEVELS.index(x) > attempts.LEVELS.index(level)
         ]
-        if level
+        if level and attempt.status == "submitted"
         else []
     )
     return render(

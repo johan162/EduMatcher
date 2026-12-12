@@ -5,8 +5,10 @@ Both forms are used before signing in, so they carry the double-submit
 token of the login form (``require_pre_csrf``). A successful claim, and a
 registration that needs no approval, sign the student straight in. Claims
 share the login throttle: a blocked (e-mail, computer) pair is refused before
-anything is checked, and the claim handler is ``async`` for the same reason
-as the login handler (a delay is an ``await``, not a blocked thread).
+anything is checked. A wrong registration code counts as a failed sign-in of
+the computer's address, so many of them slow registration down from that
+address. Both handlers are ``async`` for the same reason as the login
+handler (a delay is an ``await``, not a blocked thread).
 """
 
 from __future__ import annotations
@@ -76,35 +78,47 @@ def _start_session(
 
 
 @router.post("/register", dependencies=[Depends(require_pre_csrf)])
-def register(
+async def register(
     request: Request,
     conn: Db,
     config: Cfg,
     clock: Now,
+    sleep: Annotated[Sleep, Depends(get_sleep)],
     name: Text = "",
     email: Text = "",
     reg_code: Annotated[str, Form(max_length=64)] = "",
     password: Secret = "",
     repeat: Secret = "",
 ) -> Response:
+    ip = request.client.host if request.client else "unknown"
     now = clock()
-    try:
-        result = registration.register(
-            conn,
-            name=name,
-            email=email,
-            password=password,
-            repeat=repeat,
-            code=reg_code,
-            now=now,
-        )
-    except (registration.FormProblem, registration.Refused) as exc:
-        return _register_page(
-            request, conn, config, status=400, register_error=str(exc)
-        )
-    if result.status == "pending":
-        return render(request, "registered.html")
-    return signed_in_redirect(_start_session(conn, result.user_id, now), config)
+    # Wrong codes count for this address (REGISTER_KEY); only the per-address
+    # delay applies, so a class behind one address is never shut out.
+    decision = await run_in_threadpool(throttle.assess, conn, email, ip, now)
+    if decision.delay:
+        await sleep(decision.delay)
+
+    def attempt() -> Response:
+        try:
+            result = registration.register(
+                conn,
+                name=name,
+                email=email,
+                password=password,
+                repeat=repeat,
+                code=reg_code,
+                ip=ip,
+                now=now,
+            )
+        except (registration.FormProblem, registration.Refused) as exc:
+            return _register_page(
+                request, conn, config, status=400, register_error=str(exc)
+            )
+        if result.status == "pending":
+            return render(request, "registered.html")
+        return signed_in_redirect(_start_session(conn, result.user_id, now), config)
+
+    return await run_in_threadpool(attempt)
 
 
 @router.post("/claim", dependencies=[Depends(require_pre_csrf)])

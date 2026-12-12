@@ -2961,6 +2961,67 @@ _DEVELOPER_TOOLS: tuple[CommandInfo, ...] = (
             "Local build tooling; does not participate in the ZeroMQ runtime message bus.",
         ),
     ),
+    CommandInfo(
+        name="pm-submit-bug",
+        category="Developer Tools",
+        title="Defect Report to GitHub",
+        summary="Builds a defect report with its logs and forensics and files it as a GitHub issue; refuses an incomplete one.",
+        synopsis=(
+            "pm-submit-bug --title TEXT --happened TEXT --expected TEXT",
+            "              (--steps TEXT | --seen-once) --setup TEXT --at UTC_TIME",
+            "              [--data DIR] [--forensics DIR] [--window MIN] [--attach FILE ...]",
+            "              [--out DIR] [--repo OWNER/NAME] [--dry-run] [-y]",
+        ),
+        description=(
+            "Reads the run's own records -- the version that compiled the run, "
+            "the WARNING and above rows of log.db nearest --at, pm-log-cli's "
+            "diagnose report, and for a "
+            "simulation run the pm-sim-forensics report -- and writes them with "
+            "the description to --out as issue.md and a .tar.gz bundle. Then, "
+            "after asking, files issue.md with `gh issue create`.",
+            "Refuses, naming everything missing at once, unless every field is "
+            "given, --at is an explicit UTC time the log covers, and a "
+            "simulation run (market_sim_state.json or ai_swarm/ in the data "
+            "dir) has a --slow forensics report made on this very data (its "
+            "inputs' sizes and SHA-256 are checked). Refuses text or an "
+            "attachment that looks like a credential, a binary or unreadable "
+            "attachment or one named like a file the report writes, and any "
+            "file from ref_data/; credentials in the records are redacted.",
+            "gh cannot attach files: the body carries each piece of evidence "
+            "cut to fit GitHub's 65,536-character limit, and the bundle keeps "
+            "the full files. Before asking, it lists what goes public. TEXT may "
+            "be @FILE to read it from a file; @@ starts it with a literal @.",
+        ),
+        options=(
+            Option("--title TEXT", "-", "One line, at most 256 characters", "the report"),  # fmt: skip
+            Option("--happened TEXT", "-", "What happened", "the report"),
+            Option("--expected TEXT", "-", "What you expected, and why", "the report"),
+            Option("--steps TEXT", "-", "How to reproduce it", "the report"),
+            Option("--seen-once", "off", "Not reproduced (instead of --steps)", "the report"),  # fmt: skip
+            Option("--setup TEXT", "-", "How the exchange was run", "the report"),
+            Option("--at UTC_TIME", "-", "When it happened, ISO with Z", "the report"),  # fmt: skip
+            Option("--data DIR", "resolved from $EDUMATCHER_DATA_DIR", "The run's data directory", "evidence"),  # fmt: skip
+            Option("--forensics DIR", "<data dir>/../forensics", "pm-sim-forensics' --out for this run", "evidence"),  # fmt: skip
+            Option("--window MIN", "10", "Log rows this many minutes either side of --at", "evidence"),  # fmt: skip
+            Option("--attach FILE", "-", "Another text file (repeatable)", "evidence"),  # fmt: skip
+            Option("--out DIR", "./edumatcher-defect-<UTC time>", "Report and bundle; must not exist", "submitting"),  # fmt: skip
+            Option("--repo OWNER/NAME", "johan162/EduMatcher", "GitHub repository", "submitting"),  # fmt: skip
+            Option("--dry-run", "off", "Build everything, submit nothing", "submitting"),  # fmt: skip
+            Option("-y, --yes", "off", "Submit without asking first", "submitting"),
+            Option("--version", "-", "Print the version and exit"),
+        ),
+        related=("pm-sim-forensics", "pm-log-cli", "pm-opctl-cli"),
+        doc_anchor="pm-submit-bug-defect-report-to-github",
+        doc_page="../../../docs/books/architecture-and-development/part-4-developing/060-reporting-a-defect.md",
+        examples=(
+            "pm-sim-forensics --data ~/.edumatcher-sim/data --slow",
+            "pm-submit-bug --data ~/.edumatcher-sim/data --title 'B4 row wrong across midnight' --happened @happened.md --expected @expected.md --seen-once --setup 'container 0.90.0, s300-sim, EM_SPEED=24' --at 2026-12-11T23:59:58Z --dry-run",
+        ),
+        notes=(
+            "Exit 0: submitted (or built, with --dry-run). Exit 1: not submitted (declined at the prompt, or gh failed); the report is kept. Exit 2: refused.",  # fmt: skip
+            "Needs the GitHub CLI, logged in (`gh auth login`), unless --dry-run.",
+        ),
+    ),
 )
 
 

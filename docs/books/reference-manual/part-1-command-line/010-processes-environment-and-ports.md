@@ -291,6 +291,7 @@ must be run from `~/.edumatcher`, where rule 4 finds `./data`.
 | **pm-ralf-spy**  | `pm-ralf-spy --role ROLE [--channels CH] [--symbols SYM] [--ping-interval SEC] [--format human\|json]` | Read-only RALF protocol spy — connects to `pm-ralf-gwy` and prints every line it sends | Optional |
 | **pm-dc-spy**    | `pm-dc-spy [--gateway GW_ID] [--replay-of ID] [--format human\|json]` | Read-only drop-copy spy — connects to the engine's drop-copy `PUB` socket (:5557) and prints every fill event | Optional |
 | **pm-sim-forensics** | `pm-sim-forensics [--data DIR] [--out DIR]` | Cross-checks a stopped simulation run's records and writes a findings report | Optional |
+| **pm-submit-bug** | `pm-submit-bug --title TEXT --happened TEXT --expected TEXT --setup TEXT --at UTC_TIME [options]` | Builds a defect report with its logs and forensics and files it as a GitHub issue; refuses an incomplete one | No |
 
 
 ## Port Reference
@@ -4350,6 +4351,115 @@ This tool is local build tooling — it edits source files under version
 control and does not participate in the ZeroMQ runtime message bus.
 
 See [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) for the generated message catalog itself.
+
+
+## pm-submit-bug — Defect Report to GitHub
+
+Builds a defect report from your description and the run's own records,
+writes it with every piece of evidence to a local directory, and files it as
+an issue on GitHub with the GitHub CLI (`gh`). It refuses to file a report a
+reader could not debug. [Reporting a Defect](../../architecture-and-development/part-4-developing/060-reporting-a-defect.md)
+in the Architecture and Developer Guide explains what a report needs and why.
+
+```bash
+pm-submit-bug --title TEXT --happened TEXT --expected TEXT
+              (--steps TEXT | --seen-once) --setup TEXT --at UTC_TIME
+              [--data DIR] [--forensics DIR] [--window MIN] [--attach FILE ...]
+              [--out DIR] [--repo OWNER/NAME] [--dry-run] [-y]
+```
+
+**The report** (all required; `TEXT` may be `@FILE` to read it from a file,
+and `@@` starts a text with a literal `@`):
+
+| Flag | Description |
+|---|---|
+| `--title TEXT` | One line, at most 256 characters: what is wrong |
+| `--happened TEXT` | What happened |
+| `--expected TEXT` | What you expected, and why |
+| `--steps TEXT` | How to reproduce it |
+| `--seen-once` | Not reproduced: seen once. Stands in for `--steps` |
+| `--setup TEXT` | How the exchange was run: container or local, configuration, simulation settings |
+| `--at UTC_TIME` | When it happened, as ISO with an explicit UTC offset: `2026-12-11T16:58:00Z` |
+
+**Evidence and submitting:**
+
+| Flag | Default | Description |
+|---|---|---|
+| `--data DIR` | `EDUMATCHER_DATA_DIR` | The run's data directory |
+| `--forensics DIR` | `forensics/` beside the data directory | `pm-sim-forensics`' `--out` for this run |
+| `--window MIN` | `10` | Log rows this many minutes either side of `--at` |
+| `--attach FILE` | — | Another text file, such as `pm-opctl-cli health` output; repeat for several |
+| `--out DIR` | `./edumatcher-defect-<UTC time>` | Where the report and bundle go; must not exist |
+| `--repo OWNER/NAME` | `johan162/EduMatcher` | The repository to file the issue in |
+| `--dry-run` | off | Build the report and bundle, submit nothing; needs no `gh` |
+| `-y` / `--yes` | off | Submit without asking first |
+| `--version` | — | Print version and exit |
+
+**What it collects:**
+
+| Evidence | From | In the issue |
+|---|---|---|
+| Version and host | The installed package, the OS | In full |
+| The run's version | The compiled configuration the engine started on, from the audit trail | In full |
+| Log window | `log.db`: WARNING and above, `--window` minutes either side of `--at`; at most 20,000 rows, those nearest `--at` | Cut to fit, around `--at` |
+| Diagnose | `pm-log-cli diagnose` over the whole log | Cut to fit |
+| Forensics, for a simulation run | `report.md` and `findings.json` in `--forensics` | The report's facts, a count per status, every check that did not pass with three sample rows |
+| Attachments | `--attach` | Cut to fit, colour codes removed |
+
+`gh` cannot attach files to an issue, so the body carries each piece cut to
+fit GitHub's limit of 65,536 characters, and `--out` keeps the full files:
+`issue.md` (the body as filed), `log-window.txt`, `diagnose.txt`,
+`report.md`, `findings.json`, the attachments, and all of them in
+`<out>.tar.gz` for a maintainer who asks. The bundle's copies of `report.md`
+and `findings.json` leave out the data directory's path and have credentials
+redacted; `findings.json` keeps its `inputs`. A cut keeps the log rows
+nearest `--at` and says how many earlier and later rows are in the bundle.
+
+**It refuses**, listing every problem at once and filing nothing, when:
+
+- a field is missing or empty, or the title is more than one line or longer
+  than 256 characters;
+- `--at` has no offset or is not UTC, or falls outside the times `log.db` covers;
+- the data directory has no `log.db`, or it cannot be read (another schema
+  version, a damaged file);
+- the data directory is a simulation run (it holds `market_sim_state.json` or
+  `ai_swarm/`) and `--forensics` has no report, the report was made without
+  `--slow`, or its `inputs` do not match the data: a store or audit file has
+  another size or SHA-256, or an audit file is newer than the report. The
+  message gives the `pm-sim-forensics` command to run. The `inputs` are only
+  hashed once every other problem is fixed;
+- what you wrote or attached has a line that looks like a credential
+  (`password: …`, `api_key = …`, `"token": "…"`), or an attachment comes from
+  the data directory's `ref_data/`, which holds the deployed configuration;
+- an attachment cannot be read, is not text, or has the name of a file the
+  report writes (`issue.md`, `report.md`, `findings.json`, `log-window.txt`,
+  `diagnose.txt`, `<out>.tar.gz`);
+- `--out` exists;
+- without `--dry-run`: `gh` is missing or not logged in to github.com
+  (`gh auth login`), or there is no terminal to confirm on and `--yes` was
+  not given.
+
+Before it asks, it names the file to read and lists each section of the
+body with its size: the issue is public, and log rows can name hosts,
+addresses and participants. Ctrl-C or end of input at the prompt is a no.
+
+Credential-looking values in the log rows and the forensics samples are
+replaced by `<redacted>` rather than refused, since you cannot edit them.
+Checking a simulation's report hashes every store and audit file, which
+takes a minute or so on a full day's run.
+
+**Exit codes:** `0` submitted (or, with `--dry-run`, built); `1` not
+submitted: declined at the prompt, or `gh issue create` failed. The report
+in `--out` is kept. `2` refused.
+
+```bash
+pm-sim-forensics --data ~/.edumatcher-sim/data --slow
+pm-submit-bug --data ~/.edumatcher-sim/data \
+    --title "Daily summary row wrong across midnight" \
+    --happened @happened.md --expected @expected.md --seen-once \
+    --setup "container 0.90.0, s300-sim, 300 traders, EM_SPEED=24" \
+    --at 2026-12-11T23:59:58Z --attach health.txt --dry-run
+```
 
 
 ## See also
