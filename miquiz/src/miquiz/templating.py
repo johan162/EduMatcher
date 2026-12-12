@@ -18,7 +18,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 from starlette.templating import Jinja2Templates
 
-from miquiz import flash, settings
+from miquiz import __version__, flash, settings
 from miquiz.db import connect
 from miquiz.deps import get_config, get_secret
 from miquiz.navigation import links_for
@@ -119,6 +119,7 @@ def _shell_context(request: Request | None) -> dict[str, Any]:
         else []
     )
     return {
+        "app_version": __version__,
         "user": user,
         "csrf_token": csrf,
         "nav": nav,

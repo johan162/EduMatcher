@@ -1,10 +1,11 @@
-"""*Admin → Question bank*: versions, upload, activation and a read-only
+"""*Admin → Question bank*: versions, upload, activation, deletion and a read-only
 browser (design §4.1, §6.1, §10.1; workplan MQ8).
 
 Upload validates the pair and lists every problem by rule and question id;
 nothing is stored unless the whole pair is valid. Activation first asks
 which profiles in use the new version could not satisfy, and needs a second
-confirmation when there are any. The browser shows the key and the
+confirmation when there are any. Only a version that is not active and that
+no exam was drawn from can be deleted. The browser shows the key and the
 explanations: it is for admins checking content, never for students.
 """
 
@@ -157,6 +158,44 @@ def activate_version(
     if bank.get_version(conn, vid) is None:
         raise HTTPException(status_code=404)
     return _activate(request, conn, vid, user.id, clock, confirm == "yes")
+
+
+def _version_row(conn: Connection, vid: int) -> bank.VersionRow:
+    for row in bank.list_versions(conn):
+        if row.id == vid:
+            return row
+    raise HTTPException(status_code=404)
+
+
+@router.get("/admin/bank/{vid:int}/delete")
+def delete_page(
+    request: Request, user: AdminUser, conn: Db, vid: VersionId
+) -> Response:
+    version = _version_row(conn, vid)
+    reason = bank.why_kept(active=version.active, attempts=version.attempts)
+    return render(request, "bank_delete.html", {"version": version, "reason": reason})
+
+
+@router.post("/admin/bank/{vid:int}/delete")
+def delete_version(
+    request: Request,
+    user: AdminUser,
+    conn: Db,
+    clock: Now,
+    vid: VersionId,
+    confirm: Annotated[str, Form()] = "",
+) -> Response:
+    if confirm != "yes":
+        raise HTTPException(status_code=400, detail="Confirm the deletion first.")
+    try:
+        bank.delete(conn, vid, now=clock(), actor_id=user.id)
+    except bank.UnknownBankVersion:
+        raise HTTPException(status_code=404) from None
+    except bank.BankInUse as exc:
+        message = Message("bad", f"Version {vid} was not deleted. {exc}")
+    else:
+        message = Message("ok", f"Version {vid} is deleted.")
+    return redirect_with_flash(request, "/admin/bank", message)
 
 
 # --- the browser ----------------------------------------------------------------------------------

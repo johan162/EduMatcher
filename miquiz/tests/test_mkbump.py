@@ -15,10 +15,13 @@ GIT = shutil.which("git")
 pytestmark = pytest.mark.skipif(GIT is None, reason="git not installed")
 
 # Stands in for poetry: `version X` rewrites pyproject.toml as poetry does,
-# `install` succeeds unless FAIL_INSTALL is set.
+# `install` succeeds unless FAIL_INSTALL is set. No `sed -i`: GNU and BSD (macOS)
+# sed disagree about its argument.
 FAKE_POETRY = """#!/bin/sh
 case "$1" in
-version) sed -i "s/^version = .*/version = \\"$2\\"/" pyproject.toml ;;
+version)
+    new=$(sed "s/^version = .*/version = \\"$2\\"/" pyproject.toml) &&
+        printf '%s\\n' "$new" >pyproject.toml ;;
 install) [ -z "$FAIL_INSTALL" ] ;;
 *) exit 2 ;;
 esac

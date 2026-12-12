@@ -238,6 +238,15 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
   padding: 0.5rem 1rem;
 }
 
+.brand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  max-width: 100%;
+}
+.app-version { color: var(--text-muted); font-size: 0.8rem; }
+
 .wordmark {
   display: inline-flex;
   flex-wrap: wrap; /* on a narrow screen the mark sits above the name */

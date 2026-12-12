@@ -23,10 +23,11 @@ from miquiz.db import Connection
 from miquiz.grading import display_percent
 
 MIN_COHORT = 5
-PLACEHOLDERS = frozenset({"path", "dir", "stem", "html"})
+PLACEHOLDERS = frozenset({"anchor", "path", "dir", "stem", "html"})
 MAX_TEMPLATE = 500
 COMPARISONS = ("none", "group_average", "percentile")
 _PREFIX = re.compile(r"^(\d+)-(.*)$")
+_POSSESSIVE = re.compile(r"-s(?=-|$)")
 
 
 # --- chapters -----------------------------------------------------------------------------------
@@ -62,22 +63,44 @@ def validate_link_template(template: str) -> str:
     unknown = sorted(names - PLACEHOLDERS)
     if unknown:
         raise ValueError(
-            "the book link may only use {path}, {dir}, {stem} and {html}, not "
-            + ", ".join("{" + n + "}" for n in unknown)
+            "the book link may only use {anchor}, {path}, {dir}, {stem} "
+            "and {html}, not " + ", ".join("{" + n + "}" for n in unknown)
         )
     return text
+
+
+def _anchor(stem: str) -> str:
+    """The id of the chapter's heading where the book is one web page.
+
+    MkDocs makes it from the title, and the file name is the same title with
+    a number in front: ``04-the-participants`` → ``the-participants``. An
+    apostrophe is a dash in the file name but nothing in the id, so
+    ``the-exchange-s-memory`` is ``the-exchanges-memory``.
+    """
+    match = _PREFIX.match(stem)
+    return _POSSESSIVE.sub("s", match[2] if match else stem)
+
+
+def link_values(ref: str) -> dict[str, str]:
+    """What each placeholder of the template stands for, for one chapter."""
+    path = ref.strip("/")
+    directory, _, name = path.rpartition("/")
+    stem = name[: -len(".md")] if name.endswith(".md") else name
+    return {
+        "anchor": _anchor(stem),
+        "path": path,
+        "dir": directory,
+        "stem": stem,
+        "html": f"{directory}/{stem}.html" if directory else f"{stem}.html",
+    }
 
 
 def chapter_link(ref: str, template: str) -> str | None:
     """The URL for ``ref`` from the template, or None without a template."""
     if not template:
         return None
-    path = ref.strip("/")
-    directory, _, name = path.rpartition("/")
-    stem = name[: -len(".md")] if name.endswith(".md") else name
-    html = f"{directory}/{stem}.html" if directory else f"{stem}.html"
     try:
-        return template.format(path=path, dir=directory, stem=stem, html=html)
+        return template.format(**link_values(ref))
     except KeyError, IndexError, ValueError:
         return None  # a template saved before validation existed
 

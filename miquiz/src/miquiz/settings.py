@@ -43,8 +43,11 @@ DEFAULTS: dict[str, Any] = {
     "default_practice_profile_id": None,
     "default_real_profile_id": None,
     # Chapter links on result pages (§8, Q5): "" = plain labels; otherwise an
-    # http(s) URL with {path}, {dir}, {stem} and {html} placeholders.
-    "book_link_template": "",
+    # http(s) URL with the placeholders of results.link_values. The published
+    # book is one web page, so {anchor} picks the chapter's heading on it.
+    "book_link_template": (
+        "https://johan162.github.io/market-sim/docs/how-exchange-works/#{anchor}"
+    ),
     # What a result page says about others (§8.1): none, group_average or
     # percentile.
     "comparison": "none",

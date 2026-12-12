@@ -23,6 +23,7 @@ from miquiz.datadir import (
 )
 from miquiz.db import DatabaseCopyError, connect, transaction
 from tests.conftest import FROZEN_AT
+from tests.people_helpers import wal_is_empty
 
 needs_non_root = pytest.mark.skipif(
     hasattr(os, "geteuid") and os.geteuid() == 0,
@@ -76,8 +77,8 @@ def test_init_creates_the_layout_with_safe_modes(data_dir: Path) -> None:
     assert mode(config.backups_dir) == 0o700
     assert mode(config.imports_dir) == 0o700
     assert len(config.secret_key_path.read_bytes()) == SECRET_KEY_BYTES
-    # The WAL is checkpointed and removed when init closes the database.
-    assert not (data_dir / "miquiz.db-wal").exists()
+    # The WAL is checkpointed when init closes the database.
+    assert wal_is_empty(config.db_path)
 
 
 def test_init_creates_a_missing_data_dir(tmp_path: Path) -> None:

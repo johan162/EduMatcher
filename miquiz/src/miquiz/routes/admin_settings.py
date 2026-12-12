@@ -16,7 +16,15 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 
-from miquiz import groups, profile_store, registration, results, settings, timefmt
+from miquiz import (
+    groups,
+    linkcheck,
+    profile_store,
+    registration,
+    results,
+    settings,
+    timefmt,
+)
 from miquiz.auth import AdminUser
 from miquiz.clock import Clock
 from miquiz.db import Connection, transaction
@@ -77,6 +85,10 @@ def _page(
             ),
             "zones": time_zones(),
             "delimiters": DELIMITERS,
+            "book_link_default": settings.DEFAULTS["book_link_template"],
+            "book_link_paged": "https://example.org/book/{dir}/{stem}/",
+            "book_link_ref": linkcheck.EXAMPLE_REF,
+            "book_link_values": results.link_values(linkcheck.EXAMPLE_REF),
             "zone_confirmed": settings.is_set(conn, "time_zone"),
         },
         status=status,
@@ -186,6 +198,15 @@ def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list
 
 
 Field = Annotated[str, Form(max_length=MAX_PRIVACY + 1000)]
+
+
+@router.post("/admin/settings/check-book-link")
+def check_book_link(
+    request: Request, user: AdminUser, conn: Db, book_link_template: Field = ""
+) -> Response:
+    """Try the book link as typed, without saving anything (htmx)."""
+    report = linkcheck.check(conn, book_link_template)
+    return render(request, "_book_link_check.html", {"report": report})
 
 
 @router.post("/admin/settings")
