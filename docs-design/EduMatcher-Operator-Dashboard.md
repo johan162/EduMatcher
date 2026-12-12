@@ -577,7 +577,7 @@ engine memory", which is the operationally useful number.
 | `engine.handle_us_p50` / `_p99` / `_max` | G | | **Order entry** (new, cancel, amend, quote, combo, OCO) only: `time.perf_counter_ns()` around the dispatch of **1 message in 16** (plus every message until an order is timed in a window), percentiles over the samples of the **last 60 s**, at most 1024 (A4.10 decision; revised, see below) |
 | `engine.handle_us_p99_ex_gc` | G | | The same p99 with each sample's GC time (from `gc.callbacks`) taken out |
 | `engine.handle_samples` | G | | Samples behind the percentiles; under 100 the nearest-rank p99 is their maximum |
-| `engine.queue_ms_p99` | G | | Order entry: how long each sampled message waited before its dispatch, wall clock at dispatch minus the time in its sender's ULID `msg_id` (transit plus the PULL queue), p99 over the same samples; messages without an envelope are left out (WP-HPL06) |
+| `engine.queue_ms_p99` | G | | Order entry: how long each sampled message waited before its dispatch, wall clock at dispatch minus the time in its sender's ULID `msg_id` (transit plus the PULL queue), p99 over the same samples; messages without an envelope are left out (WP-HPL06). Rule `engine_queue_p99_ms`, judged like `engine_handle_p99_us` (90 s, 100 samples); the dashboard's *Order wait p99* tile |
 | `engine.other_us_p99` / `_max` | G | | Every other PULL message: heartbeats, connects, queries (book snapshots, order lists), admin |
 | `engine.gc_pause_us_max` | G | | Longest single collection in the last 60 s, every collection timed via `gc.callbacks` |
 | `engine.gc_time_pct` | G | | Share of the beacon interval spent in GC |
@@ -855,6 +855,8 @@ Static, from configuration (§14), evaluated every second in `pm-monitor`:
 | Process RSS growth | > 50 % over 1 h | > 100 % over 1 h |
 | Reject ratio (exchange) | > 10 % / 5 min | > 30 % / 5 min |
 | `engine.book_heap_bloat_ratio` | > 1.5 | > 3 |
+| Engine `queue_ms_p99` (order wait; WP-HPL06) | > 500 ms for 90 s | > 2 000 ms |
+| `stats.feed_lag_ms` (Soak Lessons R5) | > 10 000 ms | > 30 000 ms |
 | `md.disconnects{slow_client}`, `gwy.slow_client_disconnects`, `api.dropped_events`, `stats.feed_gaps` | any increase in 5 min | — |
 
 A breach or clear produces a `THRESHOLD` event and a single `WARNING` /
@@ -964,7 +966,7 @@ never re-derives a figure. Summary of the generated records:
 | `HostStats` | `cpu_pct`, `cpu_per_core[]`, `load1`/`load5`/`load15`, `mem_total/used/available_bytes`, `swap_used_bytes`, `disk_free/total_bytes`, `files[]` of `FileSize{name, size_bytes}` |
 | `ProcessHealth` | `key`, `process`, `instance` (null), `host`, `group` (EXCHANGE/BOT), `pid`, `state` (7 values, §10), `restarted_recently`, `starting` (B2), `uptime_sec`, `rss_bytes`, `cpu_pct`, `threads`, `fds` (null), `loop_age_ms`, `loop_lag_ms`, `last_beacon_age_ms`, `spark{rss[], cpu[]}` (≤ 60 each), `metrics[]` (the latest beacon's `MetricSample`s, as sent) |
 | `RateStats` | `today`, `per_sec_now`, `avg_per_min`, `avg_per_hour`, `avg_per_day` (null before a full day) — §9.4 |
-| `TradingStats` | `orders: RateStats`, `trades: RateStats`, `traded_value_today`, `reject_pct_5m`, `handle_p50_us`, `handle_p99_us`, `busy_pct` |
+| `TradingStats` | `orders: RateStats`, `trades: RateStats`, `traded_value_today`, `reject_pct_5m`, `handle_p50_us`, `handle_p99_us`, `queue_p99_ms`, `busy_pct` |
 | `ParticipantStats` | `id`, `role`, `connected`, `connected_since` (null), `orders: RateStats`, `reject_pct`, `fills_today`, `resting_orders`, `connects_today`, `disconnects_today`, `heartbeat_timeouts_today` |
 | `BookStats` | `symbol`, `resting_orders`, `gtc_orders`, `stop_orders`, `bid_levels`, `ask_levels`, `est_bytes`, `heap_bloat_ratio`, `trades_today`, `halted` |
 | `ApiStats` | `key`, `requests_total` (since the gateway started), `requests_today`, `per_sec_now` (60 s), `per_sec_hour` (60 min), `peak_per_sec`, `peak_key`, `throttled_total`, `throttled_5m`, `keys[]` — one per API gateway process |
@@ -1272,6 +1274,8 @@ monitor:
     reject_pct_5m: { warn: 10, crit: 30 }
     rss_growth_pct_1h: { warn: 50, crit: 100 }
     heap_bloat_ratio: { warn: 1.5, crit: 3 }
+    engine_queue_p99_ms: { warn: 500, crit: 2000 }
+    stats_feed_lag_ms: { warn: 10000, crit: 30000 }
 ```
 
 - **Follows the existing `log_server` convention exactly** (corrected in

@@ -182,6 +182,8 @@ and nothing is MISSING.
 | `reject_pct_5m` — rejected over all inbound requests (orders, cancels, amends, quotes), judged from 20 requests in 5 min; `MARKET_CLOSED` rejects are left out (see below) | `exchange` | > 10 % | > 30 % |
 | `rss_growth_pct_1h` — judged once a process has been watched for 10 min, only when the hour added at least 100 MB and each quarter of the hour (15 min) added at least a tenth of that growth. A leak grows across the whole hour; a step, such as memory filling over the first quarter of an hour of continuous trading, grows in one part of it and is not a leak. The percentage is of the RSS an hour ago, so a leak that goes on for hours shows a falling figure and eventually clears: watch the RSS chart, not only the alarm | a process | > 50 % | > 100 % |
 | `heap_bloat_ratio` — a book's heap size over the size compaction tolerates; 1 is the limit | a symbol | > 1.5 | > 3 |
+| `engine_queue_p99_ms` — how long orders waited before the engine began handling them, from the time their gateway sent them, 99th percentile over the engine's last minute | the engine | > 500 ms | > 2 000 ms |
+| `stats_feed_lag_ms` — how far `pm-stats` runs behind the engine: the age of the oldest message it recorded since its previous beacon | `pm-stats` | > 10 000 ms | > 30 000 ms |
 | `loop_age_ms` (fixed) — time since the main loop last ticked | a process | > 1 000 ms | (HUNG) |
 | `loop_lag_ms` (fixed) — the longest gap between two ticks since the previous beacon | a process | > 1 000 ms | — |
 | `slow_client_disconnects`, `api_dropped_events`, `api_throttled`, `stats_feed_gaps` (fixed) | a process | any increase in 5 min | — |
@@ -209,12 +211,12 @@ The configurable rules take their levels from `monitor.thresholds`. A breach
 is raised after five consecutive seconds over a warn level, so one noisy
 sample, or one late loop iteration, is not a breach. Exceptions: a critical
 level, an "any increase" rule and a loop already past the HUNG limit are
-raised at once; `engine_handle_p99_us` waits 90 seconds, because its figure
-covers the engine's last minute and a burst of a few slow messages holds it
-there for the whole minute. `engine_handle_p99_us` is also judged only when
-it stands on at least 100 sampled orders (`engine.handle_samples`): below
-that the p99 is just the slowest order of the minute, as after a quiet
-spell before the open. It clears (or eases
+raised at once; `engine_handle_p99_us` and `engine_queue_p99_ms` wait 90
+seconds, because their figures cover the engine's last minute and a burst of
+a few slow messages holds them there for the whole minute. Both are also
+judged only when they stand on at least 100 sampled orders
+(`engine.handle_samples`): below that the p99 is just the slowest order of
+the minute, as after a quiet spell before the open. It clears (or eases
 from critical to warning) only after thirty consecutive seconds at the lower
 level, each with the value back inside 80 % of the threshold it crossed, so a
 value hovering around a threshold produces one breach and one clear, not a
@@ -262,6 +264,15 @@ its daily trade counters at PRE_OPEN), so `pm-monitor` begins the day at zero
 for processes that started on an earlier day, as on the first start of a new
 `metrics.db`. A process that started today counts in full.
 
+At midnight the day's totals are exact only to one beacon interval. A
+process reports each counter as a running total every 2 seconds, and
+`pm-monitor` books each increase to the date on which it receives it. The
+increase reported by the first beacon after midnight belongs partly to the day
+before, and all of it is counted in the new day: with trading across
+midnight, a few seconds of trades move to the next date. The totals over
+both days are right. For trades by day to the trade, use clearing, which
+dates every trade by its own time.
+
 ## `metrics.db`
 
 `<data dir>/metrics.db` (SQLite, WAL mode) holds:
@@ -271,7 +282,7 @@ for processes that started on an earlier day, as on the first start of a new
 | `series` | One row per (source, metric, label); the sample tables refer to it | — |
 | `samples_raw` | The latest value of every unlabelled series, every 10 s | `retention.raw_hours` (6 h) |
 | `samples_1m` | Per series and minute: min, average, max, last, samples, and for counters the increment (a counter only in the minutes it moved) | `retention.minute_days` (7 days) |
-| `daily_totals` | Per trading date and series, the day's increments | For good |
+| `daily_totals` | Per trading date and series, the day's increments, by the date they were received (exact to one beacon interval at midnight) | For good |
 | `counter_last` | The last value of every counter, for an exact restart on the same trading date; written when it changes and once a day | `minute_days` after the series was last heard |
 | `events` | Every event; its `seq` is the event's sequence number | `minute_days` |
 | `metrics_meta` | The session timezone the file was recorded under | — |

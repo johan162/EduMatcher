@@ -82,6 +82,7 @@ def _engine(
         _g("engine.handle_us_p99", 80.0),
         _g("engine.handle_us_p99_ex_gc", 70.0),
         _g("engine.handle_samples", 640),
+        _g("engine.queue_ms_p99", 42.0),
         _g("engine.other_us_p99", 2_200.0),
         _g("engine.gc_pause_us_max", 9_000.0),
         _g("engine.gc_time_pct", 0.5),
@@ -138,6 +139,7 @@ def test_a_scripted_engine_stream(mon: Monitor, clocks: _Clocks) -> None:
         640,
         2_200.0,
     )
+    assert t.queue_p99_ms == 42.0
     assert (t.gc_pause_max_us, t.gc_time_pct) == (9_000.0, 0.5)
     assert snap.exchange.session_state == "CONTINUOUS"
     assert snap.exchange.trading_date == "2026-10-19"
@@ -539,6 +541,7 @@ def test_a_stopped_engine_has_no_connections_or_latency(
     assert stopped.exchange.status == "DOWN"
     assert (stopped.trading.handle_p99_us, stopped.trading.busy_pct) == (0.0, 0.0)
     assert (stopped.trading.handle_samples, stopped.trading.gc_pause_max_us) == (0, 0.0)
+    assert stopped.trading.queue_p99_ms == 0.0
     assert not any(p.connected for p in stopped.participants)
     assert all(p.connected_since is None for p in stopped.participants)
     assert stopped.trading.orders.today == 6  # the day's counts stay

@@ -83,6 +83,11 @@ class _BatchDelta:
     realized_pnl: float = 0.0
     last_trade_ts_ns: int = 0
     tick_decimals: int = 2
+    #: The position (net_qty, avg_cost, unrealized_pnl) when the symbol's
+    #: first trade of a later date arrived in the same batch: the day's end
+    #: (B4). None while the day is the batch's latest: the row ends with the
+    #: live position at the flush.
+    end: tuple[int, float, float] | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +150,9 @@ def _rescale_delta(delta: _BatchDelta, tick_decimals: int) -> None:
     delta.buy_notional = _rescale_int(delta.buy_notional, factor)
     delta.sell_notional = _rescale_int(delta.sell_notional, factor)
     delta.realized_pnl *= factor
+    if delta.end is not None:
+        net_qty, avg_cost, unrealized = delta.end
+        delta.end = (net_qty, avg_cost * factor, unrealized * factor)
     delta.tick_decimals = tick_decimals
 
 
@@ -321,6 +329,7 @@ class Ledger:
             sell_gateway_id,
             bucket_date,
         )
+        self._close_earlier_days(symbol, bucket_date)
 
         for gateway_id, is_buy in (
             (buy_gateway_id, True),
@@ -338,6 +347,25 @@ class Ledger:
             )
 
         self._remark_symbol(symbol, price, tick_decimals)
+
+    def _close_earlier_days(self, symbol: str, day: str) -> None:
+        """Freeze the end of every pending row of ``symbol`` dated before
+        ``day``, before a trade of ``day`` moves or re-marks the positions.
+
+        A batch that spans midnight holds rows of both days, and the earlier
+        row took the position at the flush, including the next day's trades
+        (B4, wp6 soak). Trades arrive in order, so the first trade of the
+        symbol on a later date is where the earlier day ended.
+        """
+        for key in self._delta_keys_by_symbol.get(symbol, ()):
+            delta = self._batch_deltas[key]
+            if delta.end is not None or key[0] >= day:
+                continue
+            pos = self._positions.get((key[1], symbol))
+            if pos is None:
+                continue
+            _rescale_delta(delta, pos.tick_decimals)
+            delta.end = (pos.net_qty, pos.avg_cost, pos.unrealized_pnl)
 
     def _remark_symbol(self, symbol: str, price: int, tick_decimals: int) -> None:
         """Mark every open position in ``symbol`` to the latest traded price.
@@ -558,9 +586,12 @@ def _delta_to_daily_row(
     trade_date, gateway_id, symbol = key
     pos = positions.get((gateway_id, symbol))
 
-    end_net_qty = pos.net_qty if pos else 0
-    end_avg_cost = pos.avg_cost if pos else 0.0
-    end_unrealized_pnl = pos.unrealized_pnl if pos else 0.0
+    if delta.end is not None:
+        end_net_qty, end_avg_cost, end_unrealized_pnl = delta.end
+    else:
+        end_net_qty = pos.net_qty if pos else 0
+        end_avg_cost = pos.avg_cost if pos else 0.0
+        end_unrealized_pnl = pos.unrealized_pnl if pos else 0.0
 
     return DailySummaryRow(
         trade_date=trade_date,

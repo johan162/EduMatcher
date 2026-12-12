@@ -13,6 +13,7 @@ from edumatcher.clearing.ledger import (
     trade_date,
     trade_date_utc,
 )
+from edumatcher.clearing.store import DailySummaryRow
 
 # ---------------------------------------------------------------------------
 # Low-level fill helper tests
@@ -599,3 +600,87 @@ class TestSessionDayBucketing:
         )
         _, daily_rows = led.get_flush_rows(updated_ts_ns=self._TS)
         assert {r.trade_date for r in daily_rows} == {"2026-07-01"}
+
+
+# ---------------------------------------------------------------------------
+# B4 — a batch that spans midnight closes each day at its own last trade
+# ---------------------------------------------------------------------------
+
+
+class TestABatchAcrossMidnight:
+    """wp6 soak: the 12-04 row, flushed 0.33 s after midnight, took the live
+    position, including the first 12-05 trade (AI199/JBHT -345 for -358).
+    Each day's end_* is the position when that day's last trade was done."""
+
+    _LATE = _ns(datetime(2026, 12, 4, 23, 59, 59, tzinfo=timezone.utc))
+    _EARLY = _ns(datetime(2026, 12, 5, 0, 0, 0, 40_000, tzinfo=timezone.utc))
+
+    def _trade(
+        self, led: Ledger, buy: str, sell: str, price: int, qty: int, ts: int
+    ) -> None:
+        led.apply_trade(
+            symbol="JBHT",
+            buy_gateway_id=buy,
+            sell_gateway_id=sell,
+            price=price,
+            quantity=qty,
+            ts_ns=ts,
+            ingest_ts_ns=ts,
+        )
+
+    def _rows(self, led: Ledger, gateway: str) -> dict[str, DailySummaryRow]:
+        _, daily = led.get_flush_rows(updated_ts_ns=self._EARLY + 330_000_000)
+        return {r.trade_date: r for r in daily if r.gateway_id == gateway}
+
+    def test_each_day_ends_with_its_own_position(self) -> None:
+        led = Ledger()
+        self._trade(led, "MM", "AI199", 10_000, 358, self._LATE)
+        self._trade(led, "AI199", "MM", 10_100, 13, self._EARLY)
+        rows = self._rows(led, "AI199")
+        day4, day5 = rows["2026-12-04"], rows["2026-12-05"]
+        assert (day4.end_net_qty, day5.end_net_qty) == (-358, -345)
+        assert day4.end_avg_cost == 10_000.0
+        assert day4.end_unrealized_pnl == 0.0
+        assert day5.end_unrealized_pnl == -345 * 100.0
+
+    def test_a_next_day_mark_by_others_does_not_reach_the_day_before(self) -> None:
+        """The holder does not trade after midnight; other gateways do, and
+        re-mark its position. Its 12-04 row keeps the 12-04 mark."""
+        led = Ledger()
+        self._trade(led, "AI121", "MM", 10_000, 249, self._LATE)
+        self._trade(led, "X", "MM", 10_500, 1, self._EARLY)
+        day4 = self._rows(led, "AI121")["2026-12-04"]
+        assert day4.end_net_qty == 249
+        assert day4.end_unrealized_pnl == 0.0
+        holder = led.position("AI121", "JBHT")
+        assert holder is not None and holder.unrealized_pnl == 249 * 500.0
+
+    def test_within_one_day_the_row_ends_at_the_batch_end(self) -> None:
+        """Unchanged for a batch inside one day: the end_* is the position
+        at the flush, marked to the last trade of the symbol."""
+        led = Ledger()
+        self._trade(led, "AI121", "MM", 10_000, 249, self._LATE - 5_000_000_000)
+        self._trade(led, "X", "MM", 10_500, 1, self._LATE)
+        day4 = self._rows(led, "AI121")["2026-12-04"]
+        assert day4.end_unrealized_pnl == 249 * 500.0
+
+    def test_a_frozen_end_follows_a_precision_change(self) -> None:
+        """The row is written in the batch's last precision (K6), so the
+        frozen end is converted with the rest of the row."""
+        led = Ledger()
+        self._trade(led, "MM", "AI199", 10_000, 358, self._LATE)
+        led.apply_trade(
+            symbol="JBHT",
+            buy_gateway_id="X",
+            sell_gateway_id="MM",
+            price=1_010_000,
+            tick_decimals=4,
+            quantity=1,
+            ts_ns=self._EARLY,
+            ingest_ts_ns=self._EARLY,
+        )
+        day4 = self._rows(led, "AI199")["2026-12-04"]
+        assert day4.tick_decimals == 4
+        assert (day4.end_net_qty, day4.end_avg_cost) == (-358, 1_000_000.0)
+        assert day4.end_unrealized_pnl == 0.0
+        assert day4.delta_sell_notional == 358 * 1_000_000

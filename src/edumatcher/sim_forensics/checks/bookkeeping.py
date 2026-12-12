@@ -6,7 +6,7 @@ import math
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, time, timedelta, timezone
 from fractions import Fraction
 
 from edumatcher.sim_forensics.dataset import Dataset, iso_ns
@@ -38,6 +38,14 @@ def _cut(ds: Dataset) -> str:
 def _session_date_ns(ts_ns: int, ds: Dataset) -> str:
     moment = datetime.fromtimestamp(ts_ns / 1e9, timezone.utc)
     return moment.astimezone(ds.session_tz).date().isoformat()
+
+
+def _session_day_ns(date: str, ds: Dataset) -> tuple[int, int]:
+    """Start and end (the next day's start) of session *date*, in ns."""
+    day = datetime.fromisoformat(date).date()
+    start = datetime.combine(day, time(0), ds.session_tz)
+    end = datetime.combine(day + timedelta(days=1), time(0), ds.session_tz)
+    return int(start.timestamp()) * 1_000_000_000, int(end.timestamp()) * 1_000_000_000
 
 
 def _horizons(ds: Dataset) -> dict[str, int]:
@@ -500,6 +508,12 @@ def counter_mismatches(
     to _COUNTER_SLACK_NS of reporting delay, so its daily total must lie
     between the events before ts − slack and the events before ts. A counter
     still at zero has a counter_last row but no daily_totals row.
+
+    The same delay applies at each session midnight: pm-monitor books an
+    increment to the date it receives it, and the beacon interval that spans
+    midnight holds events of both days (B6, accepted 2026-12-12). So a day
+    may miss its events of the last ``slack`` before its end, and the next
+    day may hold them.
     """
     (reported,) = ds.conn.execute(
         "SELECT max(ts) FROM metrics.counter_last WHERE name = ? AND source LIKE ?",
@@ -525,8 +539,12 @@ def counter_mismatches(
     for key in sorted(totals.keys() | by_key.keys()):
         total, ts = totals.get(key, (0, last_ts))
         times = by_key.get(key, [])
-        upper = sum(1 for t in times if t <= ts)
-        lower = sum(1 for t in times if t <= ts - _COUNTER_SLACK_NS)
+        start, end = _session_day_ns(key[0], ds)
+        tail = start - _COUNTER_SLACK_NS  # the day before's last slack
+        previous = by_key.get((_session_date_ns(tail, ds), key[1]), [])
+        carried = sum(1 for t in previous if t > tail)
+        upper = sum(1 for t in times if t <= ts) + carried
+        lower = sum(1 for t in times if t <= min(ts, end) - _COUNTER_SLACK_NS)
         if not lower <= total <= upper:
             samples.append(
                 {

@@ -21,7 +21,9 @@ What is written, and when
   increment (``delta``). A minute written partly before a restart is merged
   with the rest of it afterwards.
 * ``daily_totals`` -- per trading date (session timezone) and series, the sum
-  of the increments counted into "today" (§9.4). Kept for good.
+  of the increments counted into "today" (§9.4). Kept for good. An increment
+  is dated by its receipt: the beacon interval that spans midnight is booked
+  whole to the new day (B6, accepted 2026-12-12).
 * ``counter_last`` -- the last value and ``boot_id`` of every counter series,
   as last heard: a row is written when the value or ``boot_id`` changed, or
   once on a new trading date, and only rows of the current trading date are

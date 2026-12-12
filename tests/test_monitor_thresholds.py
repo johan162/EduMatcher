@@ -168,6 +168,24 @@ class TestWindowedRules:
     def test_a_critical_latency_rises_at_once(self) -> None:
         assert self._changes([1970.0, 25000.0]) == [(1, "OK->CRIT")]
 
+    def test_the_order_wait_is_a_windowed_rule_too(self) -> None:
+        """``engine_queue_p99_ms`` is a p99 over the same 60 s of samples as
+        the handling time (WP-HPL06): a burst at the open is not a breach,
+        a wait that outlasts the window is."""
+        book = ThresholdBook()
+
+        def wait(v: float) -> Reading:
+            return band_reading(T, "engine_queue_p99_ms", "pm-engine@box", v)
+
+        changes = [
+            (i, f"{c.previous}->{c.level}")
+            for i, v in enumerate([600.0] * 60 + [100.0] * 40 + [600.0] * 90)
+            for c in book.evaluate([wait(v)], "ts")
+        ]
+        assert changes == [(189, "OK->WARN")]
+        (crit,) = book.evaluate([wait(2500.0)], "ts")
+        assert crit.level == "CRIT"
+
     def test_other_rules_keep_five_seconds(self) -> None:
         book = ThresholdBook()
         assert _run(book, [81] * RAISE_AFTER) == ["OK->WARN"]

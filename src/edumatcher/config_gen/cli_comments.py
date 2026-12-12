@@ -448,6 +448,8 @@ def build_default_engine_field_comment_lines(config: dict[str, object]) -> list[
             "    reject_pct_5m: {warn: 10, crit: 30}",
             "    rss_growth_pct_1h: {warn: 50, crit: 100}",
             "    heap_bloat_ratio: {warn: 1.5, crit: 3}",
+            "    engine_queue_p99_ms: {warn: 500, crit: 2000}",
+            "    stats_feed_lag_ms: {warn: 10000, crit: 30000}",
             "",
         ]
     )

@@ -29,6 +29,8 @@ export const DEFAULT_THRESHOLDS: Record<string, { warn: number; crit: number }> 
   reject_pct_5m: { warn: 10, crit: 30 },
   rss_growth_pct_1h: { warn: 50, crit: 100 },
   heap_bloat_ratio: { warn: 1.5, crit: 3 },
+  engine_queue_p99_ms: { warn: 500, crit: 2000 },
+  stats_feed_lag_ms: { warn: 10000, crit: 30000 },
 };
 
 /** monitor/config.py `INVERTED_THRESHOLDS`: low is bad. */

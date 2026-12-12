@@ -52,6 +52,8 @@ class TestDefaults:
         assert cfg.retention == MonitorRetention(raw_hours=6, minute_days=7)
         assert cfg.thresholds.disk_free_pct == ThresholdBand(15.0, 5.0)
         assert cfg.thresholds.engine_handle_p99_us == ThresholdBand(5000.0, 20000.0)
+        assert cfg.thresholds.engine_queue_p99_ms == ThresholdBand(500.0, 2000.0)
+        assert cfg.thresholds.stats_feed_lag_ms == ThresholdBand(10000.0, 30000.0)
 
     def test_the_defaults_equal_the_config_module_constants(self) -> None:
         """A3.7: one place decides the default endpoint."""

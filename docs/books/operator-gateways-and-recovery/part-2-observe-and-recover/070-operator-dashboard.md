@@ -187,7 +187,7 @@ Each row folds away with its title; the browser remembers which are folded.
 |---|---|
 | **Overview** | Processes up (and which are not), participants connected, orders and trades today, orders per second and engine p99 latency (order entry) with their last minute; the host's CPU, memory and free disk; the exchange's memory by process over the range |
 | **Session schedule** | The same timetable as TapeDeck's Session view: this week's hours with bank holidays, today's phases with the current one lit and the exchange's time on the day, and the next bank holiday that closes the exchange or shortens its hours. Read from `pm-api-gwy` with the read-only key (`PM_DASH_API_KEY`); without one the row says the timetable is unavailable |
-| **Engine latency** | How long the matching engine takes per message over the last minute: order p50 and p99 with the number of samples behind them, the p99 with garbage-collection time taken out, the p99 of every other message, the longest GC pause and the share of time in GC. Below, the order latency and the longest GC pause over the range. See [Reading engine latency](#reading-engine-latency) |
+| **Engine latency** | How long the matching engine takes per message over the last minute: order p50 and p99 with the number of samples behind them, how long orders waited before the engine began handling them (*Order wait p99*), the p99 with garbage-collection time taken out, the p99 of every other message, the longest GC pause and the share of time in GC. Below, the order latency and the longest GC pause over the range. See [Reading engine latency](#reading-engine-latency) |
 | **Processes** | Every process: state, uptime, memory and CPU with their recent trend, loop age and lag. Participant bots are listed after the exchange's own and never affect its status. Memory per process, and CPU per process over the range |
 | **Trading activity** | Orders per minute by participant (the top eight and "other"), trades and traded value per minute, the order averages, the reject ratio as `pm-monitor` judges it, and today's rejects by reason — what the engine said no to (`ORDER_NOT_FOUND`, `MARKET_CLOSED`, `MM_MAX_SPREAD` …) |
 | **Participants** | How many participants were connected over the range, with heartbeat timeouts as red lines: a drop of many at once points at a gateway or the network. Then the table: role, connection, orders today and their rates, reject %, resting orders, connects / disconnects / heartbeat timeouts today, and the participant's own connection lane over the range (sort that column to bring the most disconnected to the top). "avg/day" shows "—" until there is a full day of history |
@@ -218,6 +218,18 @@ honest:
 The maximum is the slowest *timed* message, so it can miss outliers that
 were not sampled; the longest GC pause and the process's loop lag cover the
 worst stalls.
+
+*Order wait p99* is the other half of what a trader waits for. The engine
+handles one message at a time, so an order also waits behind every message
+before it. The wait runs from the moment the gateway sent the order (the time
+in its message id) to the moment the engine starts on it, over the same
+sampled orders. A few milliseconds is normal; hundreds of milliseconds at the
+open, when every participant sends at once, is the engine catching up. The
+tile turns yellow when the p99 stays above 500 ms for 90 seconds and red above
+2 s (`engine_queue_p99_ms`). A long wait with a small order p99 means the
+engine was busy with something other than orders: look at *Busy* and at the
+other-messages p99. The wait needs the gateway's and the engine's clocks to
+agree, which they do on one host.
 
 ![The trading activity and participants rows.](../../../assets/dash-gui/dashboard-trading.png)
 
@@ -390,6 +402,7 @@ needed when you open the GUIs from another machine.
 | Live figures, but every chart says "No data in this range" | The bridge cannot read `metrics.db`, or the exchange has only just started (the first history row is written after 10 s) | `curl localhost:8095/api/bridge/status` shows `metricsDb`; check `METRICS_DB_PATH` and the mount |
 | Per-minute bars stay empty | The minute is not over yet, or refresh is off | Wait for the minute to close, or set refresh to 10 s |
 | Session schedule row says "Timetable unavailable" | No read-only key, or `pm-api-gwy` not reachable at `API_GATEWAY_URL` | `curl localhost:8095/api/reference/schedule` shows the gateway's answer; set `PM_DASH_API_KEY` (the stacks do it for you) |
+| "Thresholds unavailable: … `monitor.thresholds.engine_queue_p99_ms` is missing" | The deployed configuration was compiled by a version without that rule | Compile and deploy the configuration again (`pm-config-deploy`); the compiler writes every rule |
 | Bands differ from `monitor.thresholds` | The bridge does not see the deployed configuration | Check `CONFIG_ARTIFACT_PATH`; `curl localhost:8095/api/thresholds` says `"source": "artifact"` when it does |
 | Changed `monitor.thresholds`, colours did not follow | `pm-monitor` reads its thresholds at start | Restart `pm-monitor`. The bands show the new values within one refresh interval |
 | No "Logs in log-gui" / "Book in book-gui" link | `LOG_GUI_URL` / `BOOK_GUI_URL` unset or not `http(s)://…` | Set them as your browser reaches those GUIs |

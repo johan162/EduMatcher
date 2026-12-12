@@ -364,6 +364,62 @@ def test_b6_allows_a_counter_to_lag_by_the_reporting_slack(
     assert [s["label"] for s in run(open_ds, world, "B6").samples] == ["MSFT"]
 
 
+#: 2026-06-16 00:00 in Stockholm (CEST).
+MIDNIGHT_NS = 1_781_560_800 * SEC
+
+
+def _a_trade_counted_after_midnight(world: Path, before_midnight_sec: int) -> None:
+    """GW1 buys 1 AAPL from GW2 shortly before local midnight; the beacon
+    interval that reported it ended after midnight, so pm-monitor booked
+    it to 2026-06-16 (B6, wp6 soak)."""
+    ts = MIDNIGHT_NS - before_midnight_sec * SEC
+    sql(
+        world / "clearing.db",
+        "INSERT INTO trade_events (id, ts_ns, trade_date, symbol, quantity, "
+        "price, buy_order_id, sell_order_id, buy_gateway_id, sell_gateway_id, "
+        "aggressor_side, ingest_ts_ns) VALUES ('000001-000000005', ?, "
+        "'2026-06-15', 'AAPL', 1, 15000, 'O10', 'O11', 'GW1', 'GW2', 'BUY', ?)",
+        ts,
+        ts,
+    )
+    for source, name, label in (
+        ("pm-engine@h", "engine.trades", "AAPL"),
+        ("pm-engine@h", "engine.fills", "GW1"),
+        ("pm-engine@h", "engine.fills", "GW2"),
+        ("pm-clearing@h", "clearing.trades_settled", ""),
+    ):
+        sql(
+            world / "metrics.db",
+            "INSERT INTO daily_totals (date, source, name, label, total) "
+            "VALUES ('2026-06-16', ?, ?, ?, 1)",
+            source,
+            name,
+            label,
+        )
+    later = iso(MIDNIGHT_NS + 10 * SEC).replace("+00:00", "Z")
+    sql(world / "metrics.db", "UPDATE counter_last SET ts = ?", later)
+
+
+def test_b6_allows_the_interval_across_midnight_on_the_next_day(
+    world: Path, open_ds: OpenDataset
+) -> None:
+    """A counter reports a running total every 2 s; the interval that spans
+    midnight is booked to the new day. Accepted, decided 2026-12-12."""
+    _a_trade_counted_after_midnight(world, before_midnight_sec=2)
+    assert run(open_ds, world, "B6").samples == []
+
+
+def test_b6_still_finds_a_day_booked_well_after_midnight(
+    world: Path, open_ds: OpenDataset
+) -> None:
+    _a_trade_counted_after_midnight(world, before_midnight_sec=60)
+    found = {
+        (s["counter"], s["date"], s["label"]) for s in run(open_ds, world, "B6").samples
+    }
+    assert ("engine.trades", "2026-06-15", "AAPL") in found
+    assert ("engine.trades", "2026-06-16", "AAPL") in found
+
+
 def test_b7_finds_dropped_records_and_feed_gaps(
     world: Path, open_ds: OpenDataset
 ) -> None:

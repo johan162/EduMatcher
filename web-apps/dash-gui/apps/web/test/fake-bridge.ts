@@ -40,6 +40,7 @@ export function fakeBridge(links: CrossAppLinks = { logGui: null, bookGui: null 
             engine_handle_p99_us: rule(2000, 10000),
             reject_pct_5m: rule(10, 30),
             heap_bloat_ratio: rule(1.5, 3),
+            engine_queue_p99_ms: rule(500, 2000),
             loop_age_ms: rule(1000, null),
             loop_lag_ms: rule(1000, null),
           },

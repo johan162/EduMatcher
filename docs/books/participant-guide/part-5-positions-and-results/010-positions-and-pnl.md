@@ -316,8 +316,8 @@ Daily incremental aggregates. Updated in the same transaction as
 | `sell_notional` | INTEGER | Daily sell-side notional in ticks |
 | `net_amount` | INTEGER | `buy_notional − sell_notional` |
 | `realized_pnl` | REAL | Daily realized P&L contribution, in ticks |
-| `end_net_qty` | INTEGER | Net quantity at last flush for this date |
-| `end_avg_cost` | REAL | Average cost at last flush, in ticks |
+| `end_net_qty` | INTEGER | Net quantity at the last flush for this date; never including a later date's trades, even when one flush holds trades from both sides of midnight |
+| `end_avg_cost` | REAL | Average cost at last flush, in ticks (the same rule) |
 | `end_unrealized_pnl` | REAL | Unrealized P&L at the last trade flush, in ticks (not re-marked at EOD) |
 | `tick_decimals` | INTEGER | Symbol precision |
 | `last_trade_ts_ns` | INTEGER | Latest trade timestamp |
