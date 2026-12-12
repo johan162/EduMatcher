@@ -585,6 +585,11 @@ simulated trading session; the 2026-12-04 run never crossed midnight.
   a small clearing defect that only appears when trading spans midnight,
   which happens in accelerated simulations; it is a For-Later candidate.
 
+*Status 2026-12-12:* B4 fixed in the clearing ledger (a batch across
+midnight closes each day at its own last trade). B6 accepted and documented:
+daily totals are exact to one beacon interval at midnight, and the forensics
+check allows it (Engine-Handle-P99 workplan §11).
+
 The scheduler logged one `--on-close command exited 3`. That is pm-eod's
 "warn" status: the 12-04 close snapshot changed after it was settled,
 because several accelerated closes fall on one wall date (as G3, §3.7). It
