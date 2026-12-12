@@ -11,7 +11,7 @@
 #   --help          Show this help message
 #   --pre-release   Force marking the release as a pre-release
 #   --dry-run       Show commands without executing them
-#   --skip-images   Do not wait for the container image workflow to finish
+#   --skip-images   Do not wait for or retry the container image workflow
 #   --skip-web      Do not build/upload the web site (web_site/)
 #   --no-web-upload Build the web site but do not upload it (scripts/mkweb.sh)
 
@@ -177,7 +177,7 @@ OPTIONS:
     --help          Show this help message and exit
     --pre-release   Force the release to be marked as a pre-release
                     (overrides automatic detection based on tag name)
-    --skip-images   Do not wait for the container image workflow to finish
+    --skip-images   Do not wait for or retry the container image workflow
     --skip-web      Do not build and upload the web site (web_site/)
     --no-web-upload Build the web site, but do not upload it with mkweb.sh
     --dry-run       Show what commands would be executed without actually
@@ -206,6 +206,8 @@ WHAT THIS SCRIPT DOES:
     6. Opens editor for you to review/edit release notes
     7. Validates artifacts in dist/ directory
     8. Creates GitHub release with artifacts
+       Waits for container images, retrying a failed build up to twice;
+       asks before continuing if publication cannot be verified (PHASE 6B)
     9. Builds the web site for this version (docs, downloads, version) and
        uploads it with scripts/mkweb.sh (PHASE 6C; needs the TIRNEX_ADITUS_FTP_*
        variables and 'expect' - checked up front, before anything is published)
@@ -744,42 +746,71 @@ print_step_colored "📦 PHASE 6B: Container images"
 print_step_colored ""
 
 IMAGE_WORKFLOW="publish-images.yml"
+IMAGES_PUBLISHED=false
+IMAGE_PHASE_INCOMPLETE=false
 
 fail_image_phase() {
     print_error "$1"
     print_info "Rebuild the container images with:"
     print_info "  gh workflow run $IMAGE_WORKFLOW -f tag=$LATEST_TAG"
     print_info "Then inspect the result with: gh run list --workflow $IMAGE_WORKFLOW"
-    exit 1
+    print_warning "Continuing leaves container installation for $LATEST_TAG unverified."
+    local answer
+    if read -r -p "Continue with the rest of the release (including the web site)? [y/N] " answer \
+        && [[ "$answer" =~ ^[Yy]([Ee][Ss])?$ ]]; then
+        IMAGE_PHASE_INCOMPLETE=true
+        print_warning "Continuing without verified container images; rebuild them separately."
+    else
+        exit 1
+    fi
 }
 
 if [[ "$SKIP_IMAGES" == "true" ]]; then
     print_warning "Skipping the image workflow check (--skip-images)"
     print_info "Watch it yourself: gh run list --workflow $IMAGE_WORKFLOW"
 elif [[ "$DRY_RUN" == "true" ]]; then
-    print_warning "[DRY-RUN] Would wait for $IMAGE_WORKFLOW triggered by $LATEST_TAG"
+    print_warning "[DRY-RUN] Would wait for $IMAGE_WORKFLOW triggered by $LATEST_TAG, retry failed builds up to twice, and ask before continuing on failure"
 else
-    print_sub_step "Waiting for $IMAGE_WORKFLOW (up to ${IMAGE_WAIT_MINUTES} min)..."
+    RUN_EVENT="release"
+    KNOWN_RUN_IDS="[]"
+    IMAGE_FAILURE="Container images were not verified."
+    for IMAGE_ATTEMPT in 0 1 2; do
+        if (( IMAGE_ATTEMPT > 0 )); then
+            print_warning "Retrying container images (${IMAGE_ATTEMPT}/2) for $LATEST_TAG"
+            RUN_EVENT="workflow_dispatch"
+            # A dispatch has no run id in its response. Exclude existing runs
+            # and dispatch on the tag so headBranch identifies this release.
+            if ! KNOWN_RUN_IDS=$(gh run list --workflow "$IMAGE_WORKFLOW" \
+                --event "$RUN_EVENT" --branch "$LATEST_TAG" --limit 100 \
+                --json databaseId --jq 'map(.databaseId)'); then
+                IMAGE_FAILURE="Could not list existing image runs before retrying."
+                break
+            fi
+            if ! gh workflow run "$IMAGE_WORKFLOW" --ref "$LATEST_TAG" -f "tag=$LATEST_TAG"; then
+                IMAGE_FAILURE="Could not dispatch image retry ${IMAGE_ATTEMPT}/2 for $LATEST_TAG."
+                print_error "$IMAGE_FAILURE"
+                continue
+            fi
+        fi
 
-    # The run is created asynchronously by the release event, so it is not
-    # there the instant the release is. Match on the tag rather than taking
-    # the newest run: for a few seconds after 'gh release create' the newest
-    # release-triggered run is still the PREVIOUS release's, and reporting
-    # that one's id sends you to read the wrong log — which is exactly what
-    # happened on v0.26.1.
-    RUN_ID=""
-    for _ in $(seq 1 30); do
-        RUN_ID=$(gh run list --workflow "$IMAGE_WORKFLOW" --event release \
-                    --limit 20 --json databaseId,headBranch \
-                    --jq "[.[] | select(.headBranch == \"$LATEST_TAG\")] | .[0].databaseId" \
-                    2>/dev/null || true)
-        [[ -n "$RUN_ID" && "$RUN_ID" != "null" ]] && break
-        sleep 5
-    done
+        print_sub_step "Waiting for $IMAGE_WORKFLOW (up to ${IMAGE_WAIT_MINUTES} min)..."
+        RUN_ID=""
+        for _ in $(seq 1 30); do
+            if ! RUN_ID=$(gh run list --workflow "$IMAGE_WORKFLOW" \
+                --event "$RUN_EVENT" --branch "$LATEST_TAG" --limit 100 \
+                --json databaseId \
+                --jq "[.[] | select(.databaseId as \$id | $KNOWN_RUN_IDS | index(\$id) == null)] | .[0].databaseId"); then
+                print_warning "Could not query image runs; trying again."
+            fi
+            [[ -n "$RUN_ID" && "$RUN_ID" != "null" ]] && break
+            sleep 5
+        done
+        if [[ -z "$RUN_ID" || "$RUN_ID" == "null" ]]; then
+            IMAGE_FAILURE="No new $IMAGE_WORKFLOW run appeared for $LATEST_TAG."
+            print_error "$IMAGE_FAILURE"
+            continue
+        fi
 
-    if [[ -z "$RUN_ID" || "$RUN_ID" == "null" ]]; then
-        fail_image_phase "No $IMAGE_WORKFLOW run appeared for $LATEST_TAG; container images were not verified."
-    else
         print_info "Watching run $RUN_ID for $LATEST_TAG"
         print_info "  https://github.com/${GITHUB_USER}/${PROGRAMNAME}/actions/runs/$RUN_ID"
 
@@ -790,8 +821,12 @@ else
         RUN_CONCLUSION=""
         DEADLINE=$(( SECONDS + IMAGE_WAIT_MINUTES * 60 ))
         while (( SECONDS < DEADLINE )); do
-            RUN_JSON=$(gh run view "$RUN_ID" --json status,conclusion \
-                          --jq '.status + " " + (.conclusion // "")' 2>/dev/null || echo "")
+            if ! RUN_JSON=$(gh run view "$RUN_ID" --json status,conclusion \
+                          --jq '.status + " " + (.conclusion // "")'); then
+                print_warning "Could not query image run $RUN_ID; trying again."
+                sleep 20
+                continue
+            fi
             RUN_STATUS=${RUN_JSON%% *}
             RUN_CONCLUSION=${RUN_JSON#* }
             [[ "$RUN_STATUS" == "completed" ]] && break
@@ -799,8 +834,10 @@ else
         done
 
         if [[ "$RUN_STATUS" != "completed" ]]; then
-            fail_image_phase "The $IMAGE_WORKFLOW run did not finish within ${IMAGE_WAIT_MINUTES} min."
+            IMAGE_FAILURE="The $IMAGE_WORKFLOW run did not finish within ${IMAGE_WAIT_MINUTES} min; not starting an overlapping build."
+            break
         elif [[ "$RUN_CONCLUSION" == "success" ]]; then
+            IMAGES_PUBLISHED=true
             print_success "Container images published for $LATEST_TAG"
             echo ""
             for img in edumatcher edumatcher-ai-sim edumatcher-config-gui edumatcher-log-gui \
@@ -808,9 +845,14 @@ else
                        edumatcher-dash-gui edumatcher-clearing-gui edumatcher-audit-gui; do
                 echo "  ghcr.io/${GITHUB_USER}/${img}:${VERSION_NUMBER}"
             done
+            break
         else
-            fail_image_phase "The $IMAGE_WORKFLOW run finished as '${RUN_CONCLUSION}'; container images were not published."
+            IMAGE_FAILURE="The $IMAGE_WORKFLOW run finished as '${RUN_CONCLUSION}'; container images were not published."
+            print_error "$IMAGE_FAILURE"
         fi
+    done
+    if [[ "$IMAGES_PUBLISHED" != "true" ]]; then
+        fail_image_phase "$IMAGE_FAILURE"
     fi
 fi
 
@@ -823,7 +865,7 @@ fi
 # wheel/sdist from dist/ - the very files validated in PHASE 4. --strict makes
 # the build fail rather than publish a download page with holes in it.
 #
-# It runs after the GitHub release and the images exist because the site links to
+# It normally runs after the GitHub release and the images exist because the site links to
 # the release (all-formats ZIPs, source archives of the tag) and tells new users to
 # install the images. A failure here leaves the release itself intact, so it only
 # needs the two commands printed below to be repeated.
@@ -905,6 +947,10 @@ else
     echo "Release: $LATEST_TAG ($RELEASE_TYPE)"
     echo "View:    gh release view $LATEST_TAG"
     echo "URL:     https://github.com/${GITHUB_USER}/${PROGRAMNAME}/releases/tag/$LATEST_TAG"
+    if [[ "$IMAGE_PHASE_INCOMPLETE" == "true" ]]; then
+        print_warning "Container images remain unverified for $LATEST_TAG."
+        echo "Rebuild: gh workflow run $IMAGE_WORKFLOW -f tag=$LATEST_TAG"
+    fi
     echo ""
     echo "Artifacts uploaded:"
     echo "  - $(basename "$WHEEL_FILE")"
