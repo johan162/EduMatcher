@@ -10,7 +10,6 @@ fills an idle client's SUB queue (Admin commands review 2026-11, H1).
 from __future__ import annotations
 
 import queue
-import socket
 import subprocess
 import sys
 import tempfile
@@ -33,15 +32,14 @@ from edumatcher.models.message import (
     make_session_status_msg,
     make_volume_msg,
 )
+from tests.conftest import free_port
 
 GW = "GW_ADMIN"
 _STANDIN = Path(__file__).with_name("commands_standin_engine.py")
 
 
 def _free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
+    return free_port()
 
 
 class _StandInEngine:
