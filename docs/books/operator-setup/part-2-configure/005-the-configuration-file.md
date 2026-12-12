@@ -1232,6 +1232,8 @@ monitor:
     reject_pct_5m:        {warn: 10,   crit: 30}
     rss_growth_pct_1h:    {warn: 50,   crit: 100}
     heap_bloat_ratio:     {warn: 1.5,  crit: 3}
+    engine_queue_p99_ms:  {warn: 500,  crit: 2000}
+    stats_feed_lag_ms:    {warn: 10000, crit: 30000}
 ```
 
 ### `log_server` — central log collector (`pm-log-srv`)
@@ -1301,7 +1303,7 @@ defaults, with monitoring on.
 | `retention.minute_days` | `7` | Days of one-minute buckets kept. Daily totals are kept indefinitely. |
 | `thresholds.<rule>.warn` / `.crit` | see below | The levels at which a reading turns yellow / red. |
 
-The seven threshold rules and their defaults:
+The nine threshold rules and their defaults:
 
 | Rule | `warn` | `crit` | Reading |
 |---|--:|--:|---|
@@ -1312,6 +1314,8 @@ The seven threshold rules and their defaults:
 | `reject_pct_5m` | 10 | 30 | Rejects over all inbound requests in five minutes, %; `MARKET_CLOSED` rejects are not counted |
 | `rss_growth_pct_1h` | 50 | 100 | Process memory growth over an hour, % |
 | `heap_bloat_ratio` | 1.5 | 3 | Book heap size over the size compaction tolerates (1 = at the limit) |
+| `engine_queue_p99_ms` | 500 | 2000 | How long orders waited before the engine began handling them, 99th percentile, ms |
+| `stats_feed_lag_ms` | 10000 | 30000 | How far `pm-stats` runs behind the engine, ms |
 
 A rule you leave out keeps its default. See
 [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md).
@@ -1669,6 +1673,8 @@ monitor:
     reject_pct_5m:        {warn: 10,   crit: 30}
     rss_growth_pct_1h:    {warn: 50,   crit: 100}
     heap_bloat_ratio:     {warn: 1.5,  crit: 3}
+    engine_queue_p99_ms:  {warn: 500,  crit: 2000}
+    stats_feed_lag_ms:    {warn: 10000, crit: 30000}
 ```
 
 Verify, deploy and inspect it:

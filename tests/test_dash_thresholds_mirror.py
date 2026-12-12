@@ -89,5 +89,5 @@ def test_a_compiled_artifact_has_what_the_bridge_reads() -> None:
 
 def test_the_scanner_sees_what_it_should() -> None:
     """Guards the guard: a regex that found nothing would pass above."""
-    assert len(_numbers(_block("DEFAULT_THRESHOLDS"))) == 7
+    assert len(_numbers(_block("DEFAULT_THRESHOLDS"))) == 9
     assert _numbers(_block("FIXED_RULES"))["loop_age_ms"]["warn"] == 1000.0

@@ -1,3 +1,29 @@
+## [v0.90.0] - 2026-12-12
+
+Release Type: major
+
+### 📋 Summary
+This release adds alerts for orders waiting to reach the matching engine and for the stats feed falling behind. It also fixes daily clearing summaries when a batch spans midnight.
+
+### ⚠️ Breaking Changes
+- After upgrading, recompile and deploy your engine configuration with `pm-config-deploy` so the operator dashboard can load the two new monitor threshold rules
+- Updated the `TradingStats` health payload to require `queue_p99_ms`. Upgrade producers and consumers together; clients that construct or validate this payload must include the new field.
+
+### ✨ Additions
+- Added configurable warning and critical thresholds for order wait p99 (`engine_queue_p99_ms`, 500 ms and 2 s) and stats feed lag (`stats_feed_lag_ms`, 10 s and 30 s)
+- Added an **Order wait p99** tile to the operator dashboard, separate from the time the engine spends handling orders
+
+### 🐛 Bug Fixes
+- Fixed clearing summaries for batches that span midnight: each day's closing position and unrealized P&L now reflect that day's last trade, not the following day's activity
+- Fixed false daily-counter mismatches in simulation forensics when a monitor beacon reports events from both sides of session midnight
+
+### 📚 Documentation
+- Updated the operator, configuration and message reference guides for the new thresholds and order-wait metric
+- Documented the follow-up 300-trader soak, where opening p99 order wait fell from about 2.5 s to 0.66 s compared with the previous run
+
+### 🛠 Internal
+- Added regression coverage for the monitor thresholds, dashboard, and clearing and forensics behavior across midnight
+
 ## [v0.89.0] - 2026-12-11
 
 Release Type: major

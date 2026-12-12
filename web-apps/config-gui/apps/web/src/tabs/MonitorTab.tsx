@@ -56,6 +56,16 @@ const RULE_INFO: Record<
     unit: "x",
     text: "One symbol's order-book heap size over the size compaction tolerates. At most 1 when healthy; above it, compaction is not keeping up.",
   },
+  engine_queue_p99_ms: {
+    label: "Order wait p99",
+    unit: "ms",
+    text: "99th-percentile time an order waited before the engine began handling it, over the last minute: what a trader feels on top of the handling time. Warns only when it outlasts that minute.",
+  },
+  stats_feed_lag_ms: {
+    label: "Statistics lag",
+    unit: "ms",
+    text: "How far pm-stats runs behind the engine. A lag that keeps growing ends in lost statistics once its receive queue fills.",
+  },
 };
 
 /**

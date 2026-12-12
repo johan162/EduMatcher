@@ -38,8 +38,12 @@ RAISE_AFTER = 5
 #: outlasts it is. ``engine.handle_us_p99`` covers the engine's last 60 s
 #: (``engine.metrics.LATENCY_HORIZON_NS``), about 390 sampled messages at the
 #: simulation's rate, so its p99 is the fourth-worst of them (WP-MHD03).
+#: ``engine.queue_ms_p99`` is a p99 over the same samples (WP-HPL06).
 WINDOWED_RAISE_AFTER = 90
-RULE_RAISE_AFTER = {"engine_handle_p99_us": WINDOWED_RAISE_AFTER}
+RULE_RAISE_AFTER = {
+    "engine_handle_p99_us": WINDOWED_RAISE_AFTER,
+    "engine_queue_p99_ms": WINDOWED_RAISE_AFTER,
+}
 
 #: Consecutive evaluations at a lower level before a breach clears or eases.
 CLEAR_AFTER = 30
@@ -65,10 +69,11 @@ LOOP_LAG_WARN_MS = 1000.0
 #: of three is not an exchange in trouble.
 MIN_REQUESTS_5M = 20
 
-#: ``engine_handle_p99_us`` judged only on at least this many samples
-#: (``engine.handle_samples``): below 100 the nearest-rank p99 is the window's
-#: slowest message, and one slow order right after a quiet spell (the PRE_OPEN
-#: of the wp15 soak, 40 samples) raised CRIT (WP-HPL01 A3).
+#: ``engine_handle_p99_us`` and ``engine_queue_p99_ms`` judged only on at
+#: least this many samples (``engine.handle_samples``): below 100 the
+#: nearest-rank p99 is the window's slowest message, and one slow order right
+#: after a quiet spell (the PRE_OPEN of the wp15 soak, 40 samples) raised CRIT
+#: (WP-HPL01 A3).
 MIN_HANDLE_SAMPLES = 100
 
 _LEVELS = ("OK", "WARN", "CRIT")

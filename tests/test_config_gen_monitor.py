@@ -64,7 +64,7 @@ class TestEmission:
             "retention",
             "thresholds",
         }
-        assert len(block["thresholds"]) == 7
+        assert len(block["thresholds"]) == 9
         assert monitor_config_from_raw(raw) == MonitorConfig()
 
     def test_every_override_lands(

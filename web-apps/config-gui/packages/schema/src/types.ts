@@ -75,6 +75,8 @@ export const MONITOR_THRESHOLD_RULES = [
   "reject_pct_5m",
   "rss_growth_pct_1h",
   "heap_bloat_ratio",
+  "engine_queue_p99_ms",
+  "stats_feed_lag_ms",
 ] as const;
 export type MonitorThresholdRule = (typeof MONITOR_THRESHOLD_RULES)[number];
 

@@ -247,6 +247,11 @@ class TradingStats(BaseModel):
     """engine.handle_samples: how many samples the percentiles stand on; below 100
     the p99 is their maximum.
     """
+    queue_p99_ms: float = Field(ge=0)
+    """engine.queue_ms_p99: how long order-entry messages waited before the engine
+    began handling them (since their gateway minted the message id), p99 over the
+    same samples. Unit: duration_millis.
+    """
     other_p99_us: float = Field(ge=0)
     """engine.other_us_p99: every message but order entry -- heartbeats, connects,
     queries, admin. Unit: duration_micros.

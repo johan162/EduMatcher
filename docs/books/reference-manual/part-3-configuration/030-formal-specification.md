@@ -338,6 +338,8 @@ MonitorThresholdsSpec:                       # monitor.thresholds; each ? Thresh
   reject_pct_5m:                ? ThresholdBandSpec = {warn: 10,   crit: 30}
   rss_growth_pct_1h:            ? ThresholdBandSpec = {warn: 50,   crit: 100}
   heap_bloat_ratio:             ? ThresholdBandSpec = {warn: 1.5,  crit: 3}
+  engine_queue_p99_ms:          ? ThresholdBandSpec = {warn: 500,  crit: 2000}
+  stats_feed_lag_ms:            ? ThresholdBandSpec = {warn: 10000, crit: 30000}
 
 ThresholdBandSpec:
   warn:                         ! Float                       ∈ >= 0

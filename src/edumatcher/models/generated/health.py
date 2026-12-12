@@ -619,6 +619,7 @@ class TradingStats:
     handle_p99_us: float  # unit: duration_micros
     handle_p99_ex_gc_us: float  # unit: duration_micros
     handle_samples: int  # unit: dimensionless
+    queue_p99_ms: float  # unit: duration_millis
     other_p99_us: float  # unit: duration_micros
     gc_pause_max_us: float  # unit: duration_micros
     gc_time_pct: float  # unit: percent
@@ -658,6 +659,10 @@ class TradingStats:
             raise MessageValidationError(
                 f"handle_samples: {self.handle_samples!r} must be >= 0"
             )
+        if self.queue_p99_ms < 0:
+            raise MessageValidationError(
+                f"queue_p99_ms: {self.queue_p99_ms!r} must be >= 0"
+            )
         if self.other_p99_us < 0:
             raise MessageValidationError(
                 f"other_p99_us: {self.other_p99_us!r} must be >= 0"
@@ -692,6 +697,7 @@ class TradingStats:
             handle_p99_us=float(p["handle_p99_us"]),
             handle_p99_ex_gc_us=float(p["handle_p99_ex_gc_us"]),
             handle_samples=int(p["handle_samples"]),
+            queue_p99_ms=float(p["queue_p99_ms"]),
             other_p99_us=float(p["other_p99_us"]),
             gc_pause_max_us=float(p["gc_pause_max_us"]),
             gc_time_pct=float(p["gc_time_pct"]),
@@ -712,6 +718,7 @@ class TradingStats:
             "handle_p99_us": self.handle_p99_us,
             "handle_p99_ex_gc_us": self.handle_p99_ex_gc_us,
             "handle_samples": self.handle_samples,
+            "queue_p99_ms": self.queue_p99_ms,
             "other_p99_us": self.other_p99_us,
             "gc_pause_max_us": self.gc_pause_max_us,
             "gc_time_pct": self.gc_time_pct,

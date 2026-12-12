@@ -601,16 +601,26 @@ class Monitor:
                 out.append(band_reading(t, "rss_growth_pct_1h", state.key, growth))
             if b.process == "pm-engine":
                 p99: float | None = None
+                wait: float | None = None
                 samples = 0.0
                 for sample in b.metrics:
                     if sample.label:
                         continue
                     if sample.name == "engine.handle_us_p99":
                         p99 = sample.value
+                    elif sample.name == "engine.queue_ms_p99":
+                        wait = sample.value
                     elif sample.name == "engine.handle_samples":
                         samples = sample.value
-                if p99 is not None and samples >= MIN_HANDLE_SAMPLES:
-                    out.append(band_reading(t, "engine_handle_p99_us", state.key, p99))
+                if samples >= MIN_HANDLE_SAMPLES:
+                    if p99 is not None:
+                        out.append(band_reading(t, "engine_handle_p99_us", state.key, p99))  # fmt: skip
+                    if wait is not None:
+                        out.append(band_reading(t, "engine_queue_p99_ms", state.key, wait))  # fmt: skip
+            elif b.process == "pm-stats":
+                for sample in b.metrics:
+                    if sample.name == "stats.feed_lag_ms" and not sample.label:
+                        out.append(band_reading(t, "stats_feed_lag_ms", state.key, sample.value))  # fmt: skip
         engine_live = any(
             s.beacon.process == "pm-engine" and s.is_live(now, self.rules)
             for s in self.table.states()

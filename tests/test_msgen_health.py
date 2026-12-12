@@ -137,6 +137,7 @@ def _snapshot(**overrides: Any) -> dict[str, Any]:
             "handle_p99_us": 640.0,
             "handle_p99_ex_gc_us": 600.0,
             "handle_samples": 1024,
+            "queue_p99_ms": 12.0,
             "other_p99_us": 2_000.0,
             "gc_pause_max_us": 8_000.0,
             "gc_time_pct": 0.4,

@@ -568,6 +568,55 @@ class TestTransitions:
             "HEALTHY -> DEGRADED: engine_handle_p99_us CRIT 26593 > 20000"
         ]
 
+    def test_the_order_wait_is_judged_on_the_same_sample_floor(
+        self, mon: Monitor, clock: _Clock, events: list[Any]
+    ) -> None:
+        """WP-HPL06: ``engine.queue_ms_p99`` is a p99 over the samples
+        ``engine.handle_samples`` counts; below the floor it is their
+        maximum, one order queued behind a restart, and is not judged."""
+
+        def wait(value: float, samples: int) -> list[dict[str, Any]]:
+            return _p99(100.0, samples) + [
+                {
+                    "name": "engine.queue_ms_p99",
+                    "kind": "GAUGE",
+                    "label": "",
+                    "value": value,
+                }
+            ]
+
+        mon.receive(
+            _beacon_frames(metrics=wait(2500.0, MIN_HANDLE_SAMPLES - 1)), clock.t
+        )
+        assert mon.snapshot()["thresholds"] == []
+        clock.t += 2.0
+        mon.receive(
+            _beacon_frames(seq=1, metrics=wait(2500.0, MIN_HANDLE_SAMPLES)), clock.t
+        )
+        mon.snapshot()
+        assert [e[3] for e in events if e[0] == "PROCESS_STATUS"] == [
+            "HEALTHY -> DEGRADED: engine_queue_p99_ms CRIT 2500 > 2000"
+        ]
+
+    def test_a_stats_feed_lag_is_judged(
+        self, mon: Monitor, clock: _Clock, events: list[Any]
+    ) -> None:
+        """R5 (interim): pm-stats falling behind is a warning well before
+        its receive queue fills and drops records."""
+        lag = [
+            {
+                "name": "stats.feed_lag_ms",
+                "kind": "GAUGE",
+                "label": "",
+                "value": 31000.0,
+            }
+        ]
+        mon.receive(_beacon_frames(process="pm-stats", metrics=lag), clock.t)
+        mon.snapshot()
+        assert [e[3] for e in events if e[0] == "PROCESS_STATUS"] == [
+            "first seen DEGRADED: stats_feed_lag_ms CRIT 31000 > 30000"
+        ]
+
     def test_host_contention_is_named_beside_a_process_breach(
         self, mon: Monitor, clock: _Clock, events: list[Any]
     ) -> None:

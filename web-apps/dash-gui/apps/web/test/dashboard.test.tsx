@@ -109,6 +109,19 @@ describe("engine latency row", () => {
     expect(call).toContain("source=pm-engine@kappa1");
   });
 
+  it("shows how long orders waited, coloured as pm-monitor judges it (WP-HPL06)", () => {
+    const socket = renderAt();
+    socket.deliver(hello, frame(fixtureSnapshot()));
+    expect(tile("Order wait p99")).toBe("2.00 ms");
+    const region = () => screen.getByRole("region", { name: "Order wait p99" });
+    expect(region().getAttribute("data-level")).toBe("OK");
+    const trading = { ...CAPTURED.trading, queue_p99_ms: 2600 };
+    const breach = { rule: "engine_queue_p99_ms", subject: "pm-engine@kappa1", level: "CRIT" as const, value: 2600, threshold: 2000, since: CAPTURED.ts };
+    socket.deliver(frame(fixtureSnapshot({ trading, thresholds: [breach] })));
+    expect(tile("Order wait p99")).toBe("2.60 s");
+    expect(region().getAttribute("data-level")).toBe("CRIT");
+  });
+
   it("drops the warning once the p99 stands on enough samples", () => {
     const socket = renderAt();
     const trading = { ...CAPTURED.trading, handle_samples: 640 };

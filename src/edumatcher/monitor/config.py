@@ -60,6 +60,14 @@ class MonitorThresholds:
     reject_pct_5m: ThresholdBand = ThresholdBand(10.0, 30.0)
     rss_growth_pct_1h: ThresholdBand = ThresholdBand(50.0, 100.0)
     heap_bloat_ratio: ThresholdBand = ThresholdBand(1.5, 3.0)
+    #: How long orders waited before the engine began handling them, p99
+    #: over its last minute (WP-HPL06). wp18 soak at 300 traders: at most
+    #: 847 ms; wp17's open, which queued orders for seconds: ~2.5 s.
+    engine_queue_p99_ms: ThresholdBand = ThresholdBand(500.0, 2000.0)
+    #: How far pm-stats runs behind the engine. Its receive queue (300k
+    #: records) holds about 35-50 s at its drain rate before it drops
+    #: records; wp18 at 300 traders peaked at ~1 s (Soak Lessons R5).
+    stats_feed_lag_ms: ThresholdBand = ThresholdBand(10000.0, 30000.0)
 
 
 @dataclass(frozen=True)

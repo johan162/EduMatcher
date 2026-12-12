@@ -109,6 +109,8 @@ export interface TradingStats {
   handle_p99_ex_gc_us: number;
   /** Samples behind the percentiles; below 100 the p99 is their maximum. */
   handle_samples: number;
+  /** How long order entry waited before the engine began handling it, p99 over the same samples, ms. */
+  queue_p99_ms: number;
   /** Every message but order entry: heartbeats, connects, queries, admin. */
   other_p99_us: number;
   /** The engine's longest garbage collection in the last minute. */

@@ -207,7 +207,9 @@ export const DEFAULT_MONITOR_THRESHOLDS: Readonly<
     | "engine_handle_p99_us"
     | "reject_pct_5m"
     | "rss_growth_pct_1h"
-    | "heap_bloat_ratio",
+    | "heap_bloat_ratio"
+    | "engine_queue_p99_ms"
+    | "stats_feed_lag_ms",
     { readonly warn: number; readonly crit: number }
   >
 > = {
@@ -218,6 +220,8 @@ export const DEFAULT_MONITOR_THRESHOLDS: Readonly<
   reject_pct_5m: { warn: 10, crit: 30 },
   rss_growth_pct_1h: { warn: 50, crit: 100 },
   heap_bloat_ratio: { warn: 1.5, crit: 3 },
+  engine_queue_p99_ms: { warn: 500, crit: 2000 },
+  stats_feed_lag_ms: { warn: 10000, crit: 30000 },
 };
 
 /** API instance fields the GUI writes only when set (ApiGatewayConfig). */

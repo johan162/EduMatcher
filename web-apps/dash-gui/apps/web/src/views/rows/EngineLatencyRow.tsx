@@ -7,6 +7,8 @@
  * from everything else it handles -- heartbeats, connects, queries, admin --
  * whose cost says nothing about matching. GC pauses are timed for every
  * collection, sampled message or not, so the longest stall is never missed.
+ * The order wait is what comes before the handling: how long the same
+ * sampled orders queued since their gateway sent them (WP-HPL06).
  *
  * The history is one /api/series/multi?names= call, drawn as two charts:
  * latency in microseconds, GC pauses in milliseconds, each on its own scale.
@@ -19,7 +21,7 @@ import { StatTile } from "../../components/widgets/StatTile.js";
 import { TimeSeries } from "../../components/widgets/TimeSeries.js";
 import { useChartRange, useHistory, useLiveSeries } from "../../hooks/history.js";
 import { getJson, query } from "../../lib/api.js";
-import { formatCount, formatMicros, formatPercent } from "../../lib/format.js";
+import { formatCount, formatMicros, formatMillis, formatPercent } from "../../lib/format.js";
 import { LATENCY } from "../../lib/metrics.js";
 import { useDashStore } from "../../store/useDashStore.js";
 import { NO_SERIES } from "../charts.js";
@@ -73,6 +75,8 @@ export function EngineLatencyRow() {
   const trading = useDashStore((s) => s.snapshot?.trading ?? null);
   const p99Rule = useRule("engine_handle_p99_us");
   const p99Level = useBreachLevel("engine_handle_p99_us");
+  const waitRule = useRule("engine_queue_p99_ms");
+  const waitLevel = useBreachLevel("engine_queue_p99_ms");
   const samples = trading?.handle_samples ?? 0;
   const few = trading !== null && samples < MIN_P99_SAMPLES;
 
@@ -83,7 +87,7 @@ export function EngineLatencyRow() {
       badge={few ? `${formatCount(samples)} samples: p99 is the maximum` : undefined}
       badgeTone="text-fg-subtle"
     >
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         <StatTile label="Order p50" value={trading?.handle_p50_us ?? null} format={formatMicros} sub="last minute" />
         <StatTile
           label="Order p99"
@@ -92,6 +96,14 @@ export function EngineLatencyRow() {
           thresholds={p99Rule}
           level={p99Level}
           sub={trading ? `${formatCount(samples)} samples` : undefined}
+        />
+        <StatTile
+          label="Order wait p99"
+          value={trading?.queue_p99_ms ?? null}
+          format={formatMillis}
+          thresholds={waitRule}
+          level={waitLevel}
+          sub="queued before handling"
         />
         <StatTile label="p99 without GC" value={trading?.handle_p99_ex_gc_us ?? null} format={formatMicros} sub="GC time taken out" />
         <StatTile label="Other messages p99" value={trading?.other_p99_us ?? null} format={formatMicros} sub="queries, heartbeats, admin" />
