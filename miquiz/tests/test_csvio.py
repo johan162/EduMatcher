@@ -228,7 +228,7 @@ def test_html_in_names_is_kept_verbatim_for_the_template_to_escape() -> None:
 
 
 @pytest.mark.parametrize(
-    "cell", ["=1+1", "+1", "-1", "@x", "\tx", "\rx", "=cmd|' /C calc'!A0"]
+    "cell", ["=1+1", "+1", "-1+1", "-1e3", "@x", "\tx", "\rx", "=cmd|' /C calc'!A0"]
 )
 def test_csv_safe_prefixes_formula_starters(cell: str) -> None:
     assert csv_safe(cell) == "'" + cell
@@ -270,3 +270,9 @@ def test_what_we_write_we_can_read_back() -> None:
     )
     result = parse_students(data)
     assert result.delimiter == ";" and result.rows[0].groups == ("A1", "B2")
+
+
+@pytest.mark.parametrize("cell", ["-1", "-0.250", "12", "0.5"])
+def test_csv_safe_leaves_plain_numbers(cell: str) -> None:
+    # A plain number cannot be a formula; guarding it turns it into text.
+    assert csv_safe(cell) == cell

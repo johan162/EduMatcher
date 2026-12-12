@@ -20,7 +20,7 @@
     {{ csrf() }}
     <input type="hidden" name="mode" value="set">
     <label for="code" class="visually-hidden">Registration code</label>
-    <input id="code" name="code" type="text" placeholder="Choose a code" minlength="4" maxlength="32" autocomplete="off" required>
+    <input id="code" name="code" type="text" placeholder="Choose a code (8 to 32 characters)" minlength="8" maxlength="32" autocomplete="off" required>
     <button type="submit">Set the code</button>
   </form>
   <form class="inline-form" method="post" action="{{ base }}/code">

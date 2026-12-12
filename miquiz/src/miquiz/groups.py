@@ -17,7 +17,7 @@ from miquiz.db import Connection
 
 MAX_NAME = 60
 MAX_DESCRIPTION = 500
-_CODE = re.compile(r"^[A-Za-z0-9_-]{4,32}$")
+_CODE = re.compile(r"^[A-Za-z0-9_-]{8,32}$")
 
 
 class GroupError(ValueError):
@@ -210,7 +210,7 @@ def _store_code(
     clean = None if code is None else code.strip()
     if clean is not None and not _CODE.match(clean):
         raise GroupError(
-            "A registration code is 4 to 32 characters: letters, digits, '-' and '_'."
+            "A registration code is 8 to 32 characters: letters, digits, '-' and '_'."
         )
     try:
         conn.execute("UPDATE grp SET reg_code = ? WHERE id = ?", (clean, group_id))

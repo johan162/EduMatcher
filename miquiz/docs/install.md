@@ -335,7 +335,8 @@ service in the same compose file: use `reverse_proxy miquiz:8700`, and set
   on one SQLite file are not supported.
 - **Client addresses under rootless Podman** may all look like one internal
   address. Login throttling is built so that this does not lock a class
-  out, but per-address figures in the audit log are then meaningless.
+  out, but its per-address limits then count the whole class as one
+  computer.
   Rootful Podman, Docker, or a reverse proxy with `forwarded_allow_ips`
   gives real client addresses.
 - **Upgrades across a schema change** refuse to start against an old

@@ -31,7 +31,7 @@
   <form class="form" method="post" action="/admin/attempts/{{ attempt.id }}/void">
     {{ csrf() }}
     <div class="field"><label for="reason">Void: reason (required)</label><input id="reason" name="reason" type="text" maxlength="500" required></div>
-    <p class="hint">A void attempt is kept but counts nowhere: not for limits, pass status or statistics. Its questions still count as seen.</p>
+    <p class="hint">A void attempt is kept but counts nowhere: not for limits, pass status or statistics. Its questions still count as seen. The student sees this reason on the result page.</p>
     <div class="actions"><button type="submit" class="button-danger">Void the attempt</button></div>
   </form>
   {% endif %}

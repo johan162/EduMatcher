@@ -234,3 +234,52 @@ def test_a_certificate_survives_backup_and_restore(
         assert a is not None and certificates.issuable(a)
     finally:
         conn.close()
+
+
+# --- a void attempt reads as void (review 2026-12, WP-MQZ04) ----------------------------------
+
+
+def _student_client(app: FastAPI, email: str) -> TestClient:
+    from tests.conftest import ORIGIN
+
+    student = TestClient(app, headers={"Origin": ORIGIN}, follow_redirects=False)
+    sign_in(student, email)
+    return student
+
+
+def test_a_voided_pass_reads_void_to_the_student(
+    web: Web, db: Connection, active: int, anna: int, app: FastAPI
+) -> None:
+    make(db, "R", "real")
+    aid = passed_real(db, anna)
+    attempts.void(db, aid, "fire alarm", actor_id=ACTOR, now=NOW)
+    with _student_client(app, "anna@school.se") as student:
+        from tests.htmltree import parse
+
+        page = parse(student.get(f"/student/results/{aid}").text)
+    verdict = page.find("p", class_="verdict").text()
+    assert "Void" in verdict and "Passed" not in verdict
+    assert "fire alarm" in page.find("main").text()
+    assert page.find_all("a", href=f"/student/results/{aid}/certificate") == []
+
+
+def test_the_void_form_says_the_student_sees_the_reason(
+    web: Web, db: Connection, active: int, anna: int
+) -> None:
+    make(db, "R", "real")
+    aid = passed_real(db, anna)
+    form = web.page(f"/admin/attempts/{aid}").find(
+        "form", action=f"/admin/attempts/{aid}/void"
+    )
+    assert "student" in form.text() and "reason" in form.text()
+
+
+def test_a_void_attempt_offers_no_raise_of_the_feedback_level(
+    web: Web, db: Connection, active: int, anna: int
+) -> None:
+    make(db, "R", "real", feedback_level="pass_fail")
+    aid = passed_real(db, anna)
+    raise_form = {"action": f"/admin/attempts/{aid}/raise"}
+    assert web.page(f"/admin/attempts/{aid}").find_all("form", **raise_form)
+    attempts.void(db, aid, "fire alarm", actor_id=ACTOR, now=NOW)
+    assert web.page(f"/admin/attempts/{aid}").find_all("form", **raise_form) == []

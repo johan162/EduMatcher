@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}New claim codes · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <h1>New claim codes</h1>
+  <p>Made a new claim code for {{ count|plural("unclaimed student", "unclaimed students") }}. Any code they were given before no longer works.</p>
+  <div class="card secret">
+    <form class="download" method="post" action="{{ download.action }}">
+      {{ csrf() }}
+      <button type="submit" class="button-primary">Download {{ download.filename }}</button>
+    </form>
+  </div>
+  <div class="alert alert-warn" role="alert">The list can be downloaded once, within ten minutes, and is not stored. If you miss it, make new codes again.</div>
+  <p><a class="button" href="/admin/students">Back to the students</a></p>
+</div>
+{% endblock %}

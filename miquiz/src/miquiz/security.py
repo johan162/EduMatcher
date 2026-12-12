@@ -14,9 +14,10 @@
 - ``OriginCheck``: every unsafe request must come from this site, judged by
   ``Origin`` or, failing that, ``Referer``. A request with neither is
   refused. This sits on top of the CSRF tokens, not instead of them.
-- ``BodyLimit``: 64 KB per request body, 6 MB on the bank upload route,
-  enforced on ``Content-Length`` and on the bytes actually received (a
-  chunked body has no length).
+- ``BodyLimit``: 64 KB per request body by default; the bank upload (both
+  files at their 5 MB limit), the student CSV import and the bulk actions
+  get more (``body_limit``). Enforced on ``Content-Length`` and on the
+  bytes actually received (a chunked body has no length).
 """
 
 from __future__ import annotations
@@ -29,14 +30,16 @@ from urllib.parse import urlsplit
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from miquiz.bank import MAX_FILE_BYTES
 from miquiz.templating import render_error_html
 
 log = logging.getLogger("miquiz")
 
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 DEFAULT_BODY_LIMIT = 64 * 1024
-LARGE_BODY_LIMIT = 6 * 1024 * 1024
-# The bank upload form posts both JSON files (design §4.1, workplan MQ8).
+# The bank upload form posts both JSON files (design §4.1, workplan MQ8), each
+# up to its own limit; the validation report, not this cap, names a big file.
+LARGE_BODY_LIMIT = 2 * MAX_FILE_BYTES + 64 * 1024
 LARGE_BODY_PATHS = frozenset({"/admin/bank/upload"})
 # The student CSV is at most 1 MB (csvio.MAX_BYTES); a multipart form adds a little.
 CSV_UPLOAD_PATHS = frozenset({"/admin/students/import"})

@@ -111,6 +111,16 @@ def srv_main(argv: Sequence[str] | None = None) -> int:
 # --- miquiz-admin -----------------------------------------------------------------
 
 
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"not a whole number: {text!r}") from None
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be at least 1")
+    return value
+
+
 def _admin_config(args: argparse.Namespace) -> Config:
     return Config(data_dir=resolve_data_dir(args.data_dir, os.environ))
 
@@ -290,7 +300,7 @@ def _admin_parser() -> argparse.ArgumentParser:
     )
     p_backup.add_argument(
         "--keep",
-        type=int,
+        type=_positive_int,
         metavar="N",
         help="afterwards, keep only the newest N timestamped backups in backups/",
     )

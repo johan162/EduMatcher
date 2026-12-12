@@ -12,8 +12,9 @@
 {% if attempt.status == "void" %}
 <div class="alert alert-warn" role="alert"><p>This attempt was voided and does not count.{% if admin or attempt.void_reason %} Reason: {{ attempt.void_reason }}{% endif %}</p></div>
 {% endif %}
-<section class="card result-summary{% if attempt.passed %} result-pass{% elif attempt.passed is false %} result-fail{% endif %}" aria-labelledby="verdict">
-  <p class="verdict" id="verdict">{% if attempt.passed %}Passed{% elif attempt.passed is false %}Not passed{% else %}Not graded{% endif %}</p>
+{% set void = attempt.status == "void" %}
+<section class="card result-summary{% if void %}{% elif attempt.passed %} result-pass{% elif attempt.passed is false %} result-fail{% endif %}" aria-labelledby="verdict">
+  <p class="verdict" id="verdict">{% if void %}Void: does not count{% elif attempt.passed %}Passed{% elif attempt.passed is false %}Not passed{% else %}Not graded{% endif %}</p>
   {% if level != "pass_fail" %}
   <p class="score"><span class="num">{{ percent }} %</span> <span class="muted">· {{ attempt.score }} of {{ attempt.max_score }} points · {% if pass_percent %}pass mark {{ pass_percent }} %{% endif %}</span></p>
   {% endif %}

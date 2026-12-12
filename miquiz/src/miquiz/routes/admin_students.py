@@ -62,6 +62,7 @@ BULK_ACTIONS = (
     "disable",
     "enable",
     "reset",
+    "claim_codes",
     "add_group",
     "remove_group",
     "assign_practice",
@@ -75,6 +76,7 @@ BULK_LABELS = {
     "disable": "Disable",
     "enable": "Enable",
     "reset": "Reset password",
+    "claim_codes": "New claim codes",
     "add_group": "Add to group",
     "remove_group": "Remove from group",
     "assign_practice": "Assign a practice profile…",
@@ -722,6 +724,34 @@ def bulk(
         return _no_store(
             render(
                 request, "students_reset.html", {"count": len(done), "download": offer}
+            )
+        )
+
+    if action == "claim_codes":
+        with transaction(conn):
+            issued = students.regenerate_claim_codes(
+                conn, get_secret(request), chosen, actor_id=actor, now=now
+            )
+        if not issued:
+            return redirect_with_flash(
+                request,
+                here,
+                Message(
+                    "warn",
+                    "No claim code was made: only unclaimed students need one.",
+                ),
+            )
+        body = csvio.write_csv(
+            ["name", "email", "claim_code"],
+            [[i.name, i.email, i.code] for i in issued],
+            delimiter=str(settings.get(conn, "csv_delimiter")),
+        )
+        offer = _offer(request, actor, "claim-codes.csv", body, now)
+        return _no_store(
+            render(
+                request,
+                "students_claim_codes.html",
+                {"count": len(issued), "download": offer},
             )
         )
 

@@ -364,3 +364,26 @@ def test_a_student_cannot_reach_settings(client: TestClient, db: Connection) -> 
 def test_anonymous_settings_post_is_refused(app: FastAPI) -> None:
     with TestClient(app, headers={"Origin": ORIGIN}, follow_redirects=False) as c:
         assert c.post("/admin/settings", data={}).status_code == 401
+
+
+# --- wrong registration codes are throttled (review 2026-12, WP-MQZ03) -----------------------
+
+
+def test_many_wrong_codes_from_one_address_slow_registration_down(
+    client: TestClient, db: Connection, sleeps: list[float]
+) -> None:
+    make_group(db, "3A", reg_code="SPRING26")
+    add_setting(db, "registration_enabled", True)
+    data = {
+        "name": "X",
+        "email": "x@evil.example",
+        "reg_code": "WRONG123",
+        "password": GOOD,
+        "repeat": GOOD,
+    }
+    for _ in range(50):
+        assert post_form(client, "/register", data).status_code == 400
+    assert sleeps == []
+    assert count(db, "login_failure") == 50
+    post_form(client, "/register", data)
+    assert sleeps and sleeps[-1] > 0

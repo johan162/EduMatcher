@@ -337,7 +337,7 @@ class ListRow:
     status: str
     groups: tuple[str, ...]
     attempts: int  # submitted, not void
-    real_result: str | None  # "passed" / "failed" for the latest counted real attempt
+    real_result: str | None  # see ``real_results``
 
 
 # Sort keys are looked up here, never pasted into SQL from the request.
@@ -411,7 +411,7 @@ def list_students(
     ids = [r["id"] for r in rows]
     group_names = _groups_by_user(conn, ids)
     attempts = _attempt_counts(conn, ids)
-    real = _latest_real(conn, ids)
+    real = real_results(conn, ids)
     listing = [
         ListRow(
             id=r["id"],
@@ -420,7 +420,7 @@ def list_students(
             status=r["status"],
             groups=group_names.get(r["id"], ()),
             attempts=attempts.get(r["id"], 0),
-            real_result=real.get(r["id"]),
+            real_result=real[r["id"]].result if r["id"] in real else None,
         )
         for r in rows
     ]
@@ -452,17 +452,40 @@ def _attempt_counts(conn: Connection, ids: list[int]) -> dict[int, int]:
     return {r[0]: r[1] for r in rows}
 
 
-def _latest_real(conn: Connection, ids: list[int]) -> dict[int, str]:
+@dataclass(frozen=True)
+class RealResult:
+    attempts: int  # submitted, non-void real attempts
+    result: str | None  # "passed", "in progress", "failed", or None without any
+
+
+def real_results(conn: Connection, ids: list[int]) -> dict[int, RealResult]:
+    """A student's real result, the one rule of every page and export.
+
+    A counted pass stands, whatever came after it (its certificate stays
+    valid); otherwise an open real attempt is "in progress"; otherwise any
+    submitted real attempt means "failed". Void attempts never count.
+    Students without a counted real attempt are not in the result.
+    """
     if not ids:
         return {}
-    rows = conn.execute(
-        "SELECT a.user_id, a.passed FROM attempt a WHERE a.kind = 'real' AND a.status = 'submitted'"
-        f" AND a.user_id IN ({_marks(ids)})"
-        " AND a.id = (SELECT b.id FROM attempt b WHERE b.user_id = a.user_id AND b.kind = 'real'"
-        "  AND b.status = 'submitted' ORDER BY b.submitted_at DESC, b.id DESC LIMIT 1)",
+    found: dict[int, list[tuple[str, int | None]]] = {}
+    for r in conn.execute(
+        "SELECT user_id, status, passed FROM attempt WHERE kind = 'real'"
+        f" AND status <> 'void' AND user_id IN ({_marks(ids)})",
         ids,
-    )
-    return {r[0]: ("passed" if r[1] else "failed") for r in rows if r[1] is not None}
+    ):
+        found.setdefault(r[0], []).append((r[1], r[2]))
+    out: dict[int, RealResult] = {}
+    for user_id, rows in found.items():
+        submitted = [passed for status, passed in rows if status == "submitted"]
+        if any(submitted):
+            result = "passed"
+        elif len(submitted) < len(rows):
+            result = "in progress"
+        else:
+            result = "failed"
+        out[user_id] = RealResult(len(submitted), result)
+    return out
 
 
 # --- status ----------------------------------------------------------------------------------------------
@@ -656,6 +679,28 @@ def regenerate_claim_code(
         detail={"change": "regenerate"},
     )
     return code
+
+
+def regenerate_claim_codes(
+    conn: Connection,
+    secret: bytes,
+    ids: list[int],
+    *,
+    actor_id: int | None,
+    now: datetime,
+) -> list[ClaimCodeItem]:
+    """New codes for the unclaimed students among ``ids``, in the order given;
+    everyone else is skipped. For students imported while codes were off."""
+    items: list[ClaimCodeItem] = []
+    for user_id in only_students(conn, ids):
+        row = conn.execute(
+            "SELECT name, email, status FROM user WHERE id = ?", (user_id,)
+        ).fetchone()
+        if row["status"] != "unclaimed":
+            continue
+        code = regenerate_claim_code(conn, secret, user_id, actor_id=actor_id, now=now)
+        items.append(ClaimCodeItem(row["email"], row["name"], code))
+    return items
 
 
 def clear_lockout(

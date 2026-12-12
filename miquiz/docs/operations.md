@@ -50,7 +50,14 @@ their e-mail address.
   the server's disk. Print it and hand each student their slip. After
   *Add a student* the single code is shown on the page.
 - A lost code can be replaced on the student's page (*New claim code*)
-  while the account is unclaimed.
+  while the account is unclaimed. For many students at once, select them
+  on *Students* and choose *New claim codes*: unclaimed students get a new
+  code (any earlier one stops working), offered once as `claim-codes.csv`;
+  everyone else is skipped.
+- Students added or imported while the setting was **off** have no code.
+  Switching it on later locks them out until they get one; the dashboard
+  then says how many unclaimed students have no code. Filter *Students* by
+  *Unclaimed*, select all, and choose *New claim codes*.
 - Treat `claim-codes.csv` like passwords: delete it after printing, and
   never commit it (`.gitignore` excludes it).
 - If an account is claimed by the wrong person anyway: disable it, reset
@@ -63,7 +70,10 @@ and registration → Students may create their own account*).
   group *→ Registration code*). A student who registers with it joins that
   group. While *Require a group's registration code* is on, a missing or
   wrong code is refused. With it off, students join the *Default group*,
-  if one is set.
+  if one is set. A code you type is 8 to 32 characters (*Make a new code* makes
+  an 8-character one). Wrong codes count as failed sign-ins of the
+  computer's address, so guessing them slows down; each one is also
+  logged as a warning (`registration with a wrong code from …`).
 - **Allowed e-mail domains.** Restricts registration to, for example,
   `school.se` or `*.school.se`.
 - **Approval.** With *A teacher approves each new account* on, new accounts

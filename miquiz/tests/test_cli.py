@@ -580,3 +580,13 @@ def test_reset_password_policy_failure(
     ]
     assert run_admin(reset, monkeypatch, stdin="short\n") == 1
     assert "at least 10" in capsys.readouterr().err
+
+
+def test_admin_backup_keep_must_be_positive(
+    config: Config, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        admin_main(["backup", "--keep", "0", "--data-dir", str(config.data_dir)])
+    assert exc.value.code == 2
+    assert "--keep" in capsys.readouterr().err
+    assert not config.backups_dir.exists() or not any(config.backups_dir.iterdir())

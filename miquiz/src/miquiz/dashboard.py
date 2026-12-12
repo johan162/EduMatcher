@@ -1,12 +1,10 @@
 """What the admin dashboard shows: counts, alerts and the latest submissions
 (design §10.1).
 
-The alerts are the part later work packages extend: pending approvals and
-the time zone now, profile and bank problems (MQ8), attempt problems (MQ11).
-An alert is a plain value with a ``code`` (stable, for tests), a ``kind`` (how
-loud), text, and an optional ``href`` to the page that fixes it. The page
-only links an ``href`` whose route exists, so an alert may name a page a
-later work package builds.
+An alert is a plain value with a ``code`` (stable, for tests), a ``kind``
+(how loud), text, and an optional ``href`` to the page that fixes it. The
+page links an ``href`` only when its route exists, so a renamed page can
+never leave a dead link on the dashboard.
 """
 
 from __future__ import annotations
@@ -92,6 +90,26 @@ def alerts(conn: Connection, now: datetime | None = None) -> list[Alert]:
                 "warn",
                 f"{pending} {noun} waiting for approval.",
                 "/admin/students?status=pending",
+            )
+        )
+    without_code = (
+        _count(
+            conn,
+            "SELECT count(*) FROM user WHERE role = 'student'"
+            " AND status = 'unclaimed' AND claim_code_hash IS NULL",
+        )
+        if settings.get(conn, "require_claim_code")
+        else 0
+    )
+    if without_code:
+        noun = "student has" if without_code == 1 else "students have"
+        found.append(
+            Alert(
+                "unclaimed_without_code",
+                "warn",
+                f"{without_code} unclaimed {noun} no claim code, so they cannot set up "
+                "their account. Select them and choose New claim codes.",
+                "/admin/students?status=unclaimed",
             )
         )
     if _count(conn, "SELECT count(*) FROM bank_version WHERE active = 1") == 0:

@@ -46,6 +46,7 @@ def register(conn: Connection, **kw: object) -> registration.Registered:
         "password": GOOD,
         "repeat": GOOD,
         "code": "",
+        "ip": "10.0.0.9",
         "now": NOW,
     }
     args.update(kw)
@@ -415,3 +416,26 @@ def test_registration_switch_matrix(
         with pytest.raises(expected):
             register(db, code=code)
         assert count(db, "user") == 0
+
+
+# --- wrong codes are counted (review 2026-12, WP-MQZ03) --------------------------------------
+
+
+def test_a_wrong_code_is_recorded_as_a_failure_of_the_address(db: Connection) -> None:
+    make_group(db, "Class 3A", reg_code="SPRING26")
+    put(db, registration_enabled=True)
+    with pytest.raises(Refused):
+        register(db, code="WRONG123", ip="10.0.0.7")
+    rows = db.execute("SELECT email, ip FROM login_failure").fetchall()
+    assert [tuple(r) for r in rows] == [(registration.REGISTER_KEY, "10.0.0.7")]
+
+
+def test_form_mistakes_and_other_refusals_record_nothing(db: Connection) -> None:
+    make_group(db, "Class 3A", reg_code="SPRING26")
+    put(db, registration_enabled=True)
+    with pytest.raises(registration.FormProblem):
+        register(db, code="WRONG123", repeat="something else entirely")
+    make_account(db, "taken@school.se")
+    with pytest.raises(Refused):
+        register(db, code="SPRING26", email="taken@school.se")
+    assert count(db, "login_failure") == 0

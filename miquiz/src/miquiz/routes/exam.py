@@ -313,13 +313,11 @@ def save(
         )
     except attempts.NotFound:
         raise HTTPException(status_code=404) from None
-    except attempts.Closed:
+    except attempts.Closed as exc:
         target = f"/student/results/{aid}"
         if htmx:
             return Response(status_code=204, headers={"HX-Redirect": target})
-        return redirect_with_flash(
-            request, target, Message("info", "The exam was already submitted.")
-        )
+        return redirect_with_flash(request, target, Message("info", str(exc)))
     if htmx:
         return render(
             request,

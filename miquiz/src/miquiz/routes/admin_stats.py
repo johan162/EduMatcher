@@ -25,6 +25,7 @@ from miquiz import (
     results,
     settings,
     stats,
+    students,
     timefmt,
 )
 from miquiz.auth import AdminUser, StudentUser
@@ -286,11 +287,11 @@ def students_csv(
                 (u["id"],),
             )
         ]
-        mine = [
-            a for a in attempts.of_student(conn, u["id"]) if a.status == "submitted"
+        practice = [
+            a
+            for a in attempts.of_student(conn, u["id"])
+            if a.status == "submitted" and a.kind == "practice"
         ]
-        practice = [a for a in mine if a.kind == "practice"]
-        real = [a for a in mine if a.kind == "real"]
         best = max(
             (
                 100 * a.score / a.max_score
@@ -299,9 +300,7 @@ def students_csv(
             ),
             default=None,
         )
-        real_result = (
-            "passed" if any(a.passed for a in real) else ("failed" if real else "")
-        )
+        real = students.real_results(conn, [u["id"]]).get(u["id"])
         rows.append(
             [
                 u["name"],
@@ -310,8 +309,8 @@ def students_csv(
                 "; ".join(member_of),
                 str(len(practice)),
                 "" if best is None else stats.floor_tenth(best),
-                str(len(real)),
-                real_result,
+                str(real.attempts if real else 0),
+                real.result if real and real.result else "",
             ]
         )
     header = [

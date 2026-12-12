@@ -1,12 +1,10 @@
 """The header navigation (design §10, workplan MQ5).
 
 Each role has a fixed list of destinations. A link is shown only when the app
-really has a GET route at that path, so the header never offers a dead link,
-and a later work package gets its entry just by adding the page at the path
-listed here: nothing else needs editing.
+really has a GET route at that path, so the header never offers a dead link.
 
-Paths are a contract between this table and the work packages that build the
-pages. Change one here and in the page together.
+Paths are a contract between this table and the routes that serve the
+pages. Change one here and in the route together.
 """
 
 from __future__ import annotations

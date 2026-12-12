@@ -314,13 +314,27 @@ def records(conn: Connection, user_id: int) -> list[eligibility.AttemptRecord]:
     ]
 
 
-def _bank_satisfies(conn: Connection, profile: Profile) -> bool:
-    view = profile_store.active_bank_view(conn)
+def _bank_satisfies(
+    conn: Connection, profile: Profile, view: selection.BankView | None
+) -> bool:
+    if view is None:
+        view = profile_store.active_bank_view(conn)
     return view is not None and selection.check_satisfiable(view, profile).ok
 
 
-def assess(conn: Connection, user_id: int, kind: Kind, now: datetime) -> Assessment:
-    """Evaluate §6.4 for this student and kind, with what the page shows."""
+def assess(
+    conn: Connection,
+    user_id: int,
+    kind: Kind,
+    now: datetime,
+    *,
+    view: selection.BankView | None = None,
+) -> Assessment:
+    """Evaluate §6.4 for this student and kind, with what the page shows.
+
+    ``view`` is the active bank already parsed (a start has it); without it
+    the active bank is read here.
+    """
     user = users.get_by_id(conn, user_id)
     if user is None or user.role != "student":
         raise NotFound("There is no such student.")
@@ -341,7 +355,8 @@ def assess(conn: Connection, user_id: int, kind: Kind, now: datetime) -> Assessm
         now,
         account=account,
         profile=ref,
-        bank_satisfies=stored is not None and _bank_satisfies(conn, stored.profile),
+        bank_satisfies=stored is not None
+        and _bank_satisfies(conn, stored.profile, view),
         attempts=history,
         grants=assignments.eligibility_grants(conn, user_id),
         window=window,
@@ -437,19 +452,23 @@ def _snapshot(
 def _start_in(
     conn: Connection, user_id: int, kind: Kind, now: datetime, seed: int | None
 ) -> int:
-    """Start an attempt inside the caller's transaction (eligibility re-checked)."""
-    found = assess(conn, user_id, kind, now)
+    """Start an attempt inside the caller's transaction (eligibility re-checked).
+
+    The bank is parsed once, here, and shared with the eligibility check:
+    parsing is most of a start's time, and every autosave waits for it.
+    """
+    version = bank.active_version(conn)
+    qdoc = json.loads(version.questions_json) if version else None
+    view = selection.BankView.from_document(qdoc) if qdoc else None
+    found = assess(conn, user_id, kind, now, view=view)
     if not found.allowed or found.stored is None:
         blocked = (
             found.decision if isinstance(found.decision, eligibility.Blocked) else None
         )
         raise NotEligible(blocked)
-    version = bank.active_version(conn)
-    if version is None:  # pragma: no cover - assess() already refused
-        raise NotEligible(None)
-    qdoc = json.loads(version.questions_json)
+    if version is None or qdoc is None or view is None:  # pragma: no cover
+        raise NotEligible(None)  # assess() already refused without a bank
     adoc = json.loads(version.answers_json)
-    view = selection.BankView.from_document(qdoc)
     profile = found.stored.profile
     used_seed = selection.new_seed() if seed is None else seed
     drawn = selection.draw(
@@ -564,6 +583,8 @@ def save_answer(
         raise AttemptError("That selection is not possible.")
     with transaction(conn):
         attempt = get_for_student(conn, attempt_id, user_id)
+        if attempt.status == "void":
+            raise Closed("Your teacher voided this exam; it takes no more answers.")
         if attempt.status != "in_progress":
             raise Closed("This exam is already submitted.")
         if attempt.is_due(now):

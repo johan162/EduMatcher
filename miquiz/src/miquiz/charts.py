@@ -14,6 +14,8 @@ from collections.abc import Sequence
 
 from markupsafe import Markup, escape
 
+from miquiz.stats import floor_tenth
+
 WIDTH = 600
 HEIGHT = 220
 PAD_LEFT = 40
@@ -88,7 +90,7 @@ def bars(
             f'<text class="chart-label" x="{label_w - 8}" y="{y + 17}" text-anchor="end">{escape(short)}</text>'
             f'<rect class="chart-track" x="{label_w}" y="{y + 4}" width="{plot_w}" height="{row_h - 10}" rx="3"/>'
             f'<rect class="chart-bar" x="{label_w}" y="{y + 4}" width="{_num(w)}" height="{row_h - 10}" rx="3"/>'
-            f'<text class="chart-value" x="{_num(label_w + plot_w + 6)}" y="{y + 17}">{_num(value)} %</text>'
+            f'<text class="chart-value" x="{_num(label_w + plot_w + 6)}" y="{y + 17}">{floor_tenth(value)} %</text>'
         )
     if marker is not None and 0 <= marker <= 100:
         x = label_w + plot_w * marker / 100

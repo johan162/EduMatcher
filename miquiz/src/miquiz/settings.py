@@ -2,8 +2,7 @@
 
 Values are JSON. A key is known only if it has a default here; the
 *Admin → Settings* page edits them (``routes/admin_settings.py``) and checks
-each value before ``save`` stores it. Later work packages add their keys
-(default profiles in MQ8, the book link and comparison in MQ10).
+each value before ``save`` stores it.
 """
 
 from __future__ import annotations
@@ -18,8 +17,8 @@ from miquiz.db import Connection
 DEFAULTS: dict[str, Any] = {
     "session_idle_hours": 12,
     "session_max_days": 7,
-    # Where the admin pages show times and read dates (design §11). The
-    # settings page (MQ7) edits it; until then it is UTC.
+    # Where the admin pages show times and read dates (design §11); UTC until
+    # an admin saves the settings page (the dashboard asks for it).
     "time_zone": "UTC",
     # The group self-registered students join without a code (MQ7); a group
     # that is named here cannot be deleted.
