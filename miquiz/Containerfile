@@ -49,6 +49,10 @@ ENV PIP_NO_CACHE_DIR=1 \
     MIQUIZ_DATA_DIR=/data \
     MIQUIZ_BIND=0.0.0.0
 
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gnupg \
+ && apt-get clean
+
 # A fixed, non-root user. /data is created owned by it, so a fresh named
 # volume inherits the right ownership (design §12.3 ownership table).
 RUN groupadd --system --gid 10001 miquiz \

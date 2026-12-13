@@ -126,6 +126,22 @@
     }
   });
 
+  var bankAnswers = document.querySelector("[data-bank-answers]");
+  var bankPassphrase = document.querySelector("[data-bank-passphrase]");
+  if (bankAnswers && bankPassphrase) {
+    var passphraseInput = bankPassphrase.querySelector("input");
+    var syncPassphrase = function () {
+      var encrypted = bankAnswers.value.toLowerCase().endsWith(".gpg");
+      bankPassphrase.hidden = !encrypted;
+      passphraseInput.required = encrypted;
+      if (!encrypted) {
+        passphraseInput.value = "";
+      }
+    };
+    bankAnswers.addEventListener("change", syncPassphrase);
+    syncPassphrase();
+  }
+
   // Print buttons on reports and certificates (no inline handlers: CSP).
   document.addEventListener("click", function (event) {
     var button = event.target && event.target.closest

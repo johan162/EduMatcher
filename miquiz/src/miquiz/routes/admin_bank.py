@@ -12,6 +12,9 @@ explanations: it is for admins checking content, never for students.
 from __future__ import annotations
 
 import json
+import logging
+import subprocess
+import tempfile
 from dataclasses import dataclass
 from typing import Annotated, Any
 
@@ -59,6 +62,72 @@ def version_id(vid: int) -> int:
 VersionId = Annotated[int, Depends(version_id)]
 BROWSE_PAGE = 25
 LETTERS = "ABCDE"
+log = logging.getLogger("miquiz")
+
+
+def _decrypt_answers(encrypted: bytes, passphrase: str) -> bytes:
+    def reject(message: str) -> bank.BankRejected:
+        return bank.BankRejected([bank.Error("decrypt", None, message)])
+
+    if not passphrase:
+        raise reject("Enter the passphrase for the encrypted answers file.")
+    if len(passphrase) > 1024 or any(c in passphrase for c in "\r\n\0"):
+        raise reject("The passphrase must be at most 1024 characters on one line.")
+    if len(encrypted) > bank.MAX_FILE_BYTES + 64 * 1024:
+        raise reject("The encrypted answers file is too large.")
+
+    with tempfile.TemporaryDirectory(prefix="miquiz-gpg-") as home:
+        try:
+            result = subprocess.run(
+                [
+                    "gpg",
+                    "--no-options",
+                    "--homedir",
+                    home,
+                    "--batch",
+                    "--no-symkey-cache",
+                    "--pinentry-mode",
+                    "loopback",
+                    "--passphrase-fd",
+                    "0",
+                    "--max-output",
+                    str(bank.MAX_FILE_BYTES),
+                    "--output",
+                    "-",
+                    "--decrypt",
+                ],
+                input=passphrase.encode("utf-8") + b"\n" + encrypted,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                timeout=30,
+                check=False,
+            )
+        except FileNotFoundError as exc:
+            raise reject("GnuPG is not installed on the server.") from exc
+        except subprocess.TimeoutExpired as exc:
+            raise reject("Decryption timed out; the bank was not stored.") from exc
+        except OSError as exc:
+            log.exception("Could not start GnuPG")
+            raise reject(
+                "The server could not start GnuPG; check the server logs."
+            ) from exc
+        finally:
+            try:
+                subprocess.run(
+                    ["gpgconf", "--homedir", home, "--kill", "gpg-agent"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=5,
+                    check=True,
+                )
+            except OSError, subprocess.SubprocessError:
+                log.warning("Could not stop the temporary GnuPG agent", exc_info=True)
+    if result.returncode:
+        raise reject(
+            "Could not decrypt the answers. Check the passphrase and file; "
+            "the decrypted file must not exceed 5 MB."
+        )
+    return result.stdout
 
 
 def _list_page(
@@ -123,14 +192,19 @@ async def upload(
     questions: Annotated[UploadFile, File()],
     answers: Annotated[UploadFile, File()],
     activate: Annotated[str, Form()] = "",
+    answers_passphrase: Annotated[str, Form()] = "",
 ) -> Response:
     q_bytes = await questions.read()
     a_bytes = await answers.read()
 
     def work() -> Response:
         try:
+            if (answers.filename or "").lower().endswith(".gpg"):
+                decrypted = _decrypt_answers(a_bytes, answers_passphrase)
+            else:
+                decrypted = a_bytes
             result = bank.import_bank(
-                conn, q_bytes, a_bytes, now=clock(), uploaded_by=user.id
+                conn, q_bytes, decrypted, now=clock(), uploaded_by=user.id
             )
         except bank.BankRejected as exc:
             return _list_page(request, conn, errors=exc.errors)

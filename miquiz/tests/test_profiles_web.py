@@ -4,6 +4,9 @@ defaults over HTTP (design §6.1–§6.4, §10.1; workplan MQ8)."""
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
+import tempfile
 from typing import Any
 
 import pytest
@@ -104,6 +107,38 @@ def real_form(**changes: str | list[str]) -> dict[str, Any]:
 # --- the question bank ------------------------------------------------------------------------
 
 
+def encrypt_answers(answers: bytes, password: str) -> bytes:
+    with tempfile.TemporaryDirectory(prefix="miquiz-test-gpg-") as home:
+        try:
+            return subprocess.run(
+                [
+                    "gpg",
+                    "--no-options",
+                    "--homedir",
+                    home,
+                    "--batch",
+                    "--yes",
+                    "--no-symkey-cache",
+                    "--pinentry-mode",
+                    "loopback",
+                    "--passphrase-fd",
+                    "0",
+                    "--symmetric",
+                    "--output",
+                    "-",
+                ],
+                input=password.encode() + b"\n" + answers,
+                capture_output=True,
+                check=True,
+            ).stdout
+        finally:
+            subprocess.run(
+                ["gpgconf", "--homedir", home, "--kill", "gpg-agent"],
+                capture_output=True,
+                check=True,
+            )
+
+
 def test_upload_stores_and_activates_a_bank(
     web: Web, db: Connection, bank: SyntheticBank
 ) -> None:
@@ -114,6 +149,155 @@ def test_upload_stores_and_activates_a_bank(
     assert bank_module.active_version(db) is not None
     listing = web.page("/admin/bank")
     assert "60" in listing.find("table").text()
+
+
+def test_bank_upload_form_works_without_javascript(web: Web) -> None:
+    page = web.page("/admin/bank")
+    answer_file = page.find("input", name="answers")
+    assert ".gpg" in answer_file.attr("accept")
+    field = page.find("div", data_bank_passphrase=True)
+    assert not field.has("hidden")
+    password = field.find("input", name="answers_passphrase")
+    assert password.attr("type") == "password"
+    assert not password.has("required")
+
+
+@pytest.mark.skipif(
+    not shutil.which("gpg") or not shutil.which("gpgconf"),
+    reason="GnuPG is not installed",
+)
+def test_encrypted_upload_is_decrypted_and_stored(
+    web: Web, db: Connection, bank: SyntheticBank
+) -> None:
+    password = "test password"
+    answers = bank.answers_path.read_bytes()
+    encrypted = encrypt_answers(answers, password)
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", encrypted, "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload",
+        {"activate": "on", "answers_passphrase": password},
+        files=upload,
+    )
+    assert response.status_code == 303
+    version = bank_module.active_version(db)
+    assert version is not None
+    assert version.answers_json == answers.decode()
+    assert password not in response.text
+
+
+@pytest.mark.skipif(
+    not shutil.which("gpg") or not shutil.which("gpgconf"),
+    reason="GnuPG is not installed",
+)
+def test_wrong_password_does_not_store_or_activate_a_bank(
+    web: Web, db: Connection, bank: SyntheticBank, active: int
+) -> None:
+    encrypted = encrypt_answers(bank.answers_path.read_bytes(), "correct password")
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", encrypted, "application/octet-stream")
+    password = "wrong password"
+    response = web.post(
+        "/admin/bank/upload",
+        {"activate": "on", "answers_passphrase": password},
+        files=upload,
+    )
+    assert response.status_code == 400
+    assert "decrypt" in response.text.lower()
+    assert password not in response.text
+    version = bank_module.active_version(db)
+    assert version is not None and version.id == active
+    assert count(db, "bank_version") == 1
+
+
+@pytest.mark.skipif(
+    not shutil.which("gpg") or not shutil.which("gpgconf"),
+    reason="GnuPG is not installed",
+)
+def test_encrypted_answers_cannot_expand_past_the_size_limit(
+    web: Web, db: Connection, bank: SyntheticBank
+) -> None:
+    plaintext = bank.answers_path.read_bytes() + b" " * bank_module.MAX_FILE_BYTES
+    encrypted = encrypt_answers(plaintext, "test password")
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", encrypted, "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload", {"answers_passphrase": "test password"}, files=upload
+    )
+    assert response.status_code == 400
+    assert "5 MB" in response.text
+    assert count(db, "bank_version") == 0
+
+
+def test_encrypted_upload_requires_a_password(
+    web: Web, db: Connection, bank: SyntheticBank
+) -> None:
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", b"encrypted", "application/octet-stream")
+    response = web.post("/admin/bank/upload", files=upload)
+    assert response.status_code == 400
+    assert "passphrase" in response.text.lower()
+    assert count(db, "bank_version") == 0
+
+
+@pytest.mark.skipif(
+    not shutil.which("gpg") or not shutil.which("gpgconf"),
+    reason="GnuPG is not installed",
+)
+def test_invalid_encrypted_file_does_not_expose_input_or_change_active_bank(
+    web: Web,
+    db: Connection,
+    bank: SyntheticBank,
+    active: int,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    password = "private passphrase"
+    payload = b"private answer data, not ciphertext"
+    upload = files(bank)
+    upload["answers"] = ("answers.GPG", payload, "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload",
+        {"activate": "on", "answers_passphrase": password},
+        files=upload,
+    )
+    assert response.status_code == 400
+    assert "decrypt" in response.text.lower()
+    assert password not in response.text and password not in caplog.text
+    assert payload.decode() not in response.text and payload.decode() not in caplog.text
+    version = bank_module.active_version(db)
+    assert version is not None and version.id == active
+    assert count(db, "bank_version") == 1
+
+
+@pytest.mark.parametrize("password", ["line\nbreak", "line\rbreak", "null\0byte"])
+def test_encrypted_upload_rejects_invalid_passphrases(
+    web: Web, db: Connection, bank: SyntheticBank, password: str
+) -> None:
+    upload = files(bank)
+    upload["answers"] = ("answers.gpg", b"encrypted", "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload", {"answers_passphrase": password}, files=upload
+    )
+    assert response.status_code == 400
+    assert "one line" in response.text
+    assert count(db, "bank_version") == 0
+
+
+def test_missing_gnupg_is_reported_without_storing_a_bank(
+    web: Web, db: Connection, bank: SyntheticBank, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def missing(*args: Any, **kwargs: Any) -> None:
+        raise FileNotFoundError("gpg unavailable")
+
+    monkeypatch.setattr("miquiz.routes.admin_bank.subprocess.run", missing)
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", b"encrypted", "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload", {"answers_passphrase": "test password"}, files=upload
+    )
+    assert response.status_code == 400
+    assert "GnuPG is not installed" in response.text
+    assert count(db, "bank_version") == 0
 
 
 def test_upload_lists_every_problem_with_rule_and_question(

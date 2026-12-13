@@ -235,6 +235,9 @@ Treat these like a gradebook:
 - `secret.key`: whoever has it can forge sessions and certificate ids.
 - A decrypted `answers.json` and `claim-codes.csv`: delete them after use.
 
+The browser can upload `answers.json.gpg` without creating a decrypted file;
+the database and backups still contain the plaintext answer key.
+
 `init` creates the database and key with mode 0600 and `backups/` with
 0700, and each backup's files are written 0600.
 

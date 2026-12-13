@@ -206,6 +206,7 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
 .js-only { display: none; }
 .js .js-only { display: revert; }
 .js .no-js-only { display: none; }
+.bank-passphrase[hidden] { display: none; }
 
 .skip-link {
   position: absolute;

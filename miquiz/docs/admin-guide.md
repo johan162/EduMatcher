@@ -38,8 +38,11 @@ parts the page explains under the field. *Check link* tries the address
 before you save it: the server opens it and looks for the chapters that the
 active bank refers to, so that server needs internet access.
 
-Then upload the bank on *Question bank*: `questions.json` and the decrypted
-`answers.json`, with *Activate* ticked. Each upload is a version. Exams
+Then upload the bank on *Question bank*: `questions.json` and either
+`answers.json` or the encrypted `answers.json.gpg`. For a `.gpg` file, enter
+its passphrase; the server decrypts it in memory without writing a plaintext
+file. Use HTTPS on a network. The database and backups contain the decrypted
+answers. Tick *Activate* to use the bank. Each upload is a version. Exams
 already started keep the questions they drew, so activating a new version
 mid-course is safe. *Browse* shows every question with its key.
 *Delete…* removes a version uploaded by mistake. It is offered only while

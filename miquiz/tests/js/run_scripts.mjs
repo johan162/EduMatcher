@@ -58,8 +58,23 @@ const menus = (scenario.menus || []).map((m) => {
 });
 document.queries["details.menu"] = menus;
 
+const bankAnswers = new FakeElement("input", { type: "file", value: "" });
+const bankPassphrase = new FakeElement("div");
+const passphraseInput = new FakeElement("input", { type: "password", value: "" });
+bankPassphrase.queries = { input: [passphraseInput] };
+if (scenario.bankUpload) {
+  document.queries["[data-bank-answers]"] = [bankAnswers];
+  document.queries["[data-bank-passphrase]"] = [bankPassphrase];
+}
+const bankState = () => ({
+  hidden: bankPassphrase.hidden,
+  required: passphraseInput.required,
+  value: passphraseInput.value,
+});
+
 if (scenario.app !== false) run(appPath);
 out.afterLoad = { checked: radios.filter((r) => r.checked).map((r) => `${r.name}=${r.value}`) };
+if (scenario.bankUpload) out.bankStates = [bankState()];
 
 const find = (name, value) => radios.find((r) => r.name === name && r.value === value);
 for (const step of scenario.steps || []) {
@@ -88,6 +103,12 @@ for (const step of scenario.steps || []) {
       : step.click === "summary" ? menus[0].summary
       : menus[step.click];
     document.dispatch("click", { target });
+  } else if (step.answerFile !== undefined) {
+    bankAnswers.value = step.answerFile;
+    bankAnswers.dispatch("change");
+    out.bankStates.push(bankState());
+  } else if (step.passphrase !== undefined) {
+    passphraseInput.value = step.passphrase;
   }
 }
 
