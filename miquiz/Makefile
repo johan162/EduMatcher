@@ -51,7 +51,7 @@ help: ## Show this help message
 	$(call print_section,Code Quality,check|lint|format|typecheck|test|test-short)
 	$(call print_section,Release,bump|release|ci-verify|ci-verify-start)
 	$(call print_section,Build & Packaging,dist|wheel-test|container-build|container-test|container-push|installer-test)
-	$(call print_section,Documentation,docs-all|docs-pdf|docs-bundle|docs-epub|docs-html|docs-serve|docs-cover)
+	$(call print_section,Documentation,docs-all|docs-pdf|docs-bundle|docs-epub|student-handout|docs-html|docs-serve|docs-cover)
 	$(call print_section,Cleanup,clean|clean-venv|maintainer-clean|docs-clean)
 	@echo ""
 
@@ -227,19 +227,29 @@ BOOK_EPUB := $(DOCS_DIST)/$(BOOK)-$(VERSION).epub
 BOOK_BUNDLE := $(DOCS_DIST)/$(BOOK)-bundle-$(VERSION).zip
 BOOK_COVER_PNG := $(DOCS_BUILD)/cover.png
 BOOK_COVER := $(DOCS_BUILD)/cover.jpg
+STUDENT_SOURCE := docs/student-guide.md
+STUDENT_BUILD := $(DOCS_BUILD)/student
+STUDENT_PDF_BUILD := $(DOCS_BUILD)/student-pdf
+STUDENT_MD := $(STUDENT_BUILD)/student-guide.md
+STUDENT_PDF := $(DOCS_DIST)/miquiz-student-handout-a4-$(VERSION).pdf
+STUDENT_EPUB := $(DOCS_DIST)/miquiz-student-handout-$(VERSION).epub
+STUDENT_COVER_PNG := $(DOCS_BUILD)/student-cover.png
+STUDENT_COVER := $(DOCS_BUILD)/student-cover.jpg
 BOOK_FONTS := $(abspath $(DOCS_KIT)/cover/fonts)
 BOOK_FILTERS := --lua-filter $(DOCS_KIT)/filters/parts.lua \
 	--lua-filter $(DOCS_KIT)/filters/pagebreaks.lua \
 	--lua-filter $(DOCS_KIT)/filters/admonitions.lua
 LATEX_ENGINE ?= xelatex
 
-docs-all: docs-pdf docs-bundle docs-epub docs-html ## Build the handbook: 4 PDFs, their zip, the EPUB and the site
+docs-all: docs-pdf docs-bundle docs-epub student-handout docs-html ## Build the handbook and student handout
 
 docs-pdf: docs-check-tools $(BOOK_PDFS) ## Build the handbook PDFs (A4, B5, each light and dark)
 
 docs-bundle: $(BOOK_BUNDLE) ## Zip the four handbook PDFs into one bundle
 
 docs-epub: $(BOOK_EPUB) ## Build the handbook EPUB
+
+student-handout: docs-check-tools $(STUDENT_PDF) $(STUDENT_EPUB) ## Build the A4 PDF and EPUB for students
 
 docs-cover: $(BOOK_COVER) ## Render the cover image
 
@@ -253,6 +263,20 @@ $(BOOK_COVER): $(BOOK_COVER_PNG)
 $(BOOK_COVER_PNG): $(DOCS_KIT)/cover/cover-template.html $(DOCS_KIT)/cover/render-cover.sh $(wildcard $(DOCS_KIT)/cover/fonts/*.otf) pyproject.toml $(DOCS_KIT)/book.toml
 	@echo "docs: rendering the cover"
 	$(DOCS_KIT)/cover/render-cover.sh $@ v$(VERSION) "$(call BOOK_META,subtitle)"
+
+$(STUDENT_COVER): $(STUDENT_COVER_PNG)
+	$(DOCS_PY) $(DOCS_KIT)/assemble.py --cover $< $@
+
+$(STUDENT_COVER_PNG): $(DOCS_KIT)/cover/cover-template.html $(DOCS_KIT)/cover/render-cover.sh $(wildcard $(DOCS_KIT)/cover/fonts/*.otf) pyproject.toml
+	@echo "docs: rendering the student handout cover"
+	$(DOCS_KIT)/cover/render-cover.sh $@ v$(VERSION) \
+		"How to sign in, take practice exams and real exams, review results and certificates" \
+		"Student Handout" "Student Guide" "Student Handout"
+
+$(STUDENT_MD): $(STUDENT_SOURCE) $(DOCS_KIT)/assemble.py
+	@echo "docs: assembling the student handout"
+	mkdir -p $(STUDENT_BUILD)
+	$(DOCS_PY) $(DOCS_KIT)/assemble.py --source $(abspath $(STUDENT_SOURCE)) --out $@ --images $(STUDENT_BUILD)/images
 
 # One Markdown file for the whole book, with links between guides turned into
 # internal anchors and the screenshots converted to PNG (images/).
@@ -284,9 +308,9 @@ $(DOCS_DIST)/$(BOOK)_$(1)-$(VERSION).pdf: $(DOCS_BUILD)/book.md $(BOOK_COVER) $(
 	@for pass in 1 2; do \
 		echo "docs: xelatex pass $$$${pass} for $$(notdir $$@)"; \
 		TEXINPUTS="$(abspath $(DOCS_KIT))//:" $(LATEX_ENGINE) -interaction=nonstopmode -halt-on-error report.tex \
-			> xelatex-pass$$$${pass}.log 2>&1 \
+			> xelatex-pass$$$$pass.log 2>&1 \
 		|| { echo -e "$(RED)✗ xelatex pass $$$${pass} failed for $(1).$(NC)" >&2; \
-		     tail -40 xelatex-pass$$$${pass}.log >&2; exit 1; }; \
+		     tail -40 xelatex-pass$$$$pass.log >&2; exit 1; }; \
 	done
 	@if grep -n "Missing character" report.log >/dev/null; then \
 		echo -e "$(RED)✗ xelatex found a missing character in $(1).$(NC)" >&2; exit 1; \
@@ -301,6 +325,58 @@ $(eval $(call BOOK_PDF_RULE,a4,a4))
 $(eval $(call BOOK_PDF_RULE,b5,b5))
 $(eval $(call BOOK_PDF_RULE,dark_a4,a4))
 $(eval $(call BOOK_PDF_RULE,dark_b5,b5))
+
+$(STUDENT_PDF): $(STUDENT_MD) $(STUDENT_COVER) $(DOCS_KIT)/templates/a4.tex.in \
+		$(DOCS_KIT)/latex-tables.tex $(DOCS_KIT)/latex-table-rules.awk $(wildcard $(DOCS_KIT)/filters/*.lua)
+	@echo "docs: building $(notdir $@)"
+	rm -rf $(STUDENT_PDF_BUILD) && mkdir -p $(STUDENT_PDF_BUILD)/assets $(DOCS_DIST)
+	ln -s ../student/images $(STUDENT_PDF_BUILD)/images
+	cp $(STUDENT_COVER) $(STUDENT_PDF_BUILD)/assets/cover.jpg
+	pandoc --from=markdown --to=latex --top-level-division=chapter --syntax-highlighting=none \
+		$(BOOK_FILTERS) --metadata paper_format=a4 $(STUDENT_MD) -o $(STUDENT_PDF_BUILD)/body.tex
+	sed -i.bak 's/\\def\\LTcaptype{none}/\\def\\LTcaptype{table}/g' $(STUDENT_PDF_BUILD)/body.tex
+	awk -f $(DOCS_KIT)/latex-table-rules.awk $(STUDENT_PDF_BUILD)/body.tex > $(STUDENT_PDF_BUILD)/body.ruled.tex
+	sed -e 's|@@VERSION@@|v$(VERSION)|g' \
+		-e 's|@@BOOK_TITLE@@|miquiz Student Handout|g' \
+		-e 's|@@BOOK_SUBTITLE@@|How to use miquiz as a student|g' \
+		-e 's|@@AUTHOR@@|Johan Persson|g' \
+		-e 's|@@FONT_DIR@@|$(BOOK_FONTS)|g' $(DOCS_KIT)/templates/a4.tex.in \
+	| awk -v body="$(STUDENT_PDF_BUILD)/body.ruled.tex" \
+		'/%%__BOOK_CONTENT__%%/ { while ((getline line < body) > 0) print line; close(body); done = 1; next } { print } END { if (!done) exit 2 }' \
+		> $(STUDENT_PDF_BUILD)/report.tex
+	cd $(STUDENT_PDF_BUILD)
+	@for pass in 1 2; do \
+		echo "docs: xelatex pass $$pass for $(notdir $@)"; \
+		TEXINPUTS="$(abspath $(DOCS_KIT))//:" $(LATEX_ENGINE) -interaction=nonstopmode -halt-on-error report.tex \
+			> xelatex-pass$$pass.log 2>&1 \
+		|| { echo -e "$(RED)✗ xelatex pass $$pass failed for the student handout.$(NC)" >&2; \
+		     tail -40 xelatex-pass$$pass.log >&2; exit 1; }; \
+	done
+	@if grep -n "Missing character" report.log >/dev/null; then \
+		echo -e "$(RED)✗ xelatex found a missing character in the student handout.$(NC)" >&2; exit 1; \
+	fi
+	@if [ ! -f report.pdf ]; then \
+		echo -e "$(RED)✗ xelatex did not create the student handout PDF$(NC)" >&2; exit 1; \
+	fi
+	cp report.pdf $(abspath $@)
+	@echo -e "$(GREEN)✓ Student handout PDF built: $(BRIGHTCYAN)$(notdir $@)$(GREEN)$(NC)"
+
+$(STUDENT_EPUB): $(STUDENT_MD) $(STUDENT_COVER) $(DOCS_KIT)/epub.css.in $(DOCS_KIT)/epub_a11y.py $(wildcard $(DOCS_KIT)/filters/*.lua)
+	@echo "docs: building $(notdir $@)"
+	mkdir -p $(DOCS_DIST)
+	sed -e 's/@@EPUB_FIGURE_MAX_WIDTH@@/100%/g' $(DOCS_KIT)/epub.css.in > $(STUDENT_BUILD)/epub.css
+	cd $(STUDENT_BUILD) && pandoc --from=markdown-raw_html --to=epub3 --math-method=mathml --syntax-highlighting=none \
+		--toc --toc-depth=2 --split-level=1 --css epub.css \
+		--epub-cover-image=$(abspath $(STUDENT_COVER)) \
+		--epub-embed-font=$(BOOK_FONTS)/Montserrat-SemiBold.otf \
+		--epub-embed-font=$(BOOK_FONTS)/Montserrat-Black.otf \
+		--metadata title="miquiz Student Handout" \
+		--metadata subtitle="How to use miquiz as a student" \
+		--metadata author="Johan Persson" \
+		--metadata date="$(shell date -u +%Y-%m-%d)" --metadata lang=en-GB \
+		$(foreach f,$(BOOK_FILTERS),$(if $(filter --lua-filter,$(f)),$(f),$(abspath $(f)))) \
+		student-guide.md -o $(abspath $@)
+	$(DOCS_PY) $(abspath $(DOCS_KIT)/epub_a11y.py) $(abspath $@)
 
 # -j: the PDFs only, without their directories. Rebuilt whole, so a stale
 # PDF of an older version never lingers in it.

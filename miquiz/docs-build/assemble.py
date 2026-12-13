@@ -4,6 +4,7 @@
     assemble.py --out BUILD/book.md [--images BUILD/images | --no-images]
     assemble.py --meta title|subtitle|author
     assemble.py --sources         (every input file, for make dependencies)
+    assemble.py --source docs/student-guide.md --out BUILD/student.md
 
 What it does to the guides in ../docs/, in manifest order:
 
@@ -172,6 +173,11 @@ def main(argv: list[str] | None = None) -> int:
         help="only convert the rendered cover to JPEG",
     )
     parser.add_argument("--no-images", action="store_true")
+    parser.add_argument(
+        "--source",
+        type=Path,
+        help="assemble one standalone guide instead of the full handbook",
+    )
     parser.add_argument("--meta", help="print one top-level manifest key")
     parser.add_argument("--sources", action="store_true", help="print input files")
     args = parser.parse_args(argv)
@@ -194,6 +200,21 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.out is None:
             parser.error("--out is required")
+        if args.source is not None:
+            source = args.source.resolve()
+            if not source.is_file():
+                raise AssemblyError(f"no such file: {source}")
+            text = source.read_text(encoding="utf-8")
+            if not text.lstrip().startswith("# "):
+                raise AssemblyError(f"{source.name}: must start with a '# Title' heading")
+            ids = {source: headings(text)}
+            images: list[str] = []
+            text = rewrite_links(text, source, ids, images)
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(text.rstrip() + "\n", encoding="utf-8")
+            if not args.no_images:
+                convert_images(sorted(set(images)), args.images or args.out.parent / "images")
+            return 0
         text, images = assemble(manifest)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")

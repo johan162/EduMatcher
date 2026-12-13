@@ -76,6 +76,29 @@ def test_the_book_assembles(tmp_path: Path) -> None:
     assert ".webp)" not in text
 
 
+def test_the_student_handout_assembles(tmp_path: Path) -> None:
+    out = tmp_path / "student-guide.md"
+    done = subprocess.run(
+        [
+            sys.executable,
+            str(KIT / "assemble.py"),
+            "--source",
+            str(DOCS / "student-guide.md"),
+            "--out",
+            str(out),
+            "--no-images",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("# Student guide\n")
+    assert "](images/login-light.jpg)" in text
+    assert ".webp)" not in text
+
+
 def test_links_between_guides_become_anchors() -> None:
     src = DOCS / "install.md"
     ops = DOCS / "operations.md"
@@ -240,6 +263,21 @@ def test_the_epub_gets_a_real_date() -> None:
     epub_rule = makefile.split("$(BOOK_EPUB):", 1)[1].split("\n\n", 1)[0]
     assert '--metadata date="$(shell date -u +%Y-%m-%d)"' in epub_rule
     assert 'date="v$(VERSION)' not in epub_rule
+
+
+def test_the_student_handout_targets_both_formats() -> None:
+    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    assert re.search(r"^student-handout:.*\bSTUDENT_PDF\b.*\bSTUDENT_EPUB\b", makefile, re.M)
+    assert "miquiz-student-handout-a4-$(VERSION).pdf" in makefile
+    assert "miquiz-student-handout-$(VERSION).epub" in makefile
+    cover = (KIT / "cover" / "cover-template.html").read_text(encoding="utf-8")
+    assert "@@EDITION@@" in cover
+    assert "@@EYEBROW@@" in cover
+    assert "@@TITLE_SUFFIX@@" in cover
+    assert "white-space: nowrap;" in cover
+    assert "font-size: 18.9mm;" in cover
+    assert "@@EYEBROW@@" in cover
+    assert "@@TITLE_SUFFIX@@" in cover
 
 
 @pytest.mark.skipif(
