@@ -164,6 +164,7 @@ miquiz.
 and changes nothing:
 
 ```bash
+miquiz/scripts/mkbump.sh               # print the current version
 miquiz/scripts/mkbump.sh 1.0.0 --dry-run
 miquiz/scripts/mkbump.sh 1.0.0         # or: make -C miquiz bump V=1.0.0
 miquiz/scripts/mkrelease.sh --dry-run

@@ -14,7 +14,12 @@ from miquiz import bank as bank_module
 from miquiz.db import Connection, transaction
 from miquiz.profiles import Profile
 from tests.conftest import FROZEN_AT, SyntheticBank
-from tests.factories import make_account
+from tests.factories import (
+    make_account,
+    make_attempt,
+    make_bank_version,
+    make_profile,
+)
 from tests.htmltree import parse
 from tests.people_helpers import ACTOR, add_member, audit_rows, count, make_group
 from tests.webhelpers import Web, alerts_on, sign_in
@@ -159,6 +164,48 @@ def test_activation_that_breaks_a_profile_asks_first(
     assert bank_module.active_version(db).id == small  # type: ignore[union-attr]
     dashboard = web.page("/admin").find("section", id="alerts").text()
     assert "Big" in dashboard
+
+
+def test_an_unused_version_can_be_deleted(
+    web: Web, db: Connection, active: int
+) -> None:
+    spare = make_bank_version(db, "a" * 64)
+    listing = web.page("/admin/bank")
+    assert listing.find_all("a", href=f"/admin/bank/{spare}/delete")
+    assert not listing.find_all("a", href=f"/admin/bank/{active}/delete")
+    web.page(f"/admin/bank/{spare}/delete").find("input", name="confirm")
+    assert web.post(f"/admin/bank/{spare}/delete").status_code == 400  # not confirmed
+    assert count(db, "bank_version") == 2
+
+    page = web.post_follow(f"/admin/bank/{spare}/delete", {"confirm": "yes"})
+    assert f"Version {spare} is deleted." in page.text
+    assert [v.id for v in bank_module.list_versions(db)] == [active]
+    [row] = audit_rows(db, "bank.delete")
+    assert row["target"] == f"bank_version:{spare}"
+    gone = web.post(f"/admin/bank/{spare}/delete", {"confirm": "yes"})
+    assert gone.status_code == 404
+    assert web.get(f"/admin/bank/{spare}/delete").status_code == 404
+
+
+@pytest.mark.parametrize("status", ["in_progress", "submitted", "void"])
+def test_a_version_an_exam_used_is_kept(
+    web: Web, db: Connection, active: int, status: str
+) -> None:
+    used = make_bank_version(db, "b" * 64)
+    student = make_account(db, "s@school.se")
+    make_attempt(db, student, make_profile(db, "P"), used, status=status)
+    assert not web.page("/admin/bank").find_all("a", href=f"/admin/bank/{used}/delete")
+    page = web.page(f"/admin/bank/{used}/delete").find("main")
+    assert "1 exam was drawn" in page.text() and not page.find_all("form")
+    page_text = web.post_follow(f"/admin/bank/{used}/delete", {"confirm": "yes"}).text
+    assert "was not deleted" in page_text
+    assert count(db, "bank_version") == 2
+
+
+def test_the_active_version_is_kept(web: Web, db: Connection, active: int) -> None:
+    page = web.post_follow(f"/admin/bank/{active}/delete", {"confirm": "yes"})
+    assert "Activate another version first" in page.text
+    assert count(db, "bank_version") == 1
 
 
 def test_the_bank_browser_shows_the_key_to_admins(web: Web, active: int) -> None:

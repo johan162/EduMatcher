@@ -16,6 +16,7 @@ from miquiz.config import Config
 from miquiz.datadir import StartupError, init_if_missing
 from miquiz.db import connect, transaction
 from tests.conftest import FROZEN_AT
+from tests.people_helpers import wal_is_empty
 
 needs_non_root = pytest.mark.skipif(
     hasattr(os, "geteuid") and os.geteuid() == 0, reason="root ignores permissions"
@@ -34,9 +35,13 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
 
 def snapshot(directory: Path) -> dict[str, tuple[int, bytes]]:
+    """Every file's time and content, without SQLite's -shm: that is scratch
+    memory, rewritten by just opening the database, and Apple's SQLite keeps
+    it after the last connection closes."""
     return {
         p.name: (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else b"")
         for p in sorted(directory.iterdir())
+        if not p.name.endswith("-shm")
     }
 
 
@@ -157,7 +162,7 @@ def test_shutdown_checkpoints_the_wal(config: Config) -> None:
         assert wal.stat().st_size == 0  # TRUNCATE checkpoint: all in miquiz.db
     finally:
         keeper.close()
-    assert not (config.data_dir / "miquiz.db-wal").exists()
+    assert wal_is_empty(config.db_path)
 
 
 def test_shutdown_tolerates_a_missing_database(data_dir: Path) -> None:

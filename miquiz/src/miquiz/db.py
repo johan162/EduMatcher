@@ -402,7 +402,8 @@ def copy_database(src: Path, dst: Path) -> None:
 
     Uses SQLite's online backup API, so writers on ``src`` keep working and
     the copy is a consistent snapshot of committed data. The copy is switched
-    to rollback-journal mode, so it is one self-contained file.
+    to rollback-journal mode, so it is one self-contained file. Apple's SQLite
+    leaves an unused ``-shm`` beside it even then, which is removed.
     """
     source = connect(src)
     target = sqlite3.connect(dst, autocommit=True)
@@ -415,6 +416,7 @@ def copy_database(src: Path, dst: Path) -> None:
         source.close()
     if result != ["ok"]:
         raise DatabaseCopyError("integrity check failed: " + "; ".join(result[:5]))
+    dst.with_name(dst.name + "-shm").unlink(missing_ok=True)
 
 
 # --- times ------------------------------------------------------------------------

@@ -41,11 +41,30 @@ def test_chapter_labels(ref: str, label: str) -> None:
         ("https://x.org/{path}", "https://x.org/01-a/02-b.md"),
         ("https://x.org/{dir}/{stem}", "https://x.org/01-a/02-b"),
         ("http://x.org/book/{html}", "http://x.org/book/01-a/02-b.html"),
+        ("https://x.org/#{anchor}", "https://x.org/#b"),
         ("", None),
     ],
 )
 def test_chapter_links(template: str, href: str | None) -> None:
     assert results.chapter_link("01-a/02-b.md", template) == href
+
+
+@pytest.mark.parametrize(
+    ("ref", "anchor"),
+    [
+        ("01-foundation/04-the-participants.md", "the-participants"),
+        ("02-o/04-the-exchange-s-memory.md", "the-exchanges-memory"),
+        ("02-o/15-traders-s.md", "traderss"),
+        ("02-o/08-a-sell-side.md", "a-sell-side"),
+        ("no-number.md", "no-number"),
+        (
+            "02-orders-and-matching/15-indexes.md",
+            "indexes-the-markets-single-number",
+        ),
+    ],
+)
+def test_the_anchor_is_the_headings_id(ref: str, anchor: str) -> None:
+    assert results.link_values(ref)["anchor"] == anchor
 
 
 @pytest.mark.parametrize(

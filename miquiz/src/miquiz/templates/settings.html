@@ -94,8 +94,25 @@
     <h2 id="results-h">Results</h2>
     <div class="field">
       <label for="book_link_template">Book link for chapter references</label>
-      <input id="book_link_template" name="book_link_template" type="text" maxlength="500" spellcheck="false" value="{{ v.book_link_template }}">
-      <p class="hint">Empty: chapters are plain text. Placeholders: <code>{path}</code> (as in the bank), <code>{dir}</code>, <code>{stem}</code> (file name without .md), <code>{html}</code> (<code>{dir}/{stem}.html</code>).</p>
+      <input id="book_link_template" name="book_link_template" type="text" maxlength="500" spellcheck="false" value="{{ v.book_link_template }}" placeholder="{{ book_link_default }}" aria-describedby="book-link-hint">
+      <div id="book-link-hint">
+        <p class="hint">A result page names the book chapters behind each question. This address turns those names into links. Use this for the published book:</p>
+        <p class="hint"><code>{{ book_link_default }}</code></p>
+        <p class="hint">Keep <code>{anchor}</code> as it is written: miquiz replaces it with the chapter's heading, so each link opens the right chapter. Leave the field empty to show chapter names without links.</p>
+      </div>
+      {#- type="button": Enter in any field must save the form, not check the link. -#}
+      <div class="actions js-only"><button type="button" hx-post="/admin/settings/check-book-link" hx-include="#book_link_template" hx-target="#book-link-check" hx-swap="innerHTML" hx-disabled-elt="this">Check link</button></div>
+      <div id="book-link-check" role="status"></div>
+      <details>
+        <summary>My copy of the book has a separate page for each chapter</summary>
+        <p class="hint">Then build each page's address from the parts below, for example <code>{{ book_link_paged }}</code>. For the chapter <code>{{ book_link_ref }}</code> they become:</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">You write</th><th scope="col">Becomes</th></tr></thead>
+            <tbody>{% for name, value in book_link_values.items() %}<tr><td><code>{{ "{" ~ name ~ "}" }}</code></td><td><code>{{ value }}</code></td></tr>{% endfor %}</tbody>
+          </table>
+        </div>
+      </details>
     </div>
     <div class="field">
       <label for="comparison">Show students how they compare</label>

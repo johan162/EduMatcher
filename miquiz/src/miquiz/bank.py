@@ -73,6 +73,10 @@ class UnknownBankVersion(LookupError):
     """No bank version has the given id."""
 
 
+class BankInUse(Exception):
+    """The version cannot be deleted; the message says why."""
+
+
 @dataclass(frozen=True)
 class ImportResult:
     version_id: int
@@ -482,6 +486,63 @@ def activate(
         return _activate_in(conn, version_id, now=now, actor_id=actor_id)
 
 
+def _count_attempts(conn: Connection, version_id: int) -> int:
+    row = conn.execute(
+        "SELECT COUNT(*) FROM attempt WHERE bank_version_id = ?", (version_id,)
+    ).fetchone()
+    return int(row[0])
+
+
+def why_kept(*, active: bool, attempts: int) -> str | None:
+    """Why a version cannot be deleted, or None if it can.
+
+    Every attempt counts, whatever its status: a voided or unfinished exam
+    still says which questions the student was given.
+    """
+    if active:
+        return "It is the active version. Activate another version first."
+    if attempts:
+        exams = "1 exam was" if attempts == 1 else f"{attempts} exams were"
+        return f"{exams} drawn from it, so students' results depend on it."
+    return None
+
+
+def delete(
+    conn: Connection, version_id: int, *, now: datetime, actor_id: int | None
+) -> None:
+    """Delete a stored version that is not active and that no exam has used.
+
+    The check and the delete are one transaction, so an exam cannot start in
+    between. Raises ``UnknownBankVersion`` or ``BankInUse``, changing nothing.
+    """
+    with transaction(conn):
+        row = conn.execute(
+            "SELECT active, sha256, book_version, n_questions FROM bank_version"
+            " WHERE id = ?",
+            (version_id,),
+        ).fetchone()
+        if row is None:
+            raise UnknownBankVersion(f"no bank version {version_id}")
+        reason = why_kept(
+            active=bool(row["active"]), attempts=_count_attempts(conn, version_id)
+        )
+        if reason is not None:
+            raise BankInUse(reason)
+        conn.execute("DELETE FROM bank_version WHERE id = ?", (version_id,))
+        audit.record(
+            conn,
+            at=now,
+            actor_id=actor_id,
+            action="bank.delete",
+            target=_target(version_id),
+            detail={
+                "sha256": row["sha256"],
+                "book_version": row["book_version"],
+                "n_questions": row["n_questions"],
+            },
+        )
+
+
 def active_version(conn: Connection) -> BankVersion | None:
     """The version new attempts draw from, or None before the first activation."""
     row = conn.execute(
@@ -513,13 +574,20 @@ class VersionRow:
     active: bool
     uploaded_by: str | None  # the admin's name; None for the CLI or a deleted admin
     uploaded_at: datetime
+    attempts: int  # exams drawn from it, of any status
+
+    @property
+    def deletable(self) -> bool:
+        return why_kept(active=self.active, attempts=self.attempts) is None
 
 
 def list_versions(conn: Connection) -> list[VersionRow]:
     """Every stored version, newest first."""
     rows = conn.execute(
         "SELECT b.id, b.sha256, b.book_version, b.n_questions, b.active,"
-        " u.name AS uploader, b.uploaded_at FROM bank_version b"
+        " u.name AS uploader, b.uploaded_at,"
+        " (SELECT COUNT(*) FROM attempt a WHERE a.bank_version_id = b.id) AS attempts"
+        " FROM bank_version b"
         " LEFT JOIN user u ON u.id = b.uploaded_by ORDER BY b.id DESC"
     )
     return [
@@ -531,6 +599,7 @@ def list_versions(conn: Connection) -> list[VersionRow]:
             bool(r["active"]),
             r["uploader"],
             from_db_time(r["uploaded_at"]),
+            int(r["attempts"]),
         )
         for r in rows
     ]

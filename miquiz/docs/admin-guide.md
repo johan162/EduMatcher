@@ -25,10 +25,20 @@ Start with *Settings*: the **time zone** first, then the institution name
 (shown on reports and certificates), how students get accounts, the
 comparison students see, and the privacy notice.
 
+The **book link** turns the chapter names on result pages into links. By
+default it points at the published book, and `{anchor}` at its end stands
+for the heading of each chapter, so leave it in place. Only a copy of the
+book with a separate page per chapter needs another address, built from the
+parts the page explains under the field. *Check link* tries the address
+before you save it: the server opens it and looks for the chapters that the
+active bank refers to, so that server needs internet access.
+
 Then upload the bank on *Question bank*: `questions.json` and the decrypted
 `answers.json`, with *Activate* ticked. Each upload is a version. Exams
 already started keep the questions they drew, so activating a new version
 mid-course is safe. *Browse* shows every question with its key.
+*Delete…* removes a version uploaded by mistake. It is offered only while
+the version is not active and no exam has been drawn from it.
 
 | Light | Dark |
 |---|---|

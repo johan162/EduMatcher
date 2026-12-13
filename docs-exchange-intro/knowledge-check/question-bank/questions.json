@@ -1,6 +1,6 @@
 {
   "schema_version": "1.1",
-  "book_version": "1.12.0",
+  "book_version": "2.0.5",
   "conventions": {
     "implied-spread": "- Spread price S = Near month − Far month (for example S = January − February).\n- Buying one spread = buying one lot of the near month and selling one lot of the far month.\n- Prices are in US dollars per barrel with a $0.01 tick unless a question states otherwise. One lot = 1,000 barrels.\n- Unless stated otherwise, the engine is first-generation: an implied quote is built from exactly two real orders.\n"
   },
