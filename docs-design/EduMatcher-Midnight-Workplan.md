@@ -469,3 +469,44 @@ clean, `make test-e2e` 49 passed.
 **To watch on the next soak.** Every symbol's opening auction now holds a
 fresh MM01 seed at the last trade ± half the configured spread. Check the
 opening prints, the market maker's P&L and the no-cross rate against wp19.
+
+## 12. wp20 soak — planned 2026-12-13 20:50
+
+Image `localhost/edumatcher-ai-sim:0.90.2-wp20` from a clean export of
+`7a8e71388` (MN01–MN05 and the AI-sim review's WP-AIS01–08 all committed).
+Run dir `~/.copilot/session-state/4561740c-…/files/wp20-runs`, `run.sh` as
+wp19 (300 traders, `EM_SPEED=24`, 7 h, forensics `--slow`) plus two timed
+SIGTERMs, each restarted by `EM_RESTART_DEAD` within a minute and followed
+two minutes later by `pm-opctl-cli list` (`300-after-<name>-kill.txt`):
+
+| When (local) | What | Tests |
+|---|---|---|
+| 00:02 (session 4, continuous 23:51:39–00:07:54) | `pkill -TERM -f bin/pm-engine` | the live restore after midnight inside a session (X62, MN01/MN02) |
+| 01:55 (session 6, continuous 01:51:39–02:07:54) | `pkill -TERM -f bin/pm-market-sim` | the values keep the day's pace (WP-AIS05) |
+
+Ends about 03:50; forensics about 04:40.
+
+**Pass criteria.**
+
+- Forensics: 53/53 expected, with two engine starts in the audit. E6 0.
+- The engine restart: `system.startup_recovery` shows the restored DAY
+  orders and no `DISCARDED_STALE_DAY`; the scheduler catches up to
+  CONTINUOUS before the closing auction; collars and breaker windows carry
+  on (no `risk.band` reset to the previous close in session 4; first
+  breaker halts after the restart judged by D12). Note: the gateways close
+  every session on the engine's restart, so `CANCEL_ALL` then cancels the AI
+  traders' restored orders; the restore itself is judged by the recovery
+  items, not by those orders surviving.
+- pm-market-sim's restart: `sim.value` keeps moving at the session's pace
+  (compare the per-step log moves in the 10 minutes before and after);
+  no 6.5-hour-day slow-down.
+- MN05: every PRE_OPEN seeds MM01 again around the last trade; compare
+  opening prints, the market maker's P&L and the no-cross rate with wp19.
+- AI-sim review: AI `STATIC_COLLAR_BREACH` near 0 (wp19 600); STOP_LIMIT
+  refusals in the first minute of continuous trading near 0 (wp19 ~1 000);
+  `raced` counts in the stop summaries; no `ALF error` warnings except at
+  shutdown.
+- B4, B6, A5, G3 still pass across midnight.
+
+Caveat (soak lessons R9): many changes in one soak. A surprise may need a
+follow-up run to attribute.
