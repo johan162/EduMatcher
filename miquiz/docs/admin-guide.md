@@ -45,6 +45,7 @@ the version is not active and no exam has been drawn from it.
 | Light | Dark |
 |---|---|
 | ![Settings, light theme](images/admin-settings-light.webp) | ![Settings, dark theme](images/admin-settings-dark.webp) |
+| ![Dashboard with nixie tubes, light theme](images/admin-home-nixie-light.webp) | ![Dashboard with nixie tubes, dark theme](images/admin-home-nixie-dark.webp) |
 | ![Question bank, light theme](images/admin-bank-light.webp) | ![Question bank, dark theme](images/admin-bank-dark.webp) |
 
 ## 3. Exam profiles
