@@ -55,9 +55,11 @@ simulated days, 2.36 M agent orders): its audit trail, `log.db`,
 replaying that soak's messages. The other findings are by inspection, with
 line numbers given.
 
-Status: **In progress.** Decisions Q1–Q4 taken as recommended (Johan,
-2026-12-13). WP-AIS01–AIS07 done 2026-12-13, uncommitted (full suite
-17 596 passed). Next: WP-AIS08 (texts).
+Status: **Done, uncommitted** (WP-AIS08; WP-AIS01–AIS07 committed).
+Decisions Q1–Q4 taken as recommended (Johan, 2026-12-13). Last full suite
+17 596 passed, 2 skipped. Beyond the plan: D6 (the AI Traders book's P&L
+script double-counted realized P&L), found while re-walking chapter 130; a
+troubleshooting row for the WP-AIS06 warning; the wp19 P&L observation in §9.
 
 ---
 
@@ -103,7 +105,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 5 | WP-AIS04 | The reject breaker counts only the agent's own faults | C6 | Q4 | 0.5 d | ☑ | 2026-12-13 |
 | 6 | WP-AIS06 | Every participant keeps trying to log on; untracked live orders are warned about | C10, C11 | Q3 | 0.5 d | ☑ | 2026-12-13 |
 | 7 | WP-AIS07 | Bad input is refused with a message; read commands create nothing | C8, C9 | — | 0.5 d | ☑ | 2026-12-13 |
-| 8 | WP-AIS08 | Texts say what the code does | D1–D5 | all | 0.5 d | ☐ | |
+| 8 | WP-AIS08 | Texts say what the code does | D1–D6 | all | 0.5 d | ☑ | 2026-12-13 |
 
 Suggested order: **WP-AIS01 → AIS05 → AIS02 → AIS03 → AIS04 → AIS06 →
 AIS07 → AIS08.** AIS01 first: it is the one that leaves a position
@@ -493,6 +495,7 @@ none of its costs grow with history.
 | D1 | `participant-guide/part-4-automated-trading/020-how-the-bots-decide.md` ("Prices are kept inside the symbol's price collar … an AI trader does not send what the engine would refuse") | Not true today: 2 506 `COLLAR_BREACH` refusals in wp19 (C3–C5). Say what the agent clamps against (its estimate of the band, from `risk.band` after WP-AIS02) and that a fast market can still move the band under an order in flight |
 | D2 | `pm_help/registry.py` `pm-ai-trader` description | Lists the strategies "noise, trend, reversion, value" and the styles without `news`, `basket` and `combo` |
 | D3 | `news_cli.py:13` module docstring | Example `pm-news … play docs/examples/ref_data/s150-nominal-setup/news-earnings.yaml`: no such file (the scenarios are in `docs/examples/news/`, e.g. `earnings-surprise.yaml`) |
+| D6 | `ai-traders/part-4-watch-and-teach/130-watching-the-market.md` (found in WP-AIS08) | `pnl_mtm` described as the open position's P&L, and the totalling script adds `pnl_realized + pnl_mtm`; `pnl_mtm` is realized plus unrealized, so realized P&L was counted twice |
 | D4 | `operator-market/part-2-measure-and-close/090-market-model.md` ("Without a countdown … a 6.5-hour day is assumed"); `ai-traders/part-3-run-it/120-accelerated-time.md` ("a compressed day moves as much as a real one") | True only when pm-market-sim saw the phase start; after a restart in continuous trading it is not (C7). Fixed by WP-AIS05 without a text change, except to drop the restart case from "without a countdown" |
 | D5 | `ai-traders/part-4-watch-and-teach/130-watching-the-market.md` ("the profit and loss … since the trader last started") | The ledger is also reset when the agent re-reads its positions after a lost session or an engine restart (`agent.py:668-669`, `686-693`, whose docstring says so) |
 
@@ -876,9 +879,37 @@ final code (lessons-learned B1).
 
 **Exit criteria.** `make _check`, the docs build and `test_pm_help` green.
 
+**Outcome (2026-12-13).** D1: the participant guide says agents price inside
+the band the engine last published on `risk.band` (around the previous close
+until one is seen), and that a band moving under an order in flight can still
+refuse it. D2: the `pm-help` entry lists all six strategies and execution
+styles. D3: `news_cli.py`'s example plays `docs/examples/news/earnings-surprise.yaml`.
+D5: chapter 130 says the P&L runs from the last start or position re-read.
+
+**D6 (new, found re-walking chapter 130).** The chapter called `pnl_mtm` the
+P&L "on the open position", and its totalling script summed
+`pnl_realized + pnl_mtm`. `end_of_day` writes `pnl_mtm` as realized *plus*
+unrealized (`agent.py`), so the script counted realized P&L twice. The text
+now says `pnl_mtm` is all of it, and the script totals `pnl_mtm` alone; run
+against the wp19 summaries it gives the table in §9. The operator-setup
+chapter (`030-ai-trader-swarm.md`) described the fields correctly already.
+
+Also: a troubleshooting row (chapter 160) for WP-AIS06's start-up warning,
+and the `never answered` row names WP-AIS01's OCO re-send message. The
+other rows were checked against the final code and hold. `make _check`
+clean; `mkdocs build` clean; full suite 17 596 passed, 2 skipped.
+
 ---
 
 ## 9. Out of scope, noted
+
+- **Who wins in wp19.** Chapter 130 says the informed traders "usually come
+  out ahead". The corrected script on wp19's summaries (7 compressed days,
+  300 traders) says otherwise: contrarian +3.57 M (30 traders), institutional
+  +0.42 M, and the rest negative, value-investor −4.01 M (66), news-trader
+  −3.50 M (15), scalper −5.72 M (24). A market-tuning question (the market
+  maker's and the presets' parameters), not a text or code defect of this
+  review; left for Johan.
 
 - **`spec/messages/risk.yaml` `band`** says the band is "published once per
   collared symbol at startup"; since X58 the engine also publishes it at

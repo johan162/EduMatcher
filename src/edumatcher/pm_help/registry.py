@@ -996,8 +996,9 @@ _AI_AND_BOTS: tuple[CommandInfo, ...] = (
             "pm-ai-trader --list-presets",
         ),
         description=(
-            "A preset bundles a strategy (noise, trend, reversion, value), an execution "
-            "style (passive, marketable, sweep, iceberg, twap), a tempo (how often, "
+            "A preset bundles a strategy (noise, trend, reversion, value, news, "
+            "basket), an execution style (passive, marketable, sweep, iceberg, twap, "
+            "combo), a tempo (how often, "
             "how big) and risk limits (position cap, order age, stop/bracket "
             "protection). On startup the agent logs on, learns the symbols, session "
             "state, reference data and halts, re-seeds its position from the "

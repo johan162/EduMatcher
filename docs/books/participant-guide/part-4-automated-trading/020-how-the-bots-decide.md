@@ -124,8 +124,11 @@ a halt, so a reopening's reference is the halted book's mid, or else the
 last trade. An order sent during a halt is not swept as stale until the
 symbol has reopened. No combo, basket leg, TWAP slice or protective stop is
 sent for a halted symbol. Prices are
-kept inside the symbol's price collar and quantities inside its order
-limits: an AI trader does not send what the engine would refuse.
+kept inside the symbol's price collar as the engine last published it (on
+`risk.band.<SYMBOL>`, at its start and at every close; until a trader has
+seen one, around the previous close), and quantities inside its order limits.
+A price can still meet a band that moved while the order was on its way, in a
+fast market; such a refusal counts toward the reject breaker like any other.
 
 Three more execution settings, off unless a preset sets them:
 

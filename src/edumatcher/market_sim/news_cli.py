@@ -10,7 +10,7 @@ Usage examples:
   pm-news --id OPS01 inject --sector TECH --kind REGULATORY --sentiment -0.6 \\
       --impact -0.05 --rumour --credibility 0.4
   pm-news --id OPS01 confirm N12
-  pm-news --id OPS01 play docs/examples/ref_data/s150-nominal-setup/news-earnings.yaml
+  pm-news --id OPS01 play docs/examples/news/earnings-surprise.yaml
   pm-news list
 """
 
