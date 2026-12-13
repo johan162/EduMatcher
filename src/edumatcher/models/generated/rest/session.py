@@ -97,6 +97,14 @@ class SessionTransition(BaseModel):
     countdown target. A manual transition omits it, which clears any stale target
     the engine was holding.
     """
+    schedule_day: str | None = Field(default=None, max_length=10)
+    """The day of the schedule this transition belongs to (YYYY-MM-DD), by the
+    scheduler's clock: the simulated date when it runs accelerated. The engine
+    keeps the day of the last PRE_OPEN, and a PRE_OPEN of a later day expires the
+    resting DAY orders a close it missed would have ended (X62). A session that
+    runs past midnight keeps its day, so its DAY orders survive a restart after
+    midnight. A manual transition omits it and expires nothing.
+    """
     reply_to: ReplyTo | None = Field(default=None)
 
 

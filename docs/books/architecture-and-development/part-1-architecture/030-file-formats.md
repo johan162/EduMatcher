@@ -49,9 +49,10 @@ leaves the previous version intact, never a truncated file.
 
 | File | Written | Read | Contents |
 |---|---|---|---|
-| `gtc_orders.json` | every 10 s while running, and at shutdown | at startup | every resting order (`TIF=GTC` and `TIF=DAY`) as `Order.to_dict()`, with its `arrival_seq`; restored in that order so queue priority survives. A DAY order whose business day has passed is dropped at startup |
+| `gtc_orders.json` | every 10 s while running, and at shutdown | at startup | every resting order (`TIF=GTC` and `TIF=DAY`) as `Order.to_dict()`, with its `arrival_seq`; restored in that order so queue priority survives. With sessions a DAY order ends at its session's close, or at the next day's `PRE_OPEN` if the engine missed it; without sessions one from an earlier calendar date is dropped at startup |
 | `gtc_combos.json` | with `gtc_orders.json` | at startup | live combo parents and the ids of their child legs |
 | `book_stats.json` | with `gtc_orders.json` | at startup | per symbol: last buy and sell price, previous close, each circuit breaker's reference window (`cb_window`) and any operator halt still in force |
+| `schedule_day.json` | with `gtc_orders.json`, once the scheduler has opened a day | at startup | `{"schedule_day": "YYYY-MM-DD"}` — the schedule day of the last scheduler-driven `PRE_OPEN`: the session the resting DAY orders belong to (X62) |
 | `engine_run_seq.json` | once, at every engine start | at every engine start | `{"run_seq": N}` — the engine-run number in every trade id (`{run_seq:06d}-{n:09d}`). A corrupt file stops the engine rather than risk reissuing trade ids |
 | `ref_data/engine_config.json` | by `pm-config-deploy` / `pm-setup` | by every process at startup | the compiled configuration, with a digest of its content; a process refuses to start against a copy edited by hand |
 

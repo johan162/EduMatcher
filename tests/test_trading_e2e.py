@@ -217,7 +217,12 @@ def _patch_engine(mp: pytest.MonkeyPatch, tmp: Path, pull: int, pub: int) -> Non
     em = "edumatcher.engine.main"
     mp.setattr(f"{em}.ENGINE_PULL_BIND_ADDR", f"tcp://127.0.0.1:{pull}")
     mp.setattr(f"{em}.ENGINE_PUB_BIND_ADDR", f"tcp://127.0.0.1:{pub}")
-    for name in ("GTC_ORDERS_FILE", "GTC_COMBOS_FILE", "BOOK_STATS_FILE"):
+    for name in (
+        "GTC_ORDERS_FILE",
+        "GTC_COMBOS_FILE",
+        "BOOK_STATS_FILE",
+        "SCHEDULE_DAY_FILE",
+    ):
         mp.setattr(f"{em}.{name}", tmp / f"{name.lower()}.json")
     mp.setattr(f"{em}.RUN_SEQ_FILE", tmp / "run_seq.json")
     mp.setattr(f"{em}.DropCopyPublisher", lambda *a, **k: FakeDropCopy())

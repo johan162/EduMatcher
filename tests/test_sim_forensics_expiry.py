@@ -115,3 +115,74 @@ def test_c14_names_a_planted_fault(
 ) -> None:
     out = c14(open_ds, tmp_path, "".join(plant(recorded.splitlines(keepends=True))))
     assert any(error in str(s["error"]) for s in out.samples)
+
+
+# --- X62 (WP-MN01): a close the engine missed ---------------------------------
+
+
+def missed_close(data: Path) -> Path:
+    """Day 2026-12-12's session rests a DAY and a GTC order; the engine is
+    down over its close and comes back for 2026-12-13's PRE_OPEN."""
+    r = Run(data, schedule_day="2026-12-12")
+    bid, _ = r.seed["AAPL"]
+    r.order(Side.BUY, 10, bid - 20, "TRADER01")
+    r.order(Side.BUY, 10, bid - 30, "TRADER02", tif=TIF.GTC)
+    r.restart()
+    r.cmd("session.transition", {"to_state": "PRE_OPEN", "schedule_day": "2026-12-13"})
+    return r.finish()
+
+
+@pytest.fixture(scope="module")
+def recorded_missed(tmp_path_factory: pytest.TempPathFactory) -> str:
+    return (missed_close(tmp_path_factory.mktemp("missed") / "data") / "audit.log").read_text()  # fmt: skip
+
+
+def test_a_missed_close_ends_day_orders_at_the_next_days_pre_open(
+    recorded_missed: str, tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    out = c14(open_ds, tmp_path, recorded_missed)
+    assert (out.violations, out.samples) == (0, [])
+    assert "DAY expired" in out.note and "DAY windows closed 1" in out.note
+
+
+def test_a_day_order_kept_past_a_missed_close_is_found(
+    recorded_missed: str, tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    lines = recorded_missed.splitlines(keepends=True)
+    out = c14(open_ds, tmp_path, "".join(_drop_one("[order.expired.TRADER01]")(lines)))
+    assert any(
+        "DAY orders outlived their window" in str(s["error"]) for s in out.samples
+    )
+
+
+def test_the_same_days_pre_open_after_a_restart_ends_nothing(
+    recorded_missed: str, tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """The catch-up after a restart in the same session: an expiry there is
+    out of its window."""
+    audit = recorded_missed.replace('"schedule_day": "2026-12-13"', '"schedule_day": "2026-12-12"')  # fmt: skip
+    out = c14(open_ds, tmp_path, audit)
+    assert any(
+        "a DAY order expired outside its window" in str(s["error"]) for s in out.samples
+    )
+
+
+def manual_restart(data: Path) -> Path:
+    """A classroom without pm-scheduler: a DAY order from yesterday comes
+    back at a restart and ends at the operator's PRE_OPEN."""
+    r = Run(data)
+    bid, _ = r.seed["AAPL"]
+    oid = r.order(Side.BUY, 10, bid - 20, "TRADER01")
+    r.engine._book("AAPL")._order_index[oid].ts_ns -= 86_400 * 10**9
+    r.restart()
+    r.cmd("session.transition", {"to_state": "PRE_OPEN"})
+    return r.finish()
+
+
+def test_a_manual_pre_open_ends_yesterdays_day_orders(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    audit = (manual_restart(tmp_path / "rec" / "data") / "audit.log").read_text()
+    assert "[order.expired.TRADER01]" in audit
+    out = c14(open_ds, tmp_path, audit)
+    assert (out.violations, out.samples) == (0, []), out.samples

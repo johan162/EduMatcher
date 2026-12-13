@@ -157,6 +157,7 @@ def record(
             GTC_ORDERS_FILE=data / "gtc_orders.json",
             GTC_COMBOS_FILE=data / "gtc_combos.json",
             BOOK_STATS_FILE=data / "book_stats.json",
+            SCHEDULE_DAY_FILE=data / "schedule_day.json",
         )
 
     def start(run: int) -> engine_main.Engine:

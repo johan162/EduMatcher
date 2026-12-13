@@ -446,6 +446,7 @@ def _state_files(state: Path) -> Any:
         GTC_ORDERS_FILE=state / "gtc_orders.json",
         GTC_COMBOS_FILE=state / "gtc_combos.json",
         BOOK_STATS_FILE=state / "book_stats.json",
+        SCHEDULE_DAY_FILE=state / "schedule_day.json",
     )
 
 
@@ -949,6 +950,7 @@ def fresh_engine(
         mock.patch.object(engine_main, "GTC_ORDERS_FILE", state_dir / "gtc_orders.json"),  # fmt: skip
         mock.patch.object(engine_main, "GTC_COMBOS_FILE", state_dir / "gtc_combos.json"),  # fmt: skip
         mock.patch.object(engine_main, "BOOK_STATS_FILE", state_dir / "book_stats.json"),  # fmt: skip
+        mock.patch.object(engine_main, "SCHEDULE_DAY_FILE", state_dir / "schedule_day.json"),  # fmt: skip
         mock.patch.object(engine_main, "datetime", _Clock),
     ):
         engine = engine_main.Engine(config_path=None)

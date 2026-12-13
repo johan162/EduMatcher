@@ -163,7 +163,7 @@ def _record_engine(state: Path) -> list[str]:
         mock.patch.object(engine_main, "_deployed_config", lambda: (compiled.engine, artifact.read_text(encoding="utf-8"))),  # fmt: skip
         mock.patch.object(engine_main, "make_puller", lambda _: mock.Mock()),
         mock.patch.object(engine_main, "make_publisher", lambda _: pub),
-        mock.patch.multiple(engine_main, GTC_ORDERS_FILE=state / "gtc_orders.json", GTC_COMBOS_FILE=state / "gtc_combos.json", BOOK_STATS_FILE=state / "book_stats.json"),  # fmt: skip
+        mock.patch.multiple(engine_main, GTC_ORDERS_FILE=state / "gtc_orders.json", GTC_COMBOS_FILE=state / "gtc_combos.json", BOOK_STATS_FILE=state / "book_stats.json", SCHEDULE_DAY_FILE=state / "schedule_day.json"),  # fmt: skip
     ):
         engine = engine_main.Engine(config_path=None)
         engine._startup(1)

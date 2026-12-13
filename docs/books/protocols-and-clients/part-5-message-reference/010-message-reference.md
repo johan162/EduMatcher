@@ -3565,6 +3565,7 @@ Scheduler or operator to engine: request a state change.
 |---|---|---|---|---|
 | `to_state` | `string` | required | max_len 32 |  |
 | `next` | [`NextTransition`](#nexttransition) | omitted when unset | — | Describes the transition *after* this one, so the engine can publish a countdown target. A manual transition omits it, which clears any stale target the engine was holding. |
+| `schedule_day` | `string` | omitted when empty | max_len 10 | The day of the schedule this transition belongs to (YYYY-MM-DD), by the scheduler's clock: the simulated date when it runs accelerated. The engine keeps the day of the last PRE_OPEN, and a PRE_OPEN of a later day expires the resting DAY orders a close it missed would have ended (X62). A session that runs past midnight keeps its day, so its DAY orders survive a restart after midnight. A manual transition omits it and expires nothing. |
 | `reply_to` | [`ReplyTo`](#replyto) | omitted when unset | — |  |
 
 **See also:** `session.transition_ack.{GW_ID}`, `session.state`

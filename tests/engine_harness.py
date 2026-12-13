@@ -164,6 +164,11 @@ def make_engine(
         "edumatcher.engine.main.load_book_stats",
         lambda _: (dict(book_stats or {}), 0),
     )
+    # The test's own: a schedule day left in the suite's data dir by one
+    # test would expire another's DAY orders (X62).
+    monkeypatch.setattr(
+        "edumatcher.engine.main.SCHEDULE_DAY_FILE", tmp_path / "schedule_day.json"
+    )
     # Neutralize the engine's PUB-bind settle sleep WITHOUT touching the
     # global time module: patching "edumatcher.engine.main.time.sleep" would
     # no-op time.sleep process-wide (the module attribute IS the shared time

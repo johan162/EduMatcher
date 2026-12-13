@@ -627,8 +627,13 @@ def _send_transition(
     state: str,
     next_state: str = "",
     next_at: str = "",
+    schedule_day: str = "",
 ) -> bool:
     """Send one ``session.transition``; return ``False`` if not delivered.
+
+    ``schedule_day`` names the day of the schedule the transition belongs
+    to, so the engine can tell a restart in the same session from one after
+    a close it missed (X62).
 
     The PUSH socket carries a bounded send timeout (finding H2), so a send
     raises ``zmq.Again`` instead of blocking forever when the engine is not
@@ -638,7 +643,9 @@ def _send_transition(
     """
     try:
         push_sock.send_multipart(
-            make_session_transition_msg(state, next_state=next_state, next_at=next_at)
+            make_session_transition_msg(
+                state, next_state=next_state, next_at=next_at, schedule_day=schedule_day
+            )
         )
         return True
     except zmq.Again:
@@ -1004,6 +1011,7 @@ def _run_transitions(
     after: _Step | None = None,
     on_closed: Callable[[], None] | None = None,
     resync: _Resync | None = None,
+    schedule_day: str = "",
 ) -> bool:
     """Drive a sequence of transition steps through one interruptible loop.
 
@@ -1014,7 +1022,8 @@ def _run_transitions(
 
     ``after`` is the transition that follows the last step -- not driven
     here, only advertised as its countdown target.  ``on_closed`` is called
-    once the CLOSED transition has been dispatched.
+    once the CLOSED transition has been dispatched. Every step carries
+    ``schedule_day``, the day of the schedule being run.
 
     With ``resync`` (and a confirmation socket) the loop follows an engine
     restart: an engine start read during a wait, or an unconfirmed transition
@@ -1098,6 +1107,7 @@ def _run_transitions(
             next_state=next_state,
             next_at=next_at,
             on_wake=is_running,
+            schedule_day=schedule_day,
         )
         if applied:
             seen[0] = step.state
@@ -1125,6 +1135,7 @@ def _dispatch_transition(
     next_state: str = "",
     next_at: str = "",
     on_wake: Callable[[], object] | None = None,
+    schedule_day: str = "",
 ) -> bool:
     """Send a transition and, when possible, confirm the engine applied it.
 
@@ -1133,7 +1144,13 @@ def _dispatch_transition(
     """
     if confirm_sock is not None:
         _drain(confirm_sock)
-    if not _send_transition(push_sock, state, next_state=next_state, next_at=next_at):
+    if not _send_transition(
+        push_sock,
+        state,
+        next_state=next_state,
+        next_at=next_at,
+        schedule_day=schedule_day,
+    ):
         return False
     if confirm_sock is None:
         return True
@@ -1280,6 +1297,7 @@ def _run_scheduled(
         after,
         on_closed,
         resync,
+        schedule_day=today.isoformat(),
     ):
         log.info("All transitions sent for today.")
 
@@ -1384,7 +1402,13 @@ def _run_now(
         for i, state in enumerate(transitions)
     ]
 
-    if _run_transitions(push_sock, confirm_sock, running, steps):
+    if _run_transitions(
+        push_sock,
+        confirm_sock,
+        running,
+        steps,
+        schedule_day=_clock.now().date().isoformat(),
+    ):
         log.info("Done.")
 
 

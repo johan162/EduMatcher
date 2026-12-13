@@ -402,6 +402,21 @@
     - "Report it: a saved combo that cannot be read is a bug."
 
 - logger: edumatcher.engine.persistence
+  template: "Cannot read the schedule day file %s: %s — a missed close will not expire the restored DAY orders; the file is kept as %s"
+  level: CRITICAL
+  explanation: >
+    The schedule day file names the session the resting DAY orders belong
+    to. pm-engine could not read it, so it does not know that session: if
+    the engine was down over that session's close, the scheduler's next
+    PRE_OPEN does not expire those DAY orders, and they trade until the next
+    close ends them. Before going on, it copied the file to the name at the
+    end of the message, because its first checkpoint overwrites the
+    original.
+  actions:
+    - "If the engine was down over a close, look for DAY orders of an earlier day with `GET /api/v1/admin/orders` and cancel them, or close the session and reopen it."
+    - "Report it: a saved file that cannot be read is a bug, unless the disk failed or the file was edited by hand."
+
+- logger: edumatcher.engine.persistence
   template: "Cannot parse book statistics file %s: %s — none restored; the file is kept as %s"
   level: CRITICAL
   explanation: >

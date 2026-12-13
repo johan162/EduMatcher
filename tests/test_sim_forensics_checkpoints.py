@@ -72,7 +72,7 @@ class Run:
             mock.patch.object(engine_main, "_deployed_config", lambda: (self.compiled.engine, self.text)),  # fmt: skip
             mock.patch.object(engine_main, "make_puller", lambda _: mock.Mock()),
             mock.patch.object(engine_main, "make_publisher", lambda _: pub),
-            mock.patch.multiple(engine_main, GTC_ORDERS_FILE=self.state / "gtc_orders.json", GTC_COMBOS_FILE=self.state / "gtc_combos.json", BOOK_STATS_FILE=self.state / "book_stats.json"),  # fmt: skip
+            mock.patch.multiple(engine_main, GTC_ORDERS_FILE=self.state / "gtc_orders.json", GTC_COMBOS_FILE=self.state / "gtc_combos.json", BOOK_STATS_FILE=self.state / "book_stats.json", SCHEDULE_DAY_FILE=self.state / "schedule_day.json"),  # fmt: skip
         ):
             e = engine_main.Engine(config_path=None)
             e._startup(run_seq)
@@ -106,7 +106,7 @@ class Run:
 
     def restart(self, run_seq: int) -> engine_main.Engine:
         """Checkpoint as the engine does, and start a new one on the files."""
-        with mock.patch.multiple(engine_main, GTC_ORDERS_FILE=self.state / "gtc_orders.json", GTC_COMBOS_FILE=self.state / "gtc_combos.json", BOOK_STATS_FILE=self.state / "book_stats.json"):  # fmt: skip
+        with mock.patch.multiple(engine_main, GTC_ORDERS_FILE=self.state / "gtc_orders.json", GTC_COMBOS_FILE=self.state / "gtc_combos.json", BOOK_STATS_FILE=self.state / "book_stats.json", SCHEDULE_DAY_FILE=self.state / "schedule_day.json"):  # fmt: skip
             self.engine._flush_persistence(force=True)
         return self.start(run_seq)
 

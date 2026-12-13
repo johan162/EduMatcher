@@ -1,0 +1,238 @@
+"""A DAY order lasts its session, not its calendar date (X62, WP-MN01).
+
+Live, a DAY order ends at the close. A restart used to judge the restored
+DAY orders by the calendar date instead, so a restart after midnight in a
+session that was still open dropped every DAY order entered before midnight
+(wp19 soak, E6). The scheduler now names the schedule day each transition
+belongs to (``session.transition.schedule_day``); the engine keeps the day of
+its last PRE_OPEN in ``schedule_day.json`` and, at a PRE_OPEN of a later day,
+expires the DAY orders a close it missed would have ended.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from edumatcher.engine import main as _engine_main
+from edumatcher.engine.config_loader import MMQuoteSeed, SymbolConfig
+from edumatcher.engine.persistence import load_gtc_orders, load_schedule_day
+from edumatcher.models.order import OrderType, Side, TIF
+
+from .engine_harness import SYMBOL, all_msgs, connect, make_engine, order_payload
+
+em: Any = _engine_main
+
+_DAY_NS = 86_400 * 1_000_000_000
+_OPEN = ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS")
+
+
+@pytest.fixture
+def files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    for name, file in (
+        ("GTC_ORDERS_FILE", "gtc_orders.json"),
+        ("GTC_COMBOS_FILE", "gtc_combos.json"),
+        ("BOOK_STATS_FILE", "book_stats.json"),
+        ("SCHEDULE_DAY_FILE", "schedule_day.json"),
+    ):
+        monkeypatch.setattr(f"edumatcher.engine.main.{name}", tmp_path / file)
+    return tmp_path
+
+
+def _move(engine: Any, *states: str, day: str | None = None) -> None:
+    for state in states:
+        payload: dict[str, Any] = {"to_state": state}
+        if day is not None:
+            payload["schedule_day"] = day
+        engine._handle_session_transition(payload)
+        assert engine._session_state.value == state
+
+
+def _submit(engine: Any, gw: str, side: Side, price: float, tif: TIF) -> None:
+    engine._dispatch_pull_message(
+        em.TOPIC_ORDER_NEW,
+        order_payload(side, OrderType.LIMIT, 10, gw, price, symbol=SYMBOL, tif=tif),
+    )
+
+
+def _session_with_orders(monkeypatch: pytest.MonkeyPatch, files: Path) -> set[str]:
+    """Day 2026-12-12's session: a DAY and a GTC order rest, entered before
+    midnight, then a checkpoint. Returns the resting ids."""
+    engine, _ = make_engine(monkeypatch, files, sessions_enabled=True)
+    engine._restore_gtc()
+    engine._load_config()
+    connect(engine, "GW01", "GW02")
+    _move(engine, *_OPEN, day="2026-12-12")
+    _submit(engine, "GW01", Side.BUY, 99.0, TIF.DAY)
+    _submit(engine, "GW02", Side.SELL, 101.0, TIF.GTC)
+    book = engine._book(SYMBOL)
+    for order in book.resting_orders():
+        order.ts_ns -= _DAY_NS  # entered "yesterday" by the calendar
+    engine._flush_persistence(force=True)
+    return {o.id for o in book.resting_orders()}
+
+
+def _restart(monkeypatch: pytest.MonkeyPatch, files: Path) -> tuple[Any, Any]:
+    orders = load_gtc_orders(files / "gtc_orders.json")
+    engine, pub = make_engine(
+        monkeypatch, files, sessions_enabled=True, gtc_orders=orders, run_seq=2
+    )
+    engine._restore_gtc()
+    engine._load_config()
+    connect(engine, "GW01", "GW02")
+    return engine, pub
+
+
+def _expired(pub: Any) -> list[dict[str, Any]]:
+    return [p for t, p in all_msgs(pub) if t.startswith("order.expired.")]
+
+
+def _tifs(engine: Any) -> list[TIF]:
+    return sorted(o.tif for o in engine._book(SYMBOL).resting_orders())
+
+
+class TestScheduleDay:
+    def test_a_pre_open_checkpoints_its_schedule_day(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        _session_with_orders(monkeypatch, files)
+        saved = json.loads((files / "schedule_day.json").read_text())
+        assert saved == {"schedule_day": "2026-12-12"}
+
+    def test_a_restart_after_midnight_in_an_open_session_keeps_day_orders(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        ids = _session_with_orders(monkeypatch, files)
+        engine, pub = _restart(monkeypatch, files)
+        assert {o.id for o in engine._book(SYMBOL).resting_orders()} == ids
+        # The scheduler's catch-up replays the same day's transitions.
+        _move(engine, *_OPEN, day="2026-12-12")
+        assert {o.id for o in engine._book(SYMBOL).resting_orders()} == ids
+        assert _expired(pub) == []
+
+    def test_a_missed_close_expires_day_orders_at_the_next_days_pre_open(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        ids = _session_with_orders(monkeypatch, files)
+        engine, pub = _restart(monkeypatch, files)
+        assert _tifs(engine) == sorted([TIF.DAY, TIF.GTC])
+        _move(engine, "PRE_OPEN", day="2026-12-13")
+        assert _tifs(engine) == [TIF.GTC]
+        day_id = next(iter(ids - {o.id for o in engine._book(SYMBOL).resting_orders()}))
+        expired = _expired(pub)
+        assert [(e["order_id"], e["reason"]) for e in expired] == [
+            (day_id, "Trading day ended")
+        ]
+        engine._flush_persistence(force=True)
+        saved = json.loads((files / "schedule_day.json").read_text())
+        assert saved == {"schedule_day": "2026-12-13"}
+
+    def test_a_manual_pre_open_ends_day_orders_of_an_earlier_date(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        """A manual or admin PRE_OPEN names no day: a classroom without
+        pm-scheduler. Its sessions do not run past midnight, so a DAY order
+        from an earlier calendar date ends there, with order.expired; one
+        from today survives a second restart."""
+        _session_with_orders(monkeypatch, files)
+        engine, pub = _restart(monkeypatch, files)
+        (old,) = [o.id for o in engine._book(SYMBOL).resting_orders() if o.tif == TIF.DAY]  # fmt: skip
+        _move(engine, "PRE_OPEN")
+        assert [e["order_id"] for e in _expired(pub)] == [old]
+        assert _tifs(engine) == [TIF.GTC]
+        _submit(engine, "GW01", Side.BUY, 98.0, TIF.DAY)  # today's
+        engine._flush_persistence(force=True)
+        saved = json.loads((files / "schedule_day.json").read_text())
+        assert saved == {"schedule_day": "2026-12-12"}  # a manual day is no day
+
+        engine2, pub2 = _restart(monkeypatch, files)
+        _move(engine2, "PRE_OPEN")
+        assert _expired(pub2) == []
+        assert _tifs(engine2) == sorted([TIF.DAY, TIF.GTC])
+
+    def test_without_sessions_the_calendar_date_still_ends_day_orders(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        """With sessions disabled there is no close: the restore's
+        calendar-date test is the only end a DAY order has."""
+        engine1, _ = make_engine(monkeypatch, files)
+        engine1._restore_gtc()
+        engine1._load_config()
+        connect(engine1, "GW01", "GW02")
+        _submit(engine1, "GW01", Side.BUY, 99.0, TIF.DAY)
+        _submit(engine1, "GW02", Side.SELL, 101.0, TIF.GTC)
+        for order in engine1._book(SYMBOL).resting_orders():
+            order.ts_ns -= _DAY_NS
+        engine1._flush_persistence(force=True)
+        orders = load_gtc_orders(files / "gtc_orders.json")
+        engine2, _ = make_engine(monkeypatch, files, gtc_orders=orders, run_seq=2)
+        engine2._restore_gtc()
+        engine2._load_config()
+        assert _tifs(engine2) == [TIF.GTC]
+
+
+def test_a_missed_close_seeds_the_market_makers_day_quote_again(
+    monkeypatch: pytest.MonkeyPatch, files: Path
+) -> None:
+    """The restored DAY quote made the startup skip the seed (seed_once);
+    when the missed close expires it, the seed must fire, or the market
+    maker has no quote all day."""
+    seed = MMQuoteSeed("MM01", bid_price_ticks=9800, ask_price_ticks=10200, bid_qty=100, ask_qty=100)  # fmt: skip
+    kw: dict[str, Any] = dict(
+        gateways=("GW01", "MM01"),
+        mm_gateways=("MM01",),
+        symbol_configs={SYMBOL: SymbolConfig(name=SYMBOL, market_maker_quotes=[seed])},
+        sessions_enabled=True,
+    )
+    engine1, _ = make_engine(monkeypatch, files, **kw)
+    engine1._restore_gtc()
+    engine1._load_config()
+    _move(engine1, *_OPEN, day="2026-12-12")
+    first = engine1._quote_index.get("MM01", SYMBOL)
+    assert first is not None
+    engine1._flush_persistence(force=True)
+
+    orders = load_gtc_orders(files / "gtc_orders.json")
+    engine2, pub = make_engine(monkeypatch, files, gtc_orders=orders, run_seq=2, **kw)
+    engine2._restore_gtc()
+    engine2._load_config()
+    restored = engine2._quote_index.get("MM01", SYMBOL)
+    assert restored is not None and restored.quote_id == first.quote_id
+
+    _move(engine2, "PRE_OPEN", day="2026-12-13")
+
+    again = engine2._quote_index.get("MM01", SYMBOL)
+    assert again is not None
+    assert {again.bid_order_id, again.ask_order_id}.isdisjoint(
+        {first.bid_order_id, first.ask_order_id}
+    )
+    assert {o.id for o in engine2._book(SYMBOL).resting_orders()} == {
+        again.bid_order_id,
+        again.ask_order_id,
+    }
+    assert len(_expired(pub)) == 2
+
+
+class TestLoadScheduleDay:
+    def test_no_file_is_no_day(self, tmp_path: Path) -> None:
+        assert load_schedule_day(tmp_path / "schedule_day.json") is None
+
+    def test_reads_the_day(self, tmp_path: Path) -> None:
+        path = tmp_path / "schedule_day.json"
+        path.write_text('{"schedule_day": "2026-12-12"}')
+        assert load_schedule_day(path) == "2026-12-12"
+
+    @pytest.mark.parametrize(
+        "text", ["{", "[]", '{"schedule_day": 7}', '{"schedule_day": "12/12/2026"}']
+    )
+    def test_an_unreadable_file_is_no_day_and_kept_aside(
+        self, tmp_path: Path, text: str
+    ) -> None:
+        path = tmp_path / "schedule_day.json"
+        path.write_text(text)
+        assert load_schedule_day(path) is None
+        (kept,) = tmp_path.glob("schedule_day.json.corrupt-*")
+        assert kept.read_text() == text

@@ -132,11 +132,13 @@ order came back because the restart did not cross a business-day boundary.
       forcing it with `SESSION|STATE=CLOSED`): every resting DAY order is
       cancelled *live*, with an `order.expired` event, regardless of restart.
       See [06 — Time-in-Force & Sessions](060-time-in-force-sessions.md).
-    - **Engine restart after the business day has rolled over**: a resting
-      DAY order from a prior business day is silently discarded during
-      restore — logged at `INFO`, but with **no** `order.expired` published.
-      There is no live sweep for this; it is only checked once, at the next
-      startup. See
+    - **Engine down over the close**: the DAY orders come back with the
+      restart, and the next opening ends them with `order.expired`: the
+      scheduler's `PRE_OPEN` of the next day, or your own
+      `SESSION|STATE=PRE_OPEN` for a DAY order from an earlier date. With
+      sessions disabled there is no opening, and a DAY order from an earlier
+      date is silently discarded during restore instead (logged at `INFO`).
+      See
       [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change).
 
     If you want to see the second case instead of the first, you would need

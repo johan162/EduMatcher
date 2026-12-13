@@ -83,6 +83,7 @@ from edumatcher.config import (
     GTC_ORDERS_FILE,
     GTC_COMBOS_FILE,
     BOOK_STATS_FILE,
+    SCHEDULE_DAY_FILE,
     RUN_SEQ_FILE,
     ENGINE_CONFIG_FILE,
     COMPILED_CONFIG_FILE,
@@ -136,6 +137,7 @@ from edumatcher.engine.persistence import (
     save_gtc_orders,
     load_book_stats,
     save_book_stats,
+    load_schedule_day,
     load_gtc_combos,
     save_gtc_combos,
     load_and_bump_run_seq,
@@ -814,6 +816,10 @@ class Engine:
         # Session state (auction / continuous matching)
         self._sessions_enabled: bool = False
         self._session_state: SessionState = SessionState.CONTINUOUS
+        # The schedule day of the last scheduler-driven PRE_OPEN: the session
+        # the resting DAY orders belong to (X62). A PRE_OPEN of a later day
+        # expires what a close the engine missed would have ended.
+        self._schedule_day: str | None = None
         # When the engine entered _session_state: reported on
         # system.session_status so a scheduler can tell a state left over
         # from an earlier day from the same state entered today (L042).
@@ -1268,77 +1274,12 @@ class Engine:
     # Config: seed stats + inject market-maker quotes
     # ------------------------------------------------------------------
 
-    def _load_config(self) -> None:
-        """Pre-create books, seed stats, inject MM quotes from engine config."""
-        if not self._engine_config:
-            return
-
-        for sym, sym_cfg in self._engine_config.symbols.items():
-            register_tick_decimals(sym, sym_cfg.tick_decimals)
-
-        # Restore persisted stats first so config seeds only fill gaps
-        # (_restore_gtc read them, to count the bad entries in its summary).
-        stats = self._book_stats
-        for sym, sym_cfg in self._engine_config.symbols.items():
-            book = self._book(sym)
-            persisted = stats.get(sym, {})
-            lbp_raw = persisted.get("last_buy_price")
-            lsp_raw = persisted.get("last_sell_price")
-
-            lbp = (
-                to_ticks(float(lbp_raw), sym)
-                if lbp_raw is not None
-                else (
-                    to_ticks(float(sym_cfg.last_buy_price), sym)
-                    if sym_cfg.last_buy_price is not None
-                    else None
-                )
-            )
-            lsp = (
-                to_ticks(float(lsp_raw), sym)
-                if lsp_raw is not None
-                else (
-                    to_ticks(float(sym_cfg.last_sell_price), sym)
-                    if sym_cfg.last_sell_price is not None
-                    else None
-                )
-            )
-            # X24: the last trade price comes back too (persisted as
-            # prev_close); a recovery uncross that printed has the newer one.
-            prev_close = persisted.get("prev_close")
-            last = to_ticks(float(prev_close), sym) if prev_close is not None else None
-            book.restore_stats(lbp, lsp, last, persisted.get("last_trade_id"))
-            # L021: an operator's halt (no level, no timer) is the operator's
-            # to lift and outlasts a restart; any other halt was on a timer
-            # this process does not have, so the restart ends it. Set before
-            # the seeds below, so they rest rather than match.
-            halt = persisted.get("halt")
-            if halt is not None:
-                if halt["level"] in _OPERATOR_HALT_LEVELS:
-                    self._halted_symbols[sym] = True
-                    self._restored_halts.append((sym, halt["level"]))
-                    log.warning(
-                        "Restored the operator halt on %s (%s) from the checkpoint",
-                        sym,
-                        halt["level"],
-                    )
-                else:
-                    self._ended_halts.append((sym, halt["source"]))
-                    log.warning(
-                        "Ended the %s halt on %s at the restart (halt_source %s)",
-                        halt["level"],
-                        sym,
-                        halt["source"],
-                    )
-        for sym, entry in stats.items():
-            if "halt" in entry and sym not in self._engine_config.symbols:
-                log.warning(
-                    "Dropped the checkpointed halt on %s: the symbol is not configured",
-                    sym,
-                )
-        if stats:
-            log.info(f"Restored book statistics for {len(stats)} symbol(s).")
-
+    def _seed_market_makers(self, *, only_missing: bool = False) -> None:
+        """Inject the configured market-maker quotes and combos: at startup,
+        after the restore, and again after a missed close expired the DAY
+        ones (X62), then with *only_missing*: a pair that still has a live
+        quote keeps it, whatever its ``seed_once``."""
+        assert self._engine_config is not None
         n_mm_quotes = 0
         for sym, sym_cfg in self._engine_config.symbols.items():
             for idx, quote_seed in enumerate(sym_cfg.market_maker_quotes, start=1):
@@ -1360,6 +1301,8 @@ class Engine:
                 # See §5.4 and the ordering-dependency note in §6.1.
                 already_has_quote = self._quote_index.get(gateway_id, sym) is not None
                 quote_id = quote_seed.quote_id or f"SEED-{gateway_id}-{sym}-{idx}"
+                if only_missing and already_has_quote:
+                    continue
                 if quote_seed.seed_once and already_has_quote:
                     log.info(
                         f"Skipping seed quote for {sym}/{gateway_id} "
@@ -1523,6 +1466,79 @@ class Engine:
                     self.pub_sock.send_multipart(
                         make_book_msg(sym, self.books[sym].snapshot())
                     )
+
+    def _load_config(self) -> None:
+        """Pre-create books, seed stats, inject MM quotes from engine config."""
+        if not self._engine_config:
+            return
+
+        for sym, sym_cfg in self._engine_config.symbols.items():
+            register_tick_decimals(sym, sym_cfg.tick_decimals)
+
+        # Restore persisted stats first so config seeds only fill gaps
+        # (_restore_gtc read them, to count the bad entries in its summary).
+        stats = self._book_stats
+        for sym, sym_cfg in self._engine_config.symbols.items():
+            book = self._book(sym)
+            persisted = stats.get(sym, {})
+            lbp_raw = persisted.get("last_buy_price")
+            lsp_raw = persisted.get("last_sell_price")
+
+            lbp = (
+                to_ticks(float(lbp_raw), sym)
+                if lbp_raw is not None
+                else (
+                    to_ticks(float(sym_cfg.last_buy_price), sym)
+                    if sym_cfg.last_buy_price is not None
+                    else None
+                )
+            )
+            lsp = (
+                to_ticks(float(lsp_raw), sym)
+                if lsp_raw is not None
+                else (
+                    to_ticks(float(sym_cfg.last_sell_price), sym)
+                    if sym_cfg.last_sell_price is not None
+                    else None
+                )
+            )
+            # X24: the last trade price comes back too (persisted as
+            # prev_close); a recovery uncross that printed has the newer one.
+            prev_close = persisted.get("prev_close")
+            last = to_ticks(float(prev_close), sym) if prev_close is not None else None
+            book.restore_stats(lbp, lsp, last, persisted.get("last_trade_id"))
+            # L021: an operator's halt (no level, no timer) is the operator's
+            # to lift and outlasts a restart; any other halt was on a timer
+            # this process does not have, so the restart ends it. Set before
+            # the seeds below, so they rest rather than match.
+            halt = persisted.get("halt")
+            if halt is not None:
+                if halt["level"] in _OPERATOR_HALT_LEVELS:
+                    self._halted_symbols[sym] = True
+                    self._restored_halts.append((sym, halt["level"]))
+                    log.warning(
+                        "Restored the operator halt on %s (%s) from the checkpoint",
+                        sym,
+                        halt["level"],
+                    )
+                else:
+                    self._ended_halts.append((sym, halt["source"]))
+                    log.warning(
+                        "Ended the %s halt on %s at the restart (halt_source %s)",
+                        halt["level"],
+                        sym,
+                        halt["source"],
+                    )
+        for sym, entry in stats.items():
+            if "halt" in entry and sym not in self._engine_config.symbols:
+                log.warning(
+                    "Dropped the checkpointed halt on %s: the symbol is not configured",
+                    sym,
+                )
+        if stats:
+            log.info(f"Restored book statistics for {len(stats)} symbol(s).")
+
+        self._seed_market_makers()
 
         # Wire collar and circuit breaker configs now that tick-decimals are set
         for sym, sym_cfg in self._engine_config.symbols.items():
@@ -1774,6 +1790,7 @@ class Engine:
                 register_tick_decimals(sym, sym_cfg.tick_decimals)
 
         orders = load_gtc_orders(GTC_ORDERS_FILE)
+        self._schedule_day = load_schedule_day(SCHEDULE_DAY_FILE)
         # Applied by _load_config; read here so startup_recovery can count
         # the entries load_book_stats had to skip.
         self._book_stats, failed_book_stats = load_book_stats(BOOK_STATS_FILE)
@@ -1782,10 +1799,10 @@ class Engine:
         # priority) moved an order to the back of its level with a new
         # arrival_seq; restoring in file order would give it its old place.
         orders.sort(key=lambda o: (o.symbol, o.arrival_seq))
-        # Business day for the TIF=DAY staleness check below: the calendar
-        # date in the session timezone, matching pm-scheduler's own notion of
-        # "today" (see docs-design/EduMatcher-Revised-Quote-Persistence.md
-        # §13.3), not the host's local date.
+        # Business day for the TIF=DAY staleness check below, used only with
+        # sessions disabled: the calendar date in the session timezone (see
+        # docs-design/EduMatcher-Revised-Quote-Persistence.md §13.3), not the
+        # host's local date.
         session_tz = self._session_tz()
         today = self._business_date()
         restored_count = 0
@@ -1848,12 +1865,13 @@ class Engine:
                     )
                 )
                 continue
-            # A TIF=DAY order only survives a restart within the same
-            # business day — a process exit is not a day boundary (§12), but
-            # a genuine calendar rollover while the process was up (or down)
-            # still ends its validity, same as it always has for TIF=DAY.
-            # TIF=GTC orders are never date-gated. See §13.4.
-            if order.tif == TIF.DAY:
+            # A process exit is not a day boundary (§12). With sessions a DAY
+            # order ends at its session's close, which may come after
+            # midnight: it is restored whatever its date, and a PRE_OPEN of a
+            # later schedule day expires it if the engine missed that close
+            # (X62). Without sessions there is no close, and the calendar
+            # date ends it (§13.4). TIF=GTC orders are never date-gated.
+            if order.tif == TIF.DAY and not self._sessions_enabled:
                 order_day = datetime.fromtimestamp(order.ts_ns / 1e9, session_tz).date()
                 if order_day < today:
                     log.info(
@@ -2006,9 +2024,10 @@ class Engine:
 
         # Restore GTC combos and rebuild parent-child links
         combos = load_gtc_combos(GTC_COMBOS_FILE)
-        if any(c.tif == TIF.DAY for c in combos):
-            # As for orders: a DAY combo ends with its business day (its legs
-            # were discarded above for the same reason).
+        if not self._sessions_enabled and any(c.tif == TIF.DAY for c in combos):
+            # As for orders: without sessions a DAY combo ends with its
+            # business day (its legs were discarded above for the same
+            # reason).
             fresh = [
                 c
                 for c in combos
@@ -6622,6 +6641,45 @@ class Engine:
         finally:
             self._closing = False
 
+        # --- A missed close (X62) ---
+        # The scheduler names the day each transition belongs to. A PRE_OPEN
+        # of a later day than the DAY orders' session means the engine was
+        # down over that session's close: end them now, as the close would
+        # have, and seed the market makers' quotes that ended with them.
+        # A manual PRE_OPEN names no day: without pm-scheduler a session
+        # does not run past midnight, so a DAY order of an earlier calendar
+        # date is the one a missed close would have ended.
+        if to_state == SessionState.PRE_OPEN:
+            day = str(payload.get("schedule_day") or "")
+            if day:
+                ended = 0
+                if self._schedule_day is not None and day != self._schedule_day:
+                    log.info(
+                        "Schedule day %s follows %s without its close: "
+                        "expiring the earlier session's DAY orders",
+                        day,
+                        self._schedule_day,
+                    )
+                    ended = self._expire_tif(TIF.DAY)
+                self._schedule_day = day
+            else:
+                # On the clock that stamps orders: a replay runs on the
+                # audit's, and must judge the same orders the same way.
+                tz = self._session_tz()
+                today = datetime.fromtimestamp(now_ns() / 1e9, tz).date()
+                midnight = datetime.combine(today, datetime.min.time(), tz)
+                ended = self._expire_tif(
+                    TIF.DAY, entered_before_ns=int(midnight.timestamp()) * 1_000_000_000
+                )
+                if ended:
+                    log.info(
+                        "Expired %d DAY order(s) of an earlier date at a manual "
+                        "PRE_OPEN",
+                        ended,
+                    )
+            if ended:
+                self._seed_market_makers(only_missing=True)
+
         # --- Expire auction-only orders when their window closes ---
         if from_state == SessionState.OPENING_AUCTION:
             self._expire_tif(TIF.ATO)
@@ -6707,8 +6765,10 @@ class Engine:
         self._next_session_state = next_state.value
         self._next_session_at = next_at
 
-    def _expire_tif(self, tif: TIF) -> None:
-        """Expire all resting orders with the given TIF and its expiry reason."""
+    def _expire_tif(self, tif: TIF, entered_before_ns: int | None = None) -> int:
+        """Expire all resting orders with the given TIF and its expiry
+        reason, or only those entered before *entered_before_ns*; return how
+        many expired."""
         reason = {
             TIF.ATO: "Opening auction ended",
             TIF.ATC: "Closing auction ended",
@@ -6721,7 +6781,9 @@ class Engine:
             # arrival order, and the expiries must not depend on which it is.
             # Ids and gateway names are no key: a replay assigns its own.
             for order in book.resting_orders_by_priority():
-                if order.tif == tif:
+                if order.tif == tif and (
+                    entered_before_ns is None or order.ts_ns < entered_before_ns
+                ):
                     cancelled = book.cancel_order(order.id)
                     if cancelled:
                         cancelled.status = OrderStatus.EXPIRED
@@ -6743,6 +6805,7 @@ class Engine:
         # sibling that was about to expire anyway (WP-ENG01).
         for order in expired:
             self._after_engine_cancel(order)
+        return len(expired)
 
     def _end_expired_quote(self, leg: Order) -> None:
         """A quote whose leg expired is over (X41): it leaves the QuoteIndex
@@ -7974,6 +8037,10 @@ class Engine:
                     (GTC_ORDERS_FILE, gtc_orders_payload(self._resting_gtc_orders())),
                     (GTC_COMBOS_FILE, gtc_combos_payload(list(self._combos.values()))),
                 ]
+                # After the orders: a day newer than the DAY orders on disk
+                # would keep them past a close the engine then misses.
+                if self._schedule_day is not None:
+                    files.append((SCHEDULE_DAY_FILE, {"schedule_day": self._schedule_day}))  # fmt: skip
             if writer is None:
                 for path, payload in files:
                     write_json(path, payload)
@@ -8045,6 +8112,10 @@ class Engine:
                 f"Saved book statistics for {len(self.books)} symbol(s) to {BOOK_STATS_FILE}"
             )
 
+        def _save_schedule_day() -> None:
+            if self._schedule_day is not None:
+                write_json(SCHEDULE_DAY_FILE, {"schedule_day": self._schedule_day})
+
         def _publish_eod() -> None:
             # The books as they end, for the audit (S25), then the broadcast
             # EOD -- subscribers record closing prices before sockets close.
@@ -8058,6 +8129,7 @@ class Engine:
             ("saving resting orders", _save_orders),
             ("saving combos", _save_combos),
             ("saving book statistics", _save_stats),
+            ("saving the schedule day", _save_schedule_day),
             ("publishing end of day", _publish_eod),
         ):
             try:

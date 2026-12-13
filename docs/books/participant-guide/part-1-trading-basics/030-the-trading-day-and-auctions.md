@@ -292,9 +292,9 @@ order (`EXPIRED <id>  (Trading day ended)`) and every unfilled **ATC** order
 Stopping the engine is a separate event, not the close. When the engine shuts
 down it saves every resting GTC and DAY order to `gtc_orders.json` in the data
 directory (it also writes that file every few seconds while it runs) and
-publishes `system.eod` to all subscribers. On the next start it restores them;
-a DAY order is kept only if the business day has not changed since it was
-placed.
+publishes `system.eod` to all subscribers. On the next start it restores them.
+A DAY order still ends with its session: if the engine was down over the
+close, the next day's opening expires it, with the same `order.expired`.
 
 
 

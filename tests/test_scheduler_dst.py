@@ -124,6 +124,7 @@ def test_repeated_hour_schedule_and_restart(
         next_state: str = "",
         next_at: str = "",
         on_wake: object = None,
+        schedule_day: str = "",
     ) -> None:
         observed.append((state, epoch, next_at))
 
@@ -283,6 +284,7 @@ def test_daily_rollover_runs_each_session_once(
         next_state: str = "",
         next_at: str = "",
         on_wake: object = None,
+        schedule_day: str = "",
     ) -> None:
         observed.append((state, epoch))
 

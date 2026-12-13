@@ -687,8 +687,8 @@ stateDiagram-v2
     NEW --> CANCELLED : explicit CANCEL (any TIF)
     PARTIAL --> CANCELLED : explicit CANCEL (any TIF)
     NEW --> EXPIRED : session transitions to CLOSED (TIF=DAY only, sessions_enabled=true)
-    PARTIAL --> EXPIRED : same
-    NEW --> GONE : process restarts and the persisted order's calendar day has passed (TIF=DAY only)
+    PARTIAL --> EXPIRED : same, or the next day's PRE_OPEN after a close the engine missed
+    NEW --> GONE : sessions_enabled=false, process restarts and the persisted order's calendar day has passed (TIF=DAY only)
     FILLED --> [*]
     CANCELLED --> [*]
     EXPIRED --> [*]
@@ -703,15 +703,22 @@ happens the moment a crossing order sweeps it (Outcome 2 above); a cancel happen
 the moment the owning gateway sends `CANCEL` (`Engine._handle_cancel`). Both
 apply identically to `GTC`.
 
-**3 — the scheduled end of the trading day**, *if and only if*
-`sessions_enabled` is `true` and `pm-scheduler` actually drives a transition
-to `CLOSED`:
+**3 — the end of the trading day**, *if and only if* `sessions_enabled` is
+`true`: the transition to `CLOSED`, or, when the engine was down over that
+close, the next day's `PRE_OPEN` (X62):
 
 ```python
 # engine/main.py — _handle_session_transition (trimmed)
+if to_state == SessionState.PRE_OPEN:
+    day = payload.get("schedule_day")            # named by pm-scheduler
+    if day and self._schedule_day not in (None, day):
+        self._expire_tif(TIF.DAY)                # the close it missed
+    elif not day:                                # a manual PRE_OPEN
+        self._expire_tif(TIF.DAY, entered_before_ns=start_of_today)
+...
 self._session_state = to_state
 if to_state == SessionState.CLOSED:
-    self._expire_tif(TIF.DAY)     # <- the only caller of this, for TIF.DAY
+    self._expire_tif(TIF.DAY)
 ```
 
 ```python
@@ -735,8 +742,8 @@ configs run this way), **this path never runs at all** — nothing in the
 engine ever expires a DAY order on a clock. It rests exactly as long as a
 `GTC` order would, until something else removes it.
 
-**4 — a stale restart**, which is a completely different mechanism and does
-*not* publish anything.
+**4 — a stale restart with sessions disabled**, which is a completely
+different mechanism and does *not* publish anything.
 
 ### What happens at shutdown — and it is *not* removal
 
@@ -768,7 +775,12 @@ via the periodic `_flush_persistence` checkpoint that runs the same
 save on every maintenance tick — see `_run_maintenance`). **A process exit
 is not a day boundary.**
 
-### What happens at the next startup — this is where staleness is decided
+### What happens at the next startup
+
+With sessions enabled the restore keeps every DAY order, whatever its date: a
+session may run past midnight, and its DAY orders end at its close (or at the
+next day's `PRE_OPEN`, above). Only with sessions disabled, where there is no
+close, does the restore judge a DAY order by its date:
 
 ```python
 # engine/main.py — _restore_gtc (trimmed)
@@ -776,7 +788,7 @@ session_tz = self._session_tz()                       # locale.session_timezone
 today = self._business_date()
 orders.sort(key=lambda o: (o.symbol, o.arrival_seq))  # keep queue order
 for order in orders:                                  # loaded from the JSON file
-    if order.tif == TIF.DAY:
+    if order.tif == TIF.DAY and not self._sessions_enabled:
         order_day = datetime.fromtimestamp(order.ts_ns / 1e9, session_tz).date()
         if order_day < today:
             log.info(f"Discarding stale TIF=DAY order {order.id[:8]} ...")
@@ -786,8 +798,7 @@ for order in orders:                                  # loaded from the JSON fil
 
 The check is a calendar-date comparison, in the exchange's session timezone,
 against the order's original `ts_ns`, evaluated **once, at process startup** — not continuously, not
-at midnight, not tied to the scheduler in any way. Two consequences follow
-directly from that:
+at midnight. Two consequences follow directly from that:
 
 - If the engine is restarted several times *within* the same calendar day, a
   `TIF=DAY` order survives every restart unchanged — the date comparison
@@ -814,7 +825,8 @@ will ever arrive.
 | Explicit `CANCEL` | any TIF | no — `order.cancelled` instead | `Engine._handle_cancel` |
 | Session → `CLOSED` | `TIF=DAY` (and `ATO`/`ATC` at their own phase boundaries) | **yes** | `Engine._expire_tif`, called from `_handle_session_transition` |
 | Process shutdown (clean or crash) | none — it is persisted, not removed | no | `Engine._shutdown` / `_flush_persistence` |
-| Process restart, order's date has passed | `TIF=DAY` only | no — silently dropped | `Engine._restore_gtc` |
+| Next day's `PRE_OPEN` after a close the engine missed (sessions enabled) | `TIF=DAY` only | **yes** | `Engine._expire_tif`, called from `_handle_session_transition` |
+| Process restart, order's date has passed (sessions disabled) | `TIF=DAY` only | no — silently dropped | `Engine._restore_gtc` |
 
 ## Debugging cheat-sheet
 
@@ -827,8 +839,8 @@ look, roughly in the order you should look at them:
 | Did the engine even see it? | Engine log at `INFO`: `NEW {id} {symbol} {side} ...` is logged right before `book.process` in `_handle_new_order` |
 | Did it fill, partially or fully? | `order.fill.{gateway_id}` on the wire; `trade.executed` for the public tape; engine log `TRADE {id} {symbol} qty=... @...` |
 | Is it still resting? | `ORDERS` (ALF) / `order.orders_request` — walks `book.resting_orders()` directly, so it can never disagree with the book |
-| Did it expire, and when? | `order.expired.{gateway_id}`; only ever sent from `_expire_tif`, only for a real session transition to `CLOSED` |
-| Did I lose it across a restart? | Check the engine's startup log for `Discarding stale TIF=DAY order ...` — if you see it, that order is gone and nothing else will tell you |
+| Did it expire, and when? | `order.expired.{gateway_id}`; only ever sent from `_expire_tif`: at the transition to `CLOSED`, or at the next day's `PRE_OPEN` after a missed close |
+| Did I lose it across a restart? | With sessions disabled, check the engine's startup log for `Discarding stale TIF=DAY order ...` — if you see it, that order is gone and nothing else will tell you |
 | Is a handler silently swallowing exceptions? | It cannot — every branch of `_dispatch_pull_message` is wrapped, and any exception increments `self._error_count` and logs at `ERROR` with the topic name |
 | Fine-grained counters for a whole class of rejects | `self._debug_counts` (`new_order_reject_gateway`, `_reject_symbol`, `_reject_validation`, `_reject_session`, `_reject_halt`, `_reject_collar`, `_reject_no_match_phase`, ...) — logged as one summary line every 5 seconds at `DEBUG` via `_flush_debug_summary` |
 | **What did this one submission cause?** | Grep the audit log for its `chain=` id — every descendant carries it. This replaces walking `order_id` → `trade_ids` → counterparty `order_id` by hand |

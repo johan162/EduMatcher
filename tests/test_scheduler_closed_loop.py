@@ -409,3 +409,44 @@ def test_now_without_confirmation_sends_the_day_blind(
 
     assert bridge.transitions() == list(DAY)
     assert caplog.records[-1].getMessage() == "Done."
+
+
+# --- X62 (WP-MN01): every transition names its schedule day -----------------
+
+
+def test_a_restarted_engine_learns_the_schedule_day_from_the_catch_up(
+    ref: EngineRef, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The day is the scheduler's own: here the accelerated clock's date,
+    not the wall date. The restarted engine hears it on the replayed
+    PRE_OPEN, so it can tell the same session from a later one."""
+    bridge = _late_afternoon(ref, monkeypatch)
+    days: list[object] = []
+    handle = engine_main.Engine._handle_session_transition
+
+    def spy(self: engine_main.Engine, payload: dict[str, object]) -> None:
+        days.append(payload.get("schedule_day"))
+        handle(self, payload)
+
+    monkeypatch.setattr(engine_main.Engine, "_handle_session_transition", spy)
+
+    sched._run_scheduled(
+        bridge,  # type: ignore[arg-type]
+        CFG,
+        confirm_sock=EngineSub(ref),  # type: ignore[arg-type]
+        is_running=_once_after("15:55", ref.restart),  # type: ignore[arg-type]
+    )
+
+    assert bridge.applied[0][0] == "PRE_OPEN"  # the restart's catch-up
+    assert days and set(days) == {"2026-11-17"}
+    assert ref.engine._schedule_day == "2026-11-17"
+
+
+def test_now_names_the_schedule_day(
+    ref: EngineRef, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        sched, "_clock", sched._Clock(1.0, datetime(2026, 11, 18, 8, 0))
+    )
+    sched._run_now(EngineBridge(ref), 0.0)  # type: ignore[arg-type]
+    assert ref.engine._schedule_day == "2026-11-18"

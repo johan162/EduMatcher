@@ -14,11 +14,10 @@
 EduMatcher models a real exchange behaviour: **Good-Till-Cancelled (GTC)** orders
 survive the end of a trading session and are automatically restored when the system
 restarts for the next day. A resting **Day (DAY)** order also survives an engine
-restart, as long as the restart happens on the same business day it was
-submitted — a process restart is not itself a day boundary; a DAY order is
-only discarded, at the next startup, once its business day has actually
-passed. See [Impact of a Business-Day Change](#impact-of-a-business-day-change)
-below. Several other data files are also maintained across sessions to
+restart within its session — a process restart is not itself a day boundary.
+A DAY order ends at its session's close; if the engine was down over that
+close, it ends at the next day's opening instead. See
+[Impact of a Business-Day Change](#impact-of-a-business-day-change) below. Several other data files are also maintained across sessions to
 preserve market state and historical records.
 
 !!! tip "Where is the data directory?"
@@ -67,9 +66,10 @@ startup so the market resumes where it left off.
 
 | File | Written by | When | Purpose | Read / extract with |
 |------|------------|------|---------|---------------------|
-| `gtc_orders.json` | `pm-engine` | Periodic checkpoint and clean shutdown (Ctrl-C / SIGTERM) | Resting GTC orders, and resting same-day DAY orders (including MM quote legs), restored with their price-time priority at next startup — a stale DAY order (from an earlier business day) is discarded at restore instead | JSON; loaded by the engine at startup |
+| `gtc_orders.json` | `pm-engine` | Periodic checkpoint and clean shutdown (Ctrl-C / SIGTERM) | Resting GTC and DAY orders (including MM quote legs), restored with their price-time priority at next startup — see [Impact of a Business-Day Change](#impact-of-a-business-day-change) for when a restored DAY order ends | JSON; loaded by the engine at startup |
 | `gtc_combos.json` | `pm-engine` | Periodic checkpoint and clean shutdown | Working GTC and DAY combo parents and their child-leg links | JSON; loaded by the engine at startup |
 | `book_stats.json` | `pm-engine` | Periodic checkpoint and clean shutdown | Last buy/sell price and previous-close per symbol; seeds the collar and circuit-breaker reference at the next open, and the `SYMBOLS` command's `prev_close` field. Also each circuit breaker's reference window (`cb_window`: the trades its reference averages): a restart on the same business day takes it back, so the breaker goes on with the reference the market had; a later day seeds the breaker from the last price | JSON; loaded by the engine at startup |
+| `schedule_day.json` | `pm-engine` | Periodic checkpoint and clean shutdown, once `pm-scheduler` has opened a day | The schedule day of the last `PRE_OPEN` the scheduler drove, so the session the resting DAY orders belong to. A `PRE_OPEN` of a later day expires them when the engine missed their close | JSON; loaded by the engine at startup |
 | `engine_run_seq.json` | `pm-engine` | Once, at the very start of every engine run — **not** checkpointed periodically | A durable, monotonically-increasing run counter, bumped and saved before anything else happens on startup (even before GTC restore). Prefixed into every trade ID (`{run_seq:06d}-{trade_seq:09d}`) so trade IDs never collide across restarts even though the in-memory per-run trade counter resets to zero each time | JSON; loaded and incremented by the engine at startup |
 
 !!! note "Reading the *When* column for engine state files"
@@ -163,8 +163,7 @@ described in [Other Persistent Files](#other-persistent-files).
 
 A process exit — clean or otherwise — is **not** a day boundary. `TIF = DAY`
 orders are no longer expired here; they are persisted the same as `TIF = GTC`
-orders, and the same-day-vs-stale decision is made once, at the next
-startup (see below). True end-of-day `DAY` expiry is driven separately by
+orders, and when they end is decided by the session (see below). True end-of-day `DAY` expiry is driven separately by
 the session scheduler's transition to `CLOSED` (see
 [Impact of a Business-Day Change](#impact-of-a-business-day-change) and
 [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)), not by the engine
@@ -174,10 +173,11 @@ process exiting.
 2. Those orders are serialized to `<DATA_DIR>/gtc_orders.json`.
 3. Working combos (status `PENDING` or `PARTIALLY_MATCHED`), `GTC` and `DAY` alike, are serialized to `<DATA_DIR>/gtc_combos.json`: their `DAY` legs persist as orders (steps 1-2), so their parents must too.
 4. Book statistics (`last_buy_price`, `last_sell_price`, and `prev_close` per symbol) are saved to `<DATA_DIR>/book_stats.json`.
+4a. The schedule day of the last scheduler-driven `PRE_OPEN` is saved to `<DATA_DIR>/schedule_day.json`.
 5. A `system.eod` message is published with final book snapshots for all symbols (allows stats/viewers to record closing state).
 6. ZMQ sockets are closed.
 
-The engine also checkpoints steps 1-2 and 4 periodically while running (not
+The engine also checkpoints steps 1-2, 4 and 4a periodically while running (not
 only at shutdown), so an abrupt exit — a crash, `SIGKILL`, container
 eviction — loses at most one checkpoint interval of state rather than the
 whole session. `engine_run_seq.json` is not part of this shutdown sequence
@@ -192,10 +192,10 @@ at all — it is only ever written once, at the following startup.
    earlier runs. See [The `engine_run_seq.json` File](#the-engine_run_seqjson-file).
 1. The engine reads `<DATA_DIR>/gtc_orders.json` (if it exists).
 2. Each `TIF = GTC` order is re-injected into its symbol's order book unconditionally, **with its original timestamp preserved**.
-3. Each `TIF = DAY` order is re-injected **only if its own timestamp falls on the current business day** (the calendar date in the session timezone, `locale.session_timezone`, whatever the host's own zone). A `DAY` order dated before today — because the business day rolled over while the engine was up, or while it was down — is discarded instead, and the discard is logged at `INFO` level. This is the mechanism that ultimately gives `TIF = DAY` its intended meaning of "valid for the current trading day," independent of how many times the engine process itself has restarted in between. This rule applies to every resting order regardless of origin, including MM quote legs (step 3a below).
-3a. Restored quote-origin orders (from steps 2-3 above) are grouped back into linked bid/ask pairs by `(gateway_id, quote_id)` and re-registered as active quotes in the engine's in-memory `QuoteIndex`, so a surviving quote is fully quote-managed again — not just resting as a plain order. A quote whose sibling leg did not survive (filled, cancelled, or discarded as a stale `TIF=DAY` order) restores its surviving leg as an ordinary resting order instead, logged as a "single-leg quote remnant."
+3. Each `TIF = DAY` order is re-injected too. **With sessions enabled** it is re-injected whatever its date: a session can run past midnight, and its DAY orders end at its close, not at a date change. The engine reads `<DATA_DIR>/schedule_day.json`, the day of the session they belong to; if the engine was down over that session's close, the next day's `PRE_OPEN` expires them (see [Impact of a Business-Day Change](#impact-of-a-business-day-change)). **With sessions disabled** there is no close: a `DAY` order is re-injected only if its own timestamp falls on the current business day (the calendar date in the session timezone, `locale.session_timezone`, whatever the host's own zone), and discarded otherwise, logged at `INFO` level. Either rule applies to every resting order regardless of origin, including MM quote legs (step 3a below).
+3a. Restored quote-origin orders (from steps 2-3 above) are grouped back into linked bid/ask pairs by `(gateway_id, quote_id)` and re-registered as active quotes in the engine's in-memory `QuoteIndex`, so a surviving quote is fully quote-managed again — not just resting as a plain order. A quote whose sibling leg did not survive (filled, cancelled, or discarded as a `TIF=DAY` order of an earlier date with sessions disabled) restores its surviving leg as an ordinary resting order instead, logged as a "single-leg quote remnant."
 3b. Restored OCO legs are linked back into their pairs by `oco_group_id`, so a leg that fills or ends after the restart still ends its sibling. A pair with only one surviving leg is not re-linked: that leg rests as an ordinary order.
-4. The engine reads `<DATA_DIR>/gtc_combos.json` (if it exists), discards a `DAY` combo whose business day has passed (logged at INFO, as its legs were), and rebuilds the parent-child tracking maps for the rest. After a same-day restart a `DAY` combo is back, and `CANCEL|COMBO_ID=` works on it.
+4. The engine reads `<DATA_DIR>/gtc_combos.json` (if it exists), and rebuilds the parent-child tracking maps. A `DAY` combo follows its legs: with sessions disabled, one whose business day has passed is discarded (logged at INFO). After a restart in its session a `DAY` combo is back, and `CANCEL|COMBO_ID=` works on it.
 5. If any orders were restored, initial book snapshots are published. Restoring never matches, so a book saved during pre-open or an auction call comes back crossed. With sessions enabled the engine starts `CLOSED` and the crossed book waits for its auction, as it would have without the restart. With sessions disabled the engine starts in continuous trading, which must not hold a crossed book, so each crossed book is uncrossed at once (`auction.result` reason `RECOVERY`).
 6. The engine reads `<DATA_DIR>/book_stats.json` (if it exists) and restores `last_buy_price` / `last_sell_price` / `prev_close` per symbol.  Persisted values take priority over config-seeded values. `prev_close` is also the book's last trade price again — the collar reference, a new trailing stop's starting point, the depth window's centre — unless a `RECOVERY` uncross in step 5 has printed a newer one.
 6a. Halts. An **operator halt** (`halt-sym` or `halt-all`, without a level) is restored before the market-maker seeds of step 7, so a seed does not trade on a halted symbol, and is announced again with `circuit_breaker.halt` (`halt_source` `ADMIN`, no `resume_at_ns`): only an operator `resume` lifts it. A halt **at a breaker level** — a tripped circuit breaker, or an operator halt with `--level` — is timed, and its timer means nothing after a restart: it ends, and the engine publishes `circuit_breaker.resume` for it, so every subscriber that cached the halt clears it. Each decision is logged at WARNING.
@@ -215,7 +215,7 @@ When the session moves to `CLOSED`, after the day's `DAY` orders have
 expired, the engine copies what it would persist — `gtc_orders.json`,
 `gtc_combos.json` and `book_stats.json` — into
 `<DATA_DIR>/eod/<YYYY-MM-DD>/` (the business date in the session timezone,
-`locale.session_timezone`, the same date the restore judges `DAY` orders by). The
+`locale.session_timezone`). The
 regular files are rewritten by every checkpoint; the archive keeps each
 day's closing state, so the next morning's book can be compared with it
 (the simulation forensics check G3 does). Nothing is ever deleted there.
@@ -229,94 +229,95 @@ day's closing state, so the next morning's book can be compared with it
 ## Impact of a Business-Day Change
 
 The single fact that governs everything on this page: **a process restart is
-not a day boundary.** The engine has no clock of its own that fires at
-midnight — the only place "is this still the same business day?" is ever
-evaluated is once, at startup, by comparing each restored order's own
-timestamp against today's date in the session timezone (see
-[At Startup](#at-startup), steps 1-3 above). Two restarts can therefore
-behave very differently depending on nothing but whether a calendar date
-happened to change while the engine was down — the restart mechanics
-themselves (steps 0-10 above) are identical either way.
+not a day boundary.** A DAY order ends where its session ends, and only the
+session schedule knows where that is. The engine has no clock of its own that
+fires at midnight.
+
+**With sessions enabled** (`pm-scheduler` running), a DAY order ends at its
+session's close, when the session moves to `CLOSED`. A session may run past
+midnight, so a restart is never judged by the calendar date. Every
+transition the scheduler sends names the *schedule day* it belongs to, and
+the engine keeps the day of the last `PRE_OPEN` in `schedule_day.json`.
+After a restart the scheduler replays the day's transitions up to the
+current phase:
+
+- the same day's `PRE_OPEN` (a restart within the session) leaves the
+  restored DAY orders resting, also after midnight;
+- a later day's `PRE_OPEN` means the engine was down over the close:
+  it expires the restored DAY orders then, as the close would have, with
+  `order.expired` (reason `Trading day ended`), and seeds the market-maker
+  quotes that ended with them again.
+
+A manual `PRE_OPEN` (`pm-admin-cli`, an operator console) names no day and
+expires nothing.
+
+**With sessions disabled** there is no close, and the restore judges each DAY
+order by its timestamp's calendar date in the session timezone: one from an
+earlier date is discarded at startup.
 
 ```mermaid
 flowchart TD
     RESTART([Engine restarts])
-    CHECK{Business day\nsame as when the\nengine last saved state?}
+    SESS{Sessions\nenabled?}
+    DAYQ{Next PRE_OPEN's\nschedule day}
 
-    subgraph SAME["Same business day (e.g. quick restart, config reload, crash recovery)"]
+    subgraph SAME["Same schedule day (restart within the session, also after midnight)"]
         direction TB
-        S_GTC[GTC orders: restored unchanged]
-        S_DAY[DAY orders: restored unchanged\nincl. same-day DAY quote legs]
-        S_QIDX[QuoteIndex: fully rebuilt\nfrom restored quote legs]
-        S_SEED[seed_once market-maker seeds:\nskipped — a live quote already\nrestored into QuoteIndex]
-        S_BSTAT[book_stats.json: restored\nlast_buy/sell + prev_close carry over]
-        S_COMBO[GTC and DAY combos: restored unchanged\nchild legs follow order rules above]
+        S_DAY[DAY orders and quote legs:\nrestored and kept]
+        S_SEED[seed_once market-maker seeds:\nskipped, a live quote was restored]
     end
 
-    subgraph ROLLED["Business day has rolled over (first restart after date change)"]
+    subgraph LATER["Later schedule day (the engine missed the close)"]
         direction TB
-        R_GTC[GTC orders: restored unchanged\n— GTC has no day boundary]
-        R_DAY[DAY orders: discarded\nlogged at INFO, no order.expired published]
-        R_QIDX[QuoteIndex: rebuilt only from\nsurviving GTC quote legs;\nDAY quote legs are gone]
-        R_SEED[seed_once market-maker seeds:\nfire again for any gateway/symbol\nwhose quote did not survive the purge]
-        R_BSTAT[book_stats.json: restored unchanged\n— last trade context always carries\nforward regardless of day rollover]
-        R_COMBO[GTC combos: restored unchanged;\nDAY combos and their legs:\ndiscarded, as DAY orders]
+        L_DAY[DAY orders and quote legs:\nrestored, then expired at PRE_OPEN\norder.expired published]
+        L_SEED[market-maker seeds:\nfire at PRE_OPEN for every pair\nwhose quote expired]
+        L_COMBO[DAY combos: end with their legs]
     end
 
-    RESTART --> CHECK
-    CHECK -->|yes, same day| SAME
-    CHECK -->|no, day changed| ROLLED
+    subgraph NOSESS["No sessions: calendar date changed"]
+        direction TB
+        N_DAY[DAY orders: discarded at restore\nlogged at INFO, no order.expired]
+        N_SEED[seed_once seeds fire for pairs\nwhose quote did not survive]
+        N_COMBO[DAY combos and their legs: discarded]
+    end
+
+    RESTART --> SESS
+    SESS -->|yes| DAYQ
+    DAYQ -->|same day| SAME
+    DAYQ -->|later day| LATER
+    SESS -->|no| NOSESS
 ```
 
-Reading the diagram: **only `TIF = DAY` orders — including DAY-tenored quote
-legs — are sensitive to the business-day check.** Everything else
-(`gtc_orders.json`'s GTC rows, `gtc_combos.json`, `book_stats.json`,
-`engine_run_seq.json`) is restored identically whichever branch is taken,
-because none of those depend on the calendar at all.
+Whichever branch is taken, GTC orders, GTC combos, `book_stats.json` and
+`engine_run_seq.json` are restored the same way: none of them depend on the
+day. `prev_close` exists to carry the prior session's closing price into the
+new one.
 
-The practical consequences of the "rolled over" branch:
+The practical consequences:
 
-- A DAY order a trader left resting overnight is gone the next trading day —
-  by design, this is what `TIF = DAY` means. It is not cancelled with an
-  `order.cancelled` event; it is silently dropped during restore (a discard
-  is logged at `INFO` level and counted in a debug counter, but no
-  order-lifecycle message is published for it — from a gateway's point of
-  view the order simply never comes back).
-- A market maker's `TIF = DAY` quote leg is purged the same way. Because
-  `seed_once` only skips re-seeding when a *live* quote is already in
-  `QuoteIndex`, a purged DAY quote's `(gateway_id, symbol)` pair has no
-  `QuoteIndex` entry after restore, so the configured `market_maker_quotes`
-  seed for that pair fires again on this startup — the market reopens with a
-  fresh seed rather than a stale, days-old order.
-- `book_stats.json` is **not** day-sensitive: `last_buy_price` /
-  `last_sell_price` / `prev_close` restore unchanged across a day rollover.
-  This is intentional — `prev_close` exists specifically to carry the prior
-  session's closing price into the new session.
-- `gtc_combos.json` holds `GTC` and `DAY` combo parents (see
-  [The `gtc_combos.json` File](#the-gtc_combosjson-file)). A `DAY` parent
-  follows the same day check as its legs: kept on a same-day restart,
-  discarded after a rollover.
-- There is currently **no live, mid-session sweep** for a day rollover that
-  happens while the engine keeps running — the check above only runs at
-  startup. See the note below.
+- A DAY order a trader left resting is gone the next trading day — by design,
+  this is what `TIF = DAY` means. With sessions it ends with
+  `order.expired`, at the close or, after a missed close, at the next
+  `PRE_OPEN`. Without sessions it is silently dropped during restore: a
+  discard is logged at `INFO` level, but no order-lifecycle message is
+  published for it.
+- A market maker's `TIF = DAY` quote ends the same way, and its configured
+  `market_maker_quotes` seed fires again, so the market reopens with a fresh
+  seed rather than none.
+- A restart after midnight inside a session that is still trading (common in
+  an accelerated simulation, where a simulated day passes in an hour) keeps
+  every DAY order.
 
-!!! note "No day-rollover sweep while running"
-    The engine does **not** watch for midnight and does not halt trading to
-    purge stale DAY orders while it is running — the business-day check above
-    only runs at startup. In a classroom setting with `sessions_enabled: false`
-    (no [`pm-scheduler`](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)), a stale TIF=DAY order from
-    a previous business day is only discarded the next time the engine
-    restarts. If you deliberately want to clear all resting DAY orders between
-    sessions in a classroom setup that does not run `pm-scheduler`, restart
-    the engine at least once after the date has rolled over — the stale-order
-    check at startup discards them then. See the design rationale in
-    `docs-design/EduMatcher-Revised-Quote-Persistence.md` §13.1 (repository
-    checkout only).
-
-    When `pm-scheduler` **is** running, true end-of-day `DAY` expiry is
-    additionally driven live by the session's transition to `CLOSED`,
-    independent of any engine restart — see
-    [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md).
+!!! note "No day-rollover sweep without sessions"
+    With `sessions_enabled: false` (no
+    [`pm-scheduler`](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)),
+    the engine does not watch for midnight: a DAY order from a previous
+    business day is only discarded the next time the engine restarts. To
+    clear all resting DAY orders between classroom sessions without
+    `pm-scheduler`, restart the engine at least once after the date has
+    rolled over. See the design rationale in
+    `docs-design/EduMatcher-Revised-Quote-Persistence.md` §13 and
+    `docs-design/EduMatcher-Midnight-Workplan.md` (repository checkout only).
 
 
 
@@ -324,7 +325,9 @@ The practical consequences of the "rolled over" branch:
 
 - If `<DATA_DIR>/gtc_orders.json`, `<DATA_DIR>/gtc_combos.json`, or `<DATA_DIR>/book_stats.json`
   is malformed JSON, startup does **not** fail. The loader returns empty state
-  for that file and the engine continues. `<DATA_DIR>/engine_run_seq.json` is the
+  for that file and the engine continues. An unreadable `schedule_day.json`
+  is kept aside and treated as no day: the next scheduler `PRE_OPEN` then
+  expires nothing, and the close ends the DAY orders as always. `<DATA_DIR>/engine_run_seq.json` is the
   one exception: a corrupt or unreadable run-sequence file **is** fatal at
   startup, because silently restarting the counter risks reissuing a trade ID
   that a downstream store (e.g. `stats.db`'s `trade_log.trade_id` primary key)
@@ -339,7 +342,7 @@ The practical consequences of the "rolled over" branch:
   symbol)` pair already has an active entry in `QuoteIndex`, i.e. a live
   quote was actually restored. This is a live-presence check, not a
   trading-history check: a quote that later gets fully hit through (or
-  expires as a stale `TIF=DAY` order) correctly has no `QuoteIndex` entry,
+  expires as a `TIF=DAY` order) correctly has no `QuoteIndex` entry,
   so the next startup's seed fires again rather than leaving the book with
   no MM presence.
 - Quote legs (`origin=QUOTE`) persist by the same `TIF=GTC`/`TIF=DAY` rule
@@ -414,7 +417,7 @@ CRITICAL log line, not a hard crash). The full record also carries
 
 You can inspect or edit this file between trading sessions. Since this file now
 also holds resting TIF=DAY orders (see [How It Works](#how-it-works) above),
-deleting it before restarting clears **both** GTC and same-day DAY orders — not
+deleting it before restarting clears **both** GTC and DAY orders — not
 just GTC ones as in earlier versions.
 
 ### The `engine_run_seq.json` File
@@ -580,16 +583,18 @@ in all events throughout the order's life.
 The diagram below shows the full mechanical sequence for every restart — the
 same steps run whichever branch of
 [Impact of a Business-Day Change](#impact-of-a-business-day-change) applies;
-only the `DAYCHK` decision differs between them.
+only the `DAYCHK` decision differs between them. With sessions enabled
+`DAYCHK` keeps every order; a missed close is caught later, at the next
+day's `PRE_OPEN`.
 
 ```mermaid
 flowchart TD
     START([Engine start\nno gateways connected])
     RUNSEQ[Bump + save\nengine_run_seq.json]
     GTC1[Load gtc_orders.json]
-    DAYCHK{For each order:\nTIF=DAY and\norder-date < today?}
+    DAYCHK{For each order:\nsessions disabled, TIF=DAY\nand order-date < today?}
     DISCARD[Discard stale DAY order\nlog + debug counter\nno order.expired published]
-    REINJ[Re-inject order\nwith original timestamp\nGTC always; DAY only if same-day]
+    REINJ[Re-inject order\nwith original timestamp]
     QIDX[Rebuild QuoteIndex from restored\nquote-origin orders, grouped by\ngateway_id + quote_id]
     GTC2[Load gtc_combos.json\nrebuild parent-child maps]
     SNAP1{Any orders\nrestored?}

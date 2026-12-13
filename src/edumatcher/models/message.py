@@ -992,6 +992,7 @@ def make_session_transition_msg(
     next_at: str = "",
     command_id: str = "",
     gateway_id: str = "",
+    schedule_day: str = "",
 ) -> list[bytes]:
     """Scheduler → engine: request session state transition.
 
@@ -1001,6 +1002,10 @@ def make_session_transition_msg(
     actually perform the next transition has any business asserting when it
     happens — a manual transition omits them, which clears any stale target
     the engine was holding.
+
+    ``schedule_day`` is the day of the schedule the transition belongs to,
+    by the scheduler's clock. Only the scheduler sends it: at a PRE_OPEN of
+    a later day the engine expires DAY orders whose close it missed (X62).
 
     ``command_id``/``gateway_id`` are supplied by an *interactive* requester
     that wants to know the outcome. When both are present the engine replies
@@ -1014,6 +1019,8 @@ def make_session_transition_msg(
     # phase does not say what happens.
     if next_state and next_at:
         payload["next"] = {"state": next_state, "at": next_at}
+    if schedule_day:
+        payload["schedule_day"] = schedule_day
     if command_id and gateway_id:
         payload["reply_to"] = {"command_id": command_id, "gateway_id": gateway_id}
     return _gen_session.make_session_transition(**payload)
