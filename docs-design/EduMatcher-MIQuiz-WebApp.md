@@ -1523,15 +1523,17 @@ Goal: modern, calm, and "slightly futuristic" without being loud. Both
 themes are built from the same CSS custom properties.
 
 - **Tokens** (`theme.css`):
-  - `--bg`, `--surface`, `--surface-2`, `--border` (1 px, low-contrast),
+  - `--bg`, `--surface`, `--surface-2`, `--border` (1 px),
     `--text`, `--text-muted`.
-  - `--accent`: one cool cyan-teal, such as `#2bb3c0` dark / `#0f7f8c`
-    light.
-  - `--accent-glow`: the accent at about 15 % alpha.
-  - Semantic colours `--ok`, `--warn` and `--bad`, all muted.
-- **Dark.** A near-black blue-grey background (`#0d1117`-ish), surfaces one
-  step lighter, hairline borders at about 8 % white, and the accent used
-  sparingly for focus rings, the active nav item, progress and the timer.
+  - `--accent`: electric cyan `#00d4ff` dark / cyan-teal `#0c7885` light.
+  - `--accent-glow`: the accent at about 15–20 % alpha.
+  - Semantic colours `--ok`, `--warn` and `--bad`.
+- **Dark.** The midnight blue of the EduMatcher web site
+  (`web_site/assets/css/site.css`): a deep navy background (`#03122b`) with
+  two blue glows at the top, clearly lighter navy panels, and panel borders
+  in the accent at about 40 % alpha. The first version (near-black grey,
+  8 % white borders, a muted teal) had too little contrast between page,
+  panels and accent.
 - **Light.** An off-white background (`#f6f8fa`-ish), white surfaces,
   borders at about 10 % black, and the same accent in a darker shade to meet
   contrast.
@@ -1542,7 +1544,15 @@ themes are built from the same CSS custom properties.
   - Tabular monospace numerals for scores and the timer.
   - Small-caps section labels.
   - A thin animated progress line under the header during HTMX requests.
-  - No heavy shadows, no neon, and no glass blur on text.
+  - **Liquid glass** for the header menus (`.menu-panel`), and a plain
+    frosted version for the sticky exam bar. The page shows through the panel
+    blurred and more saturated (`backdrop-filter`), under a tint, a shine and
+    a rim lit from above. In Chromium the rim also bends the page like a
+    lens: an SVG `feDisplacementMap` in `base.html` with the map in
+    `static/glass-map.svg`. Safari and Firefox get the same panel without the
+    lens, and `prefers-reduced-transparency` or a missing `backdrop-filter`
+    gives a solid panel. The tint keeps menu text at 4.5:1 even over a solid
+    accent button (tested). Reading text on pages never sits on glass.
 - **Typography.** A system UI font stack (Inter was an option and is not shipped: a font
   licence and about 300 KB for little gain on a LAN) and a
   monospace font for numbers. The base size is 16 px with comfortable line
