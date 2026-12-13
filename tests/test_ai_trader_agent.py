@@ -754,3 +754,90 @@ class TestHaltClockScale:
         m.on_halt("AAPL", False)
         agent.step(0.05, 0.05, m)
         assert agent.next_halt_decision_at == math.inf
+
+
+# --- WP-AIS01: every gateway refusal reaches what it refused ------------------
+
+
+def _refusal(line: str) -> Any:
+    """The event the real transport makes of a pm-alf-gwy line."""
+    from edumatcher.ai_trader.transport import AlfTransport
+    from edumatcher.alf_client.protocol import parse_response
+
+    msg = parse_response(line)
+    assert msg is not None
+    return AlfTransport._to_event(None, msg)  # type: ignore[arg-type]
+
+
+def _deliver(agent: Agent, event: Any, now: float = 0.0) -> None:
+    agent.on_ack(
+        now,
+        order_id=event.order_id,
+        tag=event.tag,
+        accepted=event.accepted,
+        code=event.code,
+        reason=event.reason,
+        request_tag=event.request_tag,
+    )
+
+
+_LIMITED = "ERR|CODE=RATE_LIMITED|REJECT_CODE=RATE_LIMITED|DETAIL=Rate limit exceeded"
+
+
+class TestGatewayRefusals:
+    def _bracketed(self) -> tuple[Agent, MarketState, NewOco]:
+        agent, m = TestProtection()._filled("contrarian")
+        [oco] = agent.step(0.0, 0.0, m)
+        assert isinstance(oco, NewOco)
+        return agent, m, oco
+
+    def test_a_refused_oco_drops_its_legs_and_protection_is_placed_again(
+        self,
+    ) -> None:
+        agent, m, oco = self._bracketed()
+        _deliver(agent, _refusal(f"{_LIMITED}|TAG={oco.tag}"))
+        assert agent.orders.orders == {}
+        again = [
+            a for a in _run(agent, m, 10.0, dt=0.5, t0=0.5) if isinstance(a, NewOco)
+        ]
+        assert again and again[0].qty == 100
+
+    def test_a_refused_oco_cancel_is_sent_again_not_forgotten(self) -> None:
+        agent, m, oco = self._bracketed()
+        agent.on_oco_ack(oco.tag, True, ("L1", "L2"), "")
+        agent.on_fill(order_id="E2", tag=None, symbol="AAPL", side="BUY", fill_qty=50, fill_price_ticks=1000, remaining=0)  # fmt: skip
+        assert agent.step(1.0, 1.0, m) == [CancelOco(tag=oco.tag, symbol="AAPL")]
+        assert _refusal(_LIMITED) is None  # no tag: nothing reaches the agent
+        out = _run(agent, m, 30.0, dt=0.5, t0=1.5)
+        assert not [a for a in out if isinstance(a, NewOco)]  # the legs may be live
+        assert CancelOco(tag=oco.tag, symbol="AAPL") in out
+        # The engine's answer to a cancel of an OCO that is gone ends it.
+        agent.on_oco_ack(oco.tag, False, ("", ""), "OCO not found")
+        assert agent.orders.live("AAPL", None) == []
+        later = _run(agent, m, 10.0, dt=0.5, t0=32.0)
+        assert [a.qty for a in later if isinstance(a, NewOco)] == [150]
+
+    def test_a_refused_amend_leaves_the_order_live_and_is_no_reject(self) -> None:
+        agent = _agent()
+        o = LiveOrder("AI001-T-1", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 10, 10, 990, 0.0, order_id="E1", state=OrderState.LIVE)  # fmt: skip
+        agent.orders.track(o)
+        agent.orders.mark_amend(o, 0.0)
+        _deliver(agent, _refusal(f"{_LIMITED}|TAG=AMD-AI001-T-1"))
+        assert o.state == OrderState.LIVE
+        assert not agent.stats.rejected and not agent.breaker._times
+
+    def test_a_refused_cancel_leaves_the_order_live(self) -> None:
+        agent = _agent()
+        o = LiveOrder("AI001-T-1", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 10, 10, 990, 0.0, order_id="E1", state=OrderState.LIVE)  # fmt: skip
+        agent.orders.track(o)
+        agent.orders.mark_cancel(o, 0.0)
+        _deliver(agent, _refusal(f"{_LIMITED}|TAG=CXL-AI001-T-1"))
+        assert o.state == OrderState.LIVE and not agent.stats.rejected
+
+    def test_a_refused_new_order_is_dropped_and_counted(self) -> None:
+        agent = _agent()
+        o = LiveOrder("AI001-T-2", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 10, 10, 990, 0.0)  # fmt: skip
+        agent.orders.track(o)
+        _deliver(agent, _refusal(f"{_LIMITED}|TAG=AI001-T-2"))
+        assert agent.orders.orders == {}
+        assert agent.stats.rejected == {"RATE_LIMITED": 1}

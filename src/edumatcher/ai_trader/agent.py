@@ -363,7 +363,24 @@ class Agent:
             out += self._amend(o, touch, now) or self._cancel(o, now)
         for o in self.orders.unanswered_amends(now, CANCEL_TIMEOUT):
             o.state = OrderState.LIVE  # lost; the next sweep decides again
+        resent: set[str] = set()
         for o in self.orders.unanswered_cancels(now, CANCEL_TIMEOUT):
+            if o.oco_tag is not None:
+                # A refused CANCEL OCO comes back without a tag, so silence
+                # is not proof the legs are gone: ask again. The engine
+                # answers a cancel of an OCO that has ended (OCO not found).
+                if o.oco_tag not in resent:
+                    resent.add(o.oco_tag)
+                    log.warning(
+                        "[%s] cancel of OCO %s never answered; sending it again",
+                        self.gateway_id,
+                        o.oco_tag,
+                    )
+                    for leg in self.orders.orders.values():
+                        if leg.oco_tag == o.oco_tag:
+                            self.orders.mark_cancel(leg, now)
+                    out.append(CancelOco(tag=o.oco_tag, symbol=o.symbol))
+                continue
             log.warning(
                 "[%s] cancel of %s never answered; forgetting it",
                 self.gateway_id,
@@ -607,7 +624,13 @@ class Agent:
                 gone=code == "ORDER_NOT_FOUND",
             )
             return
-        self.orders.on_reject(order_id, tag)
+        if tag is not None and any(
+            o.oco_tag == tag for o in self.orders.orders.values()
+        ):
+            # The gateway refused a NEW OCO: its TAG is the OCO's, not a leg's.
+            self.orders.on_oco_ack(tag, False, ("", ""))
+        else:
+            self.orders.on_reject(order_id, tag)
         if code in KILL_CODES:
             # A FOK or MARKET order that found no liquidity: an outcome, not
             # an error, and never a reason to pause the agent.

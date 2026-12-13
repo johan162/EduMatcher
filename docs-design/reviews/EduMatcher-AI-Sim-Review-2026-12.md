@@ -55,8 +55,8 @@ simulated days, 2.36 M agent orders): its audit trail, `log.db`,
 replaying that soak's messages. The other findings are by inspection, with
 line numbers given.
 
-Status: **Open.** Decisions Q1–Q4 are needed before WP-AIS02, AIS03, AIS04
-and AIS06.
+Status: **In progress.** Decisions Q1–Q4 taken as recommended (Johan,
+2026-12-13). WP-AIS01 done 2026-12-13, uncommitted (full suite 17 559 passed).
 
 ---
 
@@ -95,7 +95,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 
 | # | WP | Content | Findings | Depends on | Est. | Status | Done on |
 |---|---|---|---|---|---|---|---|
-| 1 | WP-AIS01 | Every gateway refusal reaches the order it refused | C1, C2 | — | 0.5 d | ☐ | |
+| 1 | WP-AIS01 | Every gateway refusal reaches the order it refused | C1, C2 | — | 0.5 d | ☑ | 2026-12-13 |
 | 2 | WP-AIS05 | pm-market-sim keeps the day's pace after a restart | C7, D4 | — | 0.5 d | ☐ | |
 | 3 | WP-AIS02 | Agents price inside the engine's collar | C3, C5 | Q1 | 1 d | ☐ | |
 | 4 | WP-AIS03 | Protection waits for the day's first trade | C4 | Q2 | 0.5 d | ☐ | |
@@ -535,12 +535,14 @@ none of its costs grow with history.
 
 ## 7. Decisions
 
+All four answered 2026-12-13 by Johan: (a) as recommended.
+
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Where the agents get the static collar reference (C3): (a) subscribe to `risk.band.<SYM>` and use its reference (and low/high), falling back to `prev_close` until the first band; (b) copy the engine's rule: set `static_ref` to the last trade when the session closes. | **(a)**: exact, and it also follows an operator's band change or a restart's restored reference; (b) re-implements the engine's rule and drifts the next time that rule changes. |
-| Q2 | When protection may be placed after the open (C4): (a) once the symbol has traded in the current continuous phase; (b) a fixed delay after CONTINUOUS (e.g. 5 s); (c) as now. | **(a)**: the band follows the first print, so that is when a protective price can be right; (b) guesses, and a symbol without a print in 5 s has the same problem. A position on a symbol that never trades all day stays unprotected, as it cannot be stopped out either. |
-| Q3 | Participants whose `disconnect_behaviour` is not `CANCEL_ALL` (C10): (a) warn at pm-ai-swarm and pm-ai-trader start, naming them; (b) after a reconnect, read the participant's live orders back from the engine and track them; (c) refuse to start. | **(a)**: one log line, no new protocol; the docs already say to register AI participants with `CANCEL_ALL`. (b) is the complete fix but needs an order-list query on the ALF path; (c) blocks legitimate experiments. |
-| Q4 | Which refusals are benign (C6): (a) `SESSION_NOT_PERMITTED` and `CIRCUIT_BREAKER_ACTIVE` for an order sent before the agent saw the phase or halt change that the refusal names, and `OCO not found` for a `CancelOco`; (b) those codes always; (c) as now. | **(a)**: keeps the breaker for a preset that really sends the wrong order type in a phase; (b) would hide that misconfiguration. |
+| Q1 (taken: a) | Where the agents get the static collar reference (C3): (a) subscribe to `risk.band.<SYM>` and use its reference (and low/high), falling back to `prev_close` until the first band; (b) copy the engine's rule: set `static_ref` to the last trade when the session closes. | **(a)**: exact, and it also follows an operator's band change or a restart's restored reference; (b) re-implements the engine's rule and drifts the next time that rule changes. |
+| Q2 (taken: a) | When protection may be placed after the open (C4): (a) once the symbol has traded in the current continuous phase; (b) a fixed delay after CONTINUOUS (e.g. 5 s); (c) as now. | **(a)**: the band follows the first print, so that is when a protective price can be right; (b) guesses, and a symbol without a print in 5 s has the same problem. A position on a symbol that never trades all day stays unprotected, as it cannot be stopped out either. |
+| Q3 (taken: a) | Participants whose `disconnect_behaviour` is not `CANCEL_ALL` (C10): (a) warn at pm-ai-swarm and pm-ai-trader start, naming them; (b) after a reconnect, read the participant's live orders back from the engine and track them; (c) refuse to start. | **(a)**: one log line, no new protocol; the docs already say to register AI participants with `CANCEL_ALL`. (b) is the complete fix but needs an order-list query on the ALF path; (c) blocks legitimate experiments. |
+| Q4 (taken: a) | Which refusals are benign (C6): (a) `SESSION_NOT_PERMITTED` and `CIRCUIT_BREAKER_ACTIVE` for an order sent before the agent saw the phase or halt change that the refusal names, and `OCO not found` for a `CancelOco`; (b) those codes always; (c) as now. | **(a)**: keeps the breaker for a preset that really sends the wrong order type in a phase; (b) would hide that misconfiguration. |
 
 ---
 
@@ -570,6 +572,36 @@ OCO tag (a refused NEW OCO → `orders.on_oco_ack(tag, False, …)`; a refused
 CANCEL OCO → the legs back to LIVE).
 
 **Exit criteria.** Tests 1–5 pass; `tests/test_ai_trader_*.py` green.
+
+**Outcome (2026-12-13).** Done as planned for the NEW OCO and the amend; the
+CANCEL OCO part changed. pm-alf-gwy refuses an `RTAG` on `CANCEL|OCO_ID`
+("RTAG is only supported for CANCEL|ID", `alf_gwy/gateway.py`
+`_handle_cancel`), so tagging the cancel would have meant changing the ALF
+protocol and the gateway, outside this component (§9). Instead an OCO cancel
+that has no answer after `CANCEL_TIMEOUT` is sent again, legs kept, rather
+than forgotten: the engine answers a cancel of an OCO that has ended with
+`OCO not found`, which drops the legs, so a re-send always resolves and also
+covers a lost message, the reason the agent used to forget. Plain cancels
+are still forgotten after the timeout, as before.
+
+- `transport.py` `_to_event`: an `ERR` whose tag starts with `AMD-` or
+  `CXL-` is a request tag, so a refused amend takes `on_ack`'s amend branch
+  (back to LIVE, no reject).
+- `agent.py` `on_ack`: a refusal whose tag is a tracked OCO's drops both legs
+  (`on_oco_ack(tag, False, …)`) and counts as an order refusal; `_housekeeping`
+  re-sends an unanswered CANCEL OCO (WARNING
+  `cancel of OCO %s never answered; sending it again`, new log-ledger entry in
+  `log_ledger/entries/ai_trader.yaml`).
+
+Tests (`tests/test_ai_trader_agent.py::TestGatewayRefusals`, refusals fed
+through the real `AlfTransport._to_event`): 1 (refused OCO), 2 (re-sent
+OCO cancel, no second bracket, `OCO not found` ends it, then a 150-share
+bracket) and 3 (refused amend) failed first on their assertions; 4 and 5
+passed before and after. The first full run failed only
+`test_log_ledger::test_every_call_site_has_an_entry` (the new WARNING);
+with its entry: 17 559 passed, 2 skipped; `make _check` clean. The C1
+repro script now shows no phantom legs, one new bracket, and no second
+bracket while the first is live.
 
 ### WP-AIS05 — pm-market-sim keeps the day's pace after a restart (C7, D4)
 
@@ -706,6 +738,12 @@ final code (lessons-learned B1).
 ---
 
 ## 9. Out of scope, noted
+
+- **ALF `CANCEL|OCO_ID` and `CANCEL|COMBO_ID` take no `RTAG`**
+  (`alf_gwy/gateway.py` `_handle_cancel`), so a gateway refusal of either
+  names nothing. WP-AIS01 works around it in the agent (re-send); a client
+  that cannot re-send has no way to tell which cancel was refused. A protocol
+  decision for the ALF gateway, not a defect of this component.
 
 - **`news_history._import_legacy`** (`news_history.py:104-116`) imports a
   pre-SQLite `market_sim_news.jsonl` into a new database: backwards

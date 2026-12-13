@@ -414,14 +414,16 @@ class AlfTransport:
             if tag is None:
                 log.warning("ALF error: %s %s", m.get("CODE"), m.get("DETAIL"))
                 return None
-            is_cancel = tag.startswith(CANCEL_RTAG_PREFIX)
+            # A refused AMEND or CANCEL names its RTAG, prefixed by what it
+            # was; anything else names the order's (or the OCO's) own tag.
+            is_request = tag.startswith((CANCEL_RTAG_PREFIX, AMEND_RTAG_PREFIX))
             return AckEvent(
                 order_id=None,
-                tag=None if is_cancel else tag,
+                tag=None if is_request else tag,
                 accepted=False,
                 code=m.get("REJECT_CODE") or m.get("CODE") or None,
                 reason=m.get("DETAIL"),
-                request_tag=tag if is_cancel else None,
+                request_tag=tag if is_request else None,
             )
         if t == "POSITION":
             s.positions = {}

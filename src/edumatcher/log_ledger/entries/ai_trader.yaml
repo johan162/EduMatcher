@@ -189,6 +189,20 @@
     - "If it repeats, check the participant's resting orders in the trader-GUI or with pm-alf-console's ORDERS."
 
 - logger: edumatcher.ai_trader.agent
+  template: "[%s] cancel of OCO %s never answered; sending it again"
+  level: WARNING
+  explanation: >
+    An agent asked to cancel a protective OCO (a take-profit and a stop) and
+    had no answer after 15 seconds. pm-alf-gwy answers a refused OCO cancel
+    without naming it, so the agent cannot tell a refusal from a lost
+    message: it keeps both legs and asks again. The engine answers a cancel of
+    an OCO that has already ended with "OCO not found", which ends it for the
+    agent.
+  actions:
+    - "Nothing, if it stops: one repeat after a busy moment is expected."
+    - "If it repeats for the same OCO, check pm-alf-gwy and the engine (`pm-monitor-cli status`) and the participant's resting orders in the trader-GUI."
+
+- logger: edumatcher.ai_trader.agent
   template: "[%s] reject breaker tripped; pausing %.0fs"
   level: WARNING
   explanation: >

@@ -59,5 +59,5 @@ allows.
 | CR03 | pm-admin/pm-admin-cli part: review 2026-11-23, `reviews/EduMatcher-Admin-Commands-Review-2026-11.md`; WP-ADM01–06 and holistic review done 2026-11-23, uncommitted; Q1 done as (b), Q2/Q3 as recommended (confirm); `emo/` (pm-opctl-cli): review written 2026-11-23, `reviews/EduMatcher-Opctl-Review-2026-11.md`; WP-OPC01–06 and holistic review done 2026-11-23, uncommitted; Q1–Q5 as recommended (confirm) |
 | CR04 | review written 2026-11-23: `reviews/EduMatcher-New-Symbol-Review-2026-11.md`; WP-NSY01–04 and holistic review done 2026-11-23, uncommitted; Q1–Q2 as recommended (confirm) |
 | CR05–CR12 | open |
-| CR13 | review written 2026-12-13: `reviews/EduMatcher-AI-Sim-Review-2026-12.md` (ai_trader, market_sim, pm-news, the ai-sim profile); WP-AIS01–08 open, Q1–Q4 pending |
+| CR13 | review written 2026-12-13: `reviews/EduMatcher-AI-Sim-Review-2026-12.md` (ai_trader, market_sim, pm-news, the ai-sim profile); WP-AIS01–08 open, Q1–Q4 taken as recommended 2026-12-13 |
 | CR14–CR18 | open |
