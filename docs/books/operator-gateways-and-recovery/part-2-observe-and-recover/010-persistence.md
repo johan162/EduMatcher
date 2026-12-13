@@ -68,7 +68,7 @@ startup so the market resumes where it left off.
 |------|------------|------|---------|---------------------|
 | `gtc_orders.json` | `pm-engine` | Periodic checkpoint and clean shutdown (Ctrl-C / SIGTERM) | Resting GTC and DAY orders (including MM quote legs), restored with their price-time priority at next startup — see [Impact of a Business-Day Change](#impact-of-a-business-day-change) for when a restored DAY order ends | JSON; loaded by the engine at startup |
 | `gtc_combos.json` | `pm-engine` | Periodic checkpoint and clean shutdown | Working GTC and DAY combo parents and their child-leg links | JSON; loaded by the engine at startup |
-| `book_stats.json` | `pm-engine` | Periodic checkpoint and clean shutdown | Last buy/sell price and previous-close per symbol; seeds the collar and circuit-breaker reference at the next open, and the `SYMBOLS` command's `prev_close` field. Also each circuit breaker's reference window (`cb_window`: the trades its reference averages): a restart on the same business day takes it back, so the breaker goes on with the reference the market had; a later day seeds the breaker from the last price | JSON; loaded by the engine at startup |
+| `book_stats.json` | `pm-engine` | Periodic checkpoint and clean shutdown | Last buy/sell price and previous-close per symbol; seeds the collar and circuit-breaker reference at the next open, and the `SYMBOLS` command's `prev_close` field. Also each circuit breaker's reference window (`cb_window`: the trades its reference averages): a restart within the session takes it back, so the breaker goes on with the reference the market had; a new day after a restart seeds the breaker from the last price (with sessions at the first `PRE_OPEN` after the restart, without sessions at a restart on a later date) | JSON; loaded by the engine at startup |
 | `schedule_day.json` | `pm-engine` | Periodic checkpoint and clean shutdown, once `pm-scheduler` has opened a day | The schedule day of the last `PRE_OPEN` the scheduler drove, so the session the resting DAY orders belong to. A `PRE_OPEN` of a later day expires them when the engine missed their close | JSON; loaded by the engine at startup |
 | `engine_run_seq.json` | `pm-engine` | Once, at the very start of every engine run — **not** checkpointed periodically | A durable, monotonically-increasing run counter, bumped and saved before anything else happens on startup (even before GTC restore). Prefixed into every trade ID (`{run_seq:06d}-{trade_seq:09d}`) so trade IDs never collide across restarts even though the in-memory per-run trade counter resets to zero each time | JSON; loaded and incremented by the engine at startup |
 
@@ -248,6 +248,14 @@ current phase:
   `order.expired` (reason `Trading day ended`), and seeds the market-maker
   quotes that ended with them again.
 
+The collars and circuit breakers follow the same rule. A restart within the
+session takes back each collar's reference and each breaker's reference window
+(`book_stats.json`), so the restarted engine refuses and halts where an
+uninterrupted one would. The first `PRE_OPEN` of a new day after a restart —
+whether or not the engine saw the close — centres each collar on the last trade
+and seeds each breaker from the last price. An engine that keeps running through
+the close keeps both.
+
 A manual `PRE_OPEN` (`pm-admin-cli`, an operator console) names no day and
 expires nothing.
 
@@ -265,6 +273,7 @@ flowchart TD
         direction TB
         S_DAY[DAY orders and quote legs:\nrestored and kept]
         S_SEED[seed_once market-maker seeds:\nskipped, a live quote was restored]
+        S_RISK[collar references and\nbreaker windows: kept]
     end
 
     subgraph LATER["Later schedule day (the engine missed the close)"]
@@ -272,6 +281,7 @@ flowchart TD
         L_DAY[DAY orders and quote legs:\nrestored, then expired at PRE_OPEN\norder.expired published]
         L_SEED[market-maker seeds:\nfire at PRE_OPEN for every pair\nwhose quote expired]
         L_COMBO[DAY combos: end with their legs]
+        L_RISK[collars: centred on the last trade\nbreakers: seeded from the last price]
     end
 
     subgraph NOSESS["No sessions: calendar date changed"]
@@ -288,9 +298,9 @@ flowchart TD
     SESS -->|no| NOSESS
 ```
 
-Whichever branch is taken, GTC orders, GTC combos, `book_stats.json` and
-`engine_run_seq.json` are restored the same way: none of them depend on the
-day. `prev_close` exists to carry the prior session's closing price into the
+Whichever branch is taken, GTC orders, GTC combos, the last prices in
+`book_stats.json` and `engine_run_seq.json` are restored the same way: none of
+them depend on the day. `prev_close` exists to carry the prior session's closing price into the
 new one.
 
 The practical consequences:
@@ -355,11 +365,9 @@ The practical consequences:
   [Market-Maker page](../../participant-guide/part-3-market-making/020-market-making.md#what-happens-on-subsequent-days)
   for the market-maker-specific walkthrough of this behaviour.
 - A `TIF = DAY` order now survives an engine restart the same as a `TIF =
-  GTC` order does, as long as the restart happens on the same business day
-  it rested on. This means restarting the engine mid-session to pick up a
-  config change, or recovering from a crash, no longer cancels traders'
-  DAY orders — only an actual business-day rollover does, checked once at
-  the next startup. See [Impact of a Business-Day Change](#impact-of-a-business-day-change)
+  GTC` order does, within its session. This means restarting the engine
+  mid-session to pick up a config change, or recovering from a crash, no
+  longer cancels traders' DAY orders — only the end of their session does. See [Impact of a Business-Day Change](#impact-of-a-business-day-change)
   above for the full breakdown.
 
 
@@ -491,7 +499,7 @@ restart does with each kind of halt is step 6a of
 - `last_buy_price`: display price of the most recent trade where the buyer was the aggressor
 - `last_sell_price`: display price of the most recent trade where the seller was the aggressor
 - `prev_close`: display price of the most recent trade overall (`last_trade_price`), carried forward as the next session's previous-close reference
-- `collar` (a collared symbol only): the static band's reference in ticks and when it was saved. A restart on the same business day keeps it, so the day's band does not move; on a later day the reference is resolved afresh. At each close the engine sets it to the day's last trade price
+- `collar` (a collared symbol only): the static band's reference in ticks and when it was saved. A restart within the session keeps it, so the day's band does not move; a new day after a restart centres it afresh (with sessions at the first `PRE_OPEN` after the restart, on the last trade; without sessions at a restart on a later date). At each close the engine sets it to the day's last trade price
 - `last_trade_id`: the id of that trade. A stop that arrives already breached by `prev_close` after a restart triggers at once, and its `order.triggered` names this trade as `trigger_trade_id`
 - `null` means no trade of that type occurred during the session
 

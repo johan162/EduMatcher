@@ -1066,9 +1066,11 @@ its `level`, or `risk_controls.default_level` — see
 [Risk Controls and Collars](#risk-controls-and-collars)), the engine derives
 the collar's static-band `reference_price` at startup as follows:
 
-1. If `book_stats.json` holds the symbol's `collar` reference, saved on the
-   same business day (a restart during the day), that reference is used: the
-   day's band stays where it was.
+1. If `book_stats.json` holds the symbol's `collar` reference, it is used: the
+   day's band stays where it was. With sessions enabled it is always used, and
+   the first `PRE_OPEN` of a new day after the restart centres the band on the
+   last trade, as a close does; without sessions only when saved on the same
+   calendar date.
 2. Otherwise, persisted `<DATA_DIR>/book_stats.json` values are restored first (see
   [Startup and Persistence Order](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#startup-and-persistence-order)). If the
    symbol has a persisted `last_buy_price`, it is used.

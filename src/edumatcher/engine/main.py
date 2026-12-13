@@ -820,6 +820,12 @@ class Engine:
         # the resting DAY orders belong to (X62). A PRE_OPEN of a later day
         # expires what a close the engine missed would have ended.
         self._schedule_day: str | None = None
+        # No close and no PRE_OPEN since this process started: the first
+        # PRE_OPEN of a new day then starts collars and breakers afresh
+        # (WP-MN02). ``_checkpoint_ns`` is when the restored book
+        # statistics were saved, for a manual PRE_OPEN to judge by.
+        self._fresh_start = True
+        self._checkpoint_ns: int | None = None
         # When the engine entered _session_state: reported on
         # system.session_status so a scheduler can tell a state left over
         # from an earlier day from the same state entered today (L042).
@@ -1537,6 +1543,15 @@ class Engine:
                 )
         if stats:
             log.info(f"Restored book statistics for {len(stats)} symbol(s).")
+        self._checkpoint_ns = max(
+            (
+                int(entry[key]["saved_ns"])
+                for entry in stats.values()
+                for key in ("collar", "cb_window")
+                if key in entry
+            ),
+            default=None,
+        )
 
         self._seed_market_makers()
 
@@ -1558,7 +1573,9 @@ class Engine:
                 # day's reference; re-centred on the restored price instead, a
                 # restarted engine would accept what the uninterrupted refuses.
                 saved = self._book_stats.get(sym, {}).get("collar")
-                if saved and datetime.fromtimestamp(saved["saved_ns"] / 1e9, self._session_tz()).date() == self._business_date():  # fmt: skip
+                # With sessions it stays until a new day after a restart
+                # (_start_risk_afresh): the session may run past midnight.
+                if saved and (self._sessions_enabled or datetime.fromtimestamp(saved["saved_ns"] / 1e9, self._session_tz()).date() == self._business_date()):  # fmt: skip
                     ref_ticks = int(saved["reference_price"])
                 if ref_ticks is not None:
                     sym_cfg.collar.symbol = sym
@@ -1586,7 +1603,7 @@ class Engine:
                 # would halt where the uninterrupted one does not (E6).
                 window = self._book_stats.get(sym, {}).get("cb_window")
                 tz = self._session_tz()
-                if window and datetime.fromtimestamp(window["saved_ns"] / 1e9, tz).date() == self._business_date():  # fmt: skip
+                if window and (self._sessions_enabled or datetime.fromtimestamp(window["saved_ns"] / 1e9, tz).date() == self._business_date()):  # fmt: skip
                     cb_state.restore_window(
                         [(int(ts), int(price)) for ts, price in window["trades"]],
                         window["reference_price"],
@@ -1706,6 +1723,24 @@ class Engine:
             if book is not None and book.last_trade_price is not None:
                 collar.reference_price = book.last_trade_price
         self._publish_bands()
+
+    def _start_risk_afresh(self) -> None:
+        """The first PRE_OPEN of a new day after a restart (WP-MN02): the
+        collars centre on the last trade, as the close does, and each breaker
+        starts from the last price, as a restore on a later day used to. An
+        engine that ran through the close keeps both (its window empties by
+        age at the next trade)."""
+        log.info("A new day after a restart: collars and breakers start afresh")
+        self._centre_collars_on_close()
+        now = now_ns()
+        for symbol, cb in self._circuit_breakers.items():
+            book = self.books.get(symbol)
+            ref = None
+            if book is not None:
+                ref = book.last_buy_price if book.last_buy_price is not None else book.last_sell_price  # fmt: skip
+            cb.restore_window([], None)
+            if ref is not None:
+                cb.seed_reference(ref, now)
 
     def _publish_bands(self) -> None:
         """``risk.band.<SYM>`` for each collared symbol: the static band and
@@ -6651,6 +6686,20 @@ class Engine:
         # date is the one a missed close would have ended.
         if to_state == SessionState.PRE_OPEN:
             day = str(payload.get("schedule_day") or "")
+            # On the clock that stamps orders: a replay runs on the audit's,
+            # and must judge the same orders the same way.
+            tz = self._session_tz()
+            today = datetime.fromtimestamp(now_ns() / 1e9, tz).date()
+            if day:
+                new_day = self._schedule_day is not None and day != self._schedule_day
+            else:
+                saved = self._checkpoint_ns
+                new_day = (
+                    saved is not None
+                    and datetime.fromtimestamp(saved / 1e9, tz).date() < today
+                )
+            if new_day and self._fresh_start:
+                self._start_risk_afresh()
             if day:
                 ended = 0
                 if self._schedule_day is not None and day != self._schedule_day:
@@ -6663,10 +6712,6 @@ class Engine:
                     ended = self._expire_tif(TIF.DAY)
                 self._schedule_day = day
             else:
-                # On the clock that stamps orders: a replay runs on the
-                # audit's, and must judge the same orders the same way.
-                tz = self._session_tz()
-                today = datetime.fromtimestamp(now_ns() / 1e9, tz).date()
                 midnight = datetime.combine(today, datetime.min.time(), tz)
                 ended = self._expire_tif(
                     TIF.DAY, entered_before_ns=int(midnight.timestamp()) * 1_000_000_000
@@ -6679,6 +6724,8 @@ class Engine:
                     )
             if ended:
                 self._seed_market_makers(only_missing=True)
+        if to_state in (SessionState.PRE_OPEN, SessionState.CLOSED):
+            self._fresh_start = False
 
         # --- Expire auction-only orders when their window closes ---
         if from_state == SessionState.OPENING_AUCTION:

@@ -38,8 +38,8 @@ files include:
 
 !!! note "A restart is not a day boundary"
     Despite its name, `gtc_orders.json` also carries
-    resting `TIF=DAY` orders across an **engine restart**, as long as the
-    restart happens on the same business day the order was placed. The
+    resting `TIF=DAY` orders across an **engine restart** within their
+    session. The
     day-vs-restart distinction is the subject of Exercise 3 below — see
     [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
     for the full rule.
@@ -169,10 +169,11 @@ You now understand:
 ## Reflection
 
 A resting `DAY` order and a live MM quote leg both now survive an engine
-restart on the same business day, restored from `gtc_orders.json` exactly
-like a `GTC` order would — only a business-day rollover discards them, and
-only at the next startup. Why does it make sense to key this purely off the
-*business day*, rather than off the number of times the engine process has
+restart within their session, restored from `gtc_orders.json` exactly
+like a `GTC` order would — only the end of the session ends them: the close,
+or the next day's opening if the engine missed the close. Why does it make
+sense to key this off the *trading day*, rather than off the number of times
+the engine process has
 restarted? What would go wrong operationally in a classroom setting if a
 `DAY` order's survival depended instead on "how many restarts have happened
 since it was placed"?

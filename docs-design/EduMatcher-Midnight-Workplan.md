@@ -2,7 +2,9 @@
 
 Status: wp19 soak analysed 2026-12-13 (§1–§2). Finding X62 (engine) and
 one minor sim-output finding (§2.2). Option A chosen 2026-12-13 (§3).
-WP-MN01 done 2026-12-13, uncommitted (§5). Next: WP-MN02.
+WP-MN01 done 2026-12-13, uncommitted (§5); its two additions confirmed by
+Johan (§6). WP-MN02 done 2026-12-13, uncommitted (§7). New pre-existing finding
+X63 (§7). Next: WP-MN03.
 
 ## 1. The wp19 soak
 
@@ -144,8 +146,8 @@ different.
 | WP | Scope | Depends | Status |
 |---|---|---|---|
 | WP-MN01 | X62 for DAY orders and combos, option A. Spec, scheduler, engine, C14/E6 co-change, docs. Test first: a restart after midnight in an open session keeps the DAY orders; a restart after a missed close expires them at the next PRE_OPEN. | — | done 2026-12-13 (§5) |
-| WP-MN02 | Collar reference (X58) and breaker window restore gated by the same session identity instead of the calendar date | MN01 | open |
-| WP-MN03 | Swarm day summaries filed by the session-timezone date of the close (§2.2) | — | open |
+| WP-MN02 | Collar reference (X58) and breaker window restore gated by the same session identity instead of the calendar date | MN01 | done 2026-12-13 (§7) |
+| WP-MN03 | Swarm day summaries filed by the session-timezone date of the close (§2.2; decided §6) | — | open |
 | — | Soak with midnight inside a session, and an engine restart after midnight (`podman exec ... pm-opctl-cli restart engine`) to test the live restore | MN01–MN03 | open |
 
 ## 5. WP-MN01 — done 2026-12-13 (uncommitted)
@@ -178,7 +180,7 @@ the same day.
   sessions but no scheduler would otherwise have kept yesterday's DAY orders
   trading until someone closed by hand, where the old restore discarded
   them. Manual sessions do not run past midnight, so X62 cannot arise there.
-  **To confirm with Johan.**
+  Confirmed by Johan (§6).
 - After either expiry, the market makers' quotes are seeded again for every
   pair without a live quote (`_seed_market_makers(only_missing=True)`, the
   seeding block moved out of `_load_config`). Found while updating the
@@ -230,3 +232,75 @@ architecture book (file formats, overview tables, guided tour, order-flow
 lifecycle and its code excerpts), participant guide (trading day, order
 types, market-making tables), training guide ch. 16, and a superseded note
 on `EduMatcher-Revised-Quote-Persistence.md` §13.
+
+## 6. Decisions 2026-12-13 (interview)
+
+| Q | Decision |
+|---|---|
+| MN01 addition 1: re-seed market makers after a missed-close expiry | Keep |
+| MN01 addition 2: a manual PRE_OPEN expires DAY orders of an earlier date | Keep |
+| MN02 rule for collar reference and breaker window | Session day: always restore with sessions; the first PRE_OPEN of a new day after a restart does what the close does for the collars (centre on the last trade) and seeds the breakers from the last price, as a later-date restore used to |
+| MN03 file date for the swarm's day summaries | Calendar date of the close in the session timezone, as pm-eod |
+
+## 7. WP-MN02 — done 2026-12-13 (uncommitted)
+
+**What "a new day" means here.** An uninterrupted engine sees a new
+schedule day at every morning's PRE_OPEN and must keep its collars and
+breaker windows (the window empties by age at the next trade). So the reset
+applies only to the **first PRE_OPEN after a start, with no close in between**
+(`Engine._fresh_start`, cleared by any PRE_OPEN or CLOSED), and only on a new
+day:
+
+- scheduler PRE_OPEN: its `schedule_day` differs from the one in
+  `schedule_day.json`;
+- manual PRE_OPEN: the restored `book_stats.json` was saved (latest
+  `collar`/`cb_window` `saved_ns`, `Engine._checkpoint_ns`) before today's
+  midnight on the engine's clock.
+
+That covers the engine missing the close and the engine stopped after the
+close and started the next morning. Both start afresh, as a later-date
+restore did before.
+
+**Engine.** With sessions enabled `_load_config` restores the collar
+reference and the breaker window whatever their `saved_ns` date. Without
+sessions the calendar-date test is unchanged. `_start_risk_afresh()` calls
+`_centre_collars_on_close()` (publishes `risk.band`), then empties each
+breaker's window and seeds it from the book's last buy (else sell) price.
+
+**Forensics (R7).** E6: a restored engine that starts afresh at a new day
+marks every collared and breaker symbol as different by design, with a note
+("books started afresh at a new day after the restart (by design) not
+compared"). The uninterrupted reference keeps them.
+
+**X63 (pre-existing, found writing the E6 test).** On s3-complex, an E6
+restart after the close gives "restored combo links differ" (missing 0, so
+an extra link) and a `combo.status.MM` the live engine did not publish at
+the next order. Reproduced on clean HEAD (0.90.2) with no schedule day, so
+not from MN01 or MN02. Probably a market maker's seed combo: its links
+after the close against a fresh seed at the restart. Not investigated
+further; ledger row added, open.
+
+**Tests.** `tests/test_engine_schedule_day.py::TestRiskStateAcrossDays`:
+- a restart after midnight in a session keeps collar and window (fails on
+  the old code);
+- a restart over a day change starts both afresh at the open, with
+  `risk.band` published;
+- an uninterrupted engine keeps its window into the next day;
+- a restart after the close starts afresh at the next open (fails on the
+  old code);
+- a manual open after a restart judges by the checkpoint's date.
+
+`tests/test_sim_forensics_differential.py::test_e6_leaves_out_books_a_new_day_starts_afresh`
+covers the E6 note. Existing X38/X58 tests (sessions off) unchanged and
+passing.
+
+**Docs.** The same-day wording for the collar and breaker window is replaced
+everywhere: operator persistence chapter (file table, `book_stats.json`
+fields, business-day section and diagram), risk-controls chapter, config-file
+chapter, reference manual (collar reference order), architecture overview
+and guided tour. Training-guide passages on DAY orders that WP-MN01 had
+missed (ch. 06, 09, 10, 16) are fixed too.
+
+**Checks.** Full suite 17,545 passed (coverage 92.5 %), `make _check`
+clean. `make test-e2e`: first run 2 failed (output not kept), the rerun 49
+passed; not reproduced.

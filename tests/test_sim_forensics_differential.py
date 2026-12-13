@@ -387,3 +387,30 @@ def test_e7_the_close_centres_the_shifted_collars_in_the_original_prices(
     for t, lane in r.e7.lanes:
         assert {s: c.reference_price for s, c in lane.engine._collars.items()} == reference, t.name  # fmt: skip
     assert run_e(open_ds, data)["E7"].samples == []
+
+
+def test_e6_leaves_out_books_a_new_day_starts_afresh(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """A restart while CLOSED, over a day change: the next PRE_OPEN starts
+    collars and breakers afresh (WP-MN02), where the uninterrupted engine
+    keeps them. By design, so those books are left out, not reported."""
+    from tests.sim_forensics_features import Run
+
+    r = Run(tmp_path / "data", schedule_day="2026-12-12")
+    bid, ask = r.seed["AAPL"]
+    r.order(Side.BUY, 5, ask, "TRADER01")
+    day = {"schedule_day": "2026-12-12"}
+    for state in ("CLOSING_AUCTION", "CLOSED"):
+        r.cmd("session.transition", {"to_state": state, **day})
+    for _ in range(4):  # refused while CLOSED: a restart lands here
+        r.order(Side.BUY, 5, bid, "TRADER01")
+    for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
+        r.cmd("session.transition", {"to_state": state, "schedule_day": "2026-12-13"})  # fmt: skip
+    r.order(Side.SELL, 5, bid, "TRADER02")
+    data = r.finish()
+    out = run_e(open_ds, data, every=1, span=3)["E6"]
+    assert "started afresh at a new day after the restart (by design) not compared" in out.note  # fmt: skip
+    # Only the seed combo's links after the close remain (X63, pre-existing,
+    # also on 0.90.2): no book differs.
+    assert {s.get("symbol") for s in out.samples} == {None}

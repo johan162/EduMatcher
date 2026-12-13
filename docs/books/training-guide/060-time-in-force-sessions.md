@@ -46,10 +46,9 @@ Different TIF values control when orders are active and when they expire.
 
     Separately, an **engine restart is not itself a day boundary**. If you
     stop and restart `pm-engine` mid-session (a config reload, a crash
-    recovery) while still on the same business day, a resting `DAY` order
-    now survives that restart, exactly like a `GTC` order would — it is only
-    discarded, at the *next* startup, once its own timestamp is from a prior
-    business day. See [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
+    recovery), a resting `DAY` order survives that restart, exactly like a
+    `GTC` order would, even past midnight. It still ends with its session: if
+    the engine was down over the close, the next opening expires it. See [Persistence](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
     for the full restart-vs-session-close distinction, and chapter
     [16 — Persistence & Recovery](160-persistence-recovery.md) for a hands-on
     exercise.

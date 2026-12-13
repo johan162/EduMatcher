@@ -1404,7 +1404,7 @@ subscriber **data stores**, written continuously during the session.
 | `gtc_orders.json` | engine | every 10 s · shutdown | reloaded at startup | resting GTC and DAY orders (queue priority preserved; a DAY order ends with its session, see `schedule_day.json`) |
 | `gtc_combos.json` | engine | every 10 s · shutdown | reloaded at startup | live combo parents and their child links |
 | `schedule_day.json` | engine | every 10 s · shutdown | reloaded at startup | the schedule day of the last scheduler-driven `PRE_OPEN`; a `PRE_OPEN` of a later day expires DAY orders whose close the engine missed |
-| `book_stats.json` | engine | every 10 s · shutdown | reloaded at startup | last buy/sell price per symbol; reseeds collar & circuit-breaker references at the next open; each breaker's reference window (`cb_window`), taken back by a same-day restart |
+| `book_stats.json` | engine | every 10 s · shutdown | reloaded at startup | last buy/sell price per symbol; reseeds collar & circuit-breaker references at the next open; each breaker's reference window (`cb_window`), taken back by a restart within the session |
 | `stats.db` (SQLite) | pm-stats | per trade · snapshot every 15 min · EOD · every index.update tick | accumulates | OHLCV, intraday snapshots, trade log, index level snapshots & daily OHLC |
 | `clearing.db` (SQLite) | pm-clearing | per trade · connect/disconnect · EOD | accumulates | positions, VWAP, realised/unrealised P&L |
 | `audit.log` | pm-audit | continuous (rotating) | accumulates | full chronological event trail |
@@ -1437,10 +1437,12 @@ sequenceDiagram
 At startup the engine reloads `gtc_orders.json` / `gtc_combos.json`, restoring the orders
 of each symbol **in their saved `arrival_seq` order** so queue priority is
 unchanged, and reseeds
-each symbol's collar and circuit-breaker reference from `book_stats.json` — on
-the same business day the breaker takes back its whole reference window (the
-trades its reference averages), so a restart halts where an uninterrupted
-engine would. A market maker's seeded combo restored live is not seeded again.
+each symbol's collar and circuit-breaker reference from `book_stats.json` — within
+the session the breaker takes back its whole reference window (the trades its
+reference averages), so a restart halts where an uninterrupted engine would. With
+sessions that holds until the first `PRE_OPEN` of a new day after the restart,
+which centres the collars on the last trade and seeds the breakers from the last
+price; without sessions, until the calendar date changes. A market maker's seeded combo restored live is not seeded again.
 
 **Idempotency and gap detection** guard the accumulating stores: trade events are
 inserted with `INSERT OR IGNORE` on trade id, so a replayed or duplicated event is

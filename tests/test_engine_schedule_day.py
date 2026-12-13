@@ -18,8 +18,16 @@ from typing import Any
 import pytest
 
 from edumatcher.engine import main as _engine_main
+from edumatcher.engine import persistence
+from edumatcher.engine.circuit_breaker import CircuitBreakerConfig, CircuitBreakerLevel
+from edumatcher.engine.collar import CollarConfig
 from edumatcher.engine.config_loader import MMQuoteSeed, SymbolConfig
-from edumatcher.engine.persistence import load_gtc_orders, load_schedule_day
+from edumatcher.engine.persistence import (
+    load_book_stats,
+    load_gtc_orders,
+    load_schedule_day,
+)
+from edumatcher.models.clock import now_ns
 from edumatcher.models.order import OrderType, Side, TIF
 
 from .engine_harness import SYMBOL, all_msgs, connect, make_engine, order_payload
@@ -236,3 +244,128 @@ class TestLoadScheduleDay:
         assert load_schedule_day(path) is None
         (kept,) = tmp_path.glob("schedule_day.json.corrupt-*")
         assert kept.read_text() == text
+
+
+# --- WP-MN02: the collar reference and the breaker window --------------------
+
+_MIN = 60 * 10**9
+
+
+def _risk_config() -> dict[str, SymbolConfig]:
+    cb = CircuitBreakerConfig(symbol=SYMBOL, levels=[CircuitBreakerLevel("L1", 0.05, 5 * _MIN)])  # fmt: skip
+    collar = CollarConfig(symbol=SYMBOL, static_band_pct=0.2, dynamic_band_pct=0.05)
+    return {
+        SYMBOL: SymbolConfig(
+            name=SYMBOL, last_buy_price=100.0, circuit_breaker=cb, collar=collar
+        )
+    }
+
+
+def _risk_session(
+    monkeypatch: pytest.MonkeyPatch, files: Path, *, saved_days_ago: int
+) -> Any:
+    """Day 2026-12-12's session trades at 100, 101 and 102, then checkpoints,
+    *saved_days_ago* calendar days back (0: today)."""
+    engine, _ = make_engine(
+        monkeypatch, files, sessions_enabled=True, symbol_configs=_risk_config()
+    )
+    engine._restore_gtc()
+    engine._load_config()
+    connect(engine, "GW01", "GW02")
+    _move(engine, *_OPEN, day="2026-12-12")
+    for price in (100.0, 101.0, 102.0):
+        _submit(engine, "GW01", Side.SELL, price, TIF.DAY)
+        _submit(engine, "GW02", Side.BUY, price, TIF.DAY)
+    shift = saved_days_ago * _DAY_NS
+    monkeypatch.setattr(persistence, "now_ns", lambda: now_ns() - shift)
+    engine._flush_persistence(force=True)
+    monkeypatch.setattr(persistence, "now_ns", now_ns)
+    return engine
+
+
+def _risk_restart(monkeypatch: pytest.MonkeyPatch, files: Path) -> tuple[Any, Any]:
+    stats, _ = load_book_stats(files / "book_stats.json")
+    orders = load_gtc_orders(files / "gtc_orders.json")
+    engine, pub = make_engine(
+        monkeypatch,
+        files,
+        sessions_enabled=True,
+        symbol_configs=_risk_config(),
+        gtc_orders=orders,
+        book_stats=stats,
+        run_seq=2,
+    )
+    engine._restore_gtc()
+    engine._load_config()
+    connect(engine, "GW01", "GW02")
+    return engine, pub
+
+
+def _risk(engine: Any) -> tuple[int, list[tuple[int, int]]]:
+    cb = engine._circuit_breakers[SYMBOL]
+    return engine._collars[SYMBOL].reference_price, list(cb.trade_history)
+
+
+class TestRiskStateAcrossDays:
+    def test_a_restart_after_midnight_in_a_session_keeps_collar_and_window(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        """Saved "yesterday" by the calendar, in the same session: the
+        collar keeps the day's reference (X58) and the breaker its window
+        (X38), as the uninterrupted engine does."""
+        a = _risk_session(monkeypatch, files, saved_days_ago=1)
+        before = _risk(a)
+        assert before[0] == 10_000 and len(before[1]) == 4
+        b, _ = _risk_restart(monkeypatch, files)
+        assert _risk(b) == before
+        _move(b, *_OPEN, day="2026-12-12")  # the catch-up
+        assert _risk(b) == before
+
+    def test_a_restart_over_a_day_change_starts_both_afresh_at_the_open(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        """The next day's PRE_OPEN after a restart does what the restore did
+        on a later day: the collar centres on the last trade, the breaker
+        starts from the last price."""
+        _risk_session(monkeypatch, files, saved_days_ago=1)
+        b, pub = _risk_restart(monkeypatch, files)
+        _move(b, "PRE_OPEN", day="2026-12-13")
+        reference, window = _risk(b)
+        assert reference == 10_200
+        assert [p for _, p in window] == [10_200]
+        assert b._circuit_breakers[SYMBOL].reference_price == 10_200
+        assert [p["symbol"] for t, p in all_msgs(pub) if t.startswith("risk.band.")]
+
+    def test_an_uninterrupted_engine_keeps_its_window_into_the_next_day(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        a = _risk_session(monkeypatch, files, saved_days_ago=0)
+        _move(a, "CLOSING_AUCTION", "CLOSED")
+        closed = _risk(a)
+        _move(a, "PRE_OPEN", day="2026-12-13")
+        assert _risk(a) == closed
+
+    def test_a_restart_after_the_close_starts_afresh_at_the_next_open(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        """The engine saw the close, then restarted overnight: a new day
+        after a restart, as before."""
+        a = _risk_session(monkeypatch, files, saved_days_ago=0)
+        _move(a, "CLOSING_AUCTION", "CLOSED")
+        a._flush_persistence(force=True)
+        b, _ = _risk_restart(monkeypatch, files)
+        _move(b, "PRE_OPEN", day="2026-12-13")
+        assert [p for _, p in _risk(b)[1]] == [10_200]
+
+    @pytest.mark.parametrize("days_ago, fresh", [(1, True), (0, False)])
+    def test_a_manual_open_after_a_restart_judges_by_the_checkpoints_date(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path, days_ago: int, fresh: bool
+    ) -> None:
+        a = _risk_session(monkeypatch, files, saved_days_ago=days_ago)
+        before = _risk(a)
+        b, _ = _risk_restart(monkeypatch, files)
+        _move(b, "PRE_OPEN")
+        after = _risk(b)
+        assert (after != before) is fresh
+        if fresh:
+            assert after[0] == 10_200 and [p for _, p in after[1]] == [10_200]

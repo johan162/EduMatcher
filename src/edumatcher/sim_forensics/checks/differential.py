@@ -469,6 +469,17 @@ class _Recovery:
         lane = self.lane = _Lane(
             engine, sink, diverged=set[str | None](reseeded | ended)
         )
+        # A restart over a day change starts collars and breakers afresh at
+        # the next PRE_OPEN (WP-MN02); the uninterrupted engine keeps them.
+        afresh = engine._start_risk_afresh
+
+        def start_risk_afresh() -> None:
+            afresh()
+            started = set(engine._circuit_breakers) | set(engine._collars)
+            lane.diverged |= started
+            self.run.notes["E6"]["books started afresh at a new day after the restart (by design) not compared"] += len(started)  # fmt: skip
+
+        engine._start_risk_afresh = start_risk_afresh  # type: ignore[method-assign]
         self.tainted = set()
         for c in ref._combos.values():
             if c.status in (ComboStatus.PENDING, ComboStatus.PARTIALLY_MATCHED):
