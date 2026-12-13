@@ -4,7 +4,7 @@
 # Its own Poetry project (design D1): it does not import edumatcher, so it can
 # move to its own repository unchanged. Run everything from this directory.
 #
-#   poetry install
+#   make install
 #   make test lint run
 
 [build-system]

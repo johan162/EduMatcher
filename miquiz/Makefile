@@ -1,27 +1,129 @@
 # miquiz developer targets. Run from this directory; Poetry uses ./.venv.
 SHELL := $(shell which bash)
 .SHELLFLAGS := -euo pipefail -c
+.ONESHELL:
 .DEFAULT_GOAL := help
+.DELETE_ON_ERROR:
 
 SRC := src tests docs-build
 
-.PHONY: help test lint run bump release ci-verify ci-verify-start dist wheel-test container-build container-test container-push installer-test
+# ============================================================================================
+# Colors & formatting
+# ============================================================================================
+BLACK_COLOR := \033[0;30m
+RED         := \033[0;31m
+GREEN       := \033[0;32m
+DARKYELLOW  := \033[0;33m
+BLUE        := \033[0;34m
+YELLOW      := \033[1;33m
+BRIGHTCYAN  := \033[1;36m
+NC          := \033[0m
 
-help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-16s %s\n", $$1, $$2}'
+# ============================================================================================
+# Tool availability
+# ============================================================================================
+POETRY := $(shell command -v poetry 2>/dev/null)
+ifeq ($(POETRY),)
+    $(error poetry not found. Install with: pip install poetry)
+endif
 
-test: ## Run the test suite in parallel, coverage >= 85 %
-	poetry run pytest -n logical
+STAMP_DIR      := .makefile-stamps
+$(shell mkdir -p $(STAMP_DIR))
+INSTALL_STAMP  := $(STAMP_DIR)/install-stamp
 
-lint: ## Check formatting (black), lint (flake8) and types (mypy, pyright)
-	poetry run black --check $(SRC)
-	poetry run flake8 $(SRC)
-	poetry run mypy $(SRC)
-	poetry run pyright
+.PHONY: help install reinstall clean-venv rm-venv list-venv info-venv clean maintainer-clean \
+test test-short lint format typecheck check run bump release ci-verify ci-verify-start \
+dist wheel-test container-build container-test container-push installer-test \
+docs-all docs-pdf docs-bundle docs-epub docs-html docs-serve docs-cover docs-clean docs-check-tools
+
+# ============================================================================================
+# Help
+# ============================================================================================
+define print_section
+	@echo ""
+	@echo -e "$(BRIGHTCYAN)$1:$(NC)"
+	@grep -E '^($(2)):.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  $(BLUE)%-24s$(NC) %s\n", $$1, $$2}' | sort
+endef
+
+help: ## Show this help message
+	@echo -e "$(DARKYELLOW)miquiz — Makefile targets$(NC)"
+	$(call print_section,Project Setup,install|reinstall|info-venv|list-venv|rm-venv|run)
+	$(call print_section,Code Quality,check|lint|format|typecheck|test|test-short)
+	$(call print_section,Release,bump|release|ci-verify|ci-verify-start)
+	$(call print_section,Build & Packaging,dist|wheel-test|container-build|container-test|container-push|installer-test)
+	$(call print_section,Documentation,docs-all|docs-pdf|docs-bundle|docs-epub|docs-html|docs-serve|docs-cover)
+	$(call print_section,Cleanup,clean|clean-venv|maintainer-clean|docs-clean)
+	@echo ""
+
+# ============================================================================================
+# Development environment
+# ============================================================================================
+$(INSTALL_STAMP): pyproject.toml poetry.lock Makefile
+	@echo -e "$(DARKYELLOW)- Installing Python dependencies...$(NC)"
+	@$(POETRY) config virtualenvs.in-project true --local
+	@$(POETRY) install --with dev,docs
+	@if [ ! -f .venv/bin/activate ]; then \
+		echo -e "$(RED)✗ Virtual environment not created. Check Poetry installation.$(NC)"; exit 1; \
+	fi
+	@touch $@
+	@echo -e "$(GREEN)✓ miquiz dependencies installed$(NC)"
+
+install: $(INSTALL_STAMP) ## Install project dependencies into .venv
+	@:
+
+info-venv: ## List the current virtual environment path
+	@$(POETRY) env info --path
+
+list-venv: ## List all virtual environments managed by Poetry
+	@$(POETRY) env list --full-path
+
+rm-venv: ## Remove all virtual environments managed by Poetry
+	@$(POETRY) env remove --all
+	@rm -rf .venv
+	@rm -f $(INSTALL_STAMP)
+	@echo -e "$(GREEN)✓ All virtual environments removed$(NC)"
+
+clean-venv: ## Remove the virtual environment
+	@echo -e "$(DARKYELLOW)- Removing .venv...$(NC)"
+	@rm -rf .venv $(INSTALL_STAMP)
+	@echo -e "$(GREEN)✓ Virtual environment removed$(NC)"
+
+reinstall: clean-venv install ## Remove .venv and reinstall from scratch
+	@echo -e "$(GREEN)✓ miquiz reinstalled$(NC)"
 
 run: ## Run miquiz-srv on 0.0.0.0:8700 with ./miquiz-data
-	poetry run miquiz-srv
+	$(POETRY) run miquiz-srv
 
+# ============================================================================================
+# Code quality
+# ============================================================================================
+test: ## Run the test suite in parallel, coverage >= 85 %
+	@echo -e "$(DARKYELLOW)- Running test suite...$(NC)"
+	@$(POETRY) run pytest -n logical
+	@echo -e "$(GREEN)✓ Tests passed$(NC)"
+
+test-short: ## Run tests quickly with no coverage
+	@echo -e "$(DARKYELLOW)- Running short test suite...$(NC)"
+	@$(POETRY) run pytest -q --no-cov
+	@echo -e "$(GREEN)✓ Tests passed$(NC)"
+
+format: ## Check Python formatting with Black
+	@$(POETRY) run black --check $(SRC)
+
+lint: ## Run Flake8 and Black checks
+	@$(POETRY) run black --check $(SRC)
+	@$(POETRY) run flake8 $(SRC)
+
+typecheck: ## Run mypy and pyright
+	@$(POETRY) run mypy $(SRC)
+	@$(POETRY) run pyright
+
+check: ## Run formatting, linting, type checking and tests
+	$(MAKE) -j 4 lint typecheck test
+
+# ============================================================================================
+# Release
+# ============================================================================================
 bump: ## Set, commit and push a new version: make bump V=0.2.3 (ARGS=--dry-run to check first)
 	scripts/mkbump.sh $(V) $(ARGS)
 
@@ -38,13 +140,27 @@ ci-verify: ## Run the publish workflow verify-only on BRANCH (default: current) 
 ci-verify-start: ## Start the verify-only run on BRANCH without waiting for it
 	scripts/ci-verify.sh --branch $(BRANCH) --no-wait
 
+# ============================================================================================
+# Cleanup
+# ============================================================================================
+clean: ## Remove build artefacts, caches and stamp files (keeps .venv intact)
+	@echo -e "$(DARKYELLOW)- Cleaning build artefacts and caches...$(NC)"
+	@rm -rf dist .build-docs .pytest_cache .mypy_cache .ruff_cache
+	@rm -rf .coverage coverage.xml htmlcov site docs/downloads $(STAMP_DIR)
+	@find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+	@find . -type f -name "*.pyc" -delete
+	@echo -e "$(GREEN)✓ Clean completed$(NC)"
+
+maintainer-clean: clean-venv clean ## Full clean including .venv
+	@echo -e "$(GREEN)✓ Maintainer clean completed$(NC)"
+
 # --- the PyPI package (docs/install-package.md) -------------------------------------
 # Built into dist/pypi, not dist/: the handbook writes to dist/docs.
 PYTHON ?= python3.14
 
 dist: ## Build the wheel and sdist into dist/pypi (what PyPI gets)
 	rm -rf dist/pypi
-	poetry build --output dist/pypi
+	$(POETRY) build --output dist/pypi
 
 wheel-test: dist ## Build, then install the wheel in a fresh venv and smoke-test it (PYTHON=python3.14)
 	PYTHON=$(PYTHON) scripts/wheel-smoke.sh dist/pypi
@@ -100,7 +216,7 @@ DOCS_KIT := docs-build
 DOCS_BUILD := .build-docs
 DOCS_DIST := dist/docs
 DOCS_DOWNLOADS := docs/downloads
-DOCS_PY := poetry run python
+DOCS_PY := $(POETRY) run python
 BOOK := miquiz-handbook
 BOOK_VARIANTS := a4 b5 dark_a4 dark_b5
 BOOK_META = $(shell python3 $(DOCS_KIT)/assemble.py --meta $(1))
@@ -116,8 +232,6 @@ BOOK_FILTERS := --lua-filter $(DOCS_KIT)/filters/parts.lua \
 	--lua-filter $(DOCS_KIT)/filters/pagebreaks.lua \
 	--lua-filter $(DOCS_KIT)/filters/admonitions.lua
 LATEX_ENGINE ?= xelatex
-
-.PHONY: docs-all docs-pdf docs-bundle docs-epub docs-html docs-serve docs-cover docs-clean docs-check-tools
 
 docs-all: docs-pdf docs-bundle docs-epub docs-html ## Build the handbook: 4 PDFs, their zip, the EPUB and the site
 
@@ -207,10 +321,10 @@ docs-html: docs-pdf docs-epub ## Build the MkDocs site into site/, with the book
 	for v in $(BOOK_VARIANTS); do cp $(DOCS_DIST)/$(BOOK)_$$v-$(VERSION).pdf $(DOCS_DOWNLOADS)/$(BOOK)_$$v.pdf; done
 	cp $(BOOK_EPUB) $(DOCS_DOWNLOADS)/$(BOOK).epub
 	cp $(BOOK_COVER) $(DOCS_DOWNLOADS)/$(BOOK)-cover.jpg
-	poetry run mkdocs build --strict
+	$(POETRY) run mkdocs build --strict
 
 docs-serve: ## Serve the site with live reload (books only if built before)
-	poetry run mkdocs serve
+	$(POETRY) run mkdocs serve
 
 docs-clean: ## Remove the handbook build output
 	rm -rf $(DOCS_BUILD) $(DOCS_DIST) $(DOCS_DOWNLOADS) site
