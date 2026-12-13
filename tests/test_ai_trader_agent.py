@@ -841,3 +841,47 @@ class TestGatewayRefusals:
         _deliver(agent, _refusal(f"{_LIMITED}|TAG=AI001-T-2"))
         assert agent.orders.orders == {}
         assert agent.stats.rejected == {"RATE_LIMITED": 1}
+
+
+# --- WP-AIS02: amends and pair legs inside the collar and the position limit ---
+
+
+class TestCollarAndLimits:
+    def _collared(self) -> MarketState:
+        m = _market()
+        for st in m.symbols.values():
+            st.collar_dynamic_pct = 0.03  # band 973..1027 around 1000 (x0.9)
+        return m
+
+    def test_an_amend_to_a_touch_outside_the_band_goes_to_the_band_edge(self) -> None:
+        agent = _agent()
+        agent.preset = replace(
+            agent.preset,
+            execution=replace(agent.preset.execution, amend_fraction=1.0),
+        )
+        m = self._collared()
+        m.symbols["AAPL"].best_bid = (
+            950  # a thin book: the bid far below the last trade
+        )
+        o = LiveOrder("T1", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 10, 10, 990, 0.0, order_id="O1", state=OrderState.LIVE)  # fmt: skip
+        agent.orders.track(o)
+        (a,) = agent._amend(o, {"AAPL": (950, 1010)}, 5.0, market=m)
+        assert isinstance(a, AmendOrder)
+        assert a.price_ticks == math.ceil(1000 * (1 - 0.03 * 0.9))
+
+    def test_a_pair_leg_respects_the_band_and_the_position_limit(self) -> None:
+        agent = _agent(max_position=40)
+        agent.preset = replace(
+            agent.preset,
+            execution=replace(agent.preset.execution, combo_fraction=1.0),
+        )
+        m = self._collared()
+        m.symbols["MSFT"].best_bid = 900  # the pair's SELL leg would be priced here
+        m.symbols["MSFT"].best_ask = 905
+        agent.on_fill(order_id="X", tag=None, symbol="MSFT", side="SELL", fill_qty=35, fill_price_ticks=1000, remaining=0)  # fmt: skip
+        combo = agent._combo("AAPL", "BUY", 100, "CONTINUOUS", m)
+        assert combo is not None
+        aapl, msft = combo.legs
+        assert msft.symbol == "MSFT" and msft.side == "SELL"
+        assert msft.qty <= 5  # 35 short already, limit 40
+        assert msft.price_ticks >= math.ceil(1000 * (1 - 0.03 * 0.9))

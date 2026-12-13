@@ -375,3 +375,13 @@ def test_a_day_summary_is_filed_by_the_session_date_of_its_close() -> None:
     w.close_day()
     assert [p.name for p in w.summary_dir.glob("*.jsonl")] == ["2026-12-13-t.jsonl"]
     w.close()
+
+
+def test_a_risk_band_reaches_the_market_state() -> None:
+    w = Worker([_spec()], FakeTransport(), name="t", summary_dir=Path(tempfile.mkdtemp()))  # fmt: skip
+    w.handle_market(
+        "risk.band.AAPL",
+        {"symbol": "AAPL", "kind": "COLLAR", "tick_decimals": 2, "reference_price_ticks": 22094, "static_low_ticks": 17675, "static_high_ticks": 26512, "dynamic_band_pct": 0.03},  # fmt: skip
+    )
+    assert w.market.symbols["AAPL"].static_ref == 22094
+    w.close()

@@ -35,7 +35,7 @@ from edumatcher.ai_trader.actions import (
     NewOrder,
     OcoLegSpec,
 )
-from edumatcher.ai_trader.execution import RUN_TOKEN, Executor, TagFactory
+from edumatcher.ai_trader.execution import RUN_TOKEN, Executor, TagFactory, clamp_qty
 from edumatcher.ai_trader.market_state import MarketState, SymbolState
 from edumatcher.ai_trader.orders import LiveOrder, OrderManager, OrderState, Purpose
 from edumatcher.ai_trader.preset import Preset
@@ -274,9 +274,15 @@ class Agent:
             price = st.best_ask if sd == "BUY" else st.best_bid
             if price is None:
                 return None
-            legs.append(
-                ComboLegSpec(sym, sd, max(1, qty // 4), price, st.tick_decimals)
-            )
+            # Inside the collar, the order limits and the position limit,
+            # as every other order (the basket path does the same).
+            band = st.collar_band()
+            if band is not None:
+                price = min(max(price, band[0]), band[1])
+            leg_qty = clamp_qty(st, self._risk_qty(sym, sd, max(1, qty // 4)), price)
+            if leg_qty <= 0:
+                return None
+            legs.append(ComboLegSpec(sym, sd, leg_qty, price, st.tick_decimals))
         self.stats.combos += 1
         return NewCombo(
             tag=self.new_tag(), symbol=symbol, legs=tuple(legs), tif=TIF.DAY
@@ -360,7 +366,7 @@ class Agent:
             ]
         )
         for o in stale:
-            out += self._amend(o, touch, now) or self._cancel(o, now)
+            out += self._amend(o, touch, now, market=market) or self._cancel(o, now)
         for o in self.orders.unanswered_amends(now, CANCEL_TIMEOUT):
             o.state = OrderState.LIVE  # lost; the next sweep decides again
         resent: set[str] = set()
@@ -390,7 +396,12 @@ class Agent:
         return out
 
     def _amend(
-        self, o: LiveOrder, touch: dict[str, tuple[int | None, int | None]], now: float
+        self,
+        o: LiveOrder,
+        touch: dict[str, tuple[int | None, int | None]],
+        now: float,
+        *,
+        market: MarketState | None = None,
     ) -> list[Action]:
         """For the preset's ``amend_fraction`` of stale orders, amend instead
         of cancelling: one left behind is re-priced to its own side's touch
@@ -409,6 +420,11 @@ class Agent:
         price = bid if o.side == "BUY" else ask
         if price is None:
             return []
+        # A thin book's touch can lie outside the collar: as for a new order.
+        st = market.symbols.get(o.symbol) if market is not None else None
+        band = st.collar_band() if st is not None else None
+        if band is not None:
+            price = min(max(price, band[0]), band[1])
         if price != o.price_ticks:
             amend = AmendOrder(order_id=o.order_id, tag=o.tag, symbol=o.symbol, price_ticks=price)  # fmt: skip
         elif o.remaining >= 2:

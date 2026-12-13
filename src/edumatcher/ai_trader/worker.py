@@ -66,6 +66,7 @@ from edumatcher.models.generated.circuit_breaker import (
     PREFIX_CIRCUIT_BREAKER_HALT,
     PREFIX_CIRCUIT_BREAKER_RESUME,
 )
+from edumatcher.models.generated.risk import PREFIX_BAND
 from edumatcher.models.generated.session import TOPIC_SESSION_STATE
 from edumatcher.models.generated.system import (
     TOPIC_STARTUP_RECOVERY,
@@ -164,6 +165,7 @@ class Worker:
             PREFIX_AUCTION_INDICATIVE,
             PREFIX_CIRCUIT_BREAKER_HALT,
             PREFIX_CIRCUIT_BREAKER_RESUME,
+            PREFIX_BAND,
             TOPIC_STARTUP_RECOVERY,
         ):
             self._md.setsockopt(zmq.SUBSCRIBE, topic.encode())
@@ -308,6 +310,8 @@ class Worker:
                 True,
                 payload.get("halt_source"),
             )
+        elif topic.startswith(PREFIX_BAND):
+            m.on_band(topic[len(PREFIX_BAND) :], payload)
         elif topic.startswith(PREFIX_CIRCUIT_BREAKER_RESUME):
             m.on_halt(topic[len(PREFIX_CIRCUIT_BREAKER_RESUME) :].upper(), False)
         elif topic == TOPIC_SESSION_STATE:

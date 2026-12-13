@@ -56,8 +56,8 @@ replaying that soak's messages. The other findings are by inspection, with
 line numbers given.
 
 Status: **In progress.** Decisions Q1–Q4 taken as recommended (Johan,
-2026-12-13). WP-AIS01 and WP-AIS05 done 2026-12-13, uncommitted (full suite
-17 563 passed).
+2026-12-13). WP-AIS01, AIS05 and AIS02 done 2026-12-13, uncommitted (full
+suite 17 569 passed).
 
 ---
 
@@ -98,7 +98,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 |---|---|---|---|---|---|---|---|
 | 1 | WP-AIS01 | Every gateway refusal reaches the order it refused | C1, C2 | — | 0.5 d | ☑ | 2026-12-13 |
 | 2 | WP-AIS05 | pm-market-sim keeps the day's pace after a restart | C7, D4 | — | 0.5 d | ☑ | 2026-12-13 |
-| 3 | WP-AIS02 | Agents price inside the engine's collar | C3, C5 | Q1 | 1 d | ☐ | |
+| 3 | WP-AIS02 | Agents price inside the engine's collar | C3, C5 | Q1 | 1 d | ☑ | 2026-12-13 |
 | 4 | WP-AIS03 | Protection waits for the day's first trade | C4 | Q2 | 0.5 d | ☐ | |
 | 5 | WP-AIS04 | The reject breaker counts only the agent's own faults | C6 | Q4 | 0.5 d | ☐ | |
 | 6 | WP-AIS06 | Every participant keeps trying to log on; untracked live orders are warned about | C10, C11 | Q3 | 0.5 d | ☐ | |
@@ -665,6 +665,37 @@ Full suite 17 563 passed, 2 skipped; `make _check` clean.
 On the next soak, `STATIC_COLLAR_BREACH` from AI participants near zero and
 the amend refusals gone (a soak observation, not a gate).
 
+**Outcome (2026-12-13).** As planned (Q1 (a)).
+
+- `worker.py` subscribes to `risk.band.` and hands each band to
+  `MarketState.on_band`, which sets the symbol's `static_ref` (and its tick
+  scale, the dynamic band width, and the static width if the reference reply
+  gave none). `SymbolState.static_from_band` keeps a later symbols reply
+  (re-read after an engine restart) from putting the previous close back: a
+  mid-day restart keeps the day's reference, not the previous close. Without
+  a band yet the previous close is still the reference.
+- `Agent._amend` takes the market (keyword, so the existing direct calls keep
+  working) and clamps the touch into `collar_band()`; a clamp that lands on
+  the order's own price falls through to the trim, as before.
+- `Agent._combo` prices both legs inside the band and sizes each through
+  `_risk_qty` and `clamp_qty`; a leg with no room drops the pair, as the
+  basket path does.
+
+A worker that starts after the engine has missed the startup band; it uses
+the previous close until the next close publishes one. At a fresh start the
+two agree; after a mid-day engine restart the bands are re-published at the
+engine's start, so only a worker restarted mid-day runs on the previous close
+until that day's close.
+
+Tests: `test_ai_trader_market_state.py::TestRiskBand` (2 failed first on the
+missing `on_band`; the no-band case passed before and after),
+`test_ai_trader_worker.py::test_a_risk_band_reaches_the_market_state`
+(failed: the band never reached the state), and
+`test_ai_trader_agent.py::TestCollarAndLimits` (failed on the missing
+`market` keyword and on a 25-share pair leg where 5 was the room left). The
+amend test also needed `amend_fraction=1.0` (a test-setup slip found on the
+first green run). Full suite 17 569 passed, 2 skipped; `make _check` clean.
+
 ### WP-AIS03 — Protection waits for the day's first trade (C4; after Q2)
 
 **Tests first** (`tests/test_ai_trader_agent.py`):
@@ -756,6 +787,11 @@ final code (lessons-learned B1).
 ---
 
 ## 9. Out of scope, noted
+
+- **`spec/messages/risk.yaml` `band`** says the band is "published once per
+  collared symbol at startup"; since X58 the engine also publishes it at
+  every close (`_centre_collars_on_close`). Engine spec text, not changed
+  here.
 
 - **ALF `CANCEL|OCO_ID` and `CANCEL|COMBO_ID` take no `RTAG`**
   (`alf_gwy/gateway.py` `_handle_cancel`), so a gateway refusal of either
