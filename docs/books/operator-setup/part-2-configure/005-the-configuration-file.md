@@ -271,7 +271,7 @@ written as a bare key, as above.
 | `collar` | mapping | none | Per-symbol collar override. [Step 4](#step-4-price-protection). |
 | `circuit_breaker` | mapping | none | Per-symbol circuit-breaker override. [Step 4](#step-4-price-protection). |
 | `order_limits` | mapping | none | Per-order size and value caps. [Step 4](#step-4-price-protection). |
-| `market_maker_quotes` | list | none | Startup quotes. Required once a market maker exists. [Step 5](#step-5-market-makers-and-seeded-liquidity). |
+| `market_maker_quotes` | list | none | Seed quotes, at startup and at every `PRE_OPEN` where none is live, centred on the last trade once the symbol has traded. Required once a market maker exists. [Step 5](#step-5-market-makers-and-seeded-liquidity). |
 
 The symbol universe is fixed when the engine starts. To list a new symbol, edit
 the file, redeploy and restart — see

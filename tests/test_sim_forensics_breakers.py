@@ -117,6 +117,8 @@ def a_cascade_at_the_close_and_a_halt_next_day(data: Path) -> Path:
         clock.ns += 3600 * 10**9  # overnight: the window empties
         for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
             r.cmd("session.transition", {"to_state": state})
+        for mm in ("MM01", "MM02"):  # the open seeded them again (WP-MN05)
+            r.cmd("risk.kill_switch_gateway", {"gateway_id": "OPS01", "target_gateway_id": mm, "symbol": "TSLA", "quotes_only": True})  # fmt: skip
         for price in (ref, int(ref * 1.08)):
             clock.ns += 10**9
             r.order(Side.SELL, 10, price, "TRADER01", sym="TSLA")

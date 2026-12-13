@@ -5,7 +5,9 @@ one minor sim-output finding (§2.2). Option A chosen 2026-12-13 (§3).
 WP-MN01 done 2026-12-13, uncommitted (§5); its two additions confirmed by
 Johan (§6). WP-MN02 done 2026-12-13, uncommitted (§7). New pre-existing finding
 X63 (§7), cause found, WP-MN04 (§8). WP-MN03 done 2026-12-13, uncommitted
-(§9). Next: WP-MN04.
+(§9). WP-MN04 done 2026-12-13, uncommitted (§10). §8's product question decided:
+every PRE_OPEN seeds again, centred on the last trade; WP-MN05 done 2026-12-13,
+uncommitted (§11). Open: a midnight soak with an engine restart after midnight.
 
 ## 1. The wp19 soak
 
@@ -149,7 +151,8 @@ different.
 | WP-MN01 | X62 for DAY orders and combos, option A. Spec, scheduler, engine, C14/E6 co-change, docs. Test first: a restart after midnight in an open session keeps the DAY orders; a restart after a missed close expires them at the next PRE_OPEN. | — | done 2026-12-13 (§5) |
 | WP-MN02 | Collar reference (X58) and breaker window restore gated by the same session identity instead of the calendar date | MN01 | done 2026-12-13 (§7) |
 | WP-MN03 | Swarm day summaries filed by the session-timezone date of the close (§2.2; decided §6) | — | done 2026-12-13 (§9) |
-| WP-MN04 | X63: E6 leaves out a market maker's combo seeded again at a restart, as it does for re-seeded quotes; its link message names extra links too (§8) | — | open |
+| WP-MN04 | X63: E6 leaves out a market maker's combo seeded again at a restart, as it does for re-seeded quotes; its link message names extra links too (§8) | — | done 2026-12-13 (§10) |
+| WP-MN05 | The market makers' seeds at every PRE_OPEN where none is live, every seed centred on its symbol's last trade (§11) | — | done 2026-12-13 (§11) |
 | — | Soak with midnight inside a session, and an engine restart after midnight (`podman exec ... pm-opctl-cli restart engine`) to test the live restore | MN01–MN03 | open |
 
 ## 5. WP-MN01 — done 2026-12-13 (uncommitted)
@@ -375,3 +378,94 @@ say which date names the file.
 
 Checks: full suite 17,546 passed (coverage 92.5 %), `make _check` clean,
 `make test-e2e` 49 passed.
+
+## 10. WP-MN04 — done 2026-12-13 (uncommitted)
+
+E6 (`sim_forensics/checks/differential.py`, `_Recovery.restart`) now tells
+a combo the restart seeded from one it restored. The seeded ones are the
+restored engine's live combos whose id is not in the checkpoint's
+`gtc_combos.json`, the file the restored engine started from. Each is
+tainted (its messages are not compared), its legs' books are marked
+different, and it counts in the note: "combos re-seeded at a restart (by
+design) not compared". Their links are left out of the "combo links"
+comparison (`_engine_state(..., skip_combos)`). A combo restored from the
+checkpoint is still compared in full.
+
+The engine-state findings ("restored OCO groups / quotes / combo links
+differ") now name both sides: `missing` and `example` (in the reference,
+not restored) as before, and `extra` and `example_extra` (restored, not in
+the reference). X63's "missing 0, example []" would have read "extra 2"
+with the links.
+
+Test first, in `tests/test_sim_forensics_differential.py` (both failed
+before the change):
+
+- `test_e6_leaves_out_a_combo_a_restart_seeds_again`: a day over a close
+  on s3-complex, with a restart while CLOSED. E6 passes with the new note.
+- `test_e6_names_an_extra_link_on_a_restored_combo`: a restored engine
+  (not the reference) links an order to a restored live combo. Found, with
+  `extra` 1 naming it.
+
+The WP-MN02 E6 test, which had to tolerate X63's two samples, now expects
+none. The module docstring lists what E6 leaves out by design.
+
+Checks: full suite 17,548 passed (coverage 92.5 %), `make _check` clean,
+`make test-e2e` 49 passed.
+
+## 11. WP-MN05 — done 2026-12-13 (uncommitted)
+
+**Decisions (Johan, 2026-12-13).** §8's question: yes, a PRE_OPEN seeds the
+market makers' DAY quotes and combos again in an engine that never stopped.
+Asked before building it, because of what the wp19 data showed: all 300
+s300 seeds are DAY quotes with a 0.20 spread at the day-1 config prices, and
+after the seven simulated days **293 of 300 were on the wrong side of the last
+trade** (median 3.7 %, worst ZS 20.8 %). The seed path has no collar check,
+so a daily seed at config prices would have traded the market maker at stale
+prices in every opening auction. The restart and missed-close seeds already
+had that hazard. Decided: **every seed is centred on its symbol's last
+trade**, at startup, at a restart and at every PRE_OPEN; combo legs follow the
+same rule; config prices only for a symbol that has never traded.
+
+**Engine.**
+
+- `_seed_shift(symbol, base)`: ticks from *base* to the book's
+  `last_trade_price`; 0 when the symbol has never traded (a fresh start: no
+  `prev_close` restored).
+- A quote seed keeps its configured spread and sizes around the last trade:
+  shift = last − (bid + ask) // 2; bid ≥ 1 tick, ask > bid.
+- A combo seed's legs (`_seed_leg`) move by last − the symbol's configured
+  `last_buy_price` (else `last_sell_price`), limit and stop prices alike; the
+  config's legs are not modified.
+- Every PRE_OPEN, scheduler or manual, calls
+  `_seed_market_makers(only_missing=True)`: a pair with a live quote, or a
+  seed combo still live, keeps it, whatever `seed_once`. This replaces
+  WP-MN01's re-seed after a missed close. The seeds enter before the state
+  changes, so in CLOSED, without matching, and wait for the opening auction.
+
+**Tests first** (`tests/test_engine_schedule_day.py::TestDailySeeds`): a
+fresh engine seeds at config prices; the next day's PRE_OPEN seeds the DAY
+quote again around the last trade (80/120 → 85/125 after a trade at 105); a
+manual PRE_OPEN too; a live GTC seed is kept; a restart's seeds are centred on
+the restored last trade; a combo seed's legs move with their symbols. Four
+failed before the change.
+
+Two existing tests changed with the behaviour:
+
+- `tools/mutate_engine.py` M20 (DAY orders not expired at the close)
+  anchors on the close's two lines; the missed-close expiry had made the
+  pattern match twice.
+- `tests/test_sim_forensics_breakers.py`: the D12 scenario switches the
+  market makers' TSLA quotes off again after the next open, which now seeds
+  them.
+
+**Docs.** Reference manual (quote and combo seeds), participant guide
+(market-maker quotes, the `seed_once` table), the configuration-file
+chapter, and the operator persistence chapter (startup steps 7-8, the
+business-day consequences).
+
+**Checks.** Full suite 17,554 passed (coverage 92.5 %), `make _check`
+clean, `make test-e2e` 49 passed.
+
+**To watch on the next soak.** Every symbol's opening auction now holds a
+fresh MM01 seed at the last trade ± half the configured spread. Check the
+opening prints, the market maker's P&L and the no-cross rate against wp19.

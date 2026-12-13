@@ -57,6 +57,7 @@ public.  The engine only *publishes*; it never talks to a client directly.
 
 from __future__ import annotations
 
+import dataclasses
 import argparse
 from collections import defaultdict
 from datetime import date, datetime, timezone, tzinfo
@@ -149,7 +150,7 @@ from edumatcher.log_srv.config import (
 )
 from edumatcher.logclient.discovery import resolve_handler
 from edumatcher.messaging.bus import make_puller, make_publisher
-from edumatcher.models.combo import ComboOrder, ComboStatus, ComboType
+from edumatcher.models.combo import ComboLeg, ComboOrder, ComboStatus, ComboType
 from edumatcher.models.clock import now_ns
 from edumatcher.models.envelope import ulid_millis
 from edumatcher.models.generated.session import (
@@ -1280,11 +1281,42 @@ class Engine:
     # Config: seed stats + inject market-maker quotes
     # ------------------------------------------------------------------
 
+    def _seed_shift(self, symbol: str, base_ticks: int | None) -> int:
+        """Ticks to move a seed priced around *base_ticks* to the symbol's
+        last trade (WP-MN05): the config's prices are the market's on the
+        first day, and a seed placed at them after the market moved is on
+        the wrong side of it. Zero for a symbol that has never traded."""
+        book = self.books.get(symbol)
+        if base_ticks is None or book is None or book.last_trade_price is None:
+            return 0
+        return book.last_trade_price - base_ticks
+
+    def _seed_leg(self, leg: ComboLeg) -> ComboLeg:
+        """A seed combo's leg moved as far as its symbol has moved from the
+        config's price (``last_buy_price``, else ``last_sell_price``)."""
+        cfg = self._engine_config.symbols.get(leg.symbol) if self._engine_config else None  # fmt: skip
+        price = None if cfg is None else (cfg.last_buy_price if cfg.last_buy_price is not None else cfg.last_sell_price)  # fmt: skip
+        shift = self._seed_shift(leg.symbol, None if price is None else to_ticks(float(price), leg.symbol))  # fmt: skip
+        if not shift:
+            return leg
+        return dataclasses.replace(
+            leg,
+            price_ticks=(
+                None if leg.price_ticks is None else max(1, leg.price_ticks + shift)
+            ),
+            stop_price_ticks=(
+                None
+                if leg.stop_price_ticks is None
+                else max(1, leg.stop_price_ticks + shift)
+            ),
+        )
+
     def _seed_market_makers(self, *, only_missing: bool = False) -> None:
-        """Inject the configured market-maker quotes and combos: at startup,
-        after the restore, and again after a missed close expired the DAY
-        ones (X62), then with *only_missing*: a pair that still has a live
-        quote keeps it, whatever its ``seed_once``."""
+        """Inject the configured market-maker quotes and combos, centred on
+        each symbol's last trade (WP-MN05): at startup, after the restore,
+        and at every PRE_OPEN with *only_missing* (WP-MN05): a pair that
+        still has a live quote, or a seed combo still live, keeps it,
+        whatever its ``seed_once``."""
         assert self._engine_config is not None
         n_mm_quotes = 0
         for sym, sym_cfg in self._engine_config.symbols.items():
@@ -1333,6 +1365,12 @@ class Engine:
                     # _handle_quote_new); the seed replaces it like any quote.
                     self._cancel_orphaned_quote_legs(gateway_id, sym)
 
+                # The configured spread, around the last trade.
+                shift = self._seed_shift(
+                    sym, (quote_seed.bid_price_ticks + quote_seed.ask_price_ticks) // 2
+                )
+                bid_ticks = max(1, quote_seed.bid_price_ticks + shift)
+                ask_ticks = max(bid_ticks + 1, quote_seed.ask_price_ticks + shift)
                 bid = Order.create(
                     symbol=sym,
                     side=Side.BUY,
@@ -1340,7 +1378,7 @@ class Engine:
                     quantity=quote_seed.bid_qty,
                     gateway_id=gateway_id,
                     tif=quote_seed.tif,
-                    price_ticks=quote_seed.bid_price_ticks,
+                    price_ticks=bid_ticks,
                     is_seed=True,
                 )
                 ask = Order.create(
@@ -1350,7 +1388,7 @@ class Engine:
                     quantity=quote_seed.ask_qty,
                     gateway_id=gateway_id,
                     tif=quote_seed.tif,
-                    price_ticks=quote_seed.ask_price_ticks,
+                    price_ticks=ask_ticks,
                     is_seed=True,
                 )
                 bid.origin = OrderOrigin.QUOTE
@@ -1431,9 +1469,9 @@ class Engine:
                 n_mm_quotes += 1
                 log.info(
                     f"MM quote {quote_id} {sym} "
-                    f"bid={from_ticks(quote_seed.bid_price_ticks, sym)}"
+                    f"bid={from_ticks(bid_ticks, sym)}"
                     f"x{quote_seed.bid_qty} "
-                    f"ask={from_ticks(quote_seed.ask_price_ticks, sym)}"
+                    f"ask={from_ticks(ask_ticks, sym)}"
                     f"x{quote_seed.ask_qty} "
                     f"gw={gateway_id}"
                 )
@@ -1456,7 +1494,7 @@ class Engine:
                 gateway_id="MM",
                 combo_type=combo_cfg.combo_type,
                 tif=combo_cfg.tif,
-                legs=combo_cfg.legs,
+                legs=[self._seed_leg(leg) for leg in combo_cfg.legs],
             )
             if self._accept_combo(combo, publish_ack=False, is_seed=True):
                 n_mm_combos += 1
@@ -6680,7 +6718,7 @@ class Engine:
         # The scheduler names the day each transition belongs to. A PRE_OPEN
         # of a later day than the DAY orders' session means the engine was
         # down over that session's close: end them now, as the close would
-        # have, and seed the market makers' quotes that ended with them.
+        # have.
         # A manual PRE_OPEN names no day: without pm-scheduler a session
         # does not run past midnight, so a DAY order of an earlier calendar
         # date is the one a missed close would have ended.
@@ -6701,7 +6739,6 @@ class Engine:
             if new_day and self._fresh_start:
                 self._start_risk_afresh()
             if day:
-                ended = 0
                 if self._schedule_day is not None and day != self._schedule_day:
                     log.info(
                         "Schedule day %s follows %s without its close: "
@@ -6709,7 +6746,7 @@ class Engine:
                         day,
                         self._schedule_day,
                     )
-                    ended = self._expire_tif(TIF.DAY)
+                    self._expire_tif(TIF.DAY)
                 self._schedule_day = day
             else:
                 midnight = datetime.combine(today, datetime.min.time(), tz)
@@ -6722,7 +6759,9 @@ class Engine:
                         "PRE_OPEN",
                         ended,
                     )
-            if ended:
+            # Every new day's market makers (WP-MN05): the close ended their
+            # DAY quotes and combos, as a missed close above did.
+            if self._engine_config is not None:
                 self._seed_market_makers(only_missing=True)
         if to_state in (SessionState.PRE_OPEN, SessionState.CLOSED):
             self._fresh_start = False

@@ -21,7 +21,8 @@ from edumatcher.engine import main as _engine_main
 from edumatcher.engine import persistence
 from edumatcher.engine.circuit_breaker import CircuitBreakerConfig, CircuitBreakerLevel
 from edumatcher.engine.collar import CollarConfig
-from edumatcher.engine.config_loader import MMQuoteSeed, SymbolConfig
+from edumatcher.engine.config_loader import ComboSeedConfig, MMQuoteSeed, SymbolConfig
+from edumatcher.models.combo import ComboLeg
 from edumatcher.engine.persistence import (
     load_book_stats,
     load_gtc_orders,
@@ -369,3 +370,118 @@ class TestRiskStateAcrossDays:
         assert (after != before) is fresh
         if fresh:
             assert after[0] == 10_200 and [p for _, p in after[1]] == [10_200]
+
+
+# --- WP-MN05: the market makers' seeds every PRE_OPEN, at today's prices ------
+
+
+def _seeded(
+    monkeypatch: pytest.MonkeyPatch, files: Path, *, tif: TIF = TIF.DAY, **kw: Any
+) -> tuple[Any, Any]:
+    """A market maker seeds 80.00 / 120.00 (mid 100.00) on a symbol whose
+    config price is 100.00; GW01 and GW02 trade at 105.00 between them."""
+    seed = MMQuoteSeed("MM01", bid_price_ticks=8000, ask_price_ticks=12000, bid_qty=10, ask_qty=10, tif=tif)  # fmt: skip
+    engine, pub = make_engine(
+        monkeypatch,
+        files,
+        gateways=("GW01", "GW02", "MM01"),
+        mm_gateways=("MM01",),
+        symbol_configs={
+            SYMBOL: SymbolConfig(name=SYMBOL, last_buy_price=100.0, market_maker_quotes=[seed])  # fmt: skip
+        },
+        sessions_enabled=True,
+        **kw,
+    )
+    engine._restore_gtc()
+    engine._load_config()
+    connect(engine, "GW01", "GW02")
+    return engine, pub
+
+
+def _quote_prices(engine: Any) -> tuple[int, int] | None:
+    entry = engine._quote_index.get("MM01", SYMBOL)
+    if entry is None:
+        return None
+    book = engine._book(SYMBOL)
+    legs = {o.id: o for o in book.resting_orders()}
+    return legs[entry.bid_order_id].price_ticks, legs[entry.ask_order_id].price_ticks
+
+
+def _trade_at_105_and_close(engine: Any) -> None:
+    _move(engine, *_OPEN, day="2026-12-12")
+    _submit(engine, "GW01", Side.BUY, 105.0, TIF.DAY)
+    _submit(engine, "GW02", Side.SELL, 105.0, TIF.DAY)
+    assert engine._book(SYMBOL).last_trade_price == 10_500
+    _move(engine, "CLOSING_AUCTION", "CLOSED", day="2026-12-12")
+
+
+class TestDailySeeds:
+    def test_a_fresh_engine_seeds_at_the_config_prices(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        engine, _ = _seeded(monkeypatch, files)
+        assert _quote_prices(engine) == (8000, 12000)
+
+    def test_the_next_days_pre_open_seeds_the_day_quote_again_around_the_last_trade(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        engine, _ = _seeded(monkeypatch, files)
+        _trade_at_105_and_close(engine)
+        assert _quote_prices(engine) is None  # the close ended the DAY quote
+        _move(engine, "PRE_OPEN", day="2026-12-13")
+        assert _quote_prices(engine) == (8500, 12500)  # the spread, around 105
+
+    def test_a_manual_pre_open_seeds_too(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        engine, _ = _seeded(monkeypatch, files)
+        _trade_at_105_and_close(engine)
+        _move(engine, "PRE_OPEN")
+        assert _quote_prices(engine) == (8500, 12500)
+
+    def test_a_live_gtc_seed_is_kept(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        engine, _ = _seeded(monkeypatch, files, tif=TIF.GTC)
+        first = engine._quote_index.get("MM01", SYMBOL)
+        _trade_at_105_and_close(engine)
+        _move(engine, "PRE_OPEN", day="2026-12-13")
+        again = engine._quote_index.get("MM01", SYMBOL)
+        assert again is not None and first is not None
+        assert again.bid_order_id == first.bid_order_id
+        assert _quote_prices(engine) == (8000, 12000)
+
+    def test_a_restart_seeds_around_the_last_trade(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        """A restart's seeds were the config's, however far the market had
+        moved (wp19: 293 of 300 on the wrong side of the last trade)."""
+        stats = {SYMBOL: {"last_buy_price": 105.0, "last_sell_price": 105.0, "prev_close": 105.0}}  # fmt: skip
+        engine, _ = _seeded(monkeypatch, files, book_stats=stats, run_seq=2)
+        assert _quote_prices(engine) == (8500, 12500)
+
+    def test_a_combo_seeds_legs_move_with_their_symbols(
+        self, monkeypatch: pytest.MonkeyPatch, files: Path
+    ) -> None:
+        legs = [
+            ComboLeg(SYMBOL, Side.BUY, OrderType.LIMIT, 5, tick_decimals=2, price_ticks=9000),  # fmt: skip
+            ComboLeg("MSFT", Side.SELL, OrderType.LIMIT, 5, tick_decimals=2, price_ticks=21000),  # fmt: skip
+        ]
+        engine, _ = make_engine(
+            monkeypatch,
+            files,
+            symbols=(SYMBOL, "MSFT"),
+            symbol_configs={
+                SYMBOL: SymbolConfig(name=SYMBOL, last_buy_price=100.0),
+                "MSFT": SymbolConfig(name="MSFT", last_buy_price=200.0),
+            },
+            book_stats={SYMBOL: {"prev_close": 105.0}, "MSFT": {"prev_close": 190.0}},
+            sessions_enabled=True,
+        )
+        assert engine._engine_config is not None
+        engine._engine_config.market_maker_combos = [ComboSeedConfig("SEED-PAIR", legs=legs)]  # fmt: skip
+        engine._restore_gtc()
+        engine._load_config()
+        (combo,) = engine._combos.values()
+        assert [leg.price_ticks for leg in combo.legs] == [9500, 20000]
+        assert [leg.price_ticks for leg in legs] == [9000, 21000]  # config untouched

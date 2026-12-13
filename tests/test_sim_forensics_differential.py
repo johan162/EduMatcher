@@ -411,6 +411,58 @@ def test_e6_leaves_out_books_a_new_day_starts_afresh(
     data = r.finish()
     out = run_e(open_ds, data, every=1, span=3)["E6"]
     assert "started afresh at a new day after the restart (by design) not compared" in out.note  # fmt: skip
-    # Only the seed combo's links after the close remain (X63, pre-existing,
-    # also on 0.90.2): no book differs.
-    assert {s.get("symbol") for s in out.samples} == {None}
+    assert out.samples == []
+
+
+# --- X63 (WP-MN04): a market maker's combo seeded again at a restart ----------
+
+
+def _day_over_a_close(data: Path) -> Path:
+    """s3-complex seeds a DAY combo (SEED-PAIR-AAPL-MSFT): the close ends it,
+    and a restart before the next open seeds it again."""
+    from tests.sim_forensics_features import Run
+
+    r = Run(data)
+    bid, ask = r.seed["AAPL"]
+    r.order(Side.BUY, 5, ask, "TRADER01")
+    for state in ("CLOSING_AUCTION", "CLOSED"):
+        r.cmd("session.transition", {"to_state": state})
+    for _ in range(4):  # refused while CLOSED: a restart lands here
+        r.order(Side.BUY, 5, bid, "TRADER01")
+    for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
+        r.cmd("session.transition", {"to_state": state})
+    r.order(Side.SELL, 5, bid, "TRADER02")
+    return r.finish()
+
+
+def test_e6_leaves_out_a_combo_a_restart_seeds_again(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    out = run_e(open_ds, _day_over_a_close(tmp_path / "data"), every=1, span=3)["E6"]  # fmt: skip
+    assert out.samples == []
+    assert "combos re-seeded at a restart (by design) not compared" in out.note
+
+
+def test_e6_names_an_extra_link_on_a_restored_combo(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """A restored engine (not the reference, the first start) links an
+    order to a live combo that the checkpoint never named."""
+    restore = engine_main.Engine._restore_gtc
+    starts: list[int] = []
+
+    def planted(self: engine_main.Engine) -> bool:
+        restored = restore(self)
+        starts.append(1)
+        live = [c for c in self._combos.values() if c.gateway_id == "MM"]
+        if len(starts) > 1 and live:
+            self._order_to_combo["PLANTED"] = live[0].id
+        return restored
+
+    data = _day_over_a_close(tmp_path / "data")
+    with mock.patch.object(engine_main.Engine, "_restore_gtc", planted):
+        out = run_e(open_ds, data, every=1, span=3)["E6"]
+    found = [s for s in out.samples if s.get("error") == "restored combo links differ"]
+    assert (
+        found and found[0]["extra"] == 1 and "PLANTED" in str(found[0]["example_extra"])
+    )

@@ -402,8 +402,13 @@ The `seed_once` field controls whether a seed is a **one-off primer** or a
 
 | `seed_once` | When is the seed injected? | Typical use |
 |---|---|---|
-| `true` *(default)* | Only when this gateway/symbol does **not** already have an active quote restored from a previous session — never again once a live quote for it exists | Initial liquidity for a brand-new symbol; the MM takes over once its quote is actually resting |
+| `true` *(default)* | At startup only when this gateway/symbol does **not** already have an active quote restored from a previous session | Initial liquidity for a brand-new symbol; the MM takes over once its quote is actually resting |
 | `false` | On **every startup**, regardless of whether a quote already exists for this gateway/symbol | Demo setups where a specific spread must always be the opening quote |
+
+Either way, at every `PRE_OPEN` the engine seeds again each pair that has no
+live quote — typically the `DAY` quotes the close ended — so each trading day
+opens with a quote. A seed placed after the symbol has traded keeps its
+configured spread and sizes but is centred on the last trade price.
 
 **Detection is based on live quote presence, not on trading history**: at
 startup the engine first restores any quote legs that survived the previous

@@ -1298,7 +1298,10 @@ Circuit breakers may appear under `circuit_breaker_defaults` or under
 
 ## Market-Maker Quote Seeds
 
-`market_maker_quotes` create linked bid/ask quote legs at engine startup.
+`market_maker_quotes` create linked bid/ask quote legs at engine startup and at
+every `PRE_OPEN`. The configured prices are the first day's: once the symbol
+has traded, a seed keeps its configured spread and sizes but is centred on the
+symbol's last trade price, so it never enters on the wrong side of the market.
 
 ```yaml
 symbols:
@@ -1337,14 +1340,19 @@ Live quote legs are saved with the resting orders in `gtc_orders.json` and
 restored on the next start. `seed_once: true` skips injection when the gateway
 already has a restored live quote on the symbol; a quote that was fully traded
 away or expired is not restored, so its seed fires again. `seed_once: false`
-injects on every startup, replacing any restored quote. See
+injects on every startup, replacing any restored quote. At every `PRE_OPEN` the
+engine seeds again each pair with no live quote — typically the `DAY` quotes the
+close ended — and leaves a live quote alone whatever `seed_once` says. See
 [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md).
 
 
 ## Startup Market-Maker Combo Seeds
 
-`market_maker_combos` inject startup combo orders through the same combo path used
-by live combo entry.
+`market_maker_combos` inject combo orders at startup and at every `PRE_OPEN`
+(unless the seed combo is still live), through the same combo path used by live
+combo entry. Once a leg's symbol has traded, the leg's prices move by as much as
+the symbol has moved from its configured `last_buy_price` (else
+`last_sell_price`).
 
 ```yaml
 market_maker_combos:

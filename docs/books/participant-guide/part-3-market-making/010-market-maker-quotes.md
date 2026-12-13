@@ -38,6 +38,13 @@ On every engine startup, `_load_config()` reads each symbol's
 book **after restored GTC state has been reloaded** and before any gateway
 connection is accepted. This gives every book a guaranteed spread from the
 first moment of the trading day while preserving prior-session time priority.
+At every `PRE_OPEN` the engine seeds again each pair that has no live quote
+(the close ended the `DAY` ones), so every trading day starts with a quote.
+
+The configured prices are the first day's. Once a symbol has traded, its seed
+keeps the configured spread and sizes, centred on the last trade price: after a
+week of trading, a seed at the original prices would sit on the wrong side of
+the market and trade in the opening auction.
 
 Each seeded quote entry defines:
 
