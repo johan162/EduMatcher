@@ -172,11 +172,20 @@ def test_the_reports_page_links_keep_the_selection(
 def test_certificates_for_passed_real_exams_only(
     client: TestClient, db: Connection, cohort: dict[str, int]
 ) -> None:
+    with transaction(db):
+        settings.put(db, "institution_name", "Lake School")
+        settings.put(db, "certificate_signer_name", "Dr. Ada Example")
     ann = Web(client, sign_in(client, "ann@school.se"))
-    page = (
-        ann.page(f"/student/results/{cohort['real0']}/certificate").find("main").text()
-    )
-    assert "This certifies that" in page and "Ann" in page and "100.0 %" in page
+    certificate_page = ann.page(f"/student/results/{cohort['real0']}/certificate")
+    page = certificate_page.find("main")
+    text = page.text()
+    assert "This certifies that" in text and "Ann" in text
+    assert "Dr. Ada Example" in text and "Lake School" in text
+    qr = page.find("img", class_="certificate-qr")
+    qr_src = qr.get("src")
+    assert qr_src is not None
+    assert qr_src.startswith("data:image/svg+xml;base64,")
+    assert "Save as PDF" in text
     assert (
         ann.get(f"/student/results/{cohort['real1']}/certificate").status_code == 404
     )  # not hers

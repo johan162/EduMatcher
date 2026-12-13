@@ -206,14 +206,19 @@ def main(argv: list[str] | None = None) -> int:
                 raise AssemblyError(f"no such file: {source}")
             text = source.read_text(encoding="utf-8")
             if not text.lstrip().startswith("# "):
-                raise AssemblyError(f"{source.name}: must start with a '# Title' heading")
+                raise AssemblyError(
+                    f"{source.name}: must start with a '# Title' heading"
+                )
             ids = {source: headings(text)}
-            images: list[str] = []
-            text = rewrite_links(text, source, ids, images)
+            standalone_images: list[str] = []
+            text = rewrite_links(text, source, ids, standalone_images)
             args.out.parent.mkdir(parents=True, exist_ok=True)
             args.out.write_text(text.rstrip() + "\n", encoding="utf-8")
             if not args.no_images:
-                convert_images(sorted(set(images)), args.images or args.out.parent / "images")
+                convert_images(
+                    sorted(set(standalone_images)),
+                    args.images or args.out.parent / "images",
+                )
             return 0
         text, images = assemble(manifest)
         args.out.parent.mkdir(parents=True, exist_ok=True)

@@ -37,6 +37,8 @@ DEFAULTS: dict[str, Any] = {
     "require_approval": False,
     # Shown on reports and certificates (MQ13).
     "institution_name": "",
+    # Name written in script beneath the certificate signature line (MQ13).
+    "certificate_signer_name": "",
     # Markdown shown on the register and claim forms and at /privacy (D34).
     "privacy_notice": "",
     # Profiles for students with no assignment (§6.2); None = "no exam".

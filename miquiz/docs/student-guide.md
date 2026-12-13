@@ -95,10 +95,14 @@ next to the correct answers with explanations. Some exams show only
 pass/fail. Your teacher may also show how you compare with the class.
 
 After passing a real exam you can open a **certificate** from the result
-page and print it. Its id lets your teacher check that it is genuine.
+page and print it or choose **Save as PDF**. The print dialog's Save as PDF
+destination creates the downloadable copy. The diploma shows the institution
+and the name set for the certificate signer, together with the certificate id
+and a QR code containing that id. Its id lets your teacher check that it is genuine.
 
 | Light | Dark |
 |---|---|
+| ![Certificate, light theme](images/certificate-light.webp) | ![Certificate, dark theme](images/certificate-dark.webp) |
 | ![Result, light theme](images/result-light.webp) | ![Result, dark theme](images/result-dark.webp) |
 
 ## 7. My results

@@ -267,7 +267,9 @@ def test_the_epub_gets_a_real_date() -> None:
 
 def test_the_student_handout_targets_both_formats() -> None:
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-    assert re.search(r"^student-handout:.*\bSTUDENT_PDF\b.*\bSTUDENT_EPUB\b", makefile, re.M)
+    assert re.search(
+        r"^student-handout:.*\bSTUDENT_PDF\b.*\bSTUDENT_EPUB\b", makefile, re.M
+    )
     assert "miquiz-student-handout-a4-$(VERSION).pdf" in makefile
     assert "miquiz-student-handout-$(VERSION).epub" in makefile
     cover = (KIT / "cover" / "cover-template.html").read_text(encoding="utf-8")

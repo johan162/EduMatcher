@@ -30,6 +30,7 @@ dependencies = [
     # zoneinfo needs it in slim containers (design §11, §12.3).
     "tzdata>=2026.6",
     "markupsafe (>=3.0.2)",
+    "qrcode[pil] (>=8.2,<9.0)",
 ]
 
 [project.urls]
@@ -65,6 +66,7 @@ types-jsonschema = "^4.26.0.20261006"
 # The handbook: MkDocs site and PDF/EPUB build (make docs-all; docs/development.md).
 # Optional, so neither `poetry install` nor the container image pulls it in.
 shellcheck-py = "^0.11.0.1"
+types-qrcode = "^8.2.0.20261205"
 [tool.poetry.group.docs]
 optional = true
 

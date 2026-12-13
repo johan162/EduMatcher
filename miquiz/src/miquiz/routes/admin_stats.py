@@ -29,7 +29,7 @@ from miquiz import (
     timefmt,
 )
 from miquiz.auth import AdminUser, StudentUser
-from miquiz.certificates import certificate_id, issuable
+from miquiz.certificates import certificate_id, issuable, qr_data_uri
 from miquiz.db import Connection
 from miquiz.deps import get_db, get_secret
 from miquiz.repo import users
@@ -465,6 +465,11 @@ def certificate(
     if not issuable(attempt):
         raise HTTPException(status_code=404)
     zone = timefmt.get_zone(conn)
+    signer = str(settings.get(conn, "certificate_signer_name")).strip()
+    institution = str(settings.get(conn, "institution_name")).strip()
+    if not signer:
+        signer = institution or "miquiz Administration"
+    cid = certificate_id(get_secret(request), attempt.id)
     return render(
         request,
         "certificate.html",
@@ -473,7 +478,9 @@ def certificate(
             "student": user,
             "percent": results.percent_text(attempt),
             "date": timefmt.fmt(attempt.submitted_at, zone)[:10],
-            "certificate_id": certificate_id(get_secret(request), attempt.id),
-            "institution": settings.get(conn, "institution_name"),
+            "certificate_id": cid,
+            "certificate_qr": qr_data_uri(cid),
+            "signer": signer,
+            "institution": institution,
         },
     )

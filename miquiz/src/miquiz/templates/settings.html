@@ -28,6 +28,11 @@
       <input id="institution_name" name="institution_name" type="text" maxlength="200" value="{{ v.institution_name }}">
       <p class="hint">Printed on reports and certificates.</p>
     </div>
+    <div class="field">
+      <label for="certificate_signer_name">Certificate signing name</label>
+      <input id="certificate_signer_name" name="certificate_signer_name" type="text" maxlength="200" value="{{ v.certificate_signer_name }}">
+      <p class="hint">The name drawn in script below the signature line on certificates. Leave empty to use the institution name, or “miquiz Administration” when neither is set.</p>
+    </div>
     <div class="settings-row">
       <div class="field">
         <label for="session_idle_hours">Sign out after idle (hours)</label>

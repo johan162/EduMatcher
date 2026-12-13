@@ -41,6 +41,7 @@ Now = Annotated[Clock, Depends(get_clock)]
 MAX_IDLE_HOURS = 168
 MAX_SESSION_DAYS = 90
 MAX_INSTITUTION = 200
+MAX_SIGNER = 200
 MAX_PRIVACY = 10_000
 DELIMITERS = {",": "Comma ( , )", ";": "Semicolon ( ; )"}
 FIGURE_STYLES = {"standard": "Standard", "nixie": "Nixie tubes"}
@@ -151,6 +152,13 @@ def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list
         )
     values["institution_name"] = institution
 
+    signer = form.get("certificate_signer_name", "").strip()
+    if len(signer) > MAX_SIGNER or any(ord(c) < 32 or ord(c) == 127 for c in signer):
+        errors.append(
+            f"The certificate signer name is one line of at most {MAX_SIGNER} characters."
+        )
+    values["certificate_signer_name"] = signer
+
     try:
         values["email_allow_list"] = registration.parse_allow_list(
             form.get("email_allow_list", "")
@@ -227,6 +235,7 @@ def save_settings(
     session_max_days: Field = "",
     csv_delimiter: Field = "",
     institution_name: Field = "",
+    certificate_signer_name: Field = "",
     email_allow_list: Field = "",
     default_group_id: Field = "",
     privacy_notice: Field = "",
@@ -246,6 +255,7 @@ def save_settings(
         "session_max_days": session_max_days,
         "csv_delimiter": csv_delimiter,
         "institution_name": institution_name,
+        "certificate_signer_name": certificate_signer_name,
         "email_allow_list": email_allow_list,
         "default_group_id": default_group_id,
         "privacy_notice": privacy_notice,
