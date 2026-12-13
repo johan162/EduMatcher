@@ -16,6 +16,7 @@ See docs-design/EduMatcher-Shell-completion.md for the full design.
 from __future__ import annotations
 
 import importlib
+import os
 import shutil
 import subprocess
 import sys
@@ -84,6 +85,26 @@ def test_committed_completion_is_current(shell: str) -> None:
         f"src/edumatcher/completion/pm-completion.{shell} is out of date "
         "with the current parsers -- run `make completion` and commit the result."
     )
+
+
+def test_completion_generation_ignores_forced_color() -> None:
+    outputs = []
+    for color in ("0", "1"):
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; sys.path.insert(0, 'tools'); import gen_completion as gc; "
+                "sys.stdout.write(gc.render('zsh'))",
+            ],
+            cwd=gc.ROOT,
+            env={**os.environ, "PYTHON_COLORS": color, "FORCE_COLOR": "1"},
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0, result.stderr
+        outputs.append(result.stdout)
+    assert outputs[0] == outputs[1]
 
 
 @pytest.mark.parametrize("shell", gc.SHELLS)

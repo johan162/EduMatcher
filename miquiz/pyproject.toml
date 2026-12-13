@@ -6,6 +6,10 @@
 #
 #   make install
 #   make test lint run
+# 
+# Setup poetry configuration
+# poetry config virtualenvs.in-project true
+# poetry install --with dev,docs
 
 [build-system]
 requires = ["poetry-core>=2.0"]

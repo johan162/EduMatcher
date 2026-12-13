@@ -8,12 +8,16 @@ This release hardens the matching engine and trading simulation around session b
 ### ✨ Additions
 - Added configurable miquiz question profiles with three, four or five statements per question
 - Added nixie-tube dashboard elements and refreshed miquiz screenshots and themes
+- The Web-site now has a section on `miquiz` on the "Learn" tab
+- Added downloadable Diploma after passed exam in `miquiz` 
+
 
 ### 🚀 Improvements
 - Improved engine market-maker seeding so quotes start from today's prices whenever the pre-open phase begins
 - Improved AI-trader swarm recovery by retrying gateway refusals and handling participant and protection behavior more safely
 - Improved market-simulation pacing and session-date handling across restarts and midnight
 - Improved miquiz installation guidance and moved installation toward pipx to avoid selecting releases incompatible with older Python environments
+- `miquiz` Can now upload gpg encrypted answer files directly
 
 ### 🐛 Bug Fixes
 - Fixed DAY orders, collars and breaker windows to remain scoped to their trading session across midnight

@@ -152,14 +152,22 @@ async def test_ws_sessions_gauge_returns_to_zero_after_close() -> None:
         {"type": "websocket.receive", "text": json.dumps({"api_key": TRADER_KEY})},
     ]
     sent: list[dict[str, Any]] = []
+    authenticated = asyncio.Event()
 
     async def receive() -> dict[str, Any]:
         if incoming:
             return incoming.pop(0)
+        await authenticated.wait()
+        assert app.state.health_metrics.ws_sessions["private"] == 1
+        assert engine._sinks["GW01"]
         return {"type": "websocket.disconnect", "code": 1000}
 
     async def send(message: dict[str, Any]) -> None:
         sent.append(message)
+        if message["type"] == "websocket.send":
+            payload = json.loads(message["text"])
+            if payload["type"] == "authenticated":
+                authenticated.set()
 
     scope = {
         "type": "websocket",
@@ -173,8 +181,9 @@ async def test_ws_sessions_gauge_returns_to_zero_after_close() -> None:
         "client": ("client", 1),
         "subprotocols": [],
     }
-    await asyncio.wait_for(app(scope, receive, send), timeout=1.0)
+    await asyncio.wait_for(app(scope, receive, send), timeout=10.0)
 
+    assert authenticated.is_set()
     assert app.state.health_metrics.ws_sessions["private"] == 0
     assert not engine._sinks["GW01"]
 

@@ -124,7 +124,7 @@ ICON_FILE = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
              'stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 20h16"/></svg>')
 
 
-def book_artifacts(book: dict, dl: Downloads) -> dict[str, tuple[str | None, str | None]]:
+def book_artifacts(book: dict[str, str], dl: Downloads) -> dict[str, tuple[str | None, str | None]]:
     """Per-format files are self-hosted (the GitHub release only carries the all-formats ZIP)."""
     v, stem, dist = dl.version, book["stem"], REPO / "docs" / "dist"
     names = {
@@ -139,7 +139,7 @@ def book_artifacts(book: dict, dl: Downloads) -> dict[str, tuple[str | None, str
     return out
 
 
-def books_download_html(books: list[dict], dl: Downloads) -> str:
+def books_download_html(books: list[dict[str, str]], dl: Downloads) -> str:
     rows = []
     for b in books:
         links = "".join(
@@ -167,6 +167,8 @@ def system_download_html(dl: Downloads) -> str:
     ]
     out = []
     for name, label, (href, size) in items:
+        if href is None:
+            raise ValueError(f"No download URL for {name}")
         out.append(
             f'<a class="file" href="{html.escape(href)}" download>{ICON_FILE}<span><span class="nm">{name}</span>'
             f'<br><span class="muted small">{label}</span></span><span class="sz">{size or "GitHub"}</span></a>'
@@ -191,7 +193,7 @@ def deck_download_html() -> str:
     return "\n".join(out)
 
 
-def intro_info(intro: dict) -> dict[str, str]:
+def intro_info(intro: dict[str, str]) -> dict[str, str]:
     """Facts about the general-introduction book, which is versioned independently of EduMatcher."""
     src = REPO / intro["source"]
     version = tomllib.loads((src / "version.toml").read_text())["config"]["version"]
@@ -209,7 +211,7 @@ def _links(items: dict[str, tuple[str | None, str | None]], title: str) -> str:
     )
 
 
-def intro_downloads_html(intro: dict, iv: str, dl: Downloads) -> str:
+def intro_downloads_html(intro: dict[str, str], iv: str, dl: Downloads) -> str:
     """Table rows for the introduction book: complete book, by part, quizzes (its own version `iv`)."""
     stem, dist, title = intro["stem"], REPO / intro["source"] / "dist", intro["title"]
     names = {"A4": f"{stem}_a4-{iv}.pdf", "B5": f"{stem}_b5-{iv}.pdf", "A4 dark": f"{stem}_dark_a4-{iv}.pdf",
@@ -262,7 +264,7 @@ def miquiz_downloads_html(dl: Downloads) -> str:
     return _links(items, "The miquiz Handbook")
 
 
-def books_cards_html(books: list[dict]) -> str:
+def books_cards_html(books: list[dict[str, str]]) -> str:
     out = []
     for b in books:
         entry = b["entry"].removesuffix("/index")
@@ -275,7 +277,7 @@ def books_cards_html(books: list[dict]) -> str:
     return "\n".join(out)
 
 
-def check_entries(books: list[dict], intro: dict) -> None:
+def check_entries(books: list[dict[str, str]], intro: dict[str, str]) -> None:
     missing = [b["entry"] for b in books if not (REPO / "docs" / f'{b["entry"]}.md').exists()]
     if not (REPO / "docs" / f'{intro["read_online"]}.md').exists():
         missing.append(intro["read_online"])
@@ -293,8 +295,8 @@ def render_pages(vars_: dict[str, str]) -> list[str]:
         if text.startswith("---\n"):
             head, text = text[4:].split("\n---\n", 1)
             for line in head.splitlines():
-                k, _, v = line.partition(":")
-                meta[k.strip()] = v.strip()
+                k, _, value = line.partition(":")
+                meta[k.strip()] = value.strip()
         page = src.stem
         v = dict(vars_)
         v["TITLE"] = html.escape(meta.get("title", "EduMatcher"))
