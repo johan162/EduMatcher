@@ -56,8 +56,8 @@ replaying that soak's messages. The other findings are by inspection, with
 line numbers given.
 
 Status: **In progress.** Decisions Q1–Q4 taken as recommended (Johan,
-2026-12-13). WP-AIS01, AIS05, AIS02, AIS03, AIS04 and AIS06 done
-2026-12-13, uncommitted (full suite 17 584 passed).
+2026-12-13). WP-AIS01–AIS07 done 2026-12-13, uncommitted (full suite
+17 596 passed). Next: WP-AIS08 (texts).
 
 ---
 
@@ -102,7 +102,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 4 | WP-AIS03 | Protection waits for the day's first trade | C4 | Q2 | 0.5 d | ☑ | 2026-12-13 |
 | 5 | WP-AIS04 | The reject breaker counts only the agent's own faults | C6 | Q4 | 0.5 d | ☑ | 2026-12-13 |
 | 6 | WP-AIS06 | Every participant keeps trying to log on; untracked live orders are warned about | C10, C11 | Q3 | 0.5 d | ☑ | 2026-12-13 |
-| 7 | WP-AIS07 | Bad input is refused with a message; read commands create nothing | C8, C9 | — | 0.5 d | ☐ | |
+| 7 | WP-AIS07 | Bad input is refused with a message; read commands create nothing | C8, C9 | — | 0.5 d | ☑ | 2026-12-13 |
 | 8 | WP-AIS08 | Texts say what the code does | D1–D5 | all | 0.5 d | ☐ | |
 
 Suggested order: **WP-AIS01 → AIS05 → AIS02 → AIS03 → AIS04 → AIS06 →
@@ -838,6 +838,32 @@ guide's paragraph on disconnects. Full suite 17 584 passed, 2 skipped;
 validate `NEWS_INJECT` before use.
 
 **Exit criteria.** Tests 1–4 pass; suites green.
+
+**Outcome (2026-12-13).** As planned.
+
+- `news_history.read_news_events`: a missing file is no news; an existing
+  one is opened with `open_news_readonly`. Only the writers (pm-market-sim)
+  create the database, and with it the one-time legacy `.jsonl` import, as
+  the architecture book's file-formats chapter already says.
+- `UnicodeDecodeError` is caught with the read errors in `load_preset_file`,
+  `load_swarm_config`, `load_sim_config` and `load_scenario` (each raising its
+  own error naming the file), and `load_sectors` returns `{}` for it.
+- `swarm_config._num` refuses non-finite numbers: `--presets a:nan`/`inf` and
+  a `.nan` in a swarm file (`budget`, `duration`, `failover_timeout`, a
+  weight) are `SwarmConfigError`s.
+- `MarketSim.command` checks a `NEWS_INJECT` before publishing
+  (`_news_problem`: `kind` one of `KINDS`, `sentiment` and `impact` finite
+  numbers, `credibility` a number if given) and answers a refused ack.
+
+Tests: the 12 new tests (pm-news past creates nothing, non-UTF-8 preset,
+swarm, sim and scenario files, `load_sectors`, NaN/inf weights, a NaN budget,
+three malformed `NEWS_INJECT`s) all failed first for the right reasons
+(`UnicodeDecodeError`, no error, `KeyError`/`ValueError`, the data dir
+created). `test_news_history_imports_existing_jsonl_once`, which read the
+history to trigger the import, now triggers it with a writer
+(`prune_news_events`), as pm-market-sim does. Full suite 17 596 passed, 2
+skipped; `make _check` clean. `pm-news past` in an empty data dir now leaves
+it empty.
 
 ### WP-AIS08 — Texts say what the code does (D1–D3, D5)
 

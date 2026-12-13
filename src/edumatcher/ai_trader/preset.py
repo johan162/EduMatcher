@@ -255,6 +255,8 @@ def load_preset_file(path: Path) -> Preset:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     except OSError as exc:
         raise PresetError(f"{path}: {exc.strerror or exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise PresetError(f"{path}: not UTF-8 text: {exc}") from exc
     except yaml.YAMLError as exc:
         raise PresetError(f"{path}: invalid YAML: {exc}") from exc
     return parse_preset(raw, str(path))

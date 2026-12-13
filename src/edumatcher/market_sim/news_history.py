@@ -171,7 +171,11 @@ def read_news_events(
         parameters.extend((_epoch_ns(start), _epoch_ns(end)))
     parameters.append(limit)
 
-    with closing(_connect(path)) as conn:
+    # A reader: no file is no news. Opening it to write would create it (and
+    # its schema) from an operator's shell, as that operator.
+    if not path.exists():
+        return []
+    with closing(open_news_readonly(path)) as conn:
         rows = conn.execute(
             f"""SELECT id, ts_ns, scope, targets, kind, status, headline,
                        sentiment, credibility, related_id

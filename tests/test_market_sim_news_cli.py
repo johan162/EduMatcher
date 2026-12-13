@@ -15,7 +15,11 @@ from edumatcher.market_sim.news_cli import (
     load_scenario,
     news_request,
 )
-from edumatcher.market_sim.news_history import append_news_event, read_news_events
+from edumatcher.market_sim.news_history import (
+    append_news_event,
+    prune_news_events,
+    read_news_events,
+)
 
 
 def test_request_shapes() -> None:
@@ -236,8 +240,12 @@ def test_news_history_imports_existing_jsonl_once(tmp_path: Path) -> None:
     }
     legacy.write_text(json.dumps(event) + "\n", encoding="utf-8")
 
+    # pm-market-sim's first write creates the database and imports it; a
+    # read creates nothing (WP-AIS07).
+    prune_news_events(path, 0)
     assert read_news_events(path, limit=10)[0]["headline"] == "Market headline"
     legacy.write_text("{}\n", encoding="utf-8")
+    prune_news_events(path, 0)
     assert len(read_news_events(path, limit=10)) == 1
 
 
@@ -264,3 +272,26 @@ def test_news_history_keeps_reused_ids_after_restart(tmp_path: Path) -> None:
         "Event after restart",
         "First event",
     ]
+
+
+# --- WP-AIS07: read commands create nothing; bad input is refused --------------
+
+
+def test_past_in_an_empty_data_dir_creates_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import edumatcher.market_sim.news_cli as cli
+
+    db = tmp_path / "data" / "market_sim_news.db"
+    monkeypatch.setattr(cli, "NEWS_HISTORY_DB", db)
+    monkeypatch.setattr(cli, "_session_timezone", lambda: "UTC")
+    cli.main(["past"])
+    assert capsys.readouterr().out.strip() == "No news events found."
+    assert not (tmp_path / "data").exists()
+
+
+def test_a_scenario_that_is_not_utf8_is_refused_by_name(tmp_path: Path) -> None:
+    bad = tmp_path / "s.yaml"
+    bad.write_bytes(b"version: 1\nsteps: []\n\xff\n")
+    with pytest.raises(NewsError, match="s.yaml"):
+        load_scenario(bad)

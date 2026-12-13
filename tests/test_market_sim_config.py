@@ -147,3 +147,24 @@ def test_load_sectors(tmp_path: Path) -> None:
     )
     assert load_sectors(path) == {"TECH": frozenset({"AAPL", "MSFT"})}
     assert load_sectors(tmp_path / "missing.yaml") == {}
+
+
+# --- WP-AIS07: a file that is not UTF-8 -----------------------------------------
+
+
+def test_a_sim_config_that_is_not_utf8_is_refused_by_name(tmp_path: Path) -> None:
+    from edumatcher.market_sim.config import SimConfigError, load_sim_config
+
+    f = tmp_path / "market_sim.yaml"
+    f.write_bytes(b"version: 1\n# \xff\n")
+    with pytest.raises(SimConfigError, match="market_sim.yaml"):
+        load_sim_config(f, {"AAPL"})
+
+
+def test_sectors_of_a_file_that_is_not_utf8_are_none(tmp_path: Path) -> None:
+    """Read in every swarm worker's start: it must not crash the worker."""
+    from edumatcher.market_sim.config import load_sectors
+
+    f = tmp_path / "market_sim.yaml"
+    f.write_bytes(b"symbols: {AAPL: {sector: TECH}}\n# \xff\n")
+    assert load_sectors(f) == {}

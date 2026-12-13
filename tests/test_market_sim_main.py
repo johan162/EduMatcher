@@ -259,3 +259,22 @@ def test_a_status_reply_of_the_phase_already_followed_changes_nothing() -> None:
     sim.on_session_status(_status(state_since=_iso(NOW - 50)), NOW)
     span, fraction = sim._day(NOW)
     assert span == 600.0 and fraction == pytest.approx(100 / 600)
+
+
+# --- WP-AIS07: a malformed command is refused, not fatal -----------------------
+
+
+@pytest.mark.parametrize(
+    "news",
+    [
+        {"scope": "SYMBOL", "targets": ["S0"], "sentiment": 0.5, "impact": 0.1},
+        {"scope": "SYMBOL", "targets": ["S0"], "kind": "EARNINGS", "sentiment": "lots", "impact": 0.1},  # fmt: skip
+        {"scope": "SYMBOL", "targets": ["S0"], "kind": "EARNINGS", "sentiment": 0.5},
+    ],
+)
+def test_a_malformed_news_inject_is_refused(news: dict[str, object]) -> None:
+    sim = _sim(admins=frozenset({"OPS01"}))
+    frames = sim.command({"gateway_id": "OPS01", "command_id": "c", "action": "NEWS_INJECT", "news": news}, 0.0)  # fmt: skip
+    topic, ack = decode(frames[-1])
+    assert topic == "sim.command_ack.OPS01" and ack["accepted"] is False
+    assert sim.news.seq == 0  # nothing published

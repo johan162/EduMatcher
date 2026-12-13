@@ -69,7 +69,7 @@ from edumatcher.messaging.bus import (
     make_puller,
     make_pusher,
 )
-from edumatcher.market_sim.news import NewsDesk, Rumour
+from edumatcher.market_sim.news import KINDS, NewsDesk, Rumour
 from edumatcher.market_sim.news_history import (
     NEWS_HISTORY_DB,
     append_engine_observation,
@@ -392,7 +392,7 @@ class MarketSim:
                 return [ack(False, "NEWS_INJECT needs news")]
             scope = str(req.get("scope", ""))
             targets = [str(t).upper() for t in req.get("targets") or []]
-            problem = self._check_targets(scope, targets)
+            problem = self._check_targets(scope, targets) or _news_problem(req)
             if problem:
                 return [ack(False, problem)]
             event, moves = self.news.publish(
@@ -465,6 +465,25 @@ def _config_prices(engine: Any) -> dict[str, float]:
         if prices:
             out[sym] = sum(prices) / len(prices)
     return out
+
+
+def _news_problem(req: dict[str, Any]) -> str:
+    """Why a NEWS_INJECT's news cannot be published, or "" (pm-news sends
+    only valid ones; a hand-made command must not end the process)."""
+    if req.get("kind") not in KINDS:
+        return f"kind must be one of {', '.join(KINDS)}"
+    for key in ("sentiment", "impact"):
+        value = req.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return f"{key} must be a number"
+        if not math.isfinite(value):
+            return f"{key} must be finite"
+    credibility = req.get("credibility")
+    if credibility is not None and (
+        isinstance(credibility, bool) or not isinstance(credibility, (int, float))
+    ):
+        return "credibility must be a number"
+    return ""
 
 
 class Runner:

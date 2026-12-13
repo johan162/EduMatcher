@@ -217,7 +217,7 @@ def load_scenario(path: Path) -> list[Step]:
     """
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         raise NewsError(f"cannot read {path}: {exc}") from exc
     if not isinstance(raw, dict) or raw.get("version") != 1:
         raise NewsError(f"{path}: a mapping with version: 1 is required")

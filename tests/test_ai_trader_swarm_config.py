@@ -156,3 +156,32 @@ def test_shipped_swarm_files_match_their_participants(example: str) -> None:
 
 def test_every_example_ships_a_swarm_file() -> None:
     assert len(list(EXAMPLES.glob("*/swarm.yaml"))) == 8
+
+
+# --- WP-AIS07: bad input is refused with a message -----------------------------
+
+
+@pytest.mark.parametrize("weight", ["nan", "inf"])
+def test_a_weight_that_is_not_a_finite_number_is_refused(weight: str) -> None:
+    from edumatcher.ai_trader.swarm_config import SwarmConfigError, parse_presets_flag
+
+    with pytest.raises(SwarmConfigError):
+        parse_presets_flag(f"noise-retail:{weight},scalper:1")
+
+
+def test_a_swarm_file_with_a_nan_budget_is_refused(tmp_path: Path) -> None:
+    from edumatcher.ai_trader.swarm_config import SwarmConfigError, load_swarm_config
+
+    f = tmp_path / "swarm.yaml"
+    f.write_text("version: 1\nbudget: .nan\n")
+    with pytest.raises(SwarmConfigError, match="budget"):
+        load_swarm_config(f)
+
+
+def test_a_swarm_file_that_is_not_utf8_is_refused_by_name(tmp_path: Path) -> None:
+    from edumatcher.ai_trader.swarm_config import SwarmConfigError, load_swarm_config
+
+    f = tmp_path / "swarm.yaml"
+    f.write_bytes(b"version: 1\n# \xff\n")
+    with pytest.raises(SwarmConfigError, match="swarm.yaml"):
+        load_swarm_config(f)

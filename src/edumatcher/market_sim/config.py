@@ -135,7 +135,7 @@ def _params(where: str, raw: Any, allowed: set[str]) -> dict[str, Any]:
 def load_sim_config(path: Path, engine_symbols: set[str]) -> SimConfig:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SimConfigError(f"cannot read {path}: {exc}") from exc
     except yaml.YAMLError as exc:
         raise SimConfigError(f"{path} is not valid YAML: {exc}") from exc
@@ -210,7 +210,7 @@ def load_sectors(path: Path) -> dict[str, frozenset[str]]:
     one): which symbols a SECTOR headline is about. Nothing secret."""
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except OSError, yaml.YAMLError:
+    except OSError, UnicodeDecodeError, yaml.YAMLError:
         return {}
     out: dict[str, set[str]] = {}
     symbols = raw.get("symbols") if isinstance(raw, dict) else None
