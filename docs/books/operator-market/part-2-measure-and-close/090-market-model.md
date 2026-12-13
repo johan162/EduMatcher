@@ -62,8 +62,11 @@ For each symbol, one step of trading time Δ (in days) moves the log value by
 The model steps only during continuous trading. A day's variance accrues over
 the continuous phase *as the engine reports it* — from its start to the
 scheduler's countdown to the close — so a day compressed with
-`pm-scheduler --speed` moves as much as a real one. Without a countdown (no
-scheduler, or `pm-scheduler --now`) a 6.5-hour day is assumed.
+`pm-scheduler --speed` moves as much as a real one. A `pm-market-sim` that
+starts, or restarts, during continuous trading takes the phase's start and the
+countdown from the engine's session status, so it keeps the day's pace too.
+Without a countdown (no scheduler, or `pm-scheduler --now`) a 6.5-hour day is
+assumed.
 
 Every source of randomness is its own stream seeded from the model seed, so a
 run is reproducible and adding a symbol does not change the others' paths.

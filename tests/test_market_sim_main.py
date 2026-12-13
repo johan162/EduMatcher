@@ -203,3 +203,59 @@ def test_deviations_widest_first() -> None:
     out = deviations({"A": 100.0, "B": 50.0, "C": 10.0}, {"A": 101.0, "B": 45.0})
     assert [s for s, _ in out] == ["B", "A"]
     assert out[0][1] == pytest.approx(math.log(0.9))
+
+
+# --- WP-AIS05: the day's pace after a restart ----------------------------------
+
+
+def _iso(t: float) -> str:
+    from datetime import UTC, datetime
+
+    return datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+NOW = 1_800_000_000.0
+
+
+def _status(state: str = "CONTINUOUS", **extra: object) -> dict[str, object]:
+    return {"state": state, "sessions_enabled": True, **extra}
+
+
+def test_a_restart_mid_session_keeps_the_days_length() -> None:
+    """Started in continuous trading (an EM_SPEED=24 day: 978 s), the sim
+    learns the phase's start and the close from the status reply."""
+    sim = _sim()
+    sim.on_session_status(
+        _status(state_since=_iso(NOW - 300), next={"state": "CLOSING_AUCTION", "at": _iso(NOW + 678)}),  # fmt: skip
+        NOW,
+    )
+    span, fraction = sim._day(NOW)
+    assert span == pytest.approx(978.0, abs=0.01)
+    assert fraction == pytest.approx(300 / 978, abs=1e-4)
+    assert sim.running and sim.due(NOW + 1.0)
+
+
+def test_an_engine_restart_mid_session_keeps_the_days_length() -> None:
+    sim = _sim()
+    sim.on_session("CONTINUOUS", NOW + 678, NOW - 300)
+    sim.session = None  # system.startup_recovery: re-read the session
+    sim.on_session_status(
+        _status(state_since=_iso(NOW - 300), next={"state": "CLOSING_AUCTION", "at": _iso(NOW + 678)}),  # fmt: skip
+        NOW,
+    )
+    assert sim._day(NOW)[0] == pytest.approx(978.0, abs=0.01)
+
+
+def test_a_status_without_since_or_next_assumes_the_default_day() -> None:
+    sim = _sim()
+    sim.on_session_status(_status(), NOW)
+    assert sim._day(NOW) == (DEFAULT_DAY_SEC, None)
+
+
+def test_a_status_reply_of_the_phase_already_followed_changes_nothing() -> None:
+    sim = _sim()
+    sim.on_session("CLOSING_AUCTION", None, NOW - 1000)
+    sim.on_session("CONTINUOUS", NOW + 500, NOW - 100)
+    sim.on_session_status(_status(state_since=_iso(NOW - 50)), NOW)
+    span, fraction = sim._day(NOW)
+    assert span == 600.0 and fraction == pytest.approx(100 / 600)

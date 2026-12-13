@@ -56,7 +56,8 @@ replaying that soak's messages. The other findings are by inspection, with
 line numbers given.
 
 Status: **In progress.** Decisions Q1–Q4 taken as recommended (Johan,
-2026-12-13). WP-AIS01 done 2026-12-13, uncommitted (full suite 17 559 passed).
+2026-12-13). WP-AIS01 and WP-AIS05 done 2026-12-13, uncommitted (full suite
+17 563 passed).
 
 ---
 
@@ -96,7 +97,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | # | WP | Content | Findings | Depends on | Est. | Status | Done on |
 |---|---|---|---|---|---|---|---|
 | 1 | WP-AIS01 | Every gateway refusal reaches the order it refused | C1, C2 | — | 0.5 d | ☑ | 2026-12-13 |
-| 2 | WP-AIS05 | pm-market-sim keeps the day's pace after a restart | C7, D4 | — | 0.5 d | ☐ | |
+| 2 | WP-AIS05 | pm-market-sim keeps the day's pace after a restart | C7, D4 | — | 0.5 d | ☑ | 2026-12-13 |
 | 3 | WP-AIS02 | Agents price inside the engine's collar | C3, C5 | Q1 | 1 d | ☐ | |
 | 4 | WP-AIS03 | Protection waits for the day's first trade | C4 | Q2 | 0.5 d | ☐ | |
 | 5 | WP-AIS04 | The reject breaker counts only the agent's own faults | C6 | Q4 | 0.5 d | ☐ | |
@@ -624,6 +625,23 @@ sentence (D4).
 
 **Exit criteria.** Tests 1–4 pass; the repro script's second row gives the
 first row's sd (within sampling); market_sim suites green.
+
+**Outcome (2026-12-13).** `MarketSim.on_session_status(payload, now)` reads
+the reply's `state`, `state_since` and `next.at`; `on_session` takes an
+optional `since`, used for a phase first seen mid-way (at startup, or after
+`system.startup_recovery` reset the session), and fills a missing
+`phase_since` when the same phase is reported again. `Runner._on_engine`
+hands the status reply to it instead of passing `next_at=None`. A phase seen
+start to finish (`session.state`) is unchanged.
+
+Tests (`tests/test_market_sim_main.py`): all four failed first on the missing
+`on_session_status`; tests 3 and 4 pin unchanged behaviour but go through the
+new entry point, so they could only pass with it. The repro script's
+restarted sim now uses a 978 s day and moves with sd 0.0164, the same as the
+one that saw the phase start (was 23 400 s and 0.0029). Docs: the operator
+chapter's countdown paragraph (D4); the AI Traders book's "a compressed day
+moves as much as a real one" is now true after a restart too, unchanged.
+Full suite 17 563 passed, 2 skipped; `make _check` clean.
 
 ### WP-AIS02 — Agents price inside the engine's collar (C3, C5; after Q1)
 

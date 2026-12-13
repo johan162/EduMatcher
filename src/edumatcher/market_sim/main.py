@@ -204,17 +204,27 @@ class MarketSim:
         self._last_step: float | None = None
 
     # --- session ----------------------------------------------------------------
-    def on_session(self, state: str, next_at: float | None, now: float) -> bool:
-        """Follow the engine's session; True when the phase changed."""
+    def on_session(
+        self,
+        state: str,
+        next_at: float | None,
+        now: float,
+        since: float | None = None,
+    ) -> bool:
+        """Follow the engine's session; True when the phase changed. *since*
+        is when the engine entered *state*, for a phase first seen mid-way."""
         state = state.upper()
         if state == self.session:
             if next_at is not None:
                 self.next_at = next_at
+            if self.phase_since is None and since is not None:
+                self.phase_since = since
             return False
         previous = self.session
         self.session = state
-        # A phase first seen mid-way (at startup) has no known start.
-        self.phase_since = now if previous is not None else None
+        # A phase first seen mid-way (at startup, or re-read after an engine
+        # restart) starts when the engine says it did, if it says.
+        self.phase_since = now if previous is not None else since
         self.next_at = next_at
         if previous == "CLOSED":
             self.model.overnight()
@@ -223,6 +233,16 @@ class MarketSim:
             self._last_step = now
         self._prune_news(now)
         return True
+
+    def on_session_status(self, payload: dict[str, Any], now: float) -> bool:
+        """Follow the engine's answer to a session-state request: the phase,
+        when it began (``state_since``) and the next transition (``next``).
+        Without them a restart in continuous trading would take the day for
+        the 6.5-hour default, 24 times too slow at ``EM_SPEED=24``."""
+        nxt = payload.get("next")
+        at = _parse_iso(nxt.get("at")) if isinstance(nxt, dict) else None
+        since = _parse_iso(payload.get("state_since"))
+        return self.on_session(str(payload.get("state", "")), at, now, since)
 
     @property
     def running(self) -> bool:
@@ -528,7 +548,7 @@ class Runner:
                 )
                 save_state(self.state_path, self.sim.saved())
         elif topic == topic_session_status(GATEWAY_ID):
-            self.sim.on_session(str(payload.get("state", "")), None, now)
+            self.sim.on_session_status(payload, now)
         elif topic == TOPIC_STARTUP_RECOVERY:
             log.warning("engine restarted; re-reading its session")
             self.sim.session = None  # asked again until it answers
