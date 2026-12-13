@@ -57,6 +57,14 @@ The *Pool check* on the right updates as you type and says whether the
 active bank can satisfy the profile. A yellow note warns when a student
 could have seen most of a real exam's questions in practice.
 
+*Statements per question* is 3, 4 or 5. Every question in the bank has
+five; with 3 or 4, each exam shows a random choice of them, always with at
+least one true statement. A question is then worth the number of true
+statements shown, so two students can have different maximum scores, and the
+pass mark applies to each one's own maximum. An explanation that refers to a
+statement the student did not get quotes it. Changing the setting does not
+affect exams already started.
+
 | Light | Dark |
 |---|---|
 | ![Profile editor, light theme](images/admin-profile-light.webp) | ![Profile editor, dark theme](images/admin-profile-dark.webp) |

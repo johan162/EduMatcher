@@ -26,7 +26,14 @@ from miquiz.clock import Clock
 from miquiz.db import Connection, transaction
 from miquiz.deps import get_clock, get_db
 from miquiz.flash import Message
-from miquiz.profiles import DIFFICULTIES, SOURCES, Kind, Profile
+from miquiz.profiles import (
+    DIFFICULTIES,
+    MAX_STATEMENTS,
+    MIN_STATEMENTS,
+    SOURCES,
+    Kind,
+    Profile,
+)
 from miquiz.routes.common import existing_id, redirect_with_flash
 from miquiz.templating import render
 
@@ -54,6 +61,7 @@ FLOORS = {
     "exam": "Exam total only (a bad question can cost points)",
 }
 NUMERICAL = {"include": "Include", "exclude": "Leave out", "only": "Only numerical"}
+STATEMENTS = {n: str(n) for n in range(MIN_STATEMENTS, MAX_STATEMENTS + 1)}
 
 
 @router.get("/admin/profiles")
@@ -99,6 +107,7 @@ def _editor(
             "feedback": FEEDBACK,
             "floors": FLOORS,
             "numerical": NUMERICAL,
+            "statements": STATEMENTS,
             "prerequisites": profile_store.all_profiles(
                 conn, kind="practice", live_only=True
             ),

@@ -24,6 +24,7 @@ LABELS = {
     "name": "Name",
     "description": "Description",
     "question_count": "Number of questions",
+    "statements_per_question": "Statements per question",
     "areas": "Areas",
     "per_area_counts": "Questions per area",
     "difficulties": "Difficulties",
@@ -126,6 +127,7 @@ def parse(
         data["difficulty_mix"] = _counts(form, "mix.", DIFFICULTIES, p)
     for key in (
         "question_count",
+        "statements_per_question",
         "pass_percent",
         "full_detail_attempts",
         "time_limit_minutes",

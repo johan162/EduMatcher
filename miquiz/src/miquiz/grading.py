@@ -15,9 +15,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from miquiz.profiles import Profile
-
-STATEMENTS = 5
+from miquiz.profiles import MAX_STATEMENTS, MIN_STATEMENTS, Profile
 
 
 @dataclass(frozen=True)
@@ -25,9 +23,9 @@ class GradeItem:
     """One attempt item as grading needs it.
 
     ``correct`` holds the true/false flags in *displayed* order (letter A
-    first), i.e. after the attempt's statement shuffle; ``selected`` is the
-    stored bitmask with bit 0 = A. ``max_points`` must equal the number of
-    true statements (answers.max_points, 1..5).
+    first), i.e. after the attempt's statement shuffle, for the 3 to 5
+    statements the attempt showed; ``selected`` is the stored bitmask with
+    bit 0 = A. ``max_points`` must equal the number of true statements shown.
     """
 
     question_id: str
@@ -38,13 +36,15 @@ class GradeItem:
     book_refs: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        if len(self.correct) != STATEMENTS:
-            raise ValueError(f"{self.question_id}: needs {STATEMENTS} statements")
-        if not 0 <= self.selected < 1 << STATEMENTS:
+        shown = len(self.correct)
+        if not MIN_STATEMENTS <= shown <= MAX_STATEMENTS:
+            raise ValueError(
+                f"{self.question_id}: needs {MIN_STATEMENTS} to "
+                f"{MAX_STATEMENTS} statements"
+            )
+        if not 0 <= self.selected < 1 << shown:
             raise ValueError(f"{self.question_id}: selection out of range")
-        if not 1 <= self.max_points <= STATEMENTS or self.max_points != sum(
-            self.correct
-        ):
+        if self.max_points < 1 or self.max_points != sum(self.correct):
             raise ValueError(
                 f"{self.question_id}: max_points {self.max_points} does not match "
                 f"{sum(self.correct)} true statements"

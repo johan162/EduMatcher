@@ -358,8 +358,16 @@ def items_csv(
             "; ".join(q.flags),
             " ".join(str(v) for v in q.versions),
         ]
-        for s in q.statements[:5]:
-            cells += ["true" if s.correct else "false", f"{s.mark_rate:.3f}"]
+        # By number, not position: a profile that shows fewer statements can
+        # leave some of them without any data.
+        numbered = {s.number: s for s in q.statements}
+        for k in range(1, 6):
+            s = numbered.get(k)
+            cells += (
+                ["", ""]
+                if s is None
+                else ["true" if s.correct else "false", f"{s.mark_rate:.3f}"]
+            )
         rows.append(cells)
     return _csv(conn, "items.csv", header, rows)
 

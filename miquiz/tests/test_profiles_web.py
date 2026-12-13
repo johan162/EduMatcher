@@ -70,6 +70,7 @@ def editor_form(**changes: str | list[str]) -> dict[str, Any]:
         "description": "",
         "quota": "none",
         "question_count": "10",
+        "statements_per_question": "5",
         "difficulties": ["Easy", "Medium", "Hard"],
         "sources": ["quiz", "knowledge_check"],
         "numerical": "include",
@@ -534,3 +535,27 @@ def test_a_bank_file_over_its_limit_is_named_not_a_bare_413(
     text = parse(response.text).find("main").text()
     assert "questions.json is larger than the 5 MB limit" in text
     assert count(db, "bank_version") == 0
+
+
+def test_the_editor_saves_statements_per_question(
+    web: Web, db: Connection, active: int
+) -> None:
+    web.post_follow(
+        "/admin/profiles/new?kind=practice", editor_form(statements_per_question="3")
+    )
+    [stored] = profile_store.all_profiles(db)
+    assert stored.profile.statements_per_question == 3
+    page = web.get(f"/admin/profiles/{stored.id}").text
+    assert '<option value="3" selected>3</option>' in page
+    # a refused form keeps the choice
+    refused = web.post(
+        f"/admin/profiles/{stored.id}",
+        editor_form(statements_per_question="4", pass_percent="0"),
+    )
+    assert refused.status_code == 400
+    assert '<option value="4" selected>4</option>' in refused.text
+    refused = web.post(
+        f"/admin/profiles/{stored.id}", editor_form(statements_per_question="2")
+    )
+    assert refused.status_code == 400
+    assert "Statements per question" in refused.text

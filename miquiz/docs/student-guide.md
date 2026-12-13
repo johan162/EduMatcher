@@ -49,8 +49,8 @@ exam and start the real one in one step.
 
 ## 4. Answering
 
-Every question has five statements. **Mark every statement you think is
-true.** Each true statement you mark earns a point and each false one you
+A question has three, four or five statements, as your teacher chose; at
+least one of them is true. **Mark every statement you think is true.** Each true statement you mark earns a point and each false one you
 mark costs two, so leave a statement unmarked if you are unsure. Your
 score never goes below zero: per question, or for the exam as a whole,
 as your teacher chose.
@@ -63,7 +63,8 @@ as your teacher chose.
 - **Flag** a question to come back to it. The numbered tiles at the bottom
   take you to any question, and show which ones you have answered and
   flagged.
-- **Keyboard:** keys **1–5** mark statements A–E and **←/→** go to the
+- **Keyboard:** keys **1–5** mark statements A–E (fewer if
+  the question has fewer) and **←/→** go to the
   previous or next question while you are in the question. Untick
   *Keys 1–5, ← →* in the bar to switch them off. Tab, Space and Enter work
   everywhere too.

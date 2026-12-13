@@ -250,3 +250,19 @@ def test_an_open_real_attempt_reads_in_progress_and_is_not_counted(
         "in progress",
         0,
     )
+
+
+def test_items_csv_keeps_statement_columns_when_some_were_not_shown(
+    web: Web, db: Connection, active: int
+) -> None:
+    make(db, "real", statements_per_question=3)
+    aid = sit(db, make_account(db, "dan@school.se"), "real", right=True)
+    header, *rows = rows_of(web.get("/admin/reports/items.csv").content)
+    by_id = {r[0]: dict(zip(header, r, strict=True)) for r in rows}
+    for it in attempts.items(db, aid):
+        row = by_id[it.question_id]
+        correct = {s.statement_id[-1]: s.correct for s in it.statements}
+        for k in "12345":
+            expected = {None: "", True: "true", False: "false"}[correct.get(k)]
+            assert row[f"statement_{k}_correct"] == expected
+    assert web.get("/admin/statistics").status_code == 200

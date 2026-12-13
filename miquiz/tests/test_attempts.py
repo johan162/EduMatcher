@@ -567,3 +567,43 @@ def test_a_start_reads_the_bank_questions_once(
     monkeypatch.setattr(json, "loads", counting)
     attempts.start(db, student, "practice", NOW)
     assert len(parsed) == 1
+
+
+# --- fewer statements per question ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("shown", [3, 4])
+@pytest.mark.parametrize("kind", ["practice", "real"])
+def test_a_profile_can_show_fewer_statements(
+    db: Connection, active: int, student: int, kind: Kind, shown: int
+) -> None:
+    default(
+        db, kind, make(db, "P", kind, question_count=60, statements_per_question=shown)
+    )
+    aid = attempts.start(db, student, kind, NOW, seed=3)
+    found = attempts.items(db, aid)
+    for i in found:
+        ids = {s.statement_id for s in i.statements}
+        left_out = {sid for sid, _ in i.omitted}
+        assert (len(ids), len(left_out)) == (shown, 5 - shown)
+        assert len(ids | left_out) == 5
+        assert i.max_points == sum(s.correct for s in i.statements) >= 1
+    answer_all(db, aid, student, right=True)
+    attempts.submit(db, aid, student, NOW)
+    a = attempts.get(db, aid)
+    assert a is not None and a.passed
+    assert a.score == a.max_score == sum(i.max_points for i in found)
+
+
+def test_a_mark_on_a_statement_not_shown_is_refused(
+    db: Connection, active: int, student: int
+) -> None:
+    default(db, "practice", make(db, "P", statements_per_question=3))
+    aid = attempts.start(db, student, "practice", NOW)
+    for bad in (-1, 8, 16):
+        with pytest.raises(AttemptError, match="not possible"):
+            attempts.save_answer(
+                db, aid, student, 1, selected=bad, flagged=False, now=NOW
+            )
+    attempts.save_answer(db, aid, student, 1, selected=7, flagged=False, now=NOW)
+    attempts.submit(db, aid, student, NOW)  # still gradable

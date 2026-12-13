@@ -436,3 +436,43 @@ def test_every_reason_has_a_sentence(reason: eligibility.Reason) -> None:
     assert text.endswith(".") and text != "You cannot start this exam now."
     if reason in (eligibility.Reason.COOLDOWN, eligibility.Reason.WINDOW_NOT_OPEN):
         assert "2026-12-10 10:00" in text  # in the school zone
+
+
+def test_an_exam_with_three_statements_per_question(
+    student: Web, db: Connection, active: int
+) -> None:
+    pid = make(
+        db,
+        "Short",
+        question_count=60,
+        statements_per_question=3,
+        feedback_level="full",
+    )
+    default(db, "practice", pid)
+    facts = student.page("/student").find("section", id="card-practice").text()
+    assert "3 per question" in facts
+    aid = start(student)
+    found = attempts.items(db, aid)
+    for item in found:
+        response = student.get(f"/student/attempt/{aid}/q/{item.pos}")
+        page = parse(response.text)
+        assert len(page.find_all("input", name="s")) == 3
+        assert "Keys 1–3" in response.text
+        # Nothing on the exam page tells that there are other statements.
+        for _, text in item.omitted:
+            assert str(render_inline(text)) not in response.text
+    bad = htmx(student, f"/student/attempt/{aid}/q/1", {"s": ["E"]})
+    assert bad.status_code == 400
+    student.post(f"/student/attempt/{aid}/submit")
+    result = student.get(f"/student/results/{aid}")
+    assert result.status_code == 200
+    # A note quotes a statement that was left out, and no raw id is shown.
+    assert not re.search(r"\{(KC|QZ)-", result.text)
+    quoted = [
+        text
+        for i in found
+        for sid, text in i.omitted
+        if i.note and f"{{{sid}}}" in i.note
+    ]
+    assert quoted
+    assert all(f"“{render_inline(text)}”" in result.text for text in quoted)

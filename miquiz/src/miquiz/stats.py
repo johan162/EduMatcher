@@ -15,7 +15,8 @@ Definitions:
 - *discrimination* is the Pearson (point-biserial when the item is all or
   nothing) correlation between the score fraction and the attempt's percent
   *without that item*, so an item does not correlate with itself;
-- a statement's *marking rate* is the share of attempts that marked it.
+- a statement's *marking rate* is the share of the attempts that showed
+  it in which it was marked.
 """
 
 from __future__ import annotations
@@ -264,7 +265,12 @@ class StatementStat:
     statement_id: str
     text: str
     correct: bool
-    mark_rate: float  # 0..1
+    mark_rate: float  # 0..1, of the attempts that showed it
+
+    @property
+    def number(self) -> int:
+        """Its number in the bank, 1 to 5: the last part of the id."""
+        return int(self.statement_id.rpartition("-")[2])
 
 
 @dataclass(frozen=True)
