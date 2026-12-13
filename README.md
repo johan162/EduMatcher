@@ -117,7 +117,14 @@ Config builder   :  http://localhost:8092
 
 ## Run from a plain Python pip/x 
 
-Prefer a Python package? `pipx install edumatcher`, then `pm-setup`. The web
+Prefer a Python package? With [pipx 1.18 or later](https://johan162.github.io/EduMatcher/books/operator-setup/part-1-install-and-deploy/010-installation/#pipx-commands-on-your-own-machine):
+
+```bash
+pipx install --python 3.14 --fetch-python missing edumatcher
+pm-setup
+```
+
+This downloads Python 3.14 for EduMatcher alone if you do not have it. The web
 applications are not in the package, but they are published as ready-built
 containers and can be run next to your pipx exchange (plain or simulation) with
 `curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --guis`.

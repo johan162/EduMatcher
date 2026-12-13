@@ -15,7 +15,7 @@ and works without internet access.
 | Guide | For |
 |---|---|
 | [Installing](docs/install.md) | Running it from GHCR or natively; the data directory, configuration, HTTPS |
-| [Running without a container](docs/install-package.md) | Installing the PyPI package with uv; a Linux service, backups and upgrades |
+| [Running without a container](docs/install-package.md) | Installing the PyPI package with pipx; a Linux service, backups and upgrades |
 | [Running a course](docs/operations.md) | Time zone, student accounts and claim codes, privacy notice, backup and restore, upgrades, the end of a course |
 | [Admin guide](docs/admin-guide.md) | A one-page tour for teachers |
 | [Student guide](docs/student-guide.md) | A one-page tour for students |
@@ -34,11 +34,10 @@ account and prints the address to open. Afterwards `~/.miquiz/miquiz.sh`
 manages it (`status`, `backup`, `upgrade`, …). See
 [docs/install.md](docs/install.md).
 
-Without a container, with [uv](https://docs.astral.sh/uv/) (it fetches
-Python 3.14 if needed):
+Without a container, with Python 3.14 and [pipx](https://pipx.pypa.io/):
 
 ```bash
-uv tool install edumatcher-miquiz
+pipx install edumatcher-miquiz
 export MIQUIZ_DATA_DIR=~/miquiz-data
 miquiz-admin init && miquiz-admin create-admin --email you@school.se --name "Your Name"
 miquiz-srv

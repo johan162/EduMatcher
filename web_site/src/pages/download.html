@@ -45,9 +45,9 @@ nav: download
       </div>
       <div class="card method rv">
         <div class="head"><h3>Python package</h3><span class="badge" style="background:transparent;color:var(--muted);border-color:var(--line-strong)">PyPI</span></div>
-        <p class="muted small">Python {{PYTHON}}+. Installs the engine, gateways and terminal tools; the browser apps are container images.</p>
-        <div class="cmd" style="margin:0;max-width:none"><span class="prompt">$</span><code id="c3">pipx install edumatcher &amp;&amp; pm-setup</code><button class="copy" data-copy="#c3">copy</button></div>
-        <p class="muted small" style="margin:0">Pin this release: <code>pipx install edumatcher=={{VERSION}}</code></p>
+        <p class="muted small">Needs <a href="docs/books/operator-setup/part-1-install-and-deploy/010-installation/#pipx-commands-on-your-own-machine">pipx 1.18 or later</a>, which fetches Python {{PYTHON}} if you lack it. Installs the engine, gateways and terminal tools; the browser apps are container images.</p>
+        <div class="cmd" style="margin:0;max-width:none"><span class="prompt">$</span><code id="c3">pipx install --python {{PYTHON}} --fetch-python missing edumatcher &amp;&amp; pm-setup</code><button class="copy" data-copy="#c3">copy</button></div>
+        <p class="muted small" style="margin:0">Pin this release: end the install with <code>edumatcher=={{VERSION}}</code></p>
       </div>
       <div class="card method rv d1">
         <div class="head"><h3>From source</h3><span class="badge" style="background:transparent;color:var(--muted);border-color:var(--line-strong)">hackers</span></div>

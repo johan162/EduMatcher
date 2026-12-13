@@ -319,11 +319,11 @@ Image: ${IMAGE}:${VERSION}\"" "Creating annotated tag ${TAG}"
 		echo "   Image:   ${IMAGE}:${VERSION}, :${VERSION%.*} and :latest"
 		echo "   Install: curl -fsSL ${INSTALL_URL} | bash     (reports 'latest release: ${VERSION}')"
 		echo "   Upgrade: ~/.miquiz/miquiz.sh upgrade"
-		echo "   PyPI:    uv tool install edumatcher-miquiz     (upgrade: uv tool upgrade edumatcher-miquiz)"
+		echo "   PyPI:    pipx install edumatcher-miquiz     (upgrade: pipx upgrade edumatcher-miquiz)"
 	else
 		echo "   Image:   ${IMAGE}:${VERSION} (a release candidate: latest is not moved)"
 		echo "   Install: curl -fsSL ${INSTALL_URL} | bash -s -- --version ${VERSION}"
-		echo "   PyPI:    uv tool install edumatcher-miquiz==${VERSION}     (a pre-release)"
+		echo "   PyPI:    pipx install edumatcher-miquiz==${VERSION}     (a pre-release)"
 	fi
 	echo ""
 }

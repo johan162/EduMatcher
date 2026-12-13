@@ -8,7 +8,7 @@ directory**. There are four ways to run it:
   a school.
 - **Compose or a plain container command**, for those who manage
   containers themselves.
-- **The PyPI package**, `uv tool install edumatcher-miquiz`, with no container. It
+- **The PyPI package**, `pipx install edumatcher-miquiz`, with no container. It
   has its own guide: [Running without a container](install-package.md).
 - **Natively** with Python 3.14 and Poetry, from a checkout (for
   development).
@@ -40,8 +40,8 @@ Day-to-day running (backup, restore, upgrade, the end of a course) is in
 - **For the container:** Podman or Docker, on Linux, macOS or Windows
   (WSL). Nothing else: no compose, no Python. Both amd64 and arm64 hosts
   work.
-- **For the PyPI package:** uv, which brings its own Python 3.14 if
-  needed ([Running without a container](install-package.md)).
+- **For the PyPI package:** Python 3.14 and pipx
+  ([Running without a container](install-package.md)).
 - **For a native install from a checkout:** Python 3.14 and Poetry 2.
 - The data directory must be on a **local filesystem**, not NFS or SMB,
   because SQLite needs working file locks.

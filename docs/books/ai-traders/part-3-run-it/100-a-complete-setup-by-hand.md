@@ -20,7 +20,7 @@ see every part, and you can change anything.
 ## Install and start
 
 ```bash
-pipx install edumatcher
+pipx install --python 3.14 --fetch-python missing edumatcher
 export EDUMATCHER_DATA_DIR=~/edumatcher-sim     # where everything is kept
 pm-setup --config s300-sim                      # deploy the example
 pm-opctl-cli start ai-sim                       # start the 17 processes

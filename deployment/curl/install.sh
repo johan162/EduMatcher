@@ -251,7 +251,7 @@ if [[ "$GUIS" -eq 1 ]]; then
     cat <<EOF
 
 These are the web applications only. The exchange is the one you installed
-with pipx (pipx install edumatcher && pm-setup) and start yourself:
+with pipx and start yourself:
 
   pm-opctl-cli start            # or: pm-opctl-cli start ai-sim
 

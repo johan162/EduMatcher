@@ -224,7 +224,7 @@ The workflow then:
 
 **Pre-releases** (`version = "1.1.0-rc1"`, tag `miquiz-v1.1.0-rc1`) get only
 their own image tag, `1.1.0-rc1`. On PyPI they become `1.1.0rc1`, a
-pre-release that `uv` and `pip` install only when asked for by number. `X.Y` and `latest` move only for a final
+pre-release that `pipx` and `pip` install only when asked for by number. `X.Y` and `latest` move only for a final
 `miquiz-vX.Y.Z`. A failed run can be repeated from the *Actions* tab with
 *Run workflow* and the tag.
 

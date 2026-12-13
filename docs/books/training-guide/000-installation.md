@@ -250,8 +250,8 @@ available to you.
 
 | Requirement | Notes |
 |---|---|
-| Python 3.14 or later | Check with `python --version` |
-| `pipx` | Installs command-line applications into isolated environments |
+| Python 3.14 or later | Check with `python3 --version`. If yours is older, `pipx` can download 3.14 for EduMatcher alone, as shown below |
+| `pipx` | Installs command-line applications into isolated environments. Downloading Python needs version 1.18 or later |
 | Several terminals | Or `tmux` / `screen`; one process per pane is normal |
 
 ```bash
@@ -259,24 +259,24 @@ available to you.
 brew install pipx
 pipx ensurepath
 
-# Linux, or macOS without Homebrew
-python -m pip install --user pipx
-python -m pipx ensurepath
+# Debian / Ubuntu: the packaged pipx is old, so use it to install a current one
+sudo apt install pipx
+pipx install pipx
+pipx ensurepath
 ```
 
 !!! warning "`pip install pipx` on its own often fails"
     On a system Python (most Linux distributions since 2023, including
     Debian and Ubuntu), a bare `pip install pipx` refuses with `error:
-    externally-managed-environment`. The `--user` flag above installs into
-    your own home directory instead of the system site-packages, which is
-    both what avoids that error and the setup pipx itself recommends.
+    externally-managed-environment`, and adding `--user` does not help. Use
+    the `apt` route above instead.
 
 `pipx ensurepath` edits your shell's startup file but cannot update the
 *current* shell. **Open a new terminal** before continuing, then install
 EduMatcher into it:
 
 ```bash
-pipx install edumatcher
+pipx install --python 3.14 --fetch-python missing edumatcher
 ```
 
 Verify:
@@ -289,6 +289,18 @@ pm-engine --version
     Almost always the same cause: you are still in the terminal that was open
     when you ran `pipx ensurepath`. Open a new one (or `exec $SHELL`) and try
     again before suspecting anything else.
+
+!!! warning "An old version, or `No matching distribution found`?"
+    `pipx` then used a Python older than 3.14. With Python 3.13, the system
+    Python of Debian 13, a plain `pipx install edumatcher` succeeds but
+    installs 0.53.0, the last release for that Python, and `pipx upgrade`
+    calls it the latest. Remove it and install again; your data directory is
+    not touched:
+
+    ```bash
+    pipx uninstall edumatcher
+    pipx install --python 3.14 --fetch-python missing edumatcher
+    ```
 
 Then bootstrap your workspace:
 
@@ -631,7 +643,8 @@ handled in full:
 | Installer exits immediately with "Neither podman nor docker is installed" | No container engine on this machine | Install Podman or Docker Desktop, then re-run the install command |
 | `./edumatcher.sh start` fails with a bind error naming a port | Something else on your machine already uses `8080`, `8081` or `8090`–`8097` | Free the port or stop the other service, then `./edumatcher.sh start` again |
 | Starting a second install fails, naming another install's data directory | Container names and ports are fixed, so two installs cannot run side by side | Stop the other one (`./edumatcher.sh stop` in its directory), then retry — see the warning in Exercise 1 |
-| `pip install pipx` fails with `externally-managed-environment` | Modern Linux distributions block installing into the system Python | Use `python -m pip install --user pipx` instead, as Route B shows |
+| `pip install pipx` fails with `externally-managed-environment` | Modern Linux distributions block installing into the system Python | Use `sudo apt install pipx` and then `pipx install pipx`, as Route B shows |
+| `pipx install edumatcher` installs an old version such as 0.53.0, or fails with `No matching distribution found` | `pipx` used a Python older than 3.14 | `pipx uninstall edumatcher` if it installed, then `pipx install --python 3.14 --fetch-python missing edumatcher` |
 | `command not found: pm-engine` right after `pipx install edumatcher` | `pipx ensurepath` only takes effect in a *new* shell | Open a new terminal (or `exec $SHELL`) and try again |
 | Poetry `pm-engine --version` is older than `pyproject.toml` | The project virtualenv still has stale editable-install metadata | From the repository root run `poetry install --with dev,docs`, then retry with `poetry run pm-engine --version` |
 | `pm-engine --version` works in one terminal but not another | `EDUMATCHER_DATA_DIR` was exported in one shell but never added to your shell profile | Add the `export` line from `pm-setup`'s output to `~/.zshrc` or `~/.bashrc`, then open a new terminal |

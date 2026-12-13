@@ -150,7 +150,7 @@ somebody who is not you.
 
 7. **Verify the PyPI install** in a fresh environment:
     ```bash
-    pipx install edumatcher==X.Y.Z
+    pipx install --python 3.14 --fetch-python missing edumatcher==X.Y.Z
     ```
 
 !!! tip "Where releases usually go wrong"

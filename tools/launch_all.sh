@@ -35,7 +35,7 @@ else
         echo "ℹ  pm-engine not found on PATH; using 'poetry run' (source mode)"
     else
         echo "✗  pm-engine not found. Install EduMatcher first:" >&2
-        echo "     pipx install edumatcher" >&2
+        echo "     pipx install --python 3.14 --fetch-python missing edumatcher" >&2
         echo "   or from source:" >&2
         echo "     poetry install" >&2
         exit 1

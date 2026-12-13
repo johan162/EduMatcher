@@ -13,23 +13,37 @@ containers are not wanted.
 - [Backup and restore](#backup-and-restore)
 - [Upgrade](#upgrade)
 - [Uninstall](#uninstall)
-- [Without uv](#without-uv)
+- [Without pipx](#without-pipx)
 - [Compared with the container](#compared-with-the-container)
 
 ## Requirements
 
 - Linux, macOS or Windows, on x86-64 or ARM.
-- **uv**, the Python package manager. It installs miquiz in its own
-  environment and, when the machine has no Python 3.14, downloads one just
-  for it. The system Python is not touched, and no compiler is needed.
-  Install uv once:
+- **Python 3.14** or newer. Check with `python3 --version`.
+- **pipx**, which installs miquiz in its own environment and puts its
+  commands on your path, as for EduMatcher itself. The system's own packages
+  are not touched, and no compiler is needed. Install pipx once:
 
   ```bash
-  curl -LsSf https://astral.sh/uv/install.sh | sh
+  # macOS with Homebrew
+  brew install pipx
+  pipx ensurepath
+
+  # Debian and Ubuntu; the second command gets a current pipx
+  sudo apt install pipx
+  pipx install pipx
+  pipx ensurepath
+
+  # Windows
+  py -m pip install --user pipx
+  py -m pipx ensurepath
   ```
 
-  (On Windows: `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`.
-  Other ways are in uv's documentation.)
+  Then open a new terminal.
+
+  Without Python 3.14, pipx 1.18 or newer can download one just for miquiz,
+  see below. Check with `pipx --version`. The one that Linux distributions
+  package is often older, and then the download fails.
 
 - The data directory must be on a **local filesystem**, not NFS or SMB,
   because SQLite needs working file locks.
@@ -37,7 +51,7 @@ containers are not wanted.
 ## Try it on your own machine
 
 ```bash
-uv tool install edumatcher-miquiz
+pipx install edumatcher-miquiz
 export MIQUIZ_DATA_DIR=~/miquiz-data     # where all of miquiz's state lives
 miquiz-admin init
 miquiz-admin create-admin --email t@school.se --name "Ada Teacher"
@@ -52,8 +66,11 @@ Open <http://localhost:8700>, sign in, and continue with the
 [admin guide](admin-guide.md). Other computers on the network reach it on
 this machine's address, port 8700. Ctrl+C stops the server cleanly.
 
-- `uv tool install` puts the two commands in `~/.local/bin`. If the shell
-  does not find them, run `uv tool update-shell` and open a new terminal.
+- If pipx says that miquiz "requires a different Python", it is using an older
+  one. This uses Python 3.14, and downloads it if the machine has none:
+  `pipx install --python 3.14 --fetch-python missing edumatcher-miquiz`.
+- pipx puts the two commands in `~/.local/bin`. If the shell does not find
+  them, run `pipx ensurepath` and open a new terminal.
 - **Set `MIQUIZ_DATA_DIR` every time**, for example in your shell profile.
   Without it, and without `--data-dir`, the data directory is
   `./miquiz-data` in whatever directory you started the command from. Started
@@ -73,15 +90,22 @@ This puts the program in `/opt/miquiz`, owned by root, and the data in
 login. The server can then write only to its data, much like the
 container. systemd starts it at boot and restarts it if it fails.
 
-**1. Install the program** as root. The three variables keep everything
-uv installs (miquiz, its packages, and a Python 3.14 if needed) under
-`/opt/miquiz`, readable but not writable by the service:
+**1. Install the program** as root. The first two commands install a current
+pipx just for miquiz, because the one the distribution packages is often too
+old to download Python. The two variables then keep everything pipx installs
+(miquiz, its packages, and a Python 3.14 if needed) under `/opt/miquiz`,
+readable but not writable by the service:
 
 ```bash
-sudo env UV_TOOL_DIR=/opt/miquiz/tools UV_TOOL_BIN_DIR=/opt/miquiz/bin \
-    UV_PYTHON_INSTALL_DIR=/opt/miquiz/python \
-    "$(command -v uv)" tool install edumatcher-miquiz
+sudo python3 -m venv /opt/miquiz/tool
+sudo /opt/miquiz/tool/bin/pip install pipx
+sudo env PIPX_HOME=/opt/miquiz/pipx PIPX_BIN_DIR=/opt/miquiz/bin \
+    /opt/miquiz/tool/bin/pipx install --python 3.14 --fetch-python missing edumatcher-miquiz
 ```
+
+On Debian and Ubuntu the first command needs the package `python3-venv`. The
+system's Python must be 3.11 or newer (Debian 12, Ubuntu 24.04). On an older
+system, [use uv](#without-pipx).
 
 **2. Create the account and the data directory:**
 
@@ -197,37 +221,39 @@ On the server, a nightly backup in the `miquiz` account's crontab
 Make a backup first, then:
 
 ```bash
-uv tool upgrade edumatcher-miquiz                   # on your own machine
+pipx upgrade edumatcher-miquiz                      # on your own machine
 ```
 
-On the server, upgrade with the same three variables as the install, then
+On the server, upgrade with the same two variables as the install, then
 restart:
 
 ```bash
 miquiz-admin backup
-sudo env UV_TOOL_DIR=/opt/miquiz/tools UV_TOOL_BIN_DIR=/opt/miquiz/bin \
-    UV_PYTHON_INSTALL_DIR=/opt/miquiz/python \
-    "$(command -v uv)" tool upgrade edumatcher-miquiz
+sudo env PIPX_HOME=/opt/miquiz/pipx PIPX_BIN_DIR=/opt/miquiz/bin \
+    /opt/miquiz/tool/bin/pipx upgrade edumatcher-miquiz
 sudo systemctl restart miquiz
 ```
 
-- **Choosing the version.** `uv tool install edumatcher-miquiz==1.3.0` installs
-  exactly that release (or goes back to it). A release installed that way
-  stays put: `uv tool upgrade` keeps to the `==1.3.0` until you install
-  another version. For a course, pin the version you tested.
+- **Choosing the version.** `pipx install --force edumatcher-miquiz==1.3.0`
+  installs exactly that release, or goes back to it. That alone does not hold
+  it there: the next `pipx upgrade` moves to the latest release. For a course,
+  keep the version you tested with `pipx pin edumatcher-miquiz`, and allow
+  upgrades again with `pipx unpin edumatcher-miquiz`. On the server, run these
+  with the two variables as well.
 - **Release candidates** (such as `1.4.0rc1`) are installed only when asked
   for by number.
 - **A schema change.** A release that changes the database refuses to
   start against an older database and says so; it changes nothing. Install
-  the previous version again (`uv tool install edumatcher-miquiz==<old version>`) and
-  read the release notes.
-- `uv tool list` shows the installed version, and so does
+  the previous version again
+  (`pipx install --force edumatcher-miquiz==<old version>`) and read the
+  release notes.
+- `pipx list` shows the installed version, and so does
   `miquiz-srv --version`.
 
 ## Uninstall
 
 ```bash
-uv tool uninstall edumatcher-miquiz
+pipx uninstall edumatcher-miquiz
 ```
 
 That removes the program, not the data directory, which you delete
@@ -241,10 +267,31 @@ sudo rm -rf /opt/miquiz
 sudo userdel miquiz               # /var/lib/miquiz, the data, stays until you remove it
 ```
 
-## Without uv
+## Without pipx
 
-Any tool that installs a Python package works, given a Python 3.14 or
-newer. With pipx: `pipx install edumatcher-miquiz`. With a plain virtual environment:
+Any tool that installs a Python package works.
+
+**With [uv](https://docs.astral.sh/uv/)**, which downloads Python 3.14 by
+itself if needed, even on an older system:
+
+```bash
+uv tool install edumatcher-miquiz        # later: uv tool upgrade edumatcher-miquiz
+```
+
+For the service on a Linux server, keep it under `/opt/miquiz`, and use the
+same variables with `tool upgrade`:
+
+```bash
+sudo env UV_TOOL_DIR=/opt/miquiz/tools UV_TOOL_BIN_DIR=/opt/miquiz/bin \
+    UV_PYTHON_INSTALL_DIR=/opt/miquiz/python \
+    "$(command -v uv)" tool install edumatcher-miquiz
+```
+
+If you installed miquiz with uv, keep upgrading it with uv. To change to pipx,
+run `uv tool uninstall edumatcher-miquiz` first (with the variables on a
+server). The data directory is not touched.
+
+**With a plain virtual environment**, given Python 3.14 or newer:
 
 ```bash
 python3.14 -m venv /opt/miquiz
@@ -259,9 +306,9 @@ guide is the same.
 
 | | Container | This package |
 |---|---|---|
-| Install | one command, needs Podman or Docker | `uv tool install edumatcher-miquiz` |
+| Install | one command, needs Podman or Docker | `pipx install edumatcher-miquiz` |
 | Isolation | non-root user, read-only file system, no capabilities | what you set up (the service above comes close) |
-| Control | `miquiz.sh` (status, backup, upgrade with rollback, ...) | `miquiz-admin`, `uv`, and your service manager |
+| Control | `miquiz.sh` (status, backup, upgrade with rollback, ...) | `miquiz-admin`, `pipx`, and your service manager |
 | Upgrade rollback | automatic | install the previous version by hand |
 | Data directory | `~/.miquiz/data` (`/data` inside) | wherever `MIQUIZ_DATA_DIR` points |
 

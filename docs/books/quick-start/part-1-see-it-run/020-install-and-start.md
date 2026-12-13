@@ -151,22 +151,33 @@ per terminal window — the next chapter uses two.
 
 Use this route if you would rather run each process yourself, or cannot use
 containers. It needs **Python 3.14 or newer**, which many systems do not have
-by default (check with `python3 --version`); if yours is older, use the
-container route instead.
+by default; the install command below downloads it for EduMatcher alone if it
+is missing.
 
 [`pipx`](https://pipx.pypa.io) installs Python programs in their own
-environments. If `pipx --version` says "command not found", install it with
-your package manager (for example `brew install pipx` on macOS, or
-`python3 -m pip install --user pipx`) and then run `pipx ensurepath`.
+environments. You need version 1.18 or newer (check with `pipx --version`):
+
+```bash
+# macOS with Homebrew
+brew install pipx
+pipx ensurepath
+
+# Debian / Ubuntu: the packaged pipx is old, so use it to install a current one
+sudo apt install pipx
+pipx install pipx
+pipx ensurepath
+```
+
 Open a new terminal window afterwards so the change takes effect. Then:
 
 ```bash
-pipx install edumatcher
+pipx install --python 3.14 --fetch-python missing edumatcher
 pm-setup
 ```
 
-If you have several Python versions, tell pipx which to use:
-`pipx install --python python3.14 edumatcher`.
+Do not shorten this to `pipx install edumatcher` on Debian or Ubuntu. Their
+own Python is older than 3.14, so that either fails or installs a much older
+EduMatcher.
 
 `pm-setup` creates the data directory (`~/.local/share/edumatcher`) and
 deploys the bundled `s10-basic` configuration. It also prints one line to
