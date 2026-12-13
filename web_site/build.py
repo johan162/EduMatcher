@@ -242,6 +242,26 @@ def intro_downloads_html(intro: dict, iv: str, dl: Downloads) -> str:
     return "\n".join(f'<tr><td>{label}</td><td class="fmt">{_links(items, title)}</td></tr>' for label, items in rows)
 
 
+def miquiz_downloads_html(dl: Downloads) -> str:
+    """Resolve the independently versioned handbook from miquiz's build output."""
+    project = REPO / "miquiz"
+    version = tomllib.loads((project / "pyproject.toml").read_text())["project"]["version"]
+    dist = project / "dist" / "docs"
+    names = {
+        "A4 PDF": (f"miquiz-handbook_a4-{version}.pdf", False),
+        "B5 PDF": (f"miquiz-handbook_b5-{version}.pdf", False),
+        "A4 dark": (f"miquiz-handbook_dark_a4-{version}.pdf", False),
+        "B5 dark": (f"miquiz-handbook_dark_b5-{version}.pdf", False),
+        "EPUB": (f"miquiz-handbook-{version}.epub", True),
+        "PDF bundle": (f"miquiz-handbook-bundle-{version}.zip", True),
+    }
+    items = {
+        label: dl.resolve(name, dist / name, group="miquiz", on_release=on_release)
+        for label, (name, on_release) in names.items()
+    }
+    return _links(items, "The miquiz Handbook")
+
+
 def books_cards_html(books: list[dict]) -> str:
     out = []
     for b in books:
@@ -340,6 +360,7 @@ def main() -> None:
         DECK_FILES=deck_download_html(),
         N_BOOKS=str(len(books)),
         INTRO_DOWNLOAD_ROWS=intro_downloads_html(intro, intro_facts["INTRO_VERSION"], dl),
+        MIQUIZ_DOWNLOAD_LINKS=miquiz_downloads_html(dl),
         **intro_facts,
         REPO_URL=REPO_URL,
         RELEASE_URL=f"{REPO_URL}/releases/tag/v{f['VERSION']}",

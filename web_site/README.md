@@ -73,7 +73,7 @@ python web_site/build.py --downloads local --strict && ./scripts/mkweb.sh   # wi
 
 | Symptom | Cause / fix |
 |---|---|
-| `--strict: not found locally: …` | `docs/dist/`, `dist/` or `docs-exchange-intro/dist/` lacks files — re-run `scripts/mkbld.sh` (add `--intro` for the intro book) |
+| `--strict: not found locally: …` | `docs/dist/`, `dist/`, `docs-exchange-intro/dist/` or `miquiz/dist/docs/` lacks files — re-run `scripts/mkbld.sh` (add `--intro` for the intro book) |
 | `books.json points at docs pages that do not exist` | a chapter was renamed — fix `entry` in `data/books.json` |
 | `mkdocs not found` | `poetry install --with docs` |
 | pyproject/tag mismatch | you are not on the tagged `main` commit |
@@ -97,6 +97,7 @@ Edit a page, a screenshot or a book entry, then `make web-site-serve` to look at
 | Per-book all-formats ZIP | link to the GitHub release asset `edumatcher_<stem>_all-<version>.zip` |
 | **Exchange Concepts** (the separate intro book): edition number, chapter count | `docs-exchange-intro/version.toml` (its own version scheme), `docs-exchange-intro/book.toml` |
 | Exchange Concepts PDFs (A4, B5, dark), EPUB, Part I–IV PDFs, quiz bundle | `docs-exchange-intro/dist/exchange_intro_*-<edition>.*` (the part PDFs are unpacked from the parts bundle ZIP), self-hosted |
+| miquiz handbook (PDFs, EPUB, bundle) | `miquiz/dist/docs/miquiz-handbook*`, using the independent version in `miquiz/pyproject.toml`; EPUB and bundle also link to the EduMatcher GitHub release |
 | Wheel, sdist | `dist/edumatcher-<version>…`, self-hosted; source archives link to the tag on GitHub |
 | Slide-deck list | PDFs found in `docs/presentations/` |
 | Checksums | `downloads/SHA256SUMS.txt` for every self-hosted file |
@@ -125,6 +126,12 @@ book (`mkbld.sh --intro`) the next site build picks up the new edition by itself
 `assets/img/covers/exchange-intro.jpg` (a copy of `docs-exchange-intro/assets/cover-exchange-intro.png`,
 including its PRE-RELEASE watermark — replace the image when the book is no longer a pre-release).
 `--strict` also requires the intro files to exist locally.
+
+The Learn page also features the independently versioned **miquiz** handbook.
+Run `make -C miquiz docs-bundle docs-epub` before a local or strict site build
+to provide its four PDFs, EPUB and PDF bundle. Its cover and diploma image in
+`assets/img/` are derived from the handbook cover and the dark certificate
+screenshot in `miquiz/docs/`.
 
 ## Folder layout
 
