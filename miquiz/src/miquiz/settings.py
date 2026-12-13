@@ -39,6 +39,7 @@ DEFAULTS: dict[str, Any] = {
     "institution_name": "",
     # Name written in script beneath the certificate signature line (MQ13).
     "certificate_signer_name": "",
+    "certificate_frame_style": "old_fashioned",
     # Markdown shown on the register and claim forms and at /privacy (D34).
     "privacy_notice": "",
     # Profiles for students with no assignment (§6.2); None = "no exam".

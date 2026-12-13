@@ -482,5 +482,6 @@ def certificate(
             "certificate_qr": qr_data_uri(cid),
             "signer": signer,
             "institution": institution,
+            "frame_style": settings.get(conn, "certificate_frame_style"),
         },
     )

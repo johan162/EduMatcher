@@ -1199,7 +1199,7 @@ main section { margin-bottom: 1.75rem; }
    controls that never print. On screen they change nothing. */
 .avoid-break, .no-print { break-inside: auto; }
 
-/* the certificate: a centred sheet with a gradient frame */
+/* the certificate: a centred sheet with an engraved frame */
 .certificate {
   max-width: 52rem;
   margin: 1rem auto;
@@ -1208,7 +1208,6 @@ main section { margin-bottom: 1.75rem; }
   background:
     radial-gradient(circle at 50% 10%, rgb(245 181 68 / 12%), transparent 32%),
     linear-gradient(135deg, var(--surface), var(--surface-2));
-  border: 0.125rem solid color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: 0.25rem;
   box-shadow: var(--shadow-lg);
   position: relative;
@@ -1216,46 +1215,23 @@ main section { margin-bottom: 1.75rem; }
 }
 .certificate-frame {
   min-height: 38rem;
+  padding: 2.5rem 3rem 1.5rem;
+  position: relative;
+}
+.certificate-modern {
+  border: 0.125rem solid color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.certificate-modern .certificate-frame {
   border: 0.25rem double var(--accent);
   outline: 0.0625rem solid color-mix(in srgb, var(--accent) 65%, var(--border));
   outline-offset: -0.625rem;
-  padding: 2.5rem 3rem 1.5rem;
-  position: relative;
-  background:
-    linear-gradient(90deg, transparent 49.8%, rgb(245 181 68 / 8%) 50%, transparent 50.2%);
 }
-.certificate-corners,
-.certificate-corners::before,
-.certificate-corners::after {
+.certificate-ornament {
   position: absolute;
-  width: 5.25rem;
-  height: 5.25rem;
-  pointer-events: none;
-}
-.certificate-corners {
-  inset: 0.625rem auto auto 0.625rem;
-  border-top: 0.125rem solid var(--accent);
-  border-left: 0.125rem solid var(--accent);
-  border-radius: 2.5rem 0 0 0;
-}
-.certificate-corners::before {
-  content: "";
-  top: 0;
-  right: 0;
-  transform: translateX(calc(52rem - 7.2rem));
-  border-top: 0.125rem solid var(--accent);
-  border-right: 0.125rem solid var(--accent);
-  border-radius: 0 2.5rem 0 0;
-}
-.certificate-corners::after {
-  content: "◆";
-  left: 0;
-  top: 31.1rem;
+  inset: 0;
   width: 100%;
-  border: none;
-  color: var(--accent);
-  font-size: 1.25rem;
-  text-shadow: 43rem 0 0 var(--accent);
+  height: 100%;
+  pointer-events: none;
 }
 .certificate-institution {
   font-family: Georgia, "Times New Roman", serif;
@@ -1327,8 +1303,8 @@ main section { margin-bottom: 1.75rem; }
 }
 .certificate-verification {
   position: absolute;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  right: 4.5rem;
+  bottom: 4rem;
   display: grid;
   justify-items: end;
   gap: 0.35rem;
@@ -1343,6 +1319,15 @@ main section { margin-bottom: 1.75rem; }
   margin: 0;
   font-size: 0.72rem;
   color: var(--text-muted);
+}
+@media screen and (max-width: 45em) {
+  .certificate-frame { padding-bottom: 4rem; }
+  .certificate-signature-block { max-width: 100%; }
+  .certificate-verification {
+    position: static;
+    justify-items: center;
+    margin-top: 2rem;
+  }
 }
 
 /* ---------- motion ------------------------------------------------------ */

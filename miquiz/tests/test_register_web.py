@@ -288,6 +288,7 @@ def settings_form(**changes: str) -> dict[str, str]:
         "csv_delimiter": ",",
         "institution_name": "Lake School",
         "certificate_signer_name": "Dr. Ada Example",
+        "certificate_frame_style": "old_fashioned",
         "require_reg_code": "on",
         "require_claim_code": "on",
         "email_allow_list": "",
@@ -335,6 +336,8 @@ def test_saving_settings_stores_them_and_clears_the_zone_alert(
         ("default_group_id", "999", "group"),
         ("institution_name", "x" * 201, "institution"),
         ("certificate_signer_name", "x" * 201, "signer"),
+        ("certificate_frame_style", "unknown", "certificate frame"),
+        ("certificate_frame_style", "", "certificate frame"),
     ],
 )
 def test_bad_settings_are_refused_with_a_reason(

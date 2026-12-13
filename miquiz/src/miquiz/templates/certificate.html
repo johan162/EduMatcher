@@ -7,9 +7,11 @@
   <a class="button" href="/student/results/{{ attempt.id }}">Back</a>
   <span class="hint">Save as PDF: choose “Save as PDF” in the print dialog.</span>
 </p>
-<article class="certificate" aria-label="Certificate of achievement">
+<article class="certificate{% if frame_style == 'modern' %} certificate-modern{% endif %}" aria-label="Certificate of achievement">
+  {% if frame_style == "old_fashioned" %}
+  <img class="certificate-ornament" src="/static/certificate-frame.svg" alt="" aria-hidden="true">
+  {% endif %}
   <div class="certificate-frame">
-    <div class="certificate-corners" aria-hidden="true"></div>
     {% if institution %}
     <p class="certificate-institution">{{ institution }}</p>
     {% else %}

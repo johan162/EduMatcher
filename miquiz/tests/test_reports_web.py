@@ -17,6 +17,7 @@ from miquiz.profiles import Profile
 from tests.conftest import FROZEN_AT, SyntheticBank
 from tests.factories import make_account
 from tests.people_helpers import ACTOR, add_member, make_group
+from tests.test_register_web import settings_form
 from tests.webhelpers import Web, sign_in
 
 NOW = FROZEN_AT
@@ -185,6 +186,13 @@ def test_certificates_for_passed_real_exams_only(
     qr_src = qr.get("src")
     assert qr_src is not None
     assert qr_src.startswith("data:image/svg+xml;base64,")
+    ornament = page.find("img", class_="certificate-ornament")
+    assert ornament.get("alt") == ""
+    ornament_src = ornament.get("src")
+    assert ornament_src is not None
+    frame = client.get(ornament_src)
+    assert frame.status_code == 200
+    assert frame.headers["content-type"].startswith("image/svg+xml")
     assert "Save as PDF" in text
     assert (
         ann.get(f"/student/results/{cohort['real1']}/certificate").status_code == 404
@@ -193,6 +201,32 @@ def test_certificates_for_passed_real_exams_only(
     assert result.find_all("a", href=f"/student/results/{cohort['real0']}/certificate")
     attempts.void(db, cohort["real0"], "x", actor_id=ACTOR, now=NOW)
     assert ann.get(f"/student/results/{cohort['real0']}/certificate").status_code == 404
+
+
+def test_certificate_frame_setting_changes_existing_certificate(
+    web: Web, client: TestClient, db: Connection, cohort: dict[str, int]
+) -> None:
+    page = web.page("/admin/settings")
+    assert "selected" in page.find("option", value="old_fashioned").attrs
+    for style in ("modern", "old_fashioned"):
+        web.post_follow("/admin/settings", settings_form(certificate_frame_style=style))
+        assert settings.get(db, "certificate_frame_style") == style
+        assert (
+            "selected" in web.page("/admin/settings").find("option", value=style).attrs
+        )
+        student = Web(client, sign_in(client, "ann@school.se"))
+        certificate = student.page(f"/student/results/{cohort['real0']}/certificate")
+        article = certificate.find("article", class_="certificate")
+        assert ("certificate-modern" in article.classes) == (style == "modern")
+        assert bool(article.find_all("img", class_="certificate-ornament")) == (
+            style == "old_fashioned"
+        )
+        assert (
+            article.find("img", class_="certificate-qr")
+            .attr("src")
+            .startswith("data:image/svg+xml;base64,")
+        )
+        web = Web(client, sign_in(client, "teacher@school.se"))
 
 
 def test_no_certificate_for_a_failed_exam(

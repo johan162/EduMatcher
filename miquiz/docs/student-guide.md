@@ -99,6 +99,7 @@ page and print it or choose **Save as PDF**. The print dialog's Save as PDF
 destination creates the downloadable copy. The diploma shows the institution
 and the name set for the certificate signer, together with the certificate id
 and a QR code containing that id. Its id lets your teacher check that it is genuine.
+Your teacher chooses whether certificates have a straight or curly frame.
 
 | Light | Dark |
 |---|---|

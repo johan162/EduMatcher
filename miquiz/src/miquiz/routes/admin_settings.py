@@ -45,6 +45,10 @@ MAX_SIGNER = 200
 MAX_PRIVACY = 10_000
 DELIMITERS = {",": "Comma ( , )", ";": "Semicolon ( ; )"}
 FIGURE_STYLES = {"standard": "Standard", "nixie": "Nixie tubes"}
+CERTIFICATE_FRAME_STYLES = {
+    "modern": "Modern straight frame",
+    "old_fashioned": "Old fashioned curly frame",
+}
 SWITCHES = (
     "registration_enabled",
     "require_reg_code",
@@ -88,6 +92,7 @@ def _page(
             "zones": time_zones(),
             "delimiters": DELIMITERS,
             "figure_styles": FIGURE_STYLES,
+            "certificate_frame_styles": CERTIFICATE_FRAME_STYLES,
             "book_link_default": settings.DEFAULTS["book_link_template"],
             "book_link_paged": "https://example.org/book/{dir}/{stem}/",
             "book_link_ref": linkcheck.EXAMPLE_REF,
@@ -158,6 +163,11 @@ def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list
             f"The certificate signer name is one line of at most {MAX_SIGNER} characters."
         )
     values["certificate_signer_name"] = signer
+
+    frame_style = form.get("certificate_frame_style", "")
+    if frame_style not in CERTIFICATE_FRAME_STYLES:
+        errors.append("The certificate frame must be modern or old fashioned.")
+    values["certificate_frame_style"] = frame_style
 
     try:
         values["email_allow_list"] = registration.parse_allow_list(
@@ -236,6 +246,7 @@ def save_settings(
     csv_delimiter: Field = "",
     institution_name: Field = "",
     certificate_signer_name: Field = "",
+    certificate_frame_style: Field = "",
     email_allow_list: Field = "",
     default_group_id: Field = "",
     privacy_notice: Field = "",
@@ -256,6 +267,7 @@ def save_settings(
         "csv_delimiter": csv_delimiter,
         "institution_name": institution_name,
         "certificate_signer_name": certificate_signer_name,
+        "certificate_frame_style": certificate_frame_style,
         "email_allow_list": email_allow_list,
         "default_group_id": default_group_id,
         "privacy_notice": privacy_notice,

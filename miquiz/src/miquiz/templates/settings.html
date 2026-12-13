@@ -33,6 +33,13 @@
       <input id="certificate_signer_name" name="certificate_signer_name" type="text" maxlength="200" value="{{ v.certificate_signer_name }}">
       <p class="hint">The name drawn in script below the signature line on certificates. Leave empty to use the institution name, or “miquiz Administration” when neither is set.</p>
     </div>
+    <div class="field">
+      <label for="certificate_frame_style">Certificate frame</label>
+      <select id="certificate_frame_style" name="certificate_frame_style">
+        {% for value, label in certificate_frame_styles.items() %}<option value="{{ value }}"{% if v.certificate_frame_style == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <p class="hint">Used on certificates on screen and when printed or saved as PDF.</p>
+    </div>
     <div class="settings-row">
       <div class="field">
         <label for="session_idle_hours">Sign out after idle (hours)</label>
