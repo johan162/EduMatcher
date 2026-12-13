@@ -31,7 +31,13 @@ orders over that ALF session, and reads market data from the engine's public
 feed. Everything it does is visible to everyone else exactly as a person's
 orders are: in the books, the trades, the audit trail. When its session ends,
 the participant's `disconnect_behaviour` applies (`CANCEL_ALL` for the
-example AI participants).
+example AI participants). Register your own AI participants with
+`CANCEL_ALL` too: an AI trader that loses its session forgets its orders,
+so with any other setting the orders left behind stay live without the
+trader knowing them. `pm-ai-swarm` and `pm-ai-trader` warn at start about
+participants that are set otherwise. A participant that cannot log on at
+start (its previous session not yet dropped, say) is retried, like a session
+lost later, and starts trading once it is on.
 
 The `s150-*` examples register `AI001`–`AI020`, the `s300-load` example
 `AI001`–`AI500` and the `s300-sim` example `AI001`–`AI100`; all ship a

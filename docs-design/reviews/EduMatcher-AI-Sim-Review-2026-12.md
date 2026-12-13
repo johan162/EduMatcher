@@ -56,8 +56,8 @@ replaying that soak's messages. The other findings are by inspection, with
 line numbers given.
 
 Status: **In progress.** Decisions Q1–Q4 taken as recommended (Johan,
-2026-12-13). WP-AIS01, AIS05, AIS02, AIS03 and AIS04 done 2026-12-13,
-uncommitted (full suite 17 578 passed).
+2026-12-13). WP-AIS01, AIS05, AIS02, AIS03, AIS04 and AIS06 done
+2026-12-13, uncommitted (full suite 17 584 passed).
 
 ---
 
@@ -101,7 +101,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 3 | WP-AIS02 | Agents price inside the engine's collar | C3, C5 | Q1 | 1 d | ☑ | 2026-12-13 |
 | 4 | WP-AIS03 | Protection waits for the day's first trade | C4 | Q2 | 0.5 d | ☑ | 2026-12-13 |
 | 5 | WP-AIS04 | The reject breaker counts only the agent's own faults | C6 | Q4 | 0.5 d | ☑ | 2026-12-13 |
-| 6 | WP-AIS06 | Every participant keeps trying to log on; untracked live orders are warned about | C10, C11 | Q3 | 0.5 d | ☐ | |
+| 6 | WP-AIS06 | Every participant keeps trying to log on; untracked live orders are warned about | C10, C11 | Q3 | 0.5 d | ☑ | 2026-12-13 |
 | 7 | WP-AIS07 | Bad input is refused with a message; read commands create nothing | C8, C9 | — | 0.5 d | ☐ | |
 | 8 | WP-AIS08 | Texts say what the code does | D1–D5 | all | 0.5 d | ☐ | |
 
@@ -787,6 +787,34 @@ sessions; `Worker` builds an agent on a participant's first `SessionEvent`;
 the start-up check in `swarm.py`/`main.py`.
 
 **Exit criteria.** Tests 1–3 pass; suites green.
+
+**Outcome (2026-12-13).** As planned (Q3 (a)), with one simplification: the
+worker builds every agent at start rather than on a participant's first
+`SessionEvent`. An agent whose session is not up is already skipped by the
+loop (`transport.is_up`), and its first `SessionEvent(up)` already re-reads
+its position, so nothing new was needed there.
+
+- `AlfTransport.connect` keeps every participant not logged on at the
+  deadline (unreachable, refused, too slow) as a lost `_Session`, retried by
+  `maintain` with the usual back-off; it still returns only those that are up.
+- `Worker.start` fails only when no participant is up; it asks positions only
+  for those that are, and takes the reference-data id from them.
+- `swarm.not_cancel_all(ids, config)`; pm-ai-swarm logs one WARNING naming
+  the participants whose `disconnect_behaviour` is not `CANCEL_ALL`, and
+  pm-ai-trader one for its own id. Two log-ledger entries.
+
+Tests: `test_ai_trader_alf_transport.py::test_a_participant_refused_at_logon_is_retried`
+(failed: no session kept, no reconnect), the worker test that encoded the old
+behaviour rewritten as
+`test_a_participant_refused_at_logon_waits_for_its_session` (failed: the
+agent was dropped), `test_ai_trader_swarm.py` (the check itself and the
+warning, failed on the missing function; no warning for CANCEL_ALL
+participants, unchanged) and `test_ai_trader_main.py` (warning or not,
+failed on the missing function). Two slips on the way: a test that imported
+the check after the autouse fixture had replaced it, and a fake worker
+without the `stop` that main registers for SIGTERM. Docs: the participant
+guide's paragraph on disconnects. Full suite 17 584 passed, 2 skipped;
+`make _check` clean.
 
 ### WP-AIS07 — Bad input is refused with a message; read commands create nothing (C8, C9)
 

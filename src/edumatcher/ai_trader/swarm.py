@@ -55,6 +55,7 @@ from edumatcher.log_srv.config import (
     resolve_host_default,
 )
 from edumatcher.logclient.discovery import resolve_handler
+from edumatcher.models.participant import DisconnectBehaviour
 
 _CLIENT_NAME = "pm-ai-swarm"
 _LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s - %(message)s"
@@ -132,6 +133,22 @@ def missing_participants(gateway_ids: list[str], config_path: Path) -> list[str]
     """
     allowed = load_engine_config(config_path).allowed_participants
     return [gw for gw in gateway_ids if gw not in allowed]
+
+
+def not_cancel_all(gateway_ids: list[str], config_path: Path) -> list[str]:
+    """Bot ids whose ``disconnect_behaviour`` is not ``CANCEL_ALL``.
+
+    An agent that loses its session forgets its orders, trusting the engine
+    to cancel them all; any other behaviour leaves them live and untracked
+    (WP-AIS06, decision Q3: warn, do not refuse).
+    """
+    participants = load_engine_config(config_path).participants
+    return [
+        gw
+        for gw in gateway_ids
+        if gw in participants
+        and participants[gw].disconnect_behaviour != DisconnectBehaviour.CANCEL_ALL
+    ]
 
 
 def unused_participants(
@@ -555,6 +572,15 @@ def main() -> None:
             f"{ENGINE_CONFIG_FILE}: {', '.join(missing)}. Add them to "
             "`participants:` with role TRADER (pm-config-gen --participants "
             f"{missing[0]}:TRADER:CANCEL_ALL ...) and redeploy."
+        )
+    loose = not_cancel_all(gateway_ids, ENGINE_CONFIG_FILE)
+    if loose:
+        log.warning(
+            "%d participant(s) do not cancel all their orders on disconnect "
+            "(disconnect_behaviour is not CANCEL_ALL): orders left after a lost "
+            "session stay live but untracked by the agent: %s",
+            len(loose),
+            ", ".join(loose),
         )
     unused = unused_participants(
         gateway_ids, str(args.prefix).upper(), ENGINE_CONFIG_FILE

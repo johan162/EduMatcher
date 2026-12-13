@@ -28,12 +28,16 @@ from edumatcher.ai_trader.swarm import (
 )
 from edumatcher.ai_trader.worker import AgentSpec
 
+#: The real check; the autouse fixture below replaces the module's.
+REAL_NOT_CANCEL_ALL = swarm_main.not_cancel_all
+
 
 @pytest.fixture(autouse=True)
 def _all_bots_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     """main() checks bot ids against the deployed config; tests have none."""
     monkeypatch.setattr(swarm_main, "missing_participants", lambda _ids, _cfg: [])
     monkeypatch.setattr(swarm_main, "unused_participants", lambda _i, _p, _c: [])
+    monkeypatch.setattr(swarm_main, "not_cancel_all", lambda _ids, _cfg: [])
 
 
 def _fake_parser(namespace: argparse.Namespace) -> argparse.ArgumentParser:
@@ -366,6 +370,26 @@ class TestSwarmMain:
         resolve_settings(args, SwarmFile({"count": 9, "workers": 3}, None, []))
         assert (args.count, args.workers, args.prefix) == (7, 3, "AI")
 
+    def test_a_swarm_with_such_participants_warns(
+        self, monkeypatch: pytest.MonkeyPatch, jobs: list[list[WorkerJob]]
+    ) -> None:
+        _deployed(monkeypatch, ["AAPL"])
+        monkeypatch.setattr(swarm_main, "not_cancel_all", lambda _ids, _cfg: ["AI002"])
+        log = MagicMock()
+        monkeypatch.setattr(swarm_main, "log", log)
+        self._run(monkeypatch, _args())
+        (message, *values), _ = log.warning.call_args_list[0]
+        assert "CANCEL_ALL" in message and values[-1] == "AI002"
+
+    def test_a_swarm_of_cancel_all_participants_does_not_warn(
+        self, monkeypatch: pytest.MonkeyPatch, jobs: list[list[WorkerJob]]
+    ) -> None:
+        _deployed(monkeypatch, ["AAPL"])
+        log = MagicMock()
+        monkeypatch.setattr(swarm_main, "log", log)
+        self._run(monkeypatch, _args())
+        log.warning.assert_not_called()
+
 
 class _Proc:
     def __init__(self, alive: bool = True, exitcode: int | None = None) -> None:
@@ -477,3 +501,28 @@ class TestSupervisor:
         assert sup.run() == 0
         proc = sup.slots[0].proc
         assert isinstance(proc, _Proc) and proc.terminated
+
+
+# --- WP-AIS06: participants whose orders outlive a lost session ----------------
+
+
+def _participants(**behaviour: str) -> Any:
+    from edumatcher.engine.config_loader import ParticipantConfig
+    from edumatcher.models.participant import DisconnectBehaviour
+
+    class _Cfg:
+        participants = {
+            gw: ParticipantConfig(id=gw, description=gw, disconnect_behaviour=DisconnectBehaviour(b))  # fmt: skip
+            for gw, b in behaviour.items()
+        }
+
+    return _Cfg()
+
+
+def test_participants_that_do_not_cancel_all_are_named(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cfg = _participants(AI001="CANCEL_ALL", AI002="CANCEL_QUOTES_ONLY", AI003="LEAVE_ALL")  # fmt: skip
+    monkeypatch.setattr(swarm_main, "load_engine_config", lambda _p: cfg)
+    assert REAL_NOT_CANCEL_ALL(["AI001", "AI002", "AI003"], tmp_path / "c.yaml") == ["AI002", "AI003"]  # fmt: skip
+    assert REAL_NOT_CANCEL_ALL(["AI001"], tmp_path / "c.yaml") == []

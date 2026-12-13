@@ -494,3 +494,32 @@ def test_an_amended_line_becomes_an_amended_event() -> None:
     assert msg is not None
     event = AlfTransport._to_event(None, msg)  # type: ignore[arg-type]
     assert event == AmendedEvent(order_id="O1", tag="T1", price=100.05, remaining=3)
+
+
+def test_a_participant_refused_at_logon_is_retried(exchange: _Exchange) -> None:
+    """Refused at the first logon (its old session not yet dropped, say), it
+    is kept as a lost session and logs on when the engine lets it (WP-AIS06)."""
+    exchange.auto_auth = False
+    t = AlfTransport("127.0.0.1", exchange.port)
+    result: dict[str, set[str]] = {}
+    th = threading.Thread(target=lambda: result.update(ok=t.connect(["AI001"], timeout=2.0)))  # fmt: skip
+    th.start()
+    refused = False
+    while th.is_alive():
+        exchange.serve(0.02)
+        if not refused and any(tp == "system.gateway_connect" for tp, _ in exchange.received):  # fmt: skip
+            refused = True
+            exchange.pub.send_multipart(
+                encode("system.gateway_auth.AI001", {"gateway_id": "AI001", "accepted": False, "reason": "Gateway already connected: AI001"})  # fmt: skip
+            )
+    assert result["ok"] == set() and not t.is_up("AI001")
+    exchange.auto_auth = True
+    events: list[tuple[str, Any]] = []
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and not events:
+        events += t.maintain(time.monotonic())
+        for s in t._sessions.values():
+            s.conn.read()
+        exchange.serve(0.05)
+    assert events == [("AI001", SessionEvent(True))] and t.is_up("AI001")
+    t.close()

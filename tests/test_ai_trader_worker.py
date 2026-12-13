@@ -140,13 +140,17 @@ class TestStartup:
         assert w.market.symbols["MSFT"].tick_decimals == 4
         w.close()
 
-    def test_refused_participants_are_dropped(
+    def test_a_participant_refused_at_logon_waits_for_its_session(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        w = _started(
-            monkeypatch, [_spec("AI001"), _spec("AI002")], FakeTransport({"AI002"})
-        )
-        assert list(w.agents) == ["AI002"]
+        """The transport keeps retrying it (WP-AIS06); its agent starts with
+        the others and trades once its session is up."""
+        t = FakeTransport({"AI002"})
+        w = _started(monkeypatch, [_spec("AI001"), _spec("AI002")], t)
+        assert sorted(w.agents) == ["AI001", "AI002"]
+        assert t.positions_requested == ["AI002"]
+        w.dispatch("AI001", SessionEvent(up=True))  # logged on later
+        assert t.positions_requested == ["AI002", "AI001"]
         w.close()
 
     def test_nobody_logged_on(self) -> None:

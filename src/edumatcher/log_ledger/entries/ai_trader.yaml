@@ -213,3 +213,30 @@
   actions:
     - "Run with `--log-level DEBUG` to see each refused order and its reason code."
     - "If one reason dominates, adjust the agent's preset or the exchange setting it keeps running into."
+
+- logger: edumatcher.ai_trader.swarm
+  template: "%d participant(s) do not cancel all their orders on disconnect (disconnect_behaviour is not CANCEL_ALL): orders left after a lost session stay live but untracked by the agent: %s"
+  level: WARNING
+  explanation: >
+    pm-ai-swarm checked its participants in the deployed engine
+    configuration. When an agent loses its order session it forgets its
+    orders, trusting the engine to cancel them all on the disconnect. The
+    participants named here keep some orders over a disconnect (the default
+    CANCEL_QUOTES_ONLY, or LEAVE_ALL): after a lost session those orders stay
+    live, are never cancelled by the agent, and do not count against its
+    position limit. The swarm runs anyway.
+  actions:
+    - "Give AI participants `disconnect_behaviour: CANCEL_ALL` in the engine configuration (`pm-config-gen --participants AI001:TRADER:CANCEL_ALL ...`) and redeploy."
+    - "If the setting is deliberate, watch the participants' resting orders after a gateway restart."
+
+- logger: edumatcher.ai_trader.main
+  template: "%s does not cancel all its orders on disconnect (disconnect_behaviour is not CANCEL_ALL): orders left after a lost session stay live but untracked by the agent"
+  level: WARNING
+  explanation: >
+    pm-ai-trader's participant keeps some orders over a disconnect (the
+    default CANCEL_QUOTES_ONLY, or LEAVE_ALL). The agent forgets its orders
+    when it loses its order session, so those orders stay live, are never
+    cancelled by the agent, and do not count against its position limit. The
+    trader runs anyway.
+  actions:
+    - "Give the participant `disconnect_behaviour: CANCEL_ALL` in the engine configuration and redeploy."

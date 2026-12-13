@@ -216,11 +216,13 @@ class Worker:
     def start(self, timeout: float = 15.0) -> bool:
         ids = [s.gateway_id for s in self.specs]
         accepted = self.transport.connect(ids, timeout=timeout)
-        specs = [s for s in self.specs if s.gateway_id in accepted]
-        if not specs:
+        if not accepted:
             log.error("[%s] no participant could log on", self.name)
             return False
-        self._ref_gw = specs[0].gateway_id
+        # A participant refused now is retried by the transport; its agent
+        # starts with the others and trades once its session is up.
+        specs = self.specs
+        self._ref_gw = next(s.gateway_id for s in specs if s.gateway_id in accepted)
         for topic in (
             topic_symbols(self._ref_gw),
             topic_session_status(self._ref_gw),
@@ -255,7 +257,8 @@ class Worker:
             self.agents[spec.gateway_id] = Agent(
                 spec.gateway_id, spec.preset, universe, spec.seed, now
             )
-            self.transport.request_positions(spec.gateway_id)
+            if spec.gateway_id in accepted:
+                self.transport.request_positions(spec.gateway_id)
         for sym in sorted({s for a in self.agents.values() for s in a.universe}):
             self._request_snapshot(sym, now, force=True)
         self._apply_budget(now, initial=True)

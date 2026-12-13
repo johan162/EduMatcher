@@ -176,12 +176,17 @@ class AlfTransport:
         return conn
 
     def connect(self, gateway_ids: list[str], timeout: float) -> set[str]:
+        """Log every participant on; return those that are up. The others
+        (unreachable, refused, too slow) stay as lost sessions that
+        ``maintain`` keeps retrying, like a session lost later (WP-AIS06)."""
         now = time.monotonic()
         pending: dict[str, AlfConnection] = {}
         for gw in gateway_ids:
             conn = self._open(gw, now)
             if conn is not None:
                 pending[gw] = conn
+            else:
+                self._lost(gw, AlfConnection(self.host, self.port, gw, client=CLIENT_NAME, feed="ORDERS"), now)  # fmt: skip
         accepted: set[str] = set()
         deadline = time.monotonic() + timeout
         while pending and time.monotonic() < deadline:
@@ -200,12 +205,18 @@ class AlfTransport:
                     self._sessions[gw] = _Session(conn)
                     del pending[gw]
                 elif not conn.is_open:
+                    self._lost(gw, conn, now)
                     del pending[gw]
             time.sleep(0.01)
         for gw, conn in pending.items():
             log.error("[%s] no logon within %.0fs", gw, timeout)
             conn.close(say_bye=False)
+            self._lost(gw, conn, now)
         return accepted
+
+    def _lost(self, gw: str, conn: AlfConnection, now: float) -> None:
+        """A participant not logged on at start: retried by ``maintain``."""
+        self._sessions[gw] = _Session(conn, lost=True, retry_at=now + RECONNECT_MIN)
 
     def disconnect(self, gateway_ids: list[str]) -> None:
         for gw in gateway_ids:
