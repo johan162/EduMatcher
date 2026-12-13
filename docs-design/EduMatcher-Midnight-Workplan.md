@@ -4,7 +4,8 @@ Status: wp19 soak analysed 2026-12-13 (§1–§2). Finding X62 (engine) and
 one minor sim-output finding (§2.2). Option A chosen 2026-12-13 (§3).
 WP-MN01 done 2026-12-13, uncommitted (§5); its two additions confirmed by
 Johan (§6). WP-MN02 done 2026-12-13, uncommitted (§7). New pre-existing finding
-X63 (§7). Next: WP-MN03.
+X63 (§7), cause found, WP-MN04 (§8). WP-MN03 done 2026-12-13, uncommitted
+(§9). Next: WP-MN04.
 
 ## 1. The wp19 soak
 
@@ -147,7 +148,8 @@ different.
 |---|---|---|---|
 | WP-MN01 | X62 for DAY orders and combos, option A. Spec, scheduler, engine, C14/E6 co-change, docs. Test first: a restart after midnight in an open session keeps the DAY orders; a restart after a missed close expires them at the next PRE_OPEN. | — | done 2026-12-13 (§5) |
 | WP-MN02 | Collar reference (X58) and breaker window restore gated by the same session identity instead of the calendar date | MN01 | done 2026-12-13 (§7) |
-| WP-MN03 | Swarm day summaries filed by the session-timezone date of the close (§2.2; decided §6) | — | open |
+| WP-MN03 | Swarm day summaries filed by the session-timezone date of the close (§2.2; decided §6) | — | done 2026-12-13 (§9) |
+| WP-MN04 | X63: E6 leaves out a market maker's combo seeded again at a restart, as it does for re-seeded quotes; its link message names extra links too (§8) | — | open |
 | — | Soak with midnight inside a session, and an engine restart after midnight (`podman exec ... pm-opctl-cli restart engine`) to test the live restore | MN01–MN03 | open |
 
 ## 5. WP-MN01 — done 2026-12-13 (uncommitted)
@@ -304,3 +306,72 @@ missed (ch. 06, 09, 10, 16) are fixed too.
 **Checks.** Full suite 17,545 passed (coverage 92.5 %), `make _check`
 clean. `make test-e2e`: first run 2 failed (output not kept), the rerun 49
 passed; not reproduced.
+
+## 8. WP-MN04 — X63: a re-seeded market-maker combo in E6
+
+**Cause (reproduced 2026-12-13, s3-complex, clean 0.90.2 and the MN01/MN02
+tree alike).** s3-complex seeds a DAY market-maker combo,
+`SEED-PAIR-AAPL-MSFT` (AAPL + MSFT). In the uninterrupted engine the close
+expires its DAY legs and the combo goes FAILED; nothing seeds it again,
+because seeds run only at startup. An E6 restart after that close finds no
+live seed combo (`restored_seeds` is empty) and seeds a fresh one. From
+there the two engines differ: the restored engine has two extra combo links
+and publishes `combo.status.MM` at the next order on AAPL, the reference
+nothing.
+
+This is the asymmetry E6 already accepts for quotes. A restart seeds a
+market maker's quote again where none is live ("books re-seeded at a restart
+(by design) not compared", the `is_seed` acks), but E6 does not do the same
+for combos. So X63 is a **check gap, not an engine defect**: the engine does
+what Revised-Quote-Persistence §5.4 specifies for seeds.
+
+E6's message also hid the cause. "restored combo links differ" prints only
+links the restored engine lacks (`missing 0`, `example []`), never extra
+ones.
+
+**Not seen on a soak** because the s300 simulation configures no
+`market_maker_combos`. Any example with a DAY seed combo and an E6 restart
+after a close shows it.
+
+**Scope.**
+
+1. E6, at a restart: a combo the restored engine seeded at startup (a combo
+   ack or status for `gateway_id` MM with `is_seed`, or simply a combo id in
+   the restored engine's `_combos` that the reference does not have live) is
+   left out by design. Taint it (its messages are not compared) and mark its
+   legs' books as diverged, as for a re-seeded quote. Count it in the note:
+   "combos re-seeded at a restart (by design) not compared".
+2. Leave the seeded combo's links out of the "combo links" comparison, as
+   the "quotes" comparison skips re-seeded symbols.
+3. The engine-state messages ("restored ... differ") name extra entries as
+   well as missing ones (`missing`, `extra`, an example of each).
+
+**Test first.** In `tests/test_sim_forensics_differential.py`, on
+s3-complex: a day with a close, then an E6 restart before the next open. E6
+passes, with the new note. A planted fault, a seed combo restored with a
+wrong leg id, is still found, and its message names the extra link.
+
+**Open question (product, not needed for this WP).** Should a new day's
+PRE_OPEN seed the market makers' DAY quotes and combos again in an
+uninterrupted engine too? Then a restart and an uninterrupted engine would
+agree, and E6 would need neither exclusion. Today a seed is a startup-only
+bootstrap, and the market maker re-quotes for itself (pm-mm-bot). WP-MN01
+already seeds again after a missed close. Ask Johan before changing it.
+
+## 9. WP-MN03 — done 2026-12-13 (uncommitted)
+
+`Worker.close_day` (`ai_trader/worker.py`) names
+`<DATA_DIR>/ai_swarm/<date>-<worker>.jsonl` by the date of the close in the
+session timezone, the date pm-eod settles it under. `closed_at` inside stays
+UTC. The worker takes the zone as `session_tz`, by default the engine
+config's `locale.session_timezone` (`audit.archive.session_timezone()`, as
+pm-audit reads it). Session 4 of wp19 (closed 00:08 local) now lands in the
+12-13 file.
+
+Test first: `tests/test_ai_trader_worker.py::test_a_day_summary_is_filed_by_the_session_date_of_its_close`
+(23:08:12Z closes → `2026-12-13-t.jsonl`), failed before the change. Docs:
+ai-traders book ch. 12 (accelerated time) and ch. 13 (watching the market)
+say which date names the file.
+
+Checks: full suite 17,546 passed (coverage 92.5 %), `make _check` clean,
+`make test-e2e` 49 passed.

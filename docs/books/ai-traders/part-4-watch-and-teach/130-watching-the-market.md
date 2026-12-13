@@ -156,7 +156,8 @@ pm-index-cli indices                            # the index and its constituents
 After each close (five seconds after, so the closing auction's fills are in)
 the swarm writes one line per trader to
 `/data/ai_swarm/<date>-<worker>.jsonl` — on the host,
-`./data-sim/ai_swarm/`:
+`./data-sim/ai_swarm/`. `<date>` is the date of the close in the session
+timezone (`locale.session_timezone`); `closed_at` inside is UTC:
 
 ```json
 {"closed_at": "2026-11-03T15:05:05+00:00", "day": 2, "agent": "AI007",

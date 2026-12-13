@@ -6,11 +6,14 @@ import json
 import os
 import tempfile
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
+from zoneinfo import ZoneInfo
 
 import pytest
 
+from edumatcher.ai_trader.clock import ManualClock
 from edumatcher.ai_trader.orders import LiveOrder
 from edumatcher.ai_trader.preset import TempoSpec, get_preset
 from edumatcher.ai_trader.transport import (
@@ -354,4 +357,21 @@ def test_reconnect_on_a_reused_fd_number_is_watched() -> None:
     sel.close()
     for sock in (old_peer, new, new_peer):
         sock.close()
+    w.close()
+
+
+def test_a_day_summary_is_filed_by_the_session_date_of_its_close() -> None:
+    """A session that closes at 00:08 in Stockholm is that date's, as pm-eod
+    settles it, not the UTC date's (wp19 soak, Midnight workplan §2.2)."""
+    closed = datetime(2026, 12, 12, 23, 8, 12, tzinfo=UTC).timestamp()
+    w = Worker(
+        [_spec()],
+        FakeTransport(),
+        name="t",
+        clock=ManualClock(wall_start=closed),
+        summary_dir=Path(tempfile.mkdtemp()),
+        session_tz=ZoneInfo("Europe/Stockholm"),
+    )
+    w.close_day()
+    assert [p.name for p in w.summary_dir.glob("*.jsonl")] == ["2026-12-13-t.jsonl"]
     w.close()

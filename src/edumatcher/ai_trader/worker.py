@@ -12,7 +12,8 @@ it changes, so a quiet symbol would otherwise never be priced).
 
 Day cycle: a few seconds after the close (so the closing auction's fills,
 which come over the order sessions, are in) every agent closes its day and
-one JSON line per agent is appended to ``<DATA_DIR>/ai_swarm/<date>-<worker>.jsonl``.
+one JSON line per agent is appended to ``<DATA_DIR>/ai_swarm/<date>-<worker>.jsonl``,
+<date> being the close's date in the session timezone.
 An engine restart (its startup broadcast) re-reads all reference data; the
 gateway drops the order sessions, which reconnect and re-read positions.
 """
@@ -34,6 +35,7 @@ from edumatcher.ai_trader.agent import Agent, intraday_multiplier
 from edumatcher.ai_trader.clock import Clock, WallClock
 from edumatcher.ai_trader.market_state import MarketState
 from edumatcher.ai_trader.preset import Preset
+from edumatcher.audit.archive import session_timezone
 from edumatcher.ai_trader.transport import (
     AckEvent,
     AgentEvent,
@@ -44,7 +46,7 @@ from edumatcher.ai_trader.transport import (
     SessionEvent,
     Transport,
 )
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from pathlib import Path
 
 from edumatcher.config import (
@@ -131,8 +133,12 @@ class Worker:
         sim_addr: str = SIM_PUB_ADDR,
         name: str = "worker",
         summary_dir: Path = DATA_DIR / "ai_swarm",
+        session_tz: tzinfo | None = None,
     ) -> None:
         self.specs = specs
+        #: Names each day's summary file: the close's date in the session
+        #: timezone, as pm-eod settles it (engine config by default).
+        self.session_tz = session_tz or session_timezone()
         self.transport = transport
         self.clock = clock or WallClock()
         self.budget = budget_orders_per_sec
@@ -355,7 +361,8 @@ class Worker:
         self.days_closed += 1
         closed_at = datetime.fromtimestamp(self.clock.wall(), UTC)
         rows = [agent.end_of_day(self.market) for agent in self.agents.values()]
-        path = self.summary_dir / f"{closed_at:%Y-%m-%d}-{self.name}.jsonl"
+        day = closed_at.astimezone(self.session_tz)
+        path = self.summary_dir / f"{day:%Y-%m-%d}-{self.name}.jsonl"
         try:
             self.summary_dir.mkdir(parents=True, exist_ok=True)
             with path.open("a", encoding="utf-8") as fh:
