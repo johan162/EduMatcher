@@ -56,8 +56,8 @@ replaying that soak's messages. The other findings are by inspection, with
 line numbers given.
 
 Status: **In progress.** Decisions Q1–Q4 taken as recommended (Johan,
-2026-12-13). WP-AIS01, AIS05, AIS02 and AIS03 done 2026-12-13, uncommitted
-(full suite 17 572 passed).
+2026-12-13). WP-AIS01, AIS05, AIS02, AIS03 and AIS04 done 2026-12-13,
+uncommitted (full suite 17 578 passed).
 
 ---
 
@@ -100,7 +100,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 2 | WP-AIS05 | pm-market-sim keeps the day's pace after a restart | C7, D4 | — | 0.5 d | ☑ | 2026-12-13 |
 | 3 | WP-AIS02 | Agents price inside the engine's collar | C3, C5 | Q1 | 1 d | ☑ | 2026-12-13 |
 | 4 | WP-AIS03 | Protection waits for the day's first trade | C4 | Q2 | 0.5 d | ☑ | 2026-12-13 |
-| 5 | WP-AIS04 | The reject breaker counts only the agent's own faults | C6 | Q4 | 0.5 d | ☐ | |
+| 5 | WP-AIS04 | The reject breaker counts only the agent's own faults | C6 | Q4 | 0.5 d | ☑ | 2026-12-13 |
 | 6 | WP-AIS06 | Every participant keeps trying to log on; untracked live orders are warned about | C10, C11 | Q3 | 0.5 d | ☐ | |
 | 7 | WP-AIS07 | Bad input is refused with a message; read commands create nothing | C8, C9 | — | 0.5 d | ☐ | |
 | 8 | WP-AIS08 | Texts say what the code does | D1–D5 | all | 0.5 d | ☐ | |
@@ -749,6 +749,26 @@ skipped; `make _check` clean.
 compares; `on_oco_ack` tells a cancel's answer from a new OCO's.
 
 **Exit criteria.** Tests 1–3 pass; suites green.
+
+**Outcome (2026-12-13).** As planned (Q4 (a)). Each tracked order records
+the market's `phase_seq` (WP-AIS03) and whether its symbol was halted when it
+was sent (`LiveOrder.phase_seq`, `halted_at_send`, stamped through
+`Agent._sent_context` at all three tracking sites). The agent keeps the
+worker's `MarketState` from its last step, which the worker updates before it
+dispatches events, so a refusal is judged against the market *now*:
+`SESSION_NOT_PERMITTED` is a race when the phase changed since sending,
+`CIRCUIT_BREAKER_ACTIVE` when the symbol was not halted at sending. A race
+counts in a new `AgentStats.raced` (shown in the stop summary), not in
+`rejected` or the breaker. A refused answer to an OCO the agent is cancelling
+(any leg `CANCEL_PENDING`) ends it without a reject; keyed on the pending
+cancel, not on the reason text. A refused NEW OCO still counts.
+
+Tests (`tests/test_ai_trader_agent.py::TestRaces`): the phase race, the halt
+race and the ended-OCO answer failed first (counted as rejects); the three
+unchanged cases (same phase, already halted, refused new OCO) passed before
+and after. Docs: the participant guide's two reject-breaker sentences and the
+`reject breaker tripped` log-ledger explanation. Full suite 17 578 passed, 2
+skipped; `make _check` clean.
 
 ### WP-AIS06 — Every participant keeps trying to log on; untracked live orders are warned about (C10, C11; after Q3)
 

@@ -109,6 +109,9 @@ class AgentStats:
     killed: int = 0
     amends: int = 0
     combos: int = 0
+    #: Refusals for a phase or halt change the order met in flight: not the
+    #: agent's fault, so neither rejects nor in the reject breaker.
+    raced: int = 0
 
 
 class Agent:
@@ -144,6 +147,9 @@ class Agent:
         self.next_due = now
         #: Counters at the previous close, for per-day figures.
         self._day_base: dict[str, int] = {}
+        #: The worker's market, as of the last step: its phase and halts when
+        #: an order is sent, and now, when a refusal comes back.
+        self._market: MarketState | None = None
 
     # --- scheduling -----------------------------------------------------------
     def _interval(self, multiplier: float) -> float:
@@ -153,6 +159,7 @@ class Agent:
 
     # --- main entry --------------------------------------------------------------
     def step(self, now: float, wall: float, market: MarketState) -> list[Action]:
+        self._market = market
         actions: list[Action] = []
         if not market.can_trade():
             self.next_due = now + HOUSEKEEPING_INTERVAL
@@ -304,6 +311,24 @@ class Agent:
                 clamped.append(o if qty == o.qty else _with_qty(o, qty))
         return self._send_trade_orders(clamped, now)
 
+    def _sent_context(self, symbol: str) -> dict[str, Any]:
+        """What a refusal is later judged against (``_raced``)."""
+        m = self._market
+        if m is None:
+            return {}
+        st = m.symbols.get(symbol)
+        return {"phase_seq": m.phase_seq, "halted_at_send": bool(st and st.halted)}
+
+    def _raced(self, order: LiveOrder, code: str | None) -> bool:
+        """A refusal for a phase or a halt the order did not see when sent:
+        an order in flight when an auction ended, or a halt began."""
+        m = self._market
+        if code == "SESSION_NOT_PERMITTED":
+            return m is not None and order.phase_seq != m.phase_seq
+        if code == "CIRCUIT_BREAKER_ACTIVE":
+            return not order.halted_at_send
+        return False
+
     def _risk_qty(self, symbol: str, side: str, qty: int) -> int:
         pos = self.orders.position(symbol).qty
         open_same = self.orders.open_qty(symbol, side)
@@ -331,6 +356,7 @@ class Agent:
                     remaining=o.qty,
                     price_ticks=o.price_ticks,
                     submitted_at=now,
+                    **self._sent_context(o.symbol),
                 )
             )
             self.stats.submitted += 1
@@ -551,6 +577,7 @@ class Agent:
                         remaining=size,
                         price_ticks=leg.price_ticks,
                         submitted_at=now,
+                        **self._sent_context(st.symbol),
                         purpose=Purpose.PROTECT,
                         oco_tag=tag,
                     )
@@ -604,6 +631,7 @@ class Agent:
                 remaining=order.qty,
                 price_ticks=order.price_ticks,
                 submitted_at=now,
+                **self._sent_context(order.symbol),
                 purpose=Purpose.PROTECT,
             )
         )
@@ -650,12 +678,17 @@ class Agent:
         ):
             # The gateway refused a NEW OCO: its TAG is the OCO's, not a leg's.
             self.orders.on_oco_ack(tag, False, ("", ""))
+            refused = None
         else:
-            self.orders.on_reject(order_id, tag)
+            refused = self.orders.on_reject(order_id, tag)
         if code in KILL_CODES:
             # A FOK or MARKET order that found no liquidity: an outcome, not
             # an error, and never a reason to pause the agent.
             self.stats.killed += 1
+            return
+        if refused is not None and self._raced(refused, code):
+            self.stats.raced += 1
+            log.debug("[%s] order %s met a change in flight (%s)", self.gateway_id, tag, code)  # fmt: skip
             return
         self.stats.rejected[code or reason or "UNKNOWN"] += 1
         log.debug("[%s] order %s rejected (%s): %s", self.gateway_id, tag, code, reason)
@@ -705,8 +738,14 @@ class Agent:
     def on_oco_ack(
         self, oco_tag: str, accepted: bool, leg_ids: tuple[str, str], reason: str
     ) -> None:
+        # Refused while we were cancelling it: the OCO had already ended (OCO
+        # not found), the OCO's ORDER_NOT_FOUND. Not a reject.
+        cancelling = any(
+            o.oco_tag == oco_tag and o.state == OrderState.CANCEL_PENDING
+            for o in self.orders.orders.values()
+        )
         self.orders.on_oco_ack(oco_tag, accepted, leg_ids)
-        if not accepted:
+        if not accepted and not cancelling:
             self.stats.rejected[f"OCO: {reason}"] += 1
 
     def on_positions(self, positions: dict[str, tuple[int, float]]) -> None:
@@ -778,7 +817,7 @@ class Agent:
         return (
             f"preset={self.preset.name} decisions={s.decisions} submitted={s.submitted} "
             f"acked={s.acked} cancels={s.cancels} fills={self.orders.fills} "
-            f"killed={s.killed} amends={s.amends} combos={s.combos} "
+            f"killed={s.killed} raced={s.raced} amends={s.amends} combos={s.combos} "
             f"rejected={sum(s.rejected.values())}{f' ({rejects})' if rejects else ''} "
             f"live={len(self.orders.orders)} gross_pos={pos} "
             f"types={','.join(f'{k}:{v}' for k, v in sorted(s.order_types.items()))}"

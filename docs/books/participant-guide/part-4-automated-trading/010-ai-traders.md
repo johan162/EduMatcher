@@ -187,8 +187,8 @@ one line a minute:
 
 `actions` counts new orders and cancels. A trader whose orders keep being
 refused pauses itself for a few seconds (the *reject breaker*); a cancel that
-lost the race with a fill, or an order in flight when the market closed, does
-not count. After each close the swarm writes a summary per trader — orders,
+lost the race with a fill, or an order that was still in flight when the market
+closed, an auction ended or a halt began, does not count. After each close the swarm writes a summary per trader — orders,
 fills, position, P&L — see the runbook.
 
 ---

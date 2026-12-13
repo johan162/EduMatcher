@@ -44,6 +44,10 @@ class LiveOrder:
     cancel_sent_at: float | None = None
     oco_tag: str | None = None
     amend_sent_at: float | None = None
+    #: The market's ``phase_seq`` when it was sent, and whether its symbol
+    #: was halted then: a refusal for a phase or halt it never saw is a race.
+    phase_seq: int = -1
+    halted_at_send: bool = False
 
 
 @dataclass

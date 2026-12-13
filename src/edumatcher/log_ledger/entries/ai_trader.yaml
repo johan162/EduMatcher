@@ -207,7 +207,8 @@
   level: WARNING
   explanation: >
     An agent had 25 orders refused within 10 seconds (not counting "order not
-    found" or "market closed"), so it stops sending orders for the time in
+    found", "market closed", or an order still in flight when an auction ended
+    or a halt began), so it stops sending orders for the time in
     the message. It then carries on as before.
   actions:
     - "Run with `--log-level DEBUG` to see each refused order and its reason code."

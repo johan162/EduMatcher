@@ -169,7 +169,9 @@ trading, so they are priced off today's market, not yesterday's last trade.
 A trader that gets 25 orders refused within 10 seconds pauses for 5 seconds
 — the *reject breaker* — so a misconfigured preset cannot flood the
 exchange with refused orders. A cancel that lost the race with a fill, or an
-order in flight when the market closed, does not count.
+order that was still in flight when the market closed, an auction ended or a
+halt began, does not count; the trader's summary line shows those as
+`raced`.
 
 ## Writing a preset
 

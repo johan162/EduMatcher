@@ -931,3 +931,63 @@ class TestProtectionAtTheOpen:
         _print(m, "AAPL", 10.00)
         [o] = agent.step(0.0, 0.0, m)
         assert isinstance(o, NewOrder) and o.order_type == OrderType.STOP_LIMIT
+
+
+# --- WP-AIS04: only the agent's own faults count as rejects -------------------
+
+
+class TestRaces:
+    def _sent(self, session: str = "CONTINUOUS", halted: bool = False) -> tuple[Agent, MarketState, NewOrder]:  # fmt: skip
+        agent = _agent()
+        agent.next_decision_at = 1e9
+        m = _market(session=session)
+        if halted:
+            m.on_halt("AAPL", True, "CB")
+        agent.step(0.0, 0.0, m)
+        order = NewOrder("AI001-R-1", "AAPL", "BUY", OrderType.IOC, TIF.DAY, 10, price_ticks=1010)  # fmt: skip
+        agent._send_trade_orders([order], 0.0)
+        return agent, m, order
+
+    def _refused(self, agent: Agent, tag: str, code: str) -> None:
+        agent.on_ack(1.0, order_id=None, tag=tag, accepted=False, code=code, reason="", request_tag=None)  # fmt: skip
+
+    def test_an_order_that_met_a_phase_change_in_flight_is_no_reject(self) -> None:
+        agent, m, o = self._sent()
+        m.on_session_state({"state": "CLOSING_AUCTION"}, wall=1.0)
+        self._refused(agent, o.tag, "SESSION_NOT_PERMITTED")
+        assert not agent.stats.rejected and not agent.breaker._times
+        assert agent.stats.raced == 1 and agent.orders.orders == {}
+
+    def test_an_order_refused_in_the_phase_it_was_sent_in_is_a_reject(self) -> None:
+        agent, m, o = self._sent()
+        self._refused(agent, o.tag, "SESSION_NOT_PERMITTED")
+        assert agent.stats.rejected == {"SESSION_NOT_PERMITTED": 1}
+        assert len(agent.breaker._times) == 1
+
+    def test_an_order_that_met_a_halt_in_flight_is_no_reject(self) -> None:
+        agent, m, o = self._sent()
+        m.on_halt("AAPL", True, "CB")
+        self._refused(agent, o.tag, "CIRCUIT_BREAKER_ACTIVE")
+        assert not agent.stats.rejected and agent.stats.raced == 1
+
+    def test_an_order_sent_to_a_halted_symbol_is_a_reject(self) -> None:
+        agent, m, o = self._sent(halted=True)
+        self._refused(agent, o.tag, "CIRCUIT_BREAKER_ACTIVE")
+        assert agent.stats.rejected == {"CIRCUIT_BREAKER_ACTIVE": 1}
+
+    def test_a_refused_cancel_of_an_ended_oco_ends_it_without_a_reject(self) -> None:
+        agent, m = TestProtection()._filled("contrarian")
+        [oco] = agent.step(0.0, 0.0, m)
+        assert isinstance(oco, NewOco)
+        agent.on_oco_ack(oco.tag, True, ("L1", "L2"), "")
+        agent.on_fill(order_id="E2", tag=None, symbol="AAPL", side="BUY", fill_qty=50, fill_price_ticks=1000, remaining=0)  # fmt: skip
+        assert agent.step(1.0, 1.0, m) == [CancelOco(tag=oco.tag, symbol="AAPL")]
+        agent.on_oco_ack(oco.tag, False, ("", ""), "OCO not found")
+        assert agent.orders.live("AAPL", None) == [] and not agent.stats.rejected
+
+    def test_a_refused_new_oco_is_still_a_reject(self) -> None:
+        agent, m = TestProtection()._filled("contrarian")
+        [oco] = agent.step(0.0, 0.0, m)
+        assert isinstance(oco, NewOco)
+        agent.on_oco_ack(oco.tag, False, ("", ""), "COLLAR_BREACH: …")
+        assert agent.stats.rejected == {"OCO: COLLAR_BREACH: …": 1}
