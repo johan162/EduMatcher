@@ -485,6 +485,11 @@ class Agent:
             st = market.symbols.get(sym)
             if st is None or st.last_trade is None or st.halted:
                 continue
+            # Not before the symbol's first print of this phase: until then
+            # last_trade is the previous session's, and the engine's collar
+            # follows the new prints (C4, wp19: 1 017 refusals at the opens).
+            if st.traded_in_phase != market.phase_seq:
+                continue
             placed = self._place_protection(kind, st, pos.qty, pos.avg_cost, now)
             if placed:
                 self._protect_after[sym] = now + PROTECTION_INTERVAL

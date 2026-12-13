@@ -307,7 +307,10 @@ class TestProtection:
             fill_price_ticks=1000,
             remaining=0,
         )
-        return agent, _market()
+        m = _market()
+        for sym in m.symbols:  # it has traded in this continuous phase
+            _print(m, sym, 10.00)
+        return agent, m
 
     def test_stop(self) -> None:
         agent, m = self._filled("trend-follower")
@@ -362,7 +365,9 @@ class TestProtection:
             fill_price_ticks=1000,
             remaining=0,
         )
-        [o] = agent.step(0.0, 0.0, _market())
+        m = _market()
+        _print(m, "AAPL", 10.00)  # traded in this continuous phase
+        [o] = agent.step(0.0, 0.0, m)
         assert o.side == "BUY" and o.stop_price_ticks > 1010  # type: ignore[union-attr,operator]
 
     def test_no_protection_outside_continuous(self) -> None:
@@ -885,3 +890,44 @@ class TestCollarAndLimits:
         assert msft.symbol == "MSFT" and msft.side == "SELL"
         assert msft.qty <= 5  # 35 short already, limit 40
         assert msft.price_ticks >= math.ceil(1000 * (1 - 0.03 * 0.9))
+
+
+# --- WP-AIS03: protection waits for the day's first trade ----------------------
+
+
+def _print(m: MarketState, symbol: str, price: float) -> None:
+    m.on_trade({"symbol": symbol, "price": price, "quantity": 1, "aggressor_side": "BUY"}, now=0.0)  # fmt: skip
+
+
+class TestProtectionAtTheOpen:
+    def _overnight(self) -> tuple[Agent, MarketState]:
+        """A position carried from yesterday; the market has just opened."""
+        agent = _agent("value-investor")  # stop_limit protection
+        agent.next_decision_at = 1e9
+        agent.on_fill(order_id="E1", tag=None, symbol="AAPL", side="BUY", fill_qty=100, fill_price_ticks=1000, remaining=0)  # fmt: skip
+        m = _market(session="CLOSED")
+        _print(m, "AAPL", 10.00)  # yesterday's last trade
+        m.on_session_state({"state": "PRE_OPEN"}, wall=0.0)
+        m.on_session_state({"state": "OPENING_AUCTION"}, wall=0.0)
+        m.on_session_state({"state": "CONTINUOUS"}, wall=0.0)
+        return agent, m
+
+    def test_no_protection_before_the_symbols_first_trade_of_the_phase(self) -> None:
+        agent, m = self._overnight()
+        assert not [a for a in _run(agent, m, 5.0, dt=0.5) if isinstance(a, NewOrder)]
+
+    def test_protection_follows_the_first_print(self) -> None:
+        agent, m = self._overnight()
+        _run(agent, m, 2.0, dt=0.5)
+        _print(m, "AAPL", 9.40)  # the market opened 6 % lower
+        [o] = [
+            a for a in _run(agent, m, 2.0, dt=0.5, t0=2.0) if isinstance(a, NewOrder)
+        ]
+        # Below the 5 % stop of the 10.00 cost: priced off today's print.
+        assert o.order_type == OrderType.STOP_LIMIT and o.stop_price_ticks == 939
+
+    def test_a_symbol_that_traded_this_phase_is_protected_at_once(self) -> None:
+        agent, m = self._overnight()
+        _print(m, "AAPL", 10.00)
+        [o] = agent.step(0.0, 0.0, m)
+        assert isinstance(o, NewOrder) and o.order_type == OrderType.STOP_LIMIT

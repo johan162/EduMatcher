@@ -56,8 +56,8 @@ replaying that soak's messages. The other findings are by inspection, with
 line numbers given.
 
 Status: **In progress.** Decisions Q1–Q4 taken as recommended (Johan,
-2026-12-13). WP-AIS01, AIS05 and AIS02 done 2026-12-13, uncommitted (full
-suite 17 569 passed).
+2026-12-13). WP-AIS01, AIS05, AIS02 and AIS03 done 2026-12-13, uncommitted
+(full suite 17 572 passed).
 
 ---
 
@@ -99,7 +99,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 1 | WP-AIS01 | Every gateway refusal reaches the order it refused | C1, C2 | — | 0.5 d | ☑ | 2026-12-13 |
 | 2 | WP-AIS05 | pm-market-sim keeps the day's pace after a restart | C7, D4 | — | 0.5 d | ☑ | 2026-12-13 |
 | 3 | WP-AIS02 | Agents price inside the engine's collar | C3, C5 | Q1 | 1 d | ☑ | 2026-12-13 |
-| 4 | WP-AIS03 | Protection waits for the day's first trade | C4 | Q2 | 0.5 d | ☐ | |
+| 4 | WP-AIS03 | Protection waits for the day's first trade | C4 | Q2 | 0.5 d | ☑ | 2026-12-13 |
 | 5 | WP-AIS04 | The reject breaker counts only the agent's own faults | C6 | Q4 | 0.5 d | ☐ | |
 | 6 | WP-AIS06 | Every participant keeps trying to log on; untracked live orders are warned about | C10, C11 | Q3 | 0.5 d | ☐ | |
 | 7 | WP-AIS07 | Bad input is refused with a message; read commands create nothing | C8, C9 | — | 0.5 d | ☐ | |
@@ -714,6 +714,24 @@ its first print after a phase change); `_protect` skips symbols without one.
 **Exit criteria.** Tests 1–3 pass; suites green. On the next soak the
 STOP_LIMIT refusals in the first minute of continuous trading drop from
 about 1 000 a run to a handful (observation).
+
+**Outcome (2026-12-13).** As planned (Q2 (a)). `MarketState.phase_seq`
+counts session phase changes; `on_trade` stamps the symbol's
+`traded_in_phase`; `_protect` places a *new* protective order only on a
+symbol whose last print is in the current phase (cancelling or resizing
+existing protection is not held back). An opening-auction print belongs to
+the auction phase, so protection waits for the first continuous print.
+
+Tests (`tests/test_ai_trader_agent.py::TestProtectionAtTheOpen`): 1 (nothing
+before the first print) and 2 (priced off a 6 % lower first print: stop 939,
+not 950) failed first, both because the old code placed the stop at the
+open; 3 (already traded) passed before and after. The first expectation in
+test 2 was wrong (a 3 % gap leaves the 5 % stop of the cost in charge);
+changed to a 6 % gap before the implementation. The protection fixtures
+(`TestProtection._filled`, the short-position test) now feed a trade print,
+as a symbol trading in the phase is their premise. Docs: the participant
+guide's decision loop and protection paragraph. Full suite 17 572 passed, 2
+skipped; `make _check` clean.
 
 ### WP-AIS04 — The reject breaker counts only the agent's own faults (C6; after Q4)
 

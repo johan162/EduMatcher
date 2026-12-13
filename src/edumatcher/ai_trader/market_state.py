@@ -91,6 +91,9 @@ class SymbolState:
     updated_at: float | None = None  # monotonic, last book/trade/depth
     #: pm-market-sim's true value, in (fractional) ticks; None without the sim.
     true_value: float | None = None
+    #: ``MarketState.phase_seq`` of its last trade print: equal to the
+    #: current one once the symbol has traded in this phase.
+    traded_in_phase: int = -1
     # signals
     ema_fast: float | None = None
     ema_slow: float | None = None
@@ -248,6 +251,8 @@ class MarketState:
         #: The engine's circuit-breaker time scale: a halt's call lasts
         #: 1/time_scale of its configured time.
         self.time_scale = 1
+        #: Counts session phase changes: one continuous phase from the next.
+        self.phase_seq = 0
 
     def get(self, symbol: str) -> SymbolState:
         state = self.symbols.get(symbol)
@@ -277,6 +282,7 @@ class MarketState:
         self.session = state
         if changed:
             self.phase_since = wall
+            self.phase_seq += 1
         nxt = payload.get("next")
         self.next_state, self.next_at = None, None
         if isinstance(nxt, dict):
@@ -453,6 +459,7 @@ class MarketState:
             return
         st = self.get(sym)
         st.last_trade = st.ticks(price)
+        st.traded_in_phase = self.phase_seq
         st.updated_at = now
         st.observe(st.last_trade, now)
         st.observe_flow(str(payload.get("aggressor_side") or "").upper(), now)

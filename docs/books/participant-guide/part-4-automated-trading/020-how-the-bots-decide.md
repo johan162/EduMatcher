@@ -24,7 +24,8 @@ wakes, in this order:
    trading.
 2. **Slices due** of a `twap` parent order.
 3. **Protection.** Place, resize or remove the protective orders for each
-   open position (continuous trading only).
+   open position (continuous trading only; a new one only once the symbol
+   has traded since the phase began).
 4. **A decision**, if one is due: the strategy names a symbol, a side, an
    urgency and a size multiplier — an *intent* — or nothing. The execution
    style turns the intent into orders, within the risk limits.
@@ -161,7 +162,9 @@ applies on top.
 `protection` is one of `none`, `stop` (a STOP order), `stop_limit`,
 `trailing` (a TRAILING_STOP) or `bracket` (an OCO of a take-profit LIMIT and
 a STOP). It follows the position: a new fill resizes it, a flat position
-removes it.
+removes it. The close expires the day's protective orders; after the open a
+trader places them again only once the symbol has traded in continuous
+trading, so they are priced off today's market, not yesterday's last trade.
 
 A trader that gets 25 orders refused within 10 seconds pauses for 5 seconds
 — the *reject breaker* — so a misconfigured preset cannot flood the
