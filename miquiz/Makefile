@@ -280,11 +280,22 @@ $(DOCS_DIST)/$(BOOK)_$(1)-$(VERSION).pdf: $(DOCS_BUILD)/book.md $(BOOK_COVER) $(
 	| awk -v body="$(DOCS_BUILD)/$(1)/body.ruled.tex" \
 		'/%%__BOOK_CONTENT__%%/ { while ((getline line < body) > 0) print line; close(body); done = 1; next } { print } END { if (!done) exit 2 }' \
 		> $(DOCS_BUILD)/$(1)/report.tex
-	cd $(DOCS_BUILD)/$(1) && for pass in 1 2; do \
+	cd $(DOCS_BUILD)/$(1)
+	@for pass in 1 2; do \
+		echo "docs: xelatex pass $$$${pass} for $$(notdir $$@)"; \
 		TEXINPUTS="$(abspath $(DOCS_KIT))//:" $(LATEX_ENGINE) -interaction=nonstopmode -halt-on-error report.tex \
-			> latex-pass$$$$pass.log 2>&1 || { tail -40 latex-pass$$$$pass.log >&2; exit 1; }; done
-	! grep -n "Missing character" $(DOCS_BUILD)/$(1)/report.log
-	cp $(DOCS_BUILD)/$(1)/report.pdf $$@
+			> xelatex-pass$$$${pass}.log 2>&1 \
+		|| { echo -e "$(RED)✗ xelatex pass $$$${pass} failed for $(1).$(NC)" >&2; \
+		     tail -40 xelatex-pass$$$${pass}.log >&2; exit 1; }; \
+	done
+	@if grep -n "Missing character" report.log >/dev/null; then \
+		echo -e "$(RED)✗ xelatex found a missing character in $(1).$(NC)" >&2; exit 1; \
+	fi
+	@if [ ! -f report.pdf ]; then \
+		echo -e "$(RED)✗ xelatex did not create report.pdf in $(DOCS_BUILD)/$(1)$(NC)" >&2; exit 1; \
+	fi
+	cp report.pdf $(abspath $$@)
+	@echo -e "$(GREEN)✓ Document PDF built: $(BRIGHTCYAN)$$(notdir $$@)$(GREEN)$(NC)"
 endef
 $(eval $(call BOOK_PDF_RULE,a4,a4))
 $(eval $(call BOOK_PDF_RULE,b5,b5))
@@ -312,7 +323,7 @@ $(BOOK_EPUB): $(DOCS_BUILD)/book.md $(BOOK_COVER) $(DOCS_KIT)/epub.css.in $(DOCS
 		--metadata date="$(shell date -u +%Y-%m-%d)" --metadata lang=en-GB \
 		$(foreach f,$(BOOK_FILTERS),$(if $(filter --lua-filter,$(f)),$(f),$(abspath $(f)))) \
 		book.md -o $(abspath $@)
-	$(DOCS_PY) $(DOCS_KIT)/epub_a11y.py $@
+	$(DOCS_PY) $(abspath $(DOCS_KIT)/epub_a11y.py) $(abspath $@)
 
 # The site, with unversioned copies of the books under docs/downloads/ (git
 # ignores them) so the home page links never change with a version bump.
