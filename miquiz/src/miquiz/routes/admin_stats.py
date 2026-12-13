@@ -155,6 +155,7 @@ def statistics(
     context = {**_form_context(conn, sel), **figures(conn, sel)}
     if sel.group is not None:
         context["progress"] = stats.group_progress(conn, sel.group.id)
+    context["nixie"] = settings.get(conn, "figure_style") == "nixie"
     return render(request, "statistics.html", context)
 
 

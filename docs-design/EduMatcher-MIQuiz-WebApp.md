@@ -1175,6 +1175,7 @@ CDN.
 | Privacy notice (D34): Markdown text shown on */register* and the claim form, and linked from the footer | "" (nothing shown) |
 | Book link template for chapter references (§8) | empty (plain labels) |
 | Show students a comparison: `none` / `group_average` / `percentile` (§8.1) | `none` |
+| Dashboard numbers: `standard` / `nixie` (§13) | `standard` |
 
 **Time zone.** The server's own zone is not used: inside the container it
 is UTC, and exam windows typed in by a teacher would be off by an hour or
@@ -1553,6 +1554,14 @@ themes are built from the same CSS custom properties.
     lens, and `prefers-reduced-transparency` or a missing `backdrop-filter`
     gives a solid panel. The tint keeps menu text at 4.5:1 even over a solid
     accent button (tested). Reading text on pages never sits on glass.
+- **Nixie figures (optional).** With *Settings → Look → Nixie tubes*
+  (`figure_style`), the figures on Dashboard and Statistics are drawn as
+  nixie tubes: inline SVG from `nixie.py`, coloured in `theme.css`. A tube has
+  the full stack of ten wire cathodes, with the unlit ones visible behind and
+  in front of the lit one, a mesh anode, a glass envelope and a socket. On
+  load each tube runs once through its cathodes, then settles; with
+  `prefers-reduced-motion` it is simply lit. The panel behind the tubes is
+  dark in both themes. Screen readers and print get the figure as text.
 - **Typography.** A system UI font stack (Inter was an option and is not shipped: a font
   licence and about 300 KB for little gain on a LAN) and a
   monospace font for numbers. The base size is 16 px with comfortable line

@@ -8,7 +8,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse, Response
 
-from miquiz import dashboard, timefmt
+from miquiz import dashboard, settings, timefmt
 from miquiz.auth import AdminUser, CurrentUser
 from miquiz.clock import Clock
 from miquiz.db import Connection
@@ -64,6 +64,7 @@ def admin_home(
                 ("Exams in progress", figures.in_progress),
                 ("Attempts today", figures.attempts_today),
             ],
+            "nixie": settings.get(conn, "figure_style") == "nixie",
             "alerts": alerts,
             "latest": latest,
             "pending": pending,

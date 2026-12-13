@@ -46,6 +46,23 @@
     </div>
   </section>
 
+  <section class="card" aria-labelledby="look-h">
+    <h2 id="look-h">Look</h2>
+    {{ nixie_sprite() }}
+    <fieldset class="checks">
+      <legend>Dashboard numbers</legend>
+      <div class="looks">
+        {% for value, label in figure_styles.items() %}
+        <label class="look{% if value == "nixie" %} look-nixie{% endif %}">
+          <span class="look-sample figure-value num" aria-hidden="true">{{ nixie_display("2048") if value == "nixie" else "2048" }}</span>
+          <span class="check"><input type="radio" name="figure_style" value="{{ value }}"{% if v.figure_style == value %} checked{% endif %}> {{ label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+      <p class="hint">For the big numbers on the Dashboard and Statistics pages, for every admin. Printed reports always use standard numbers.</p>
+    </fieldset>
+  </section>
+
   <section class="card" aria-labelledby="defaults-h">
     <h2 id="defaults-h">Default exams</h2>
     <p class="muted">Students with no assignment of their own or from a group get these. Without a default they see "no exam assigned".</p>

@@ -23,7 +23,9 @@ left open for more than a day. Each alert links to the page that fixes it.
 
 Start with *Settings*: the **time zone** first, then the institution name
 (shown on reports and certificates), how students get accounts, the
-comparison students see, and the privacy notice.
+comparison students see, and the privacy notice. Under *Look* you can have
+the big numbers on *Dashboard* and *Statistics* drawn as glowing **nixie
+tubes**; this applies to every admin, and printouts keep ordinary numbers.
 
 The **book link** turns the chapter names on result pages into links. By
 default it points at the published book, and `{anchor}` at its end stands

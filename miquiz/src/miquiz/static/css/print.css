@@ -37,6 +37,12 @@ body { background: #fff !important; }
 body::before, .figures li::before { display: none !important; }
 .card, .table-wrap, .figures li, .filters, .toolbar { box-shadow: none !important; }
 
+/* Nixie tubes are for the screen: paper gets the same figures as text. */
+.nixie { display: none !important; }
+.nixie-text { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; clip-path: none !important; }
+.figures li { background: #fff !important; color: #000 !important; }
+.figure-value, .figure-label { color: #000 !important; }
+
 /* Charts in print: the accent bars stay, the theme's muted text turns grey. */
 .chart-bar { fill: #444 !important; }
 .chart-track { fill: #eee !important; }

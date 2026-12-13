@@ -43,6 +43,7 @@ MAX_SESSION_DAYS = 90
 MAX_INSTITUTION = 200
 MAX_PRIVACY = 10_000
 DELIMITERS = {",": "Comma ( , )", ";": "Semicolon ( ; )"}
+FIGURE_STYLES = {"standard": "Standard", "nixie": "Nixie tubes"}
 SWITCHES = (
     "registration_enabled",
     "require_reg_code",
@@ -85,6 +86,7 @@ def _page(
             ),
             "zones": time_zones(),
             "delimiters": DELIMITERS,
+            "figure_styles": FIGURE_STYLES,
             "book_link_default": settings.DEFAULTS["book_link_template"],
             "book_link_paged": "https://example.org/book/{dir}/{stem}/",
             "book_link_ref": linkcheck.EXAMPLE_REF,
@@ -190,6 +192,11 @@ def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list
         errors.append("The comparison is none, the group average or the percentile.")
     values["comparison"] = comparison
 
+    style = form.get("figure_style", "") or "standard"
+    if style not in FIGURE_STYLES:
+        errors.append("The dashboard numbers are standard or nixie tubes.")
+    values["figure_style"] = style
+
     privacy = form.get("privacy_notice", "").replace("\r\n", "\n").strip()
     if len(privacy) > MAX_PRIVACY:
         errors.append(f"The privacy notice is longer than {MAX_PRIVACY:,} characters.")
@@ -225,6 +232,7 @@ def save_settings(
     privacy_notice: Field = "",
     book_link_template: Field = "",
     comparison: Field = "",
+    figure_style: Field = "",
     default_practice_profile_id: Field = "",
     default_real_profile_id: Field = "",
     registration_enabled: Field = "",
@@ -243,6 +251,7 @@ def save_settings(
         "privacy_notice": privacy_notice,
         "book_link_template": book_link_template,
         "comparison": comparison,
+        "figure_style": figure_style,
         "default_practice_profile_id": default_practice_profile_id,
         "default_real_profile_id": default_real_profile_id,
         "registration_enabled": registration_enabled,

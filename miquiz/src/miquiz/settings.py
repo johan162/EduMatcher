@@ -51,6 +51,8 @@ DEFAULTS: dict[str, Any] = {
     # What a result page says about others (§8.1): none, group_average or
     # percentile.
     "comparison": "none",
+    # How Dashboard and Statistics draw their big numbers: standard or nixie.
+    "figure_style": "standard",
 }
 
 

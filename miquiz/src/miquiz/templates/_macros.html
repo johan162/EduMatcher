@@ -16,6 +16,17 @@
 {% endif %}
 {% endmacro %}
 
+{#- The row of big numbers on Dashboard and Statistics: (label, value) pairs.
+    ``nixie`` (Settings → Look) draws them as nixie tubes. -#}
+{% macro figures(pairs, nixie=false) %}
+{% if nixie %}{{ nixie_sprite() }}{% endif %}
+<ul class="figures{% if nixie %} figures-nixie{% endif %}">
+  {% for label, value in pairs %}
+  <li><span class="figure-value num">{{ nixie_display(value) if nixie else value }}</span> <span class="figure-label">{{ label }}</span></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+
 {#- A one-button form that posts to ``action``. -#}
 {% macro post_button(action, label, class="") %}
 <form class="inline-form" method="post" action="{{ action }}">
