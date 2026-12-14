@@ -117,14 +117,15 @@ def test_gpg_prerequisite(
     os_release.write_text(f"ID={distro}\n")
     # Keep argument parsing and helpers, but run only the GPG prerequisite check.
     helpers = source.split('echo "=== EduMatcher', 1)[0]
-    check = source.split("# Ensure gpg is available", 1)[1].split(
-        "# # Ensure we are running", 1
-    )[0]
+    success_message = 'echo "✅ gpg is available"'
+    check, _ = source.split("# Ensure gpg is available", 1)[1].split(success_message, 1)
     script = tmp_path / "verify_setup.sh"
     script.write_text(
         helpers.replace("/etc/os-release", str(os_release))
         + "# Ensure gpg is available"
         + check
+        + success_message
+        + "\n"
     )
     tools = tmp_path / "bin"
     tools.mkdir()
