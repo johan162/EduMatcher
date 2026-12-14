@@ -608,7 +608,8 @@ entrypoint asks so the stop fits its grace period) before signalling the next:
 2. **pm-engine** — the sequence above.
 3. **The recorders** — pm-audit, pm-clearing, pm-stats, pm-index, pm-monitor.
    They were still running during wave 2, so they received the end-of-day
-   checkpoints and `system.eod`. On their own SIGTERM each drains what is
+   checkpoints and `system.eod` (sent only from `CLOSED` when sessions run).
+   On their own SIGTERM each drains what is
    already queued before committing and closing: pm-audit reads until it has
    recorded `system.eod` (at most 5 s), pm-stats for 0.5 s, pm-clearing until
    a 250 ms poll comes back empty. pm-audit fsyncs its file at least once a

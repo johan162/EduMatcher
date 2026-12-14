@@ -513,7 +513,7 @@ class Agent:
                 continue
             # Not before the symbol's first print of this phase: until then
             # last_trade is the previous session's, and the engine's collar
-            # follows the new prints (C4, wp19: 1 017 refusals at the opens).
+            # follows the new prints.
             if st.traded_in_phase != market.phase_seq:
                 continue
             placed = self._place_protection(kind, st, pos.qty, pos.avg_cost, now)
@@ -596,7 +596,9 @@ class Agent:
                 qty=size,
                 trail_offset_ticks=max(1, round(last * pct)),
             )
-        elif kind == "stop_limit":
+        elif kind == "stop_limit" and (band is None or band[0] <= stop <= band[1]):
+            # Outside the band (WP-AIS09) the limit would sit at the band's
+            # edge, which a band that moved since refuses: a plain STOP below.
             gap = max(1, round(stop * pct / 2))
             order = NewOrder(
                 tag=self.new_tag(),

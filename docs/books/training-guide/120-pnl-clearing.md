@@ -406,6 +406,8 @@ The engine broadcasts `system.eod` from its **graceful shutdown path** and
 nowhere else. There is no "run EOD now" command: closing the session moves the
 phase to `CLOSED`, but the end-of-day marks are applied when the engine exits
 cleanly. That single message is what turns a live position into a settled one.
+With sessions configured, the engine sends it only when it stops in `CLOSED`:
+close the session first, then stop the engine.
 
 ```mermaid
 flowchart LR

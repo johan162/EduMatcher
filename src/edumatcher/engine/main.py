@@ -8206,6 +8206,12 @@ class Engine:
             # The books as they end, for the audit (S25), then the broadcast
             # EOD -- subscribers record closing prices before sockets close.
             self._publish_checkpoints("EOD")
+            # WP-MN12: with sessions the close ends the day; a stop in an
+            # open session is not one, and pm-stats, pm-clearing and pm-index
+            # would end the day on this broadcast.
+            if self._sessions_enabled and self._session_state != SessionState.CLOSED:
+                log.info("Stopping in %s: no end of day sent", self._session_state.value)  # fmt: skip
+                return
             eod_books = [book.snapshot() for book in self.books.values()]
             self.pub_sock.send_multipart(
                 make_eod_msg(eod_books, last_trade_id=last_trade_id())

@@ -228,6 +228,52 @@ class TestShutdownDuringActiveMatching:
         saved_tifs = {o.tif for o in saved}
         assert saved_tifs == {TIF.DAY, TIF.GTC}
 
+    @staticmethod
+    def _eod_topics(pub_sock: _FakeSock) -> tuple[int, int]:
+        """(system.eod broadcasts, EOD book checkpoints) in what was sent."""
+        topics = [decode(f) for f in pub_sock.sent]
+        eod = sum(1 for t, _ in topics if t == "system.eod")
+        cps = sum(
+            1
+            for t, p in topics
+            if t.startswith("system.book_checkpoint.") and p.get("reason") == "EOD"
+        )
+        return eod, cps
+
+    def test_a_stop_in_an_open_session_publishes_no_eod(
+        self, monkeypatch, tmp_path
+    ) -> None:
+        """WP-MN12: with sessions, the close ends the day, not a process stop.
+        A stop in CONTINUOUS sends no system.eod (pm-stats, pm-clearing and
+        pm-index would end the day mid-session); the audit still gets the
+        books as they end."""
+        engine, pub_sock = _make_engine(monkeypatch, tmp_path, sessions_enabled=True)
+        engine._session_state = SessionState.CONTINUOUS
+        _connect(engine)
+        engine._handle_new_order(_make_order_payload(tif=TIF.GTC, price=99))
+        pub_sock.sent.clear()
+        engine._shutdown()
+        assert self._eod_topics(pub_sock) == (0, 1)
+
+    def test_a_stop_after_the_close_publishes_eod(self, monkeypatch, tmp_path) -> None:
+        """WP-MN12: a stop from CLOSED still sends system.eod."""
+        engine, pub_sock = _make_engine(monkeypatch, tmp_path, sessions_enabled=True)
+        engine._session_state = SessionState.CLOSED
+        _connect(engine)
+        engine._handle_new_order(_make_order_payload(tif=TIF.GTC, price=99))
+        pub_sock.sent.clear()
+        engine._shutdown()
+        assert self._eod_topics(pub_sock) == (1, 1)
+
+    def test_a_stop_without_sessions_publishes_eod(self, monkeypatch, tmp_path) -> None:
+        """WP-MN12: without sessions the stop is the end of the day."""
+        engine, pub_sock = _make_engine(monkeypatch, tmp_path)
+        _connect(engine)
+        engine._handle_new_order(_make_order_payload(tif=TIF.GTC, price=99))
+        pub_sock.sent.clear()
+        engine._shutdown()
+        assert self._eod_topics(pub_sock) == (1, 1)
+
     def test_shutdown_closes_sockets(self, monkeypatch, tmp_path) -> None:
         """pub_sock must be closed after a normal _shutdown()."""
         engine, pub_sock = _make_engine(monkeypatch, tmp_path)

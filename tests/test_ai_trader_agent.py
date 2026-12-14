@@ -327,6 +327,33 @@ class TestProtection:
         assert o.order_type == OrderType.STOP_LIMIT  # type: ignore[union-attr]
         assert o.price_ticks < o.stop_price_ticks  # type: ignore[union-attr,operator]
 
+    def _collared(self, dynamic_pct: float) -> tuple[Agent, MarketState]:
+        agent, m = self._filled("block-taker")
+        m.symbols["AAPL"].collar_dynamic_pct = dynamic_pct
+        return agent, m
+
+    def test_stop_limit_outside_the_band_is_sent_as_a_stop(self) -> None:
+        """WP-AIS09: a stop the dynamic band does not reach (wp20: the
+        protection's limit 4.3 % and stop 5.7 % off the last trade, the band
+        ±3 %) would put the limit at the band's edge, where a band that has
+        moved refuses it. The position is protected by a plain STOP."""
+        agent, m = self._collared(0.03)  # agent band 973..1027
+        [o] = agent.step(0.0, 0.0, m)
+        assert isinstance(o, NewOrder)
+        pct = agent.preset.risk.protection_pct
+        assert (o.order_type, o.side, o.qty, o.price_ticks) == (OrderType.STOP, "SELL", 100, None)  # fmt: skip
+        assert o.stop_price_ticks == math.floor(1000 * (1 - pct)) < 973
+        assert agent.stats.order_types == {"STOP/DAY": 1}
+
+    def test_stop_limit_inside_the_band_stays_a_stop_limit(self) -> None:
+        """WP-AIS09: with the stop inside the band the stop-limit is sent,
+        its limit inside the band too."""
+        agent, m = self._collared(0.20)  # agent band 820..1180
+        [o] = agent.step(0.0, 0.0, m)
+        assert isinstance(o, NewOrder) and o.order_type == OrderType.STOP_LIMIT
+        assert o.stop_price_ticks is not None and o.price_ticks is not None
+        assert 820 <= o.price_ticks < o.stop_price_ticks
+
     def test_trailing(self) -> None:
         agent, m = self._filled("scalper")
         [o] = agent.step(0.0, 0.0, m)

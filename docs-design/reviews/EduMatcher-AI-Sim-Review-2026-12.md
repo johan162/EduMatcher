@@ -935,3 +935,15 @@ clean; `mkdocs build` clean; full suite 17 596 passed, 2 skipped.
   figures (rejects, breaker trips, lost sessions) are in the log and the day
   summaries. A metric for them would have shown C3–C6 on the dashboard; a
   feature, not a defect.
+
+## 10. Follow-up after the wp20 soak (2026-12-14)
+
+WP-AIS03 did not reach its target: STOP_LIMIT refusals in the first minute of
+continuous trading 1 017 → 917 (whole run 1 429 → 1 342). Its premise, that
+they came before the symbol's first print, was wrong; they come about 2 s
+after it, because the protective stop lies outside the ±3 % dynamic band and
+the clamped limit sits at the agent's lagging band edge. **WP-AIS09** (done
+2026-12-14, uncommitted; see the Midnight workplan §13.7) sends such
+protection as a plain STOP. WP-AIS02 (static collar 600 → 15), WP-AIS04
+(`raced` 317) and WP-AIS05 (restarted session's moves sd 0.015, wp19 0.003)
+are confirmed live.

@@ -7,7 +7,13 @@ Johan (§6). WP-MN02 done 2026-12-13, uncommitted (§7). New pre-existing findin
 X63 (§7), cause found, WP-MN04 (§8). WP-MN03 done 2026-12-13, uncommitted
 (§9). WP-MN04 done 2026-12-13, uncommitted (§10). §8's product question decided:
 every PRE_OPEN seeds again, centred on the last trade; WP-MN05 done 2026-12-13,
-uncommitted (§11). Open: a midnight soak with an engine restart after midnight.
+uncommitted (§11). wp20 soak (engine and pm-market-sim restarted
+after midnight) analysed 2026-12-14 (§13): the engine's restore holds live;
+forensics 43 PASS / 10 FAIL, of which eight from four forensics oracle bugs
+(X64–X67, each verified on the data but X67), B6 and the ALF lock-out open
+(X68, X69), and WP-AIS03 missed its target. Decisions D1–D4 taken as
+recommended 2026-12-14 (§13.5). WP-MN12 and WP-AIS09 done 2026-12-14,
+uncommitted (§13.7); next MN06–MN11.
 
 ## 1. The wp19 soak
 
@@ -510,3 +516,192 @@ Ends about 03:50; forensics about 04:40.
 
 Caveat (soak lessons R9): many changes in one soak. A surprise may need a
 follow-up run to attribute.
+
+## 13. The wp20 soak — analysed 2026-12-14
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.90.2-wp20`, clean `7a8e71388` |
+| Run | 2026-12-13 20:50:00 → 2026-12-14 03:50:10 CET, as planned in §12; forensics until 04:36 |
+| Restarts | `pm-engine` SIGTERM 00:02:48, back 00:03:41 (53 s; session 4's continuous phase, after midnight). `pm-market-sim` SIGTERM 01:55:15, back 01:56:07 |
+| Health | Every process running at the end, no feed gaps, no loss (B7, A5: 2 engine starts, 0 messages missing) |
+| Forensics | **43 PASS, 10 FAIL** (B6, C8, C10, D2, D4, D6, D9, D12, E1, E2); E6 **PASS** (wp19: FAIL 356) |
+
+### 13.1 What the run confirms
+
+| Change | Evidence |
+|---|---|
+| X62 / MN01–MN02, live restore after midnight | `system.startup_recovery` at 00:03:45: 8 216 orders restored, **0 `discarded_stale_day_orders`**, 169 quotes rebuilt. The scheduler brought the engine CLOSED → PRE_OPEN → OPENING_AUCTION → CONTINUOUS within a second. The breaker windows were kept (D12 agrees once its oracle follows the same rule, §13.2) |
+| MN04, E6 | PASS: 37 restarts compared, 6 607 re-seeded books and 209 ended halts left out by design |
+| MN05, a seed every day | MM01 trades in every opening auction: 230–317 opening trades per session (wp19: 263 on day 1, then 0) |
+| WP-AIS05, pm-market-sim restart | Cross-sectional sd of log price moves, CONTINUOUS +5:10 → +16:00, per session: 0.018, 0.017, 0.022, 0.030 (engine restart), 0.022, **0.015 (pm-market-sim restart)**, 0.018. wp19's restarted session: 0.003 |
+| WP-AIS02, static collar | AI `STATIC_COLLAR_BREACH` on new orders 600 → 15 (LIMIT), amends 3 |
+| WP-AIS04, raced | `raced` 317 in the stop summaries (wp19: none counted) |
+| B4, A5, G3 | PASS across midnight, with the restart |
+| Load | No feed gaps; `stats.feed_lag_ms` p99 677 ms; slow dispatches 269 (wp19 284). `engine.handle_us_p99` max 26 ms (wp19 4.0 ms), 11 s after day 2's PRE_OPEN: MN05's re-seed is one 112 ms dispatch per day (`Slow dispatch: session.transition in PRE_OPEN took 112.7 ms`), before any trading |
+
+### 13.2 Forensics oracle bugs (the engine is right)
+
+**X64 — D2, D4, D6, D9 (1 131, 146, 54, 79): the book replay loses OCO
+sibling cancels of restored orders.** `oco.cancelled` carries no symbol, so
+`_Replay._symbol_step` finds the cancelled order's book through `symbol_of`
+(`sim_forensics/checks/matching.py:779`). Only a command fills `symbol_of`
+(`:679`); a restart clears it (`:436`) and `_adopt` (a checkpoint) never
+fills it. After the restart, every OCO leg the engine restored stays in the
+replayed book when its sibling ends it. First case: AI297's BUY 129.43 MO
+(`407a32a3`), cancelled at 00:03:47 when pm-mm-bot's first quote traded at
+140.29 and triggered its sibling stop `c0a2721c` (stop 138.30). The engine's
+snapshot no longer shows it; the replay does (D9). From there the phantom
+bids cross later asks (D2), "trade through" (D4) and skew uncrosses (D6).
+*(repro)* Replaying the trail from the restart to session 4's close (files
+.1–.3) with the run's config: as is, D2 1 131, D4 146, D6 54, D9 79 (the full
+run's counts exactly); with `_adopt` recording the symbol of every adopted
+order and stop, **0 of each**, C12 0.
+
+**X65 — D12 (11): the breaker oracle keeps wp19's calendar rule.**
+`_Pass.startup` (`checks/breakers.py:153`) empties every window when the
+restart's local date differs from the previous start's. Since MN02 the engine
+keeps the windows through a restart and starts them afresh only at the first
+PRE_OPEN of a new schedule day (`Engine._start_risk_afresh`,
+`engine/main.py:6740`). After midnight in session 4 the oracle re-seeded and
+the engine did not: "the halt's numbers are not the breach's" (ABNB reference
+18 836 engine, 18 808 oracle) ×10, and AMZN "halted, but no print breached".
+*(repro)* D12 on the full run with the windows kept at the restart: **0**.
+MN02 changed the engine and E6 but missed this oracle.
+
+**X66 — C8, C10 (1 631 each): the quote oracle assumes a quote id is used
+once.** The engine names a configured seed `SEED-<gw>-<sym>-<n>`
+(`engine/main.py:1341`) at every seeding; MN05 seeds every day, so day 2
+re-uses day 1's id. `_quote_pass` keys quotes by (gateway, id): the day-2
+seed's ACTIVE lands on the CANCELLED day-1 quote (C8 "ACTIVE after the quote
+ended"), and its first leg is paired with day 1's ask, which C10 then reports
+as "still live". 1 631 ≈ 6 re-seeds × 300 symbols, less the pairs whose quote
+was still live. The oracle already accepts the reuse at an engine restart
+(it forgets its quotes at `system.startup`). *(repro)* C8 and C10 on the full
+run, a seed leg acked in another dispatch than the quote's earlier seed
+starting a new quote: **0 and 0**. See decision D1.
+
+**X67 — E1, E2 (6 each, the six re-seeding PRE_OPENs): the re-run reader
+ends a command at its first book message.** `audit/replay/rerun.py:836`
+yields the current command as soon as a `book.<SYM>` line arrives. MN05's
+PRE_OPEN publishes the transition, 1 500 seed messages, **300 `book.*`
+snapshots** (`_seed_market_makers`, `engine/main.py:1511`), then
+`session.state` and 300 checkpoints, all in the transition's chain. The
+reader closes the command at the first book, so `session.state` becomes a
+unit with no command (E1) and the live side is one message short of the
+re-run's (E2: re-run 1 501, live 1 500, the difference `session.state`, in
+all six episodes). Before MN05 a PRE_OPEN changed no book. By inspection
+and the counts above; the fix's WP re-runs E1/E2 to confirm.
+
+### 13.3 Open findings
+
+**X68 — B6 (12): pm-monitor's 12-14 counters are a few short after the
+engine restart.** 5 `engine.trades` (ANET 2 688 counted, 2 697 rows) and 5
+`engine.fills` labels, 3–15 each, all on 12-14, the day of the restart. The
+engine sends a final beacon on SIGTERM (`health/reporter.py:221`) and
+pm-monitor received it (`pm-engine HEALTHY -> STOPPED` at 23:02:49.223Z); a
+new boot counts its whole value (`monitor/rates.py:166`). ANET had 15 trades
+in the 5 s before the stop. Where the counts are lost is **not yet known**.
+
+**X69 — 14 AI traders locked out for 3 minutes after the engine restart.**
+279 `ALF error: AUTH_FAILED Gateway already connected: AI055 — … freed within
+178 s` from 23:03:48 to 23:06:46Z, for 14 participants, until the engine's
+`Gateway AI… missed 3 heartbeats (interval 60s) — disconnecting` (14, all at
+23:06:46Z); all 300 sessions were back by 23:06:56. pm-alf-gwy closed 183
+sessions at the restart ("so their clients log on again"); the 14 appear to
+have logged on to the new engine before that close, and the engine kept
+them as connected. Cause in the engine/pm-alf-gwy restart path **not yet
+confirmed**.
+
+**WP-AIS03 missed its target.** STOP_LIMIT refused for
+`DYNAMIC_COLLAR_BREACH`: whole run 1 429 → **1 342**, first minute of
+continuous 1 017 → **917**. WP-AIS03 assumed the refusals came before the
+symbol's first trade of the phase; they come about 2 s after it. Over the 771
+such refusals in the first two audit files the dynamic band's half-width
+is a median **3.0 %**, the stop-limit's limit price a median **4.3 %** from
+the band's centre and its stop **5.7 %**: the protection the presets ask for
+lies outside the band, so the engine refuses it at entry and the position
+stays unprotected. They cluster after the open because that is when the
+opening auction's fills are protected. OCO brackets meet the same refusal on
+their stop leg ("OCO: Leg 1: DYNAMIC_COLLAR_BREACH"). See D2.
+
+### 13.4 Observations
+
+- **A SIGTERM ends the day downstream.** `Engine._shutdown` publishes
+  `system.eod` (`engine/main.py:8205`). At 00:02:49, mid-session, pm-stats
+  ("EOD received; flushed 300 symbol(s)"), pm-clearing ("300 symbol mark(s)
+  applied, session_events row written for 2026-12-14") and pm-index
+  ("finalizing EOD for 1 index(es)") all handled it as an end of day, while
+  the engine's own comment there says a process exit is not a day boundary.
+  B4, F1 and G3 still pass. See D3.
+- **INTERNAL_ERROR in the AI stop summaries**: 7 694, the orders sent during
+  the engine's 53 s absence. pm-alf-gwy answers them ENGINE_UNAVAILABLE,
+  which its reject mapping turns into INTERNAL_ERROR
+  (`alf_gwy/protocol.py:54`). Expected refusals under a misleading name; the
+  reject breaker tripped only 4 times (wp19 11).
+- Outside the five minutes around the engine restart the swarm's ALF errors
+  are wp19's: 273 GATEWAY_SHUTDOWN at the end.
+- pm-eod: one `--on-close command exited 3`, as in wp19.
+- Market model: H4 median share of a value jump in the price after 60 s 101 %.
+
+### 13.5 Decisions (Johan, 2026-12-14: all as recommended)
+
+| # | Question | Recommendation |
+|---|---|---|
+| D1 | X66: give each seeding its own quote id, or accept the reuse? | Accept it in the oracle, as at an engine restart: the id names the configured seed, and readers of `quote.status` take a new ACTIVE after a seed's ack as a new quote |
+| D2 | WP-AIS03's refusals: how should protection meet a ±3 % dynamic band? | The agent clamps a stop-limit's limit into its estimate of the dynamic band (as WP-AIS02 does for other prices), and places a STOP instead when the stop itself is outside it |
+| D3 | Should an engine shutdown publish `system.eod` when sessions run? | Only from CLOSED: with sessions, the close is the end of day; a stop in an open session is not |
+| D4 | X68 and X69: investigate now, or after the forensics fixes? | Now, test-first, each as its own WP; both only show with an engine restart, which every accelerated sim with `EM_RESTART_DEAD=1` can have |
+
+### 13.6 Work packages (proposed)
+
+| WP | Fixes | Kind |
+|---|---|---|
+| WP-MN06 | X64: `_adopt` records `symbol_of` for adopted orders and stops | forensics |
+| WP-MN07 | X65: D12 follows `_start_risk_afresh` (keep at restart, afresh at a new schedule day's PRE_OPEN) | forensics |
+| WP-MN08 | X66 per D1 | forensics |
+| WP-MN09 | X67: a book snapshot in the current command's chain stays in the command | forensics (audit replay) |
+| WP-MN10 | X68 | pm-monitor |
+| WP-MN11 | X69 | engine / pm-alf-gwy |
+| WP-AIS09 | WP-AIS03's target, per D2 | ai_trader |
+| WP-MN12 | D3 | engine |
+
+After MN06–MN09, re-run the forensics on wp20's data dir (no new soak
+needed): expected 52 PASS + B6.
+
+### 13.7 WP-MN12 and WP-AIS09 — done 2026-12-14 (uncommitted)
+
+**WP-MN12 (D3).** `Engine._shutdown` still publishes the `EOD` book
+checkpoints (the audit's end of run, used by E4 and the re-run reader), but
+with sessions enabled it sends `system.eod` only when the session is
+`CLOSED`; a stop in an open session logs "Stopping in CONTINUOUS: no end of
+day sent". Without sessions the stop still ends the day. Tests in
+`test_negative_engine_state.py`: a stop in CONTINUOUS sends none (failed
+first: one was sent), from CLOSED one, without sessions one; each with one
+EOD checkpoint. Texts: reference manual (pm-stats), training guide 120,
+participant guide positions chapter, operator-market 070 (pm-index: the
+"mid-session included" sentence), architecture 015 (shutdown waves).
+pm-index's handling of a mid-session EOD stays; it no longer gets one.
+
+**WP-AIS09 (D2).** The agent already clamped a stop-limit's limit into its
+band estimate (WP-AIS02); wp20 shows why that was not enough: with the stop
+outside the band the limit sits at the estimate's edge, and the estimate
+lags the engine's band after the open (LIN: limit 119.17 at the agent's
+floor, the engine's band 120.81–128.28). Now a `stop_limit` protection whose
+stop lies outside the agent's band is sent as a plain STOP (no price for the
+collar to refuse); inside the band it stays a STOP_LIMIT. Tests in
+`test_ai_trader_agent.py::TestProtection`: outside a ±3 % band a STOP (failed
+first: a STOP_LIMIT at 973), inside a ±20 % band a STOP_LIMIT with its limit in
+the band; `test_stop_limit` (no collar) unchanged. WP-AIS03's comment no
+longer credits it with wp19's refusals. Participant guide 020 describes the
+rule. Expected on the next soak: STOP_LIMIT `DYNAMIC_COLLAR_BREACH` near 0
+(wp20 1 342); not measured yet. The bracket's take-profit LIMIT is still
+clamped to the band's edge (wp20: 88 OCO refusals in all); left as is.
+
+`make _check` clean, `mkdocs build` clean, full suite 17 601 passed,
+2 skipped.
+
+**The "other session's" failures.** The 18 failures read from a task file
+under another session's directory were this session's own WP-MN01 run of
+2026-12-13 08:04Z (the stubs for `dispatch` lacked MN01's `schedule_day`
+argument), fixed at 08:05 the same day. All pass now; no WP needed.

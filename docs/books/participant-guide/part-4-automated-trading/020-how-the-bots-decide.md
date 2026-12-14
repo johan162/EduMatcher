@@ -162,9 +162,10 @@ applies on top.
 | `stale_price_ticks` | Cancel resting orders this far behind their own side's touch |
 | `protection`, `protection_pct` | Protective orders for open positions, `protection_pct` of the price away |
 
-`protection` is one of `none`, `stop` (a STOP order), `stop_limit`,
-`trailing` (a TRAILING_STOP) or `bracket` (an OCO of a take-profit LIMIT and
-a STOP). It follows the position: a new fill resizes it, a flat position
+`protection` is one of `none`, `stop` (a STOP order), `stop_limit` (a
+STOP_LIMIT; a STOP when its stop lies outside the price collar, where its
+limit would be refused), `trailing` (a TRAILING_STOP) or `bracket` (an OCO of
+a take-profit LIMIT and a STOP). It follows the position: a new fill resizes it, a flat position
 removes it. The close expires the day's protective orders; after the open a
 trader places them again only once the symbol has traded in continuous
 trading, so they are priced off today's market, not yesterday's last trade.

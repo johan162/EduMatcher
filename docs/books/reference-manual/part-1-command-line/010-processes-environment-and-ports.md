@@ -1271,7 +1271,9 @@ port 5558).
 | pm-engine  | `system.eod`   | Records end-of-day closing bid/ask prices                                |
 | pm-index   | `index.update` | Records every index level tick to `index_level_snapshots` and rolls up daily OHLC into `index_daily_stats` |
 
-**On engine shutdown**, the engine broadcasts `system.eod` before closing sockets.
+**On engine shutdown**, the engine broadcasts `system.eod` before closing sockets
+(with sessions configured, only when it stops in `CLOSED`: a stop in an open
+session does not end the day).
 `pm-stats` receives it and immediately flushes the closing bid/ask for every active symbol
 into `daily_stats`. The `index.update` subscription is independent of the engine
 socket and keeps working even if `pm-index` starts or stops at a different time
