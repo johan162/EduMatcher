@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import socket
 import time
 from collections import deque
@@ -1867,3 +1868,27 @@ def test_an_engine_restart_releases_a_logon_still_on_its_way(
     assert [(t, p["gateway_id"]) for t, p in sent] == [("system.gateway_disconnect", "AI055")]  # fmt: skip
     p1.close()
     p2.close()
+
+
+def test_the_gateway_says_when_the_sessions_closed_at_a_restart_are_back(
+    gateway: AlfGateway, caplog: pytest.LogCaptureFixture
+) -> None:
+    """WP-MN18: the closed IDs are watched until each has logged on again."""
+    old = [_authed(gateway, gw) for gw in ("AI001", "AI002")]
+    with caplog.at_level(logging.INFO, logger="edumatcher.gateway_restart"):
+        gateway._handle_engine_restart()
+        for s, _peer in old:
+            gateway._disconnect(s, reason="session_closed")
+        new = []
+        for gw in ("AI001", "AI002"):
+            s, peer = _make_session()
+            s.gateway_id, s.auth_pending = gw, True
+            gateway._clients[s.sock.fileno()] = s
+            new.append((s, peer))
+            gateway._handle_gateway_auth(gw, {"accepted": True})
+    back = [r.getMessage() for r in caplog.records if r.name == "edumatcher.gateway_restart"]  # fmt: skip
+    assert len(back) == 1 and back[0].startswith(
+        "ALF: all 2 session(s) closed at the engine restart are back in"
+    )
+    for _s, peer in old + new:
+        peer.close()

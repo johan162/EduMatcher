@@ -21,6 +21,7 @@ from typing import Any, cast
 
 import zmq
 
+from edumatcher.gateway_restart import RestartReturn
 from edumatcher.health import HealthReporter
 from edumatcher.health.samples import gateway_stats_samples
 from edumatcher.models.generated.health import MetricSample
@@ -398,6 +399,8 @@ class AlfGateway:
         self._next_probe = 0.0
         self._selector = selectors.DefaultSelector()
         self._next_housekeeping = 0.0
+        # Whether the sessions closed at an engine restart came back (WP-MN18).
+        self._restart_return = RestartReturn("ALF")
 
         self._global_stats: dict[str, int] = {
             "connected_clients": 0,
@@ -502,6 +505,7 @@ class AlfGateway:
                     self._send_heartbeats_if_due()
                     self._send_engine_heartbeats_if_due()
                     self._probe_engine_sessions_if_due(now)
+                    self._restart_return.check(now)
                     self._drop_idle_clients()
                 self._flush_client_writes(writable=writable)
             self._flush_for_shutdown()
@@ -1747,6 +1751,7 @@ class AlfGateway:
         target.authenticated = True
         target.authenticated_at = time.monotonic()
         target.gateway_id = gateway_id
+        self._restart_return.logged_on(gateway_id, target.authenticated_at)
         target.role = self._gateway_roles.get(gateway_id, "TRADER")
         self._active_gateway_sessions[gateway_id] = target.sock.fileno()
 
@@ -2285,6 +2290,9 @@ class AlfGateway:
         self._known_symbols = set()
         # Its topic counters restarted at 1.
         self._topic_seq.clear()
+        self._restart_return.closed(
+            (s.gateway_id or "" for s in lost), time.monotonic()
+        )
         for session in lost:
             self._drop_lost_session(session, "The exchange engine restarted")
 

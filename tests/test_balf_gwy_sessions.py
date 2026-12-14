@@ -7,6 +7,7 @@ the engine really published.
 
 from __future__ import annotations
 
+import logging
 import socket
 import time
 from collections import deque
@@ -681,3 +682,23 @@ def test_an_engine_restart_releases_a_logon_still_on_its_way(
     bridge.gw._handle_engine_restart()
     sent = [(t, p["gateway_id"]) for t, p in map(decode, bridge.push.sent)]
     assert sent == [("system.gateway_connect", "GW01"), ("system.gateway_disconnect", "GW01")]  # fmt: skip
+
+
+def test_the_gateway_says_when_the_sessions_closed_at_a_restart_are_back(
+    bridge: BalfBridge, caplog: pytest.LogCaptureFixture
+) -> None:
+    """WP-MN18: the closed IDs are watched until each has logged on again."""
+    bridge.logon("GW01")
+    with caplog.at_level(logging.INFO, logger="edumatcher.gateway_restart"):
+        bridge.gw._handle_engine_restart()
+        bridge.gw._flush_client_writes()  # the LOGOUT goes out, the session ends
+        bridge.pump()
+        # A restarted engine holds no sessions; this one must forget GW01.
+        bridge.engine._dispatch_pull_message(
+            "system.gateway_disconnect", {"gateway_id": "GW01"}
+        )
+        bridge.logon("GW01")
+    back = [r.getMessage() for r in caplog.records if r.name == "edumatcher.gateway_restart"]  # fmt: skip
+    assert len(back) == 1 and back[0].startswith(
+        "BALF: all 1 session(s) closed at the engine restart are back in"
+    )

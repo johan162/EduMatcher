@@ -48,6 +48,7 @@ from typing import Any, cast
 
 import zmq
 
+from edumatcher.gateway_restart import RestartReturn
 from edumatcher.health import HealthReporter
 from edumatcher.health.samples import gateway_stats_samples
 from edumatcher.models.generated.health import MetricSample
@@ -405,6 +406,8 @@ class BalfGateway:
         # above 1023 work (select.select raised ValueError there, review C12).
         self._selector = selectors.DefaultSelector()
         self._next_housekeeping = 0.0
+        # Whether the sessions closed at an engine restart came back (WP-MN18).
+        self._restart_return = RestartReturn("BALF")
 
         # gateway_id -> fd for active authenticated sessions
         self._active_gateway_sessions: dict[str, int] = {}
@@ -541,6 +544,7 @@ class BalfGateway:
                     self._send_heartbeats_if_due()
                     self._send_engine_heartbeats_if_due()
                     self._drop_stale_clients()
+                    self._restart_return.check(now)
                 self._flush_client_writes(writable)
             self._flush_for_shutdown()
         finally:
@@ -1606,6 +1610,7 @@ class BalfGateway:
             build_logon_ack(gw_id, accepted=True, msg=session.logon_ack_msg),
         )
         log.info("BALF gateway authenticated: %s from %s", gw_id, session.addr)
+        self._restart_return.logged_on(gw_id, time.monotonic())
         if fresh:
             session.orders.adopt_pending = True
             try:
@@ -1651,6 +1656,9 @@ class BalfGateway:
             logging.WARNING if lost else logging.INFO,
             "engine (re)started; closing %d BALF session(s) so their clients log on again",
             len(lost),
+        )
+        self._restart_return.closed(
+            (s.gateway_id or "" for s in lost), time.monotonic()
         )
         # Its symbol configuration may have changed with it.
         self._known_symbols.clear()

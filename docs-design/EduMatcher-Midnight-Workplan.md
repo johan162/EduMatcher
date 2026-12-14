@@ -24,8 +24,8 @@ forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 (Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8). Lessons,
 logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
 after an engine restart), decisions D6–D7 taken as
-recommended, WP-MN16–MN24; WP-MN16 and WP-MN17 done 2026-12-14, uncommitted
-(§16.5–§16.6).
+recommended, WP-MN16–MN24; WP-MN16, WP-MN17 and WP-MN18 done 2026-12-14,
+uncommitted (§16.5–§16.7).
 
 ## 1. The wp19 soak
 
@@ -1293,3 +1293,41 @@ comment, and MN16's behaviour stands.
 `make _check` clean; full suite 17 639 passed, 2 skipped. Next soak's check:
 one `engine start (run 2)` WARNING at the kill with wp21-like figures (8 119
 restored, 0 discarded).
+
+### 16.7 WP-MN18 — done 2026-12-14 (uncommitted)
+
+A new shared module, `edumatcher/gateway_restart.py`, holds one class,
+`RestartReturn`. pm-alf-gwy and pm-balf-gwy each keep one (labelled "ALF",
+"BALF") and call it from three places:
+
+| Call | ALF | BALF |
+|---|---|---|
+| `closed(ids, now)` | `_handle_engine_restart`, with the IDs of the sessions it closes | the same |
+| `logged_on(id, now)` | an accepted logon (`_handle_gateway_auth`) | `_complete_logon` |
+| `check(now)` | each housekeeping tick | the same |
+
+What it logs:
+- When the last closed ID has logged on again: INFO `"<label>: all %d
+  session(s) closed at the engine restart are back in %.1f s"`.
+- If any are still missing after 30 s: one WARNING `"<label>: %d of %d
+  session(s) closed at the engine restart are not back after %.0f s: <up
+  to 10 IDs> [and N more]"`, followed by the INFO once the last is back.
+- A restart that closed nothing logs nothing.
+- A second restart while still waiting starts the watch over.
+
+Tests:
+- `test_gateway_restart.py` (4): all back once, with the time; a straggler
+  named once at 30 s, then the INFO; the list cut at 10; nothing for an empty
+  restart.
+- One gateway test each in `test_alf_gwy_gateway_unit.py` and
+  `test_balf_gwy_sessions.py`: closed at a restart, logged on again, one
+  INFO. Both failed first: no line.
+
+The BALF test drives a real engine, so the test makes it forget GW01, as a
+restarted engine would. Log-ledger entry in the new
+`entries/gateway_restart.yaml`. Operator guide: the ALF `SESSION_LOST` row
+and the BALF `LOGOUT` troubleshooting row name the two lines.
+
+`make _check` clean; full suite 17 645 passed, 2 skipped. Next soak's check:
+`ALF: all 300 session(s) closed at the engine restart are back in ~1 s`, and
+no WARNING.
