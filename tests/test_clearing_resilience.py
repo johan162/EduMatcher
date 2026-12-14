@@ -22,6 +22,7 @@ from edumatcher.clearing import main as clearing_main
 from edumatcher.clearing.main import ClearingProcess
 from edumatcher.clearing.store import open_writer_connection, query_trades
 
+from tests.conftest import opened
 from tests.support.badvalues import ABSENT, BAD_VALUES
 from tests.support.faults import fail_always
 from tests.test_clearing_main import _InprocPublisher, _make_trade, _seed_position
@@ -42,7 +43,7 @@ def zmq_addr(request: pytest.FixtureRequest) -> str:
 
 
 def _process(db_path: Path) -> ClearingProcess:
-    return ClearingProcess(
+    process = ClearingProcess(
         pub_addr="inproc://k5-unused",
         db_path=db_path,
         flush_size=1,
@@ -50,6 +51,8 @@ def _process(db_path: Path) -> ClearingProcess:
         print_every=0,
         retention_days=3650,
     )
+    opened(process._conn)
+    return process
 
 
 def _frames(topic: str, payload: dict[str, Any]) -> list[bytes]:
