@@ -24,8 +24,8 @@ forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 (Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8). Lessons,
 logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
 after an engine restart), decisions D6–D7 taken as
-recommended, WP-MN16–MN24; WP-MN16, WP-MN17 and WP-MN18 done 2026-12-14,
-uncommitted (§16.5–§16.7).
+recommended, WP-MN16–MN24; WP-MN16, MN17, MN18 and MN21 done 2026-12-14,
+uncommitted (§16.5–§16.8).
 
 ## 1. The wp19 soak
 
@@ -1331,3 +1331,28 @@ and the BALF `LOGOUT` troubleshooting row name the two lines.
 `make _check` clean; full suite 17 645 passed, 2 skipped. Next soak's check:
 `ALF: all 300 session(s) closed at the engine restart are back in ~1 s`, and
 no WARNING.
+
+### 16.8 WP-MN21 — done 2026-12-14 (uncommitted)
+
+pm-clearing publishes `clearing.feed_lag_ms`, measured as pm-stats measures
+`stats.feed_lag_ms`. It is the age of the oldest engine message received
+since the previous sample, from the time in its envelope's ULID; 0 when
+idle; reset at each sample.
+
+The receive loop now hands each message to a new `ClearingProcess.receive`,
+which notes the lag and then handles it. `replay` (`pm-clearing-cli
+rebuild`, which feeds the audit trail through) still calls
+`_handle_message` directly, so days-old replayed messages are not counted
+as lag.
+
+Tests (`test_clearing_resilience.py`):
+- The oldest of three received messages sets the gauge, which reads 0 at
+  the next sample. This failed first: no such metric.
+- A replayed day-old message leaves it at 0.
+
+The metric catalogue (`EduMatcher-Operator-Dashboard.md`, pm-clearing rows)
+gains the row. No threshold, as for MN20: the next soak gives the baseline.
+`analyze.py` should list it; that happens in WP-MN23, when the soak tools
+move into the repo.
+
+`make _check` clean; full suite 17 647 passed, 2 skipped.

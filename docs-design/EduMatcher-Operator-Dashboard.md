@@ -646,6 +646,7 @@ stop the circuit-breaker timers behind it.
 | | `audit.feed_lag_ms` | G | | As `stats.feed_lag_ms`, for the trail. Added after the WP-5 soak. Leaves out the commands the engine echoes (topics on `engine_push`): they keep their gateway's `msg_id`, so their age includes the engine's input queue (WP-HPL06) |
 | `pm-clearing` | `clearing.trades_settled` | C | | Settlement path |
 | | `clearing.flush_failures` | C | | Failed writes of the trade buffer to `clearing.db` (clearing review 2026-11, WP-CLR03); the trades stay buffered and are retried |
+| | `clearing.feed_lag_ms` | G | | As `stats.feed_lag_ms`, for `pm-clearing`: measured on the live feed only, not on `pm-clearing-cli rebuild`'s replay. No threshold yet (Midnight workplan WP-MN21) |
 | `pm-scheduler` | `sched.next_transition_in_s` | G | | Seconds until next scheduled transition |
 | `pm-mm-bot` (B5.4) | `mmbot.msgs_out` / `mmbot.msgs_in` | C | | Messages sent to and received from the engine bus |
 | | `mmbot.symbols_active` | G | | Symbols being quoted |
