@@ -1670,12 +1670,17 @@ class BalfGateway:
                         msg="ENGINE_RESTARTED",
                     ),
                 )
+            unanswered = session.auth_pending
             session.authenticated = False
             session.auth_pending = False
             session.symbols_pending = False
             # The restarted engine never had this session: a disconnect sent
-            # on close would name a gateway it has already forgotten.
-            session.connect_emitted = False
+            # on close would name a gateway it has already forgotten -- unless
+            # its LOGON is unanswered: sent while the engine was down, it
+            # still waits in the socket and the restarted engine will accept
+            # it. The disconnect follows it there (WP-MN11, X69).
+            if not unanswered:
+                session.connect_emitted = False
             if self._active_gateway_sessions.get(gw_id) == session.sock.fileno():
                 self._active_gateway_sessions.pop(gw_id, None)
             self._close_after_flush(session)

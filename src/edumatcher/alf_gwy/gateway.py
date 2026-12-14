@@ -2255,8 +2255,12 @@ class AlfGateway:
 
     def _drop_lost_session(self, session: ClientSession, detail: str) -> None:
         """Close a session the engine has forgotten, so its client logs on again."""
-        # Nothing to disconnect on the engine side.
-        session.connect_emitted = False
+        # Nothing to disconnect on the engine side -- unless its logon has
+        # not been answered: sent while the engine was down, it still waits
+        # in the socket and the restarted engine will accept it. The
+        # disconnect follows it there (WP-MN11, X69).
+        if not session.auth_pending:
+            session.connect_emitted = False
         self._register_error(
             session,
             "SESSION_LOST",

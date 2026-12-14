@@ -14,7 +14,10 @@ forensics 43 PASS / 10 FAIL, of which eight from four forensics oracle bugs
 (X68, X69), and WP-AIS03 missed its target. Decisions D1–D4 taken as
 recommended 2026-12-14 (§13.5). WP-MN12 and WP-AIS09 done 2026-12-14,
 uncommitted (§13.7). WP-MN06–MN09 done 2026-12-14, uncommitted (§13.8).
-WP-MN10 done 2026-12-14, uncommitted (§13.9); next MN11.
+WP-MN10 done 2026-12-14, uncommitted (§13.9). WP-MN11 done 2026-12-14,
+uncommitted (§13.10): all wp20 work packages done; open: the other services'
+final beacons (§13.9), and a soak with an engine restart to confirm
+MN10, MN11 and AIS09 live.
 
 ## 1. The wp19 soak
 
@@ -791,3 +794,37 @@ counters' last interval is lost at every stop too. B6 checks only the
 engine's, so nothing fails, but the dashboards' daily figures are a little
 low after any restart. Proposed: give `HealthReporter.stop()` the final
 samples (`stop(samples)`) and pass them from every service, in one WP.
+
+### 13.10 WP-MN11 (X69) — done 2026-12-14 (uncommitted)
+
+**Cause.** AI055 in wp20:
+
+| UTC | What |
+|---|---|
+| 23:02:48 | engine SIGTERM |
+| 23:03:33 | AI055's session closed by pm-alf-gwy; the swarm reconnects and sends a LOGON. pm-alf-gwy forwards `system.gateway_connect`, which waits in the PUSH socket: the engine is down |
+| 23:03:44.9 | the engine starts |
+| 23:03:45.211 | pm-alf-gwy sees the restart and closes every session, the one still waiting for its logon's answer included. `_drop_lost_session` clears `connect_emitted` ("nothing to disconnect"), so no disconnect is sent |
+| 23:03:46.112 | the new engine takes the queued `gateway_connect` and **accepts** it, for a session no gateway has |
+| 23:03:48.281 | the swarm's new logon: refused, "Gateway already connected … freed within 178 s" |
+| 23:06:46 | the engine's heartbeat timeout (3 × 60 s) frees the 14 IDs |
+
+The rule "a restarted engine holds no session" is right for sessions the old
+engine had answered, and wrong for one whose logon is unanswered: that logon
+may still reach the new engine.
+
+**Fix.** pm-alf-gwy (`_drop_lost_session`) and pm-balf-gwy
+(`_handle_engine_restart`) keep `connect_emitted` for a session whose logon
+is unanswered. Its close sends `system.gateway_disconnect`, which the same
+PUSH socket delivers after the queued logon: the new engine connects and
+disconnects the ID, and the client's next logon is accepted. If the logon had
+reached the old engine instead, the new engine gets a disconnect for an ID it
+does not hold and applies the participant's disconnect behaviour to its
+restored orders, as a lost session does. pm-api-gwy needs no change: a late
+auth reply resolves its waiter (`_late_auth`). Tests:
+`test_alf_gwy_gateway_unit.py::test_an_engine_restart_releases_a_logon_still_on_its_way`
+(a pending and an authenticated session; only the pending one's close sends a
+disconnect) and the same in `test_balf_gwy_sessions.py` against the real
+bridge (connect, then disconnect). Both failed first. `make _check` clean;
+full suite 17 615 passed, 2 skipped. Confirming it live needs a soak with an
+engine restart: 0 `AUTH_FAILED … already connected` expected (wp20: 279).

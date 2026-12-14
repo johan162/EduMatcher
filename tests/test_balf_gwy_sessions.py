@@ -665,3 +665,19 @@ class TestInboundSequence:
         bridge.send(s, heartbeat_frame(0xFFFFFFFF), raw=True)
         bridge.send(s, heartbeat_frame(1), raw=True)
         assert s in bridge.gw._clients.values() and not s.closing
+
+
+def test_an_engine_restart_releases_a_logon_still_on_its_way(
+    bridge: BalfBridge,
+) -> None:
+    """WP-MN11 (X69): a LOGON sent while the engine was down waits in the
+    socket and reaches the restarted engine, which accepts it. Closing that
+    session at the restart must send a disconnect behind the logon, or the
+    engine holds the ID until its heartbeat timeout."""
+    s = bridge.connect("GW01")
+    s.in_buffer.extend(logon_frame("GW01"))
+    bridge.gw._drain_frames(s)
+    assert s.auth_pending  # the engine is down: no answer
+    bridge.gw._handle_engine_restart()
+    sent = [(t, p["gateway_id"]) for t, p in map(decode, bridge.push.sent)]
+    assert sent == [("system.gateway_connect", "GW01"), ("system.gateway_disconnect", "GW01")]  # fmt: skip
