@@ -18,7 +18,7 @@ from fastapi import Request
 from fastapi.responses import HTMLResponse
 from starlette.templating import Jinja2Templates
 
-from miquiz import __version__, flash, settings
+from miquiz import __version__, flash, nixie, settings
 from miquiz.db import connect
 from miquiz.deps import get_config, get_secret
 from miquiz.navigation import links_for
@@ -75,6 +75,8 @@ _filters.update(
     status_badge=status_badge,
     detail_text=detail_text,
 )
+_globals: dict[str, Any] = templates.env.globals
+_globals.update(nixie_display=nixie.display, nixie_sprite=nixie.sprite)
 
 
 def inline_script_hashes() -> tuple[str, ...]:

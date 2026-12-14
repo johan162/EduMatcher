@@ -48,7 +48,8 @@ See [docs/install-package.md](docs/install-package.md).
 ## Development
 
 ```bash
-cd miquiz && poetry install --with docs
+cd miquiz
+make install
 make test lint run
 ```
 

@@ -4,8 +4,12 @@
 # Its own Poetry project (design D1): it does not import edumatcher, so it can
 # move to its own repository unchanged. Run everything from this directory.
 #
-#   poetry install
+#   make install
 #   make test lint run
+# 
+# Setup poetry configuration
+# poetry config virtualenvs.in-project true
+# poetry install --with dev,docs
 
 [build-system]
 requires = ["poetry-core>=2.0"]
@@ -15,7 +19,7 @@ build-backend = "poetry.core.masonry.api"
 # The distribution name on PyPI, which refused "miquiz" as too similar to an
 # existing project. The import package and the commands are still miquiz.
 name = "edumatcher-miquiz"
-version = "0.3.2"
+version = "0.4.1"
 description = "Market Infrastructure Quiz: web-based exams from the How a Financial Exchange Works question bank"
 authors = [{ name = "Johan Persson", email = "johan162@gmail.com" }]
 license = "MIT"
@@ -30,6 +34,7 @@ dependencies = [
     # zoneinfo needs it in slim containers (design §11, §12.3).
     "tzdata>=2026.6",
     "markupsafe (>=3.0.2)",
+    "qrcode[pil] (>=8.2,<9.0)",
 ]
 
 [project.urls]
@@ -65,6 +70,7 @@ types-jsonschema = "^4.26.0.20261006"
 # The handbook: MkDocs site and PDF/EPUB build (make docs-all; docs/development.md).
 # Optional, so neither `poetry install` nor the container image pulls it in.
 shellcheck-py = "^0.11.0.1"
+types-qrcode = "^8.2.0.20261205"
 [tool.poetry.group.docs]
 optional = true
 

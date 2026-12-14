@@ -335,3 +335,22 @@ def test_no_conflict_reported_when_student_assignment_settles_it() -> None:
     groups = [assignment(2, "group", 1, 200), assignment(3, "group", 2, 201)]
     r = resolve("real", STUDENT, GROUPS, [*groups, mine], default_profile_id=None)
     assert r is not None and r.origin == "student" and r.conflicts == ()
+
+
+@pytest.mark.parametrize("n", [3, 4, 5])
+def test_statements_per_question_round_trips(n: int) -> None:
+    p = Profile(name="P", kind="practice", statements_per_question=n)
+    assert Profile.model_validate_json(p.model_dump_json()) == p
+
+
+@pytest.mark.parametrize("n", [2, 6, 3.0, True, None])
+def test_statements_per_question_is_three_to_five(n: object) -> None:
+    with pytest.raises(ValidationError):
+        Profile.model_validate(
+            {"name": "P", "kind": "practice", "statements_per_question": n}
+        )
+
+
+def test_a_profile_stored_before_the_setting_shows_five() -> None:
+    old = Profile.model_validate_json('{"name": "P", "kind": "real"}')
+    assert old.statements_per_question == 5

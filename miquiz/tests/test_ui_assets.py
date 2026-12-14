@@ -216,6 +216,39 @@ def test_control_boundaries_are_at_least_3(theme: int, fg: str, bg: str) -> None
     assert ratio(TOKENS[fg][theme], TOKENS[bg][theme]) >= 3.0
 
 
+def over(top: str, bottom: str, alpha: float) -> str:
+    """``top`` at opacity ``alpha`` painted over ``bottom``."""
+    mixed = (
+        round(
+            alpha * int(top[i : i + 2], 16) + (1 - alpha) * int(bottom[i : i + 2], 16)
+        )
+        for i in (1, 3, 5)
+    )
+    return "#" + "".join(f"{c:02x}" for c in mixed)
+
+
+@pytest.mark.parametrize("theme", [0, 1], ids=["light", "dark"])
+@pytest.mark.parametrize("behind", ["bg", "surface", "surface-2", "accent"])
+def test_text_on_the_glass_menus_is_readable_over_the_page(
+    theme: int, behind: str
+) -> None:
+    """Even over a block of solid accent (a primary button), the worst case."""
+    tint = re.search(r"--glass-tint:\s*(\d+)%;", THEME)
+    assert tint is not None
+    glass = over(TOKENS["glass"][theme], TOKENS[behind][theme], int(tint[1]) / 100)
+    for fg in ("text", "glass-muted"):
+        assert ratio(TOKENS[fg][theme], glass) >= 4.5, (fg, behind)
+
+
+def test_the_glass_menus_have_solid_fallbacks() -> None:
+    assert "@media (prefers-reduced-transparency: reduce)" in THEME
+    assert "@supports not ((backdrop-filter:" in THEME
+    assert 'url("#glass-lens")' in THEME
+    base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
+    assert 'id="glass-lens"' in base and "/static/glass-map.svg" in base
+    assert (STATIC / "glass-map.svg").is_file()
+
+
 def test_the_contrast_helper_matches_known_values() -> None:
     assert ratio("#000000", "#ffffff") == pytest.approx(21.0)
     assert ratio("#777777", "#ffffff") == pytest.approx(4.48, abs=0.01)

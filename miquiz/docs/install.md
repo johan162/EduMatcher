@@ -240,14 +240,19 @@ poetry run miquiz-srv --data-dir /srv/miquiz        # 0.0.0.0:8700
 
 The bank is two files from *How a Financial Exchange Works*:
 `questions.json` and the answer key `answers.json`. In the repository the
-answer key is kept encrypted (`answers.json.gpg`); decrypt it with
-`make decrypt-answers` in `docs-exchange-intro/knowledge-check/`.
+answer key is kept encrypted (`answers.json.gpg`).
 
 **Preferred: upload in the browser.** *Admin → Question bank → Upload*, tick
-*Activate*. The plaintext answer key then never has to sit on the server's
-disk. Delete your decrypted copy afterwards.
+*Activate*. Select `answers.json.gpg` and enter its passphrase, or upload an
+already decrypted `answers.json`. Decryption uses GnuPG on the server and
+writes no plaintext temporary file; the database and backups contain the
+answers. Use HTTPS for the upload. The container includes GnuPG; native
+installations need `gpg` and `gpgconf` on the server's PATH.
 
 **Scripted, from the command line:**
+
+The command-line import requires a decrypted `answers.json`; delete that copy
+after use.
 
 ```bash
 # one-command install: streams both files in, imports, activates, cleans up

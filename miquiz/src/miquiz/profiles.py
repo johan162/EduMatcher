@@ -41,6 +41,10 @@ Origin = Literal["student", "group", "default"]
 DIFFICULTIES: tuple[Difficulty, ...] = ("Easy", "Medium", "Hard")
 SOURCES: tuple[Source, ...] = ("quiz", "knowledge_check")
 
+# A bank question has five statements; a profile may show fewer of them.
+MIN_STATEMENTS = 3
+MAX_STATEMENTS = 5
+
 # Strict ints: JSON `true` or `20.0` must not quietly become 1 or 20.
 _Count = Annotated[StrictInt, Field(ge=0)]
 _Positive = Annotated[StrictInt, Field(ge=1)]
@@ -73,8 +77,8 @@ def _canonical[T](
 class Profile(BaseModel):
     """Every setting of design §6.1.
 
-    Defaults: 20 questions from every area, difficulty and source, numerical
-    questions included, no time limit, a 70 % pass mark with the per-question
+    Defaults: 20 questions from every area, difficulty and source, with all
+    five statements each, numerical questions included, no time limit, a 70 % pass mark with the per-question
     floor, ``per_area`` feedback, unlimited practice, one real attempt with no
     cooldown and no practice prerequisite, and ``lock_after_pass`` on.
 
@@ -102,6 +106,9 @@ class Profile(BaseModel):
     description: str = ""
     kind: Kind
     question_count: _Positive = 20
+    statements_per_question: Annotated[
+        StrictInt, Field(ge=MIN_STATEMENTS, le=MAX_STATEMENTS)
+    ] = MAX_STATEMENTS
     areas: tuple[_AreaId, ...] = ()
     per_area_counts: dict[_AreaId, _Positive] | None = None
     difficulties: tuple[Difficulty, ...] = DIFFICULTIES

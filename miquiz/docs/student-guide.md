@@ -49,8 +49,8 @@ exam and start the real one in one step.
 
 ## 4. Answering
 
-Every question has five statements. **Mark every statement you think is
-true.** Each true statement you mark earns a point and each false one you
+A question has three, four or five statements, as your teacher chose; at
+least one of them is true. **Mark every statement you think is true.** Each true statement you mark earns a point and each false one you
 mark costs two, so leave a statement unmarked if you are unsure. Your
 score never goes below zero: per question, or for the exam as a whole,
 as your teacher chose.
@@ -63,7 +63,8 @@ as your teacher chose.
 - **Flag** a question to come back to it. The numbered tiles at the bottom
   take you to any question, and show which ones you have answered and
   flagged.
-- **Keyboard:** keys **1–5** mark statements A–E and **←/→** go to the
+- **Keyboard:** keys **1–5** mark statements A–E (fewer if
+  the question has fewer) and **←/→** go to the
   previous or next question while you are in the question. Untick
   *Keys 1–5, ← →* in the bar to switch them off. Tab, Space and Enter work
   everywhere too.
@@ -94,10 +95,15 @@ next to the correct answers with explanations. Some exams show only
 pass/fail. Your teacher may also show how you compare with the class.
 
 After passing a real exam you can open a **certificate** from the result
-page and print it. Its id lets your teacher check that it is genuine.
+page and print it or choose **Save as PDF**. The print dialog's Save as PDF
+destination creates the downloadable copy. The diploma shows the institution
+and the name set for the certificate signer, together with the certificate id
+and a QR code containing that id. Its id lets your teacher check that it is genuine.
+Your teacher chooses whether certificates have a straight or curly frame.
 
 | Light | Dark |
 |---|---|
+| ![Certificate, light theme](images/certificate-light.webp) | ![Certificate, dark theme](images/certificate-dark.webp) |
 | ![Result, light theme](images/result-light.webp) | ![Result, dark theme](images/result-dark.webp) |
 
 ## 7. My results

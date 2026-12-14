@@ -1,12 +1,14 @@
 {#- Summary, distribution and areas; shared by Statistics and the printable
     report. Void attempts are never in these figures. -#}
-<ul class="figures">
-  <li><span class="figure-value num">{{ summary.attempts }}</span> <span class="figure-label">Attempts</span></li>
-  <li><span class="figure-value num">{{ summary.students }}</span> <span class="figure-label">Students</span></li>
-  <li><span class="figure-value num">{{ pass_rate }}{% if pass_rate != "–" %} %{% endif %}</span> <span class="figure-label">Pass rate</span></li>
-  <li><span class="figure-value num">{{ mean }}{% if mean != "–" %} %{% endif %}</span> <span class="figure-label">Mean score · median {{ median }}{% if median != "–" %} %{% endif %}</span></li>
-  <li><span class="figure-value num">{{ mean_time }}</span> <span class="figure-label">Mean time used</span></li>
-</ul>
+{% from "_macros.html" import figures as figure_row %}
+{% macro percent(value) %}{{ value }}{% if value != "–" %} %{% endif %}{% endmacro %}
+{{ figure_row([
+  ("Attempts", summary.attempts),
+  ("Students", summary.students),
+  ("Pass rate", percent(pass_rate)),
+  ("Mean score · median " ~ percent(median), percent(mean)),
+  ("Mean time used", mean_time),
+], nixie) }}
 {% if summary.attempts %}
 <section class="card chart-card avoid-break" aria-labelledby="dist-h">
   <h2 id="dist-h">Score distribution</h2>

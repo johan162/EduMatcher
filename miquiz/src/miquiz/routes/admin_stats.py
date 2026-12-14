@@ -29,7 +29,7 @@ from miquiz import (
     timefmt,
 )
 from miquiz.auth import AdminUser, StudentUser
-from miquiz.certificates import certificate_id, issuable
+from miquiz.certificates import certificate_id, issuable, qr_data_uri
 from miquiz.db import Connection
 from miquiz.deps import get_db, get_secret
 from miquiz.repo import users
@@ -155,6 +155,7 @@ def statistics(
     context = {**_form_context(conn, sel), **figures(conn, sel)}
     if sel.group is not None:
         context["progress"] = stats.group_progress(conn, sel.group.id)
+    context["nixie"] = settings.get(conn, "figure_style") == "nixie"
     return render(request, "statistics.html", context)
 
 
@@ -358,8 +359,16 @@ def items_csv(
             "; ".join(q.flags),
             " ".join(str(v) for v in q.versions),
         ]
-        for s in q.statements[:5]:
-            cells += ["true" if s.correct else "false", f"{s.mark_rate:.3f}"]
+        # By number, not position: a profile that shows fewer statements can
+        # leave some of them without any data.
+        numbered = {s.number: s for s in q.statements}
+        for k in range(1, 6):
+            s = numbered.get(k)
+            cells += (
+                ["", ""]
+                if s is None
+                else ["true" if s.correct else "false", f"{s.mark_rate:.3f}"]
+            )
         rows.append(cells)
     return _csv(conn, "items.csv", header, rows)
 
@@ -456,6 +465,11 @@ def certificate(
     if not issuable(attempt):
         raise HTTPException(status_code=404)
     zone = timefmt.get_zone(conn)
+    signer = str(settings.get(conn, "certificate_signer_name")).strip()
+    institution = str(settings.get(conn, "institution_name")).strip()
+    if not signer:
+        signer = institution or "miquiz Administration"
+    cid = certificate_id(get_secret(request), attempt.id)
     return render(
         request,
         "certificate.html",
@@ -464,7 +478,10 @@ def certificate(
             "student": user,
             "percent": results.percent_text(attempt),
             "date": timefmt.fmt(attempt.submitted_at, zone)[:10],
-            "certificate_id": certificate_id(get_secret(request), attempt.id),
-            "institution": settings.get(conn, "institution_name"),
+            "certificate_id": cid,
+            "certificate_qr": qr_data_uri(cid),
+            "signer": signer,
+            "institution": institution,
+            "frame_style": settings.get(conn, "certificate_frame_style"),
         },
     )

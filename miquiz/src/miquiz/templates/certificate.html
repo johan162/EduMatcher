@@ -1,17 +1,39 @@
 {% extends "base.html" %}
 {% block title %}Certificate · {{ attempt.profile_name }}{% endblock %}
 {% block content %}
-<p class="no-print"><button type="button" class="button-primary js-only" data-print>Print</button> <a class="button" href="/student/results/{{ attempt.id }}">Back</a></p>
-<article class="certificate">
-  <span class="auth-mark" aria-hidden="true">MI</span>
-  {% if institution %}<p class="certificate-institution">{{ institution }}</p>{% endif %}
-  <p class="eyebrow">Certificate</p>
-  <p class="certificate-lead">This certifies that</p>
-  <h1 class="certificate-name">{{ student.name }}</h1>
-  <p class="certificate-lead">has passed</p>
-  <p class="certificate-exam">{{ attempt.profile_name }}</p>
-  <p>with a score of <strong class="num">{{ percent }} %</strong> on {{ date }}.</p>
-  <p class="certificate-id">Certificate id <code>{{ certificate_id }}</code></p>
-  <p class="hint">Market Infrastructure Quiz · <cite>How a Financial Exchange Works</cite></p>
+<p class="no-print">
+  <button type="button" class="button-primary js-only" data-print-pdf>Save as PDF</button>
+  <button type="button" class="button js-only" data-print>Print</button>
+  <a class="button" href="/student/results/{{ attempt.id }}">Back</a>
+  <span class="hint">Save as PDF: choose “Save as PDF” in the print dialog.</span>
+</p>
+<article class="certificate{% if frame_style == 'modern' %} certificate-modern{% endif %}" aria-label="Certificate of achievement">
+  {% if frame_style == "old_fashioned" %}
+  <img class="certificate-ornament" src="/static/certificate-frame.svg" alt="" aria-hidden="true">
+  {% endif %}
+  <div class="certificate-frame">
+    {% if institution %}
+    <p class="certificate-institution">{{ institution }}</p>
+    {% else %}
+    <p class="certificate-institution">Market Infrastructure Quiz</p>
+    {% endif %}
+    <p class="certificate-eyebrow">Certificate of Achievement</p>
+    <div class="certificate-rule" aria-hidden="true"><span>◆</span></div>
+    <p class="certificate-lead">This certifies that</p>
+    <h1 class="certificate-name">{{ student.name }}</h1>
+    <p class="certificate-lead">has successfully passed</p>
+    <p class="certificate-exam">{{ attempt.profile_name }}</p>
+    <p class="certificate-score">with a score of <strong class="num">{{ percent }} %</strong></p>
+    <p class="certificate-date">Awarded {{ date }}</p>
+    <div class="certificate-signature-block">
+      <span class="certificate-signature">{{ signer }}</span>
+      <span class="certificate-signature-line"></span>
+      <span class="certificate-signature-title">Exam authority</span>
+    </div>
+    <div class="certificate-verification">
+      <img class="certificate-qr" src="{{ certificate_qr }}" alt="QR code for certificate id {{ certificate_id }}" width="112" height="112">
+      <p class="certificate-id">Certificate id<br><code>{{ certificate_id }}</code></p>
+    </div>
+  </div>
 </article>
 {% endblock %}

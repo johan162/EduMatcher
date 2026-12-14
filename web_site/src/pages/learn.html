@@ -23,7 +23,7 @@ nav: learn
   </div>
 </section>
 <nav class="subnav" aria-label="On this page"><div class="wrap">
-  <a href="#approach">Approach</a><a href="#classroom">The market</a><a href="#paths">Learning paths</a><a href="#engine">Order book</a><a href="#library">Library</a><a href="#intro">Intro book</a><a href="#training">Training</a><a href="#decks">Slide decks</a><a href="#experiments">Experiments</a>
+  <a href="#approach">Approach</a><a href="#classroom">The market</a><a href="#paths">Learning paths</a><a href="#engine">Order book</a><a href="#library">Library</a><a href="#intro">Intro book</a><a href="#miquiz">miquiz</a><a href="#training">Training</a><a href="#decks">Slide decks</a><a href="#experiments">Experiments</a>
 </div></nav>
 
 <section class="section" id="approach">
@@ -99,6 +99,31 @@ nav: learn
 
 <section class="section" id="intro">
 {{> intro-book}}
+</section>
+
+<section class="section" id="miquiz">
+  <div class="wrap">
+    <div class="intro-book miquiz-book rv">
+      <div class="miquiz-art">
+        <a class="cover" href="#miquiz-downloads"><img src="assets/img/covers/miquiz-handbook.jpg" alt="The miquiz Handbook cover" loading="lazy" width="720" height="1019"></a>
+        <img class="miquiz-diploma" src="assets/img/shots/miquiz-diploma.webp" alt="Example miquiz certificate in the dark theme" loading="lazy" width="832" height="648">
+      </div>
+      <div>
+        <div class="eyebrow">Practice and assessment</div>
+        <h2 class="display">Meet miquiz</h2>
+        <p class="lede">The Market Infrastructure Quiz is a standalone web app for practice and real exams based on <i>Exchange Concepts: An Introduction</i>.</p>
+        <p class="lede"><b>NOTE:</b> The supplied answer file <i>answers.json</i> are encrypted. Accredited teachers can request key to load the answers into <i>miquiz</i>.</p>
+        <ul class="checks">
+          <li><b>For students:</b> browser-based exams with autosave, results and links back to the book; certificates for passed real exams.</li>
+          <li><b>For teachers:</b> manage students, groups, question banks and exam profiles, with statistics and reports.</li>
+          <li><b>For classrooms:</b> run it locally or on a classroom network, independently of the exchange simulator.</li>
+        </ul>
+        <p id="miquiz-downloads"><b>Download the miquiz Handbook</b><br><span class="small muted">Installation, course administration and guides for teachers and students.</span></p>
+        <div class="fmt">{{MIQUIZ_DOWNLOAD_LINKS}}</div>
+        <div class="btn-row" style="margin-top:18px"><a class="btn ghost" href="{{REPO_URL}}/tree/HEAD/miquiz" rel="noopener">Explore miquiz on GitHub</a></div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <section class="section band" id="training">

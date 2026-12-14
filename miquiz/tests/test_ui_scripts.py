@@ -225,6 +225,26 @@ def test_clicking_outside_closes_a_menu_but_inside_does_not() -> None:
     assert outside["final"]["open"] == [False]
 
 
+def test_bank_passphrase_tracks_the_selected_answer_file() -> None:
+    out = run(
+        {
+            "bankUpload": True,
+            "steps": [
+                {"answerFile": "answers.GPG"},
+                {"passphrase": "secret"},
+                {"answerFile": "answers.json"},
+                {"answerFile": "answers.gpg"},
+            ],
+        }
+    )
+    assert out["bankStates"] == [
+        {"hidden": True, "required": False, "value": ""},
+        {"hidden": False, "required": True, "value": ""},
+        {"hidden": True, "required": False, "value": ""},
+        {"hidden": False, "required": True, "value": ""},
+    ]
+
+
 def test_app_js_is_plain_and_has_no_network_or_eval() -> None:
     text = APP_JS.read_text(encoding="utf-8")
     for forbidden in (

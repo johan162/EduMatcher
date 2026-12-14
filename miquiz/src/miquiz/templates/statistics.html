@@ -23,7 +23,7 @@
 {% if items %}
 <section aria-labelledby="items-h">
   <h2 id="items-h">Item analysis</h2>
-  <p class="muted">Facility: the mean share of a question's points earned. Discrimination: how well the question separates strong from weak attempts (−1 to 1; shown from 5 attempts). For each statement, the share of students who marked it: a true statement few mark, or a false one many mark, may have a wrong key.</p>
+  <p class="muted">Facility: the mean share of a question's points earned. Discrimination: how well the question separates strong from weak attempts (−1 to 1; shown from 5 attempts). For each statement, the share who marked it of the students who saw it (numbered when some statements were never shown): a true statement few mark, or a false one many mark, may have a wrong key.</p>
   <div class="table-wrap"><table class="table item-table">
     <thead><tr><th scope="col">Question</th><th scope="col" class="num">n</th><th scope="col" class="num">Facility</th><th scope="col" class="num">Discrimination</th><th scope="col">Marked (true statements in bold)</th><th scope="col">Flags</th></tr></thead>
     <tbody>
@@ -33,7 +33,7 @@
         <td class="num">{{ q.n }}</td>
         <td class="num">{{ "%.2f"|format(q.facility) }}</td>
         <td class="num">{{ "–" if q.discrimination is none else "%.2f"|format(q.discrimination) }}</td>
-        <td class="num mark-rates">{% for s in q.statements %}<span class="{{ 'mark-true' if s.correct else 'mark-false' }}">{{ (100 * s.mark_rate)|round|int }} %</span>{{ " · " if not loop.last }}{% endfor %}</td>
+        <td class="num mark-rates">{% for s in q.statements %}<span class="{{ 'mark-true' if s.correct else 'mark-false' }}">{% if q.statements|length < 5 %}{{ s.number }}: {% endif %}{{ (100 * s.mark_rate)|round|int }} %</span>{{ " · " if not loop.last }}{% endfor %}</td>
         <td>{% for f in q.flags %}<span class="badge badge-warn">{{ f }}</span> {% endfor %}</td>
       </tr>
       {% endfor %}

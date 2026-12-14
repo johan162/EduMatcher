@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render the handbook cover to PNG with headless Chrome.
 #
-#   render-cover.sh OUT.png VERSION "SUBTITLE"
+#   render-cover.sh OUT.png VERSION "SUBTITLE" [EDITION] [EYEBROW] [TITLE_SUFFIX]
 #
 # The template is filled in (version, subtitle, the absolute fonts/ URL) and
 # screenshotted at exactly A4 proportions: an 794 × 1123 CSS-pixel window
@@ -10,6 +10,9 @@
 set -euo pipefail
 
 out=$1 version=$2 subtitle=$3
+edition=${4:-Handbook}
+eyebrow=${5:-Practice · Real exams · Results}
+title_suffix=${6:-Handbook}
 here=$(cd "$(dirname "$0")" && pwd)
 
 find_chrome() {
@@ -31,6 +34,9 @@ trap 'rm -rf "$work"' EXIT
 escaped_subtitle=$(printf '%s' "$subtitle" | sed -e 's/[&|\\]/\\&/g')
 sed -e "s|@@VERSION@@|$version|g" \
 	-e "s|@@SUBTITLE@@|$escaped_subtitle|g" \
+	-e "s|@@EDITION@@|$edition|g" \
+	-e "s|@@EYEBROW@@|$eyebrow|g" \
+	-e "s|@@TITLE_SUFFIX@@|$title_suffix|g" \
 	-e "s|@@FONT_DIR@@|file://$here/fonts|g" \
 	"$here/cover-template.html" >"$work/cover.html"
 

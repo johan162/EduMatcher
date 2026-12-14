@@ -193,6 +193,11 @@ def test_certificate_ids_verify_and_tampering_fails() -> None:
     assert certificates.verify(key, "nonsense") is None
 
 
+def test_qr_text_is_an_inline_svg() -> None:
+    uri = certificates.qr_data_uri("42-K7Q2M4ZP9A")
+    assert uri.startswith("data:image/svg+xml;base64,")
+
+
 def test_verify_page(
     web: Web, db: Connection, active: int, anna: int, app: FastAPI, config: Config
 ) -> None:

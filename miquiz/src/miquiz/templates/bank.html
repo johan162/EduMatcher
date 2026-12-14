@@ -51,12 +51,17 @@
 
 <section class="card" aria-labelledby="upload-h">
   <h2 id="upload-h">Upload a bank</h2>
-  <p class="muted">Both files of the pair, as exported from the book's question bank. They are checked in full; nothing is stored if any check fails. After the upload the decrypted <code>answers.json</code> can be deleted.</p>
+  <p class="muted">Upload the pair from the book's question bank. An encrypted answer key is decrypted in memory; no decrypted file is written. Both files are checked before the bank is stored. The database and its backups contain the decrypted answers.</p>
   <form class="form" method="post" action="/admin/bank/upload" enctype="multipart/form-data">
     {{ csrf() }}
     <div class="settings-row">
       <div class="field"><label for="questions">questions.json</label><input id="questions" name="questions" type="file" accept=".json,application/json" required></div>
-      <div class="field"><label for="answers">answers.json</label><input id="answers" name="answers" type="file" accept=".json,application/json" required></div>
+      <div class="field"><label for="answers">answers.json or answers.json.gpg</label><input id="answers" name="answers" type="file" accept=".json,.gpg,application/json,application/pgp-encrypted" data-bank-answers required></div>
+    </div>
+    <div class="field bank-passphrase" data-bank-passphrase>
+      <label for="answers_passphrase">Answer key passphrase</label>
+      <input id="answers_passphrase" name="answers_passphrase" type="password" maxlength="1024" autocomplete="off">
+      <p class="hint">Required for an encrypted .gpg answer file. Use HTTPS when uploading over a network.</p>
     </div>
     <label class="check"><input type="checkbox" name="activate" checked> Make it the active version</label>
     <div class="actions"><button type="submit" class="button-primary">Upload</button></div>

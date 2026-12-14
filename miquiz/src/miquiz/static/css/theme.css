@@ -17,51 +17,68 @@
 :root {
   color-scheme: light dark;
 
-  /* surfaces and text: light, dark */
-  --bg: light-dark(#f6f8fa, #0d1117);
-  --surface: light-dark(#ffffff, #161b22);
-  --surface-2: light-dark(#eef2f6, #1d2430);
-  --text: light-dark(#1f2328, #e6edf3);
-  --text-muted: light-dark(#57606a, #8b949e);
+  /* surfaces and text: light, dark. The dark theme is the midnight blue of
+     the EduMatcher web site (web_site/assets/css/site.css). */
+  --bg: light-dark(#f6f8fa, #03122b);
+  --surface: light-dark(#ffffff, #0a2549);
+  --surface-2: light-dark(#eef2f6, #113462);
+  --text: light-dark(#1f2328, #e6f1ff);
+  --text-muted: light-dark(#57606a, #9db4d3);
 
-  /* one cool cyan-teal accent; the light shade is a touch darker than the
+  /* one accent: cyan-teal on light, the web site's electric cyan on
+     midnight; the light shade is a touch darker than the
      design's example so it reaches 4.5:1 on the page background */
-  --accent: light-dark(#0c7885, #2bb3c0);
-  --accent-fg: light-dark(#ffffff, #04181b);
-  --accent-glow: light-dark(rgb(12 120 133 / 15%), rgb(43 179 192 / 15%));
+  --accent: light-dark(#0c7885, #00d4ff);
+  --accent-fg: light-dark(#ffffff, #02101f);
+  --accent-glow: light-dark(rgb(12 120 133 / 15%), rgb(0 212 255 / 20%));
 
   /* muted semantic colours, each with a tinted background */
-  --ok: light-dark(#1a7f37, #56d364);
-  --ok-bg: light-dark(#dafbe1, #10301c);
-  --warn: light-dark(#8a5a00, #e3b341);
-  --warn-bg: light-dark(#fff4c2, #3a2c0a);
-  --bad: light-dark(#c4212d, #ff7b72);
-  --bad-bg: light-dark(#ffebe9, #431a1c);
-  --info: light-dark(#0b5f69, #5fd0db);
-  --info-bg: light-dark(#dff4f6, #0e3a40);
+  --ok: light-dark(#1a7f37, #2ee88a);
+  --ok-bg: light-dark(#dafbe1, #04311f);
+  --warn: light-dark(#8a5a00, #ffb020);
+  --warn-bg: light-dark(#fff4c2, #3a2907);
+  --bad: light-dark(#c4212d, #ff7a8c);
+  --bad-bg: light-dark(#ffebe9, #43121f);
+  --info: light-dark(#0b5f69, #6fe3ff);
+  --info-bg: light-dark(#dff4f6, #053450);
 
-  /* edges: a quiet hairline, and a stronger one for form controls */
-  --border: light-dark(rgb(0 0 0 / 10%), rgb(255 255 255 / 8%));
-  --border-strong: light-dark(#7d8590, #6e7681);
+  /* edges: a hairline (tinted with the accent in the dark theme, so panels
+     stand out from the midnight page), and a stronger one for controls */
+  --border: light-dark(rgb(0 0 0 / 10%), rgb(0 212 255 / 42%));
+  --border-strong: light-dark(#7d8590, #6a9fd8);
 
   /* a faint inner gradient on cards: the "hint of the future" */
-  --card-sheen: light-dark(rgb(255 255 255 / 0%), rgb(255 255 255 / 3%));
+  --card-sheen: light-dark(rgb(255 255 255 / 0%), rgb(74 139 255 / 14%));
 
   /* Decoration only, never text: a second, cooler hue that the accent fades
      into on gradients (brand mark, figure strips, the header hairline). */
-  --accent-2: light-dark(#5b5bd6, #8b93ff);
-  --accent-2-glow: light-dark(rgb(91 91 214 / 10%), rgb(139 147 255 / 10%));
+  --accent-2: light-dark(#5b5bd6, #4a8bff);
+  /* the two glows behind the top of the page */
+  --glow-1: light-dark(rgb(12 120 133 / 15%), rgb(0 90 200 / 45%));
+  --glow-2: light-dark(rgb(91 91 214 / 10%), rgb(0 60 170 / 40%));
   /* a whisper of the accent behind the current nav item and hovered rows */
-  --accent-soft: light-dark(rgb(12 120 133 / 7%), rgb(43 179 192 / 9%));
+  --accent-soft: light-dark(rgb(12 120 133 / 7%), rgb(0 212 255 / 12%));
   /* soft, layered elevation; deeper in the dark theme, never heavy */
-  --shadow-color: light-dark(rgb(16 24 40 / 8%), rgb(0 0 0 / 40%));
+  --shadow-color: light-dark(rgb(16 24 40 / 8%), rgb(0 0 0 / 65%));
   --shadow-sm: 0 0.0625rem 0.125rem var(--shadow-color);
   --shadow: 0 0.0625rem 0.125rem var(--shadow-color),
     0 0.5rem 1.5rem -0.75rem var(--shadow-color);
   --shadow-lg: 0 1rem 2.5rem -1rem var(--shadow-color),
     0 0.25rem 0.75rem -0.25rem var(--shadow-color);
   /* the dot grid that fades out under the header */
-  --grid-dot: light-dark(rgb(15 23 42 / 9%), rgb(255 255 255 / 6%));
+  --grid-dot: light-dark(rgb(15 23 42 / 9%), rgb(0 190 255 / 16%));
+
+  /* Glass (the header menus): a tint that keeps text readable over anything
+     behind it, light edges that catch the "light", and a lens shadow. The
+     muted text is stronger on glass than on a solid surface. */
+  --glass: light-dark(#ffffff, #0c2b55);
+  --glass-tint: 72%;
+  --glass-muted: light-dark(#3d464f, #c3d6ee);
+  --glass-rim: light-dark(rgb(255 255 255 / 95%), rgb(190 235 255 / 55%));
+  --glass-rim-low: light-dark(rgb(12 120 133 / 18%), rgb(0 212 255 / 28%));
+  --glass-edge: light-dark(rgb(16 24 40 / 18%), rgb(120 215 255 / 38%));
+  --glass-fill: light-dark(rgb(255 255 255 / 45%), rgb(140 200 255 / 10%));
+  --glass-shine: light-dark(rgb(255 255 255 / 70%), rgb(170 220 255 / 16%));
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
@@ -105,8 +122,8 @@ body {
   /* Two faint glows at the top of the page, accent left, accent-2 right:
      depth without any image, and they scroll away with the header. */
   background:
-    radial-gradient(70rem 30rem at 0% -6rem, var(--accent-glow), transparent 70%),
-    radial-gradient(60rem 26rem at 100% -8rem, var(--accent-2-glow), transparent 70%),
+    radial-gradient(70rem 30rem at 0% -6rem, var(--glow-1), transparent 70%),
+    radial-gradient(60rem 26rem at 100% -8rem, var(--glow-2), transparent 70%),
     var(--bg);
   background-repeat: no-repeat;
   color: var(--text);
@@ -189,6 +206,7 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
 .js-only { display: none; }
 .js .js-only { display: revert; }
 .js .no-js-only { display: none; }
+.bank-passphrase[hidden] { display: none; }
 
 .skip-link {
   position: absolute;
@@ -295,14 +313,17 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
   text-decoration: none;
   transition: background-color 0.15s, color 0.15s;
 }
-.nav a:hover { background: var(--surface-2); color: var(--text); }
-/* The current page: a tinted pill with a ring, bold text (shape and weight,
-   not only colour). */
+.nav a:hover { background: var(--glass-fill); color: var(--text); }
+/* The current page: a drop of glass, bold text (shape and weight, not only
+   colour). */
 .nav a[aria-current="page"] {
   color: var(--text);
   font-weight: 600;
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--accent-glow);
+  background:
+    linear-gradient(180deg, var(--glass-shine), transparent 55%),
+    var(--accent-glow);
+  box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-rim),
+    0 0.3rem 0.8rem -0.4rem var(--accent);
 }
 
 /* Brand and menus share the first row; the navigation gets a row of its
@@ -320,17 +341,23 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
 .menu > summary {
   cursor: pointer;
   list-style: none;
-  padding: 0.35rem 0.75rem;
+  padding: 0.35rem 0.9rem;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 100vmax;
+  background:
+    linear-gradient(180deg, var(--glass-shine), transparent 55%),
+    var(--glass-fill);
   color: var(--text);
-  transition: background-color 0.15s, border-color 0.15s;
+  box-shadow: inset 0 1px 0 var(--glass-rim), var(--shadow-sm);
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 }
 .menu > summary:hover { border-color: var(--accent); }
 .menu > summary::-webkit-details-marker { display: none; }
 .menu > summary::after { content: " \25BE"; color: var(--text-muted); }
-.menu[open] > summary { background: var(--surface-2); }
+.menu[open] > summary {
+  border-color: var(--accent);
+  box-shadow: inset 0 1px 0 var(--glass-rim), 0 0 0 0.2rem var(--accent-glow);
+}
 
 .menu-panel {
   position: absolute;
@@ -340,16 +367,46 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
   width: min(24rem, calc(100% - 2rem));
   max-height: 80vh;
   overflow-y: auto;
-  padding: 1rem;
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg), 0 0 0 1px var(--accent-glow);
-  animation: menu-in 0.16s var(--ease);
+  padding: 1.1rem;
+  /* Liquid glass: the page shows through, blurred and more saturated; a
+     shine falls from the top left; the rim is lit from above. No element
+     around the panel may have a filter of its own, or it would hide the page
+     from backdrop-filter. */
+  --text-muted: var(--glass-muted);
+  --border-strong: var(--glass-edge);
+  background:
+    linear-gradient(160deg, var(--glass-shine), transparent 38%),
+    color-mix(in srgb, var(--glass) var(--glass-tint), transparent);
+  -webkit-backdrop-filter: blur(0.6rem) saturate(1.8);
+  backdrop-filter: blur(0.6rem) saturate(1.8);
+  border: 1px solid var(--glass-edge);
+  border-radius: 1.4rem;
+  box-shadow: inset 0 1px 0 var(--glass-rim), inset 0 -1px 0 var(--glass-rim-low),
+    inset 0 0 1.2rem var(--glass-fill), var(--shadow-lg),
+    0 1.5rem 3rem -1rem var(--shadow-color);
+  transform-origin: 85% 0;
+  animation: menu-in 0.28s var(--ease);
+}
+/* Chromium can also bend the page at the rim, like the edge of a lens, with
+   the SVG filter in base.html. Safari and Firefox accept the syntax but then
+   draw no filter at all, so paint() (Chromium only) is the test. */
+@supports (background: paint(glass)) {
+  .menu-panel { backdrop-filter: url("#glass-lens") blur(0.3rem) saturate(1.8); }
 }
 @keyframes menu-in {
-  from { opacity: 0; transform: translateY(-0.35rem); }
+  from { opacity: 0; transform: translateY(-0.5rem) scale(0.94); }
 }
+/* Someone who asks for less transparency, or whose browser has no
+   backdrop-filter, gets a solid panel. */
+@media (prefers-reduced-transparency: reduce) {
+  .menu-panel { background: var(--glass); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+@supports not ((backdrop-filter: blur(1rem)) or (-webkit-backdrop-filter: blur(1rem))) {
+  .menu-panel { background: var(--glass); }
+}
+/* Accent text could meet an accent button behind the glass: links are plain,
+   underlined text here. */
+.menu-panel a { color: var(--text); }
 .menu-panel fieldset { margin: 0 0 1rem; padding: 0; border: 0; min-width: 0; }
 .menu-panel legend { padding: 0; margin-bottom: 0.4rem; }
 
@@ -366,17 +423,21 @@ code, kbd, samp, .num { font-family: var(--font-mono); }
 .choice span {
   display: block;
   min-width: 2.75rem;
-  padding: 0.3rem 0.65rem;
+  padding: 0.3rem 0.75rem;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius);
-  background: var(--surface);
+  border-radius: 100vmax;
+  background: var(--glass-fill);
   text-align: center;
+  transition: background-color 0.15s, border-color 0.15s;
 }
+.choice:hover span { border-color: var(--accent); }
 .choice input:checked + span {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-fg);
   font-weight: 600;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 45%),
+    0 0.3rem 0.8rem -0.3rem var(--accent);
 }
 .choice input:focus-visible + span {
   outline: 0.1875rem solid var(--accent);
@@ -657,6 +718,16 @@ input[type="date"], input[type="datetime-local"] {
 }
 input[type="file"] { font: inherit; width: 100%; min-width: 0; }
 input[type="checkbox"], input[type="radio"] { width: 1.15rem; height: 1.15rem; accent-color: var(--accent); vertical-align: middle; }
+/* An empty box in the theme's colours (the browser's own is a warm grey that
+   clashes with the midnight blue); a ticked one stays the browser's. */
+input[type="checkbox"]:not(:checked), input[type="radio"]:not(:checked) {
+  appearance: none;
+  flex: none;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 0.25rem;
+}
+input[type="radio"]:not(:checked) { border-radius: 50%; }
 select[multiple] { padding: 0.35rem; }
 
 /* title row with the page's main actions on the right, wrapping on a narrow screen */
@@ -776,6 +847,89 @@ main section { margin-bottom: 1.75rem; }
   font-variant-caps: all-small-caps;
   letter-spacing: 0.06em;
 }
+
+/* ---------- nixie tubes (Settings → Look; drawn by nixie.py) ------------- */
+
+/* The tubes sit in a dark instrument panel in both themes: color-scheme
+   turns every token inside to its dark value. */
+.figures-nixie li, .look-nixie .look-sample {
+  color-scheme: dark;
+  color: var(--text);
+  --nx-neon: #ff5a12;
+  --nx-sheath: #ff8a3c;
+  --nx-core: #ffe0b0;
+  background:
+    radial-gradient(80% 60% at 50% 45%, rgb(255 90 18 / 13%), transparent),
+    linear-gradient(180deg, #10151f, #05080e);
+}
+.figures-nixie li { border-color: rgb(255 138 60 / 34%); align-content: end; }
+.figures-nixie li::before { background: linear-gradient(90deg, transparent, var(--nx-sheath), transparent); }
+.figures-nixie .figure-label { color: #d9b99b; }
+.nixie { display: block; max-width: 100%; height: auto; overflow: visible; }
+.nixie use, .nixie path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* the glass: edges catch the light, the middle is clear */
+.nx-vacuum { fill: #07090d; }
+.nx-edge { stop-color: #bcd8f5; stop-opacity: 0.3; }
+.nx-clear { stop-color: #bcd8f5; stop-opacity: 0.03; }
+.nx-envelope { fill: url("#nx-glass"); stroke: rgb(190 215 240 / 42%); stroke-width: 0.8; }
+.nx-shine { fill: none; stroke: rgb(255 255 255 / 50%); stroke-width: 1.8; stroke-linecap: round; }
+.nx-glint { fill: none; stroke: rgb(255 255 255 / 30%); stroke-width: 0.8; stroke-linecap: round; }
+.nx-lead { fill: none; stroke: #59616d; stroke-width: 0.6; }
+.nx-frame { fill: none; stroke: #7a818c; stroke-width: 0.9; }
+.nx-mesh-wire { fill: none; stroke: rgb(165 175 190 / 24%); stroke-width: 0.35; }
+.nx-base-dark { stop-color: #0c0c10; }
+.nx-base-light { stop-color: #41424b; }
+.nx-ring { fill: none; stroke: #b08a52; stroke-width: 1.3; }
+
+/* the cathodes: bare wire when off, wrapped in glowing neon when on */
+.nx-unlit { stroke: rgb(170 160 150 / 20%); stroke-width: 0.8; }
+.nx-near { stroke: rgb(60 22 6 / 30%); stroke-width: 0.45; }
+.nx-gas-in { stop-color: #ff5a12; stop-opacity: 0.36; }
+.nx-gas-out { stop-color: #ff3a00; stop-opacity: 0; }
+.nx-halo { stroke: var(--nx-neon); stroke-width: 7; }
+.nx-sheath { stroke: var(--nx-sheath); stroke-width: 3.6; }
+.nx-core { stroke: var(--nx-core); stroke-width: 2.1; }
+.nx-spill { fill: var(--nx-neon); opacity: 0.5; }
+.nx-dot-halo { fill: var(--nx-neon); }
+.nx-dot { fill: var(--nx-core); stroke: var(--nx-sheath); stroke-width: 1.2; }
+.nx-unit { fill: #d9b99b; font-family: var(--font-sans); font-weight: 600; }
+
+/* On load: each cathode of the stack in turn, then the figure strikes; after
+   that the faint unrest of a gas discharge. */
+.nx-run { stroke: var(--nx-sheath); stroke-width: 2.4; }
+.nx-run use { opacity: 0; animation: nx-run 0.07s linear; }
+.nx-lit { animation: nx-strike 0.45s 0.6s ease-out backwards, nx-unrest 5.5s 1.2s ease-in-out infinite; }
+.nx-tube:nth-child(2n) .nx-lit { animation-delay: 0.7s, 2.6s; }
+.nx-tube:nth-child(3n) .nx-lit { animation-delay: 0.8s, 4.1s; }
+.nx-run use:nth-child(1) { animation-delay: 0.00s; }
+.nx-run use:nth-child(2) { animation-delay: 0.06s; }
+.nx-run use:nth-child(3) { animation-delay: 0.12s; }
+.nx-run use:nth-child(4) { animation-delay: 0.18s; }
+.nx-run use:nth-child(5) { animation-delay: 0.24s; }
+.nx-run use:nth-child(6) { animation-delay: 0.30s; }
+.nx-run use:nth-child(7) { animation-delay: 0.36s; }
+.nx-run use:nth-child(8) { animation-delay: 0.42s; }
+.nx-run use:nth-child(9) { animation-delay: 0.48s; }
+.nx-run use:nth-child(10) { animation-delay: 0.54s; }
+@keyframes nx-run { from, to { opacity: 1; } }
+@keyframes nx-strike { from { opacity: 0; } 35% { opacity: 1; } 55% { opacity: 0.45; } }
+@keyframes nx-unrest { 0%, 100% { opacity: 1; } 46% { opacity: 0.94; } 50% { opacity: 0.88; } 53% { opacity: 0.97; } }
+
+/* the two samples on the settings page */
+.looks { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0.25rem 0 0.5rem; }
+.look {
+  display: grid;
+  gap: 0.6rem;
+  align-content: end;
+  padding: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+.look:hover { border-color: var(--accent); }
+.look:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.look-sample { display: grid; place-items: center; min-width: 12rem; min-height: 7.5rem; padding: 0.6rem; border-radius: var(--radius); background: var(--surface-2); }
 
 /* ---------- sign-in and other pages before an account -------------------- */
 .auth { width: min(100%, 26rem); margin: 2.5rem auto 0; }
@@ -924,7 +1078,9 @@ main section { margin-bottom: 1.75rem; }
   gap: 0.5rem 1.25rem;
   margin: 0 0 1rem;
   padding: 0.6rem 1rem;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  background: color-mix(in srgb, var(--surface) 85%, transparent);
+  -webkit-backdrop-filter: blur(0.6rem) saturate(1.8);
+  backdrop-filter: blur(0.6rem) saturate(1.8);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
@@ -1044,22 +1200,136 @@ main section { margin-bottom: 1.75rem; }
    controls that never print. On screen they change nothing. */
 .avoid-break, .no-print { break-inside: auto; }
 
-/* the certificate: a centred sheet with a gradient frame */
+/* the certificate: a centred sheet with an engraved frame */
 .certificate {
-  max-width: 44rem;
+  max-width: 52rem;
   margin: 1rem auto;
-  padding: 3rem 2rem;
+  padding: 1.25rem;
   text-align: center;
-  background: var(--surface);
-  border: 0.375rem double var(--accent);
-  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 50% 10%, rgb(245 181 68 / 12%), transparent 32%),
+    linear-gradient(135deg, var(--surface), var(--surface-2));
+  border-radius: 0.25rem;
   box-shadow: var(--shadow-lg);
+  position: relative;
+  overflow: hidden;
 }
-.certificate-institution { font-weight: 700; letter-spacing: 0.04em; }
-.certificate-lead { margin: 0.5rem 0; color: var(--text-muted); }
-.certificate-name { font-size: 2.4rem; margin: 0.25rem 0; }
-.certificate-exam { font-size: 1.4rem; font-weight: 600; margin: 0.25rem 0 1rem; }
-.certificate-id { margin-top: 2rem; }
+.certificate-frame {
+  min-height: 38rem;
+  padding: 2.5rem 3rem 1.5rem;
+  position: relative;
+}
+.certificate-modern {
+  border: 0.125rem solid color-mix(in srgb, var(--accent) 55%, var(--border));
+}
+.certificate-modern .certificate-frame {
+  border: 0.25rem double var(--accent);
+  outline: 0.0625rem solid color-mix(in srgb, var(--accent) 65%, var(--border));
+  outline-offset: -0.625rem;
+}
+.certificate-ornament {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.certificate-institution {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.certificate-eyebrow {
+  color: var(--accent);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin: 1.25rem 0 0.25rem;
+}
+.certificate-rule {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 65%;
+  margin: 0.75rem auto 1.1rem;
+  color: var(--accent);
+}
+.certificate-rule::before,
+.certificate-rule::after {
+  content: "";
+  height: 0.0625rem;
+  flex: 1;
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+.certificate-rule::after { background: linear-gradient(90deg, var(--accent), transparent); }
+.certificate-lead { margin: 0.35rem 0; color: var(--text-muted); }
+.certificate-name {
+  font-family: "Snell Roundhand", "Apple Chancery", "URW Chancery L", "Brush Script MT", cursive;
+  font-size: 3.25rem;
+  line-height: 1.05;
+  margin: 0.65rem 0 0.45rem;
+  color: var(--accent);
+}
+.certificate-exam {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  margin: 0.25rem 0 0.5rem;
+}
+.certificate-score,
+.certificate-date { margin: 0.35rem 0; }
+.certificate-signature-block {
+  width: 16rem;
+  margin: 2.25rem auto 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.certificate-signature {
+  min-height: 2.5rem;
+  font-family: "Snell Roundhand", "Apple Chancery", "URW Chancery L", "Brush Script MT", cursive;
+  font-size: 2.1rem;
+  line-height: 1;
+  color: var(--text);
+}
+.certificate-signature-line { border-top: 0.0625rem solid var(--text-muted); }
+.certificate-signature-title {
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.certificate-verification {
+  position: absolute;
+  right: 4.5rem;
+  bottom: 4rem;
+  display: grid;
+  justify-items: end;
+  gap: 0.35rem;
+}
+.certificate-qr {
+  width: 7rem;
+  height: 7rem;
+  background: #fff;
+  border: 0.25rem solid #fff;
+}
+.certificate-id {
+  margin: 0;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+@media screen and (max-width: 45em) {
+  .certificate-frame { padding-bottom: 4rem; }
+  .certificate-signature-block { max-width: 100%; }
+  .certificate-verification {
+    position: static;
+    justify-items: center;
+    margin-top: 2rem;
+  }
+}
 
 /* ---------- motion ------------------------------------------------------ */
 

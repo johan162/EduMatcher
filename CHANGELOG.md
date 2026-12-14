@@ -1,3 +1,40 @@
+## [v0.91.0] - 2026-12-13
+
+Release Type: major
+
+### 📋 Summary
+This release hardens the matching engine and trading simulation around session boundaries and AI-trader recovery, while expanding miquiz with configurable question profiles and a refreshed interface.
+
+### ✨ Additions
+- Added configurable miquiz question profiles with three, four or five statements per question
+- Added nixie-tube dashboard elements and refreshed miquiz screenshots and themes
+- The Web-site now has a section on `miquiz` on the "Learn" tab
+- Added downloadable Diploma after passed exam in `miquiz` 
+
+
+### 🚀 Improvements
+- Improved engine market-maker seeding so quotes start from today's prices whenever the pre-open phase begins
+- Improved AI-trader swarm recovery by retrying gateway refusals and handling participant and protection behavior more safely
+- Improved market-simulation pacing and session-date handling across restarts and midnight
+- Improved miquiz installation guidance and moved installation toward pipx to avoid selecting releases incompatible with older Python environments
+- `miquiz` Can now upload gpg encrypted answer files directly
+
+### 🐛 Bug Fixes
+- Fixed DAY orders, collars and breaker windows to remain scoped to their trading session across midnight
+- Fixed AI-trader reject-breaker accounting, first-trade protection timing, collateral pricing and gateway refusal reporting
+- Fixed AI-trader and swarm day summaries to use the session date of the close
+- Fixed market-simulation pace after restarts and miquiz book-link resolution
+
+### 📚 Documentation
+- Updated the midnight verification workplan and AI-simulation review, implementation guidance and run documentation
+- Refreshed miquiz installation, operations and interface documentation and screenshots
+- Updated persistence, market-maker, accelerated-time and release guidance
+
+### 🛠 Internal
+- Added and expanded engine, AI-trader, swarm, market-simulation and miquiz regression coverage
+- Added miquiz link checking and profile, attempt, grading and UI test coverage
+- Updated release scripts and GitHub release retry behavior on container buil
+
 ## [v0.90.2] - 2026-12-12
 
 Release Type: minor

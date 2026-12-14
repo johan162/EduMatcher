@@ -19,11 +19,14 @@ Everything runs from `miquiz/`, with its own virtualenv in `.venv`:
 
 ```bash
 cd miquiz
-poetry install --with docs   # make lint type-checks docs-build, which needs Pillow
+make install   # installs dev and docs dependencies into .venv
 make test     # pytest -n logical, coverage >= 85 %
 make lint     # black --check, flake8, mypy (strict), pyright (strict)
 make run      # miquiz-srv on 0.0.0.0:8700 with ./miquiz-data
 ```
+
+Build the separate student handout with `make student-handout`. It creates an
+A4 PDF and EPUB from `docs/student-guide.md`.
 
 `.github/workflows/miquiz-ci.yml` runs the same gates on pull requests to
 `develop` and `main` that touch `miquiz/` or the question bank, plus the

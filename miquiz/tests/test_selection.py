@@ -29,6 +29,7 @@ from miquiz.selection import (
     mix_quotas,
     new_seed,
     pool,
+    shown_statements,
 )
 from tests.conftest import BANK_DIR
 
@@ -651,3 +652,37 @@ def test_draw_properties(p: Profile, history: dict[str, Exposure], seed: int) ->
             worst_used = max(_exposure_key(history[q.id]) for q in used)
             best_skipped = min(_exposure_key(history[q.id]) for q in skipped)
             assert worst_used <= best_skipped
+
+
+# --- fewer statements than the bank has -------------------------------------------------
+
+
+def test_showing_every_statement_keeps_the_order_and_uses_no_randomness() -> None:
+    rng = random.Random(1)
+    before = rng.getstate()
+    order = (3, 1, 4, 0, 2)
+    assert shown_statements(order, [False] * 4 + [True], 5, rng) == order
+    assert rng.getstate() == before
+
+
+@pytest.mark.parametrize("count", [3, 4])
+def test_shown_statements_always_have_a_true_one_at_any_letter(count: int) -> None:
+    rng = random.Random(1)
+    letters: Counter[int] = Counter()
+    for _ in range(3000):
+        order = list(range(5))
+        rng.shuffle(order)
+        shown = shown_statements(order, [False, False, True, False, False], count, rng)
+        assert len(set(shown)) == count
+        letters[shown.index(2)] += 1
+    # The true statement is as likely at every letter: the reshuffle hints nothing.
+    assert sorted(letters) == list(range(count))
+    assert all(abs(n - 3000 / count) < 150 for n in letters.values())
+
+
+def test_shown_statements_refuses_what_it_cannot_show() -> None:
+    rng = random.Random(1)
+    with pytest.raises(ValueError, match="true statement"):
+        shown_statements(range(5), [False] * 5, 3, rng)
+    with pytest.raises(ValueError, match="cannot show"):
+        shown_statements(range(5), [True] * 5, 6, rng)
