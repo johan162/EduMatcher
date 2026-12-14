@@ -152,9 +152,11 @@ class _Session:
     #: Multi-line POSITION reply being collected.
     positions: dict[str, tuple[int, float]] | None = None
     expected: int = 0
-    #: The gateway said the engine restarted (SESSION_LOST). The restarted
-    #: engine restored this gateway's orders and saw no disconnect, so nothing
-    #: cancelled them; the agent forgets them on reconnect (X72).
+    #: The gateway said the engine no longer holds the session (SESSION_LOST).
+    #: After an engine restart the new engine restored this gateway's orders
+    #: and saw no disconnect, so nothing cancelled them, yet the agent forgets
+    #: them on reconnect (X72). A session the engine dropped itself had its
+    #: CANCEL_ALL; the KILL then finds nothing.
     engine_restarted: bool = False
 
 

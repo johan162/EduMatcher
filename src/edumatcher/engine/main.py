@@ -1879,6 +1879,7 @@ class Engine:
         session_tz = self._session_tz()
         today = self._business_date()
         restored_count = 0
+        restored_day_count = 0
         # Real, always-on counters for system.startup_recovery below --
         # unlike _dbg_count(), which only increments under DEBUG logging and
         # so cannot be trusted as the wire-visible summary of what happened.
@@ -1997,6 +1998,8 @@ class Engine:
                 continue
             self._order_symbol[order.id] = order.symbol
             restored_count += 1
+            if order.tif == TIF.DAY:
+                restored_day_count += 1
             log.info(f"Restored GTC order {order.id} ({order.symbol})")
             self.pub_sock.send_multipart(
                 make_recovery_item_msg(
@@ -2122,6 +2125,31 @@ class Engine:
             )
         if combos:
             log.info(f"Restored {len(combos)} combo(s) from previous session.")
+
+        # The same figures for operators: pm-engine ships only WARNING and up
+        # to pm-log-srv. A restored DAY order means the start came inside a
+        # trading day (the close expires them), which is worth their
+        # attention, as is anything discarded or failed (WP-MN17).
+        noteworthy = (
+            restored_day_count
+            or discarded_stale_day_count
+            or discarded_unconfigured_count
+            or failed_restore_count
+        )
+        log.log(
+            logging.WARNING if noteworthy else logging.INFO,
+            "engine start (run %d): restored %d resting order(s), %d of them DAY; "
+            "discarded %d stale DAY and %d unconfigured; %d failed; "
+            "rebuilt %d quote(s), restored %d combo(s)",
+            current_run_seq() or 0,
+            restored_count,
+            restored_day_count,
+            discarded_stale_day_count,
+            discarded_unconfigured_count,
+            failed_restore_count,
+            rebuilt_quote_count,
+            len(combos),
+        )
 
         # Broadcast once, unconditionally (even an all-zero restart is worth
         # a record) -- see spec/messages/system.yaml::startup_recovery. Every

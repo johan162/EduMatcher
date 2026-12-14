@@ -514,6 +514,23 @@
     - "Resume the symbol when it should trade: `pm-admin-cli --id <admin> resume-sym --sym <SYMBOL>`."
 
 - logger: edumatcher.engine.main
+  template: "engine start (run %d): restored %d resting order(s), %d of them DAY; discarded %d stale DAY and %d unconfigured; %d failed; rebuilt %d quote(s), restored %d combo(s)"
+  level: WARNING
+  explanation: >
+    pm-engine started again with resting orders from before its stop. It
+    logs this line at every start; it is a WARNING when DAY orders came back
+    (the close expires them, so the engine stopped and started inside a
+    trading day) or when orders were discarded or failed. "Stale DAY" orders
+    belonged to an earlier business day (only without sessions);
+    "unconfigured" ones name a symbol or participant the deployed
+    configuration no longer has, or a seed quote it no longer declares;
+    "failed" ones could not be put back in their book. Every order is also a
+    `system.recovery_item` in the audit, with its outcome.
+  actions:
+    - "Expect gateways to close their sessions and clients to log on again; the scheduler brings the market back to the current phase."
+    - "If any were discarded or failed, find them in the audit (`system.recovery_item`, outcome other than RESTORED) and tell their owners."
+
+- logger: edumatcher.engine.main
   template: "Ended the %s halt on %s at the restart (halt_source %s)"
   level: WARNING
   explanation: >

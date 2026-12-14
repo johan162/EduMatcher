@@ -24,7 +24,8 @@ forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 (Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8). Lessons,
 logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
 after an engine restart), decisions D6–D7 taken as
-recommended, WP-MN16–MN24; WP-MN16 done 2026-12-14, uncommitted (§16.5).
+recommended, WP-MN16–MN24; WP-MN16 and WP-MN17 done 2026-12-14, uncommitted
+(§16.5–§16.6).
 
 ## 1. The wp19 soak
 
@@ -1225,8 +1226,13 @@ of R2 (time model).
 
 ### 16.5 WP-MN16 (X72) — done 2026-12-14 (uncommitted)
 
-pm-alf-gwy sends `SESSION_LOST` only when the engine restarted
-(`_drop_lost_session`, from `_handle_engine_restart`). `AlfTransport` now
+pm-alf-gwy sends `SESSION_LOST` when the engine no longer holds a session
+(`_drop_lost_session`): at an engine restart (`_handle_engine_restart`), and
+when its probe finds a session the engine dropped
+(`_handle_session_probe`). In the second case the engine's disconnect already
+applied CANCEL_ALL, so the KILL below finds nothing; that is harmless.
+(Corrected 2026-12-14 during WP-MN17: first written as "only at an engine
+restart".) `AlfTransport` now
 remembers that error on the session (`_Session.engine_restarted`, set in
 `_to_event`). When that session is logged on again, `maintain` sends `KILL`
 (new `alf_client.protocol.kill()`) as the new session's first command,
@@ -1254,3 +1260,36 @@ Docs:
 check: the AI orders restored at the restart end `KILL_SWITCH` cancels
 within about a second of the logons, and the swarm's live-order count no
 longer halves across the restart.
+
+### 16.6 WP-MN17 — done 2026-12-14 (uncommitted)
+
+`Engine._restore_gtc` counts the DAY orders it restores and, just before
+publishing `system.startup_recovery`, logs one summary of the same figures:
+`engine start (run %d): restored %d resting order(s), %d of them DAY;
+discarded %d stale DAY and %d unconfigured; %d failed; rebuilt %d quote(s),
+restored %d combo(s)`.
+
+**Deviation from §16.4:** it is a WARNING only when DAY orders came back or
+anything was discarded or failed; otherwise INFO. §16.4 said to warn
+whenever anything was restored, which would warn at every planned start that
+brings back GTC orders, such as a classroom's morning start. A restored DAY
+order is the sign of a stop inside a trading day: the close expires every
+DAY order, so a start after a close restores none. The line is logged at
+every start, so it reads "engine start", not "restarted".
+
+Tests (`test_engine_restart_summary.py`, all three failed first, with no
+line):
+- a DAY and a GTC order restored → one WARNING with the exact figures;
+- only a GTC order → INFO;
+- an order of an unconfigured participant → WARNING with "1 unconfigured".
+
+Log-ledger entry in `engine.yaml`. Operator guide: the persistence chapter's
+startup steps gain step 4a.
+
+Found on the way: §16.5's "SESSION_LOST only at an engine restart" was wrong,
+since the session probe sends it too; corrected there and in the transport
+comment, and MN16's behaviour stands.
+
+`make _check` clean; full suite 17 639 passed, 2 skipped. Next soak's check:
+one `engine start (run 2)` WARNING at the kill with wp21-like figures (8 119
+restored, 0 discarded).
