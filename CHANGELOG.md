@@ -1,7 +1,7 @@
 ## [v0.91.0] - 2026-12-13
 
 Release Type: major
-
+ 
 ### 📋 Summary
 This release hardens the matching engine and trading simulation around session boundaries and AI-trader recovery, while expanding miquiz with configurable question profiles and a refreshed interface.
 
