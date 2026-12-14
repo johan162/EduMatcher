@@ -26,6 +26,7 @@ import selectors
 import time
 from collections import deque
 from dataclasses import dataclass
+from multiprocessing.sharedctypes import Synchronized
 from typing import Any, cast
 
 import zmq
@@ -76,8 +77,10 @@ from edumatcher.models.generated.system import (
     topic_symbols,
 )
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
+from edumatcher.models.envelope import ulid_millis
 from edumatcher.models.message import (
     decode,
+    decode_envelope,
     make_book_snapshot_request_msg,
     make_halt_status_request_msg,
     make_reference_request_msg,
@@ -135,8 +138,13 @@ class Worker:
         name: str = "worker",
         summary_dir: Path = DATA_DIR / "ai_swarm",
         session_tz: tzinfo | None = None,
+        feed_lag: Synchronized[float] | None = None,
     ) -> None:
         self.specs = specs
+        #: Shared with pm-ai-swarm's supervisor, which publishes it as
+        #: swarm.feed_lag_ms and resets it at each sample (WP-MN19); None
+        #: when nothing reads it (pm-ai-trader, tests).
+        self._feed_lag = feed_lag
         #: Names each day's summary file: the close's date in the session
         #: timezone, as pm-eod settles it (engine config by default).
         self.session_tz = session_tz or session_timezone()
@@ -288,9 +296,26 @@ class Worker:
                 frames = self._md.recv_multipart(zmq.NOBLOCK)
             except zmq.Again:
                 break
+            if n == 0:
+                # The first message of a drain has waited longest.
+                self._note_feed_lag(frames)
             n += 1
             self.handle_market(*decode(frames))
         return n
+
+    def _note_feed_lag(self, frames: list[bytes]) -> None:
+        """Raise the shared feed lag to this message's age, from the time in
+        its envelope's ULID, as pm-stats measures stats.feed_lag_ms."""
+        if self._feed_lag is None:
+            return
+        env = decode_envelope(frames)
+        sent_ms = None if env is None else ulid_millis(env.msg_id)
+        if sent_ms is None:
+            return
+        lag = time.time() * 1000 - sent_ms
+        with self._feed_lag.get_lock():
+            if lag > self._feed_lag.value:
+                self._feed_lag.value = lag
 
     def handle_market(self, topic: str, payload: dict[str, Any]) -> None:
         now = self.clock.monotonic()

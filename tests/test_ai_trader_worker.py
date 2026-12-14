@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
 import tempfile
+import time
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -12,6 +14,7 @@ from typing import Any, cast
 from zoneinfo import ZoneInfo
 
 import pytest
+import zmq
 
 from edumatcher.ai_trader.clock import ManualClock
 from edumatcher.ai_trader.orders import LiveOrder
@@ -23,6 +26,7 @@ from edumatcher.ai_trader.transport import (
     SessionEvent,
 )
 from edumatcher.ai_trader.worker import AgentSpec, Worker
+from edumatcher.models.message import encode
 
 
 class FakeTransport:
@@ -157,6 +161,46 @@ class TestStartup:
         w = Worker([_spec()], FakeTransport(set()), name="t")
         assert w.start(timeout=0.5) is False
         w.close()
+
+
+class _FakeMarketSocket:
+    def __init__(self, frames: list[list[bytes]]) -> None:
+        self.frames = frames
+
+    def poll(self, _timeout: int = 0) -> int:
+        return 1 if self.frames else 0
+
+    def recv_multipart(self, _flags: int = 0) -> list[bytes]:
+        if not self.frames:
+            raise zmq.Again()
+        return self.frames.pop(0)
+
+    def close(self) -> None:
+        pass
+
+
+def _minted(ms_ago: int) -> list[bytes]:
+    """A trade print as the engine publishes it, minted *ms_ago*."""
+    ms = int(time.time() * 1000) - ms_ago
+    b32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+    ulid = "".join(b32[(ms >> (5 * (9 - i))) & 31] for i in range(10)) + "0" * 16
+    payload = {"symbol": "AAPL", "price": 1.05, "aggressor_side": "BUY"}
+    return encode("trade.executed", payload) + [f"1|1|{ulid}|{ulid}|{ulid}".encode()]
+
+
+def test_the_worker_raises_its_feed_lag_to_the_oldest_message_it_drained() -> None:
+    """WP-MN19: the supervisor publishes the value as swarm.feed_lag_ms."""
+    lag = multiprocessing.get_context("spawn").Value("d", 0.0)
+    w = Worker([_spec()], FakeTransport(), name="t", feed_lag=lag)
+    w._md.close()
+    # Oldest first, as a socket queues them: the first of a drain is measured.
+    w._md = _FakeMarketSocket([_minted(900), _minted(300), _minted(100)])
+    assert w._drain_market() == 3
+    assert 900 <= lag.value < 1_600
+    w._md = _FakeMarketSocket([_minted(50)])
+    w._drain_market()
+    assert lag.value >= 900  # only the supervisor's sample lowers it
+    w.close()
 
 
 class TestRouting:

@@ -651,6 +651,7 @@ stop the circuit-breaker timers behind it.
 | `pm-mm-bot` (B5.4) | `mmbot.msgs_out` / `mmbot.msgs_in` | C | | Messages sent to and received from the engine bus |
 | | `mmbot.symbols_active` | G | | Symbols being quoted |
 | `pm-ai-swarm` (B5.4) | `swarm.workers` / `swarm.workers_alive` / `swarm.workers_gave_up` / `swarm.agents` | G | | The supervisor's view of its worker processes |
+| | `swarm.feed_lag_ms` | G | worker | How stale each worker's market view is: the age of the oldest engine or pm-market-sim message the worker drained since the previous sample (the first of each drain, from its ULID `msg_id`), 0 when idle. The worker raises a value shared with the supervisor, which reads and resets it (Midnight workplan WP-MN19). No threshold yet |
 | | `swarm.worker_restarts` | C | | Workers restarted after dying |
 
 ### 8.6 Every process — supplied by `HealthReporter`

@@ -24,8 +24,8 @@ forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 (Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8). Lessons,
 logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
 after an engine restart), decisions D6–D7 taken as
-recommended, WP-MN16–MN24; WP-MN16, MN17, MN18 and MN21 done 2026-12-14,
-uncommitted (§16.5–§16.8).
+recommended, WP-MN16–MN24; WP-MN16–MN19 and MN21 done 2026-12-14,
+uncommitted (§16.5–§16.9).
 
 ## 1. The wp19 soak
 
@@ -1356,3 +1356,38 @@ gains the row. No threshold, as for MN20: the next soak gives the baseline.
 move into the repo.
 
 `make _check` clean; full suite 17 647 passed, 2 skipped.
+
+### 16.9 WP-MN19 — done 2026-12-14 (uncommitted)
+
+pm-ai-swarm publishes `swarm.feed_lag_ms`, one gauge per worker (label: the
+worker's name, e.g. `w1-AI001-AI100`).
+
+How it is measured:
+- Each supervisor slot holds a shared `ctx.Value("d")` (`_Slot.feed_lag`).
+  It is passed to the spawned worker (`run_worker` → `Worker(feed_lag=…)`)
+  and kept across that worker's restarts.
+- The worker raises it once per drain of its market socket
+  (`_drain_market` → `_note_feed_lag`), to the age of the drain's **first**
+  message, from the time in its envelope's ULID. A socket queues oldest
+  first, so that is the message that waited longest. Only one envelope is
+  decoded and one lock taken per drain, not per message.
+- `Supervisor.metric_samples` reads and resets each value under its lock.
+- pm-ai-trader and tests build workers without the value, and measure
+  nothing.
+
+Tests:
+- `test_ai_trader_worker.py`: a drain of messages minted 900, 300 and
+  100 ms ago raises the value to ≥ 900; a later drain of a fresher one leaves
+  it there.
+- `test_ai_trader_swarm.py`: the supervisor publishes the value labelled
+  with the worker's name, then 0. Both failed first: no such parameter or
+  attribute.
+- `test_monitor_startup.py`, which lists every supervisor metric, gains the
+  gauge.
+
+A scratch script confirmed the value crosses a real spawned process (the
+tests replace `_spawn`). The metric catalogue gains the row. No threshold
+until a soak gives the baseline. wp21's inferred view lag, p50 0.3 s and p99
+1.9 s, is the number to compare against.
+
+`make _check` clean; full suite 17 649 passed, 2 skipped.

@@ -27,7 +27,8 @@ import sys
 import time
 from collections import deque
 from dataclasses import dataclass
-from multiprocessing.context import SpawnProcess
+from multiprocessing.context import SpawnContext, SpawnProcess
+from multiprocessing.sharedctypes import Synchronized
 from pathlib import Path
 from types import FrameType
 from typing import Any
@@ -232,12 +233,18 @@ class WorkerJob:
     log: dict[str, Any]
 
 
-def run_worker(job: WorkerJob, duration: float) -> None:
+def run_worker(
+    job: WorkerJob, duration: float, feed_lag: Synchronized[float] | None = None
+) -> None:
     """Worker process entry point: one event loop for the job's agents."""
     _configure_logging(argparse.Namespace(**job.log), instance=job.name)
     transport = AlfTransport(job.alf_host, job.alf_port, seed=job.specs[0].seed)
     worker = Worker(
-        job.specs, transport, budget_orders_per_sec=job.budget, name=job.name
+        job.specs,
+        transport,
+        budget_orders_per_sec=job.budget,
+        name=job.name,
+        feed_lag=feed_lag,
     )
     signal.signal(signal.SIGTERM, worker.stop)
     signal.signal(signal.SIGINT, worker.stop)
@@ -250,8 +257,12 @@ def run_worker(job: WorkerJob, duration: float) -> None:
 
 
 class _Slot:
-    def __init__(self, job: WorkerJob) -> None:
+    def __init__(self, job: WorkerJob, ctx: SpawnContext) -> None:
         self.job = job
+        #: The age of the oldest market message the worker drained since the
+        #: last sample, in ms; the worker raises it, metric_samples reads and
+        #: resets it (WP-MN19). Kept across restarts of the worker.
+        self.feed_lag: Synchronized[float] = ctx.Value("d", 0.0)
         self.proc: SpawnProcess | None = None
         self.restarts: deque[float] = deque()
         self.backoff = RESTART_BACKOFF_MIN
@@ -264,9 +275,9 @@ class Supervisor:
     """Runs one process per job and restarts the ones that die."""
 
     def __init__(self, jobs: list[WorkerJob], duration: float = 0.0) -> None:
-        self.slots = [_Slot(job) for job in jobs]
-        self.duration = duration
         self._ctx = multiprocessing.get_context("spawn")
+        self.slots = [_Slot(job, self._ctx) for job in jobs]
+        self.duration = duration
         self._stopping = False
         self._start = 0.0
         # Health beacon (operator dashboard, B5.4): main() attaches it. The
@@ -286,7 +297,15 @@ class Supervisor:
             gauge("swarm.workers_gave_up", sum(1 for s in self.slots if s.gave_up)),
             gauge("swarm.agents", sum(len(s.job.specs) for s in self.slots)),
             counter("swarm.worker_restarts", self._worker_restarts),
+            *(self._take_feed_lag(s) for s in self.slots),
         ]
+
+    @staticmethod
+    def _take_feed_lag(slot: _Slot) -> MetricSample:
+        """How stale this worker's market view was since the last sample."""
+        with slot.feed_lag.get_lock():
+            lag, slot.feed_lag.value = slot.feed_lag.value, 0.0
+        return gauge("swarm.feed_lag_ms", round(lag), label=slot.job.name)
 
     def stop(self, _signum: int = 0, _frame: FrameType | None = None) -> None:
         self._stopping = True
@@ -299,7 +318,7 @@ class Supervisor:
     def _spawn(self, slot: _Slot, now: float) -> None:
         slot.proc = self._ctx.Process(
             target=run_worker,
-            args=(slot.job, self._remaining(now)),
+            args=(slot.job, self._remaining(now), slot.feed_lag),
             name=slot.job.name,
         )
         slot.proc.start()

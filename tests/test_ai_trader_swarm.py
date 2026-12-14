@@ -429,6 +429,24 @@ class TestSupervisor:
         sup.spawned = spawned  # type: ignore[attr-defined]
         return sup
 
+    def test_each_workers_feed_lag_is_published_and_reset(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """WP-MN19: how stale the agents' market view is had no measure;
+        wp21's collar analysis had to infer it (p50 0.3 s, p99 1.9 s)."""
+        sup = self._sup(monkeypatch)
+        sup.slots[0].feed_lag.value = 812.4  # what the worker raised it to
+
+        def lags() -> list[tuple[str, float]]:
+            return [
+                (m.label, m.value)
+                for m in sup.metric_samples()
+                if m.name == "swarm.feed_lag_ms"
+            ]
+
+        assert lags() == [("w1", 812.0)]
+        assert lags() == [("w1", 0.0)]  # read and reset at each sample
+
     def test_crashed_worker_restarts_with_backoff(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
