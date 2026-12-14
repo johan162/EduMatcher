@@ -768,6 +768,10 @@ def inputs(
     told: dict[str, Any] = {"checkpoints": {}, "recovery": None}
     command: tuple[str, str, dict[str, Any], str] | None = None
     live: Live = []
+    #: Book snapshots the current command published (X67: a new day's PRE_OPEN
+    #: seeds the market makers and publishes their books before
+    #: ``session.state``): compared once the command is complete.
+    books: list[Input] = []
     unit: tuple[str, Live, str, dict[str, Any] | None] | None = None
     eseq: int | None = None
     previous: str | None = None  # the last engine line's topic
@@ -823,6 +827,8 @@ def inputs(
                 yield "startup", "", told, startup, ln.ts
             if command is not None:
                 yield command[0], command[1], command[2], live, command[3]
+                yield from books
+                books.clear()
                 command = None
             if unit is not None:
                 yield unit_input(unit)
@@ -833,9 +839,18 @@ def inputs(
         if ln.topic in commands and startup is not None:
             yield "startup", "", told, startup, ln.ts
             startup = None
+        if (
+            ln.topic.startswith(PREFIX_BOOK_SNAPSHOT)
+            and command is not None
+            and ln.chain == command[1]
+        ):
+            books.append((ln.topic, "", body(ln), [], ln.ts))
+            continue
         if ln.topic in commands or ln.topic.startswith(PREFIX_BOOK_SNAPSHOT):
             if command is not None:
                 yield command[0], command[1], command[2], live, command[3]
+                yield from books
+                books.clear()
                 command = None
             if unit is not None:
                 yield unit_input(unit)
@@ -856,6 +871,8 @@ def inputs(
                 # cancels that follow are one unit, with no command behind it.
                 if command is not None:
                     yield command[0], command[1], command[2], live, command[3]
+                    yield from books
+                    books.clear()
                     command = None
                 if unit is not None:
                     yield unit_input(unit)
@@ -889,6 +906,8 @@ def inputs(
         # engine finishes one input before the next), and a new unit begins.
         if command is not None:
             yield command[0], command[1], command[2], live, command[3]
+            yield from books
+            books.clear()
             command = None
         if unit is not None and unit[0] != ln.chain:
             yield unit_input(unit)
@@ -900,6 +919,8 @@ def inputs(
         yield "startup", "", told, startup, ""
     if command is not None:
         yield command[0], command[1], command[2], live, command[3]
+        yield from books
+        books.clear()
     if unit is not None:
         yield unit_input(unit)
 

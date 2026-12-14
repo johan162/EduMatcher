@@ -231,3 +231,56 @@ def test_a_scaled_day_passes_d12_and_the_re_runs(
     ds = open_ds(features.consistent(tmp_path / "day" / "data", time_scale=24))
     for cid in ("E1", "E2", "E4"):
         assert REGISTRY[cid].fn(ds).violations == 0, cid
+
+
+def a_restart_after_midnight_in_the_session(
+    data: Path, next_day: str = "2026-11-10"
+) -> Path:
+    """X65 (wp20): the engine keeps the breaker windows through a restart
+    and starts them afresh only at a new schedule day's PRE_OPEN (WP-MN02).
+    A restart after midnight, the session still open: a print 6.3 %
+    off the kept window's reference halts nothing; off a window seeded
+    afresh from the last buy price it would be 8.6 %, past L1 (7 %): what
+    the engine does when the catch-up's PRE_OPEN names a new *next_day*."""
+    clock = StampedRecorder.clock = Clock()
+    clock.ns = int(datetime(2026, 11, 10, 23, 58, tzinfo=timezone.utc).timestamp()) * 10**9  # fmt: skip
+    reset_clock_for_tests()
+    with mock.patch.object(models_clock, "time", clock), mock.patch.object(features, "Recorder", StampedRecorder):  # fmt: skip
+        r = features.Run(data, schedule_day="2026-11-10")
+
+        def quiet() -> None:
+            r.engine._enforce_collars = False
+            for mm in ("MM01", "MM02"):
+                r.cmd("risk.kill_switch_gateway", {"gateway_id": "OPS01", "target_gateway_id": mm, "symbol": "TSLA", "quotes_only": True})  # fmt: skip
+
+        quiet()
+        cb = r.engine._circuit_breakers["TSLA"]
+        ref = cb.reference_price
+        assert ref is not None
+        clock.ns += 10**9
+        r.order(Side.SELL, 10, int(ref * 1.05), "TRADER01", sym="TSLA")
+        r.order(Side.BUY, 10, int(ref * 1.05), "TRADER02", sym="TSLA")
+        before = datetime.fromtimestamp(clock.ns / 1e9, timezone.utc).date()
+        clock.ns += 120 * 10**9  # past local midnight, inside the window
+        r.restart()
+        # A new date where the audit is read (no store names a zone: UTC).
+        assert datetime.fromtimestamp(clock.ns / 1e9, timezone.utc).date() > before
+        for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):  # catch-up
+            r.cmd("session.transition", {"to_state": state, "schedule_day": next_day})  # fmt: skip
+        quiet()
+        cb = r.engine._circuit_breakers["TSLA"]
+        clock.ns += 10**9
+        r.order(Side.SELL, 10, int(ref * 0.96), "TRADER01", sym="TSLA")
+        r.order(Side.BUY, 10, int(ref * 0.96), "TRADER02", sym="TSLA")
+        assert cb.halted == (next_day != "2026-11-10")
+        return r.finish()
+
+
+@pytest.mark.parametrize("next_day", ["2026-11-10", "2026-11-11"])
+def test_d12_keeps_or_renews_the_windows_at_a_restart_as_the_engine_does(
+    tmp_path: Path, open_ds: OpenDataset, next_day: str
+) -> None:
+    """The same schedule day keeps the windows (X65); a new one starts them
+    afresh at its PRE_OPEN."""
+    out = REGISTRY["D12"].fn(open_ds(a_restart_after_midnight_in_the_session(tmp_path / "data", next_day)))  # fmt: skip
+    assert out.violations == 0, out.samples

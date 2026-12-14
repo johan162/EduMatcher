@@ -488,3 +488,30 @@ def test_a_quoted_prefix_two_rerun_ids_share_still_names_each() -> None:
     assert not ids.same_text("OCO sibling 639eda63 reached FILLED", "OCO sibling 0badf00d reached FILLED")  # fmt: skip
     assert not ids.same_text("OCO sibling 639eda63 reached CANCELLED", "OCO sibling 13a8d630 reached FILLED")  # fmt: skip
     assert ids.same_text("OCO sibling 12345678 reached FILLED", "OCO sibling 12345678 reached FILLED")  # fmt: skip
+
+
+def test_a_new_days_seeding_keeps_its_books_inside_the_transition(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X67 (wp20): a new day's PRE_OPEN seeds the market makers again
+    (WP-MN05) and publishes their books before `session.state`, in the
+    transition's chain. The reader ended the command at its first book, so
+    the rest became an output no command caused (E1) and the live side
+    lacked `session.state` (E2)."""
+    import tests.sim_forensics_features as features
+
+    r = features.Run(tmp_path / "data", schedule_day="2026-10-24")
+    for mm in ("MM01", "MM02"):
+        r.cmd("risk.kill_switch_gateway", {"gateway_id": "OPS01", "target_gateway_id": mm, "quotes_only": True})  # fmt: skip
+    for state in ("CLOSING_AUCTION", "CLOSED"):
+        r.cmd("session.transition", {"to_state": state})
+    r.cmd("session.transition", {"to_state": "PRE_OPEN", "schedule_day": "2026-10-25"})  # fmt: skip
+    data = r.finish()
+    lines = (data / "audit.log").read_text().splitlines()
+    i = max(k for k, ln in enumerate(lines) if "[session.transition]" in ln)
+    chain = lines[i].split("chain=")[1].split("]")[0]
+    topics = [ln.split("] [")[1] for ln in lines[i:] if f"chain={chain}]" in ln]
+    first_book = next(k for k, t in enumerate(topics) if t.startswith("book."))
+    assert "session.state" in topics[first_book:]  # the shape that broke E1/E2
+    got = statuses(open_ds, data)
+    assert (got["E1"], got["E2"]) == (("PASS", 0), ("PASS", 0))

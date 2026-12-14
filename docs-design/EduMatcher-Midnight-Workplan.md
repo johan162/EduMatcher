@@ -13,7 +13,8 @@ forensics 43 PASS / 10 FAIL, of which eight from four forensics oracle bugs
 (X64–X67, each verified on the data but X67), B6 and the ALF lock-out open
 (X68, X69), and WP-AIS03 missed its target. Decisions D1–D4 taken as
 recommended 2026-12-14 (§13.5). WP-MN12 and WP-AIS09 done 2026-12-14,
-uncommitted (§13.7); next MN06–MN11.
+uncommitted (§13.7). WP-MN06–MN09 done 2026-12-14, uncommitted (§13.8);
+next MN10, MN11.
 
 ## 1. The wp19 soak
 
@@ -705,3 +706,50 @@ clamped to the band's edge (wp20: 88 OCO refusals in all); left as is.
 under another session's directory were this session's own WP-MN01 run of
 2026-12-13 08:04Z (the stubs for `dispatch` lacked MN01's `schedule_day`
 argument), fixed at 08:05 the same day. All pass now; no WP needed.
+
+### 13.8 WP-MN06–MN09 — done 2026-12-14 (uncommitted)
+
+**WP-MN06 (X64).** `_Replay._adopt` records the symbol of every order and
+stop it takes from a checkpoint, so an `oco.cancelled` of an order known
+only from a restart's checkpoint reaches its book. Test
+`test_an_oco_leg_restored_at_a_restart_leaves_with_its_sibling`
+(`test_sim_forensics_checkpoints.py`, real engines on s3-basic): a long
+position's bracket placed before the restart, its stop fired after it, the
+take-profit ended by `oco.cancelled` only, as in wp20. Failed first on D9
+once the run ended with the engine's checkpoint. (Without one nothing
+compares the books: this harness publishes no `book.*`.)
+
+**WP-MN07 (X65).** D12 follows the engine. At a start with sessions the
+windows are kept; without sessions only on the same day, as before. At the
+first PRE_OPEN after a start that opens a new schedule day (without one,
+a later date than the last line before the start), every window is seeded
+afresh from the symbol's last buy, else sell, price. D12 tracks those prices
+from the STARTUP checkpoints and the non-auction trades, as
+`Engine._start_risk_afresh` takes them from the book. Test
+`test_d12_keeps_or_renews_the_windows_at_a_restart_as_the_engine_does`
+(s3-complex, its own clock): a restart after midnight, then a print 6.3 %
+off the kept reference and 8.6 % off a renewed one. With the same schedule
+day the engine does not halt, and D12 agreed only after the fix (failed
+first: "a print breached a level, but no halt followed"). With a new
+schedule day the engine halts and D12 agrees.
+
+**WP-MN08 (X66, D1).** C8/C10's quote pass starts a new quote when a seed
+leg arrives in another chain than the id's earlier seeding (it already did
+so at an engine start). Tests in `test_sim_forensics_quotes.py`: a day-2 seed
+under day 1's id passes C8 and C10 (both failed first), and an ended seed
+turning ACTIVE with no seeding is still found.
+
+**WP-MN09 (X67).** `audit/replay/rerun.inputs` keeps a `book.*` line of
+the current command's chain inside the command and yields it right after
+the command, so the re-run's book is still compared, after the whole
+command. Test `test_a_new_days_seeding_keeps_its_books_inside_the_transition`
+(`test_sim_forensics_rerun.py`, a real engine on s3-complex): the market
+makers' quotes killed, a close, and a new day's PRE_OPEN that seeds them
+again and publishes books before `session.state`. Failed first with E1 1 and
+E2 1, the wp20 shape.
+
+`make _check` clean; full suite 17 612 passed, 2 skipped.
+
+**On the wp20 data.** `pm-sim-forensics --slow` from this tree on wp20's data
+dir: **52 PASS, 1 FAIL (B6, 12, X68), 5 INFO**, as §13.6 expected. C8, C10,
+D2, D4, D6, D9, D12, E1 and E2 all pass.

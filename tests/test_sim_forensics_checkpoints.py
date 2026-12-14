@@ -180,3 +180,35 @@ def test_the_replay_continues_across_an_engine_restart(
     data = run.write(tmp_path / "data")
     results = run_checks(open_ds(data), [REGISTRY[i] for i in D], 10)
     assert {r.check.id: r.status for r in results} == {i: "PASS" for i in D}
+
+
+def test_an_oco_leg_restored_at_a_restart_leaves_with_its_sibling(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X64 (wp20): `oco.cancelled` names no symbol; the replay finds the
+    order's book through what it learnt of the order. An OCO restored at a
+    restart is known only from the checkpoint, so when its stop fired and
+    the engine cancelled the limit leg, the replay kept the leg: phantom
+    orders that crossed later ones (D2), traded through (D4) and differed
+    from the engine's books (D9)."""
+    run = Run(tmp_path)
+    run.start(1)  # AAPL: MM01 1 000 @ 160.73 / 1 000 @ 160.93
+
+    def new(side: Side, kind: OrderType, qty: int, gw: str, **kw: Any) -> None:
+        run.command("order.new", order_payload(side, kind, qty, gw, symbol="AAPL", **kw))  # fmt: skip
+
+    new(Side.BUY, OrderType.LIMIT, 5, "TRADER01", price=160.93)  # long 5
+    run.command("order.oco", {
+        "oco_id": "B1", "gateway_id": "TRADER01", "symbol": "AAPL", "tick_decimals": 2,
+        "quantity": 5, "tif": "DAY",
+        "leg1": {"side": "SELL", "order_type": "LIMIT", "price_ticks": 16500},
+        "leg2": {"side": "SELL", "order_type": "STOP", "stop_price_ticks": 16050},
+    })  # fmt: skip
+    run.restart(2)
+    new(Side.BUY, OrderType.LIMIT, 3, "TRADER02", price=160.40)
+    new(Side.SELL, OrderType.LIMIT, 1003, "TRADER01", price=160.40)  # prints 160.40
+    assert any("[oco.cancelled." in ln for ln in run.lines)
+    run.engine._publish_checkpoints("EOD")  # D9 compares the books here
+    data = run.write(tmp_path / "data")
+    results = run_checks(open_ds(data), [REGISTRY[i] for i in D], 10)
+    assert {r.check.id: r.status for r in results} == {i: "PASS" for i in D}
