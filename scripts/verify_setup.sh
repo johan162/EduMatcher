@@ -46,6 +46,10 @@ is_linux() {
     [ "${OS_KERNEL}" = "Linux" ]
 }
 
+is_macos() {
+    [ "${OS_KERNEL}" = "Darwin" ]
+}
+
 is_fedora() {
     is_linux && { [ "${OS_ID}" = "fedora" ] || [[ " ${OS_ID_LIKE} " == *" fedora "* ]]; }
 }
@@ -115,12 +119,24 @@ print_non_interactive_install_hint() {
     echo "   Re-run without --non-interactive to allow this script to install it for you"
 }
 
-has_chrome() {
+has_chrome-linux() {
     command -v google-chrome &> /dev/null || \
     command -v google-chrome-stable &> /dev/null || \
     command -v chrome &> /dev/null || \
     command -v chromium &> /dev/null || \
     command -v chromium-browser &> /dev/null
+}
+
+has_chrome-macos() {
+    command -v "Google Chrome" &> /dev/null
+}
+
+has_chrome() {
+    if is_macos; then
+        has_chrome-macos
+    else
+        has_chrome-linux
+    fi
 }
 
 has_tex_file() {
@@ -884,7 +900,46 @@ fi
 
 echo "✅ Required fonts are available: ${MONO_FONT_NAME}, ${resolved_body_font}, ${DEJAVU_FONT_NAME}"
 
-
+# Ensure gpg is available.
+if ! command -v gpg &> /dev/null; then
+    echo "❌ gpg is required but not found"
+    install_command=()
+    if is_fedora; then
+        install_command=(sudo dnf install -y gnupg2)
+    elif is_ubuntu_based; then
+        install_command=(sudo apt install -y gnupg)
+    elif is_macos; then
+        if ! command -v brew >/dev/null 2>&1; then
+            echo "❌ Homebrew not found. Install Homebrew first, then run:"
+            echo "   brew install gnupg"
+            exit 1
+        fi
+        install_command=(brew install gnupg)
+    fi
+    if [ ${#install_command[@]} -eq 0 ]; then
+        echo "   Install GnuPG with your system package manager, then re-run this script."
+        exit 1
+    fi
+    if confirm_action "Would you like to install gpg now (${install_command[*]})?"; then
+        if is_ubuntu_based; then
+            run_apt_bootstrap_once
+        fi
+        "${install_command[@]}"
+    else
+        echo "❌ gpg is required to continue"
+        echo "   Install with: ${install_command[*]}"
+        if [ "${NON_INTERACTIVE}" -eq 1 ]; then
+            print_non_interactive_install_hint
+        fi
+        exit 1
+    fi
+    if ! command -v gpg >/dev/null 2>&1; then
+        echo "❌ gpg is still not available after installation"
+        echo "   Check your PATH and re-run this script"
+        exit 1
+    fi
+fi
+echo "✅ gpg is available"
 
 # # Ensure we are running inside an active virtual environment.
 # if [ -z "$VIRTUAL_ENV" ]; then
@@ -920,8 +975,6 @@ echo "✅ Required fonts are available: ${MONO_FONT_NAME}, ${resolved_body_font}
 #     exit 1
 # fi
 # echo "✅ pm-engine command available"
-
-rm -rf pandoc-3.10*
 
 echo ""
 echo "==================================="
