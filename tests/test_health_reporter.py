@@ -311,6 +311,43 @@ class TestStop:
         rep.stop()
         assert collector.until(lambda b: b.final, timeout=2.0).final is True
 
+    def test_the_final_beacon_carries_the_counters_as_they_end(
+        self, collector: Collector
+    ) -> None:
+        """The main loop hands over samples only when a beacon is due; the
+        final beacon repeated the last ones, so what was counted since never
+        reached pm-monitor's daily totals (wp20 X68, the engine's fix in
+        WP-MN10). stop() asks tick_and_publish's samples once more."""
+        rep = _reporter(collector.port, interval=60.0)
+        n = [1]
+        samples = lambda: (counter("stats.events_recorded", n[0]),)  # noqa: E731
+        rep.start()
+        rep.tick_and_publish(samples)  # due at once: 1
+        n[0] = 5  # counted since; the next beacon is a minute away
+        rep.stop()
+        final = collector.until(lambda b: b.final, timeout=3.0)
+        values = [m.value for m in final.metrics if m.name == "stats.events_recorded"]
+        assert values == [5.0]
+
+    def test_a_samples_failure_at_stop_keeps_the_last_and_the_final_beacon(
+        self, collector: Collector
+    ) -> None:
+        rep = _reporter(collector.port, interval=60.0)
+        state: dict[str, Any] = {"fail": False}
+
+        def samples() -> tuple[Any, ...]:
+            if state["fail"]:
+                raise RuntimeError("its state is gone")
+            return (counter("stats.events_recorded", 1),)
+
+        rep.start()
+        rep.tick_and_publish(samples)
+        state["fail"] = True
+        rep.stop()
+        final = collector.until(lambda b: b.final, timeout=3.0)
+        values = [m.value for m in final.metrics if m.name == "stats.events_recorded"]
+        assert values == [1.0]
+
     def test_stop_is_idempotent_and_safe_before_start(
         self, collector: Collector
     ) -> None:

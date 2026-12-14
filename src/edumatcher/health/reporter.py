@@ -96,6 +96,8 @@ class HealthReporter:
         self._gap_epoch_seen = 0
         self._next_due = 0.0
         self._samples: tuple[MetricSample, ...] = ()
+        #: tick_and_publish's samples, asked once more by stop().
+        self._samples_fn: Callable[[], Sequence[MetricSample]] | None = None
 
         # Written by the sampler thread only.
         self._gap_epoch = 0
@@ -143,6 +145,7 @@ class HealthReporter:
         """``tick()``, then ``publish(samples())`` when due -- the one call a
         service loop makes per iteration. ``samples`` runs on the calling
         (main-loop) thread, so it may read the process's own state freely."""
+        self._samples_fn = samples
         self.tick()
         if time.monotonic() >= self._next_due:
             self.publish(samples())
@@ -188,11 +191,23 @@ class HealthReporter:
     def stop(self) -> None:
         """Send a final beacon (``final=True``) and stop the thread.
 
+        Call it from the thread that calls :meth:`tick_and_publish`: the final
+        beacon asks its samples once more.
+
         Returns within about a second even when pm-monitor is unreachable.
         """
         thread = self._thread
         if thread is None:
             return
+        if self._samples_fn is not None:
+            # The final beacon carries the counters as they end, not as the
+            # last due beacon had them: pm-monitor's daily totals would lose
+            # the last interval (X68). Called by the main loop's thread, after
+            # it, so the samples may still read its state.
+            try:
+                self.publish(self._samples_fn())
+            except Exception as exc:  # the final beacon must still go
+                self._warn("final health samples failed: %s", exc)
         self._stop.set()
         thread.join(timeout=FINAL_LINGER_MS / 1000 + 0.5)
         self._thread = None

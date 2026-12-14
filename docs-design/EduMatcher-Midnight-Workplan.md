@@ -787,7 +787,7 @@ before `stop()`. It failed first: `stop()` alone. `make _check` clean; full
 suite 17 613 passed, 2 skipped. Confirming it live needs a soak with an
 engine restart; wp20's data cannot show it.
 
-**Not done (other services).** The other 14 processes with a reporter
+**Other services: see WP-MN13 (§13.11).** As first noted: The other 14 processes with a reporter
 (gateways, pm-stats, pm-clearing, pm-audit, pm-index, pm-mm-bot, pm-ai-swarm,
 pm-scheduler, pm-market-sim, pm-log-srv, pm-monitor) stop the same way. Their
 counters' last interval is lost at every stop too. B6 checks only the
@@ -828,3 +828,48 @@ disconnect) and the same in `test_balf_gwy_sessions.py` against the real
 bridge (connect, then disconnect). Both failed first. `make _check` clean;
 full suite 17 615 passed, 2 skipped. Confirming it live needs a soak with an
 engine restart: 0 `AUTH_FAILED … already connected` expected (wp20: 279).
+
+## 14. wp21 soak — started 2026-12-14 10:00
+
+Image `localhost/edumatcher-ai-sim:0.91.0-wp21` from a clean export of
+`60bed2828` (everything through WP-MN11 committed). Run dir
+`wp21-runs/`, `run.sh` as wp20 (300 traders, `EM_SPEED=24`, 7 h, forensics
+`--slow`) with one timed SIGTERM: `pm-engine` at 11:05, 5 min into session
+2's continuous trading (11:01:39–11:17:54). Ends 17:00; forensics about
+17:45.
+
+**Pass criteria.**
+
+- Forensics 53/53 with 2 engine starts in the audit (B6 included: WP-MN10).
+- No `AUTH_FAILED … Gateway already connected` after the restart (wp20:
+  279; WP-MN11). All 300 sessions back within about 15 s of the engine.
+- No `system.eod` at the SIGTERM; pm-stats, pm-clearing and pm-index log no
+  EOD at 11:05 (WP-MN12). The `EOD` book checkpoints are still there.
+- STOP_LIMIT `DYNAMIC_COLLAR_BREACH` from AI traders near 0 (wp20: 1 342;
+  WP-AIS09).
+- `startup_recovery`: no stale DAY order discarded; the scheduler catches
+  up to CONTINUOUS.
+
+### 13.11 WP-MN13 — every service's final beacon is fresh (done 2026-12-14, uncommitted)
+
+`HealthReporter.tick_and_publish` remembers its samples function, and
+`stop()` asks it once more and publishes the result before the final beacon.
+Every service but the engine hands its metrics over through
+`tick_and_publish`: pm-ai-swarm, pm-alf-gwy, pm-audit, pm-balf-gwy,
+pm-clearing, pm-dc-gwy, pm-md-gwy, pm-mm-bot, pm-scheduler, pm-ralf-gwy,
+pm-stats, pm-monitor, pm-log-srv. Each calls `stop()` after its loop, on the
+loop's thread, or (pm-audit) after joining it. pm-stats stops from `close()`
+while its receive thread may still run, but its samples are plain counters,
+so a late read is harmless. pm-index and pm-market-sim publish no
+application metrics (`tick()` only). The engine keeps its explicit
+publication (WP-MN10). If the samples function raises at the stop, the final
+beacon still goes out with the last samples, and a new rate-limited WARNING
+says so ("final health samples failed: %s", log-ledger entry in
+`health.yaml`).
+
+Tests (`test_health_reporter.py::TestStop`): a counter raised after the last
+due publication is in the final beacon (failed first: the stale value), and a
+samples function that fails at the stop keeps the last samples and the final
+beacon. `make _check` clean; full suite 17 617 passed, 2 skipped (run
+before the wp21 soak started). Not in the wp21 image (built from
+`60bed2828`); the next soak shows it.
