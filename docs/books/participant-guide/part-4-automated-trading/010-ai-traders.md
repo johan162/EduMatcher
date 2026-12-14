@@ -35,7 +35,11 @@ example AI participants). Register your own AI participants with
 `CANCEL_ALL` too: an AI trader that loses its session forgets its orders,
 so with any other setting the orders left behind stay live without the
 trader knowing them. `pm-ai-swarm` and `pm-ai-trader` warn at start about
-participants that are set otherwise. A participant that cannot log on at
+participants that are set otherwise. An engine restart is the exception: the
+restarted engine restores the resting orders and never saw a disconnect, so
+nothing cancels them. An AI trader whose session ended because the engine
+restarted therefore sends `KILL` as its first command once it is logged on
+again, then trades afresh. A participant that cannot log on at
 start (its previous session not yet dropped, say) is retried, like a session
 lost later, and starts trading once it is on.
 

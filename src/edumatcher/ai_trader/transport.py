@@ -152,6 +152,10 @@ class _Session:
     #: Multi-line POSITION reply being collected.
     positions: dict[str, tuple[int, float]] | None = None
     expected: int = 0
+    #: The gateway said the engine restarted (SESSION_LOST). The restarted
+    #: engine restored this gateway's orders and saw no disconnect, so nothing
+    #: cancelled them; the agent forgets them on reconnect (X72).
+    engine_restarted: bool = False
 
 
 class AlfTransport:
@@ -351,6 +355,12 @@ class AlfTransport:
                     s.lost = False
                     s.backoff = RECONNECT_MIN
                     log.info("[%s] ALF session restored", gw)
+                    if s.engine_restarted:
+                        # First on the new session, so it reaches the engine
+                        # before any order the agent sends (WP-MN16, D6).
+                        s.engine_restarted = False
+                        conn.send(alf.kill(), now)
+                        conn.flush()
                     out.append((gw, SessionEvent(up=True)))
                 continue
             if not s.lost:
@@ -424,6 +434,8 @@ class AlfTransport:
             tag = m.get("TAG") or None
             if tag is None:
                 log.warning("ALF error: %s %s", m.get("CODE"), m.get("DETAIL"))
+                if m.get("CODE") == "SESSION_LOST":
+                    s.engine_restarted = True
                 return None
             # A refused AMEND or CANCEL names its RTAG, prefixed by what it
             # was; anything else names the order's (or the OCO's) own tag.

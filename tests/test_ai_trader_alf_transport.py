@@ -474,6 +474,62 @@ def test_lost_gateway_reconnects_and_reports(exchange: _Exchange) -> None:
     t.close()
 
 
+def _reconnect_all(t: AlfTransport, ex: _Exchange) -> list[tuple[str, Any]]:
+    events: list[tuple[str, Any]] = []
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and len(events) < len(IDS):
+        t.poll_events(list(IDS))
+        events += t.maintain(time.monotonic())
+        ex.serve(0.05)
+    assert sorted(events) == [(gw, SessionEvent(True)) for gw in IDS]
+    return events
+
+
+def test_after_an_engine_restart_a_reconnect_cancels_the_orders_left_behind(
+    exchange: _Exchange,
+) -> None:
+    """X72 (wp21): the restarted engine restores the agent's orders, but the
+    agent forgets them when it logs on again (nothing cancelled them: the new
+    engine saw no disconnect). Its first command on the new session is KILL,
+    before the agent can send anything else (WP-MN16, D6)."""
+    t = _connected(exchange)
+    exchange.received.clear()
+    exchange.pub.send_multipart(encode("system.startup_recovery", {}))
+    _reconnect_all(t, exchange)
+    assert t.send(
+        "AI001",
+        NewOrder("AI001-9", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 1, price_ticks=1),
+        2,
+    )
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline and not any(
+        tp == "order.new" for tp, _ in exchange.received
+    ):
+        exchange.serve(0.02)
+    ai001 = [
+        tp
+        for tp, p in exchange.received
+        if p.get("gateway_id") == "AI001" and tp in ("risk.kill_switch", "order.new")
+    ]
+    assert ai001 == ["risk.kill_switch", "order.new"]
+    kills = [p["gateway_id"] for tp, p in exchange.received if tp == "risk.kill_switch"]
+    assert sorted(kills) == sorted(IDS)
+    t.close()
+
+
+def test_an_ordinary_reconnect_sends_no_kill(exchange: _Exchange) -> None:
+    """A session lost any other way: the participant's CANCEL_ALL already
+    cancelled its orders."""
+    t = _connected(exchange)
+    exchange.received.clear()
+    for gw in IDS:
+        t._sessions[gw].conn.close(say_bye=False)
+    _reconnect_all(t, exchange)
+    exchange.serve(0.3)
+    assert not [tp for tp, _ in exchange.received if tp == "risk.kill_switch"]
+    t.close()
+
+
 def test_reconnect_backoff_never_exceeds_the_cap() -> None:
     (port,) = free_ports(1)  # nothing listens
     t = AlfTransport("127.0.0.1", port, seed=3)

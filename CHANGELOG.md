@@ -12,6 +12,8 @@ This release fixes shutdown reporting, gateway recovery after engine restarts, a
 - Fixed final health beacons reporting stale counters at shutdown across the engine and other services
 - Fixed false simulation-forensics failures around checkpoint-restored orders, breaker windows, daily quote re-seeding, and command-scoped book snapshots
 - Fixed a race condition in test harness to make backlog scheduling deterministic (The 2,500-event burst exceeded the publisher’s default 1,000-message send limit as it depended on the relative timing between the publishing thread and ZeroMQ’s background I/O thread. Thsi masde it work on Intel Mac/Linux but fail on ARM Mac)
+- Fixed a problem in the forensics analysis which occued at bursts at closing auctions
+- Fixed ai-trader, cancel the orders an engine restart leaves behind
 
 ### 📚 Documentation
 - Updated shutdown, protective-stop, clearing, and market-index guidance, plus the midnight workplan and AI-simulation review

@@ -21,7 +21,10 @@ MN10, MN11 and AIS09 live. wp21 soak (engine restart) analysed 2026-12-14 (§15)
 MN11, MN12 and X62's restore confirmed live; forensics 52/53, the one FAIL a
 forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 1 342 → 650, races (D5 accepted as recommended); pm-index warning X71
-(Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8).
+(Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8). Lessons,
+logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
+after an engine restart), decisions D6–D7 taken as
+recommended, WP-MN16–MN24; WP-MN16 done 2026-12-14, uncommitted (§16.5).
 
 ## 1. The wp19 soak
 
@@ -1025,3 +1028,229 @@ warning in all). The `index.yaml` log-ledger entry now says when the warning
 comes (3 s without an answer, at the start or after an end of day).
 
 `make _check` clean; full suite 17 634 passed, 2 skipped.
+
+## 16. Lessons from wp19–wp21, logging and latency (planned 2026-12-14)
+
+This section extends the soak campaign review
+(`docs-design/reviews/EduMatcher-Soak-Lessons-Learned-2026-12.md`, themes T1–T10,
+recommendations R1–R10) with what the three midnight soaks added. Writing
+up the logging proposals turned up one new finding (X72, §16.2).
+
+### 16.1 Lessons learned
+
+| # | Lesson | Evidence | Links to |
+|---|---|---|---|
+| L1 | **A restart is a test dimension of its own**: every soak should carry one | X62, X68, X69, MN12, X72 and the oracle bugs X64–X67 showed only around an engine restart or a new day | R9 (soak protocol) |
+| L2 | **Process start and stop are the least-tested paths** | MN10/MN13 (stale final beacons), MN12 (EOD at a mid-session stop), X69 (a logon queued across a restart), X71 (warning clock set once at start) | WP-MN24 |
+| L3 | **Time without an owner, again** | X70 compared pm-stats' *storage* time with pm-monitor's sample time, as B4 and B6 did before | R2 (time model); WP-MN24 |
+| L4 | **The oracle still raises most false alarms** | wp20: 8 of 10 FAILs were oracle bugs (X64–X67, after engine changes MN02/MN05); wp21: its single FAIL (X70) | R7 (co-change rule) |
+| L5 | **Write pass criteria from the mechanism** | §14's "collar refusals near 0" assumed the agent could see the band the engine applies; it cannot (§15.3, D5) | — |
+| L6 | **Each analysis re-derives the same queries by hand** | wp20 and wp21 each rebuilt the restart timeline, criteria counts and collar classification in one-off scripts; wp21's lost time on a units slip (`clearing.trade_events.price` is already in ticks) | WP-MN23 |
+
+### 16.2 X72 — after an engine restart the AI agents' restored orders are orphans
+
+On reconnecting, an agent forgets every tracked order (`Agent.on_reconnected`,
+`ai_trader/agent.py:756` → `OrderBook.forget_all`). This relies on the
+participant's `disconnect_behaviour: CANCEL_ALL` having cancelled them
+(`ai_trader/swarm.py:141`, WP-AIS06). At an **engine** restart nothing cancels
+them: the new engine never saw those sessions disconnect, and it restores
+their orders (X62's restore, by design). pm-alf-gwy only closes the client
+sessions ("so their clients log on again"). *(measured, wp21)* The engine
+restored 8 119 orders, all but one gateway's (MM01) belonging to 267 AI
+gateways. After the restart, by each order's last event:
+
+| Outcome | Orders |
+|---|---|
+| Filled, untracked by the agent | 3 279 |
+| Expired at the close | 2 191 |
+| Cancelled for INSUFFICIENT_LIQUIDITY | 1 649 |
+| Cancelled by the agent | 53 |
+
+Positions stay right: a fill on an untracked order still moves the position
+(`orders.py:168`). But until the close, the agent's live-order count, its
+order budgets and its protection logic ignore those orders. An old
+protective stop can rest beside a new one and both can fire. The swarm's
+summary shows the drop: live orders per worker 2 586 → 1 254 across the
+restart. wp20 had the same restart and presumably the same effect. (The
+memory note that "gateways close sessions → CANCEL_ALL cancels AI orders"
+was wrong for an engine restart.) ALF offers both remedies: `ORDERS` (list
+the session's open orders, `alf_gwy/gateway.py:956`) and `KILL` (cancel them
+all, `:944`). See D6.
+
+### 16.3 Decisions (Johan, 2026-12-14: both as recommended)
+
+| # | Question | Recommendation |
+|---|---|---|
+| D6 | X72: after a reconnect that follows an engine restart (ALF `SESSION_LOST … engine restarted`), should the agent cancel its orders (`KILL`, then forget, as today's model assumes), or adopt them (`ORDERS`, then track)? | **`KILL` then forget.** It keeps the agent's one model ("after a lost session I have no orders") true for both kinds of loss, it is a few lines, and the strategies re-place within seconds; protection comes back after `PROTECTION_INTERVAL` (5 s). Adopting would need ORDERS parsing and rebuilding OCO and purpose context the listing does not carry |
+| D7 | Where do the soak tools live (`run.sh`, `analyze.py`, `halts.py`, `acklat.py`, the new verdict script)? Today they are copied into each run directory outside the repo | **`tools/soak/` in the repo**, next to the other benches, so they are versioned and reviewed with the code they measure |
+
+### 16.4 Work packages
+
+Order: MN16 (a fidelity defect), then the cheap observability items
+MN17–MN18 and MN21, then MN19, MN20, MN22, MN23, MN24. Each test-first, with
+log-ledger entries for any new WARNING, and the operator guide's metric
+table updated for every new metric. MN16–MN22 change what the next soak can
+see, so they should all be in the next soak's image.
+
+| WP | What | Kind | Size |
+|---|---|---|---|
+| WP-MN16 | X72 per D6 | ai_trader | S |
+| WP-MN17 | Engine restart summary as one WARNING | engine | S |
+| WP-MN18 | Re-authentication summary after an engine restart | pm-alf-gwy, pm-balf-gwy | S |
+| WP-MN19 | `swarm.feed_lag_ms`: how stale the agents' market view is | ai_trader swarm | M |
+| WP-MN20 | Order round trip at the gateway (`gwy.order_ack_ms_p99`) | pm-alf-gwy, pm-balf-gwy | M |
+| WP-MN21 | `clearing.feed_lag_ms` | pm-clearing | S |
+| WP-MN22 | Forensics H6: restart recovery timeline | forensics | M |
+| WP-MN23 | Soak tools in the repo + a verdict script + the soak protocol | tools, docs | M |
+| WP-MN24 | Review passes: start/stop paths (L2) and forensics time sources (L3) | review | M |
+
+**WP-MN16 — the agent cancels its orders after an engine restart (X72, D6).**
+When the transport's reconnect follows a `SESSION_LOST` whose reason is the
+engine restart (`ai_trader/transport.py:360`), the agent sends `KILL` on the
+new session before trading and then forgets, as today. A session lost for
+any other reason stays as it is (CANCEL_ALL already did it). Tests: a
+reconnect after an engine-restart loss sends `KILL` before any new order
+(fails today: no KILL); a reconnect after an ordinary loss sends none
+(unchanged). Exit: next soak, the AI orders restored at the restart end
+`CANCEL` with the kill reason within a second of the logon, and the swarm's
+live-order count no longer halves.
+
+**WP-MN17 — engine restart summary as one WARNING.** pm-engine ships only
+WARNING and above to pm-log-srv, so `system.startup_recovery`'s figures
+(`engine/main.py:2131`) reach operators only through the audit. Next to that
+publication, when the engine restored anything (`run_seq` > 1 or a
+checkpoint was read), log one WARNING: "restarted (run %d): restored %d
+orders, discarded %d stale DAY and %d unconfigured, %d failed, rebuilt %d
+quotes". A ledger entry explains each figure, and that a non-zero
+"discarded" or "failed" is worth a look. Test: a restart from a checkpoint
+logs the line with the published figures; a first start logs none.
+
+**WP-MN18 — re-authentication summary after an engine restart.** At the
+restart pm-alf-gwy logs "closing %d session(s)" (`alf_gwy/gateway.py:2278`;
+BALF `:1652`), but nothing says when they are back. wp20's 3-minute lock-out
+(X69) and wp21's one second both had to be pieced together from pm-clearing's
+connects. Keep the closed gateway ids; when the last of them has logged on
+again, log INFO "all %d sessions closed at the engine restart are back in
+%.1f s". If any are still missing after 30 s, log one WARNING naming up to 10
+ids and the count. Tests (ALF and BALF): every closed session back → one
+INFO with the count; one missing at 30 s → the WARNING with its id; a
+gateway that closed 0 sessions logs neither.
+
+**WP-MN19 — `swarm.feed_lag_ms`.** The agents' market view had no
+measure. §15.3 had to infer from collar refusals that it lags by p50 0.3 s
+and p99 1.9 s. Each worker measures, as pm-stats does (`stats/main.py:2180`,
+`ulid_millis` of the envelope against receipt), the age of the oldest market
+message it handled since the last sample. Swarm workers are spawned processes
+with no metric channel (`ai_trader/swarm.py:269`), so each slot gets a shared
+`ctx.Value("d")` the worker raises and the supervisor reads and resets in
+`metric_samples` (`:281`). It is published as `swarm.feed_lag_ms` labelled by
+worker. Tests: a worker that handles a message minted 800 ms ago reports at
+least 800 for that interval and 0 for the next quiet one; the supervisor
+publishes one gauge per worker.
+
+**WP-MN20 — order round trip at the gateway.** `engine.queue_ms_p99` covers
+only the engine's queue. What a participant waits for, from its order
+reaching the gateway to the ack leaving it, was measured once by the
+one-off `acklat.py` (p99 up to 3.1 s at the open; lessons-learned T6). The
+gateway mints the envelope of each order it forwards; the engine's ack
+carries it as `cause` (audit lines: `cause=<msg id>`). On each ack, the
+gateway records the ack's arrival time minus the time in the cause's ULID,
+into a per-interval p99 and max. These are published as
+`gwy.order_ack_ms_p99` and `gwy.order_ack_ms_max` through
+`gateway_stats_samples`, next to `gwy.clients_max`. First step: confirm by
+inspection that the gateway receives the ack's envelope `cause` (if not, keep
+a bounded map msg id → send time). Tests: an ack whose cause was minted 120
+ms earlier gives a p99 ≥ 120 that interval; an interval without acks
+publishes 0. pm-monitor threshold: none yet; record the baseline from the
+next soak first.
+
+**WP-MN21 — `clearing.feed_lag_ms`.** pm-clearing stores `ingest_ts_ns −
+ts_ns` per trade but publishes no lag, unlike pm-stats and pm-audit. wp21's
+recorder lag rose (pm-stats max 2.9 s against 1.6 s in wp20) with no view of
+clearing. Publish the age of the oldest trade received since the last sample,
+as pm-stats does, in `metric_samples` (`clearing/main.py:476`). Test: a
+trade 500 ms old gives ≥ 500 for its interval, then 0. Add it to
+`analyze.py`'s gauge list.
+
+**WP-MN22 — forensics H6: restart recovery timeline (INFO).** For every
+engine start after the first in the audit, H6 lists these durations from the
+previous start's last message:
+- `system.startup`;
+- `system.startup_recovery` (with its figures);
+- the scheduler's catch-up to the current phase (the last `session.state`
+  of the catch-up chain);
+- the first order from a pre-restart gateway;
+- all pre-restart gateways back (their first order or ack);
+- the first continuous trade.
+
+It also counts the `AUTH_REQUIRED` refusals in between. Test: a two-start
+world gives each duration; a one-start world reports "no restart". Exit: run
+on wp20 and wp21 data. Expected roughly 53 s and 6.8 s down, sessions back
+in ~180 s and <1 s.
+
+**WP-MN23 — soak tools in the repo, a verdict script, the protocol (D7).**
+Move `run.sh`, `analyze.py`, `halts.py`, `acklat.py` and `thread_sampler.py`
+to `tools/soak/`, parameterised (image, kills, duration) instead of edited
+per run. New `tools/soak/verdict.py <run_dir> [--previous <run_dir>]` prints
+the standard verdict, each item against the previous run:
+- forensics summary;
+- feed lags and engine p99;
+- the restart timeline (or H6's, once it exists);
+- AUTH_FAILED/AUTH_REQUIRED counts;
+- collar refusals as a share of what was sent, by order type;
+- the AI stop-summary reject totals;
+- WARNING templates new since the previous run.
+
+Prices are read as ticks everywhere, with a comment at each query. Write
+the soak protocol into `tools/soak/README.md`:
+- dedicated cores;
+- host pre-flight;
+- **one engine SIGTERM in continuous trading, after midnight, in every
+  soak** (L1), alternating with a pm-market-sim or gateway kill;
+- one change per soak;
+- criteria written as ratios with their mechanism (L5).
+
+Tests: `verdict.py` on a small fixture run dir (the forensics world) prints
+every section without error.
+
+**WP-MN24 — two review passes (L2, L3).** (a) Every service's `stop()`,
+`close()` and engine-restart handler: what a peer sees in the last second
+before a stop and the first after a start (final messages, beacons, queued
+requests, timers and deadlines set once at start). (b) Every forensics check
+that reads a recorder's own timestamp (`order_events.ts`, `ingest_ts_ns`,
+`server_ts`, `counter_last.ts`), each confirmed as meaning storage time on
+purpose or moved to the origin time (msg ULID, `ts_ns`). Findings go in this
+section as X-numbers with their own WPs. This review is also the first step
+of R2 (time model).
+
+### 16.5 WP-MN16 (X72) — done 2026-12-14 (uncommitted)
+
+pm-alf-gwy sends `SESSION_LOST` only when the engine restarted
+(`_drop_lost_session`, from `_handle_engine_restart`). `AlfTransport` now
+remembers that error on the session (`_Session.engine_restarted`, set in
+`_to_event`). When that session is logged on again, `maintain` sends `KILL`
+(new `alf_client.protocol.kill()`) as the new session's first command,
+before it reports the session up. So the kill reaches the engine ahead of
+any order the agent sends there. The agent still forgets its orders on
+reconnect (`Agent.on_reconnected`, docstring updated). The engine's kill
+switch only cancels: it does not block the gateway
+(`Engine._handle_kill_switch`).
+
+Tests (`test_ai_trader_alf_transport.py`, through a real pm-alf-gwy):
+- After `system.startup_recovery`, each gateway's `risk.kill_switch` reaches
+  the engine, and for AI001 before its next `order.new`. This failed first:
+  no kill.
+- A session lost any other way logs on again without a kill. This passed
+  before and after.
+
+Docs:
+- Participant guide (part 4, 010 AI traders): the engine-restart exception
+  to CANCEL_ALL.
+- AI-traders book (150 running it for weeks): the restart row says the AI
+  traders cancel their orders, and "GTC orders restored" is corrected to
+  "resting orders restored", which has been true since X62.
+
+`make _check` clean; full suite 17 636 passed, 2 skipped. Next soak's exit
+check: the AI orders restored at the restart end `KILL_SWITCH` cancels
+within about a second of the logons, and the swarm's live-order count no
+longer halves across the restart.
