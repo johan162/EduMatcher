@@ -9,14 +9,9 @@ This release fixes shutdown reporting, gateway recovery after engine restarts, a
 - Added publish of new metric `swarm.feed_lag_ms`, how stale each worker's market view is
 - Added publish of the gwy order round trip, `gwy.order_ack_ms_p99` 
 
-What a participant waits for had no metric: engine.queue_ms_p99 covers only
-the engine's queue, and the gateway-to-ack latency was measured once by a
-one-off script. The gateway's pusher mints the ULID the engine's order.ack
-names as its cause, so each ack's arrival minus that time is the round trip;
-a shared AckLatency gives its p99 and max per sample interval.
-
 ### 🚀 Improvements
 - Improved so we log what each start restored, as a WARNING after a stop inside the day
+- Added `miquiz` start command to the `miquiz` section on the Web-site
 
 ### 🐛 Bug Fixes
 - Fixed mid-session shutdowns incorrectly triggering end-of-day processing when trading sessions are configured
@@ -37,6 +32,7 @@ a shared AckLatency gives its p99 and max per sample interval.
 - Replaced timing-dependent drop-copy backlog test setup with a deterministic queue to prevent platform-dependent message loss
 - Added regression coverage for shutdown counters, restart recovery, protective stops, simulation forensics, and GnuPG setup
 - Added additional checks for a complete dev-environment in `verify_setup.sh` 
+- Added parameterized soak test and instruction as a tool
 
 ## [v0.91.0] - 2026-12-13
 

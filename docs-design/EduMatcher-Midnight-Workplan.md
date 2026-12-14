@@ -25,7 +25,8 @@ forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
 after an engine restart), decisions D6–D7 taken as
 recommended, WP-MN16–MN24; WP-MN16–MN23 done 2026-12-14, uncommitted
-(§16.5–§16.12); soak tools now in tools/soak/.
+(§16.5–§16.12); soak tools now in tools/soak/. wp22 soak planned 2026-12-14 22:50
+(across midnight, engine kill 00:02, pm-alf-gwy kill 02:57), criteria §17.
 
 ## 1. The wp19 soak
 
@@ -1532,3 +1533,42 @@ the real runs as it was written:
 `verdict.py` is clean under black, flake8, mypy and pyright (`tools/` is
 outside the project's flake8 scope). `make _check` clean; full suite 17 660
 passed, 2 skipped.
+
+## 17. wp22 soak — planned 2026-12-14 21:45
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.91.1-wp22` from commit `34021f5a6`, built by `tools/soak/build-image.sh wp22`. Contains everything through WP-MN23; this is the first soak with MN13–MN22 |
+| Tools | `tools/soak/run.sh`, its first use (D7) |
+| Run | 2026-12-14 22:50 → 2026-12-15 05:50 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 06:40. Run root `~/soaks/wp22-runs`, timer `edumatcher-wp22-soak` |
+| Phases | Continuous trading :51:39–:07:54 of each hour (the start minute is :50). The session of 23:51:39–00:07:54 crosses midnight |
+| Kill 1 | `pm-engine` SIGTERM at **00:02**: after midnight, inside the session that began before it. This is wp20's hard case (X62) |
+| Kill 2 | `pm-alf-gwy` SIGTERM at **02:57**, about 5 minutes into the 02:51:39 session. Not tried before in this campaign. Three hours after kill 1, so the two restarts' effects stay apart |
+| Host | Full suite run before the start: 17 660 passed, 2 skipped. Load 0.2, 458 GB free. Overnight, nothing else running |
+
+Why before midnight: the midnight fixes have not run live since wp20. MN06–MN09 were verified only by re-running wp20's forensics, and MN12 only in the daytime wp21. MN13–MN22 all touch restart paths. A run that starts after midnight would test no date change at all.
+
+**Pass criteria.**
+
+*Forensics and day boundary*
+- Forensics **54/54** (H1–H6 INFO), with 2 engine starts in the audit. B4, B6, C6 (MN14) and G3 pass across midnight.
+- No `system.eod` at 00:02: pm-stats, pm-clearing and pm-index log no EOD then (MN12).
+
+*Engine restart at 00:02*
+- `system.startup_recovery`: 0 stale DAY orders discarded, 0 failed.
+- One `engine start (run 2)` **WARNING** whose figures equal `startup_recovery`'s (MN17).
+- H6: `missing` is empty and `all_back_s` ≤ 15 s; 0 `AUTH_FAILED … already connected`.
+- pm-alf-gwy logs `ALF: all N session(s) closed at the engine restart are back in … s` with no WARNING (MN18).
+- MN16: the restored AI orders end as `KILL_SWITCH` cancels within about 2 s of their gateway's logon. The swarm's live-order count does not halve across the restart (wp21: 2 586 → 1 254 per worker).
+- pm-index: at most one "session status has not been received" WARNING, at least 3 s after the EOD it waits on (MN15). None at the final stop.
+
+*Gateway restart at 02:57*
+- The engine applies CANCEL_ALL to every AI session (C13 passes).
+- pm-alf-gwy is back within about a minute (`EM_RESTART_DEAD`'s loop), and every AI session logs on again within about 70 s of that (agent backoff capped at 10 s).
+- The agents send no `KILL`: no SESSION_LOST, since that error is only for an engine restart or the probe.
+
+*Rates and baselines*
+- STOP_LIMIT collar refusals ≤ 3 % of stop-limits sent (D5; wp21 2.35 %).
+- **Baselines, no pass mark:** `swarm.feed_lag_ms` (wp21 inferred p50 0.3 s, p99 1.9 s), `gwy.order_ack_ms_p99`/`_max`, `clearing.feed_lag_ms`. Also `stats.feed_lag_ms` and `audit.feed_lag_ms` on an idle host, against wp21's daytime p99 1 199 / 458 ms.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp22-runs --previous <wp21 run root>`, then the soak skill's steps.

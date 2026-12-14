@@ -49,13 +49,23 @@ soak — planned <date>"). It names:
   timezone (Europe/Stockholm). On alternate soaks, also kill `pm-market-sim`
   or a gateway. `EM_RESTART_DEAD=1` restarts the process; pm-mm-bot restarts
   with the engine.
-- **When to kill.** At speed 24, each day's phases sit at fixed minutes of
-  the wall hour: pre-open and the opening auction early in the hour,
-  continuous trading about :01:39–:17:54, the close about :18. In the rest
-  of the hour the market is CLOSED. Aim for about 5 minutes into a
-  continuous phase. Take the exact minutes from the last run's
-  `session.state` lines in the audit: wp21's session 2 was 11:01:39–11:17:54
-  local.
+- **When to kill.** At speed 24 each sim day takes one wall hour, counted
+  **from the run's start minute**, not from the clock hour:
+  - pre-open and the opening auction come right after the start minute;
+  - continuous trading runs from start + 1:39 to start + 17:54 of each hour;
+  - the close comes at about start + 18:00;
+  - the rest of the hour is CLOSED.
+
+  wp21 started at 10:00, so its continuous phases ran :01:39–:17:54. wp20
+  started at 20:50, so its ran :51:39–:07:54, and one of them crossed
+  midnight (23:51:39–00:07:54). Aim for about 5 minutes into a continuous
+  phase, and check the minutes against the last run's `session.state` lines
+  in the audit.
+- **Crossing midnight.** The hard case is a session that *starts before*
+  midnight and is restarted *after* it (X62). Only a start minute near :50
+  puts a continuous phase across midnight. A run that starts on the hour has
+  no session spanning midnight, and one that starts after midnight tests no
+  date change at all.
 - **Pass criteria** written as ratios with their mechanism, each checkable
   by a query, e.g. "STOP_LIMIT collar refusals ≤ 3 % of stop-limits sent",
   not "near 0". A clean forensics run is now **54/54** (H1–H6 are INFO,
