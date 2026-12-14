@@ -24,8 +24,8 @@ forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 (Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8). Lessons,
 logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
 after an engine restart), decisions D6–D7 taken as
-recommended, WP-MN16–MN24; WP-MN16–MN22 done 2026-12-14, uncommitted
-(§16.5–§16.11).
+recommended, WP-MN16–MN24; WP-MN16–MN23 done 2026-12-14, uncommitted
+(§16.5–§16.12); soak tools now in tools/soak/.
 
 ## 1. The wp19 soak
 
@@ -932,7 +932,9 @@ reject rows carry a `msg_id`.
 ### 15.3 The collar refusals that remain (not a defect)
 
 WP-AIS09 changed the mix of protections, as D2 intended: STOP_LIMIT/DAY sent
-239 236 → **27 710**, STOP/DAY 319 935 → **532 667** (the AI stop summaries).
+239 236 → **27 710**, STOP/DAY 118 989 → **329 409** (the AI stop summaries;
+corrected during WP-MN23: first given as 319 935 → 532 667, which also
+counted TRAILING_STOP/DAY).
 The 650 refusals are 2.3 % of the remaining stop-limits. *(measured, audit +
 `clearing.trade_events`)*:
 
@@ -1482,3 +1484,51 @@ Tests (`test_sim_forensics_restarts.py`, all failed first: no H6):
 `EXPLAIN` entry added; the forensics workplan's check table gains H6.
 
 `make _check` clean; full suite 17 657 passed, 2 skipped.
+
+### 16.12 WP-MN23 — done 2026-12-14 (uncommitted)
+
+The soak tools are in `tools/soak/` (decision D7):
+
+| File | Change |
+|---|---|
+| `build-image.sh` | **New.** Builds the image from a clean `git archive` of a commit (the repo's Dockerfile, target `ai-sim`, a wheel built from the export), tags `…:<version>-NAME` and labels it with the commit |
+| `run.sh` | Parameterised: `--root`, `--image`, `--traders`, `--hours`, `--speed`, `--start`, `--kill` (repeatable); no edits per run. It records the image's commit label and the planned kills in `status` |
+| `analyze.py` | Also lists `clearing.feed_lag_ms`, `swarm.feed_lag_ms` (all workers), `gwy.order_ack_ms_p99`/`_max` and `engine.queue_ms_p99` |
+| `halts.py`, `acklat.py`, `thread_sampler.py` | Moved as they were |
+| `verdict.py` | **New.** Prints the standard verdict, each figure beside the previous run's (details below) |
+| `README.md` | The steps and the protocol: one change per soak, a restart in every soak, criteria as ratios with their mechanism, the host left alone, separate verdicts, every FAIL read before calling it, prices in ticks |
+
+`verdict.py`'s seven sections:
+1. forensics counts and every FAIL;
+2. lags (p50/p99/max per process);
+3. H6's restart rows;
+4. AUTH_FAILED and AUTH_REQUIRED counts;
+5. collar refusals as a share of orders sent, by order type (two audit
+   passes, `--no-audit` skips them);
+6. the AI stop summaries' orders by type and refusals by code;
+7. WARNING templates new since the previous run, keyed by pm-log-srv's
+   template id.
+
+**Checked on real data.** wp21 against wp20, 80 s with the audit passes. It
+reproduces §15's figures: collar STOP_LIMIT 650 of 27 706 (2.35 %) against
+1 342 of 238 984; AUTH_FAILED 0 against 279. It also caught an error in
+§15.3: the plain STOP counts there included TRAILING_STOP. Now corrected:
+STOP/DAY 118 989 → 329 409. Two parsing slips found on the way were fixed:
+- an OCO refusal's free text holds commas and brackets;
+- templates must be matched by id, not by message.
+
+`build-image.sh` was run once: it built `0.91.1-mn23check`, labelled with
+HEAD; the image was then removed.
+
+Tests (`test_soak_tools.py`), written after the code, which was checked on
+the real runs as it was written:
+- every section prints on a fixture run, alone and against a previous one,
+  with the expected figures: TRAILING_STOP kept apart from STOP, an OCO
+  refusal folded into its code, a new template found;
+- `--no-audit` skips section 5;
+- `run.sh` and `build-image.sh` parse, `run.sh --help` works and it refuses
+  a call without `--image`.
+
+`verdict.py` is clean under black, flake8, mypy and pyright (`tools/` is
+outside the project's flake8 scope). `make _check` clean; full suite 17 660
+passed, 2 skipped.
