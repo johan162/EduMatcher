@@ -13,8 +13,8 @@ forensics 43 PASS / 10 FAIL, of which eight from four forensics oracle bugs
 (X64–X67, each verified on the data but X67), B6 and the ALF lock-out open
 (X68, X69), and WP-AIS03 missed its target. Decisions D1–D4 taken as
 recommended 2026-12-14 (§13.5). WP-MN12 and WP-AIS09 done 2026-12-14,
-uncommitted (§13.7). WP-MN06–MN09 done 2026-12-14, uncommitted (§13.8);
-next MN10, MN11.
+uncommitted (§13.7). WP-MN06–MN09 done 2026-12-14, uncommitted (§13.8).
+WP-MN10 done 2026-12-14, uncommitted (§13.9); next MN11.
 
 ## 1. The wp19 soak
 
@@ -753,3 +753,41 @@ E2 1, the wp20 shape.
 **On the wp20 data.** `pm-sim-forensics --slow` from this tree on wp20's data
 dir: **52 PASS, 1 FAIL (B6, 12, X68), 5 INFO**, as §13.6 expected. C8, C10,
 D2, D4, D6, D9, D12, E1 and E2 all pass.
+
+### 13.9 WP-MN10 (X68) — done 2026-12-14 (uncommitted)
+
+**Cause.** The engine hands its health reporter a snapshot of its metrics
+only when a beacon is due (`Engine._flush_metrics`, once per interval).
+`HealthReporter.stop()` sends the final beacon (`final=True`) with the last
+snapshot, so whatever the engine counted after it never reaches pm-monitor.
+On a SIGTERM, those are the trades and fills of the stop's last interval.
+pm-monitor counts the final beacon and a new boot's whole value correctly;
+the loss is in the engine. On wp20, boot 1's actual counts minus
+pm-monitor's last value for that boot (the 23:02 minute, which holds the
+final beacon):
+
+| Counter | Label | Lost at the stop | B6 shortfall beyond its slack |
+|---|---|---|---|
+| engine.trades | ANET / ED / EL / NOC / UPS | 5 / 3 / 3 / 3 / 5 | 3 / 1 / 2 / 1 / 2 |
+| engine.fills | AI091 / AI119 / AI120 / AI189 / AI204 | 3 / 2 / 2 / 6 / 3 | 2 / 1 / 1 / 1 / 2 |
+
+The loss covers every sampled shortfall. Fills count legs, so a self-trade
+counts twice: AI120's boot 2 has 3 959 trades + 3 self-trades = 3 962 =
+its counter.
+
+**Fix.** `Engine._shutdown` publishes `metric_samples()` to the reporter
+right before `stop()`. Test
+`test_the_final_beacon_carries_the_counters_as_they_end`
+(`test_negative_engine_state.py`): a trade after the last due beacon, then a
+shutdown. The reporter must get fresh samples with `engine.trades` AAPL 1
+before `stop()`. It failed first: `stop()` alone. `make _check` clean; full
+suite 17 613 passed, 2 skipped. Confirming it live needs a soak with an
+engine restart; wp20's data cannot show it.
+
+**Not done (other services).** The other 14 processes with a reporter
+(gateways, pm-stats, pm-clearing, pm-audit, pm-index, pm-mm-bot, pm-ai-swarm,
+pm-scheduler, pm-market-sim, pm-log-srv, pm-monitor) stop the same way. Their
+counters' last interval is lost at every stop too. B6 checks only the
+engine's, so nothing fails, but the dashboards' daily figures are a little
+low after any restart. Proposed: give `HealthReporter.stop()` the final
+samples (`stop(samples)`) and pass them from every service, in one WP.

@@ -274,6 +274,39 @@ class TestShutdownDuringActiveMatching:
         engine._shutdown()
         assert self._eod_topics(pub_sock) == (1, 1)
 
+    def test_the_final_beacon_carries_the_counters_as_they_end(
+        self, monkeypatch, tmp_path
+    ) -> None:
+        """WP-MN10 (X68): the engine hands its reporter metrics only when a
+        beacon is due, and stop() sends the final beacon with the last ones:
+        the trades of the last interval never reached pm-monitor's daily
+        totals (wp20: ANET 2 529 trades in the stopped run, 2 524 counted)."""
+        calls: list[tuple[str, object]] = []
+
+        class Reporter:
+            def due(self) -> bool:
+                return False  # no beacon due since the trade
+
+            def publish(self, samples: list) -> None:
+                calls.append(("publish", samples))
+
+            def stop(self) -> None:
+                calls.append(("stop", None))
+
+        engine, _ = _make_engine(monkeypatch, tmp_path, gateways=("GW01", "GW02"))
+        engine.attach_reporter(Reporter())  # type: ignore[arg-type]
+        _connect(engine, "GW01")
+        _connect(engine, "GW02")
+        engine._handle_new_order(_make_order_payload(side=Side.SELL, gateway_id="GW01"))  # fmt: skip
+        engine._handle_new_order(_make_order_payload(side=Side.BUY, gateway_id="GW02"))  # fmt: skip
+        engine._shutdown()
+        assert [c[0] for c in calls] == ["publish", "stop"]
+        samples = calls[0][1]
+        assert any(
+            s.name == "engine.trades" and s.label == "AAPL" and s.value == 1
+            for s in samples  # type: ignore[attr-defined]
+        )
+
     def test_shutdown_closes_sockets(self, monkeypatch, tmp_path) -> None:
         """pub_sock must be closed after a normal _shutdown()."""
         engine, pub_sock = _make_engine(monkeypatch, tmp_path)

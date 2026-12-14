@@ -8234,6 +8234,10 @@ class Engine:
         if self._drop_copy is not None:
             self._drop_copy.close()
         if self._reporter is not None:
+            # The final beacon carries the counters as they end, not as the
+            # last due beacon had them: pm-monitor's daily totals lost the
+            # last interval's trades and fills (WP-MN10, X68).
+            self._reporter.publish(self.metric_samples())
             self._reporter.stop()
 
     # ------------------------------------------------------------------
