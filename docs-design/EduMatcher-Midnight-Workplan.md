@@ -17,7 +17,11 @@ uncommitted (§13.7). WP-MN06–MN09 done 2026-12-14, uncommitted (§13.8).
 WP-MN10 done 2026-12-14, uncommitted (§13.9). WP-MN11 done 2026-12-14,
 uncommitted (§13.10): all wp20 work packages done; open: the other services'
 final beacons (§13.9), and a soak with an engine restart to confirm
-MN10, MN11 and AIS09 live.
+MN10, MN11 and AIS09 live. wp21 soak (engine restart) analysed 2026-12-14 (§15): MN10,
+MN11, MN12 and X62's restore confirmed live; forensics 52/53, the one FAIL a
+forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
+1 342 → 650, races (D5 accepted as recommended); pm-index warning X71
+(Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8).
 
 ## 1. The wp19 soak
 
@@ -846,7 +850,7 @@ Image `localhost/edumatcher-ai-sim:0.91.0-wp21` from a clean export of
 - No `system.eod` at the SIGTERM; pm-stats, pm-clearing and pm-index log no
   EOD at 11:05 (WP-MN12). The `EOD` book checkpoints are still there.
 - STOP_LIMIT `DYNAMIC_COLLAR_BREACH` from AI traders near 0 (wp20: 1 342;
-  WP-AIS09).
+  WP-AIS09). *Changed by D5 (§15.6): at most 3 % of the stop-limits sent.*
 - `startup_recovery`: no stale DAY order discarded; the scheduler catches
   up to CONTINUOUS.
 
@@ -873,3 +877,151 @@ samples function that fails at the stop keeps the last samples and the final
 beacon. `make _check` clean; full suite 17 617 passed, 2 skipped (run
 before the wp21 soak started). Not in the wp21 image (built from
 `60bed2828`); the next soak shows it.
+
+## 15. The wp21 soak — analysed 2026-12-14
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.91.0-wp21`, clean `60bed2828` (through WP-MN11; not MN13) |
+| Run | 2026-12-14 10:00:00 → 17:00 CET, as planned in §14; forensics until 17:48 |
+| Restart | `pm-engine` SIGTERM 11:05:20, `system.startup` 11:05:26.8 (6.8 s; wp20 53 s). pm-mm-bot stops and starts with it, as in wp20 |
+| Health | Every process running at the end, no feed gaps, no loss (B7; A5: 2 engine starts, 0 messages missing) |
+| Forensics | **52 PASS, 1 FAIL** (C6, 19); with X70's fix (§15.2) **53/53** *(repro)* |
+
+### 15.1 The pass criteria of §14
+
+| Criterion | Result |
+|---|---|
+| Forensics 53/53, B6 included | B6 **PASS** (WP-MN10 confirmed live). C6 FAIL 19 is a forensics oracle bug (X70, §15.2); without it 53/53. X64–X67's checks (C8, C10, D2, D4, D6, D9, D12, E1, E2) all PASS across the restart |
+| No `AUTH_FAILED … already connected` | **0** (wp20 279). pm-alf-gwy closed 300 sessions at 10:05:27.033Z and pm-clearing saw all 301 gateways connect again by 10:05:28.011Z: every session back within a second (WP-MN11 confirmed) |
+| No `system.eod` at the SIGTERM | **None**: no EOD in pm-stats, pm-clearing or pm-index around 11:05 (wp20: all three). The only shutdown EOD is the final stop at 17:00, from CLOSED, as D3 decided. E6 and G3 PASS (WP-MN12 confirmed) |
+| STOP_LIMIT `DYNAMIC_COLLAR_BREACH` near 0 | **650** (wp20 1 342): **not met**. The engine is right; the refusals are races against the engine's own last trade (§15.3) |
+| `startup_recovery` | 8 119 orders restored, **0 stale DAY discarded**, 0 failed, 120 quote remnants, 147 quotes rebuilt. The scheduler caught up PRE_OPEN → OPENING_AUCTION → CONTINUOUS from 10:05:27.24 to 10:05:27.57Z. A market-wide L1 halt (10:05:13, resume due 10:05:20.84) had expired by the restart, and the engine ended it ("Ended the L1 halt on ALL at the restart") |
+
+### 15.2 X70 — C6 (19): the reject reconciliation times rows by pm-stats' clock
+
+C6 compares the engine's `engine.rejects` counter per gateway with the
+`*_REJECT` rows of `stats.order_events` (`sim_forensics/checks/lifecycle.py:514`),
+through `counter_mismatches` (`checks/bookkeeping.py:502`). That function counts
+the rows up to the counter's last sample time (`metrics.counter_last.ts`, the
+moment pm-monitor wrote it). But `order_events.ts` is the moment pm-stats
+*stored* the row (`datetime.now()`, `stats/main.py:2044`), not the engine's time.
+All 19 are one gateway each, one row short, and the missing row is the
+last reject of the run: "Market is closed" for an ATC order sent just after the
+close. For AI013 (`d256dfc0`):
+
+| Clock | Time (UTC) |
+|---|---|
+| Engine's ack `ts_ns` | 15:18:06.834 |
+| Audit line | 15:18:07.467 |
+| pm-monitor writes `counter_last` (total 19, the reject included) | 15:18:08.106 |
+| pm-stats stores the row (`order_events.ts`) | 15:18:08.274 |
+
+pm-stats was 1.4 s behind at the close burst, so the row lands after the
+counter's sample, which already counts it. Over the whole run pm-stats' ingest
+lag on reject rows is p50 2 ms, p99 2.2 s, max 3.0 s. B6 times its rows by the
+engine (`clearing.trade_events.ts_ns`), which is why it was not hit.
+*(repro)* C6 with each row timed by its `msg_id` (a ULID minted by the engine
+when it publishes; `checks/ops.py:50` `ulid_ns`): **0** (as is: 19). All 14 960
+reject rows carry a `msg_id`.
+
+### 15.3 The collar refusals that remain (not a defect)
+
+WP-AIS09 changed the mix of protections, as D2 intended: STOP_LIMIT/DAY sent
+239 236 → **27 710**, STOP/DAY 319 935 → **532 667** (the AI stop summaries).
+The 650 refusals are 2.3 % of the remaining stop-limits. *(measured, audit +
+`clearing.trade_events`)*:
+
+- **No limit price is at the agent's band edge**: none was clamped. When the
+  agent decided, the stop and the limit were inside its band (±3 % × 0.9
+  around its last trade).
+- **376**: a print came in **after** the order was stamped and **before** it was
+  matched (median 39 ms, p90 287 ms later), and it moved the last trade by
+  4–8 % (one sweep in a thin book; for example DVN 27 655 → 28 848). The engine
+  checked the order against that print. All of these prints are CONTINUOUS
+  trades, not auction uncrosses.
+- **274**: the engine's last trade was already different when the order was
+  stamped. The newest print that would have held the stop inside a 2.7 % band
+  was a median 0.3 s old (p90 0.9 s, p99 1.9 s): the agent's view lagged a
+  fast market.
+
+The same race refuses LIMIT orders (558) and bracket target legs ("OCO Leg 1:
+DYNAMIC_COLLAR_BREACH", 635; wp20 579), whose prices the agent also clamps.
+The agent places the protection again after `PROTECTION_INTERVAL`
+(`ai_trader/agent.py:57`, 5 s), by which time the band has caught up. §14's "near 0"
+assumed the agent could see the band the engine applies; with a band that
+follows every print, no client can. See D5.
+
+### 15.4 X71 — pm-index warns at once after an EOD the engine does not answer (Low)
+
+`_handle_engine_eod` (`index/main.py:621`) clears `_session_status_received`
+so the main loop asks for the session status again (C4). The loop's warning
+deadline `status_warning_at` (`:1208`) is set once at process start, so after
+an EOD it is long past, and the first unanswered retry logs "engine session
+status has not been received; index updates may report an unknown current
+phase until the engine replies" at once, not after 3 s of silence. At every
+engine stop that sends an EOD the engine is gone, so the warning fires right
+away: wp21 at 16:00:07.937Z (the final stop, the same millisecond as
+"finalizing EOD"), and wp20 at the SIGTERM (23:02:49.112Z). The once-only
+flag `_session_status_warning_logged` is never re-armed either, so a second
+long silence later would not be reported. By inspection and the two log lines.
+
+### 15.5 Observations
+
+- **pm-stats and pm-audit ran further behind than in wp20** with the same load
+  (`engine.msgs_in` per s p99 1 608 vs 1 575): `stats.feed_lag_ms` p99
+  1 199 / max 2 874 ms (wp20 677 / 1 636), `audit.feed_lag_ms` p99 458 / max
+  1 173 ms (239 / 624). No feed gaps, no loss. wp21 ran in the daytime on the
+  shared host (wp20 overnight); not attributed further.
+- `engine.handle_us_p99` max 15.5 ms (wp20 26 ms). 294 `Slow dispatch … in
+  CLOSED` (10–20 ms, under 1 ms on CPU), about 5 per 10 minutes in every
+  overnight CLOSED phase, as in wp20.
+- 196 orders refused `AUTH_REQUIRED` in the second after the restart (wp20 144):
+  they reached the new engine before their session logged on again. The
+  engine is right.
+- AI stop summaries: `INTERNAL_ERROR` 901 (wp20 7 694, the orders sent while
+  the engine was away: 6.8 s now, 53 s then). pm-eod `exited 3`: 0 (wp20 1).
+- WP-MN13 is not in this image; the next soak shows it.
+
+### 15.6 Decision (Johan, 2026-12-14: as recommended)
+
+| # | Question | Recommendation |
+|---|---|---|
+| D5 | §15.3: the remaining 650 STOP_LIMIT (and 635 bracket, 558 LIMIT) collar refusals are races against the engine's own last trade. Accept them, or make the agent re-place a refused protection at once as a plain STOP (WP-AIS10)? | **Accept**, and change §14's criterion to "STOP_LIMIT collar refusals ≤ 3 % of stop-limits sent". The engine behaves as a real collar does, the agent recovers within 5 s, and a re-place path would add reject handling only for the sim |
+
+### 15.7 Work packages (proposed)
+
+| WP | Fixes | Kind | Tests (fail today) |
+|---|---|---|---|
+| WP-MN14 | X70: C6 times each reject row by its `msg_id`'s ULID (`ulid_ns`), not by `order_events.ts` | forensics | `test_sim_forensics_lifecycle.py`: a reject the engine published before pm-monitor's last sample but pm-stats stored after it is reconciled (today: one short) |
+| WP-MN15 | X71: the warning deadline lives on the process and restarts when an EOD clears the status (re-arming the once-only flag) | pm-index | `test_index_session_day.py`: after an EOD with no reply, no warning before 3 s; one warning after |
+| (WP-AIS10) | Not needed: D5 accepted | — | — |
+
+After MN14, re-run C6 alone on wp21's data dir (`--check C6`): expected PASS.
+
+### 15.8 WP-MN14 and WP-MN15 — done 2026-12-14 (uncommitted)
+
+**WP-MN14 (X70).** C6 times each `*_REJECT` row by its `msg_id`'s ULID
+(`checks/ops.py` `ulid_ns`, the engine's publish time) instead of
+`order_events.ts`, before `counter_mismatches` compares the rows with
+`engine.rejects` (`checks/lifecycle.py`). Test
+(`test_sim_forensics_lifecycle.py`):
+`test_c6_counts_a_reject_at_the_engines_time_not_when_stats_stored_it`, a
+reject the engine published 1 s before pm-monitor's last sample and pm-stats
+stored 1 s after it; it failed first with the counter one ahead of the rows.
+The existing C6 reject test now gives its row a `msg_id` (new helper `ulid()`
+in `tests/sim_forensics_world.py`). C6 alone on wp21's data dir: **PASS, 0**
+(was FAIL 19), so wp21 is 53/53.
+
+**WP-MN15 (X71).** pm-index's session-status polling moved from `run()`'s loop
+into `_ask_session_status(now)`, with its retry time and warning deadline on
+the process (`_next_status_request`, `_status_warning_at`). `_handle_engine_eod`
+now starts a new wait: it asks again at once, warns after 3 s of its own
+silence, and re-arms the once-only flag, so each unanswered wait warns once.
+Tests (`test_index_session_day.py`): after an EOD in a process that started
+long ago, a request goes out at once and no warning is logged (failed first:
+the warning at once); two unanswered EODs warn once each (failed first: one
+warning in all). The `index.yaml` log-ledger entry now says when the warning
+comes (3 s without an answer, at the start or after an end of day).
+
+`make _check` clean; full suite 17 634 passed, 2 skipped.

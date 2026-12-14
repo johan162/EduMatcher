@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import get_args
 
 from edumatcher.sim_forensics.checks.bookkeeping import counter_mismatches
+from edumatcher.sim_forensics.checks.ops import ulid_ns
 from edumatcher.sim_forensics.dataset import Dataset, iso_ns
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
 
@@ -531,10 +532,13 @@ def reasons_and_rejects(ds: Dataset) -> Outcome:
     )
     if "metrics" in ds.stores:
         types = ", ".join(f"'{t}'" for t in _REJECT_TYPES)
+        # Timed by the engine (the ULID it minted for the ack), not by `ts`:
+        # pm-stats stamps that when it stores the row, which runs seconds
+        # behind the engine at a burst and so past pm-monitor's sample (X70).
         rows = (
-            (iso_ns(ts), gw)
-            for ts, gw in ds.conn.execute(
-                "SELECT ts, gateway_id FROM stats.order_events "
+            (ulid_ns(msg_id), gw)
+            for msg_id, gw in ds.conn.execute(
+                "SELECT msg_id, gateway_id FROM stats.order_events "
                 f"WHERE event_type IN ({types})"
             )
         )

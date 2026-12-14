@@ -65,9 +65,11 @@
   template: "engine session status has not been received; index updates may report an unknown current phase until the engine replies"
   level: WARNING
   explanation: >
-    pm-index asked the engine for its session state and has had no answer, so
-    index updates show an unknown session phase. Index values are still
-    calculated from trades.
+    pm-index asked the engine for its session state and has had no answer for
+    3 seconds, at its own start or after the engine's end of day (which the
+    engine also sends when it stops). Until the engine answers, index updates
+    show an unknown session phase. Index values are still calculated from
+    trades.
   actions:
     - "Check that pm-engine is running and responsive (`pm-monitor-cli status`)."
     - "Check that pm-index can reach the engine's publish port (5556)."

@@ -55,14 +55,18 @@ def _reload_config(
 
 @pytest.mark.parametrize("reload_count", [1, 2])
 def test_config_reload_restores_module_identity(
-    monkeypatch: pytest.MonkeyPatch, reload_count: int
+    monkeypatch: pytest.MonkeyPatch,
+    reload_count: int,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     original = sys.modules["edumatcher.config"]
     with monkeypatch.context() as patch, ExitStack() as finalizers:
         request = Mock(spec=pytest.FixtureRequest)
         request.addfinalizer.side_effect = finalizers.callback
         for _ in range(reload_count):
-            reloaded = _reload_config(patch, {}, request)
+            reloaded = _reload_config(
+                patch, {"EDUMATCHER_DATA_DIR": str(original.DATA_DIR)}, request
+            )
             assert reloaded is not original
             assert edumatcher.config is reloaded
             assert sys.modules["edumatcher.config"] is reloaded
@@ -72,6 +76,7 @@ def test_config_reload_restores_module_identity(
     import edumatcher.config as cfg
 
     assert cfg is original
+    assert capsys.readouterr().err == ""
 
 
 class TestDataDirResolution:
@@ -97,13 +102,44 @@ class TestDataDirResolution:
         assert cfg.STATS_DB_FILE.parent == cfg.DATA_DIR
 
     def test_source_tree_default(
-        self, monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        request: pytest.FixtureRequest,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
+        source_dir = tmp_path / "src"
+        source_data = source_dir / "data"
+        source_data.mkdir(parents=True)
+        monkeypatch.setattr(data_dir, "_src_dir", source_dir)
         cfg = _reload_config(monkeypatch, {}, request)
-        # In the test environment we ARE in the source tree — src/data is expected
         assert data_dir._IN_SOURCE_TREE is True
-        assert cfg.DATA_DIR.name == "data"
-        assert cfg.DATA_DIR.parent.name == "src"
+        assert cfg.DATA_DIR == source_data
+        assert capsys.readouterr().err == ""
+
+    @pytest.mark.parametrize("fallback_exists", [False, True])
+    def test_missing_source_directory_warns(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        request: pytest.FixtureRequest,
+        capsys: pytest.CaptureFixture[str],
+        fallback_exists: bool,
+    ) -> None:
+        source_dir = tmp_path / "src"
+        monkeypatch.setattr(data_dir, "_src_dir", source_dir)
+        monkeypatch.chdir(tmp_path)
+        fallback = tmp_path / "data"
+        if fallback_exists:
+            fallback.mkdir()
+
+        cfg = _reload_config(monkeypatch, {}, request)
+
+        assert cfg.DATA_DIR == (fallback if fallback_exists else source_dir / "data")
+        assert not (source_dir / "data").exists()
+        warning = capsys.readouterr().err
+        assert "WARNING: data directory from source-tree default" in warning
+        assert ("using ./data found" in warning) is fallback_exists
 
     def test_installed_default(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """An installed (site-packages) package defaults to the XDG location."""
@@ -122,26 +158,34 @@ class TestEngineConfigResolution:
         monkeypatch: pytest.MonkeyPatch,
         tmp_path: Path,
         request: pytest.FixtureRequest,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
         # One data directory is one exchange instance: pointing at a different
         # data dir must relocate the config along with stats.db and log.db,
         # never leave it behind pointing at the previous instance's file.
-        custom = str(tmp_path / "custom_data")
+        custom_path = tmp_path / "custom_data"
+        custom_path.mkdir()
+        custom = str(custom_path)
         cfg = _reload_config(monkeypatch, {"EDUMATCHER_DATA_DIR": custom}, request)
 
         assert cfg.ENGINE_CONFIG_FILE.parent.parent == cfg.DATA_DIR
         assert cfg.ENGINE_CONFIG_FILE.parent == cfg.REF_DATA_DIR
+        assert cfg.DATA_DIR == custom_path
+        assert capsys.readouterr().err == ""
 
     def test_ignores_a_config_override(
         self,
         monkeypatch: pytest.MonkeyPatch,
         tmp_path: Path,
         request: pytest.FixtureRequest,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
         # EDUMATCHER_CONFIG is gone. Honouring it for some processes and not
         # others is the divergence this resolution exists to prevent, so a
         # leftover export in a shell profile must have no effect at all.
-        data_dir = str(tmp_path / "d")
+        chosen_dir = tmp_path / "d"
+        chosen_dir.mkdir()
+        data_dir = str(chosen_dir)
         stray = str(tmp_path / "stray.yaml")
 
         without = _reload_config(
@@ -155,6 +199,8 @@ class TestEngineConfigResolution:
 
         assert with_stray == without
         assert with_stray != Path(stray)
+        assert with_stray.parent == chosen_dir / "ref_data"
+        assert capsys.readouterr().err == ""
 
     def test_two_data_dirs_never_share_a_config(
         self,

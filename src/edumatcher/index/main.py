@@ -265,6 +265,12 @@ class IndexProcess:
         self._running = True
         self._session_status_received = False
         self._session_status_warning_logged = False
+        # When to ask the engine for its session status again, and when an
+        # unanswered request is worth a warning (run() sets both at its start).
+        self._next_status_request = time.monotonic()
+        self._status_warning_at = (
+            self._next_status_request + _SESSION_STATUS_WARNING_SEC
+        )
         # Health beacon, attached by main(); vitals only (design A6.6).
         self._reporter: HealthReporter | None = None
 
@@ -621,9 +627,15 @@ class IndexProcess:
     def _handle_engine_eod(self) -> None:
         """system.eod is the engine's last message at every stop, the end of
         the day or not. Finalise, and ask for the session status again: an
-        engine that comes back mid-session says so only in its reply (C4)."""
+        engine that comes back mid-session says so only in its reply (C4).
+        The wait starts now: it warns after its own silence, once (X71)."""
         self._finalize_eod()
         self._session_status_received = False
+        self._session_status_warning_logged = False
+        self._next_status_request = time.monotonic()
+        self._status_warning_at = (
+            self._next_status_request + _SESSION_STATUS_WARNING_SEC
+        )
 
     def _handle_trade(self, payload: dict[str, Any], catch_up: bool = False) -> None:
         """Apply a trade's price. A ``catch_up`` price (a book snapshot's
@@ -701,6 +713,20 @@ class IndexProcess:
             idx.session_state = state or idx.session_state
         self._apply_phase(state)
         self._checkpoint(force=True)
+
+    def _ask_session_status(self, now: float) -> None:
+        """Ask the engine for its session status until it answers; warn once
+        when it has not answered for _SESSION_STATUS_WARNING_SEC."""
+        if self._session_status_received or now < self._next_status_request:
+            return
+        if now >= self._status_warning_at and not self._session_status_warning_logged:
+            log.warning(
+                "engine session status has not been received; index updates "
+                "may report an unknown current phase until the engine replies"
+            )
+            self._session_status_warning_logged = True
+        self._request_session_status()
+        self._next_status_request = now + _SESSION_STATUS_RETRY_SEC
 
     def _request_session_status(self) -> None:
         try:
@@ -1204,8 +1230,8 @@ class IndexProcess:
     def run(self) -> None:
         self._initialise()
         self._request_session_status()
-        next_status_request = time.monotonic() + _SESSION_STATUS_RETRY_SEC
-        status_warning_at = time.monotonic() + _SESSION_STATUS_WARNING_SEC
+        self._next_status_request = time.monotonic() + _SESSION_STATUS_RETRY_SEC
+        self._status_warning_at = time.monotonic() + _SESSION_STATUS_WARNING_SEC
         log.info("index process entering main poll loop")
 
         poller = zmq.Poller()
@@ -1217,16 +1243,7 @@ class IndexProcess:
         while self._running:
             if reporter is not None:
                 reporter.tick()
-            now = time.monotonic()
-            if not self._session_status_received and now >= next_status_request:
-                if now >= status_warning_at and not self._session_status_warning_logged:
-                    log.warning(
-                        "engine session status has not been received; index updates "
-                        "may report an unknown current phase until the engine replies"
-                    )
-                    self._session_status_warning_logged = True
-                self._request_session_status()
-                next_status_request = now + _SESSION_STATUS_RETRY_SEC
+            self._ask_session_status(time.monotonic())
             try:
                 socks = dict(poller.poll(timeout=200))
             except zmq.ZMQError as exc:
