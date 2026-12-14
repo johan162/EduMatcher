@@ -24,8 +24,8 @@ forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 (Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8). Lessons,
 logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
 after an engine restart), decisions D6–D7 taken as
-recommended, WP-MN16–MN24; WP-MN16–MN21 done 2026-12-14, uncommitted
-(§16.5–§16.10).
+recommended, WP-MN16–MN24; WP-MN16–MN22 done 2026-12-14, uncommitted
+(§16.5–§16.11).
 
 ## 1. The wp19 soak
 
@@ -1438,3 +1438,47 @@ Metric catalogue row added. No threshold yet. Baseline to compare:
 `acklat.py` measured p99 up to 3.1 s at the open before WP-HPL05/06.
 
 `make _check` clean; full suite 17 653 passed, 2 skipped.
+
+### 16.11 WP-MN22 — done 2026-12-14 (uncommitted)
+
+New statistical check **H6** (`sim_forensics/checks/restarts.py`). It reads
+the audit once and gives one row per engine start after the first:
+- `down_s`: from the last audit line before the start;
+- from the start: `recovery_s` (with `startup_recovery`'s figures),
+  `caught_up_s` (the first `session.state` back in the phase the engine
+  stopped in), `first_order_s`, `all_back_s` and `first_trade_s`;
+- `gateways_active`, `gateways_back`, `missing` (up to 10 named) and
+  `auth_required`.
+
+Times are pm-audit's write times, documented as such. The forensics suite
+now has 54 checks; a clean run reports 54/54.
+
+**Design choice found on the data.** "Back" took two tries against
+wp20/wp21's audits:
+1. *An accepted logon* gave wp20 9.4 s. X69's phantom logons, accepted
+   by the restarted engine while the participants stayed locked out, count
+   as back.
+2. *A first accepted order* gave wp21 42.6 s. Slow presets simply had not
+   traded yet.
+
+The rule kept: back at an accepted `system.gateway_auth`, **missing again at
+a refused one**, and "all back" when the last of them was last accepted.
+
+| Run | down | restored | in phase | all back | first trade | AUTH_REQUIRED |
+|---|---|---|---|---|---|---|
+| wp20 | 55.8 s | 8 216 | 1.1 s | **191.2 s** (X69) | 1.1 s | 144 |
+| wp21 | 6.0 s | 8 119 | 1.0 s | **1.3 s** | 1.0 s | 196 |
+
+`down_s` is counted from the last audit line before the start, not from
+the SIGTERM, so it differs a little from §13/§15's 53 s and 6.8 s, which
+were taken from the process logs.
+
+Tests (`test_sim_forensics_restarts.py`, all failed first: no H6):
+- a scripted restart gives the full row;
+- a logon refused after an accepted one is not back (X69's shape);
+- a participant never back is named;
+- a run without a restart gives no rows.
+
+`EXPLAIN` entry added; the forensics workplan's check table gains H6.
+
+`make _check` clean; full suite 17 657 passed, 2 skipped.

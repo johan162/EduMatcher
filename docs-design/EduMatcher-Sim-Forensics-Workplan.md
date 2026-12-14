@@ -293,6 +293,7 @@ H checks report **INFO** (S7 decision): a count of pointers, never a FAIL.
 | H3 | Latency (`engine.handle_us_*`) vs book size / garbage — not a correctness check, but feeds the perf plan. |
 | H4 | How far and how fast prices follow the value model's jumps (`market_sim_news.value_jumps`, added 2026-10-26). |
 | H5 | (S17) Feature coverage: counts per order type × TIF × SMP mode × phase × outcome, and per engine feature (amend, combo, OCO, quote, auction, band reject, halt, kill switch, restart). A zero marks a feature whose checks passed vacuously. |
+| H6 | (Midnight workplan WP-MN22) Each engine restart as a timeline: time away, restore figures, back in the stopped phase, the gateways trading in the minute before the stop logged on again (a later refused logon counts as not back, X69), first order and trade, AUTH_REQUIRED refusals. From the audit alone; pm-audit's write times. |
 
 ## 6. Triage workflow (S8)
 

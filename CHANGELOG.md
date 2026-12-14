@@ -6,7 +6,14 @@ Release Type: patch
 This release fixes shutdown reporting, gateway recovery after engine restarts, and protective-stop handling. It also corrects restart-related simulation forensics and improves setup reliability across platforms.
 
 ### ✨ Additions
-- Added publish `swarm.feed_lag_ms`, how stale each worker's market view is
+- Added publish of new metric `swarm.feed_lag_ms`, how stale each worker's market view is
+- Added publish of the gwy order round trip, `gwy.order_ack_ms_p99` 
+
+What a participant waits for had no metric: engine.queue_ms_p99 covers only
+the engine's queue, and the gateway-to-ack latency was measured once by a
+one-off script. The gateway's pusher mints the ULID the engine's order.ack
+names as its cause, so each ack's arrival minus that time is the round trip;
+a shared AckLatency gives its p99 and max per sample interval.
 
 ### 🚀 Improvements
 - Improved so we log what each start restored, as a WARNING after a stop inside the day
