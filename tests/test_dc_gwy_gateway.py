@@ -8,9 +8,11 @@ import logging
 import socket
 import threading
 import time
+from collections import deque
 from collections.abc import Generator
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 import zmq
@@ -20,6 +22,7 @@ from edumatcher.dc_gateway.config import DcGatewayConfig
 from edumatcher.dc_gateway.gateway import DcGateway
 from edumatcher.dc_gateway.protocol import iso_utc, parse_line
 from edumatcher.engine.drop_copy import DropCopyPublisher
+from edumatcher.models.generated.drop_copy import make_drop_copy_event
 from edumatcher.models.message import decode
 from tests.conftest import free_ports
 
@@ -536,18 +539,37 @@ def test_fills_while_unwatched_are_not_a_gap_for_the_next_watcher(
     assert _feed_gaps(gw) == 0
 
 
+@pytest.mark.parametrize("event_count", [1000, 2500])
 def test_a_pass_that_used_its_whole_budget_does_not_sleep(
     monkeypatch: pytest.MonkeyPatch,
+    event_count: int,
 ) -> None:
-    dc_pub_port, gateway_port = free_ports(2)
-    dc_pub_addr = f"tcp://127.0.0.1:{dc_pub_port}"
-    pub = DropCopyPublisher(zmq.Context.instance(), addr=dc_pub_addr)
+    """Preload the backlog without PUB/SUB loss or delivery-timing races."""
+    frames = deque(
+        make_drop_copy_event(
+            seq=seq,
+            timestamp=0,
+            gateway_id="TRADER01",
+            event_type="order.fill",
+            order_id="O1",
+            trade_ids=["000001-000000001"],
+            symbol="AAPL",
+            fill_qty=1,
+            fill_price=1.0,
+            liquidity_flag="TAKER",
+        )
+        for seq in range(1, event_count + 1)
+    )
+    sub = Mock(spec=zmq.Socket)
+    sub.closed = False
+    sub.poll.side_effect = lambda timeout=0: bool(frames)
+    sub.recv_multipart.side_effect = frames.popleft
+    monkeypatch.setattr(gateway_mod, "make_subscriber", lambda *a, **kw: sub)
     gw = DcGateway(
         DcGatewayConfig(
             name="dc-test",
             bind_address="127.0.0.1",
-            port=gateway_port,
-            drop_copy_pub_addr=dc_pub_addr,
+            port=0,
         )
     )
     decoded = _count_decodes(monkeypatch)
@@ -562,22 +584,21 @@ def test_a_pass_that_used_its_whole_budget_does_not_sleep(
         "time",
         SimpleNamespace(monotonic=time.monotonic, time=time.time, sleep=fake_sleep),
     )
+    t = threading.Thread(target=gw.run, daemon=True)
     try:
         gw._dc_subscribe("TRADER01", -1)  # watched, by a session not in _clients
-        _settle_subscription(0.3)
-        for _ in range(2500):
-            _fill(pub, "TRADER01")
-        time.sleep(0.5)  # all 2500 are in the SUB's receive buffer
-
-        t = threading.Thread(target=gw.run, daemon=True)
         t.start()
         t.join(timeout=_DEFAULT_TIMEOUT)
+        assert not t.is_alive()
     finally:
         gw.stop()
+        if t.ident is not None:
+            t.join(timeout=_DEFAULT_TIMEOUT)
         gw.close()
-        pub.close()
 
-    assert slept_at[0] == 2500
+    assert slept_at == [event_count]
+    assert not frames
+    assert _feed_gaps(gw) == 0
 
 
 # ---------------------------------------------------------------------------
