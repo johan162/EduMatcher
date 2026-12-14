@@ -1,3 +1,27 @@
+## [v0.91.1] - 2026-12-14
+
+Release Type: patch
+
+### 📋 Summary
+This release fixes shutdown reporting, gateway recovery after engine restarts, and protective-stop handling. It also corrects restart-related simulation forensics and improves setup reliability across platforms.
+
+### 🐛 Bug Fixes
+- Fixed mid-session shutdowns incorrectly triggering end-of-day processing when trading sessions are configured
+- Fixed protective stop-limit orders being refused when their stop price lies outside the trader's collar band by submitting them as plain stop orders
+- Fixed ALF and BALF gateway logons remaining registered after engine restarts and temporarily blocking reconnecting traders
+- Fixed final health beacons reporting stale counters at shutdown across the engine and other services
+- Fixed false simulation-forensics failures around checkpoint-restored orders, breaker windows, daily quote re-seeding, and command-scoped book snapshots
+- Fixed a race condition in test harness to make backlog scheduling deterministic (The 2,500-event burst exceeded the publisher’s default 1,000-message send limit as it depended on the relative timing between the publishing thread and ZeroMQ’s background I/O thread. Thsi masde it work on Intel Mac/Linux but fail on ARM Mac)
+
+### 📚 Documentation
+- Updated shutdown, protective-stop, clearing, and market-index guidance, plus the midnight workplan and AI-simulation review
+
+### 🛠 Internal
+- Updated setup checks to detect macOS Google Chrome and offer GnuPG installation on macOS, Ubuntu, and Fedora
+- Replaced timing-dependent drop-copy backlog test setup with a deterministic queue to prevent platform-dependent message loss
+- Added regression coverage for shutdown counters, restart recovery, protective stops, simulation forensics, and GnuPG setup
+- Added additional checks for a complete dev-environment in `verify_setup.sh` 
+
 ## [v0.91.0] - 2026-12-13
 
 Release Type: major
