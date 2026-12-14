@@ -50,7 +50,7 @@ import zmq
 
 from edumatcher.gateway_restart import RestartReturn
 from edumatcher.health import HealthReporter
-from edumatcher.health.samples import gateway_stats_samples
+from edumatcher.health.samples import AckLatency, gateway_stats_samples
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.balf_gwy.codec import (
     BALF_MAGIC,
@@ -408,6 +408,8 @@ class BalfGateway:
         self._next_housekeeping = 0.0
         # Whether the sessions closed at an engine restart came back (WP-MN18).
         self._restart_return = RestartReturn("BALF")
+        # Order round trip, gateway → engine → gateway (WP-MN20).
+        self._ack_latency = AckLatency()
 
         # gateway_id -> fd for active authenticated sessions
         self._active_gateway_sessions: dict[str, int] = {}
@@ -608,7 +610,10 @@ class BalfGateway:
 
     def metric_samples(self) -> list[MetricSample]:
         """Design §8.5: the existing ``_global_stats``, exported as they are."""
-        return gateway_stats_samples(self._global_stats, self.config.max_connections)
+        return [
+            *gateway_stats_samples(self._global_stats, self.config.max_connections),
+            *self._ack_latency.samples(),
+        ]
 
     def close(self) -> None:
         if self._reporter is not None:
@@ -1371,6 +1376,7 @@ class BalfGateway:
                 continue
 
             try:
+                self._ack_latency.note(topic, frames)
                 self._dispatch_engine_event(topic, payload)
             except Exception as exc:
                 log.exception("BALF error dispatching engine event %s: %s", topic, exc)

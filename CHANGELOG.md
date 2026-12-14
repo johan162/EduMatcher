@@ -5,6 +5,12 @@ Release Type: patch
 ### 📋 Summary
 This release fixes shutdown reporting, gateway recovery after engine restarts, and protective-stop handling. It also corrects restart-related simulation forensics and improves setup reliability across platforms.
 
+### ✨ Additions
+- Added publish `swarm.feed_lag_ms`, how stale each worker's market view is
+
+### 🚀 Improvements
+- Improved so we log what each start restored, as a WARNING after a stop inside the day
+
 ### 🐛 Bug Fixes
 - Fixed mid-session shutdowns incorrectly triggering end-of-day processing when trading sessions are configured
 - Fixed protective stop-limit orders being refused when their stop price lies outside the trader's collar band by submitting them as plain stop orders
@@ -14,6 +20,7 @@ This release fixes shutdown reporting, gateway recovery after engine restarts, a
 - Fixed a race condition in test harness to make backlog scheduling deterministic (The 2,500-event burst exceeded the publisher’s default 1,000-message send limit as it depended on the relative timing between the publishing thread and ZeroMQ’s background I/O thread. Thsi masde it work on Intel Mac/Linux but fail on ARM Mac)
 - Fixed a problem in the forensics analysis which occued at bursts at closing auctions
 - Fixed ai-trader, cancel the orders an engine restart leaves behind
+- Fixed test dependency on wall clock
 
 ### 📚 Documentation
 - Updated shutdown, protective-stop, clearing, and market-index guidance, plus the midnight workplan and AI-simulation review

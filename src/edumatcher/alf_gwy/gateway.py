@@ -23,7 +23,7 @@ import zmq
 
 from edumatcher.gateway_restart import RestartReturn
 from edumatcher.health import HealthReporter
-from edumatcher.health.samples import gateway_stats_samples
+from edumatcher.health.samples import AckLatency, gateway_stats_samples
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.alf_gwy.config import AlfGatewayConfig
 from edumatcher.alf_gwy.protocol import (
@@ -401,6 +401,8 @@ class AlfGateway:
         self._next_housekeeping = 0.0
         # Whether the sessions closed at an engine restart came back (WP-MN18).
         self._restart_return = RestartReturn("ALF")
+        # Order round trip, gateway → engine → gateway (WP-MN20).
+        self._ack_latency = AckLatency()
 
         self._global_stats: dict[str, int] = {
             "connected_clients": 0,
@@ -549,7 +551,10 @@ class AlfGateway:
 
     def metric_samples(self) -> list[MetricSample]:
         """Design §8.5: the existing ``_global_stats``, exported as they are."""
-        return gateway_stats_samples(self._global_stats, self.config.max_connections)
+        return [
+            *gateway_stats_samples(self._global_stats, self.config.max_connections),
+            *self._ack_latency.samples(),
+        ]
 
     def close(self) -> None:
         log.info("closing ALF gateway")
@@ -1532,6 +1537,7 @@ class AlfGateway:
             # (the loop has no other guard): log it, drop it, carry on.
             try:
                 self._check_sequence(topic, frames)
+                self._ack_latency.note(topic, frames)
                 self._handle_engine_event(topic, payload)
             except Exception:
                 log.exception("ALF gateway dropped unhandled engine event %s", topic)

@@ -24,8 +24,8 @@ forensics oracle bug (X70, 53/53 with its fix); STOP_LIMIT collar refusals
 (Low). WP-MN14 and WP-MN15 done 2026-12-14, uncommitted (§15.8). Lessons,
 logging and latency WPs planned (§16): new finding X72 (AI orders orphaned
 after an engine restart), decisions D6–D7 taken as
-recommended, WP-MN16–MN24; WP-MN16–MN19 and MN21 done 2026-12-14,
-uncommitted (§16.5–§16.9).
+recommended, WP-MN16–MN24; WP-MN16–MN21 done 2026-12-14, uncommitted
+(§16.5–§16.10).
 
 ## 1. The wp19 soak
 
@@ -1391,3 +1391,50 @@ until a soak gives the baseline. wp21's inferred view lag, p50 0.3 s and p99
 1.9 s, is the number to compare against.
 
 `make _check` clean; full suite 17 649 passed, 2 skipped.
+
+### 16.10 WP-MN20 — done 2026-12-14 (uncommitted)
+
+**First step, confirmed by inspection:**
+- The gateways' pusher (`CausalPusher.send_multipart`,
+  `messaging/bus.py:264`) mints a root envelope with a fresh ULID for every
+  message it forwards.
+- The engine's `order.ack` names that ULID as its cause. In wp21's audit,
+  each ack's `cause=` is the order's own `msg=`.
+
+So the round trip needs no table of sent orders: it is the ack's arrival
+minus the time in its cause's ULID.
+
+**What changed:**
+- A new `AckLatency` in `health/samples.py`, next to
+  `gateway_stats_samples`, which both gateways use. `note(topic, frames)`
+  takes each engine event; only `PREFIX_ORDER_ACK` topics with a cause
+  count. `samples()` gives `gwy.order_ack_ms_p99` (nearest rank, as
+  `engine.queue_ms_p99`) and `gwy.order_ack_ms_max` for the interval, then
+  starts afresh; both are 0 without acks.
+- pm-alf-gwy and pm-balf-gwy call `note` in `_poll_engine_events` for the
+  sessions they hold. Events for absent gateways are not decoded, as before.
+  Both append the pair to `metric_samples`.
+
+**What it measures:** from the gateway forwarding the order to its ack
+arriving back. That is the engine's input queue, its handling and the way
+back, but not the client's hop to the gateway or the gateway's parsing.
+
+Tests:
+- `test_gateway_ack_latency.py`: 98 acks at 10 ms, one at 300 and one at
+  900 give p99 ≈ 300 and max ≈ 900, then 0; a fill and an ack without a
+  cause do not count.
+- One test each in `test_alf_gwy_gateway_unit.py` and
+  `test_balf_gwy_sessions.py`: an ack for an order sent 150 ms ago, through
+  the gateway's real receive loop, gives a max ≥ 150.
+- All failed first: no such class.
+
+Two existing checks changed:
+- `test_gateway_metrics.py`, which lists ALF's metrics exactly, gains the
+  pair.
+- `test_msgen_literals.py` required the generated `PREFIX_ORDER_ACK`
+  instead of a topic literal.
+
+Metric catalogue row added. No threshold yet. Baseline to compare:
+`acklat.py` measured p99 up to 3.1 s at the open before WP-HPL05/06.
+
+`make _check` clean; full suite 17 653 passed, 2 skipped.

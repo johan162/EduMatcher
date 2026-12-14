@@ -30,7 +30,7 @@ from edumatcher.balf_gwy.gateway import BalfGateway
 from edumatcher.dc_gateway.config import DcGatewayConfig
 from edumatcher.dc_gateway.gateway import DcGateway
 from edumatcher.health import HealthReporter
-from edumatcher.health.samples import gateway_stats_samples
+from edumatcher.health.samples import gateway_stats_samples, gauge
 from edumatcher.md_gateway.client_session import ClientSession as MdSession
 from edumatcher.md_gateway.config import MarketDataGatewayConfig
 from edumatcher.md_gateway import gateway as md_gateway_module
@@ -179,9 +179,12 @@ def test_alf_counts_a_rejected_command(fake_zmq: None) -> None:
     gateway._handle_client_line(session, "SYMBOLS")
     samples = gateway.metric_samples()
     assert _value(samples, "gwy.commands_received_total") == 1
-    assert samples == gateway_stats_samples(
-        gateway._global_stats, gateway.config.max_connections
-    )
+    # The stats as they are, then the round-trip pair (WP-MN20), 0 without acks.
+    assert samples == [
+        *gateway_stats_samples(gateway._global_stats, gateway.config.max_connections),
+        gauge("gwy.order_ack_ms_p99", 0),
+        gauge("gwy.order_ack_ms_max", 0),
+    ]
     left.close()
     right.close()
     gateway.close()

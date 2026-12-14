@@ -1892,3 +1892,16 @@ def test_the_gateway_says_when_the_sessions_closed_at_a_restart_are_back(
     )
     for _s, peer in old + new:
         peer.close()
+
+
+def test_the_order_round_trip_is_published(gateway: AlfGateway) -> None:
+    """WP-MN20: an ack for an order this gateway forwarded 150 ms ago."""
+    from tests.test_gateway_ack_latency import ack, gauges
+
+    _session, peer = _authenticated(gateway)
+    sub = gateway._sub
+    assert isinstance(sub, _FakeSub)
+    sub._queue.append(ack("TRADER01", 150))
+    gateway._poll_engine_events()
+    assert 150 <= gauges(gateway.metric_samples())["gwy.order_ack_ms_max"] < 1_000
+    peer.close()

@@ -702,3 +702,13 @@ def test_the_gateway_says_when_the_sessions_closed_at_a_restart_are_back(
     assert len(back) == 1 and back[0].startswith(
         "BALF: all 1 session(s) closed at the engine restart are back in"
     )
+
+
+def test_the_order_round_trip_is_published(bridge: BalfBridge) -> None:
+    """WP-MN20: an ack for an order this gateway forwarded 150 ms ago."""
+    from tests.test_gateway_ack_latency import ack, gauges
+
+    bridge.logon("GW01")
+    bridge.sub.queue.append(ack("GW01", 150))
+    bridge.gw._poll_engine_events()
+    assert 150 <= gauges(bridge.gw.metric_samples())["gwy.order_ack_ms_max"] < 1_000
