@@ -118,16 +118,34 @@ traded ten) gave no hint of the cause.
 
 ### Where are my data files stored?
 
-Data files (`gtc_orders.json`, `stats.db`, `audit.log`, etc.) go to:
+Data files (`gtc_orders.json`, `stats.db`, `audit.log`, etc.) go to the
+directory selected for the process:
 
 | Mode | Data directory |
 |---|---|
-| **pipx installed** | `~/.local/share/edumatcher` |
-| **Source checkout** | `<repo>/src/data/` |
-| **Either** | `EDUMATCHER_DATA_DIR` environment variable (highest priority) |
+| **One-command container installation** | `~/.edumatcher/data` on the host; `/data` inside the container |
+| **Native pipx installation** | `~/.local/share/edumatcher` |
+| **Poetry/source checkout** | `<repo>/src/data/` |
+| **Any mode with `EDUMATCHER_DATA_DIR` set** | The path in that variable; it takes priority over the defaults |
 
-To isolate two sessions from each other, run each in its own directory and set
-`EDUMATCHER_DATA_DIR` to a different path:
+The source-checkout default is based on where Python imports EduMatcher from:
+when its package is under the checkout's `src/` directory, the data directory
+is `<repo>/src/data/`. It is **not** selected just because the current working
+directory happens to be the repository. So `poetry run pm-engine` uses
+`src/data/`, while an installed `pipx` command uses
+`~/.local/share/edumatcher` even if you launch it from inside a checkout.
+
+The repository's pytest suite is separate: its test harness creates a
+temporary data directory before importing EduMatcher. A clean clone does not
+need `src/data/` or a deployed local configuration to run the tests.
+
+There is one fallback: if the selected directory does not exist but a `data/`
+directory exists in the process's current working directory, EduMatcher uses
+that `./data` and prints a warning. This can also lead to `<repo>/src/data/`
+when a process is run from `<repo>/src` and its preferred directory is
+missing. Check the actual choice with `pm-opctl-cli show`.
+
+To keep sessions separate, set an explicit directory for each one:
 
 ```bash
 export EDUMATCHER_DATA_DIR=~/sessions/morning

@@ -95,6 +95,15 @@ def iso(ts_ns: int) -> str:
     return moment.isoformat(timespec="milliseconds")
 
 
+def ulid(ts_ns: int) -> str:
+    """A message id the engine would mint at *ts_ns* (its ULID time prefix)."""
+    ms, out = ts_ns // 1_000_000, ""
+    for _ in range(10):
+        out = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"[ms & 0x1F] + out
+        ms >>= 5
+    return out + "0" * 16
+
+
 def build(data: Path) -> Path:
     data.mkdir(parents=True, exist_ok=True)
     _stats(data)
