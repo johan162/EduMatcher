@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28 and WP-MN29 done 2026-12-15, uncommitted (§18.15, §18.16).
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN30 done 2026-12-15, uncommitted (§18.15–§18.17).
 
 ## 1. The wp19 soak
 
@@ -1933,3 +1933,21 @@ Docs: operator guide (market, 090 market model), the overnight-move bullet.
 `make _check` clean; `pm-log-cli ledger check` OK (the new line is INFO);
 full suite 17 667 passed, 2 skipped. A live check: wp23's restart logs the
 new line and no "overnight move applied" at the restart.
+
+### 18.17 WP-MN30 (X78) — done 2026-12-15 (uncommitted)
+
+**Outcome.** `verdict.py`'s section 2 reads each lag's labelled series from
+`v_samples_1m`, one row per process and label. The values are the minute
+maxima, and the row says "(minute maxima)". Unlabelled series still come
+from `v_samples_raw` (`tools/soak/verdict.py`, `lags`).
+
+- Test first:
+  `test_the_verdict_reads_a_labelled_lag_from_the_minute_table`
+  (`tests/test_soak_tools.py`). With a `swarm.feed_lag_ms` series labelled
+  `w1-AI001-AI100` in `samples_1m`, the line was missing; now it prints
+  "p50 11 p99 50 max 50".
+- On wp22 the verdict now prints the three workers: p50 10–11, p99 47–54,
+  max 104 / 190 / 67. Those are §18.9's hand-measured figures.
+- `make _check` clean; full suite 17 668 passed, 2 skipped. (A `black` run
+  over `tools/soak` also reformatted four other scripts; that was reverted,
+  as outside this WP.)

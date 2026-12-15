@@ -99,6 +99,32 @@ def test_the_verdict_prints_every_section(
     assert "pm-engine: engine start (run 2): restored 5" in out.split("== 7.")[1]
 
 
+def test_the_verdict_reads_a_labelled_lag_from_the_minute_table(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """X78 (wp22, WP-MN30): pm-monitor keeps a labelled series (one per
+    swarm worker) only in samples_1m, never in samples_raw."""
+    this = _run(tmp_path / "this", extra_warning=False)
+    conn = sqlite3.connect(this / "300" / "metrics.db")
+    conn.execute(
+        "INSERT INTO series (id, source, name, label) "
+        "VALUES (9, 'pm-ai-swarm@h', 'swarm.feed_lag_ms', 'w1-AI001-AI100')"
+    )
+    conn.executemany(
+        "INSERT INTO samples_1m (series, ts, v_min, v_avg, v_max, v_last, n, delta) "
+        "VALUES (9, ?, 0, 2, ?, 0, 30, NULL)",
+        [(f"2026-12-14T10:0{i}:00Z", v) for i, v in enumerate((10, 11, 50))],
+    )
+    conn.commit()
+    conn.close()
+    assert _verdict().main([str(this), "--no-audit"]) == 0
+    out = capsys.readouterr().out
+    assert (
+        "swarm.feed_lag_ms pm-ai-swarm w1-AI001-AI100 (minute maxima): "
+        "p50 11 p99 50 max 50" in out
+    )
+
+
 def test_the_verdict_alone_and_without_the_audit(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

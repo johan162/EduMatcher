@@ -108,6 +108,14 @@ def lags(run: Run) -> dict[str, Any]:
                 "SELECT source, value FROM v_samples_raw WHERE name = ?", (name,)
             ):
                 by[source.split("@")[0]].append(value)
+            # pm-monitor keeps a labelled series (one per swarm worker) only
+            # per minute, in samples_1m (monitor/store.py): its maxima (X78).
+            for source, label, value in db.execute(
+                "SELECT source, label, v_max FROM v_samples_1m "
+                "WHERE name = ? AND label != ''",
+                (name,),
+            ):
+                by[f"{source.split('@')[0]} {label} (minute maxima)"].append(value)
             for process, values in sorted(by.items()):
                 out[f"{name} {process}"] = (
                     f"p50 {_pct(values, 50):.0f} p99 {_pct(values, 99):.0f} "
