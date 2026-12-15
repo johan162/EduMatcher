@@ -15,7 +15,9 @@ workplan §13, §15; WP-MN22). For every engine start after the first, one row:
   (``system.gateway_auth``), and missing again at a refused one: in wp20 the
   restarted engine accepted logons queued before the gateway closed their
   sessions, then refused those participants' real logons for three more
-  minutes (X69). A first accepted order would mix in how slowly a
+  minutes (X69). Logons of gateways already back do not move it: a
+  gateway restart later in the run logs every session on again (X75).
+  A first accepted order would mix in how slowly a
   participant trades (wp21: 43 s for a logon back in about one);
 * ``auth_required``: orders refused AUTH_REQUIRED after the start, sent
   before their session had logged on again.
@@ -66,8 +68,10 @@ class _Restart:
         self.phase = phase
         self.active = active
         self.missing = set(active)
-        #: When each gateway last logged on; a refused logon removes it.
-        self.back: dict[str, int] = {}
+        #: When ``missing`` last became empty; a refused logon reopens it,
+        #: and a gateway already back logging on again (say after a gateway
+        #: restart) does not move it (X75).
+        self.all_back: int | None = None if active else start
         self.recovery: tuple[int, dict[str, Any]] | None = None
         self.caught_up: int | None = None
         self.first_order: int | None = None
@@ -95,11 +99,13 @@ class _Restart:
             gw = topic[len(PREFIX_GATEWAY_AUTH) :]
             if gw in self.active:
                 if body(ln).get("accepted"):
-                    self.back[gw] = t
-                    self.missing.discard(gw)
+                    if gw in self.missing:
+                        self.missing.discard(gw)
+                        if not self.missing:
+                            self.all_back = t
                 else:
-                    self.back.pop(gw, None)
                     self.missing.add(gw)
+                    self.all_back = None
         elif topic.startswith(PREFIX_ORDER_ACK) and '"AUTH_REQUIRED"' in ln.body:
             if body(ln).get("reject_code") == "AUTH_REQUIRED":
                 self.auth_required += 1
@@ -124,11 +130,7 @@ class _Restart:
             "first_order_s": _since(self.start, self.first_order),
             "gateways_active": len(self.active),
             "gateways_back": len(self.active) - len(self.missing),
-            "all_back_s": (
-                None
-                if self.missing
-                else _since(self.start, max(self.back.values(), default=self.start))
-            ),
+            "all_back_s": _since(self.start, self.all_back),
             "missing": sorted(self.missing)[:_NAMED],
             "auth_required": self.auth_required,
             "first_trade_s": _since(self.start, self.first_trade),

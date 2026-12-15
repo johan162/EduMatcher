@@ -121,3 +121,16 @@ def test_a_run_without_a_restart_has_no_rows(
 ) -> None:
     out = h6(open_ds, tmp_path, FIRST_RUN)
     assert out.samples == [] and out.note == "no engine restart in the audit"
+
+
+def test_logons_after_every_gateway_is_back_leave_all_back_s(
+    open_ds: OpenDataset, tmp_path: Path
+) -> None:
+    """X75 (WP-MN27): a gateway restart an hour later logs every session on
+    again; the participants had been back since 10:05:28."""
+    later = [
+        at("11:05:00.000", "system.gateway_auth.AI001", {"accepted": True}),
+        at("11:05:01.000", "system.gateway_auth.AI002", {"accepted": True}),
+    ]
+    (row,) = h6(open_ds, tmp_path, FIRST_RUN + RESTART + later).samples
+    assert (row["gateways_back"], row["all_back_s"]) == (2, 2.0)

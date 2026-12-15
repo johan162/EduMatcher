@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25 and WP-MN26 done 2026-12-15, uncommitted (§18.12, §18.13).
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22.
 
 ## 1. The wp19 soak
 
@@ -1838,3 +1838,26 @@ modelled. The change is `_GATEWAY_CODES` and one condition in
 - Re-run on wp22, `--check C12` only: **1 → 0** (510 s). "order.cancel
   AUTH_REQUIRED" unjudged went from 58 to 59: the AI019 cancel of §18.3.
 - `make _check` clean; full suite 17 662 passed, 2 skipped.
+
+### 18.14 WP-MN27 (X75) — done 2026-12-15 (uncommitted)
+
+**Outcome.** H6's `all_back_s` is now the time `missing` *last* became
+empty (`_Restart.all_back`, `sim_forensics/checks/restarts.py`):
+
+- an accepted logon counts only for a gateway that is missing;
+- a refused logon makes the gateway missing again and clears the time;
+- a gateway already back logging on again, as after the 02:57 gateway
+  restart, moves nothing.
+
+The plan's wording, "when `missing` first empties", would have broken X69's
+case. There a phantom logon is accepted, refused, then accepted again; the
+existing test keeps it at 2.0 s. The per-gateway `back` dict is gone; the
+module docstring says the new rule.
+
+- Test first: `test_logons_after_every_gateway_is_back_leave_all_back_s`
+  (`tests/test_sim_forensics_restarts.py`). Logons an hour later gave
+  3 575 s; they now leave 2.0 s. The 4 earlier H6 tests pass unchanged.
+- Re-run, `--check H6` only:
+  - wp22: **10 538.5 s → 8.777 s**, 299 of 299 back (§18.4 measured 8.8 s);
+  - wp21: unchanged, 1.266 s, 286 of 286.
+- `make _check` clean; full suite 17 663 passed, 2 skipped.
