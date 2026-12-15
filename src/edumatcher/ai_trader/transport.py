@@ -152,12 +152,6 @@ class _Session:
     #: Multi-line POSITION reply being collected.
     positions: dict[str, tuple[int, float]] | None = None
     expected: int = 0
-    #: The gateway said the engine no longer holds the session (SESSION_LOST).
-    #: After an engine restart the new engine restored this gateway's orders
-    #: and saw no disconnect, so nothing cancelled them, yet the agent forgets
-    #: them on reconnect (X72). A session the engine dropped itself had its
-    #: CANCEL_ALL; the KILL then finds nothing.
-    engine_restarted: bool = False
 
 
 class AlfTransport:
@@ -357,12 +351,14 @@ class AlfTransport:
                     s.lost = False
                     s.backoff = RECONNECT_MIN
                     log.info("[%s] ALF session restored", gw)
-                    if s.engine_restarted:
-                        # First on the new session, so it reaches the engine
-                        # before any order the agent sends (WP-MN16, D6).
-                        s.engine_restarted = False
-                        conn.send(alf.kill(), now)
-                        conn.flush()
+                    # The agent forgets its orders on every reconnect, but
+                    # it cannot tell what became of them: a restarted engine
+                    # restores them, a gateway closing the session while the
+                    # engine was down never says so (X72, X76). KILL first on
+                    # the new session, before any order the agent sends; after
+                    # a CANCEL_ALL it finds nothing (WP-MN16/MN28, D6, D8).
+                    conn.send(alf.kill(), now)
+                    conn.flush()
                     out.append((gw, SessionEvent(up=True)))
                 continue
             if not s.lost:
@@ -436,8 +432,6 @@ class AlfTransport:
             tag = m.get("TAG") or None
             if tag is None:
                 log.warning("ALF error: %s %s", m.get("CODE"), m.get("DETAIL"))
-                if m.get("CODE") == "SESSION_LOST":
-                    s.engine_restarted = True
                 return None
             # A refused AMEND or CANCEL names its RTAG, prefixed by what it
             # was; anything else names the order's (or the OCO's) own tag.

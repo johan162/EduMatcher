@@ -759,8 +759,8 @@ class Agent:
         Whatever the participant's disconnect behaviour did to its orders
         (CANCEL_ALL cancels them) happened while no events could reach the
         agent, so tracked orders are stale; positions are re-read by the
-        worker. After an engine restart, which cancels nothing, the transport
-        has already sent KILL on the new session (WP-MN16).
+        worker. The transport has already sent KILL on the new session, for
+        the orders an engine restart left resting (WP-MN16, WP-MN28).
         """
         self.orders.forget_all()
         self.executor.cancel_twaps()

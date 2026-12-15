@@ -165,7 +165,8 @@ A connection goes through these stages, and each setting acts at one of them.
    tokens.
 5. **Errors.** Every `ERR` the gateway sends for a client's mistake (bad syntax,
    unknown command, rejected request, `RATE_LIMITED`, and so on) is recorded with
-   a timestamp. Timestamps older than `error_window_sec` drop out. When
+   a timestamp. `ENGINE_UNAVAILABLE` is not: the engine being away is not the
+   client's mistake. Timestamps older than `error_window_sec` drop out. When
    `max_errors_before_disconnect` errors are inside the window, the gateway sends
    `ERR|CODE=MAX_ERRORS` and disconnects. A client that is rate-limited all the
    time is therefore eventually disconnected; raise `max_commands_per_second`

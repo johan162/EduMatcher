@@ -2619,6 +2619,13 @@ class AlfGateway:
             detail,
         )
 
+        if code == "ENGINE_UNAVAILABLE":
+            # The exchange's condition, not the client's error: a client that
+            # retries as the answer asks is not disconnected for it (X76, D9).
+            if close_connection:
+                self._close_after_flush(session)
+            return
+
         now = time.monotonic()
         session.error_times.append(now)
         while (

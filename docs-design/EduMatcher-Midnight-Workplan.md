@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22.
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28 done 2026-12-15, uncommitted (§18.15).
 
 ## 1. The wp19 soak
 
@@ -1861,3 +1861,40 @@ module docstring says the new rule.
   - wp22: **10 538.5 s → 8.777 s**, 299 of 299 back (§18.4 measured 8.8 s);
   - wp21: unchanged, 1.266 s, 286 of 286.
 - `make _check` clean; full suite 17 663 passed, 2 skipped.
+
+### 18.15 WP-MN28 (X76, D8, D9) — done 2026-12-15 (uncommitted)
+
+**Outcome.**
+- **Agent (D8).** `AlfTransport.maintain` sends `KILL` as the first command
+  on *every* restored session, before it reports the session up
+  (`ai_trader/transport.py`). MN16's `_Session.engine_restarted` flag and its
+  setting on SESSION_LOST are gone. A session the gateway closed while the
+  engine was down now cancels its restored orders too. After a CANCEL_ALL
+  the KILL finds nothing. `Agent.on_reconnected`'s docstring is updated.
+- **Gateway (D9).** `AlfGateway._register_error` still answers and counts
+  ENGINE_UNAVAILABLE (`errors_total`, the reject report). It no longer adds
+  it to the session's error window, so it never leads to MAX_ERRORS
+  (`alf_gwy/gateway.py`). pm-balf-gwy already worked this way
+  (`balf_gwy/gateway.py:922`).
+
+Tests first, each failing before the change:
+- `test_any_reconnect_sends_kill_first` (`tests/test_ai_trader_alf_transport.py`,
+  through a real pm-alf-gwy). It replaces MN16's
+  `test_an_ordinary_reconnect_sends_no_kill`, whose premise D8 reversed. A
+  reconnect without SESSION_LOST sent no kill; now each gateway's
+  `risk.kill_switch` reaches the engine. MN16's engine-restart test (KILL
+  before the next `order.new`) passes unchanged.
+- `TestEngineUnavailable::test_engine_unavailable_answers_do_not_count_toward_max_errors`
+  (`tests/test_alf_gwy_robustness.py`). With the limit at 3, five
+  ENGINE_UNAVAILABLE answers gave MAX_ERRORS on the third; now there are
+  five answers and the session stays open.
+
+Docs:
+- Participant guide (part 4, 010 AI traders): KILL after every reconnect,
+  and why.
+- AI-traders book (150): the restart row.
+- Operator guide (ALF gateway, error escalation) and reference manual (ALF
+  limits, step 5): ENGINE_UNAVAILABLE does not count.
+
+`make _check` clean; `pm-log-cli ledger check` OK; full suite 17 664
+passed, 2 skipped. A live check is wp23's criterion (§18.11).

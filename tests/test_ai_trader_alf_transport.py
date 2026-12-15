@@ -517,16 +517,24 @@ def test_after_an_engine_restart_a_reconnect_cancels_the_orders_left_behind(
     t.close()
 
 
-def test_an_ordinary_reconnect_sends_no_kill(exchange: _Exchange) -> None:
-    """A session lost any other way: the participant's CANCEL_ALL already
-    cancelled its orders."""
+def test_any_reconnect_sends_kill_first(exchange: _Exchange) -> None:
+    """X76 (wp22, WP-MN28, D8): a session the gateway closed while the engine
+    was down (MAX_ERRORS on ENGINE_UNAVAILABLE) never hears SESSION_LOST, yet
+    the restarted engine restored its orders. The agent cannot tell what
+    happened while it was away, so every reconnect starts with KILL; after a
+    CANCEL_ALL it finds nothing."""
     t = _connected(exchange)
     exchange.received.clear()
     for gw in IDS:
         t._sessions[gw].conn.close(say_bye=False)
     _reconnect_all(t, exchange)
-    exchange.serve(0.3)
-    assert not [tp for tp, _ in exchange.received if tp == "risk.kill_switch"]
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline and len(
+        [tp for tp, _ in exchange.received if tp == "risk.kill_switch"]
+    ) < len(IDS):
+        exchange.serve(0.02)
+    kills = [p["gateway_id"] for tp, p in exchange.received if tp == "risk.kill_switch"]
+    assert sorted(kills) == sorted(IDS)
     t.close()
 
 

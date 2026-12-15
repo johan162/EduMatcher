@@ -816,6 +816,9 @@ When the rejected command carried `TAG` or `RTAG`, the gateway also echoes it as
     If a client accumulates `max_errors_before_disconnect` (default 50) errors
     in the `error_window_sec` sliding window, the gateway disconnects it.  This
     protects the gateway from runaway or malicious clients.
+    `ENGINE_UNAVAILABLE` does not count: it is the exchange's condition, not
+    the client's error, and a client retrying while the engine restarts is
+    not disconnected for it.
 
 
 ## Example libraries and interactive clients
