@@ -464,6 +464,12 @@ _ORDER_ENTRY_TOPICS = frozenset(
     }
 )
 _DEBUG_SUMMARY_INTERVAL_SEC = 5.0
+#: How long after binding its PUB socket the engine waits before announcing
+#: its start. The subscribers of the engine before it rejoin on ZMQ's 100 ms
+#: reconnect timer: up to 168 ms after the bind in 40 trials (WP-MN24); a
+#: small book's restore takes milliseconds, and the announcements are sent
+#: once (X81).
+START_ANNOUNCE_GRACE_SEC = 0.3
 
 
 def _book_may_reject(order: Order, do_match: bool) -> bool:
@@ -936,8 +942,9 @@ class Engine:
             )
             sys.exit(1)
 
-        # Give PUB socket a moment to bind before any client can connect
-        time.sleep(0.05)
+        #: When the PUB socket was bound; _announce_startup waits out
+        #: START_ANNOUNCE_GRACE_SEC from here (X81).
+        self._pub_bound_at = time.monotonic()
 
     def _dbg_count(self, key: str, amount: int = 1) -> None:
         if not log.isEnabledFor(logging.DEBUG):
@@ -1800,7 +1807,15 @@ class Engine:
     def _announce_startup(self, run_seq: int) -> None:
         """Publish ``system.startup``: which engine, configuration and
         persisted state this start began from. First, before the restore
-        publishes anything: an audit reader takes it as the start of a run."""
+        publishes anything: an audit reader takes it as the start of a run.
+
+        Not before START_ANNOUNCE_GRACE_SEC after the PUB socket was bound:
+        this start and the restore's ``system.startup_recovery`` are sent
+        once, and the subscribers of the engine before this one need that
+        long to reconnect (X81)."""
+        wait = self._pub_bound_at + START_ANNOUNCE_GRACE_SEC - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
         loaded = []
         for path in (GTC_ORDERS_FILE, GTC_COMBOS_FILE, BOOK_STATS_FILE):
             try:

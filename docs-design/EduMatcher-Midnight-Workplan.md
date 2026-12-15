@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done; next MN24, then the wp23 soak.
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 open; WP-MN32–MN35 proposed. WP-MN32 (D11 part a) done 2026-12-15, uncommitted (§19.7).
 
 ## 1. The wp19 soak
 
@@ -1640,9 +1640,12 @@ there. **pm-stats is right.**
 ### 18.3 X74 — C12 judges an AUTH_REQUIRED cancel by the order's state *(oracle)*
 
 The one C12 sample: AI019's restored SELL HUBB (`c27c9065…`) filled at
-00:02:28.540, in the restart's catch-up opening auction. AI019's cancel,
-queued in pm-alf-gwy while the engine was down, reached the engine at
-00:02:28.625, before AI019 had logged on again. The engine refused it
+00:02:28.540, in the restart's catch-up opening auction. AI019's cancel
+reached the engine at 00:02:28.625, before AI019 had logged on again.
+*(Corrected during WP-MN24, §19.2: first written as "queued in pm-alf-gwy
+while the engine was down". Its envelope ULID says pm-alf-gwy forwarded it
+at 00:02:27.036, after the new engine had bound its socket and 0.55 s
+before it announced itself.)* The engine refused it
 AUTH_REQUIRED ("Gateway not connected: AI019"). C12 says ORDER_NOT_FOUND
 applies.
 
@@ -1982,3 +1985,160 @@ Tests first, each failing before the change:
 2 skipped. **All of §18's work packages are done** (MN25–MN31). Left:
 - MN24, the two review passes;
 - wp23, with the live checks named in §18.11, §18.15 and §18.16.
+
+## 19. WP-MN24 — review of start/stop paths (L2) and forensics time sources (L3), 2026-12-15
+
+Scope as §16.4 set it:
+- (a) what peers see in the last second before an engine stop and the first
+  after a start: final messages, start broadcasts, queued requests,
+  deadlines set once;
+- (b) every forensics check that reads a recorder's own timestamp.
+
+Method:
+- read the code paths named below;
+- three scratch repros (ZMQ sockets alone, then a real `pm-engine` restarted
+  under a subscriber);
+- the wp22 audit for the timing at 300-symbol scale.
+
+Nothing in `src/` changed.
+
+### 19.1 X81 — the engine's start broadcasts race its subscribers' reconnect *(engine; Medium)*
+
+The engine binds its PUB in `__init__` (`engine/main.py:930`) and sleeps
+50 ms (`:940`). `run()` then publishes `system.startup` (`_announce_startup`,
+`:1800`) and, after the restore, `system.startup_recovery` (`:2159`), once
+each. A subscriber connected to the old engine rejoins on ZMQ's reconnect
+timer (`RECONNECT_IVL` 100 ms, no maximum; `messaging/bus.py:411`, which
+sets neither).
+
+*(repro)*
+- **Sockets alone**, 40 restarts of a bound PUB under a connected SUB:
+  rejoined after min 2 ms, median 76 ms, max 168 ms. A message sent 50 ms
+  after the bind is lost by 27 of 40; 100 ms, 12 of 40; 150 ms, 2 of 40.
+- **Real `pm-engine`** (empty data dir, so a small book), stopped with SIGTERM
+  and started again 1 s later, 10 times under a subscriber to both topics:
+  **both broadcasts were missed in 6 of 10 restarts**.
+- **At 300-symbol scale** (wp22) they were heard. The restarted engine had
+  bound its PULL at least 0.9 s before `system.startup`: 160 commands that
+  pm-alf-gwy minted in that window were handled by the new engine. Its
+  restore then took 0.41 s more. The exposure is therefore the small books
+  of training, the quick start and the participant guide's exercises.
+
+What a listener does when it misses them *(inspection)*:
+
+| Listener | Its only trigger | Fallback | Missed broadcast means |
+|---|---|---|---|
+| pm-scheduler | `system.startup` in `_watch_engine` (`scheduler/main.py:982-1000`) | an *unconfirmed* next transition | a restart mid-session leaves the market CLOSED until the next scheduled transition (the close) |
+| pm-balf-gwy | `system.startup_recovery` (`balf_gwy/gateway.py:1443`) | none | sessions stay open at the gateway; the engine refuses each of their commands AUTH_REQUIRED until the client reconnects |
+| pm-api-gwy | `system.startup_recovery` (`api_gateway/engine_client.py:725`) | none: `_authenticated` shrinks only there and on `gateway_bye` (`:745`); the engine drops heartbeats of unknown sessions silently (`engine/main.py:4955`) | every API participant refused AUTH_REQUIRED for the rest of the process's life (P4 again) |
+| pm-alf-gwy | `system.startup_recovery` | session probe every 5 s (`alf_gwy/gateway.py:159`) | sessions closed within 5 s |
+| pm-md-gwy | — | session state asked every 2 s (`md_gateway/gateway.py:98-102`) | none |
+| pm-market-sim, swarm worker | `system.startup_recovery` | the next `session.state`; the agents' reconnect | the re-read is late; MN29's catch-up rule does not fire, and the catch-up then looks like a plain CONTINUOUS → PRE_OPEN, which applies no overnight move either |
+| pm-audit (forensics) | records `system.startup` | none | forensics sees one run where there were two. Not judged here what that does to A5, G1–G3, H6 and C14 |
+
+### 19.2 X82 — several forensics checks time an event by pm-audit's write time *(oracle; Low)*
+
+The audit reader drops each line's envelope. `audit/rawlines.py:46` `Line`
+keeps `ts` (pm-audit's write time) but not `msg`, the ULID the engine minted
+when it published. A message without `ts_ns` (`circuit_breaker.resume`,
+`system.eod`, `system.startup`, `system.book_checkpoint`, gateway auth; per
+`spec/messages/*.yaml`) is therefore timed by the recorder. wp22's
+`audit.feed_lag_ms` was p99 252 ms, max 1 239 ms.
+
+| Check | Uses the write time for | Effect |
+|---|---|---|
+| D12 (`checks/breakers.py:335`) | a reopen's time against the call's end (`:290`), an extension against its rung (`:273`), the restart seed (`:146`) | lenient: an engine reopening early by less than the audit lag passes |
+| G3 (`checks/persistence.py:146`) | the session date of a checkpoint round | X73's case: a close written across midnight is matched to the wrong `eod/<date>` |
+| F2 (`checks/derived.py`, `daily_bid_ask`) | the date of `system.eod`'s close bid/ask | the same, for a close written across midnight (noted in §18.12) |
+| H6 (`checks/restarts.py:157`) | `down_s`, `recovery_s`, `all_back_s` | INFO figures blurred by the lag at a restart |
+| H1 (`checks/ops.py:100-101`) | a sample's time from `stats.order_events.ts` | storage time (X70) for INFO timing |
+
+Recorder times read **on purpose**, left as they are:
+- B6: `counter_last.ts` and `daily_totals`, pm-monitor's own booking (B6
+  accepted 2026-12-12);
+- `clearing.trades_settled` against `ingest_ts_ns` (pm-clearing counts what
+  it ingested);
+- B1 `_horizons` (`checks/bookkeeping.py:58`): retention by
+  `order_events.ts`, lenient, and only with pruning;
+- F2's snapshot windows: pm-stats' receipt lag is modelled;
+- `trade_log.ts`: the engine's stamp truncated (`checks/trades.py:20`).
+
+### 19.3 X83 — the stop's book checkpoints are called "EOD" *(engine; Low, readability)*
+
+`Engine._shutdown` publishes `system.book_checkpoint` rounds with
+`reason: EOD` (`engine/main.py:8236`) at every stop. Since MN12, a stop in
+an open session sends no `system.eod`, yet its checkpoints still say EOD in
+phase CONTINUOUS. That is what wp22 showed at 00:02:03 (HUBB, §18.3).
+Readers know the value means "shutdown":
+- `audit/replay/rerun.py:170` `_SHUTDOWN_CHECKPOINT = "EOD"`;
+- G3's docstring;
+- the spec's `motivation` ("and at shutdown", `spec/messages/system.yaml:920`).
+
+### 19.4 Checked, no finding
+
+- **Stop flushing.** `pub_sock.close()` uses the default infinite linger
+  (`messaging/bus.py`: no LINGER set), so the final checkpoints and `system.eod`
+  are sent. The final beacon is MN10/MN13.
+- **Commands around a restart.** In wp22, 160 commands (91 new, 59 cancel,
+  10 amend) reached the new engine before its `system.startup`. They were
+  minted 0.0–0.9 s before it (median 0.5 s), after its socket was bound;
+  none was from the dead engine's time. The engine refused those of sessions
+  not yet logged on, AUTH_REQUIRED, which is right (H6's 184).
+- **Deadlines set once at start**, the pattern of X71. Read:
+  - pm-index's status deadlines (MN15/MN31);
+  - pm-md-gwy's 2 s session query;
+  - pm-alf-gwy's probe and heartbeat (`gateway.py:2232`);
+  - the swarm worker's loop timers (`ai_trader/worker.py:376-635`, each
+    re-armed on use);
+  - pm-audit's archive retry (`audit/main.py:532`).
+
+  None is armed only at start.
+
+### 19.5 Decisions (open)
+
+| # | Question | Recommendation |
+|---|---|---|
+| D11 | X81: how should a restart reach every listener? (a) The engine waits after binding until subscribers are back before announcing (e.g. 300 ms, above the 168 ms measured). (b) Listeners that hold sessions also poll, as pm-alf-gwy does: BALF and api-gwy probe the engine's sessions; the scheduler asks the engine's state while it waits. (c) Both | **(c).** (a) is one line and closes the race for every listener, pm-audit included. It cannot be a guarantee: a loaded host can be slower. (b) is pm-alf-gwy's proven probe, applied where a lost session costs the most. Repeating the broadcasts instead would put duplicate run starts in the audit |
+| D12 | X83: rename the shutdown checkpoint's reason EOD → SHUTDOWN? | **Yes**: a spec enum value, the engine, `rerun.py`, G3, and the docs that name it. No compatibility shim (old audits keep EOD; the audit GUI shows the value it reads) |
+
+### 19.6 Work packages (proposed)
+
+| WP | Fixes | Kind | Tests (fail today) |
+|---|---|---|---|
+| WP-MN32 | X81 (a), per D11: the engine announces its start no sooner than a grace after binding | engine | the real-engine restart test (as the repro) hears `system.startup` and `system.startup_recovery` 10 of 10 |
+| WP-MN33 | X81 (b), per D11: pm-balf-gwy and pm-api-gwy probe the engine's sessions (pm-alf-gwy's `system.gateways` query) and drop the lost ones; pm-scheduler asks the engine's state during long waits | balf_gwy, api_gateway, scheduler | each, with `system.startup_recovery` withheld: BALF closes the session, api-gwy re-authenticates, the scheduler catches up within its poll interval |
+| WP-MN34 | X82: `Line` keeps the envelope's `msg`; D12, G3, F2's close and H6 time messages without `ts_ns` by it; H1 by the order event's `msg_id` | oracle | a reopen 100 ms before the call's end but written 200 ms after it is flagged; a close checkpoint stamped 23:59:59.9 and written 00:00:00.1 is matched to its own day |
+| WP-MN35 | X83 per D12: reason SHUTDOWN | engine, spec, audit replay, forensics | a stop's checkpoints say SHUTDOWN; G3 and the replay read it |
+
+Order: MN32 and MN33 first, since they matter for training set-ups; then
+MN34; MN35 last. The wp23 soak runs after MN32–MN34. A small-book restart
+check, the real-engine repro, belongs in MN32's tests rather than in a soak.
+
+### 19.7 WP-MN32 (X81, part (a) of D11) — done 2026-12-15 (uncommitted)
+
+D11 stays open on part (b) (MN33). Johan's "start mn32" took part (a), the
+engine's wait.
+
+**Outcome.**
+- `Engine.__init__` no longer sleeps 50 ms after binding. It records
+  `_pub_bound_at` instead.
+- `_announce_startup` sleeps until `START_ANNOUNCE_GRACE_SEC` (0.3 s) has
+  passed since then, and only if it has not yet.
+- `system.startup` comes first and the restore's `system.startup_recovery`
+  after it, so both are covered (`engine/main.py`).
+- At 300-symbol scale the engine was bound at least 0.9 s before announcing
+  (§19.4). It now waits nothing there; a small book waits about 0.25 s.
+
+Tests first, each failing before the change:
+- `tests/test_engine_start_announce.py`. An announcement 50 ms after the
+  bind sleeps out the rest of the grace; one 0.9 s after does not wait. It
+  failed on the missing `_pub_bound_at`.
+- `tests/test_engine_start_announce_e2e.py` (`-m e2e`, fixed engine ports).
+  Real pm-engine processes on an empty data dir are restarted 8 times under
+  a connected subscriber, which must hear both announcements each time.
+  Before the change, **4 of 8** restarts were unheard. After it, 8 of 8 in
+  three runs (15 s each).
+
+Docs: architecture book (015 message architecture, restart rule 2).
+`make _check` clean; full suite 17 672 passed, 2 skipped (151.9 s, in the
+usual range: `make_engine` already no-ops the engine module's sleep).

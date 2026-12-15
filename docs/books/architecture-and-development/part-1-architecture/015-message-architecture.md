@@ -500,7 +500,10 @@ Three properties matter in practice:
    publisher's memory and start at 1 again when it restarts. The engine also
    publishes `system.startup_recovery` at every start; the gateways treat it
    as "every engine-side session is gone" and close their client sessions so
-   the clients log on again.
+   the clients log on again. It and `system.startup` are sent once, so the
+   engine waits 0.3 s after binding its PUB socket before announcing itself:
+   the subscribers of the engine before it reconnect on ZeroMQ's 100 ms
+   timer, and a small book's restore takes only milliseconds.
 3. **Detection is per consumer.** Each process counts its own losses: pm-stats
    records them in `feed_gaps`, `pm-md-gwy` and the other gateways report
    `*.bus_gaps` counters in their health beacons, and pm-audit counts missed
