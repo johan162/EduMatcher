@@ -133,6 +133,19 @@ def _ticks(price: float | None, td: int) -> int | None:
     return None if price is None else round(price * 10**td)
 
 
+_HOUR_NS = 3_600_000_000_000
+_TS_NS = '"ts_ns": '
+
+
+def _ts_ns(body: str) -> int:
+    """A payload's ``ts_ns``, read without parsing the whole message."""
+    start = body.index(_TS_NS) + len(_TS_NS)
+    end = start
+    while body[end].isdigit():
+        end += 1
+    return int(body[start:end])
+
+
 def _best(levels: list[dict[str, Any]], td: int) -> int | None:
     return _ticks(levels[0]["price"], td) if levels else None
 
@@ -201,6 +214,7 @@ class _Market:
         self.f6: list[Sample] = []
         self.f6_count = self.depths = self.depths_unpaired = 0
         self._days: dict[str, str] = {}
+        self._days_ns: dict[int, str] = {}
         #: price_snapshots rows, checked against their own symbol's previous
         #: row once the engine starts are known.
         self._raw: list[tuple[str, str, float | None, int | None, int | None, float | None]] = []  # fmt: skip
@@ -263,6 +277,14 @@ class _Market:
             moment = datetime.fromisoformat(ts).astimezone(self.ds.session_tz)
             self._days[hour] = moment.date().isoformat()
         return self._days[hour]
+
+    def day_ns(self, ts_ns: int) -> str:
+        """Session date of an engine timestamp (cached per hour)."""
+        hour = ts_ns // _HOUR_NS
+        if hour not in self._days_ns:
+            moment = datetime.fromtimestamp(hour * 3600, self.ds.session_tz)
+            self._days_ns[hour] = moment.date().isoformat()
+        return self._days_ns[hour]
 
     def run(self, stream: Iterable[Line]) -> None:
         # The engine publishes depth.<SYM> right after book.<SYM>, from the
@@ -338,7 +360,9 @@ class _Market:
             best = (_best(p["bids"], td), _best(p["asks"], td))
             if row.lo_ns <= p["ts_ns"] < row.hi_ns and best == (row.bid, row.ask):
                 row.matched = True
-        key = (self.day(ln.ts), symbol)
+        # Dated by the engine's stamp, as pm-stats dates it: a book written
+        # just after midnight may describe the day before (X73).
+        key = (self.day_ns(_ts_ns(ln.body)), symbol)
         first = self.opens.setdefault(key, [None, None])
         if first[0] is None or first[1] is None:
             p = payload()

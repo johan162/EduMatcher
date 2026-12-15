@@ -374,3 +374,28 @@ def test_f6_counts_a_depth_not_right_after_its_book(
     out = f6(open_ds, tmp_path, [("07:00:00.000", "book.AAPL", book_p), ("07:00:00.000", "trade.executed", T1), ("07:00:00.000", "depth.AAPL", depth_p)])  # fmt: skip
     assert out.violations == 1
     assert out.note.endswith("1 not right after their book")
+
+
+def test_f2_dates_a_book_by_the_engines_clock_not_the_audits(
+    data: Path, open_ds: OpenDataset
+) -> None:
+    """X73 (WP-MN25): a book the engine stamped at 23:59:59.998 local and
+    pm-audit wrote at 00:00:00.006 belongs to the day it describes, as pm-stats
+    dates it; the next day opens on its own first book."""
+    late = dict(last_price=100.5, last_qty=5, last_buy_price=100.5, recent_trades=recent(T1, T2))  # fmt: skip
+    write_audit(
+        data,
+        tape()
+        + [
+            # Europe/Stockholm is UTC+2 in June: local midnight is 22:00Z.
+            ("22:00:00.006", "book.AAPL", book("21:59:59.998", 98.0, 102.0, **late)),
+            ("22:30:00.000", "book.AAPL", book("22:30:00.000", 99.0, 100.0, **late)),
+        ],
+    )
+    sql(
+        data / "stats.db",
+        "INSERT INTO daily_stats (date, symbol, open_bid, open_ask) "
+        "VALUES ('2026-06-16', 'AAPL', 9900, 10000)",
+    )
+    out = run(open_ds, data, "F2")
+    assert out.samples == []

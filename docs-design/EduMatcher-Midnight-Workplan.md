@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 open; WP-MN25–MN31 proposed.
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25 done 2026-12-15, uncommitted (§18.12).
 
 ## 1. The wp19 soak
 
@@ -1772,7 +1772,7 @@ engine's last trade", not a lagging feed.
 - Restored DAY orders (6 768) are the session's own, because the session
   started before midnight. X62's restore rule rightly discarded none.
 
-### 18.10 Decisions (open)
+### 18.10 Decisions (Johan, 2026-12-15: all three as recommended)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -1798,3 +1798,23 @@ MN28 and MN29, then MN30 and MN31. MN24 (the two review passes) follows.
 ENGINE_UNAVAILABLE answers, about 25 s or longer, so MN28 is exercised. Its
 criterion: every AI gateway sends a KILL within 2 s of its first logon after
 the restart, and no restored order outlives its owner's logon untracked.
+
+### 18.12 WP-MN25 (X73) — done 2026-12-15 (uncommitted)
+
+**Outcome.** F2 now dates each `book.<SYM>` by its engine `ts_ns` in the
+session timezone, as pm-stats does, when it picks a day's first bid and
+ask (`sim_forensics/checks/derived.py`, `_Market._book`). The date comes
+from a new `_Market.day_ns` (cached per hour, like `day`). `ts_ns` is read
+from the line's text by `_ts_ns`, so no book is parsed only for its date
+(3.4 M books in wp22).
+
+- Test first: `test_f2_dates_a_book_by_the_engines_clock_not_the_audits`
+  (`tests/test_sim_forensics_market.py`). A book stamped 23:59:59.998 local
+  and written 00:00:00.006 was taken as the next day's open, and the test
+  failed with "open bid/ask" on 2026-06-16. It now passes.
+- Re-run on the data, `--check F2` only: wp22 **7 → 0** (143.6 s); wp21
+  still passes (138.4 s).
+- Unchanged: the close bid/ask is still dated by `system.eod`'s audit line.
+  An EOD comes at a close or a stop, not on the stroke of midnight, so this
+  is only noted here, not fixed.
+- `make _check` clean; full suite 17 661 passed, 2 skipped.
