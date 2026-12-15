@@ -3,7 +3,7 @@
 # stop it, run the forensics. See tools/soak/README.md for the protocol.
 #
 #   tools/soak/run.sh --root DIR --image IMAGE [--traders N] [--hours H]
-#                     [--speed S] [--start ISO] [--kill 'WHEN PATTERN LABEL']...
+#                     [--speed S] [--start ISO] [--kill 'WHEN PATTERN LABEL [long]']...
 #
 #   --root     run directory (created); holds status, <N>/, <N>-forensics/, CSVs
 #   --image    built by build-image.sh (its edumatcher.git label is recorded)
@@ -14,9 +14,12 @@
 #   --kill     SIGTERM the process matching PATTERN at WHEN (any `date -d`
 #              time, e.g. '2026-12-14 11:05'); EM_RESTART_DEAD=1 restarts it.
 #              Repeatable. Example: --kill '2026-12-14 11:05 bin/pm-engine engine'
+#              With 'long' the SIGTERM waits for the container's once-a-minute
+#              restart check to finish, so the process stays down ~60 s
+#              (without it, 0-60 s by chance: wp22 24 s, MN28's case needs 25+)
 set -Eeuo pipefail
 
-usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
+usage() { sed -n '2,/^set /{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
 
 root= image= traders=300 hours=7 speed=24 start=2026-12-07T08:55
 kills=()
@@ -29,9 +32,9 @@ while (( $# )); do
         --speed) speed=$2; shift 2 ;;
         --start) start=$2; shift 2 ;;
         --kill)
-            read -r day clock pattern label <<<"$2"
-            [[ -n "$label" ]] || usage
-            kills+=("$(date -d "$day $clock" +%s) $pattern $label")
+            read -r day clock pattern label mode <<<"$2"
+            [[ -n "$label" && "${mode:-short}" =~ ^(short|long)$ ]] || usage
+            kills+=("$(date -d "$day $clock" +%s) $pattern $label ${mode:-short}")
             shift 2 ;;
         -h|--help) usage 0 ;;
         *) usage ;;
@@ -96,16 +99,23 @@ while (( SECONDS - started < seconds )); do
     sample=$((sample + 1))
     now_s=$(date +%s)
     for i in "${!kills[@]}"; do
-        read -r at pattern label check <<<"${kills[$i]}"
+        read -r at pattern label mode check <<<"${kills[$i]}"
         if [[ -z "$check" && now_s -ge at ]]; then
-            printf '%s KILL %s (SIGTERM %s)\n' "$(date -Is)" "$label" "$pattern" | tee -a "$root/status"
+            if [[ "$mode" == long ]]; then
+                # The entrypoint's loop runs `pm-opctl-cli list --restart` once
+                # a minute: kill just after one, so the next restarts it.
+                podman exec "$active" sh -c \
+                    'until pgrep -f "[o]pctl-cli list --restart" >/dev/null; do sleep 0.2; done
+                     while pgrep -f "[o]pctl-cli list --restart" >/dev/null; do sleep 0.2; done' || true
+            fi
+            printf '%s KILL %s (SIGTERM %s, %s)\n' "$(date -Is)" "$label" "$pattern" "$mode" | tee -a "$root/status"
             podman exec "$active" pkill -TERM -f "$pattern" >> "$root/status" 2>&1 || \
                 printf '%s WARN nothing matched %s\n' "$(date -Is)" "$pattern" | tee -a "$root/status"
-            kills[$i]="$at $pattern $label $((now_s + 120))"
+            kills[$i]="$at $pattern $label $mode $(( $(date +%s) + 120 ))"
         elif [[ -n "$check" && "$check" != done && now_s -ge check ]]; then
             podman exec "$active" pm-opctl-cli list --no-restart > "$root/$n-after-$label-kill.txt" 2>&1 || true
             printf '%s AFTER %s kill: see %s-after-%s-kill.txt\n' "$(date -Is)" "$label" "$n" "$label" | tee -a "$root/status"
-            kills[$i]="$at $pattern $label done"
+            kills[$i]="$at $pattern $label $mode done"
         fi
     done
     remaining=$((seconds - (SECONDS - started)))

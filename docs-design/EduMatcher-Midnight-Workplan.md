@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done; next the wp23 soak.
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done. wp23 soak planned and started 2026-12-15 11:50 (§20): engine held down ~60 s at 13:57, pm-market-sim killed at 15:57.
 
 ## 1. The wp19 soak
 
@@ -2296,3 +2296,57 @@ Noted, not changed:
 
 **All of §19's work packages are done** (MN32–MN35). Next: the wp23 soak,
 with the live checks of §18.11, §18.15, §18.16 and §19.
+
+## 20. wp23 soak — planned 2026-12-15 11:45
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.91.1-wp23` from commit `71c2faaf6`, built by `tools/soak/build-image.sh wp23`. Contains WP-MN25–MN35, the first soak of them all |
+| Tools | `tools/soak/run.sh` with a new kill mode, `long` (below). Tried on a throwaway 100-trader container: SIGTERM 31 s after the request, engine gone 0.6 s later and back after **62.8 s** |
+| Run | 2026-12-15 11:50 → 18:50 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 19:40. Run root `~/soaks/wp23-runs`, timer `edumatcher-wp23-soak` |
+| Phases | Continuous trading :51:39–:07:54 of each hour (start minute :50, as wp22) |
+| Kill 1 | `pm-engine` SIGTERM, `long`, requested 13:57. It waits for the container's next once-a-minute restart check (by 13:58) and is then down ~60 s, back by ~13:59, inside the 13:51:39–14:07:54 session. wp22's 24 s outage was chance; this one is long enough to have tripped MAX_ERRORS before MN28 |
+| Kill 2 | `pm-market-sim` SIGTERM at 15:57, ~5 minutes into a session. Alternating with wp22's gateway kill; not killed since wp20 |
+| Host | Daytime, shared with the user's work, so lags are not comparable with wp22's overnight figures. Full suite on this commit before the start: 17 687 passed, 2 skipped. Load 0.7, 641 GB free. No other soak container |
+
+New in `run.sh`: an optional fourth word on `--kill`, `long`. It waits until
+the entrypoint's `pm-opctl-cli list --restart` has run and finished, then
+sends the SIGTERM, so the next restart is about 60 s away. Without it, the
+downtime is 0–60 s by chance. Tested: `tests/test_soak_tools.py` (help and
+argument parsing).
+
+**Pass criteria.**
+
+*Forensics*
+- **53 PASS + 6 INFO** with 2 engine starts in the audit. The oracle fixes
+  MN25–MN27 and MN34 are in the image.
+
+*Engine restart (MN28, MN29, MN32, MN34, MN35)*
+- H6 `down_s` ≥ 55 s; `missing` empty.
+- **0 `MAX_ERRORS`** in pm-ai-swarm's log during the outage (D9). The ALF
+  error lines name their gateway (MN31).
+- **Every** AI gateway that holds orders sends a KILL within 2 s of its
+  first logon after the restart (D8). No restored AI order is ended other
+  than by KILL_SWITCH or a fill before its owner's logon (X76's fate table:
+  "cancelled at the owner's request", "INSUFFICIENT_LIQUIDITY", "live" all
+  0 for the restored orders).
+- pm-market-sim logs "no overnight move: catching up after an engine
+  restart" at the restart, and no "overnight move applied" then (MN29).
+- The stop's book checkpoints say SHUTDOWN (MN35).
+- pm-scheduler: one "engine restarted; bringing it from CLOSED" WARNING,
+  and no "engine is in CLOSED, not … as last announced" (MN33's watch
+  raises no false restart).
+- No "the engine no longer holds" WARNING from pm-balf-gwy or pm-api-gwy
+  (MN33 probes; no client sessions there to lose).
+
+*pm-market-sim restart*
+- Back within ~60 s; its values continue from its saved state. H2 and H4
+  show no jump at 15:57; no overnight move.
+
+*Other*
+- No "could not request engine session status" WARNING (MN31).
+- STOP_LIMIT collar refusals ≤ 3 % (D5; wp22 2.00 %).
+- `verdict.py` prints `swarm.feed_lag_ms` per worker (MN30).
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp23-runs --previous ~/soaks/wp22-runs`,
+then the soak skill's steps.

@@ -8,7 +8,7 @@ wp5–wp21 used, kept here so they are versioned with the code they measure
 | File | What it does |
 |---|---|
 | `build-image.sh NAME [COMMIT]` | Builds `localhost/edumatcher-ai-sim:<version>-NAME` from a clean `git archive` of COMMIT (default HEAD), never the working tree; labels it with the commit |
-| `run.sh --root DIR --image IMAGE [...]` | One soak: start, sample CPU/RSS/disk and per-thread CPU, timed SIGTERMs (`--kill`), stop, forensics. `--help` lists the options |
+| `run.sh --root DIR --image IMAGE [...]` | One soak: start, sample CPU/RSS/disk and per-thread CPU, timed SIGTERMs (`--kill`; with `long` as a fourth word the process stays down ~60 s instead of 0–60 s by chance), stop, forensics. `--help` lists the options |
 | `thread_sampler.py` | Per-thread CPU ticks of every container process (started by `run.sh`) |
 | `verdict.py ROOT [--previous ROOT]` | The standard verdict, against the previous run: forensics, lags, restarts (H6), logons, collar refusals by order type, AI stop summaries, new WARNING templates. Run with `poetry run python` |
 | `analyze.py ROOT N` | The longer dump: every gauge, counters, monitor events, WARNING templates, per-thread CPU |

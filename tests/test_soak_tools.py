@@ -141,5 +141,9 @@ def test_run_sh_parses_and_explains_itself() -> None:
         subprocess.run(["bash", "-n", str(TOOLS / tool)], check=True)
     help_ = subprocess.run([str(script), "--help"], capture_output=True, text=True)
     assert help_.returncode == 0 and "--kill" in help_.stdout
+    assert "'long'" in help_.stdout and "set -Eeuo" not in help_.stdout
     bad = subprocess.run([str(script), "--root", "x"], capture_output=True, text=True)
     assert bad.returncode == 2  # no --image
+    # A kill's fourth word is its mode: 'long' (held ~60 s) or nothing.
+    mode = [str(script), "--root", "x", "--image", "y", "--kill", "2026-12-15 12:00 bin/pm-engine engine sometimes"]  # fmt: skip
+    assert subprocess.run(mode, capture_output=True, text=True).returncode == 2

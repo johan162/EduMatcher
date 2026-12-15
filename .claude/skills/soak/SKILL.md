@@ -47,8 +47,11 @@ soak — planned <date>"). It names:
 - **The timed kills.** Every soak kills `pm-engine` with SIGTERM during
   continuous trading. A midnight soak does it after midnight in the session
   timezone (Europe/Stockholm). On alternate soaks, also kill `pm-market-sim`
-  or a gateway. `EM_RESTART_DEAD=1` restarts the process; pm-mm-bot restarts
-  with the engine.
+  or a gateway. `EM_RESTART_DEAD=1` restarts the process within a minute,
+  at a phase nobody controls (wp22: engine down 24 s, gateway 14 s); add
+  `long` as the kill's fourth word to keep it down ~60 s
+  (`--kill 'DAY HH:MM bin/pm-engine engine long'`), e.g. to test what
+  clients do during an outage. pm-mm-bot restarts with the engine.
 - **When to kill.** At speed 24 each sim day takes one wall hour, counted
   **from the run's start minute**, not from the clock hour:
   - pre-open and the opening auction come right after the start minute;
