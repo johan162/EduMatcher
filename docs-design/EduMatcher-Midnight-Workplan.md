@@ -27,6 +27,13 @@ after an engine restart), decisions D6–D7 taken as
 recommended, WP-MN16–MN24; WP-MN16–MN23 done 2026-12-14, uncommitted
 (§16.5–§16.12); soak tools now in tools/soak/. wp22 soak planned 2026-12-14 22:50
 (across midnight, engine kill 00:02, pm-alf-gwy kill 02:57), criteria §17.
+wp22 analysed 2026-12-15 (§18): MN12, MN14–MN18 and MN21 confirmed live
+across midnight and both restarts. Forensics 51/53; both FAILs are oracle
+bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
+Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
+outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
+engine restart applies a market-sim overnight move. Smaller: X78–X80.
+Decisions D8–D10 open; WP-MN25–MN31 proposed.
 
 ## 1. The wp19 soak
 
@@ -950,7 +957,8 @@ The 650 refusals are 2.3 % of the remaining stop-limits. *(measured, audit +
 - **274**: the engine's last trade was already different when the order was
   stamped. The newest print that would have held the stop inside a 2.7 % band
   was a median 0.3 s old (p90 0.9 s, p99 1.9 s): the agent's view lagged a
-  fast market.
+  fast market. *(Corrected in §18.8: MN19 measured the feed at p99 about
+  50 ms; the 0.3 s is the age of the price the agent decided on, not feed lag.)*
 
 The same race refuses LIMIT orders (558) and bracket target legs ("OCO Leg 1:
 DYNAMIC_COLLAR_BREACH", 635; wp20 579), whose prices the agent also clamps.
@@ -1551,7 +1559,7 @@ Why before midnight: the midnight fixes have not run live since wp20. MN06–MN0
 **Pass criteria.**
 
 *Forensics and day boundary*
-- Forensics **54/54** (H1–H6 INFO), with 2 engine starts in the audit. B4, B6, C6 (MN14) and G3 pass across midnight.
+- Forensics **54/54** (H1–H6 INFO) *(miscounted, §18: 53 judged checks + 6 INFO)*, with 2 engine starts in the audit. B4, B6, C6 (MN14) and G3 pass across midnight.
 - No `system.eod` at 00:02: pm-stats, pm-clearing and pm-index log no EOD then (MN12).
 
 *Engine restart at 00:02*
@@ -1559,7 +1567,7 @@ Why before midnight: the midnight fixes have not run live since wp20. MN06–MN0
 - One `engine start (run 2)` **WARNING** whose figures equal `startup_recovery`'s (MN17).
 - H6: `missing` is empty and `all_back_s` ≤ 15 s; 0 `AUTH_FAILED … already connected`.
 - pm-alf-gwy logs `ALF: all N session(s) closed at the engine restart are back in … s` with no WARNING (MN18).
-- MN16: the restored AI orders end as `KILL_SWITCH` cancels within about 2 s of their gateway's logon. The swarm's live-order count does not halve across the restart (wp21: 2 586 → 1 254 per worker).
+- MN16: the restored AI orders end as `KILL_SWITCH` cancels within about 2 s of their gateway's logon. The swarm's live-order count does not halve across the restart (wp21: 2 586 → 1 254 per worker). *(Wrong criterion, §18.1: KILL-then-re-place empties it by design.)*
 - pm-index: at most one "session status has not been received" WARNING, at least 3 s after the EOD it waits on (MN15). None at the final stop.
 
 *Gateway restart at 02:57*
@@ -1572,3 +1580,221 @@ Why before midnight: the midnight fixes have not run live since wp20. MN06–MN0
 - **Baselines, no pass mark:** `swarm.feed_lag_ms` (wp21 inferred p50 0.3 s, p99 1.9 s), `gwy.order_ack_ms_p99`/`_max`, `clearing.feed_lag_ms`. Also `stats.feed_lag_ms` and `audit.feed_lag_ms` on an idle host, against wp21's daytime p99 1 199 / 458 ms.
 
 Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp22-runs --previous <wp21 run root>`, then the soak skill's steps.
+
+## 18. The wp22 soak — analysed 2026-12-15
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.91.1-wp22`, commit `34021f5a6` (through WP-MN23; first soak of MN13–MN22) |
+| Run | 2026-12-14 22:50:41 → 2026-12-15 05:50:53 CET, as planned in §17; forensics until 06:38:45 (exit 1) |
+| Restarts | `pm-engine` SIGTERM 00:02:03.5, `system.startup` 00:02:27.6 (24.1 s; wp21 6.8 s; the difference is the minute-long restart loop, `deployment/docker/entrypoint.sh:254`). `pm-alf-gwy` SIGTERM 02:57:40.2, listening again 02:57:55.9 (15.7 s) |
+| Health | Every process running at the end; no feed gaps; B7 and A5 pass (2 engine starts, 0 messages missing) |
+| Forensics | **51 PASS, 2 FAIL** (C12 1, F2 7), 6 INFO. Both FAILs are oracle bugs (§18.2, §18.3) *(repro on the data)*. With them fixed: 53/53 judged checks |
+
+The plan's "54/54" was miscounted: forensics has 59 checks, of which 53 are
+judged and 6 (H1–H6) are INFO. A clean run is **53 PASS + 6 INFO**.
+
+### 18.1 The pass criteria of §17
+
+| Criterion | Result |
+|---|---|
+| Forensics clean across midnight; B4, B6, C6, G3 pass | B4, B6, C6 (MN14 confirmed live), G3 **pass**. 51/53: two oracle bugs, **not met as run**, met with X73 and X74 fixed |
+| No `system.eod` at 00:02 (MN12) | **Met.** One `system.eod` in the audit, at the final stop (05:50:49). pm-stats, pm-clearing and pm-index logged no EOD at the kill |
+| `startup_recovery`: 0 stale DAY discarded, 0 failed | **Met.** Restored 6 885 (6 768 DAY, the session's own), discarded 0, failed 0 |
+| One `engine start (run 2)` WARNING with `startup_recovery`'s figures (MN17) | **Met.** "restored 6885 resting order(s), 6768 of them DAY; discarded 0 stale DAY and 0 unconfigured; 0 failed; rebuilt 153 quote(s), restored 2 combo(s)" |
+| H6: `missing` empty, `all_back_s` ≤ 15 s; 0 `AUTH_FAILED` | **Met**: 299 of 299 back, last at **8.8 s** *(measured: each gateway's first accepted logon)*; 0 AUTH_FAILED. H6 prints 10 538 s, an oracle bug (X75) |
+| pm-alf-gwy "all N session(s) … are back" with no WARNING (MN18) | **Met.** "ALF: all 278 session(s) closed at the engine restart are back in 3.8 s" (INFO) |
+| MN16: restored AI orders end as KILL_SWITCH within about 2 s of logon; live orders do not halve | KILL **met** for 260 gateways: 278 KILLs, logon → KILL p50 334 ms, p99 493 ms, max 496 ms; 5 901 restored orders cancelled KILL_SWITCH. **Not met for 22 gateways** (X76). Live orders per worker fell 2 150 → 820 at +30 s and recovered to 1 750 by +3:30. **Not met as written**: the criterion was wrong, because KILL-then-re-place empties the book by design. The right measure is X76's: no restored order outlives its owner's logon untracked |
+| pm-index: at most one "has not been received" WARNING, ≥ 3 s after its EOD; none at the final stop (MN15) | **0** "has not been received" WARNINGs. **Not met** at the final stop, though: one other WARNING, "could not request engine session status: Resource temporarily unavailable" (X79, Low) |
+| Gateway kill: CANCEL_ALL for every AI session (C13) | **Met.** 300 `system.gateway_bye`, 7 891 GATEWAY_DISCONNECT cancels; C13 passes (disconnect CANCEL_ALL 602, kill_switch 278) |
+| pm-alf-gwy back within about a minute; every AI session back within 70 s of that | **Met.** Listening after 15.7 s; 300 accepted logons from 02:57:56.0 to 02:58:06.1 (10.1 s) |
+| No `KILL` from the agents after the gateway restart | **Met.** All 278 kill switches fall in the minute after the engine restart; none after 02:57 |
+| STOP_LIMIT collar refusals ≤ 3 % | **Met.** 529 of 26 424, **2.00 %** (wp21 650 of 27 706, 2.35 %) |
+| Baselines | See §18.9 |
+
+### 18.2 X73 — F2 dates a book message by pm-audit's write time *(oracle)*
+
+All 7 F2 samples are "open bid/ask" mismatches on 2026-12-15, and all 7 are
+the same case: a `book.<SYM>` the engine stamped just before midnight and
+pm-audit wrote just after it *(repro: every book message whose engine date
+and audit date differ, 23:59:50–00:00:10)*:
+
+| Symbol | Engine `ts_ns` (CET) | Audit line (CET) | Bid / ask |
+|---|---|---|---|
+| CDNS | 23:59:59.997 | 00:00:00.005 | 168.71 / 171.33 |
+| JPM | 23:59:59.997 | 00:00:00.006 | 235.06 / 235.14 |
+| HMC | 23:59:59.997 | 00:00:00.006 | 293.83 / 294.04 |
+| PEP | 23:59:59.998 | 00:00:00.006 | 166.17 / 166.32 |
+| CVS | 23:59:59.998 | 00:00:00.006 | 218.65 / 218.87 |
+| ROKU | 23:59:59.999 | 00:00:00.006 | 277.72 / — |
+| F | 23:59:59.999 | 00:00:00.007 | 244.63 / 244.69 |
+
+pm-stats dates a book by its engine `ts_ns` (`stats/main.py:1806-1818`;
+its comment gives the reason). The oracle dates it by the audit line's time
+(`sim_forensics/checks/derived.py:259` `day(ln.ts)`, used at :341), so it
+takes these 7 books as 2026-12-15's first. CVS's stored open is 218.87 /
+218.94; the oracle's is 218.65 / 218.87, which is the book above. Same
+family as X70: the oracle used a recorder's clock where the engine's is
+there. **pm-stats is right.**
+
+### 18.3 X74 — C12 judges an AUTH_REQUIRED cancel by the order's state *(oracle)*
+
+The one C12 sample: AI019's restored SELL HUBB (`c27c9065…`) filled at
+00:02:28.540, in the restart's catch-up opening auction. AI019's cancel,
+queued in pm-alf-gwy while the engine was down, reached the engine at
+00:02:28.625, before AI019 had logged on again. The engine refused it
+AUTH_REQUIRED ("Gateway not connected: AI019"). C12 says ORDER_NOT_FOUND
+applies.
+
+The engine checks the gateway first (`Engine._gateway_status`,
+`engine/main.py:964`), which is right: a participant that is not logged on
+is told nothing about orders. C12's `_cancel_or_amend`
+(`sim_forensics/checks/refusals.py:328`) leaves an unmodelled refusal
+unjudged only when the order is live (`expected is None`). When the order is
+gone, it judges AUTH_REQUIRED against ORDER_NOT_FOUND. The module docstring
+itself says "a gateway not connected" is counted, not checked. **The engine is
+right.** wp22's other 58 AUTH_REQUIRED cancels were of live orders, which
+C12 leaves unjudged; wp21's C12 passed.
+
+### 18.4 X75 — H6's `all_back_s` takes each gateway's last logon *(oracle)*
+
+`_Restart.line` (`sim_forensics/checks/restarts.py:97`) overwrites
+`back[gw]` at every accepted logon until the next engine start, and `row()`
+reports `max(back)`. The gateway restart at 02:57 logged every session on
+again, so H6 reports 10 538.5 s: 00:02:27.6 + 10 538.5 s = 02:58:06.1, the
+last logon after the *gateway* restart. The real figure is **8.8 s**: the
+time `missing` first became empty *(measured)*. The ALF gateway's own line
+says 3.8 s for the 278 sessions it closed at the restart. The other 22 were
+closed earlier (X76) and came back on the agents' backoff.
+
+### 18.5 X76 — sessions closed while the engine is down get no KILL; their restored orders are orphans *(product: pm-alf-gwy and ai_trader)*
+
+While the engine was down (24 s), pm-alf-gwy answered each forwarded order
+with ENGINE_UNAVAILABLE (28 lines in the swarm's log). It counts that as a
+client protocol error: `_forward` raises it as a `ValidationError`
+(`alf_gwy/gateway.py:2568`), which goes through `_register_error`, and at
+`max_errors_before_disconnect` (50) in the error window (`gateway.py:2630`)
+the session is closed with MAX_ERRORS. 26 MAX_ERRORS lines; 22 sessions were
+closed between 00:02:13.9 and 00:02:26.7, before the engine came back.
+Reconnecting then, they ran into AUTH_TIMEOUT (24) until the engine was up.
+
+Those 22 sessions were already closed when the restarted engine's
+SESSION_LOST went out, so their agents never set `engine_restarted`
+(`ai_trader/transport.py:440`). They sent no KILL (`transport.py:360`) and
+forgot their orders on reconnect (`agent.py:765`): this is X72 again,
+through a gap in MN16.
+
+Their 375 restored orders ended *(measured, up to the 00:08:48 close)*:
+
+| End | Orders |
+|---|---|
+| filled | 281 |
+| cancelled at the owner's request | 57 |
+| cancelled INSUFFICIENT_LIQUIDITY | 35 |
+| expired (DAY) at the close | 1 |
+| still live after the close (GTC) | 1 |
+
+The other 260 gateways' KILLs ended 5 901 restored orders. The engine is
+right throughout. The defect is two client-side assumptions:
+- the gateway treats a server-side outage as the client's fault;
+- the agent assumes that SESSION_LOST is the only sign of a restart.
+
+wp21 did not show this, because its engine was down 6.8 s, too short to
+reach 50 errors.
+
+### 18.6 X77 — an engine restart applies a market-sim overnight move mid-session *(product: pm-market-sim; pre-existing)*
+
+A restarted engine comes up CLOSED. pm-scheduler catches it up to the
+schedule: PRE_OPEN 00:02:28.433, OPENING_AUCTION .472, CONTINUOUS .553. On
+the CLOSED → PRE_OPEN transition, pm-market-sim applies `model.overnight()`
+(`market_sim/main.py:229`), logging "overnight move applied" at 00:02:28.098.
+That is an overnight's worth of value variance (`model.py:91`), applied in
+the middle of a session. wp21 did the same at its restart (10:05:27.312Z), so
+it was not seen until this run.
+
+The catch-up opening auction then uncrosses the restored books before their
+owners are back. 194 restored AI orders filled before their gateway's first
+logon: 75 in the auction, 119 in the first seconds of CONTINUOUS (wp21: 44,
+all in the auction). The agents re-read their positions on reconnect
+(`ai_trader/worker.py:467`), so the fills are not lost to them.
+
+### 18.7 Smaller findings
+
+- **X78 (tools).** `verdict.py` reads only `v_samples_raw`
+  (`tools/soak/verdict.py:108`). pm-monitor keeps a labelled series in
+  `samples_1m` only (`monitor/store.py:17`), so the per-worker
+  `swarm.feed_lag_ms` (MN19) is missing from the verdict. The skill's
+  `data-sources.md` said the same thing wrongly; corrected with this
+  analysis.
+- **X79 (Low, pm-index).** At the final stop, the engine's `system.eod`
+  makes pm-index ask at once for the session status (MN15,
+  `index/main.py:635`). The engine is already gone, the send fails EAGAIN,
+  and the first failure logs a WARNING (`index/main.py:738`). The
+  3-second WARNING path is the one that should speak.
+- **X80 (Low, logging).** The swarm logs "ALF error: CODE DETAIL" without
+  the gateway id (`ai_trader/transport.py:438`). X76's 22 sessions could be
+  named only through pm-alf-gwy's disconnect lines.
+
+### 18.8 Correction to §15.3
+
+§15.3 inferred from collar refusals that the agent's view lagged a median
+0.3 s (p99 1.9 s). MN19 now measures the feed itself. A worker's market
+messages are a median 10 ms old at worst within each minute, p99 about
+50 ms, 190 ms at most (§18.9). The 0.3 s is therefore not feed lag. It is
+the age of the price the agent decided on: its decision cadence plus the
+order's round trip (`gwy.order_ack_ms_p99` p99 219 ms). The D5 criterion
+stands. Its mechanism is "races between the agent's decision and the
+engine's last trade", not a lagging feed.
+
+### 18.9 Observations
+
+| Measure | wp22 (overnight, idle host) | wp21 (daytime) |
+|---|---|---|
+| `stats.feed_lag_ms` p50 / p99 / max | 0 / 783 / 1 691 | 1 / 1 199 / 2 874 |
+| `audit.feed_lag_ms` | 2 / 252 / 1 239 | 2 / 458 / 1 173 |
+| `clearing.feed_lag_ms` (MN21, first) | 0 / 447 / 1 228 | — |
+| `swarm.feed_lag_ms` per worker (MN19, first; from `samples_1m`, minute maxima) | p50 10–11, p99 47–54, max 67–190 | inferred 300 / 1 900 (§18.8) |
+| `gwy.order_ack_ms_p99` pm-alf-gwy (MN20, first) | p99 219, max 430 | — |
+| `gwy.order_ack_ms_max` pm-alf-gwy | p99 237, max 454 | — |
+| `engine.queue_ms_p99` | 0 / 315 / 714 | 0 / 363 / 1 248 |
+| `engine.handle_us_p99` | 0 / 2 953 / 16 091 | 0 / 2 966 / 15 468 |
+| Breaker halts (L1/L2/L3); reopen no-cross | 2 751 (2 683/62/6); 28 of 2 743 (1.0 %) | 3 516 (3 429/85/2); 47 of 3 510 (1.3 %) |
+| AUTH_REQUIRED after the restart | 184 | 196 |
+| Refused INTERNAL_ERROR (AI summaries) | 3 166 | 901 |
+
+- The recorder and engine lags fell on an idle host (stats p99 −35 %, audit
+  −45 %). Not otherwise attributed.
+- INTERNAL_ERROR is pm-alf-gwy's ENGINE_UNAVAILABLE as clients see it
+  (`alf_gwy/protocol.py:54`). It scales with the down time: 3 166 in 24 s
+  (132/s) against 901 in 6.8 s (132/s).
+- 1 119 "cannot reach ALF gateway … Connection refused" WARNINGs in the
+  15.7 s the gateway was down: about 3.7 per agent, the backoff working.
+- Restored DAY orders (6 768) are the session's own, because the session
+  started before midnight. X62's restore rule rightly discarded none.
+
+### 18.10 Decisions (open)
+
+| # | Question | Recommendation |
+|---|---|---|
+| D8 | X76, agent: when should it send `KILL` on a reconnect? (a) After SESSION_LOST only (today). (b) Also after ENGINE_UNAVAILABLE, MAX_ERRORS or AUTH_TIMEOUT. (c) On every reconnect | **(c) every reconnect.** An agent cannot know what happened to the engine while it was away, and it forgets its orders on every reconnect anyway. After a gateway-side CANCEL_ALL the KILL finds nothing. Cost: one KILL per reconnect. It makes D6's model ("after a lost session I have no orders") true without guessing the cause. (b) would chase error codes |
+| D9 | X76, gateway: should ENGINE_UNAVAILABLE count toward `max_errors_before_disconnect`? | **No.** It is the exchange's condition, not the client's error. A client that retries as the message asks should not be disconnected for it. The answer to each command stays as it is |
+| D10 | X77: after an engine restart in a session, should the catch-up still run PRE_OPEN and an opening auction? | **Keep the auction; drop the overnight move.** A reopening auction after an outage is what exchanges do, and restored orders taking part is correct. The overnight move is the bug: pm-market-sim should apply it only at a close it saw (CLOSING_AUCTION → CLOSED), not at a CLOSED adopted from a restarted engine |
+
+### 18.11 Work packages (proposed)
+
+| WP | Fixes | Kind | Tests (fail today) |
+|---|---|---|---|
+| WP-MN25 | X73: F2 dates a book by its payload `ts_ns` in the session timezone, as pm-stats does | oracle | a book at 23:59:59.998 engine / 00:00:00.006 audit is the old day's; re-run `--check F2` on wp22 → 0 |
+| WP-MN26 | X74: C12 leaves AUTH_REQUIRED and GATEWAY_NOT_CONFIGURED cancel/amend refusals unjudged, whatever the order's state | oracle | an AUTH_REQUIRED cancel of a filled order is unjudged; re-run `--check C12` on wp22 → 0 |
+| WP-MN27 | X75: H6's `all_back_s` is when `missing` first empties; later logons do not move it (a refused one after that still names the gateway missing) | oracle | a second round of logons an hour later leaves `all_back_s`; wp22 → 8.8 s |
+| WP-MN28 | X76 per D8 and D9: the agent KILLs on every reconnect; pm-alf-gwy does not count ENGINE_UNAVAILABLE toward MAX_ERRORS | ai_trader, alf_gwy | the transport sends KILL first after a reconnect without SESSION_LOST; 60 ENGINE_UNAVAILABLE answers in the window leave the session open; docs: participant guide (max errors), ai-traders book |
+| WP-MN29 | X77 per D10: pm-market-sim applies the overnight move only after a close it saw | market_sim | CLOSED adopted at an engine restart, then PRE_OPEN, leaves the values; a CLOSING_AUCTION → CLOSED → PRE_OPEN still moves them |
+| WP-MN30 | X78: `verdict.py` reads labelled series from `v_samples_1m` (minute maxima) and prints `swarm.feed_lag_ms` per worker | tools | the verdict test's metrics.db with a labelled 1-minute series prints it |
+| WP-MN31 | X79 + X80: pm-index logs a failed status request at INFO and leaves the WARNING to the 3-second path; the swarm's "ALF error" line names the gateway | index, ai_trader | a failed send at a stop EOD logs no WARNING; the ALF error line carries `[AIxxx]` |
+
+Order: MN25–MN27 first (oracle; each re-run with `--check` on wp22), then
+MN28 and MN29, then MN30 and MN31. MN24 (the two review passes) follows.
+**The next soak (wp23)** should again kill the engine for at least 50
+ENGINE_UNAVAILABLE answers, about 25 s or longer, so MN28 is exercised. Its
+criterion: every AI gateway sends a KILL within 2 s of its first logon after
+the restart, and no restored order outlives its owner's logon untracked.

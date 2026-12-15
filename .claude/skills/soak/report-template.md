@@ -15,7 +15,7 @@ section. The chat gets a short hand-over. Models to match: Midnight workplan
 | Run | start → stop (local time), as planned in §M; forensics until HH:MM |
 | Restarts | what was killed when, and when it was back (from H6) |
 | Health | processes at the end, feed gaps, loss counters (B7, A5) |
-| Forensics | **P PASS, F FAIL** (list); with the oracle fixes of §N.2: P'/54 *(repro)* |
+| Forensics | **P PASS, F FAIL** (list); with the oracle fixes of §N.2: P'/53 judged *(repro)* |
 
 ### N.1 The pass criteria of §M
 

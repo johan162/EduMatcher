@@ -68,8 +68,8 @@ soak — planned <date>"). It names:
   date change at all.
 - **Pass criteria** written as ratios with their mechanism, each checkable
   by a query, e.g. "STOP_LIMIT collar refusals ≤ 3 % of stop-limits sent",
-  not "near 0". A clean forensics run is now **54/54** (H1–H6 are INFO,
-  never FAIL).
+  not "near 0". A clean forensics run is **53 PASS + 6 INFO** (59 checks;
+  H1–H6 are INFO, never FAIL).
 
 ## 2. Build and schedule
 
