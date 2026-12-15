@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 from typing import Any
 
-from edumatcher.sim_forensics.audit import audit_files, lines
+from edumatcher.sim_forensics.audit import audit_files, lines, origin_ns
 from edumatcher.sim_forensics.checks.derived import market_pass
 from edumatcher.sim_forensics.dataset import Dataset
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
@@ -143,7 +143,10 @@ def _rounds(ds: Dataset) -> list[tuple[str, str, str, dict[str, int]]]:
         p = json.loads(ln.body)
         key = (p["reason"], p["phase"])
         if key != current:
-            rounds.append((_session_date(ds, ln.ts), *key, {}))
+            # Dated by when the engine published it, as it archives the
+            # close: a round written just after midnight may be the day
+            # before's (X82).
+            rounds.append((_session_date(ds, origin_ns(ln)), *key, {}))
             current = key
         orders = rounds[-1][3]
         for name in _CHECKPOINT_LISTS:
@@ -152,8 +155,8 @@ def _rounds(ds: Dataset) -> list[tuple[str, str, str, dict[str, int]]]:
     return rounds
 
 
-def _session_date(ds: Dataset, ts: str) -> str:
-    return datetime.fromisoformat(ts).astimezone(ds.session_tz).date().isoformat()
+def _session_date(ds: Dataset, ts_ns: int) -> str:
+    return datetime.fromtimestamp(ts_ns / 1e9, ds.session_tz).date().isoformat()
 
 
 @check(

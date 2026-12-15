@@ -10,6 +10,7 @@ when trading resumed.
 from __future__ import annotations
 
 import json
+from datetime import datetime
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -134,3 +135,18 @@ def test_logons_after_every_gateway_is_back_leave_all_back_s(
     ]
     (row,) = h6(open_ds, tmp_path, FIRST_RUN + RESTART + later).samples
     assert (row["gateways_back"], row["all_back_s"]) == (2, 2.0)
+
+
+def test_a_restart_is_timed_by_when_the_engine_published(
+    open_ds: OpenDataset, tmp_path: Path
+) -> None:
+    """X82 (WP-MN34): pm-audit wrote the new engine's system.startup a
+    second after the engine published it, at 10:05:25: the engine was down
+    6 s, not 7."""
+    from tests.sim_forensics_world import ulid
+
+    published = int(datetime.fromisoformat("2026-12-14T10:05:25+00:00").timestamp()) * 10**9  # fmt: skip
+    msg = ulid(published)
+    late_start = f'[2026-12-14T10:05:26.000+00:00] [system.startup] [seq=1 msg={msg} chain={msg}] {{"run_seq": 2}}\n'  # fmt: skip
+    (row,) = h6(open_ds, tmp_path, FIRST_RUN + [late_start] + RESTART[1:]).samples
+    assert row["down_s"] == 6.0

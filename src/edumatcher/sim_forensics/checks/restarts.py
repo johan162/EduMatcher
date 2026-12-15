@@ -39,7 +39,7 @@ from edumatcher.models.generated.system import (
     TOPIC_STARTUP_RECOVERY,
 )
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
-from edumatcher.sim_forensics.audit import STARTUP, audit_files, lines
+from edumatcher.sim_forensics.audit import STARTUP, audit_files, lines, origin_ns
 from edumatcher.sim_forensics.dataset import Dataset
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
 
@@ -154,7 +154,11 @@ def restart_timeline(ds: Dataset) -> Outcome:
     acks: dict[str, int] = {}  # gateway → its latest order.ack in this run
     last: tuple[str, int] | None = None
     for ln in lines(files):
-        t = iso_ns(ln.ts)
+        # When the engine published it, not when pm-audit wrote it (X82). An
+        # inbound command's id is its gateway's, minted before the engine
+        # took it (up to ~1 s before a start, §19.4): its write time is the
+        # closer one.
+        t = iso_ns(ln.ts) if ln.topic == TOPIC_ORDER_NEW else origin_ns(ln)
         if ln.topic == STARTUP:
             starts += 1
             if current is not None:

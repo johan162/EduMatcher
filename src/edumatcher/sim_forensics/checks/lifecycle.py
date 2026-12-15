@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import get_args
 
 from edumatcher.sim_forensics.checks.bookkeeping import counter_mismatches
-from edumatcher.sim_forensics.checks.ops import ulid_ns
+from edumatcher.audit.rawlines import ulid_ns
 from edumatcher.sim_forensics.dataset import Dataset, iso_ns
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
 

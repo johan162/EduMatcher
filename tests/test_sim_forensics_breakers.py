@@ -284,3 +284,26 @@ def test_d12_keeps_or_renews_the_windows_at_a_restart_as_the_engine_does(
     afresh at its PRE_OPEN."""
     out = REGISTRY["D12"].fn(open_ds(a_restart_after_midnight_in_the_session(tmp_path / "data", next_day)))  # fmt: skip
     assert out.violations == 0, out.samples
+
+
+def test_d12_times_a_reopen_by_its_message_id_not_its_write_time(
+    recorded: str, tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X82 (WP-MN34): the engine reopened 100 ms before the call's end;
+    pm-audit wrote the line 200 ms after it. By the write time it looked on
+    time."""
+    from tests.sim_forensics_world import ulid
+
+    lines = recorded.splitlines(keepends=True)
+    last_extend = max(k for k, ln in enumerate(lines) if "[circuit_breaker.extend.TSLA" in ln)  # fmt: skip
+    resume_at = json.loads(lines[last_extend].split("] ", 3)[3])["resume_at_ns"]
+    i = next(k for k, ln in enumerate(lines) if "[circuit_breaker.resume.TSLA" in ln)
+    written = datetime.fromtimestamp((resume_at + 200_000_000) / 1e9, timezone.utc).isoformat(timespec="milliseconds")  # fmt: skip
+    head, rest = lines[i].split("] ", 1)
+    meta_at = rest.index("msg=") + 4
+    old = rest[meta_at : rest.index(" ", meta_at)]
+    lines[i] = f"[{written}] " + rest.replace(f"msg={old}", f"msg={ulid(resume_at - 100_000_000)}", 1)  # fmt: skip
+
+    out = d12(open_ds, tmp_path, "".join(lines))
+
+    assert "reopened before the call's end" in [s["error"] for s in out.samples]

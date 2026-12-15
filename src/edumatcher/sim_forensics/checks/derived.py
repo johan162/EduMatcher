@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from edumatcher.sim_forensics.audit import STARTUP, Line, audit_files, lines
+from edumatcher.sim_forensics.audit import STARTUP, Line, audit_files, lines, origin_ns
 from edumatcher.sim_forensics.dataset import Dataset, iso_ns
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
 
@@ -205,7 +205,8 @@ class _Market:
         #: (date, symbol) → first non-empty best bid and ask the audit shows.
         self.opens: dict[tuple[str, str], list[int | None]] = {}
         self.eod: dict[str, Any] | None = None
-        self.eod_ts = ""
+        #: When the engine published system.eod (its message id, X82).
+        self.eod_ns = 0
         self.start_ts = ""
         self.from_start = False
         #: When each engine start (system.startup) was written.
@@ -304,7 +305,7 @@ class _Market:
             elif topic.startswith("depth."):
                 self._depth(topic[6:], ln, book)
             elif topic == "system.eod":
-                self.eod, self.eod_ts = json.loads(ln.body), ln.ts
+                self.eod, self.eod_ns = json.loads(ln.body), origin_ns(ln)
             elif topic == STARTUP:
                 self.starts.append(ln.ts)
                 for tape in self.tapes.values():
@@ -477,7 +478,7 @@ class _Market:
         samples: list[Sample] = []
         closes: dict[tuple[str, str], tuple[int | None, int | None]] = {}
         if self.eod is not None:
-            day = self.day(self.eod_ts)
+            day = self.day_ns(self.eod_ns)
             for b in self.eod["books"]:
                 td = b["tick_decimals"]
                 closes[(day, b["symbol"])] = (

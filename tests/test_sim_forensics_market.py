@@ -399,3 +399,21 @@ def test_f2_dates_a_book_by_the_engines_clock_not_the_audits(
     )
     out = run(open_ds, data, "F2")
     assert out.samples == []
+
+
+def test_f2_dates_the_close_by_system_eods_message_id(
+    data: Path, open_ds: OpenDataset
+) -> None:
+    """X82 (WP-MN34): an EOD the engine published at 23:59:59.9 local
+    (21:59:59.900Z in June) and pm-audit wrote at 00:00:00.1 closes
+    2026-06-15."""
+    from tests.sim_forensics_world import ulid
+
+    write_audit(data, tape())
+    msg = ulid(ns("21:59:59.900"))
+    book = {"symbol": "AAPL", "tick_decimals": 2, "bids": [{"price": 99.0, "qty": 10, "count": 1}], "asks": [{"price": 101.0, "qty": 10, "count": 1}]}  # fmt: skip
+    with (data / "audit.log").open("a") as f:
+        f.write(f"[2026-06-15T22:00:00.100+00:00] [system.eod] [seq=99 msg={msg} chain={msg}] {json.dumps({'books': [book]})}\n")  # fmt: skip
+    sql(data / "stats.db", "UPDATE daily_stats SET close_bid = 9900, close_ask = 10100")
+    out = run(open_ds, data, "F2")
+    assert (out.violations, out.samples) == (0, [])

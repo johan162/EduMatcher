@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32 and WP-MN33 done 2026-12-15, uncommitted (§19.7, §19.8).
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN34 done 2026-12-15, uncommitted (§19.7–§19.9).
 
 ## 1. The wp19 soak
 
@@ -2021,7 +2021,7 @@ sets neither).
 - **At 300-symbol scale** (wp22) they were heard. The restarted engine had
   bound its PULL at least 0.9 s before `system.startup`: 160 commands that
   pm-alf-gwy minted in that window were handled by the new engine. Its
-  restore then took 0.41 s more. The exposure is therefore the small books
+  restore then took 0.41 s more *(by pm-audit's write times; 0.228 s by the engine's message ids, measured with MN34's H6, §19.9)*. The exposure is therefore the small books
   of training, the quick start and the participant guide's exercises.
 
 What a listener does when it misses them *(inspection)*:
@@ -2203,3 +2203,49 @@ Docs:
 
 `make _check` clean; `pm-log-cli ledger check` OK; full suite 17 679 passed,
 2 skipped.
+
+### 19.9 WP-MN34 (X82) — done 2026-12-15 (uncommitted)
+
+**Outcome.**
+- **The reader.** `audit.rawlines.Line` keeps the envelope's `msg`.
+  `origin_ns(ln)` gives when the message was published: its ULID's time.
+  It falls back to the write time when the id is not a ULID, or lies more
+  than 60 s from the write time; that covers hand-made ids in tests and a
+  skewed gateway host. `ulid_ns` moved there from `checks/ops.py`, decoded
+  through `str.translate` + `int(…, 32)` (1.6 µs a line against 0.8 µs for
+  the write time alone).
+- **The checks.**
+  - D12 times every line it reads by `origin_ns`; its unused `_ns` is
+    removed.
+  - G3 dates checkpoint rounds by it.
+  - F2 dates `system.eod`'s close by it (`eod_ns`; MN25 had left this).
+  - H6 uses it for everything but `order.new`. A command's id is its
+    gateway's, minted before the engine took it, so `first_order_s` keeps
+    the write time.
+  - H1 times an order by its first event's `msg_id` (storage `ts` only as
+    the fallback).
+
+Tests first, each failing before the change:
+- `test_audit_rawlines.py`: the id and its time; a hand-made id and a
+  missing one fall back to the write time.
+- D12: a reopen minted 100 ms before the call's end but written 200 ms
+  after it was passed; now it is flagged.
+- G3: a close checkpointed at 23:59:59.9 local and written at 00:00:00.1
+  was not found ("0 with their close"); now its day holds it.
+- F2: such an EOD's close bid/ask were checked against the next day and
+  failed; now they pass.
+- H6: a `system.startup` written 1 s late gave `down_s` 7.0; now 6.0.
+- H1: an order whose row was stored 45 s late was not near the ops event
+  10 s before its `msg_id`; now it is.
+
+Re-run on wp22, the five checks only (`--jobs 4`, 3 min):
+- D12, G3 and F2 PASS;
+- H1 INFO 0;
+- H6: `down_s` 24.102, `recovery_s` **0.228** (0.411 by the write times),
+  `caught_up_s` 0.844 (0.968), `all_back_s` 8.781 (8.777),
+  `first_trade_s` 0.817 (0.941).
+
+H6 alone takes 82 s on wp22 (60 s before): ~22 s more in a 50-minute
+forensics run.
+
+`make _check` clean; full suite 17 687 passed, 2 skipped.

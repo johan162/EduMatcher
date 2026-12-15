@@ -39,7 +39,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from edumatcher.sim_forensics.audit import audit_files, lines, run_config_text
+from edumatcher.sim_forensics.audit import (
+    audit_files,
+    lines,
+    origin_ns,
+    run_config_text,
+)
 from edumatcher.sim_forensics.dataset import Dataset
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
 
@@ -296,10 +301,6 @@ class _Pass:
         cb.halted, cb.resume_at, cb.expansion, cb.corridor_ref = False, None, 0, None
 
 
-def _ns(iso: str) -> int:
-    return int(datetime.fromisoformat(iso).timestamp() * 1e9)
-
-
 @check(
     "D12",
     "book-state",
@@ -332,7 +333,9 @@ def breakers(ds: Dataset) -> Outcome:
             chain, msgs = ln.chain, []
         if not ln.topic.startswith(wanted):
             continue
-        ts = _ns(ln.ts)
+        # When the engine published it, not when pm-audit wrote it: a reopen
+        # early by less than the audit's lag passed unseen (X82).
+        ts = origin_ns(ln)
         if ln.topic == "system.startup":
             p.stopped_day = day
         day = datetime.fromtimestamp(ts / 1e9, ds.session_tz).date()
