@@ -548,6 +548,7 @@ it. The measured 14 000 of [Seeing what was lost](#seeing-what-was-lost) is roug
 | pm-audit, pm-alf-gwy, pm-balf-gwy, `pm-alf-console`, AI-trader worker SUB | `RCVHWM` | 200 000 | They must see every message they take (audit, everything; gateways, fills for their clients). Deep enough to ride out an open or a burst, bounded so a stuck process cannot grow without limit |
 | pm-clearing, pm-md-gwy, pm-ralf-gwy, pm-dc-gwy SUB | `RCVHWM` | 100 000 | Same reason; they take fewer topics, so the same depth covers a longer burst |
 | `pm-monitor`'s engine SUB | `RCVHWM` | 20 000 | It only counts and samples events; a lost one costs a figure, not a record |
+| Every SUB made by `make_subscriber` | `SNDHWM` | 0 (no limit) | A SUB sends only its subscriptions, and sends them all again to a publisher that restarts; ZeroMQ drops those past the send HWM without a word. pm-mm-bot holds about 900 (three per symbol), and at the default 1000 it lost `sim.value` at every pm-market-sim restart (X85) |
 | Health beacon PUSH (`HealthReporter`) | `SNDHWM` / `LINGER` | 10 / 0, last beacon 500 ms | A beacon is stale in seconds; never queue more than a few, never delay exit — except the final beacon, which says "stopping on purpose" |
 | `pm-log-srv` PUB (LALF-PS) | `SNDHWM` | `max_pending_rows / backfill_chunk_rows`, capped by `log_server.pub_sndhwm` (10 000) | Sized so ZeroMQ holds about `max_pending_rows` rows per peer, whatever the chunk size |
 | Engine drop-copy ring | in memory | 10 000 records | The replay reach for drop-copy gap recovery |

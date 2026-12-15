@@ -1744,6 +1744,8 @@ def make_subscriber(addr: str, *topics: str, rcvhwm: int | None = None) -> zmq.S
     """SUB socket — subscriber connects and filters by topic prefix.
     No topics (or an empty string) subscribes to everything."""
     sock = get_context().socket(zmq.SUB)
+    sock.setsockopt(zmq.SNDHWM, 0)      # every subscription, resent to a publisher
+                                        # that restarts, must fit (X85)
     if rcvhwm is not None:              # a deeper queue for recorders; must be
         sock.setsockopt(zmq.RCVHWM, rcvhwm)   # set before connect() to apply
     sock.connect(addr)

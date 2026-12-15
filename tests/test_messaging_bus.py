@@ -397,3 +397,70 @@ class TestPublisherQueueHwm:
         addr = f"inproc://pub-hwm-{uuid.uuid4().hex}"
         pub = opened(make_publisher(addr))
         assert pub.getsockopt(zmq.SNDHWM) == 20_000
+
+
+class TestSubscriberSurvivesPublisherRestart:
+    """A SUB socket sends its subscriptions again to a publisher that comes
+    back, all at once, and ZMQ drops those past its send high-water mark
+    (default 1 000) without a word. pm-mm-bot with 300 symbols holds 914
+    subscriptions: after a pm-market-sim restart it never had ``sim.value``
+    again and quoted around stale values (wp23 soak, X85)."""
+
+    @staticmethod
+    def _received(sub: Any, pub: Any, topic: bytes, seconds: float = 5.0) -> bool:
+        import time
+
+        import zmq
+
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            pub.send_multipart([topic, b"{}"])
+            if sub.poll(50):
+                while sub.poll(0):
+                    if sub.recv_multipart(zmq.NOBLOCK)[0] == topic:
+                        return True
+        return False
+
+    @staticmethod
+    def _bound_pub(ctx: Any, port: int) -> Any:
+        import time
+
+        import zmq
+
+        for _ in range(100):
+            pub = ctx.socket(zmq.PUB)
+            try:
+                pub.bind(f"tcp://127.0.0.1:{port}")
+                return opened(pub)
+            except zmq.ZMQError:
+                pub.close(linger=0)
+                time.sleep(0.05)
+        raise AssertionError(f"port {port} did not come free")
+
+    @pytest.mark.parametrize("n", [913, 2_000])
+    def test_every_subscription_holds_across_a_publisher_restart(self, n: int) -> None:
+        import zmq
+
+        from edumatcher.messaging.bus import get_context, make_subscriber
+
+        ctx = get_context()
+        first = opened(ctx.socket(zmq.PUB))
+        port = first.bind_to_random_port("tcp://127.0.0.1")
+        # 913: pm-mm-bot's 300 symbols × 3 topics and 13 more, sim.value
+        # last (lost at the restart); 2 000: lost from the first connect.
+        topics = [f"book.snapshot.S{i:04d}" for i in range(n)]
+        sub = opened(make_subscriber(f"tcp://127.0.0.1:{port}", *topics, "sim.value"))
+        assert self._received(sub, first, b"sim.value")
+        first.close(linger=0)
+        again = self._bound_pub(ctx, port)
+        assert self._received(sub, again, b"sim.value")
+
+    def test_a_subscriber_sets_no_send_limit(self) -> None:
+        import uuid
+
+        import zmq
+
+        from edumatcher.messaging.bus import make_subscriber
+
+        sub = opened(make_subscriber(f"inproc://sub-hwm-{uuid.uuid4().hex}", "a"))
+        assert sub.getsockopt(zmq.SNDHWM) == 0

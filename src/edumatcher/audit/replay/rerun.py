@@ -155,6 +155,10 @@ _STATE = (
 )
 #: Clock readings, never equal between runs.
 _TIME_KEYS = frozenset({"ts_ns", "ts", "removed_at_ns", "resume_at_ns"})
+#: Id lists in the order a mass cancel took the orders, which follows a
+#: book's per-gateway list, not matching (a restored book lists them in its
+#: checkpoint's order, X84): compared as sets.
+_UNORDERED_IDS = frozenset({"cancelled_order_ids", "cancelled_quote_order_ids"})
 #: The pseudo-command for a circuit breaker's timer firing on one symbol.
 BREAKER_TIMER = "circuit_breaker.timer"
 _TIMER_STARTS = (PREFIX_CIRCUIT_BREAKER_RESUME, PREFIX_CIRCUIT_BREAKER_EXTEND)
@@ -354,6 +358,8 @@ def _diff(ids: _Ids, rerun: Any, live: Any, path: str) -> list[str]:
     if isinstance(rerun, list) and isinstance(live, list):
         if len(rerun) != len(live):
             return [f"{path}: {len(rerun)} items, live {len(live)}"]
+        if path.rsplit(".", 1)[-1] in _UNORDERED_IDS:
+            return _diff_id_sets(ids, rerun, live, path)
         return [
             d
             for i, (a, b) in enumerate(zip(rerun, live))
@@ -368,6 +374,26 @@ def _diff(ids: _Ids, rerun: Any, live: Any, path: str) -> list[str]:
     if rerun != live:
         return [f"{path}: {rerun!r} != {live!r}"]
     return []
+
+
+def _diff_id_sets(ids: _Ids, rerun: list[Any], live: list[Any], path: str) -> list[str]:
+    """Two id lists of one length as sets: each re-run id meets the live id
+    it is bound to, or the same id (an order both runs hold, such as one
+    restored from a checkpoint); the ids left over on both sides are bound
+    pairwise in their order, as ``_align`` places unbound ids."""
+    left = list(map(str, live))
+    unmatched: list[str] = []
+    for r in map(str, rerun):
+        mine = ids.to_live.get(r, r if r not in ids.to_rerun else None)
+        if mine is not None and mine in left:
+            left.remove(mine)
+        else:
+            unmatched.append(r)
+    return [
+        f"{path}: {r} is not {theirs}"
+        for r, theirs in zip(unmatched, left)
+        if not ids.same(r, theirs)
+    ]
 
 
 def _compare(
@@ -403,9 +429,10 @@ def _align(
     rerun: list[tuple[str, dict[str, Any]]],
     live: list[tuple[str, dict[str, Any]]],
 ) -> list[tuple[str, dict[str, Any]]] | None:
-    """*rerun* in *live*'s order: each already-bound order id at the place
-    live has it, the unbound ones in the remaining places as they came.
-    None when a bound id is not in *live* (a real difference)."""
+    """*rerun* in *live*'s order: each already-bound order id, and each id
+    both name alike and neither has bound elsewhere, at the place live has
+    it; the unbound ones in the remaining places as they came. None when a
+    bound id is not in *live* (a real difference)."""
     where = {str(p.get("order_id")): k for k, (_, p) in enumerate(live)}
     out: list[tuple[str, dict[str, Any]] | None] = [None] * len(live)
     unbound = []
@@ -413,11 +440,16 @@ def _align(
         oid = str(msg[1].get("order_id"))
         if oid in ids.to_live:
             k = where.get(ids.to_live[oid])
-            if k is None or out[k] is not None:
-                return None
-            out[k] = msg
+        elif oid in where and oid not in ids.to_rerun:
+            # An order both runs hold under the same id, never bound: one
+            # restored from a checkpoint (X84).
+            k = where[oid]
         else:
             unbound.append(msg)
+            continue
+        if k is None or out[k] is not None:
+            return None
+        out[k] = msg
     free = iter(unbound)
     return [m if m is not None else next(free) for m in out]
 

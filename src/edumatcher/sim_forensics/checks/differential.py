@@ -390,6 +390,34 @@ def _engine_state(
     }
 
 
+#: A mass cancel's id lists and the counts that go with them.
+_ID_LISTS = {"cancelled_order_ids": "cancelled_orders", "cancelled_quote_order_ids": "cancelled_quotes"}  # fmt: skip
+
+
+def _left_out(where: _Where, msgs: Msgs, books: set[str]) -> Msgs:
+    """*msgs* with the ids on *books* taken out of the id lists of each
+    message that names no symbol (a KILL's ack, its ``admin.action`` scope),
+    and their counts made to match."""
+
+    def strip(p: dict[str, Any]) -> dict[str, Any]:
+        out = dict(p)
+        for key, count in _ID_LISTS.items():
+            listed = p.get(key)
+            if isinstance(listed, list):
+                out[key] = [i for i in listed if where.of.get(str(i)) not in books]
+                if count in p:
+                    out[count] = len(out[key])
+        if isinstance(p.get("scope"), dict):
+            out["scope"] = strip(p["scope"])
+        return out
+
+    if not books:
+        return msgs
+    for _, p in msgs:
+        where.learn(p)
+    return [(t, p if where.symbol(p) is not None else strip(p)) for t, p in msgs]
+
+
 class _Recovery:
     def __init__(self, run: _Run) -> None:
         self.run = run
@@ -425,6 +453,10 @@ class _Recovery:
                 # Left out whole: a leg's refusal names neither its symbol
                 # nor the combo.
                 mine = ref = []
+            # A mass cancel's ack names no symbol: the orders it lists on
+            # books already left out are left out of it too (X84).
+            aside = {str(g) for g in self.lane.diverged if g is not None}
+            mine, ref = _left_out(self.run.where, mine, aside), _left_out(self.run.where, ref, aside)  # fmt: skip
             # A restart numbers each book's queue afresh: the order of the
             # queue is compared at the restart, not the numbers after it.
             self.run.compare("E6", self.lane, mine, ref, None, ignore=_RENUMBERED, restart=self.restarts, command=topic, chain=chain)  # fmt: skip

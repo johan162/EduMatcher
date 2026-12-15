@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done. wp23 soak planned and started 2026-12-15 11:50 (§20): engine held down ~60 s at 13:57, pm-market-sim killed at 15:57.
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done. wp23 soak planned and started 2026-12-15 11:50 (§20): engine held down ~60 s at 13:57, pm-market-sim killed at 15:57. wp23 analysed 2026-12-15 (§21): MN28–MN35 confirmed live (engine down 65 s, 0 MAX_ERRORS, all 300 AI gateways KILL within 0.56 s of logon, 0 restored orders left live, SHUTDOWN checkpoints, no false scheduler restart). Forensics 52/53; the FAIL is an oracle bug (X84, E6). Product finding X85: after a pm-market-sim restart pm-mm-bot stops following the values (reproduced; mechanism open). Decisions D13–D15 taken as recommended 2026-12-15. WP-MN36–MN37 done 2026-12-15, uncommitted (§21.7–§21.8): E6 0/14 on wp23; X85 was ZeroMQ dropping resent subscriptions past a SUB's send HWM, fixed in make_subscriber. Next: wp24 soak (D15), planned 2026-12-15 22:50 (§22): engine held down ~60 s at 00:57, pm-market-sim killed at 02:57.
 
 ## 1. The wp19 soak
 
@@ -2349,4 +2349,291 @@ argument parsing).
 - `verdict.py` prints `swarm.feed_lag_ms` per worker (MN30).
 
 Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp23-runs --previous ~/soaks/wp22-runs`,
+then the soak skill's steps.
+
+## 21. The wp23 soak — analysed 2026-12-15
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.91.1-wp23`, commit `71c2faaf6`: WP-MN25–MN35, as planned in §20 |
+| Run | 2026-12-15 11:50:41 → 18:50:52 CET; forensics until 19:38:37 (exit 1: one FAIL) |
+| Restarts | `pm-engine` SIGTERM 13:58:06 (`long`, requested 13:57), down **65.3 s**, restored 8 274 orders in 0.246 s, back in phase 0.897 s, all 289 trading gateways back 1.194 s, first trade 0.875 s (H6). `pm-market-sim` SIGTERM 15:57:33, started again 15:57:51, "resuming at step 4173" 15:57:52 |
+| Health | 19 of 19 processes running at the end; B7 and A5 PASS (no loss counters, no feed gaps, audit complete) |
+| Forensics | **52 PASS, 1 FAIL (E6, 14), 6 INFO** (wp22: 51/53). E6 is an oracle bug (§21.2); 13 of its 14 violations go with the first half of its fix *(repro)* |
+
+### 21.1 The pass criteria of §20
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **not met**: 52 + E6 FAIL. E6 is the oracle (X84, §21.2), not the engine |
+| H6 `down_s` ≥ 55 s; `missing` empty | **65.3 s** (wp22 24.1 s); `missing` []: met |
+| 0 `MAX_ERRORS` in pm-ai-swarm (D9); ALF error lines name their gateway (MN31) | **0** (wp22 26); 0 AUTH_TIMEOUT (24); every line reads `[AIxxx] ALF error: …`: met |
+| Every AI gateway that holds orders KILLs within 2 s of its first logon (D8) | **300 of 300** gateways logged on and sent a KILL; logon → KILL p50 0.332 s, max **0.563 s**: met |
+| No restored AI order ended other than by KILL_SWITCH or a fill before its owner's logon (X76 fate table) | All 8 274 restored orders ended; **0 live**. AI orders: 7 758 KILL_SWITCH, 35 FILLED + 5 PARTIAL before the KILL, 23 cancelled by their owner (each an `order.cancel` sent after the logon, before the KILL: the AI's own retried cancel), **3 INSUFFICIENT_LIQUIDITY** (12:59:12.929–13.220 UTC: ended by matching before the owner's KILL, 2 of them before its logon). The criterion as written is **not met** (23 + 3 ≠ 0), but neither kind is an orphan: the restored book trades from 0.875 s and the KILL comes 0.05–0.56 s after each logon. Better criterion in D13 |
+| pm-market-sim "no overnight move: catching up after an engine restart" at the restart, no "overnight move applied" then (MN29) | 12:59:12.407 UTC, 0.5 s after the engine's start; the 7 "overnight move applied" lines are all at a day's :51:05 open: met |
+| A stop's book checkpoints say SHUTDOWN (MN35) | **300 SHUTDOWN** at 12:58:06 UTC; 0 EOD; 11 400 PHASE, 600 STARTUP: met |
+| pm-scheduler: one "engine restarted; bringing it from CLOSED", no "engine is in CLOSED, not …" (MN33) | 1 (12:59:12.399) and 0: met |
+| No "the engine no longer holds" from pm-balf-gwy or pm-api-gwy (MN33) | 0: met |
+| pm-market-sim back within ~60 s, values continue from its saved state; no jump at 15:57 | Back after **19 s**, resumed at step 4173, no overnight move, no price jump at 15:57: met. **But prices stopped following the values afterwards** (X85, §21.3) |
+| No "could not request engine session status" (MN31) | 0 (wp22 1): met |
+| STOP_LIMIT collar refusals ≤ 3 % (D5) | **2.44 %** (513 of 21 041; wp22 2.00 %): met |
+| `verdict.py` prints `swarm.feed_lag_ms` per worker (MN30) | Three rows, "(minute maxima)", p99 65–66 ms (wp22 47–54): met |
+
+### 21.2 X84 — E6 compares a KILL right after its own restart point out of order *(oracle)*
+
+E6 restarts a copy of the replay engine from a checkpoint every 100 000
+commands and compares it with the uninterrupted re-run for the next 20 000.
+Its restart 14 (command 1 400 000) covers the live engine restart, where
+all 300 AI gateways send a KILL (MN28). All 14 violations are there, on
+those KILLs (commands 1 406 646–1 406 893):
+
+- **13 are the order of the cancels.** A KILL cancels a gateway's orders
+  per book in `OrderBook.orders_for_gateway` order, which is insertion
+  order (`engine/order_book.py:1025`). A restored engine inserts in its
+  checkpoint's order, so a book's cancels come out in another order, e.g.
+  AI148 on PSX: `EC0, ED1, …` against `EA1, EC0, …`. The replay's
+  `_align` (`audit/replay/rerun.py`, after `_compare`) puts a run of
+  `order.cancelled` in the reference's order by bound ids, but an order
+  restored from the checkpoint has the same id in both engines and was
+  never bound in this lane (`_Ids.same` binds only where the two differ),
+  so `_align` leaves it in place and the comparison pairs different
+  orders. *(repro: E6 alone on wp23 up to command 1 420 001, with an
+  `_align` that also places an id both engines hold: 14 → 1.)*
+- **1 is the count in AI119's ack** (20 against 19). The extra order is
+  on EL, a book E6 already leaves out by design (its breaker halt ended
+  at the restart, X57). The KILL's ack and `admin.action` carry no
+  symbol, so they are compared whole, including ids on left-out books.
+  *(repro: the lane holds `5a53c739…` on EL, which the reference does not;
+  EL is in the lane's diverged set.)*
+- Stripping left-out books' ids from those two messages exposes a third
+  defect: the ack's `cancelled_order_ids` are compared position by
+  position (`_diff` on lists), so a reordered list binds wrong pairs of
+  ids, and a later `order.cancelled` run is then aligned on those wrong
+  bindings (PSX again). *(repro: with both changes, 2 violations: PSX
+  and an AI154 count, 39 against 38, still to be explained once the list
+  comparison is fixed.)*
+
+The engine is not at fault in any sample: the live KILLs cancelled
+exactly the gateway's orders (C13 PASS, 0 restored orders left live).
+
+### 21.3 X85 — after a pm-market-sim restart pm-mm-bot no longer follows the values *(product: the messaging bus, seen in pm-mm-bot)*
+
+From the restart at 15:57 to the end, prices did not follow the value
+model:
+
+| | value jumps ≥ 1 % | median share of the jump in the price after 60 s / 300 s | followed by less than half after 300 s |
+|---|---|---|---|
+| wp23 before 15:57:33 | 67 | 1.01 / 0.99 | 8 |
+| wp23 after | 25 | **0.03 / 0.03** | **20** |
+| wp22 (no pm-market-sim kill), same split | 82 + 19 | 1.03 / 1.03 and 0.99 / 0.99 | 9 + 6 |
+
+At the end of the run the median gap between a symbol's last trade and
+its value was **2.07 %** (p90 6.4 %, max 14.1 %); wp22 0.17 % (p90 0.8 %).
+By 10-minute bucket the share is 0.81–1.26 up to 14:5x and 0.00–0.04 from
+15:0x on *(measured: `value_jumps` in market_sim_news.db against
+clearing's trades)*.
+
+Reproduced on a throwaway 100-trader container of the same image
+(2026-12-15 20:42–20:57):
+
+| Step | Value | Mid | Gap |
+|---|---|---|---|
+| Control: +10 % news on HMC, 45 s later | 328.00 | 328.29 | +0.09 % |
+| Kill pm-market-sim (back 20:47); +10 % news on SNOW, 60 s later | 71.41 | 63.50 | **−11.07 %** |
+| Kill only pm-mm-bot (back 20:53), 20 s later | 71.48 | 71.43 | −0.07 % |
+| Kill pm-market-sim again; −10 % news on AVB, 60 s later | 159.67 | 176.06 | **+10.26 %** |
+| Kill only pm-mm-bot, 20 s later | 159.91 | 159.51 | −0.25 % |
+
+So the restarted pm-market-sim publishes correct values, and restarting
+pm-mm-bot alone puts the market back on them. The values do reach a
+subscriber: a SUB connected like pm-mm-bot's (engine PUB and sim PUB on
+one socket) received `sim.value` again 7 s after pm-market-sim's restart,
+both inside the container and on the host *(repro)*. pm-mm-bot's own
+socket is a plain `make_subscriber` (`mm_bot/bot.py:829`, sim PUB added at
+`:847`) and keeps no sequence or epoch state, so **where pm-mm-bot loses
+the values is not found yet**: WP-MN37 starts by finding it in a test.
+*(Corrected during WP-MN37: found. ZeroMQ resends a SUB socket's
+subscriptions to a publisher that comes back and drops those past the
+socket's send high-water mark; pm-mm-bot's 914 subscriptions lost
+`sim.value`. The defect is in `messaging/bus.make_subscriber`, see §21.8.)*
+
+Consequence: the market maker (`--anchor-sim 0.3`) quotes around stale
+values, the AI swarm trades against those quotes, and the market drifts
+away from the model for the rest of the run. pm-market-sim and pm-mm-bot
+are simulation processes; no exchange component is affected. Not seen
+before because no soak since wp20 killed pm-market-sim, and wp20's
+analysis did not measure H4 by period.
+
+### 21.4 Observations
+
+- **MU trades in an L3 halt loop from day 5 (pre-existing).** With seed
+  301, MU's value jumps +18 % at 14:07:32 UTC, in the last 22 s of
+  day 4's session (wp22 has the same jump, 01:07:33 UTC, and also 2 MU L3 halts). In
+  wp23 a MARKET sell from AI191 at 14:52:44 swept 27 151 → 21 016 into
+  two GTC bids priced before the jump (AI138 219.38, AI197 210.16, placed
+  on day 4) and tripped L3 (rest of day). Day 6 opened at 210.23 and
+  tripped L3 at 261.62; day 7 opened at 261.52 and tripped L3 at 210.16
+  against the same AI197 GTC bid. By design: the breaker judges a print
+  after it happens (`engine/circuit_breaker.py:180`), a MARKET order has
+  no collar, and GTC orders keep their price. On day 6 noise-retail and
+  contrarian traders sent **5 738** orders on MU around 210 while MU's
+  last trade was 261.62, all refused by the dynamic collar. That is why
+  LIMIT collar refusals are 6 255 (0.44 %; wp22 473, 0.03 %), why
+  pm-ai-swarm's reject breaker tripped 20 times (16:52–17:08 CET), and
+  the one pm-monitor `reject_pct_5m WARN 11 > 10`. L3 halts 6 in both runs;
+  all halts 3 090 (wp22 2 751); reopen no-cross 0.8 % (1.0 %).
+- **ENGINE_UNAVAILABLE scales with the outage.** pm-ai-swarm counts 7 680
+  INTERNAL_ERROR refusals (wp22 3 166); pm-alf-gwy maps ENGINE_UNAVAILABLE
+  to INTERNAL_ERROR (`alf_gwy/protocol.py:54`). 118 per second of outage
+  over 65 s (wp22 132 over 24 s).
+- **AUTH_REQUIRED 895** (wp22 184), all in 12:59:12–12:59:13 UTC: orders
+  that arrived before their logon after the restart. The engine is right.
+  Why it is five times wp22's count is not attributed.
+- **AI cancels given up during the outage**: 56 "cancel of … never
+  answered; forgetting it" at 12:58 (wp22 1). The KILL after the logon
+  ends those orders (0 restored orders live).
+- **Lags** (daytime host, shared with the user's work; wp22 overnight):
+  `stats.feed_lag_ms` p99 633 ms (783), `audit` 161 (252), `clearing` 234
+  (447), `gwy.order_ack_ms_p99` 279 (219), `engine.queue_ms_p99` 505
+  (315), `engine.handle_us_p99` 3 033 µs (2 953). The queue's p99 rise is
+  not attributed.
+- **New WARNING templates** (verdict §7): `[AIxxx] ALF error: …` is MN31's
+  new wording, not new behaviour (wp22's 444 GATEWAY_SHUTDOWN + 278
+  SESSION_LOST + 28 ENGINE_UNAVAILABLE are 300 + 300 + 4 now); the reject
+  breaker and the monitor threshold are MU's day 6 above.
+
+### 21.5 Decisions (Johan, 2026-12-15: all three as recommended)
+
+| # | Question | Recommendation |
+|---|---|---|
+| D13 | The X76 fate criterion counts owner cancels and matching before the KILL as failures. Replace it for the next soak? | Yes: "every restored order of an AI gateway has ended by the end of its owner's first KILL after the restart, and none is live afterwards" (wp23: 0 live, all 8 274 ended) |
+| D14 | MU's L3 loop (stale GTC bids, MARKET sweep, AI anchored to the halted last price): act on it? | No WP now. It is the simulation's behaviour under one seeded +18 % jump, not an exchange defect; revisit in the next AI-sim tuning round |
+| D15 | Verify MN36/MN37 with a wp24 soak that again kills pm-market-sim? | Yes: engine `long` again plus pm-market-sim, with H4 by period as a criterion |
+
+### 21.6 Work packages (proposed)
+
+| WP | Fixes | Kind | Tests (fail today) |
+|---|---|---|---|
+| WP-MN36 | X84 | forensics (E6), audit replay | `_align` places an `order.cancelled` whose id both engines hold (restored) at that id's place; an ack's `cancelled_order_ids` is compared as a set under the id binding, binding nothing by position; E6 leaves out ids on books it has set aside from a symbol-less ack and its counts. Exit: E6 on wp23 0 violations, or the AI154 residue explained as a finding |
+| WP-MN37 | X85 | pm-mm-bot | A bot anchored to the sim (`anchor_sim > 0`) whose sim PUB closes and binds again in a new process: its mid follows the new process's values within a few steps (fails today if the mechanism is in the bot, as the repro shows). First step: find where the values are lost, with a test that reproduces it |
+
+### 21.7 WP-MN36 (X84) — done 2026-12-15 (uncommitted)
+
+Three oracle changes, as §21.2 found them:
+
+- `audit/replay/rerun.py` `_align`: an `order.cancelled` whose id both
+  runs name alike, and neither has bound to another id, goes to that id's
+  place in the reference (an order restored from a checkpoint).
+- `_diff` compares `cancelled_order_ids` and `cancelled_quote_order_ids`
+  as sets (`_UNORDERED_IDS`, `_diff_id_sets`): each id meets its bound or
+  identical counterpart; only the ids left over are bound pairwise. Before,
+  a reordered list bound wrong pairs of ids, and the next cancels were
+  aligned on them (PSX and the AI154 count in the probe).
+- `sim_forensics/checks/differential.py` `_left_out`: before E6 compares
+  a command's outputs, the ids on books it has already left out are taken
+  out of every symbol-less message's id lists (a KILL's ack and its
+  `admin.action` scope), and their counts made to match.
+
+Tests (each failed first, for the reason named):
+`test_sim_forensics_rerun.py` — `test_a_restored_orders_cancels_in_another_order_are_no_difference`,
+`test_a_kill_acks_ids_in_another_order_are_no_difference` (also: binds
+nothing), `test_a_kill_acks_ids_still_bind_ids_only_the_rerun_knows`;
+`test_a_cancels_order_still_differs_when_an_id_is_not_in_both` passed
+before and after (guard). `test_sim_forensics_differential.py` —
+`test_e6_takes_a_kill_after_its_restart_in_another_order` (s1-basic; two
+bids per gateway, the first amended to a new price, so it keeps its place
+in the gateway's list but gets a fresh `arrival_seq`, and a restore, which
+sorts by `arrival_seq` at `engine/main.py:1889`, lists it last; failed with
+`remaining_qty: 20 != 10` as wp23 did), and
+`test_e6_leaves_a_kills_orders_on_a_set_aside_book_out_of_its_ack` (unit
+test of `_left_out`; a day whose set-aside book holds different orders
+for the killed gateway in the two engines was not practical to build).
+
+On wp23: E6 alone up to command 1 420 001 (all 14 restarts' violations
+lie before it) gives **0 violations** (was 14). E2 and E5–E7 in full on
+wp23 with this code (`pm-sim-forensics --check E2 --check E5 --check E6
+--check E7 --slow`): **all four PASS, 0 violations** (E2 853 s, E5–E7
+2 549 s). With the other 49 checks unchanged from the soak's run, wp23
+is 53/53.
+
+### 21.8 WP-MN37 (X85) — done 2026-12-15 (uncommitted)
+
+**The mechanism** *(repro)*. Run by hand in the throwaway container with
+`-v`, pm-mm-bot's 5 s flow summary showed `sim.value` (counted as
+"other") at 5 per 5 s before a pm-market-sim restart and **none** after,
+although its socket was TCP-connected to the new pm-market-sim. A socket
+built like pm-mm-bot's (`make_subscriber` on the engine PUB, then the sim
+PUB connected and `sim.value` subscribed) received `sim.value` again
+after a sim PUB restart with 0 or 500 other subscriptions, and **never**
+with 913 (pm-mm-bot's 300 × 3 per-symbol topics + 13); with 2 000 it never
+received it at all. ZeroMQ's SUB socket resends every subscription to a
+peer that (re)connects and drops, without an error, those that do not fit
+under its send high-water mark (default 1 000; a subscription is an
+outbound message). `sim.value`, subscribed last, sorted late, was lost.
+
+**The fix.** `messaging/bus.make_subscriber` sets `SNDHWM` to 0 (no limit)
+before it connects: a SUB socket sends nothing but subscriptions. Every
+subscriber built by it is covered, including the engine PUB's subscribers
+at an engine restart. The other SUB sockets (`ai_trader/worker.py`,
+`commands/client.py`, `dc_spy`, `market_sim`, `monitor/cli.py`) hold at
+most a dozen subscriptions.
+
+Tests: `test_messaging_bus.py::TestSubscriberSurvivesPublisherRestart`,
+real ZeroMQ over TCP: `test_every_subscription_holds_across_a_publisher_restart`
+with 913 (failed at the second publisher, as in wp23) and 2 000 (failed at
+the first), and `test_a_subscriber_sets_no_send_limit` (failed: 1000).
+`test_engine_final_gaps.py`'s two `make_subscriber` mock tests counted
+every `setsockopt` call; they now assert the subscriptions themselves and
+the new option. Docs: the buffer table in
+`architecture-and-development/…/015-message-architecture.md` and the
+`make_subscriber` excerpt in `020-guided-tour.md`.
+
+**Live check** *(repro)*: the fixed `bus.py` copied into the throwaway
+container, pm-mm-bot restarted by hand: after a pm-market-sim kill and
+restart its flow summary showed `sim.value` again from the first 5 s
+window (2, then 5 per 5 s), and a +10 % news shock on HMC after the
+restart was followed (gap +0.01 % to −0.06 % 45–55 s later; before the
+fix −11.07 % and +10.26 % on SNOW and AVB).
+
+`make _check` clean; full suite 17 696 passed, 2 skipped.
+
+## 22. wp24 soak — planned 2026-12-15 22:25
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.91.1-wp24`, built by `tools/soak/build-image.sh wp24` from the commit that holds WP-MN36–MN37 (D15) |
+| Run | 2026-12-15 22:50 → 2026-12-16 05:50 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 06:40. Run root `~/soaks/wp24-runs`, timer `edumatcher-wp24-soak` |
+| Phases | Continuous trading :51:39–:07:54 of each hour (start minute :50, as wp22/wp23); 23:51:39–00:07:54 crosses midnight |
+| Kill 1 | `pm-engine` SIGTERM, `long`, requested 00:57: down ~60 s, inside the 00:51:39–01:07:54 session, after midnight (the X62 case, with a session that started after midnight) |
+| Kill 2 | `pm-market-sim` SIGTERM at 02:57, ~5 minutes into a session: the X85 case again |
+| Host | Overnight; full suite on this tree before the start: 17 696 passed, 2 skipped (§21.8) |
+
+**Pass criteria.**
+
+*Forensics*
+- **53 PASS + 6 INFO** with 2 engine starts (wp23 with MN36: 53/53).
+
+*Engine restart (as §20, with D13)*
+- H6 `down_s` ≥ 55 s; `missing` empty.
+- 0 `MAX_ERRORS` in pm-ai-swarm's log.
+- Every AI gateway that holds orders KILLs within 2 s of its first logon.
+- **D13:** every restored order of an AI gateway has ended by the end of
+  its owner's first KILL after the restart; none is live afterwards.
+- pm-market-sim "no overnight move: catching up after an engine restart"
+  at the restart; pm-scheduler one "engine restarted; bringing it from
+  CLOSED", no "engine is in CLOSED, not …"; 300 SHUTDOWN checkpoints.
+
+*pm-market-sim restart (X85, MN37)*
+- Back within ~60 s from its saved state, no overnight move.
+- **Prices follow the value model after the restart:** for value jumps
+  ≥ 1 % after 02:57, the median share of the jump in the price after
+  300 s ≥ 0.8 (wp23 0.03; before the restart 0.99), measured as in §21.3.
+- At the end, the median gap between a symbol's last trade and its value
+  ≤ 0.5 % (wp23 2.07 %, wp22 0.17 %).
+
+*Other*
+- STOP_LIMIT collar refusals ≤ 3 % (wp23 2.44 %).
+- No new WARNING template that §21 does not explain.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp24-runs --previous ~/soaks/wp23-runs`,
 then the soak skill's steps.

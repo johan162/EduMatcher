@@ -1,9 +1,12 @@
-## [v0.91.1] - 2026-12-14
+## [v0.92.0] - 2026-12-16
 
 Release Type: patch
 
 ### 📋 Summary
-This release fixes shutdown reporting, gateway recovery after engine restarts, and protective-stop handling. It also corrects restart-related simulation forensics and improves setup reliability across platforms.
+This release improves recovery after engine restarts, distinguishes shutdown from end-of-day processing, and fixes protective-stop handling. It also makes simulation forensics more reliable around restarts and midnight and improves setup reliability across platforms.
+
+### ⚠️ Breaking Changes
+- Changed `system.book_checkpoint.reason` from `EOD` to `SHUTDOWN` for checkpoints emitted when the engine stops. Update consumers that validate or match the old value; existing audit logs retain `EOD`.
 
 ### ✨ Additions
 - Added publish of new metric `swarm.feed_lag_ms`, how stale each worker's market view is
@@ -12,6 +15,7 @@ This release fixes shutdown reporting, gateway recovery after engine restarts, a
 ### 🚀 Improvements
 - Improved so we log what each start restored, as a WARNING after a stop inside the day
 - Added `miquiz` start command to the `miquiz` section on the Web-site
+- Improved restart diagnostics: AI-trader ALF errors name the gateway, and `pm-index` no longer warns on the first failed status request while the engine is stopping
 
 ### 🐛 Bug Fixes
 - Fixed mid-session shutdowns incorrectly triggering end-of-day processing when trading sessions are configured
@@ -23,9 +27,15 @@ This release fixes shutdown reporting, gateway recovery after engine restarts, a
 - Fixed a problem in the forensics analysis which occued at bursts at closing auctions
 - Fixed ai-trader, cancel the orders an engine restart leaves behind
 - Fixed test dependency on wall clock
+- Fixed missed engine restart announcements by giving subscribers time to reconnect before broadcasting startup. The BALF gateway, API gateway, and scheduler now also detect a restart if they miss the broadcast.
+- Fixed AI traders to cancel leftover orders on every reconnect, and stopped the ALF gateway from counting `ENGINE_UNAVAILABLE` against a client's error limit
+- Fixed the market simulator applying a spurious overnight price move when it catches up after an engine restart
+- Fixed simulation forensics to date book updates and other engine events by engine time rather than audit write time, avoiding false findings around midnight and auction boundaries
+- Fixed forensics check C12 flagging cancel or amend requests refused before reaching the engine, and check H6 overstating recovery time after gateways have already reconnected
 
 ### 📚 Documentation
 - Updated shutdown, protective-stop, clearing, and market-index guidance, plus the midnight workplan and AI-simulation review
+- Documented restart detection, shutdown checkpoints, and the planned WP23 soak with a longer engine outage
 
 ### 🛠 Internal
 - Updated setup checks to detect macOS Google Chrome and offer GnuPG installation on macOS, Ubuntu, and Fedora
@@ -33,6 +43,8 @@ This release fixes shutdown reporting, gateway recovery after engine restarts, a
 - Added regression coverage for shutdown counters, restart recovery, protective stops, simulation forensics, and GnuPG setup
 - Added additional checks for a complete dev-environment in `verify_setup.sh` 
 - Added parameterized soak test and instruction as a tool
+- Added a `long` option to soak fault injection to hold a process down for about 60 seconds
+- Fixed soak verdicts to read labelled lag metrics from the one-minute rollups and report feed lag per AI worker
 
 ## [v0.91.0] - 2026-12-13
 
