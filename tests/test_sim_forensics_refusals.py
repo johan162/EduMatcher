@@ -223,3 +223,21 @@ def test_c12_lets_a_quote_cancel_clear_a_hit_legs_remainder(
     out = c12(open_ds, a, tmp_path)
     assert (out.violations, out.samples) == (0, [])
     assert "quote.cancel 2" in out.note
+
+
+def test_c12_leaves_a_logged_off_gateways_cancel_unjudged_whatever_the_order(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X74 (WP-MN26): the engine checks the gateway before it looks the order
+    up, so a cancel from a gateway not logged on is refused AUTH_REQUIRED even
+    when the order has ended; nothing here says whether it was logged on."""
+    a = Audit(tmp_path)
+    a.phase("CONTINUOUS")
+    a.new("gone", "SELL", 10, 10000, gw="TRADER02")
+    a.cancel("gone", "TRADER02")
+    a.cancel("gone", "TRADER02", refused="AUTH_REQUIRED")
+    a.cancel("nope", "TRADER01", refused="GATEWAY_NOT_CONFIGURED")
+    out = c12(open_ds, a, tmp_path)
+    assert (out.violations, out.samples) == (0, [])
+    assert "order.cancel AUTH_REQUIRED 1" in out.note
+    assert "order.cancel GATEWAY_NOT_CONFIGURED 1" in out.note

@@ -76,6 +76,8 @@ _COMMANDS = frozenset({"order.new", "order.cancel", "order.amend", "order.oco_ca
 #: order.new codes this check derives; any other refusal is counted only.
 _NEW_CODES = frozenset({"GATEWAY_NOT_CONFIGURED", "UNKNOWN_SYMBOL", "DUPLICATE_ORDER", "QTY_OUT_OF_RANGE", "PRICE_OUT_OF_RANGE", "MAX_ORDER_QTY", "MAX_ORDER_VALUE", "MARKET_CLOSED", "SESSION_NOT_PERMITTED", "INSTRUMENT_HALTED", "CIRCUIT_BREAKER_ACTIVE"})  # fmt: skip
 _CANNOT_REST = frozenset({"MARKET", "FOK", "IOC"})
+#: ``Engine._gateway_status``'s refusals, decided before any order lookup.
+_GATEWAY_CODES = frozenset({"AUTH_REQUIRED", "GATEWAY_NOT_CONFIGURED"})
 _STAMPED_SIDES = ("bids", "asks", "buy_stops", "sell_stops", "trailing_stops")
 #: Kill-switch commands and the prefix of each's ack.
 _KILL_SWITCHES = {
@@ -348,7 +350,15 @@ class _Pass:
         if topic == "order.amend" and expected == "ORDER_NOT_FOUND" and refused == "ORDER_ALREADY_TERMINAL":  # fmt: skip
             expected = refused
         modelled = frozenset({"ORDER_NOT_FOUND", "NOT_OWNER", "ORDER_ALREADY_TERMINAL"})
-        if refused is not None and refused not in modelled and expected is None:
+        # The engine checks the gateway before it looks the order up, and
+        # whether it was logged on is not modelled here: the gateway's refusals
+        # stand whatever the order's state (X74).
+        gateway = refused in _GATEWAY_CODES
+        if (
+            refused is not None
+            and refused not in modelled
+            and (expected is None or gateway)
+        ):
             self.unjudged[f"{topic} {refused}"] += 1
             return
         self._verdict(topic, refused, expected, modelled | ({refused} if refused else frozenset()), chain, order_id=oid, gateway_id=gw)  # fmt: skip

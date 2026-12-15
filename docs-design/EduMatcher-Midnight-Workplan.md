@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25 done 2026-12-15, uncommitted (§18.12).
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25 and WP-MN26 done 2026-12-15, uncommitted (§18.12, §18.13).
 
 ## 1. The wp19 soak
 
@@ -1818,3 +1818,23 @@ from the line's text by `_ts_ns`, so no book is parsed only for its date
   An EOD comes at a close or a stop, not on the stroke of midnight, so this
   is only noted here, not fixed.
 - `make _check` clean; full suite 17 661 passed, 2 skipped.
+
+### 18.13 WP-MN26 (X74) — done 2026-12-15 (uncommitted)
+
+**Outcome.** C12 leaves a cancel or amend refused AUTH_REQUIRED or
+GATEWAY_NOT_CONFIGURED unjudged, whatever the order's state, and counts it
+under "not judged here". Before, that happened only while the order was
+live. The engine decides both refusals in `Engine._gateway_status` before it
+looks the order up (`engine/main.py:7654` then `:7713` for a cancel, `:7767`
+then `:7803` for an amend). Whether the gateway was logged on is not
+modelled. The change is `_GATEWAY_CODES` and one condition in
+`_cancel_or_amend` (`sim_forensics/checks/refusals.py`).
+
+- Test first:
+  `test_c12_leaves_a_logged_off_gateways_cancel_unjudged_whatever_the_order`
+  (`tests/test_sim_forensics_refusals.py`). An AUTH_REQUIRED cancel of a
+  cancelled order, and a GATEWAY_NOT_CONFIGURED cancel of an unknown one,
+  were flagged as 2 violations. Now there are 0, each counted.
+- Re-run on wp22, `--check C12` only: **1 → 0** (510 s). "order.cancel
+  AUTH_REQUIRED" unjudged went from 58 to 59: the AI019 cancel of §18.3.
+- `make _check` clean; full suite 17 662 passed, 2 skipped.
