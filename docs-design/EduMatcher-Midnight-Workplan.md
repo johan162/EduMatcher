@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN34 done 2026-12-15, uncommitted (§19.7–§19.9).
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done; next the wp23 soak.
 
 ## 1. The wp19 soak
 
@@ -2249,3 +2249,50 @@ H6 alone takes 82 s on wp22 (60 s before): ~22 s more in a 50-minute
 forensics run.
 
 `make _check` clean; full suite 17 687 passed, 2 skipped.
+
+### 19.10 WP-MN35 (X83, D12) — done 2026-12-15 (uncommitted)
+
+**Outcome.** The book checkpoints a stop publishes now carry
+`reason: SHUTDOWN`, not `EOD`. That holds also where the stop is in an open
+session and no end of day is sent (MN12).
+- **Spec.** `system.book_checkpoint.reason` is now
+  `[STARTUP, PHASE, SHUTDOWN]` (`spec/messages/system.yaml`). `make msgen`
+  regenerated `models/generated/system.py`, `rest/system.py` and the message
+  reference page.
+- **Engine.** `Engine._shutdown` publishes `_publish_checkpoints("SHUTDOWN")`.
+- **Readers:**
+  - `audit/replay/rerun.py` `_SHUTDOWN_CHECKPOINT` and its docstrings;
+  - `audit/service/debrief.py` (`SHUTDOWN`, and its "not finished" text:
+    "a shutdown after the last start");
+  - the replay lexicon ("SHUTDOWN": "at shutdown");
+  - G3's docstring and pm-audit's stop-drain docstring.
+
+No compatibility path (D12): an audit written before this keeps `EOD`.
+
+Tests:
+- `test_negative_engine_state.py`'s stop tests count SHUTDOWN checkpoints.
+  They failed first, three of them.
+- The debrief fixture says SHUTDOWN. It failed first, as the reader did not
+  know it.
+- Updated to the new value: G3's torn-round fixture
+  (`test_eod_archive.py`) and two direct `_publish_checkpoints` calls in
+  `test_sim_forensics_checkpoints.py`. Those four tests failed on the
+  now-invalid EOD.
+
+Docs:
+- reference manual (processes, the engine's shutdown steps): step 3's
+  reason. Step 4 also said every stop sends `system.eod`, which MN12 changed;
+  corrected.
+- operator guide (audit replay, `final book`).
+
+`make _check` clean; full suite 17 687 passed, 2 skipped.
+
+Noted, not changed:
+- pm-audit's stop drain (`audit/main.py`, `_DRAIN_SEC`) waits for a
+  `system.eod` that a stop in an open session no longer sends (MN12), so
+  there it waits out its deadline.
+- `test_negative_engine_state.py`'s fake `save_book_stats` takes no
+  `collars` argument, so each `_shutdown` there logs an ERROR (pre-existing).
+
+**All of §19's work packages are done** (MN32–MN35). Next: the wp23 soak,
+with the live checks of §18.11, §18.15, §18.16 and §19.

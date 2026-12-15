@@ -8248,7 +8248,7 @@ class Engine:
         def _publish_eod() -> None:
             # The books as they end, for the audit (S25), then the broadcast
             # EOD -- subscribers record closing prices before sockets close.
-            self._publish_checkpoints("EOD")
+            self._publish_checkpoints("SHUTDOWN")
             # WP-MN12: with sessions the close ends the day; a stop in an
             # open session is not one, and pm-stats, pm-clearing and pm-index
             # would end the day on this broadcast.

@@ -676,7 +676,7 @@ final book: 0 differences
 |---|---|
 | `hidden inputs` | State changes the live engine published with no command or named timer behind them. The trail does not hold what caused them, so the re-run cannot reproduce them |
 | `outputs` | Commands after which the fresh engine published something different. A difference is non-determinism, a hidden input, or a change in the engine since the run, so re-run with the engine version the run used; the line names both versions |
-| `final book` | The re-run's resting `GTC` and `DAY` orders (the ones the engine persists) against `gtc_orders.json` beside the trail. Compared only when the trail's last run ends with the engine's shutdown (its `EOD` book checkpoints); while the engine runs, the file is a periodic checkpoint up to seconds older than the trail. Otherwise the line says why it was not checked |
+| `final book` | The re-run's resting `GTC` and `DAY` orders (the ones the engine persists) against `gtc_orders.json` beside the trail. Compared only when the trail's last run ends with the engine's shutdown (its `SHUTDOWN` book checkpoints); while the engine runs, the file is a periodic checkpoint up to seconds older than the trail. Otherwise the line says why it was not checked |
 
 `rerun` reads every file in the data directory, archived days included, from the
 first line on. `--log-file` names the data directory's `audit.log`; an archive

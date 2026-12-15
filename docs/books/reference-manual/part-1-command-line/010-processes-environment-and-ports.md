@@ -470,8 +470,8 @@ what it did, including a cancel the engine ignored.
 **Shutdown (Ctrl-C / SIGTERM)**:
 1. Serialises every resting `GTC` **and** `DAY` order to `<DATA_DIR>/gtc_orders.json`. A process exit is not a day boundary, so `DAY` orders are *not* expired here; real end-of-day expiry happens when the scheduler moves the session to `CLOSED`
 2. Saves GTC combos (`gtc_combos.json`) and book statistics (`book_stats.json`)
-3. Publishes a `system.book_checkpoint.<SYM>` for every book (reason `EOD`)
-4. Publishes `system.eod` with the final book snapshot for every symbol, so subscribers record closing prices
+3. Publishes a `system.book_checkpoint.<SYM>` for every book (reason `SHUTDOWN`)
+4. Publishes `system.eod` with the final book snapshot for every symbol, so subscribers record closing prices, but only when the session is `CLOSED` or sessions are off: a stop in an open session is not an end of day, and sends none
 5. Closes the sockets
 
 A message that cannot be decoded at all is discarded and counted rather than

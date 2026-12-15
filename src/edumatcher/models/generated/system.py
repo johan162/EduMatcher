@@ -3084,8 +3084,8 @@ def describe_eod() -> tuple[dict[str, Any], ...]:
 TOPIC_BOOK_CHECKPOINT = "system.book_checkpoint.{symbol}"
 PREFIX_BOOK_CHECKPOINT = "system.book_checkpoint."
 _BOOK_CHECKPOINT_RE = re.compile("system\\.book_checkpoint\\.(?P<symbol>[^.]+)")
-_BOOK_CHECKPOINT_REASON_VALUES = ("STARTUP", "PHASE", "EOD")
-BookCheckpointReason = Literal["STARTUP", "PHASE", "EOD"]
+_BOOK_CHECKPOINT_REASON_VALUES = ("STARTUP", "PHASE", "SHUTDOWN")
+BookCheckpointReason = Literal["STARTUP", "PHASE", "SHUTDOWN"]
 
 
 _BOOK_CHECKPOINT_FIELDS: tuple[dict[str, Any], ...] = (

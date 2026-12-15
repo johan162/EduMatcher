@@ -230,13 +230,15 @@ class TestShutdownDuringActiveMatching:
 
     @staticmethod
     def _eod_topics(pub_sock: _FakeSock) -> tuple[int, int]:
-        """(system.eod broadcasts, EOD book checkpoints) in what was sent."""
+        """(system.eod broadcasts, SHUTDOWN book checkpoints) in what was sent.
+        A stop's checkpoints say SHUTDOWN, also where no end of day is sent
+        (WP-MN35, X83)."""
         topics = [decode(f) for f in pub_sock.sent]
         eod = sum(1 for t, _ in topics if t == "system.eod")
         cps = sum(
             1
             for t, p in topics
-            if t.startswith("system.book_checkpoint.") and p.get("reason") == "EOD"
+            if t.startswith("system.book_checkpoint.") and p.get("reason") == "SHUTDOWN"
         )
         return eod, cps
 

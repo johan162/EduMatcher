@@ -169,7 +169,7 @@ def eod_archive_continues(ds: Dataset) -> Outcome:
     """For each ``eod/<date>/gtc_orders.json``: its orders (id, remaining)
     are the book of that day's last CLOSED checkpoint, and of the next start's
     round (the next PRE_OPEN, or a restart's STARTUP) -- nothing appears or
-    vanishes overnight. The shutdown's EOD round is no start and is passed
+    vanishes overnight. The shutdown's round (SHUTDOWN) is no start and is passed
     over: the audit recorder may catch only part of it (X34). Seeded quote
     legs (a restart seeds again, by design) are not counted against it."""
     root = ds.data_dir / "eod"

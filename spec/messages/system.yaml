@@ -931,7 +931,7 @@ messages:
         trigger; `trailing_stops` in the order they are checked.
     fields:
       - { name: symbol, type: string, validate: { max_len: 16 } }
-      - { name: reason, type: enum, values: [STARTUP, PHASE, EOD] }
+      - { name: reason, type: enum, values: [STARTUP, PHASE, SHUTDOWN] }
       - { name: phase, type: string, validate: { max_len: 32 },
           doc: "The session state the book is in." }
       - { name: bids, type: list, ref: CheckpointOrder }

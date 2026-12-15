@@ -4417,7 +4417,7 @@ One symbol's whole book, for the audit: every resting order in priority order wi
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
 | `symbol` | `string` | required | max_len 16 |  |
-| `reason` | enum: `STARTUP`, `PHASE`, `EOD` | required | — |  |
+| `reason` | enum: `STARTUP`, `PHASE`, `SHUTDOWN` | required | — |  |
 | `phase` | `string` | required | max_len 32 | The session state the book is in. |
 | `bids` | list of [`CheckpointOrder`](#checkpointorder) | required | — |  |
 | `asks` | list of [`CheckpointOrder`](#checkpointorder) | required | — |  |

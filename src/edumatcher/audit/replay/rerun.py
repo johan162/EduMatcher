@@ -27,7 +27,7 @@ with what the live engine published for that command (its ``chain``):
   re-run with the run's engine version for a determinism verdict.
 - Final book: the re-run's resting book at the end is the live engine's
   persisted book (``gtc_orders.json``) -- compared only when the trail's last
-  run ends with the engine's shutdown (its ``EOD`` book checkpoints), and only
+  run ends with the engine's shutdown (its ``SHUTDOWN`` book checkpoints), and only
   for the orders the engine persists (``GTC`` and ``DAY``). While the engine
   runs, that file is its last periodic checkpoint, up to seconds older than
   the trail, and every order in between would be a false difference.
@@ -167,7 +167,7 @@ _HEARTBEAT_REASON = "heartbeat_timeout"
 RESTART = "engine.restart"
 #: The book checkpoint reason of the engine's shutdown (``Engine._shutdown``
 #: publishes them after persisting ``gtc_orders.json``).
-_SHUTDOWN_CHECKPOINT = "EOD"
+_SHUTDOWN_CHECKPOINT = "SHUTDOWN"
 #: The orders ``Engine._resting_gtc_orders`` persists.
 _PERSISTED_TIFS = (TIF.GTC, TIF.DAY)
 #: A checkpoint's order lists, and what of each order a restart must keep
@@ -759,7 +759,7 @@ def inputs(
     the one before (nothing was published meanwhile).
 
     *eod* is called for each book checkpoint of the engine's shutdown
-    (reason ``EOD``), so a caller can tell whether the trail's last run
+    (reason ``SHUTDOWN``), so a caller can tell whether the trail's last run
     ended with one; a line whose payload does not parse is
     :class:`Unavailable`, naming it (``rawlines.body``)."""
     commands = command_topics()

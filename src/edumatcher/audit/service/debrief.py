@@ -42,7 +42,7 @@ RULES = {
 #: The window a notable move is shown in, either side.
 CONTEXT_NS = 10_000_000_000
 NOT_FINISHED = "SESSION_NOT_FINISHED"
-EOD = "EOD"
+SHUTDOWN = "SHUTDOWN"
 
 Block = tuple[str, Any]
 
@@ -96,12 +96,12 @@ def to_html(title: str, blocks: Iterable[Block]) -> str:
 
 def finished(records: Sequence[dict[str, Any]]) -> bool:
     """Whether the trail's last engine run ended with its shutdown: an
-    ``EOD`` book checkpoint after the last ``system.startup``."""
+    ``SHUTDOWN`` book checkpoint after the last ``system.startup``."""
     last_start = max((int(r["receipt_ns"]) for r in records if r["topic"] == TOPIC_STARTUP), default=None)  # fmt: skip
     if last_start is None:
         return False
     return any(
-        r["topic"].startswith(PREFIX_BOOK_CHECKPOINT) and (r.get("fields") or {}).get("reason") == EOD and int(r["receipt_ns"]) > last_start  # fmt: skip
+        r["topic"].startswith(PREFIX_BOOK_CHECKPOINT) and (r.get("fields") or {}).get("reason") == SHUTDOWN and int(r["receipt_ns"]) > last_start  # fmt: skip
         for r in records
     )
 
@@ -343,7 +343,7 @@ def run_debrief(store: Any, snapshot: Any, job_id: str, options: dict[str, Any],
             view, f"topic:{PREFIX_BOOK_CHECKPOINT}", 100_000
         )
         if not finished([*ends, *checkpoints]):
-            raise JobUnavailable(NOT_FINISHED, "the true value is shown only for a finished session (an EOD shutdown after the last start)")  # fmt: skip
+            raise JobUnavailable(NOT_FINISHED, "the true value is shown only for a finished session (a shutdown after the last start)")  # fmt: skip
         true_value = view.context("value", None, None, None)
     report("collecting")
     model = view.market_model()

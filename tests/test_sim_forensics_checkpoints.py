@@ -127,7 +127,7 @@ def a_day(tmp_path: Path) -> Run:
     run.trade_a_while(260.0)
     run.engine._publish_checkpoints("PHASE")  # a checkpoint mid-day
     run.trade_a_while(262.0)
-    run.engine._publish_checkpoints("EOD")
+    run.engine._publish_checkpoints("SHUTDOWN")
     return run
 
 
@@ -208,7 +208,7 @@ def test_an_oco_leg_restored_at_a_restart_leaves_with_its_sibling(
     new(Side.BUY, OrderType.LIMIT, 3, "TRADER02", price=160.40)
     new(Side.SELL, OrderType.LIMIT, 1003, "TRADER01", price=160.40)  # prints 160.40
     assert any("[oco.cancelled." in ln for ln in run.lines)
-    run.engine._publish_checkpoints("EOD")  # D9 compares the books here
+    run.engine._publish_checkpoints("SHUTDOWN")  # D9 compares the books here
     data = run.write(tmp_path / "data")
     results = run_checks(open_ds(data), [REGISTRY[i] for i in D], 10)
     assert {r.check.id: r.status for r in results} == {i: "PASS" for i in D}

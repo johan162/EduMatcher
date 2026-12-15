@@ -33,7 +33,7 @@ GatewayRejectRejectCode = Literal[
     "ROLE_DENIED",
     "RATE_LIMITED",
 ]
-BookCheckpointReason = Literal["STARTUP", "PHASE", "EOD"]
+BookCheckpointReason = Literal["STARTUP", "PHASE", "SHUTDOWN"]
 RecoveryItemKind = Literal["ORDER", "COMBO"]
 RecoveryItemOutcome = Literal[
     "RESTORED",
