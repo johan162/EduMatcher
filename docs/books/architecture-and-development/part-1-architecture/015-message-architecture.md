@@ -503,7 +503,11 @@ Three properties matter in practice:
    the clients log on again. It and `system.startup` are sent once, so the
    engine waits 0.3 s after binding its PUB socket before announcing itself:
    the subscribers of the engine before it reconnect on ZeroMQ's 100 ms
-   timer, and a small book's restore takes only milliseconds.
+   timer, and a small book's restore takes only milliseconds. In case one
+   is still lost, the session gateways (pm-alf-gwy, pm-balf-gwy, pm-api-gwy)
+   ask the engine every 5 seconds which participants it holds and close the
+   sessions it has lost, and pm-scheduler asks the engine's phase while it
+   waits.
 3. **Detection is per consumer.** Each process counts its own losses: pm-stats
    records them in `feed_gaps`, `pm-md-gwy` and the other gateways report
    `*.bus_gaps` counters in their health beacons, and pm-audit counts missed

@@ -5,7 +5,9 @@ from __future__ import annotations
 import asyncio
 import errno
 import logging
+import secrets
 import threading
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -130,6 +132,14 @@ class EngineClient:
         #: non-zero rather than serving timeouts (C5).
         self.on_listener_failure: Callable[[], None] | None = None
         self._authenticated: set[str] = set()
+        #: When each id was authenticated: a session probe judges only the
+        #: ids held before it was sent (X81).
+        self._authenticated_at: dict[str, float] = {}
+        #: The session probes: unanswered ids and when they were sent. The
+        #: prefix is this process's own, as pm-api-gwy runs one per listener.
+        self._probe_prefix = f"API-PROBE-{secrets.token_hex(3)}-"
+        self._probe_seq = 0
+        self._probes: dict[str, float] = {}
         # Per-gateway locks prevent duplicate gateway_connect messages when
         # concurrent requests authenticate the same gateway simultaneously.
         self._auth_locks: dict[str, asyncio.Lock] = {}
@@ -227,6 +237,41 @@ class EngineClient:
 
     def active_gateways(self) -> set[str]:
         return set(self._authenticated)
+
+    def probe_sessions(self) -> None:
+        """Ask the engine which gateway ids it holds; the reply drops the ones
+        it has lost (X81: a restart whose one-shot system.startup_recovery
+        this process missed). Nothing to ask while no id is held."""
+        now = time.monotonic()
+        # A probe the engine never answered (it was down) is forgotten.
+        self._probes = {pid: at for pid, at in self._probes.items() if now - at < 60.0}
+        if not self._authenticated:
+            return
+        self._probe_seq += 1
+        probe_id = f"{self._probe_prefix}{self._probe_seq}"
+        self._probes[probe_id] = now
+        self._send(make_gateways_request_msg(probe_id), require_engine=False)
+
+    def _handle_session_probe(self, probe_id: str, payload: dict[str, Any]) -> None:
+        sent_at = self._probes.pop(probe_id, None)
+        if sent_at is None:
+            return
+        held = {
+            str(g.get("id", "")).upper()
+            for g in payload.get("gateways", [])
+            if isinstance(g, dict) and g.get("connected")
+        }
+        lost = {
+            gw
+            for gw in self._authenticated
+            if self._authenticated_at.get(gw, 0.0) < sent_at and gw not in held
+        }
+        if lost:
+            log.warning(
+                "the engine no longer holds %s; de-authenticating them",
+                ", ".join(sorted(lost)),
+            )
+        self._authenticated -= lost
 
     def is_running(self) -> bool:
         """Return True if the SUB reader thread is active."""
@@ -359,6 +404,7 @@ class EngineClient:
             )
             if accepted:
                 self._authenticated.add(gateway_id)
+                self._authenticated_at[gateway_id] = time.monotonic()
                 # First beat now, so the engine starts counting from the moment
                 # this ID is held rather than up to one interval later.
                 self.send_heartbeat(gateway_id)
@@ -385,6 +431,7 @@ class EngineClient:
                 return
             log.warning("late engine accept adopted gateway_id=%s", gateway_id)
             self._authenticated.add(gateway_id)
+            self._authenticated_at[gateway_id] = time.monotonic()
             self.send_heartbeat(gateway_id)
             self._send(make_symbols_request_msg(gateway_id), require_engine=False)
 
@@ -737,6 +784,9 @@ class EngineClient:
             self._authenticated.clear()
             # Roles change only through the engine config and a restart.
             self._role_cache.clear()
+        if topic.startswith(topic_gateways(self._probe_prefix)):
+            self._handle_session_probe(topic.rsplit(".", 1)[-1], payload)
+            return
         bye_gateway = match_gateway_bye(topic)
         if bye_gateway is not None:
             # The engine closed this session (an admin disconnect, or a missed

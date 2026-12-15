@@ -183,6 +183,13 @@ SUB_CONNECT_SETTLE_SEC = 0.1
 # Identifier the scheduler uses when talking to the engine (request/reply
 # replies come back on ``system.session_status.<ID>``).
 SCHEDULER_GATEWAY_ID = "SCHEDULER"
+#: The id the waits ask the engine's state under, so its replies never answer
+#: a query of _query_engine_status (which reads SCHEDULER's).
+SCHEDULER_WATCH_ID = "SCHEDULER-WATCH"
+#: How often a wait asks the engine's state. The engine's system.startup is
+#: sent once and can be lost (X81); a CLOSED the scheduler never saw
+#: announced is then the sign of a restart.
+STATE_POLL_SEC = 5.0
 
 # The engine boots CLOSED when the scheduler owns session state
 # (sessions_enabled=true), so a schedule must be a valid transition path
@@ -979,14 +986,49 @@ class _Resync:
     plan: Callable[[SessionState | None], list[_Step]]
 
 
-def _watch_engine(sock: zmq.Socket[bytes], seconds: float, seen: list[str]) -> bool:
+class _StatePoll:
+    """Asks the engine's state at most every STATE_POLL_SEC during waits,
+    under SCHEDULER_WATCH_ID (X81)."""
+
+    def __init__(self, push_sock: PushSocket) -> None:
+        self.push_sock = push_sock
+        self.next_at = 0.0
+
+    def __call__(self) -> None:
+        now = time.monotonic()
+        if now < self.next_at:
+            return
+        self.next_at = now + STATE_POLL_SEC
+        try:
+            self.push_sock.send_multipart(
+                make_session_state_request_msg(SCHEDULER_WATCH_ID)
+            )
+        except zmq.ZMQError as exc:
+            log.debug("session-state poll could not be sent: %s", exc)
+
+
+def _watch_engine(
+    sock: zmq.Socket[bytes],
+    seconds: float,
+    seen: list[str],
+    poll: Callable[[], None] | None = None,
+) -> bool:
     """Read the SUB socket for up to ``seconds``; ``True`` on an engine start.
 
     Every ``session.state`` read, whoever asked for it, becomes ``seen[0]``,
     the last state the scheduler saw the engine announce: an operator's move
     is announced, an engine restart is not (it boots CLOSED in silence), which
     is how an unconfirmed transition tells the two apart.
+
+    With ``poll``, the engine's state is also asked during the wait: its
+    ``system.startup`` is sent once and can be lost (X81). A CLOSED reply
+    while the last state seen was another is a restart. An operator's close
+    is announced before any later reply on the same socket, so it is seen
+    first.
     """
+    if poll is not None:
+        poll()
+    watch_reply = topic_session_status(SCHEDULER_WATCH_ID)
     deadline = time.monotonic() + seconds
     while True:
         # Rounded up: a remainder under 1 ms would otherwise poll(0) and spin.
@@ -1001,6 +1043,11 @@ def _watch_engine(sock: zmq.Socket[bytes], seconds: float, seen: list[str]) -> b
             return True
         if topic == TOPIC_SESSION_STATE:
             seen[0] = str(payload.get("state", ""))
+        elif topic == watch_reply:
+            state = str(payload.get("state", ""))
+            closed = SessionState.CLOSED.value
+            if state == closed and seen[0] not in ("", closed):
+                return True
 
 
 def _run_transitions(
@@ -1033,7 +1080,9 @@ def _run_transitions(
     seen = [resync.known.value if resync and resync.known else ""]
     watch: Callable[[float], bool] | None = None
     if resync is not None and confirm_sock is not None:
-        watch = partial(_watch_engine, confirm_sock, seen=seen)
+        watch = partial(
+            _watch_engine, confirm_sock, seen=seen, poll=_StatePoll(push_sock)
+        )
 
     def replan(reason: str) -> list[_Step] | None:
         """The steps from the engine's state now, or None to carry on."""
@@ -1424,6 +1473,7 @@ def _open_confirm_socket() -> zmq.Socket[bytes]:
         ENGINE_PUB_ADDR,
         TOPIC_SESSION_STATE,
         status_topic,
+        topic_session_status(SCHEDULER_WATCH_ID),
         TOPIC_STARTUP,
     )
     # Let the SUB subscription take effect before the state query

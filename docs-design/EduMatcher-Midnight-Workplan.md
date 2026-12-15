@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 open; WP-MN32–MN35 proposed. WP-MN32 (D11 part a) done 2026-12-15, uncommitted (§19.7).
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32 and WP-MN33 done 2026-12-15, uncommitted (§19.7, §19.8).
 
 ## 1. The wp19 soak
 
@@ -2094,7 +2094,7 @@ Readers know the value means "shutdown":
 
   None is armed only at start.
 
-### 19.5 Decisions (open)
+### 19.5 Decisions (Johan, 2026-12-15: both as recommended)
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -2142,3 +2142,64 @@ Tests first, each failing before the change:
 Docs: architecture book (015 message architecture, restart rule 2).
 `make _check` clean; full suite 17 672 passed, 2 skipped (151.9 s, in the
 usual range: `make_engine` already no-ops the engine module's sleep).
+
+### 19.8 WP-MN33 (X81, part (b) of D11) — done 2026-12-15 (uncommitted)
+
+**Outcome.** The three listeners without a fallback get one, each modelled
+on pm-alf-gwy's probe.
+
+- **pm-balf-gwy** (`balf_gwy/gateway.py`):
+  - every 5 s in housekeeping, `_probe_engine_sessions_if_due` sends
+    `system.gateways_request` under `BALF-PROBE-n`, while any session is
+    logged on;
+  - `_handle_session_probe` closes the sessions logged on before the probe
+    that the engine does not hold, with a WARNING naming them;
+  - the per-session close (LOGOUT, no disconnect to the engine, MN11's
+    unanswered-logon case) moved out of `_handle_engine_restart` into
+    `_drop_lost_session`, which both use;
+  - new `ClientSession.authenticated_at`;
+  - the probe's reply prefix is subscribed.
+- **pm-api-gwy** (`api_gateway/engine_client.py`, `main.py`):
+  - `EngineClient.probe_sessions()`, run every 5 s by a new task beside the
+    heartbeats, asks under a per-process prefix,
+    `API-PROBE-<random>-n`, because pm-api-gwy runs one process per
+    listener;
+  - the reply removes from `_authenticated` the ids authenticated before
+    the probe (new `_authenticated_at`) that the engine does not hold, with
+    a WARNING;
+  - their next request re-authenticates, as after a heard restart (P4).
+- **pm-scheduler** (`scheduler/main.py`):
+  - while it waits, `_watch_engine` asks the engine's state every
+    `STATE_POLL_SEC` (5 s), under its own id `SCHEDULER-WATCH`, so a reply
+    never answers `_query_engine_status`'s query;
+  - a CLOSED reply while the last state seen was another is a restart, and
+    the existing replan brings the market back;
+  - the poll is read in the same loop as `session.state`, with no drain, so
+    an operator's announced close is seen first and left alone;
+  - the new reply topic is subscribed explicitly.
+
+Tests first, each failing before the change:
+- BALF (`tests/test_balf_gwy_k11_k12.py`): a session the engine no longer
+  holds is dropped by the probe (LOGOUT, no disconnect, out of the active
+  map); a held one survives.
+- api-gwy (`tests/test_api_gateway_k13_k15.py`): an id the engine lost is
+  forgotten; an id authenticated after the probe left is kept; two
+  processes probe under different ids.
+- Scheduler (`tests/test_scheduler_closed_loop.py`):
+  - a silent restart at 15:51 is caught by the watch. The market is
+    CONTINUOUS again by 15:5x; it was caught only at 16:00–16:01 before,
+    which was the assertion's failure;
+  - an operator's early close, with the poll asking every chunk, is still
+    left alone (new; it passed, as intended).
+- Updated: `test_gateway_k16_k17.py`'s exact list of BALF subscriptions
+  gains the probe prefix.
+
+Ledger: one entry each for the BALF and api-gwy WARNINGs.
+
+Docs:
+- operator guide: BALF's LOGOUT row, api-gwy's "Stopping and restarting",
+  and the scheduler's three ways of noticing a restart;
+- architecture book: 015 restart rule 2, and 010's engine-restart row.
+
+`make _check` clean; `pm-log-cli ledger check` OK; full suite 17 679 passed,
+2 skipped.

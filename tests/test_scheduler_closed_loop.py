@@ -353,6 +353,58 @@ def test_a_silent_engine_restart_is_caught_at_the_next_transition(
     assert closes == [1]
 
 
+def test_a_silent_engine_restart_is_caught_by_the_watch_before_the_close(
+    ref: EngineRef, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """X81 (WP-MN33, D11): the engine's one-shot system.startup can be lost
+    (a small book announces before the SUB has reconnected). The scheduler
+    asks the engine's state while it waits, and a CLOSED it never saw
+    announced is a restart: the market is back within the poll, not at the
+    16:00 close."""
+    monkeypatch.setattr(sched, "STATE_POLL_SEC", 0.0)
+    bridge = _late_afternoon(ref, monkeypatch)
+    applied_at: list[tuple[str, str]] = []
+
+    def note(state: str) -> None:
+        applied_at.append((state, sched._clock.now().strftime("%H:%M")))
+
+    bridge.on_transition = note
+    sched._run_scheduled(
+        bridge,  # type: ignore[arg-type]
+        CFG,
+        confirm_sock=_SteppingEngineSub(ref),  # type: ignore[arg-type]
+        is_running=_once_after(  # type: ignore[arg-type]
+            "15:51", lambda: ref.restart(announce=False)
+        ),
+    )
+
+    reopened = [at for state, at in applied_at if state == "CONTINUOUS"][-1]
+    assert reopened < "15:54", applied_at
+    assert ref.state == "CLOSED"  # and the day still closed at 16:05
+
+
+def test_an_operator_early_close_is_left_alone_by_the_watch(
+    ref: EngineRef, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The watch's CLOSED replies follow the operator's announced close: not
+    a restart, and nothing is replayed."""
+    monkeypatch.setattr(sched, "STATE_POLL_SEC", 0.0)
+    bridge = _late_afternoon(ref, monkeypatch)
+
+    sched._run_scheduled(
+        bridge,  # type: ignore[arg-type]
+        CFG,
+        confirm_sock=_SteppingEngineSub(ref),  # type: ignore[arg-type]
+        is_running=_once_after(  # type: ignore[arg-type]
+            "15:51",
+            lambda: ref.drive("CLOSING_AUCTION", "CLOSED", command_id="OPS-1"),
+        ),
+    )
+
+    assert bridge.transitions() == []
+    assert ref.state == "CLOSED"
+
+
 def test_an_operator_early_close_is_left_alone(
     ref: EngineRef, monkeypatch: pytest.MonkeyPatch
 ) -> None:
