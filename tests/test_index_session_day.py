@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import zmq
 
 import edumatcher.index.main as index_main
 from edumatcher.index.config_loader import IndexRuntimeConfig
@@ -287,3 +288,25 @@ def test_a_pre_open_status_after_a_restart_drops_a_day_that_never_closed(
         assert second._indices["EDU100"].day is None
     finally:
         second.close()
+
+
+class _DownSock(_Sock):
+    def send_multipart(self, frames: list[bytes]) -> None:
+        raise zmq.Again()
+
+
+def test_a_request_the_stopping_engine_cannot_take_leaves_the_warning_to_its_deadline(
+    proc: index_main.IndexProcess, caplog: pytest.LogCaptureFixture
+) -> None:
+    """X79 (wp22, WP-MN31): at the final stop the engine's EOD makes pm-index
+    ask at once, the engine is gone, and the send failed with a WARNING of
+    its own. Only 3 s without an answer is worth one."""
+    _status(proc, "CONTINUOUS")
+    _eod(proc)
+    proc._engine_push = _DownSock()
+    now = time.monotonic()
+    with caplog.at_level(logging.WARNING, logger=index_main.log.name):
+        proc._ask_session_status(now)
+        assert caplog.records == []
+        proc._ask_session_status(now + index_main._SESSION_STATUS_WARNING_SEC + 0.1)
+    assert [r.getMessage()[:43] for r in caplog.records] == [_NO_STATUS]

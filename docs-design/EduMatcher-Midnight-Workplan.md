@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN30 done 2026-12-15, uncommitted (§18.15–§18.17).
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done; next MN24, then the wp23 soak.
 
 ## 1. The wp19 soak
 
@@ -1951,3 +1951,34 @@ from `v_samples_raw` (`tools/soak/verdict.py`, `lags`).
 - `make _check` clean; full suite 17 668 passed, 2 skipped. (A `black` run
   over `tools/soak` also reformatted four other scripts; that was reverted,
   as outside this WP.)
+
+### 18.18 WP-MN31 (X79, X80) — done 2026-12-15 (uncommitted)
+
+**Outcome.**
+- **X79, pm-index.** A session-status request the engine cannot take
+  (`zmq.Again`) is logged at DEBUG, and it no longer sets the
+  warning-logged flag (`IndexProcess._request_session_status`,
+  `index/main.py`). The one WARNING is `_ask_session_status`'s, after 3 s
+  without an answer (MN15). Before, the failed send's own WARNING also used
+  up that flag. The `could not request engine session status` ledger entry is
+  removed (`log_ledger/entries/index.yaml`).
+- **X80, swarm.** An untagged ALF error names its gateway:
+  `[AI055] ALF error: MAX_ERRORS …` (`ai_trader/transport.py`, `_to_event`).
+  The ledger entry's template and explanation are updated
+  (`log_ledger/entries/ai_trader.yaml`).
+
+Tests first, each failing before the change:
+- `test_a_request_the_stopping_engine_cannot_take_leaves_the_warning_to_its_deadline`
+  (`tests/test_index_session_day.py`). The failed send logged the WARNING at
+  once; now nothing is logged at once, and one "has not been received"
+  WARNING after 3 s.
+- `test_an_untagged_alf_error_names_the_gateway`
+  (`tests/test_ai_trader_alf_transport.py`).
+- `tests/test_ai_trader_agent.py`'s `_refusal` helper passed `None` as the
+  session. It now passes a real `_Session`, because `_to_event` reads its
+  gateway id.
+
+`make _check` clean; `pm-log-cli ledger check` OK; full suite 17 670 passed,
+2 skipped. **All of §18's work packages are done** (MN25–MN31). Left:
+- MN24, the two review passes;
+- wp23, with the live checks named in §18.11, §18.15 and §18.16.

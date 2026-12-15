@@ -734,9 +734,9 @@ class IndexProcess:
                 make_session_state_request_msg(_SESSION_STATUS_GATEWAY_ID)
             )
         except zmq.Again as exc:
-            if not self._session_status_warning_logged:
-                log.warning("could not request engine session status: %s", exc)
-                self._session_status_warning_logged = True
+            # Every engine stop does this (its EOD comes as it goes): the
+            # warning is _ask_session_status's, after 3 s unanswered (X79).
+            log.debug("could not request engine session status: %s", exc)
 
     def _handle_session_status(self, payload: dict[str, Any]) -> None:
         try:

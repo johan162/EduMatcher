@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from collections.abc import Generator
@@ -587,3 +588,20 @@ def test_a_participant_refused_at_logon_is_retried(exchange: _Exchange) -> None:
         exchange.serve(0.05)
     assert events == [("AI001", SessionEvent(True))] and t.is_up("AI001")
     t.close()
+
+
+def test_an_untagged_alf_error_names_the_gateway(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """X80 (wp22, WP-MN31): 26 MAX_ERRORS lines could not be tied to a
+    participant from the log."""
+    from edumatcher.alf_client.protocol import parse_response
+
+    s = _Session(AlfConnection("127.0.0.1", 1, "AI055", "x"))
+    msg = parse_response("ERR|CODE=MAX_ERRORS|DETAIL=Too many protocol errors - disconnecting")  # fmt: skip
+    assert msg is not None
+    with caplog.at_level(logging.WARNING):
+        assert AlfTransport._to_event(s, msg) is None
+    assert [r.getMessage() for r in caplog.records] == [
+        "[AI055] ALF error: MAX_ERRORS Too many protocol errors - disconnecting"
+    ]

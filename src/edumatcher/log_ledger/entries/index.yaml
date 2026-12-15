@@ -52,16 +52,6 @@
 # --- engine session ----------------------------------------------------------
 
 - logger: edumatcher.index.main
-  template: "could not request engine session status: %s"
-  level: WARNING
-  explanation: >
-    pm-index could not send its request for the engine's session state,
-    because the engine is not accepting messages. It keeps asking; index
-    updates show an unknown session phase until the engine answers.
-  actions:
-    - "Check that pm-engine is running (`pm-opctl-cli list`)."
-
-- logger: edumatcher.index.main
   template: "engine session status has not been received; index updates may report an unknown current phase until the engine replies"
   level: WARNING
   explanation: >

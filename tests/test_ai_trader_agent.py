@@ -793,12 +793,14 @@ class TestHaltClockScale:
 
 def _refusal(line: str) -> Any:
     """The event the real transport makes of a pm-alf-gwy line."""
-    from edumatcher.ai_trader.transport import AlfTransport
+    from edumatcher.ai_trader.transport import AlfTransport, _Session
+    from edumatcher.alf_client.connection import AlfConnection
     from edumatcher.alf_client.protocol import parse_response
 
     msg = parse_response(line)
     assert msg is not None
-    return AlfTransport._to_event(None, msg)  # type: ignore[arg-type]
+    session = _Session(AlfConnection("127.0.0.1", 1, "AI001", "x"))
+    return AlfTransport._to_event(session, msg)
 
 
 def _deliver(agent: Agent, event: Any, now: float = 0.0) -> None:

@@ -166,12 +166,12 @@
     - "If one agent keeps losing it, read pm-alf-gwy's rows for that gateway id (slow client, too many errors)."
 
 - logger: edumatcher.ai_trader.transport
-  template: "ALF error: %s %s"
+  template: "[%s] ALF error: %s %s"
   level: WARNING
   explanation: >
     pm-alf-gwy refused a command it could not tie to any of the agent's
-    orders, with the code and detail in the message. Nothing reached the
-    engine.
+    orders, or ended the session, for the agent in brackets, with the code
+    and detail in the message. Nothing reached the engine.
   actions:
     - "If it repeats, make sure the agents and pm-alf-gwy run the same EduMatcher release."
 

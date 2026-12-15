@@ -431,7 +431,12 @@ class AlfTransport:
             # A command the gateway refused before it reached the engine.
             tag = m.get("TAG") or None
             if tag is None:
-                log.warning("ALF error: %s %s", m.get("CODE"), m.get("DETAIL"))
+                log.warning(
+                    "[%s] ALF error: %s %s",
+                    s.conn.gateway_id,
+                    m.get("CODE"),
+                    m.get("DETAIL"),
+                )
                 return None
             # A refused AMEND or CANCEL names its RTAG, prefixed by what it
             # was; anything else names the order's (or the OCO's) own tag.
