@@ -278,3 +278,46 @@ def test_a_malformed_news_inject_is_refused(news: dict[str, object]) -> None:
     topic, ack = decode(frames[-1])
     assert topic == "sim.command_ack.OPS01" and ack["accepted"] is False
     assert sim.news.seq == 0  # nothing published
+
+
+def test_an_engine_restart_while_open_makes_no_overnight_move() -> None:
+    """X77 (wp22, WP-MN29, D10): the restarted engine comes up CLOSED and the
+    scheduler catches it up through PRE_OPEN within a second. That CLOSED is
+    the restart's, not a close: the values stay. The next real close moves
+    them as before."""
+    sim = _sim()
+    sim.on_session("CONTINUOUS", NOW + 600, NOW - 300)
+    before = dict(sim.model.log_values)
+    sim.engine_restarted(NOW)
+    sim.on_session_status(_status(state="CLOSED"), NOW + 0.1)
+    sim.on_session("PRE_OPEN", None, NOW + 0.5)
+    sim.on_session("OPENING_AUCTION", None, NOW + 0.6)
+    sim.on_session("CONTINUOUS", NOW + 600, NOW + 0.7)
+    assert sim.model.log_values == before
+    sim.on_session("CLOSING_AUCTION", None, NOW + 600)
+    sim.on_session("CLOSED", None, NOW + 610)
+    sim.on_session("PRE_OPEN", None, NOW + 3000)
+    assert sim.model.log_values != before
+
+
+def test_an_engine_restart_while_closed_keeps_the_overnight_move() -> None:
+    sim = _sim()
+    sim.on_session("CLOSING_AUCTION", None, NOW - 100)
+    sim.on_session("CLOSED", None, NOW - 90)
+    before = dict(sim.model.log_values)
+    sim.engine_restarted(NOW)
+    sim.on_session_status(_status(state="CLOSED"), NOW + 0.1)
+    sim.on_session("PRE_OPEN", None, NOW + 0.5)
+    assert sim.model.log_values != before
+
+
+def test_a_restart_left_closed_until_the_next_day_keeps_its_overnight_move() -> None:
+    """Restarted in the closing auction after its end was due, the engine
+    stays CLOSED: the next morning's PRE_OPEN is a real open."""
+    sim = _sim()
+    sim.on_session("CLOSING_AUCTION", None, NOW - 10)
+    before = dict(sim.model.log_values)
+    sim.engine_restarted(NOW)
+    sim.on_session_status(_status(state="CLOSED"), NOW + 0.1)
+    sim.on_session("PRE_OPEN", None, NOW + 3000)
+    assert sim.model.log_values != before

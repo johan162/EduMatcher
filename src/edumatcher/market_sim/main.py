@@ -105,6 +105,9 @@ STATE_FILE = DATA_DIR / "market_sim_state.json"
 DEFAULT_DAY_SEC = 6.5 * 3600
 HEARTBEAT_SEC = 1.0
 SAVE_SEC = 10.0
+#: How soon after an engine restart a move out of CLOSED is the scheduler's
+#: catch-up (about half a second in wp22) rather than a new day's open.
+CATCH_UP_SEC = 60.0
 #: How long to wait for the engine's previous closes before falling back to
 #: the configuration's last prices.
 STARTUP_WAIT_SEC = 3.0
@@ -202,6 +205,10 @@ class MarketSim:
         self.phase_since: float | None = None
         self.next_at: float | None = None
         self._last_step: float | None = None
+        #: When the engine restarted while the market was open: its CLOSED
+        #: is the restart's, and the scheduler's catch-up out of it is no
+        #: new day (X77).
+        self._restarted_open_at: float | None = None
 
     # --- session ----------------------------------------------------------------
     def on_session(
@@ -227,12 +234,24 @@ class MarketSim:
         self.phase_since = now if previous is not None else since
         self.next_at = next_at
         if previous == "CLOSED":
-            self.model.overnight()
-            log.info("overnight move applied")
+            restarted, self._restarted_open_at = self._restarted_open_at, None
+            if restarted is not None and now - restarted <= CATCH_UP_SEC:
+                log.info("no overnight move: catching up after an engine restart")
+            else:
+                self.model.overnight()
+                log.info("overnight move applied")
         if state == "CONTINUOUS":
             self._last_step = now
         self._prune_news(now)
         return True
+
+    def engine_restarted(self, now: float) -> None:
+        """The engine restarted: re-read its session until it answers. A
+        restart while the market was open comes up CLOSED and is caught up
+        to the schedule at once, which must not count as a night."""
+        if self.session not in (None, "CLOSED"):
+            self._restarted_open_at = now
+        self.session = None
 
     def on_session_status(self, payload: dict[str, Any], now: float) -> bool:
         """Follow the engine's answer to a session-state request: the phase,
@@ -570,7 +589,7 @@ class Runner:
             self.sim.on_session_status(payload, now)
         elif topic == TOPIC_STARTUP_RECOVERY:
             log.warning("engine restarted; re-reading its session")
-            self.sim.session = None  # asked again until it answers
+            self.sim.engine_restarted(now)  # asked again until it answers
 
 
 def observe_engine(path: Path, frames: list[bytes], ts_ns: int) -> None:

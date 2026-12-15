@@ -57,7 +57,11 @@ For each symbol, one step of trading time Δ (in days) moves the log value by
   83.97`) and recorded in `market_sim_news.db`'s `value_jumps` table, so
   you can see afterwards how the market followed it.
 - When the exchange reopens after a close, one extra move with
-  `overnight_fraction` of a day's variance is applied.
+  `overnight_fraction` of a day's variance is applied. An engine restart
+  during the trading day is not a close: the restarted engine starts
+  `CLOSED` and the scheduler brings it back to the current phase at once,
+  and the model logs `no overnight move: catching up after an engine
+  restart` instead.
 
 The model steps only during continuous trading. A day's variance accrues over
 the continuous phase *as the engine reports it* — from its start to the

@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28 done 2026-12-15, uncommitted (§18.15).
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28 and WP-MN29 done 2026-12-15, uncommitted (§18.15, §18.16).
 
 ## 1. The wp19 soak
 
@@ -1898,3 +1898,38 @@ Docs:
 
 `make _check` clean; `pm-log-cli ledger check` OK; full suite 17 664
 passed, 2 skipped. A live check is wp23's criterion (§18.11).
+
+### 18.16 WP-MN29 (X77, D10) — done 2026-12-15 (uncommitted)
+
+**Outcome.** No message marks the scheduler's catch-up, so pm-market-sim
+infers it.
+- `MarketSim.engine_restarted(now)`, called on `system.startup_recovery`,
+  records the restart time when the market was open (any phase but CLOSED).
+  It replaces `session = None`.
+- When the market next leaves CLOSED within `CATCH_UP_SEC` (60 s) of such a
+  restart, the overnight move is skipped. The log says "no overnight move:
+  catching up after an engine restart". wp22's catch-up left CLOSED 0.3 s
+  after the restart (§18.6).
+- The overnight move still applies:
+  - after a real close;
+  - after a restart while CLOSED;
+  - after a restart that leaves the engine CLOSED until the next open (in
+    the closing auction after its end was due).
+
+The catch-up auction itself is unchanged (D10).
+
+The plan named the rule "only after a close it saw". That is not enough,
+because pm-market-sim restarting during the night sees no close either, and
+it must still move at the open. Hence the narrower rule.
+
+Tests (`tests/test_market_sim_main.py`):
+- `test_an_engine_restart_while_open_makes_no_overnight_move`. It failed
+  first, on the missing method; the behaviour it replaces is wp22's measured
+  move. It also checks that the next real close still moves the values.
+- `test_an_engine_restart_while_closed_keeps_the_overnight_move`.
+- `test_a_restart_left_closed_until_the_next_day_keeps_its_overnight_move`.
+
+Docs: operator guide (market, 090 market model), the overnight-move bullet.
+`make _check` clean; `pm-log-cli ledger check` OK (the new line is INFO);
+full suite 17 667 passed, 2 skipped. A live check: wp23's restart logs the
+new line and no "overnight move applied" at the restart.
