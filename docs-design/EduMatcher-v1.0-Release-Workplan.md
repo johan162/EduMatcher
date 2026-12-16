@@ -1,8 +1,8 @@
 # EduMatcher v1.0.0 — release workplan (2026-12-16)
 
 Status: planned 2026-12-16 from 0.91.1 (`031401b84` + docs). Decisions
-R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01–WP-REL04 done
-2026-12-16 (WP-REL04 uncommitted, §4).
+R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01–WP-REL05 done
+2026-12-16 (WP-REL05 uncommitted, §4).
 
 ## 1. Where 1.0.0 starts from
 
@@ -49,7 +49,7 @@ a reference price), L039's fix, CR08–CR12, CR14–CR18, and MU's L3 loop
 | 2 | WP-REL02 | L043, test-first: the price-level orders filter refuses an off-grid price; an amend's qty must be an integer; the generated `from_dict` refuses non-integral ticks (msgen template plus regeneration) | Tests that fail today pass; full suite; `make _check`; reference manual reject codes updated | ☑ 2026-12-16 |
 | 3 | WP-REL03 | CR05 review: `config.py`, `config_include.py`, `config_artifact.py`, `config_coerce.py`, `config_deploy.py` (component-review skill), then its WPs | Review document plus all WPs done | ☑ 2026-12-16 |
 | 4 | WP-REL04 | CR06 review: dash-gui, then its WPs | as above | ☑ 2026-12-16 |
-| 5 | WP-REL05 | CR07 review: config-gui (writes pm-config-deploy's input), then its WPs | as above | ☐ |
+| 5 | WP-REL05 | CR07 review: config-gui (writes pm-config-deploy's input), then its WPs | as above | ☑ 2026-12-16 |
 | 6 | WP-REL06 | L039 for 1.0: a security passage in the operator guide (which ports are internal, that gateways enforce authentication, the engine trusts its PUSH socket); For-Later L039 row → "Documented for 1.0; fix 1.x" | Guide text checked against `engine/main.py`'s request handlers | ☐ |
 | 7 | WP-REL07 | Quiz: re-map every question's `book_refs` to the split operator-guide paths; quizgen validation for refs that resolve to nothing | 0 unresolved refs; a test that fails on a dangling ref | ☐ |
 | 8 | WP-REL08 | Re-run training guide chapters 01–05 and 08–15 against the current code (container run, as the 2026-11-19 pass did) | Every command runs as printed; doc fixes recorded in the training review | ☐ |
@@ -138,4 +138,19 @@ recommended. WP-DSH01–04 are done:
   takes 2.7 s, against 7.6 s before.
 
 New For-Later L047 (the shared LALF client). `npm test` 523 passed.
+
+**WP-REL05 (2026-12-16).** CR07 reviewed:
+`reviews/EduMatcher-Config-GUI-Review-2026-12.md`.
+- **Round trip.** Importing and re-exporting all 32 example configurations
+  changes no compiled value.
+- **WP-CGU01.** Import now reads quoted numbers as the engine does. Before,
+  opening a file and saving it unchanged replaced 7 / 250 / 2 with 0.5 / 20 /
+  1. It also notes every value it cannot read.
+- **WP-CGU02.** A port collision and an API key for an unknown participant
+  now block Download. pm-cverifier treats both as errors (M018, M022), so
+  `pm-config-deploy` refused the downloaded file.
+- **WP-CGU03.** Verify lists pm-cverifier's errors and warnings, and says
+  whether deploy will accept the file.
+
+No decisions were needed. `npm test` 228 passed.
 
