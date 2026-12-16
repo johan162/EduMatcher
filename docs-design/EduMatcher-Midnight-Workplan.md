@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done. wp23 soak planned and started 2026-12-15 11:50 (§20): engine held down ~60 s at 13:57, pm-market-sim killed at 15:57. wp23 analysed 2026-12-15 (§21): MN28–MN35 confirmed live (engine down 65 s, 0 MAX_ERRORS, all 300 AI gateways KILL within 0.56 s of logon, 0 restored orders left live, SHUTDOWN checkpoints, no false scheduler restart). Forensics 52/53; the FAIL is an oracle bug (X84, E6). Product finding X85: after a pm-market-sim restart pm-mm-bot stops following the values (reproduced; mechanism open). Decisions D13–D15 taken as recommended 2026-12-15. WP-MN36–MN37 done 2026-12-15, uncommitted (§21.7–§21.8): E6 0/14 on wp23; X85 was ZeroMQ dropping resent subscriptions past a SUB's send HWM, fixed in make_subscriber. Next: wp24 soak (D15), planned 2026-12-15 22:50 (§22): engine held down ~60 s at 00:57, pm-market-sim killed at 02:57.
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done. wp23 soak planned and started 2026-12-15 11:50 (§20): engine held down ~60 s at 13:57, pm-market-sim killed at 15:57. wp23 analysed 2026-12-15 (§21): MN28–MN35 confirmed live (engine down 65 s, 0 MAX_ERRORS, all 300 AI gateways KILL within 0.56 s of logon, 0 restored orders left live, SHUTDOWN checkpoints, no false scheduler restart). Forensics 52/53; the FAIL is an oracle bug (X84, E6). Product finding X85: after a pm-market-sim restart pm-mm-bot stops following the values (reproduced; mechanism open). Decisions D13–D15 taken as recommended 2026-12-15. WP-MN36–MN37 done 2026-12-15, uncommitted (§21.7–§21.8): E6 0/14 on wp23; X85 was ZeroMQ dropping resent subscriptions past a SUB's send HWM, fixed in make_subscriber. wp24 soak (D15) run 2026-12-15 22:50 (§22) and analysed 2026-12-16 (§23): forensics 53/53, every criterion met; MN36 and MN37 confirmed live (prices follow the values after a pm-market-sim restart: share 0.86, end gap 0.16 %). No new finding. Open: D16 (close the soak series).
 
 ## 1. The wp19 soak
 
@@ -2601,7 +2601,7 @@ fix −11.07 % and +10.26 % on SNOW and AVB).
 
 | Item | Value |
 |---|---|
-| Image | `localhost/edumatcher-ai-sim:0.91.1-wp24`, built by `tools/soak/build-image.sh wp24` from the commit that holds WP-MN36–MN37 (D15) |
+| Image | `localhost/edumatcher-ai-sim:0.91.1-wp24` from commit `031401b84` (WP-MN36–MN37, D15), built 2026-12-15 22:24 by `tools/soak/build-image.sh wp24`; `make_subscriber`'s `SNDHWM` 0 checked inside the image |
 | Run | 2026-12-15 22:50 → 2026-12-16 05:50 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 06:40. Run root `~/soaks/wp24-runs`, timer `edumatcher-wp24-soak` |
 | Phases | Continuous trading :51:39–:07:54 of each hour (start minute :50, as wp22/wp23); 23:51:39–00:07:54 crosses midnight |
 | Kill 1 | `pm-engine` SIGTERM, `long`, requested 00:57: down ~60 s, inside the 00:51:39–01:07:54 session, after midnight (the X62 case, with a session that started after midnight) |
@@ -2637,3 +2637,73 @@ fix −11.07 % and +10.26 % on SNOW and AVB).
 
 Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp24-runs --previous ~/soaks/wp23-runs`,
 then the soak skill's steps.
+
+## 23. The wp24 soak — analysed 2026-12-16
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.91.1-wp24`, commit `031401b84`: WP-MN36–MN37, as planned in §22 |
+| Run | 2026-12-15 22:50:41 → 2026-12-16 05:50:52 CET, overnight; forensics until 06:40:25 (exit 0) |
+| Restarts | `pm-engine` SIGTERM 00:58:07 (`long`, requested 00:57), down **65.2 s**, restored 8 158 orders in 0.24 s, back in phase 0.939 s, all 300 ALF sessions back in 1.0 s, first trade 0.917 s (H6). `pm-market-sim` SIGTERM 02:57:34, "resuming at step 4174" 02:57:55 (21 s) |
+| Health | 19 of 19 processes running after each kill; no new WARNING template (verdict §7) |
+| Forensics | **53 PASS, 6 INFO, 0 FAIL** (wp23: 52 + E6 FAIL). E6 clean across the engine restart's KILLs: MN36 confirmed |
+
+Verdict: every §22 criterion is met. MN36 (E6) and MN37 (X85) are
+confirmed live, and MN28–MN35 hold a second time. No new finding.
+
+### 23.1 The pass criteria of §22
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**, 1 restart in H6: met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **65.2 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` in pm-ai-swarm | **0**; 0 AUTH_TIMEOUT: met |
+| Every AI gateway that holds orders KILLs within 2 s of its first logon | **300 of 300**; logon → KILL p50 0.352 s, p99 0.514 s, max **0.519 s** (wp23 0.563 s): met |
+| **D13:** every restored AI order ended by the end of its owner's first KILL after the restart; none live afterwards | All **8 158** restored orders have a final event after the restart; **0** AI orders end after their owner's KILL ack (timed by the event's engine ULID); 0 live. AI: 7 636 KILL_SWITCH, 48 filled, 18 cancelled by their owner, 5 INSUFFICIENT_LIQUIDITY, 2 OCO sibling; MM01: 449 (quote replaced, leg filled, cancelled, filled). 28 AI orders show a refused cancel *after* their fill ("Order not found", or "Gateway not connected" before the logon); each one's end is the fill: met |
+| pm-market-sim "no overnight move: catching up after an engine restart" | 00:59:13.488, 0.5 s after `engine start (run 2)`; the 7 "overnight move applied" are each day's :51:05 open: met |
+| pm-scheduler one "engine restarted; bringing it from CLOSED", no "engine is in CLOSED, not …" | 1 (00:59:13.476) and 0; 0 "no longer holds", 0 "could not request engine session status": met |
+| 300 SHUTDOWN checkpoints | **300** at 00:58 (and 300 at the run's own stop 05:50, as wp23); 600 STARTUP, 11 400 PHASE: met |
+| pm-market-sim back within ~60 s from its saved state, no overnight move | **21 s**, resumed at step 4174, no overnight move at 02:57: met |
+| **Prices follow the values after the restart** (median share after 300 s ≥ 0.8) | **0.86** (60 s: 0.98) over 26 jumps ≥ 1 %, 3 followed by less than half (wp23 **0.03**, 20 of 25). Before 02:57:34: 0.97 over 67. By UTC hour after the restart: 0.84, 0.86, 0.77, 0.95, 0.84 against 0.84–1.17 before: met |
+| Median gap last trade ↔ value at the end ≤ 0.5 % | **0.16 %** (p90 1.26 %, max 10.48 %); wp23 2.05 %, wp22 0.17 % (p90 0.76 %): met. The widest gaps (JCI, KO, HUM, AVB, KMI) have no value jump at all: the value's drift after the last trade, not stale quoting |
+| STOP_LIMIT collar refusals ≤ 3 % | **1.97 %** (544 of 27 595; wp23 2.44 %): met |
+| No new WARNING template that §21 does not explain | verdict §7: none. "Ended the L2 halt on BR / L1 halt on CMCSA at the restart" is X57's existing line: met |
+
+Method: end values from `market_sim_state.json`, last trades from
+clearing's `trade_events` (ticks / 100); jump shares as §21.3
+(`value_jumps` against clearing's trades, cut at the kill's minute);
+D13 from the audit's `system.recovery_item` lines of run 2 and each
+order's last `stats.order_events` row, timed by its `msg_id` *(measured)*.
+
+### 23.2 Observations
+
+- **MU's L3 loop again (D14, by design).** The seeded +16.8 % value jump
+  comes at 02:07:32, in day 4's last seconds as in wp22/wp23. Day 6
+  opened at 267.42 and at 04:07:24 printed 206.14 straight after 263.48;
+  day 7 opened around 206.2 at 04:52:20 and printed 263.06 one second
+  later, its last MU trade of the run. The dynamic collar refused 835
+  orders priced around 206 (04:06–04:14, reference 267.44) and 1 460
+  around 263 (day 7's open, reference 206.14). That explains pm-monitor's one
+  `reject_pct_5m WARN 11.6 > 10` (04:13:51) and the 11 reject-breaker
+  trips (04:52–04:53). L3 halts: 2 (wp23 6). LIMIT collar refusals
+  0.41 % (0.44 %).
+- **Outage noise as wp23, scaled by the outage.** INTERNAL_ERROR
+  (ENGINE_UNAVAILABLE) 7 544 (7 680), AUTH_REQUIRED 840 (895), both
+  inside the 65 s outage and the second after it. "cancel … never
+  answered; forgetting it" **0** (wp23 56): the only retries are 8
+  "sending it again" for two OCOs (AI154, AI215) during the outage.
+- **Halts and reopens.** 2 525 halts (L1 2 459, L2 64, L3 2); reopen
+  no-cross 37 of 2 522 (**1.5 %**; wp23 0.8 %). Small counts, not
+  attributed.
+- **Lags** (overnight host; wp23 daytime): `stats.feed_lag_ms` p99 685
+  ms (633), `audit` 150 (161), `clearing` 300 (234),
+  `gwy.order_ack_ms_p99` 197 (279), `engine.queue_ms_p99` 330 (505),
+  `engine.handle_us_p99` 2 929 µs (3 033). Nothing out of line.
+
+### 23.3 Decisions
+
+| # | Question | Recommendation |
+|---|---|---|
+| D16 | wp24 confirms every fix of this workplan (X62–X85) across midnight, an engine restart held down 65 s and a pm-market-sim restart. Close the Midnight soak series? | Yes. Next soak only for a new theme; MU's L3 loop stays with the next AI-sim tuning round (D14) |
+
+No work packages.
