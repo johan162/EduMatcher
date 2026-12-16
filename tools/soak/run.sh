@@ -19,7 +19,7 @@
 #              (without it, 0-60 s by chance: wp22 24 s, MN28's case needs 25+)
 set -Eeuo pipefail
 
-usage() { sed -n '2,/^set /{/^#/p}' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-2}"; }
+usage() { sed -n '2,/^set /s/^# \{0,1\}//p' "$0"; exit "${1:-2}"; }
 
 root= image= traders=300 hours=7 speed=24 start=2026-12-07T08:55
 kills=()
