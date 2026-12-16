@@ -8,6 +8,7 @@ The full build (pandoc, xelatex, Chrome) runs in miquiz-docs.yml and with
 from __future__ import annotations
 
 import importlib.util
+import os
 import shutil
 import re
 import subprocess
@@ -263,6 +264,49 @@ def test_the_epub_gets_a_real_date() -> None:
     epub_rule = makefile.split("$(BOOK_EPUB):", 1)[1].split("\n\n", 1)[0]
     assert '--metadata date="$(shell date -u +%Y-%m-%d)"' in epub_rule
     assert 'date="v$(VERSION)' not in epub_rule
+
+
+@pytest.mark.parametrize("invalid", ["", "miquiz-handbook.epub", "miquiz-student.epub"])
+def test_ci_checks_each_epub_and_stops_on_failure(tmp_path: Path, invalid: str) -> None:
+    workflow = ROOT.parent / ".github" / "workflows" / "miquiz-docs.yml"
+    if not workflow.exists():
+        pytest.skip("outside the EduMatcher repository")
+    text = workflow.read_text(encoding="utf-8")
+    match = re.search(
+        r"      - name: Check the EPUBs\n        run: \|\n((?:          .*\n)+)",
+        text,
+    )
+    assert match is not None
+    script = "\n".join(line[10:] for line in match.group(1).splitlines())
+    books = tmp_path / "dist" / "docs"
+    books.mkdir(parents=True)
+    names = ["miquiz-handbook.epub", "miquiz-student.epub"]
+    for name in names:
+        (books / name).touch()
+    checker = tmp_path / "epubcheck"
+    checker.write_text(
+        '#!/bin/sh\n[ "$#" -eq 1 ] || exit 2\n'
+        'echo "$1" >> "$CHECKED"\n[ "${1##*/}" != "$INVALID" ]\n',
+        encoding="utf-8",
+    )
+    checker.chmod(0o755)
+    checked = tmp_path / "checked"
+    done = subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", script],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}:{os.environ['PATH']}",
+            "CHECKED": str(checked),
+            "INVALID": invalid,
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    expected = names[: names.index(invalid) + 1] if invalid else names
+    assert checked.read_text().splitlines() == [f"dist/docs/{n}" for n in expected]
+    assert (done.returncode == 0) == (invalid == "")
 
 
 def test_the_student_handout_targets_both_formats() -> None:
