@@ -2804,7 +2804,7 @@ ADMIN to engine: every resting order for one symbol, across every gateway, optio
 |---|---|---|---|---|
 | `gateway_id` | `string` | required | max_len 32 | The ADMIN participant asking, and the reply's correlation key — not a filter on whose orders come back. |
 | `symbol` | `string` | required | max_len 16 | Instrument to inspect. |
-| `price` | `float` | omitted when unset | unit `display_price` | Narrow to orders resting at exactly this price. Omitted or null returns every resting order for the symbol, across all price levels. |
+| `price` | `float` | omitted when unset | unit `display_price` | Narrow to orders resting at exactly this price. A price off the symbol's tick grid is refused, not rounded. Omitted or null returns every resting order for the symbol, across all price levels. |
 
 **See also:** `order.price_level_orders.{GW_ID}`, `order.orders_request`, `book.{symbol}`
 
@@ -2816,7 +2816,7 @@ ADMIN to engine: every resting order for one symbol, across every gateway, optio
 
 **Since:** 1.0
 
-Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request — every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. Empty, with rejected=true and a reason, when the requester is not an ADMIN participant or the symbol is unknown.
+Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request — every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. Empty, with rejected=true and a reason, when the requester is not an ADMIN participant, the symbol is unknown, or the price filter is not a number on the symbol's tick grid.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|

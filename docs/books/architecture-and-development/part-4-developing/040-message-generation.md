@@ -881,7 +881,7 @@ row). Skip the frames:
 from edumatcher.models.generated.trade import TradeExecuted
 from edumatcher.models.generated._runtime import MessageValidationError
 
-trade = TradeExecuted.from_dict(row)     # coerces, never raises on a rule
+trade = TradeExecuted.from_dict(row)     # coerces; refuses only fractional ticks
 try:
     trade.validate()
 except MessageValidationError as exc:

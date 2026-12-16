@@ -1,7 +1,8 @@
 # EduMatcher v1.0.0 — release workplan (2026-12-16)
 
 Status: planned 2026-12-16 from 0.91.1 (`031401b84` + docs). Decisions
-R-D1–R-D8 taken by Johan on 2026-12-16. No WP started.
+R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01 and WP-REL02 done
+2026-12-16, uncommitted (§4).
 
 ## 1. Where 1.0.0 starts from
 
@@ -44,8 +45,8 @@ a reference price), L039's fix, CR08–CR12, CR14–CR18, and MU's L3 loop
 
 | # | WP | What | Exit | Status |
 |---|---|---|---|---|
-| 1 | WP-REL01 | Confirm the R-D5 decisions in each review document and in memory. Text only | Every "(confirm)" is replaced by "confirmed 2026-12-16" | ☐ |
-| 2 | WP-REL02 | L043, test-first: the price-level orders filter refuses an off-grid price; an amend's qty must be an integer; the generated `from_dict` refuses non-integral ticks (msgen template plus regeneration) | Tests that fail today pass; full suite; `make _check`; reference manual reject codes updated | ☐ |
+| 1 | WP-REL01 | Confirm the R-D5 decisions in each review document and in memory. Text only | Every "(confirm)" is replaced by "confirmed 2026-12-16" | ☑ 2026-12-16 |
+| 2 | WP-REL02 | L043, test-first: the price-level orders filter refuses an off-grid price; an amend's qty must be an integer; the generated `from_dict` refuses non-integral ticks (msgen template plus regeneration) | Tests that fail today pass; full suite; `make _check`; reference manual reject codes updated | ☑ 2026-12-16 |
 | 3 | WP-REL03 | CR05 review: `config.py`, `config_include.py`, `config_artifact.py`, `config_coerce.py`, `config_deploy.py` (component-review skill), then its WPs | Review document plus all WPs done | ☐ |
 | 4 | WP-REL04 | CR06 review: dash-gui, then its WPs | as above | ☐ |
 | 5 | WP-REL05 | CR07 review: config-gui (writes pm-config-deploy's input), then its WPs | as above | ☐ |
@@ -61,3 +62,49 @@ WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
 free. WP-REL11 needs every earlier WP committed. WP-REL12 changes GitHub
 and is run by Johan.
+
+## 4. Outcomes
+
+**WP-REL01 (2026-12-16).** Each R-D5 decision now reads "confirmed by Johan
+2026-12-16 (v1.0 release plan R-D5)": the Models review (status, §7), the
+Opctl review (status, §7, and WP-OPC's entrypoint change, which tolerates a
+`pm-opctl-cli start` exit 1), the Admin Commands review (status, §7), the
+New-Symbol review (status, §7), the Audit Replay review (status) and the API
+Gateway review (status, §7 Q4 and the WP-AGW05 outcome: an unanswered role
+lookup is `503 ENGINE_UNAVAILABLE`). The CR01–CR04 rows of the Remaining
+Component Reviews workplan say the same; CR01's row still said "WP-RPL01–10
+open, Q1–Q4 pending" and now records them done. Project memory follows.
+Left as they were, because R-D5 does not name them: the Log Server review's
+two WP-LOG05 choices "to confirm" and the Audit GUI workplan's AGF136–141,
+AGF164–167, AGF170/171/173 and AGF178/181.
+
+**WP-REL02 (2026-12-16).** L043 fixed, test-first. 14 new tests; 10 failed
+first, each for the reason L043 gives (an amend of `qty` 10.7 was
+acknowledged as 10, `qty` inf raised `OverflowError` out of the handler, an
+off-grid filter answered with a neighbouring level, a non-numeric filter
+raised `ValueError` out of the handler, `from_dict` truncated 15000.5 and
+raised a bare `OverflowError`/`ValueError` on inf/nan).
+
+- `Engine._handle_amend` refuses a float `qty` with a fractional part, inf
+  and nan with `INVALID_VALUE` "Amend quantity must be an integer". A whole
+  float (`80.0`) and an integer string still amend.
+- `Engine._handle_price_level_orders_request` converts the filter with
+  `to_ticks_exact`: an off-grid price is answered `rejected=true` with the
+  `TickViolation` text, a non-number with "Price filter is not a number".
+- `models/generated/_runtime.py` gains `as_ticks`, which raises
+  `MessageValidationError` for a fractional or non-finite tick count;
+  msgen's `_COERCE["ticks"]` is `_as_ticks`, so every generated `from_dict`
+  and `make_*_unchecked` uses it. Its `_dict_entry` learnt black's
+  three-line conditional, which the longer call needed in `order.py`.
+  Cost: +18 ns per tick field (`as_ticks` 50 ns against `int` 32 ns;
+  `OrderNew.from_dict` 3.8 µs).
+- Docs: the spec's price filter and reply text (message reference
+  regenerated), the reference manual's `INVALID_VALUE` row, the generator
+  design §5.1.1 and the message-generation chapter (`from_dict` refuses only
+  fractional ticks). For-Later L043 → Fixed.
+- Not changed: `int` fields other than `ticks` (quantities, `ts_ns`) still
+  coerce with `int()` in `from_dict`; L043 and this WP name tick counts
+  only. Extending it to every `int` field is a separate decision.
+
+`make _check` clean; full suite 17 710 passed, 2 skipped.
+

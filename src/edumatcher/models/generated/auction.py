@@ -18,7 +18,10 @@ from dataclasses import dataclass
 from typing import Any, Literal, Mapping, cast
 
 from edumatcher.models import message as _msg
-from edumatcher.models.generated._runtime import MessageValidationError
+from edumatcher.models.generated._runtime import (
+    MessageValidationError,
+    as_ticks as _as_ticks,
+)
 
 FAMILY = "auction"
 FAMILY_VERSION = 1
@@ -187,7 +190,9 @@ class AuctionIndicative:
                 None if p.get("tick_decimals") is None else int(p["tick_decimals"])
             ),
             eq_price_ticks=(
-                None if p.get("eq_price_ticks") is None else int(p["eq_price_ticks"])
+                None
+                if p.get("eq_price_ticks") is None
+                else _as_ticks(p["eq_price_ticks"])
             ),
         )
 
@@ -268,7 +273,7 @@ def make_auction_indicative_unchecked(
     if tick_decimals is not None:
         payload["tick_decimals"] = int(tick_decimals)
     if eq_price_ticks is not None:
-        payload["eq_price_ticks"] = int(eq_price_ticks)
+        payload["eq_price_ticks"] = _as_ticks(eq_price_ticks)
     return [
         topic_auction_indicative(symbol).encode(),
         _msg.dumps(payload),
@@ -502,7 +507,9 @@ class AuctionResult:
                 None if p.get("tick_decimals") is None else int(p["tick_decimals"])
             ),
             eq_price_ticks=(
-                None if p.get("eq_price_ticks") is None else int(p["eq_price_ticks"])
+                None
+                if p.get("eq_price_ticks") is None
+                else _as_ticks(p["eq_price_ticks"])
             ),
             auction_id=None if p.get("auction_id") is None else str(p["auction_id"]),
         )
@@ -590,7 +597,7 @@ def make_auction_result_unchecked(
     if tick_decimals is not None:
         payload["tick_decimals"] = int(tick_decimals)
     if eq_price_ticks is not None:
-        payload["eq_price_ticks"] = int(eq_price_ticks)
+        payload["eq_price_ticks"] = _as_ticks(eq_price_ticks)
     if auction_id is not None:
         payload["auction_id"] = str(auction_id)
     return [

@@ -3302,13 +3302,13 @@ class Engine:
         gateway_id = _clamp_wire_id(payload.get("gateway_id", ""))
         symbol = _clamp_wire_id(payload.get("symbol", ""), 16)
 
-        def _reject(reason: str) -> None:
+        def _reject(reason: str, price: Any = payload.get("price")) -> None:
             self.pub_sock.send_multipart(
                 make_price_level_orders_msg(
                     gateway_id,
                     symbol,
                     [],
-                    price=payload.get("price"),
+                    price=price,
                     rejected=True,
                     reason=reason,
                 )
@@ -3332,10 +3332,19 @@ class Engine:
             _reject(f"Unknown symbol: {symbol}")
             return
 
+        # The filter names one level exactly: nearest-tick rounding would
+        # answer an off-grid 100.005 with a neighbouring level (L043).
         price_filter = payload.get("price")
         price_ticks: int | None = None
         if price_filter is not None:
-            price_ticks = to_ticks(float(price_filter), symbol)
+            try:
+                price_ticks = to_ticks_exact(float(price_filter), symbol)
+            except TickViolation as exc:
+                _reject(str(exc))
+                return
+            except TypeError, ValueError:
+                _reject(f"Price filter is not a number: {price_filter!r}", None)
+                return
 
         matching = [
             order
@@ -7763,8 +7772,12 @@ class Engine:
         # M12: amend quantity arrives raw from JSON.  Coerce it to int (like
         # prices are converted) so a float/string never propagates into
         # quantity/remaining_qty; reject values that are not a valid number.
+        # A float must be whole: int() would amend 10.7 to 10 (L043), and
+        # raises OverflowError on inf.
         if new_qty is not None:
             try:
+                if isinstance(new_qty, float) and not new_qty.is_integer():
+                    raise ValueError(new_qty)
                 new_qty = int(new_qty)
             except TypeError, ValueError:
                 self._dbg_count("amend_reject_payload")

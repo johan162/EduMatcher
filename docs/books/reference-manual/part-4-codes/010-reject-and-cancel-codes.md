@@ -41,7 +41,7 @@ request reaches the engine.
 | `MALFORMED_MESSAGE` | ALF, engine | ALF: a line that does not parse as a frame (`BAD_MESSAGE`). Engine: an `order.new` payload that does not decode, such as an unknown enum value |
 | `MISSING_FIELD` | ALF, REST, engine | A field the command or order type needs is absent: `LIMIT` without a price, `AMEND` with neither price nor quantity, `CANCEL` with no ID. The engine also sends it for an `ICEBERG` with a non-positive visible quantity, and for a `TRAILING_STOP` with no `STOP=` and no trade yet to trail |
 | `UNSUPPORTED_FIELD` | ALF, REST, engine | A field the order type does not take (`LIMIT` with a trail offset), `TAG` and `RTAG` mixed up, an unknown ALF command, or an unknown REST body field |
-| `INVALID_VALUE` | ALF, REST, engine | A value of the wrong form: not a number, NaN/Inf, out of integer range, below a minimum, a `CLIENT` over 32 characters, a non-positive trail offset, or prices sent at a tick scale that differs from the symbol's |
+| `INVALID_VALUE` | ALF, REST, engine | A value of the wrong form: not a number, NaN/Inf, out of integer range, an amend quantity that is not a whole number (10.7 is refused, not truncated), below a minimum, a `CLIENT` over 32 characters, a non-positive trail offset, or prices sent at a tick scale that differs from the symbol's |
 | `TICK_VIOLATION` | ALF, REST, engine | A price that is not a multiple of the symbol's tick size. It is never rounded. The engine checks amends; the gateways check new orders |
 | `PRICE_OUT_OF_RANGE` | engine | A price that is zero or negative, on a new order or an amend |
 | `QTY_OUT_OF_RANGE` | engine | A quantity that is zero or negative, or an `ICEBERG` whose visible quantity exceeds its total; also an amend to an impossible quantity |

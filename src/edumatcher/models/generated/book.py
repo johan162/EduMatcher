@@ -18,7 +18,10 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from edumatcher.models import message as _msg
-from edumatcher.models.generated._runtime import MessageValidationError
+from edumatcher.models.generated._runtime import (
+    MessageValidationError,
+    as_ticks as _as_ticks,
+)
 
 FAMILY = "book"
 FAMILY_VERSION = 1
@@ -627,9 +630,9 @@ class Depth:
             symbol=str(p["symbol"]),
             ts_ns=int(p["ts_ns"]),
             tick_decimals=int(p["tick_decimals"]),
-            mid_price_ticks=int(p["mid_price_ticks"]),
+            mid_price_ticks=_as_ticks(p["mid_price_ticks"]),
             mid_price=float(p["mid_price"]),
-            tolerance_ticks=int(p["tolerance_ticks"]),
+            tolerance_ticks=_as_ticks(p["tolerance_ticks"]),
             bid_depth=int(p["bid_depth"]),
             ask_depth=int(p["ask_depth"]),
             imbalance=float(p["imbalance"]),
@@ -711,9 +714,9 @@ def make_depth_unchecked(
                 "symbol": str(symbol),
                 "ts_ns": int(ts_ns),
                 "tick_decimals": int(tick_decimals),
-                "mid_price_ticks": int(mid_price_ticks),
+                "mid_price_ticks": _as_ticks(mid_price_ticks),
                 "mid_price": float(mid_price),
-                "tolerance_ticks": int(tolerance_ticks),
+                "tolerance_ticks": _as_ticks(tolerance_ticks),
                 "bid_depth": int(bid_depth),
                 "ask_depth": int(ask_depth),
                 "imbalance": float(imbalance),

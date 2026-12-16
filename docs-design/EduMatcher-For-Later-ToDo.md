@@ -148,7 +148,7 @@ way.
 | L040 | 2026-11-16 | tests (`test_monitor_e2e.py`) | Two e2e tests expect a process event's detail to end in the bare state (`-> DEAD`, `HEALTHY -> SILENT`); since `4bc205db` the detail carries a reason, so both fail | Low | Fixed |
 | L041 | 2026-11-17 | pm-engine (collars) | A symbol that starts without a reference price gets no static collar until the next engine start, however long it trades (decided in WP-FL20 / Q11 for 1.x) | Low | Open |
 | L042 | 2026-11-18 | pm-engine / pm-scheduler (sessions) | The engine does not report when it entered its session state, so a scheduler started after an outage that spanned a close takes yesterday's `CONTINUOUS` as today's and the day boundary never happens (Scheduler review 2026-11 §9) | Low | Fixed 2026-11-19 (`state_since` on `system.session_status`) |
-| L043 | 2026-11-22 | pm-engine / msgen (inbound coercion) | The price-level orders filter rounds an off-grid price to the nearest tick, an amend's `qty` is truncated with `int()` (10.7 → 10), and the generated `from_dict` truncates float ticks (`int(10000.5)` → 10000) instead of refusing them (Models review 2026-11 §9) | Low | Open |
+| L043 | 2026-11-22 | pm-engine / msgen (inbound coercion) | The price-level orders filter rounds an off-grid price to the nearest tick, an amend's `qty` is truncated with `int()` (10.7 → 10), and the generated `from_dict` truncates float ticks (`int(10000.5)` → 10000) instead of refusing them (Models review 2026-11 §9) | Low | Fixed 2026-12-16 (WP-REL02) |
 | L044 | 2026-11-23 | pm-engine (target-only commands) | `risk.kill_switch`, `quote.cancel` and `system.gateway_disconnect` name only the gateway they act on, so any PUSH client can cancel or disconnect any participant, and pm-admin's `KICK` reaches the audit trail as the target's own logout, unattributed and without an ack (Admin commands review 2026-11 §9) | Low | Fixed 2026-11-24 (ADMIN `risk.gateway_kick` with ack and `admin.action`; the self-service messages stay, see entry) |
 | L045 | 2026-11-23 | deployment (container stop) | `stop_grace_period` is 30 s (60 s for ai-sim) while `pm-opctl-cli stop` may wait up to four 15 s waves; a slow engine stop is SIGKILLed by Docker before the recorders' wave (pm-opctl review 2026-11 §9) | Low | Fixed 2026-11-24 (`stop --timeout`, entrypoint budget 60 s, grace 70 s) |
 
@@ -914,6 +914,16 @@ one instead of refusing it:
 with `INVALID_VALUE`; the msgen coercion for `int` fields refuses a float
 with a fractional part (`MessageValidationError`). Tests: one per path,
 sending the off-grid or fractional value and expecting a refusal.
+
+**Fixed (2026-12-16, v1.0 release plan WP-REL02).** The filter uses
+`to_ticks_exact` and answers `rejected=true` (also for a non-number, which
+raised before); the amend refuses a fractional, infinite or NaN `qty` with
+`INVALID_VALUE`; the generated `from_dict` coerces `ticks` fields with
+`_runtime.as_ticks`, which raises `MessageValidationError` for a fractional
+count. Other `int` fields keep `int()`. Tests:
+`test_engine_handlers.py::TestHandleAmend::test_amend_non_integral_qty_rejected`,
+`test_engine_price_level_orders.py::test_off_grid_price_filter_is_rejected_not_rounded`,
+`test_msgen_order_commands.py::TestFromDictRefusesFractionalTicks`.
 
 
 ## L044 — Target-only commands carry no requester; KICK is unattributed

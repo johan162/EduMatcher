@@ -1660,7 +1660,8 @@ messages:
           doc: "Instrument to inspect." }
       - { name: price, type: float, unit: display_price, required: false,
           nullable: true, omit_when_none: true,
-          doc: "Narrow to orders resting at exactly this price. Omitted or
+          doc: "Narrow to orders resting at exactly this price. A price off
+                the symbol's tick grid is refused, not rounded. Omitted or
                 null returns every resting order for the symbol, across all
                 price levels." }
     encoding:
@@ -1676,7 +1677,8 @@ messages:
         matching the request — every gateway, ordered by price then by
         arrival_seq within a price level so time priority is visible.
         Empty, with rejected=true and a reason, when the requester is not
-        an ADMIN participant or the symbol is unknown.
+        an ADMIN participant, the symbol is unknown, or the price filter is
+        not a number on the symbol's tick grid.
       published_by: [engine]
       since: "1.0"
       see_also: ["order.price_level_orders_request"]

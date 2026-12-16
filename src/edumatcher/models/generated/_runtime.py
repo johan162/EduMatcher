@@ -9,6 +9,7 @@ what lets a caller write one ``except`` clause for all of them.
 from __future__ import annotations
 
 import struct
+from typing import Any
 
 #: The fixed BALF frame header: magic, version, msg_type, flags, seq_no u32 LE.
 #: Implicit in every binary layout — the spec must not declare it, and the
@@ -35,15 +36,31 @@ class MessageValidationError(ValueError):
     binding, and existing call sites that guard with ``except ValueError``
     keep working unchanged.
 
-    Raised only by a generated ``validate()`` (and therefore by ``make_*`` and
-    ``parse_*``, which call it). ``from_dict`` never raises this: it coerces
-    without validating, so a reader of historical data can opt out of the
-    rules. See section 5.1.1 of
+    Raised by a generated ``validate()`` (and therefore by ``make_*`` and
+    ``parse_*``, which call it). ``from_dict`` coerces without validating, so
+    a reader of historical data can opt out of the rules; the one thing it
+    refuses is a value that cannot be coerced without changing it, a
+    fractional tick count (:func:`as_ticks`). See section 5.1.1 of
     ``docs-design/EduMatcher-Message-Generator.md``.
 
     Binary frame parsers also raise it for a bad header or a wrong frame
     length, which are structural failures rather than field-rule ones.
     """
+
+
+def as_ticks(value: Any) -> int:
+    """Coerce a tick count to ``int``, refusing one with a fractional part.
+
+    ``int()`` truncates: a producer that computes 10000.5 ticks would publish
+    10000, a valid price one tick from the one it meant, and nobody would be
+    told (For-Later L043). A whole float (``10000.0``) and an integer string
+    still read, as they did with ``int()``.
+    """
+    if type(value) is int:
+        return value
+    if isinstance(value, float) and not value.is_integer():
+        raise MessageValidationError(f"{value!r} is not a whole number of ticks")
+    return int(value)
 
 
 def balf_header(msg_type: int, seq_no: int, flags: int = 0) -> bytes:

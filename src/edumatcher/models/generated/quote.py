@@ -18,7 +18,10 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping, cast
 
 from edumatcher.models import message as _msg
-from edumatcher.models.generated._runtime import MessageValidationError
+from edumatcher.models.generated._runtime import (
+    MessageValidationError,
+    as_ticks as _as_ticks,
+)
 
 FAMILY = "quote"
 FAMILY_VERSION = 1
@@ -187,9 +190,9 @@ class QuoteNew:
             gateway_id=str(p["gateway_id"]),
             symbol=str(p["symbol"]),
             tick_decimals=int(p["tick_decimals"]),
-            bid_price_ticks=int(p["bid_price_ticks"]),
+            bid_price_ticks=_as_ticks(p["bid_price_ticks"]),
             bid_qty=int(p["bid_qty"]),
-            ask_price_ticks=int(p["ask_price_ticks"]),
+            ask_price_ticks=_as_ticks(p["ask_price_ticks"]),
             ask_qty=int(p["ask_qty"]),
             tif=cast(QuoteNewTif, str(p.get("tif", "DAY"))),
             quote_id=str(p.get("quote_id", "")),
@@ -258,9 +261,9 @@ def make_quote_new_unchecked(
         "gateway_id": str(gateway_id),
         "symbol": str(symbol),
         "tick_decimals": int(tick_decimals),
-        "bid_price_ticks": int(bid_price_ticks),
+        "bid_price_ticks": _as_ticks(bid_price_ticks),
         "bid_qty": int(bid_qty),
-        "ask_price_ticks": int(ask_price_ticks),
+        "ask_price_ticks": _as_ticks(ask_price_ticks),
         "ask_qty": int(ask_qty),
         "tif": str(tif),
     }
