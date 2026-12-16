@@ -63,6 +63,27 @@ describe("connection lanes", () => {
   });
 });
 
+describe("connection lanes from the state at the range's start (C1, dash-gui review 2026-12)", () => {
+  const before = (kind: "CONNECT" | "DISCONNECT", subject: string): HealthEvent => ev(0, kind, subject, -5);
+
+  it("a participant connected before the range and quiet in it is connected throughout", () => {
+    const [lane] = connectionLanes([participant("T1", true)], [], RANGE, T0 + 50 * MIN, [before("CONNECT", "T1")]);
+    expect(disconnectedMs(lane!, RANGE, T0 + 50 * MIN)).toBe(0);
+  });
+
+  it("a reconnect in range does not make the time before it a disconnection", () => {
+    // An engine restart: CONNECT again, no DISCONNECT (wp24's events).
+    const [lane] = connectionLanes([participant("T1", true)], [ev(1, "CONNECT", "T1", 30)], RANGE, T0 + 50 * MIN, [before("CONNECT", "T1")]);
+    expect(lane!.segments).toEqual([{ from: T0, to: T0 + 50 * MIN, state: CONNECTED }]);
+  });
+
+  it("a participant disconnected before the range is down until it connects", () => {
+    const [lane] = connectionLanes([participant("T1", true)], [ev(1, "CONNECT", "T1", 20)], RANGE, T0 + 50 * MIN, [before("DISCONNECT", "T1")]);
+    expect(lane!.segments).toEqual([{ from: T0 + 20 * MIN, to: T0 + 50 * MIN, state: CONNECTED }]);
+    expect(disconnectedMs(lane!, RANGE, T0 + 50 * MIN)).toBe(20 * MIN);
+  });
+});
+
 describe("connected count and time disconnected", () => {
   const NOW = T0 + 50 * MIN;
   const seg = (from: number, to: number) => ({ from: T0 + from * MIN, to: T0 + to * MIN, state: CONNECTED });

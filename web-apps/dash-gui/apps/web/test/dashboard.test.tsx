@@ -188,6 +188,35 @@ describe("row 2, processes (D3.3)", () => {
   });
 });
 
+describe("rate chart titles follow their buckets (C2, dash-gui review 2026-12)", () => {
+  const titles = () => [...document.querySelectorAll('figure[data-widget="rate-bars"]')].map((f) => f.getAttribute("aria-label"));
+
+  // The range comes from the URL's ?from=, as AppShell keeps it.
+  it("on 24 hours the bars are hourly, and so are the titles", () => {
+    const socket = renderAt("/?from=now-24h");
+    socket.deliver(hello, frame(CAPTURED));
+    expect(titles()).toEqual(expect.arrayContaining(["Orders per hour by participant", "Trades per hour", "Traded value per hour"]));
+    expect(titles().filter((t) => t?.includes("per minute"))).toEqual([]);
+  });
+
+  it("on 1 hour they stay per minute", () => {
+    const socket = renderAt();
+    socket.deliver(hello, frame(CAPTURED));
+    expect(titles()).toEqual(expect.arrayContaining(["Orders per minute by participant", "Trades per minute", "Traded value per minute"]));
+  });
+
+  it("the drawers follow too", () => {
+    const book = CAPTURED.books[0]!.symbol;
+    for (const path of ["/participant/TRADER01?from=now-7d", `/book/${book}?from=now-7d`]) {
+      cleanup();
+      const socket = renderAt(path);
+      socket.deliver(hello, frame(CAPTURED));
+      expect(titles().length).toBeGreaterThan(0);
+      expect(titles().filter((t) => t?.includes("per minute"))).toEqual([]);
+    }
+  });
+});
+
 describe("rows 3-7 (D3.4)", () => {
   it("trading: why orders were rejected, and which window each average covers (I123)", () => {
     const socket = renderAt();

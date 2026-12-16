@@ -1,7 +1,8 @@
 /**
  * The two single-series history charts the rows and drawers share:
  *
- * - {@link CounterBars}: a counter's increments per minute (or hour) from
+ * - {@link CounterBars}: a counter's increments per minute (per hour on the
+ *   24 h and 7 d ranges, and titled so) from
  *   /api/rate, refetched every refresh interval -- a bucket is complete
  *   only when its minute is, so it is not extended between fetches.
  * - {@link SeriesChart}: one stored series from /api/series (a vital of one
@@ -14,7 +15,7 @@ import type { HealthSnapshot, RateResponse, SeriesResponse } from "@edumatcher/d
 import { RateBars } from "../components/widgets/RateBars.js";
 import { TimeSeries } from "../components/widgets/TimeSeries.js";
 import { useChartRange, useHistory, useLiveSeries } from "../hooks/history.js";
-import { getJson, query, rateBucket } from "../lib/api.js";
+import { getJson, query, rateBucket, rateTitle } from "../lib/api.js";
 import type { Thresholds } from "../lib/thresholds.js";
 import { useDashStore } from "../store/useDashStore.js";
 
@@ -22,7 +23,8 @@ import { useDashStore } from "../store/useDashStore.js";
 export const NO_SERIES: readonly never[] = [];
 
 export interface CounterBarsProps {
-  label: string;
+  /** What is counted, "Trades": the title adds "per minute" or "per hour" (rateTitle). */
+  what: string;
   /** The counter in metrics.db. */
   name: string;
   /** One participant's or symbol's increments; all labels summed when absent. */
@@ -32,15 +34,16 @@ export interface CounterBarsProps {
   format: (v: number) => string;
 }
 
-export function CounterBars({ label, name, seriesLabel, legend, format }: CounterBarsProps) {
+export function CounterBars({ what, name, seriesLabel, legend, format }: CounterBarsProps) {
   const tz = useDashStore((s) => s.sessionTz);
-  const { bucketMs } = rateBucket(useDashStore((s) => s.range));
+  const picked = useDashStore((s) => s.range);
+  const { bucketMs } = rateBucket(picked);
   const history = useHistory<RateResponse>(`rate|${name}|${seriesLabel ?? ""}`, (range, signal) =>
     getJson(`/api/rate?${query({ name, label: seriesLabel, range, bucket: rateBucket(range).bucket })}`, signal),
   );
   const range = useChartRange(bucketMs);
   const data = useMemo(() => (history.data ? [{ label: legend, points: history.data.points }] : NO_SERIES), [history.data, legend]);
-  return <RateBars label={label} series={data} range={range} bucketMs={bucketMs} tz={tz} format={format} />;
+  return <RateBars label={rateTitle(what, picked)} series={data} range={range} bucketMs={bucketMs} tz={tz} format={format} />;
 }
 
 export interface SeriesChartProps {

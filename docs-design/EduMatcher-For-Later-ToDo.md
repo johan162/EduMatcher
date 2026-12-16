@@ -152,6 +152,7 @@ way.
 | L044 | 2026-11-23 | pm-engine (target-only commands) | `risk.kill_switch`, `quote.cancel` and `system.gateway_disconnect` name only the gateway they act on, so any PUSH client can cancel or disconnect any participant, and pm-admin's `KICK` reaches the audit trail as the target's own logout, unattributed and without an ack (Admin commands review 2026-11 §9) | Low | Fixed 2026-11-24 (ADMIN `risk.gateway_kick` with ack and `admin.action`; the self-service messages stay, see entry) |
 | L045 | 2026-11-23 | deployment (container stop) | `stop_grace_period` is 30 s (60 s for ai-sim) while `pm-opctl-cli stop` may wait up to four 15 s waves; a slow engine stop is SIGKILLed by Docker before the recorders' wave (pm-opctl review 2026-11 §9) | Low | Fixed 2026-11-24 (`stop --timeout`, entrypoint budget 60 s, grace 70 s) |
 | L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x) |
+| L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Open |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2047,4 +2048,23 @@ the digest up. The read-only id (`"RO" + sha256(key)[:8]`) and the
 rate-limit key derive from the digest. pm-config-show `--reveal` reads the
 authored YAML, not the artifact. The artifact can then be world-readable
 again.
+
+
+## L047 — The web apps' LALF client can throw from `log()` after failover
+
+**Found:** 2026-12-16, dash-gui review
+(`reviews/EduMatcher-Dash-GUI-Review-2026-12.md` §9).
+
+**Finding.** `packages/lalf-client/src/client.ts` (identical in book-gui,
+dash-gui and terminal-gui) documents `log()` as "Never throws, never blocks
+the caller" (`:113`). After `failoverTimeoutSec` without pm-log-srv, the
+first record calls `writeFallback`, which runs
+`mkdirSync(dirname(fallbackPath), { recursive: true })` (`:337`) outside any
+`try`. A failover directory that cannot be created (read-only mount,
+permissions) makes that log call throw into the caller: a request handler,
+the uplink's error path.
+
+**Recommendation.** Catch the `mkdirSync`/`createWriteStream` failure in
+`writeFallback`, count it, and write the record to stderr instead; one test
+per copy, or move the package to one shared workspace.
 

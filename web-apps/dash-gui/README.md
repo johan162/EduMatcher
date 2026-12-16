@@ -97,7 +97,7 @@ payloads are pm-monitor's `health.snapshot` / `health.event`, unchanged
 `spec/messages/health.yaml` by `tests/test_dash_types_mirror.py`). A tab
 that does not read is cut off rather than buffered for.
 
-REST (history from `metrics.db`, read-only; ranges at most 7 days):
+REST (history from `metrics.db`, read-only; ranges at most 7 days; every endpoint but `/api/events` answers a repeated request from its last answer for 10 s, so the tabs share the work):
 
 | Endpoint | Returns |
 |---|---|
@@ -106,6 +106,7 @@ REST (history from `metrics.db`, read-only; ranges at most 7 days):
 | `GET /api/rate?name=&label=&source=&range=&bucket=1m\|1h` (or `names=a,b`) | Counter increments per bucket, summed over sources (and labels when none is given; and over several counters with `names=`, at most 10) |
 | `GET /api/rate/by-label?name=&source=&range=&bucket=` | One counter's increments per bucket, one series per label (orders per minute by participant) |
 | `GET /api/daily?name=&label=&source=&days=30` | Daily totals for the latest trading dates |
+| `GET /api/connections?range=` (or `from=&to=`) | Every CONNECT/DISCONNECT in the range, oldest first and without a limit, and each subject's last one before the range (`start`): the Participants row's lanes |
 | `GET /api/events?range=&kind=&subject=&limit=` or `?after_seq=` | The event log; `after_seq` is how a reconnecting tab catches up, `subject=` one drawer's events |
 | `GET /api/reference/schedule` | `pm-api-gwy`'s `/api/v1/reference/schedule` (weekly session table and holiday calendar), passed through unmodified with the read-only key; 502 when the gateway is unreachable |
 | `GET /api/thresholds` | Every threshold rule pm-monitor judges by (`{warn, crit, invert, configurable}` by rule name): from the deployed artifact's `monitor.thresholds`, or pm-monitor's built-in defaults when none is deployed; a 503 when the artifact cannot be used |

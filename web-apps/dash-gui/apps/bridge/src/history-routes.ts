@@ -14,6 +14,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type {
   ApiError,
+  ConnectionsResponse,
   DailyResponse,
   EventKind,
   EventsResponse,
@@ -36,6 +37,17 @@ export const MAX_RATE_NAMES = 10;
 export const MAX_EVENTS = 1000;
 export const DEFAULT_EVENTS = 500;
 export const MAX_DAYS = 366;
+/**
+ * How long a history answer is reused: every tab asks the same questions
+ * (range= resolves to the bridge's now) every refresh interval, 10 s by
+ * default, and a 7-day rate took 0.9 s of the bridge's only thread on a week
+ * of soak data (dash-gui review 2026-12, P1). 10 s is also the finest history
+ * there is (metrics.db's raw rows), so a reused answer is never more than one
+ * sample behind.
+ */
+export const RESPONSE_TTL_MS = 10_000;
+/** Answers kept at most; the oldest is let go first. */
+export const RESPONSE_CACHE_MAX = 200;
 
 /** A Record, so a kind added to `EventKind` (the spec) fails typecheck until listed. */
 const EVENT_KINDS: Record<EventKind, true> = {
@@ -125,6 +137,23 @@ function knownMetric(db: MetricsDb, name: string): void {
   if (!db.knows(name)) throw bad("unknown_metric", `no metric named ${name} in metrics.db`);
 }
 
+/** The last answers by request URL, for {@link RESPONSE_TTL_MS}; errors are never kept. */
+class ResponseCache {
+  private readonly answers = new Map<string, { atMs: number; body: unknown }>();
+
+  constructor(private readonly now: () => number) {}
+
+  get(url: string, run: () => unknown): unknown {
+    const hit = this.answers.get(url);
+    if (hit && this.now() - hit.atMs < RESPONSE_TTL_MS) return hit.body;
+    const body = run();
+    this.answers.delete(url);
+    this.answers.set(url, { atMs: this.now(), body });
+    if (this.answers.size > RESPONSE_CACHE_MAX) this.answers.delete(this.answers.keys().next().value!);
+    return body;
+  }
+}
+
 function send(reply: FastifyReply, run: () => unknown): unknown {
   try {
     return run();
@@ -148,9 +177,10 @@ export function registerHistoryRoutes(
   now: () => number = Date.now,
 ): void {
   const offsetFor = (range: TimeRange) => utcOffsetSec(sessionTz(), range.toMs);
+  const cache = new ResponseCache(now);
 
   app.get("/api/series", (request, reply) =>
-    send(reply, (): SeriesResponse => {
+    send(reply, () => cache.get(request.url, (): SeriesResponse => {
       const q = query(request.query);
       const name = requireName(q);
       const label = optionalText(q, "label", 32) ?? "";
@@ -159,7 +189,7 @@ export function registerHistoryRoutes(
       knownMetric(db, name);
       const result = db.series(name, label, source, range, offsetFor(range));
       return { name, label, ...result };
-    }),
+    })),
   );
 
   // Several series for one chart: a metric's labels (labels=, all of them by
@@ -169,7 +199,7 @@ export function registerHistoryRoutes(
   // series had to fall back to the minute table, every one is read from it,
   // so they share bucket starts and line up (TimeSeries' data contract).
   app.get("/api/series/multi", (request, reply) =>
-    send(reply, (): MultiSeriesResponse => {
+    send(reply, () => cache.get(request.url, (): MultiSeriesResponse => {
       const q = query(request.query);
       const range = parseRange(q, now())!;
       const offsetSec = offsetFor(range);
@@ -220,7 +250,7 @@ export function registerHistoryRoutes(
         bucketSec: results[0]?.bucketSec ?? 0,
         series: results.map((r) => ({ name: r.name, label: r.label, source: r.source, points: r.points })),
       };
-    }),
+    })),
   );
 
   /** bucket= and the range it must fit in at most MAX_POINTS buckets. */
@@ -237,7 +267,7 @@ export function registerHistoryRoutes(
   // One counter (name=), or several summed (names=a,b: requests = orders +
   // cancels + amends + quotes, for a reject ratio).
   app.get("/api/rate", (request, reply) =>
-    send(reply, (): RateResponse => {
+    send(reply, () => cache.get(request.url, (): RateResponse => {
       const q = query(request.query);
       let names: string[];
       if (q.names !== undefined) {
@@ -260,11 +290,11 @@ export function registerHistoryRoutes(
         bucket,
         points: db.rate(names, label, source, range, bucketSec, offsetFor(range)),
       };
-    }),
+    })),
   );
 
   app.get("/api/rate/by-label", (request, reply) =>
-    send(reply, (): RateByLabelResponse => {
+    send(reply, () => cache.get(request.url, (): RateByLabelResponse => {
       const q = query(request.query);
       const name = requireName(q);
       const source = optionalText(q, "source", 200);
@@ -272,11 +302,11 @@ export function registerHistoryRoutes(
       const { bucket, bucketSec } = rateBucket(q, range);
       knownMetric(db, name);
       return { name, bucket, series: db.rateByLabel(name, source, range, bucketSec, offsetFor(range)) };
-    }),
+    })),
   );
 
   app.get("/api/daily", (request, reply) =>
-    send(reply, (): DailyResponse => {
+    send(reply, () => cache.get(request.url, (): DailyResponse => {
       const q = query(request.query);
       const name = requireName(q);
       const label = optionalText(q, "label", 32);
@@ -284,7 +314,13 @@ export function registerHistoryRoutes(
       const days = positiveInt(q.days, "days", 30, MAX_DAYS);
       knownMetric(db, name);
       return { name, label: label ?? null, days: db.daily(name, label, source, days) };
-    }),
+    })),
+  );
+
+  // The Participants row's lanes: the whole range, with each participant's
+  // state at its start (C1, dash-gui review 2026-12).
+  app.get("/api/connections", (request, reply) =>
+    send(reply, () => cache.get(request.url, (): ConnectionsResponse => db.connections(parseRange(query(request.query), now())!))),
   );
 
   app.get("/api/events", (request, reply) =>

@@ -311,6 +311,35 @@ export class MetricsDb {
     return order === "DESC" ? events.reverse() : events;
   }
 
+  /**
+   * Every CONNECT/DISCONNECT in the range, ascending, with no limit, and each
+   * subject's last one before it: the Participants row's lanes need the
+   * whole history of the range, which a 1 000-event page of `events` cut
+   * off after a few restarts (dash-gui review 2026-12, C1).
+   */
+  connections(range: TimeRange): { start: HealthEvent[]; events: HealthEvent[] } {
+    const from = isoUtc(range.fromMs);
+    return this.run((db) => {
+      const start = db
+        .prepare(
+          `SELECT e.seq, e.ts, e.kind, e.severity, e.subject, e.detail FROM events e
+           JOIN (SELECT max(seq) AS seq FROM events
+                 WHERE kind IN ('CONNECT', 'DISCONNECT') AND ts < ? GROUP BY subject) last
+             ON e.seq = last.seq
+           ORDER BY e.seq`,
+        )
+        .all(from) as unknown as HealthEvent[];
+      const events = db
+        .prepare(
+          `SELECT seq, ts, kind, severity, subject, detail FROM events
+           WHERE kind IN ('CONNECT', 'DISCONNECT') AND ts >= ? AND ts < ?
+           ORDER BY seq`,
+        )
+        .all(from, isoUtc(range.toMs)) as unknown as HealthEvent[];
+      return { start: start.map((r) => ({ ...r })), events: events.map((r) => ({ ...r })) };
+    });
+  }
+
   // ------------------------------------------------------------------
 
   /** One query against the current file; any SQLite failure becomes a 503. */

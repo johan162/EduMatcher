@@ -1008,6 +1008,7 @@ moved: 1.29 → 0.19 MB a minute while trading.
 | `GET /api/rate?name=&label=&from=&to=&bucket=1m\|1h` (or `names=a,b`) | Counter increments per bucket (from `delta`), summed over several counters with `names=` (I116) |
 | `GET /api/rate/by-label?name=&range=&bucket=` | One counter's increments per bucket, one series per label — orders/min by participant (I116) |
 | `GET /api/daily?name=&label=&days=30` | `daily_totals` rows |
+| `GET /api/connections?range=` | Every CONNECT/DISCONNECT in the range and each subject's state at its start, for the Participants row's lanes (dash-gui review 2026-12, C1) |
 | `GET /api/events?from=&to=&kind=&subject=` | Event log / annotations; `subject=` gives one process's, participant's or symbol's events, for its drawer (I117) |
 | `GET /api/thresholds` | Every threshold rule pm-monitor judges by, from the deployed artifact or its defaults (I113, I115) |
 | `GET /api/bridge/status` | Bridge's own state: monitor uplink, DB path, version, and the cross-app base URLs (`links`, I117) |

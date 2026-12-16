@@ -135,8 +135,10 @@ export const HEARTBEAT = "HEARTBEAT_TIMEOUT";
 /**
  * One lane per participant over `range`, from its CONNECT/DISCONNECT events
  * and the snapshot's present state: connected from a CONNECT to the next
- * DISCONNECT; connected from the range's start if its first event in range
- * is a DISCONNECT; still connected at `nowMs` if the snapshot says so. A
+ * DISCONNECT, and still connected at `nowMs` if the snapshot says so. At the
+ * range's start a participant is in the state of its last event before it
+ * (`start`, from /api/connections); with none, connected if its first event
+ * in range is a DISCONNECT, or if it has no event and is connected now. A
  * DISCONNECT for a heartbeat timeout is also a mark.
  */
 export function connectionLanes(
@@ -144,7 +146,9 @@ export function connectionLanes(
   events: readonly HealthEvent[],
   range: TimeRangeMs,
   nowMs: number,
+  start: readonly HealthEvent[] = [],
 ): Lane[] {
+  const atStart = new Map(start.map((e) => [e.subject, e.kind]));
   const byId = new Map<string, HealthEvent[]>();
   for (const e of events) {
     if (e.kind !== "CONNECT" && e.kind !== "DISCONNECT") continue;
@@ -156,8 +160,10 @@ export function connectionLanes(
       const mine = (byId.get(p.id) ?? []).slice().sort((a, b) => a.seq - b.seq);
       const segments: Segment[] = [];
       const marks: Mark[] = [];
-      let since: number | null = mine[0]?.kind === "DISCONNECT" ? range.fromMs : null;
-      if (mine.length === 0 && p.connected) since = range.fromMs;
+      const known = atStart.get(p.id);
+      let since: number | null;
+      if (known !== undefined) since = known === "CONNECT" ? range.fromMs : null;
+      else since = mine[0]?.kind === "DISCONNECT" || (mine.length === 0 && p.connected) ? range.fromMs : null;
       for (const e of mine) {
         const ts = Date.parse(e.ts);
         if (e.kind === "CONNECT") {

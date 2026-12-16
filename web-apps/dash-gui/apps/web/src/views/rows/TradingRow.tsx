@@ -1,6 +1,7 @@
 /**
  * Row 3, TRADING ACTIVITY (design §12.3): orders per minute by participant
- * (top 8 + other), trades and traded value per minute, today's averages,
+ * (top 8 + other), trades and traded value per minute (per hour on the 24 h
+ * and 7 d ranges, and titled so), today's averages,
  * and the reject ratio as pm-monitor judges it, with its threshold bands.
  *
  * Built from counter increments (/api/rate), refetched every refresh
@@ -18,7 +19,7 @@ import { Row } from "../../components/widgets/Row.js";
 import { StatTile } from "../../components/widgets/StatTile.js";
 import { TimeSeries } from "../../components/widgets/TimeSeries.js";
 import { useChartRange, useHistory } from "../../hooks/history.js";
-import { getJson, query, rateBucket } from "../../lib/api.js";
+import { getJson, query, rateBucket, rateTitle } from "../../lib/api.js";
 import { formatCompact, formatCount, formatPercent, formatRate } from "../../lib/format.js";
 import { COUNTER, MARKET_CLOSED, REQUEST_COUNTERS } from "../../lib/metrics.js";
 import { useDashStore } from "../../store/useDashStore.js";
@@ -33,11 +34,12 @@ function useBucket() {
 function OrdersByParticipant() {
   const tz = useDashStore((s) => s.sessionTz);
   const { bucketMs } = useBucket();
+  const picked = useDashStore((s) => s.range);
   const history = useHistory<RateByLabelResponse>("orders-by-participant", (range, signal) =>
     getJson(`/api/rate/by-label?${query({ name: COUNTER.ordersIn, range, bucket: rateBucket(range).bucket })}`, signal),
   );
   const range = useChartRange(bucketMs);
-  return <RateBars label="Orders per minute by participant" series={history.data?.series ?? NO_SERIES} range={range} bucketMs={bucketMs} tz={tz} format={formatCount} />;
+  return <RateBars label={rateTitle("Orders", picked, " by participant")} series={history.data?.series ?? NO_SERIES} range={range} bucketMs={bucketMs} tz={tz} format={formatCount} />;
 }
 
 function RejectRatio() {
@@ -80,8 +82,8 @@ export function TradingRow() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <OrdersByParticipant />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <CounterBars label="Trades per minute" name={COUNTER.trades} legend="trades" format={formatCount} />
-          <CounterBars label="Traded value per minute" name={COUNTER.tradedValue} legend="traded value" format={formatCompact} />
+          <CounterBars what="Trades" name={COUNTER.trades} legend="trades" format={formatCount} />
+          <CounterBars what="Traded value" name={COUNTER.tradedValue} legend="traded value" format={formatCompact} />
         </div>
       </div>
       <div className="mt-4 grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
