@@ -850,6 +850,9 @@ def main() -> None:
         sys.stdout.write(generate_sim_config(sorted(engine.symbols), seed=args.seed))
         return
     _configure_logging(args)
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
     path = REF_DATA_DIR / FILE_NAME
     if not path.is_file():
         raise SystemExit(

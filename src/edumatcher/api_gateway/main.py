@@ -583,6 +583,9 @@ def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
     _configure_logging(args)
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
     try:
         config = _config_with_overrides(args)
     except Exception as exc:

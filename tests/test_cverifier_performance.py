@@ -18,14 +18,22 @@ from edumatcher.cverifier.cli import run, run_layers
 
 
 def _count_parses(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    # Include files parse through yaml.load with libyaml's CSafeLoader
+    # (config_include._SAFE_LOADER), the main file through yaml.safe_load.
     calls = [0]
-    real = yaml.safe_load
+    real_load = yaml.load
 
-    def counting(stream: Any) -> Any:
+    def counting_safe(stream: Any) -> Any:
+        # Not real safe_load: it calls the module's (patched) load.
         calls[0] += 1
-        return real(stream)
+        return real_load(stream, Loader=yaml.SafeLoader)
 
-    monkeypatch.setattr(yaml, "safe_load", counting)
+    def counting_load(stream: Any, Loader: Any) -> Any:
+        calls[0] += 1
+        return real_load(stream, Loader=Loader)
+
+    monkeypatch.setattr(yaml, "safe_load", counting_safe)
+    monkeypatch.setattr(yaml, "load", counting_load)
     return calls
 
 

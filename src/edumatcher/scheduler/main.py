@@ -1686,6 +1686,9 @@ def main() -> None:
         "starting pm-scheduler with log level %s",
         logging.getLevelName(log_level),
     )
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
 
     # --delay only applies to --now mode; warn rather than silently ignore it
     # (review finding L4).

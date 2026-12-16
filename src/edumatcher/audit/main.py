@@ -787,6 +787,9 @@ def main() -> None:
     args = parser.parse_args()
     log_level = _configure_logging(args)
     log.info("starting pm-audit with log level %s", logging.getLevelName(log_level))
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
     log.debug(
         "resolved audit config: audit_log_file=%s terminal=%s buffer_size=%d "
         "flush_interval=%s max_file_mb=%d",

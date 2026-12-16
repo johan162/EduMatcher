@@ -1,8 +1,8 @@
 # EduMatcher v1.0.0 — release workplan (2026-12-16)
 
 Status: planned 2026-12-16 from 0.91.1 (`031401b84` + docs). Decisions
-R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01 and WP-REL02 done
-2026-12-16, uncommitted (§4).
+R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01, WP-REL02 and
+WP-REL03 done 2026-12-16, uncommitted (§4).
 
 ## 1. Where 1.0.0 starts from
 
@@ -47,7 +47,7 @@ a reference price), L039's fix, CR08–CR12, CR14–CR18, and MU's L3 loop
 |---|---|---|---|---|
 | 1 | WP-REL01 | Confirm the R-D5 decisions in each review document and in memory. Text only | Every "(confirm)" is replaced by "confirmed 2026-12-16" | ☑ 2026-12-16 |
 | 2 | WP-REL02 | L043, test-first: the price-level orders filter refuses an off-grid price; an amend's qty must be an integer; the generated `from_dict` refuses non-integral ticks (msgen template plus regeneration) | Tests that fail today pass; full suite; `make _check`; reference manual reject codes updated | ☑ 2026-12-16 |
-| 3 | WP-REL03 | CR05 review: `config.py`, `config_include.py`, `config_artifact.py`, `config_coerce.py`, `config_deploy.py` (component-review skill), then its WPs | Review document plus all WPs done | ☐ |
+| 3 | WP-REL03 | CR05 review: `config.py`, `config_include.py`, `config_artifact.py`, `config_coerce.py`, `config_deploy.py` (component-review skill), then its WPs | Review document plus all WPs done | ☑ 2026-12-16 |
 | 4 | WP-REL04 | CR06 review: dash-gui, then its WPs | as above | ☐ |
 | 5 | WP-REL05 | CR07 review: config-gui (writes pm-config-deploy's input), then its WPs | as above | ☐ |
 | 6 | WP-REL06 | L039 for 1.0: a security passage in the operator guide (which ports are internal, that gateways enforce authentication, the engine trusts its PUSH socket); For-Later L039 row → "Documented for 1.0; fix 1.x" | Guide text checked against `engine/main.py`'s request handlers | ☐ |
@@ -107,4 +107,22 @@ raised a bare `OverflowError`/`ValueError` on inf/nan).
   only. Extending it to every `int` field is a separate decision.
 
 `make _check` clean; full suite 17 710 passed, 2 skipped.
+
+**WP-REL03 (2026-12-16).** CR05 reviewed:
+`reviews/EduMatcher-Config-Loading-Review-2026-12.md`. One High: the
+compiled artifact copied every API key in plaintext and was written `0644`
+even when `api_keys.yaml` was `0600`. Q1 and Q2 were taken as recommended
+by Johan. WP-CFL01–06 done:
+- the artifact and the installed YAML now follow the most private source
+  file;
+- unreadable and non-UTF-8 sources and artifacts give one-line errors, and
+  a Latin-1 byte in the authored YAML no longer stops nine processes from
+  starting;
+- an artifact without a digest is refused, and port variables are checked;
+- seven more processes report their configuration;
+- pm-engine's start-up artifact reads drop from 1.34 s to 51 ms, and
+  `compile_config` from 2.68 s to 0.35 s at s300.
+
+New For-Later L046 (store key digests, 1.x). Full suite 17 744 passed,
+2 skipped.
 

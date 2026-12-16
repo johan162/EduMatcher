@@ -57,14 +57,34 @@ from pathlib import Path
 
 from edumatcher.data_dir import data_dir_preference
 
+
+def env_port(name: str, default: int) -> int:
+    """Read a TCP port from environment variable *name*, or *default*.
+
+    ``int()`` alone let ``5561x`` stop every command with a traceback naming
+    no variable, and passed ``99999`` on to fail later as a ZeroMQ bind error
+    (Config Loading review 2026-12, C6).
+    """
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    try:
+        port = int(raw)
+    except ValueError:
+        port = 0
+    if not 1 <= port <= 65535:
+        raise ValueError(f"{name} must be a TCP port 1-65535, got {raw!r}")
+    return port
+
+
 # ---------------------------------------------------------------------------
 # ZMQ endpoints
 # ---------------------------------------------------------------------------
 # Index process endpoints
 EDUMATCHER_INDEX_BIND_HOST = os.getenv("EDUMATCHER_INDEX_BIND_HOST", "127.0.0.1")
 EDUMATCHER_ENGINE_HOST = os.getenv("EDUMATCHER_ENGINE_HOST", "127.0.0.1")
-EDUMATCHER_INDEX_PUB_PORT = int(os.getenv("EDUMATCHER_INDEX_PUB_PORT", "5558"))
-EDUMATCHER_INDEX_PULL_PORT = int(os.getenv("EDUMATCHER_INDEX_PULL_PORT", "5559"))
+EDUMATCHER_INDEX_PUB_PORT = env_port("EDUMATCHER_INDEX_PUB_PORT", 5558)
+EDUMATCHER_INDEX_PULL_PORT = env_port("EDUMATCHER_INDEX_PULL_PORT", 5559)
 
 INDEX_PUB_ADDR = f"tcp://{EDUMATCHER_INDEX_BIND_HOST}:{EDUMATCHER_INDEX_PUB_PORT}"
 INDEX_PULL_ADDR = f"tcp://{EDUMATCHER_INDEX_BIND_HOST}:{EDUMATCHER_INDEX_PULL_PORT}"
@@ -98,8 +118,8 @@ DROP_COPY_PUB_ADDR = f"tcp://{EDUMATCHER_ENGINE_HOST}:5557"  # engine drop-copy 
 # commands in (PULL). Off the engine bus on purpose, and loopback by default:
 # nothing a student's client reaches carries a true value.
 EDUMATCHER_SIM_BIND_HOST = os.getenv("EDUMATCHER_SIM_BIND_HOST", "127.0.0.1")
-EDUMATCHER_SIM_PUB_PORT = int(os.getenv("EDUMATCHER_SIM_PUB_PORT", "5553"))
-EDUMATCHER_SIM_PULL_PORT = int(os.getenv("EDUMATCHER_SIM_PULL_PORT", "5554"))
+EDUMATCHER_SIM_PUB_PORT = env_port("EDUMATCHER_SIM_PUB_PORT", 5553)
+EDUMATCHER_SIM_PULL_PORT = env_port("EDUMATCHER_SIM_PULL_PORT", 5554)
 SIM_PUB_BIND_ADDR = f"tcp://{EDUMATCHER_SIM_BIND_HOST}:{EDUMATCHER_SIM_PUB_PORT}"
 SIM_PULL_BIND_ADDR = f"tcp://{EDUMATCHER_SIM_BIND_HOST}:{EDUMATCHER_SIM_PULL_PORT}"
 SIM_PUB_ADDR = f"tcp://{EDUMATCHER_ENGINE_HOST}:{EDUMATCHER_SIM_PUB_PORT}"
@@ -115,7 +135,7 @@ SIM_PULL_ADDR = f"tcp://{EDUMATCHER_ENGINE_HOST}:{EDUMATCHER_SIM_PULL_PORT}"
 # docker/Dockerfile's EXPOSE list and compose.yaml's port mappings) --5560
 # is already pm-balf-gwy's.
 EDUMATCHER_STATS_BIND_HOST = os.getenv("EDUMATCHER_STATS_BIND_HOST", "127.0.0.1")
-EDUMATCHER_STATS_HEALTH_PORT = int(os.getenv("EDUMATCHER_STATS_HEALTH_PORT", "5561"))
+EDUMATCHER_STATS_HEALTH_PORT = env_port("EDUMATCHER_STATS_HEALTH_PORT", 5561)
 STATS_HEALTH_BIND_ADDR = (
     f"tcp://{EDUMATCHER_STATS_BIND_HOST}:{EDUMATCHER_STATS_HEALTH_PORT}"
 )
@@ -126,7 +146,7 @@ STATS_HEALTH_ADDR = f"tcp://{EDUMATCHER_ENGINE_HOST}:{EDUMATCHER_STATS_HEALTH_PO
 # rather than just that its process exists or its log file is writable.
 # Port 5562 is the next free one after pm-stats' 5561.
 EDUMATCHER_AUDIT_BIND_HOST = os.getenv("EDUMATCHER_AUDIT_BIND_HOST", "127.0.0.1")
-EDUMATCHER_AUDIT_HEALTH_PORT = int(os.getenv("EDUMATCHER_AUDIT_HEALTH_PORT", "5562"))
+EDUMATCHER_AUDIT_HEALTH_PORT = env_port("EDUMATCHER_AUDIT_HEALTH_PORT", 5562)
 AUDIT_HEALTH_BIND_ADDR = (
     f"tcp://{EDUMATCHER_AUDIT_BIND_HOST}:{EDUMATCHER_AUDIT_HEALTH_PORT}"
 )
@@ -135,9 +155,7 @@ AUDIT_HEALTH_ADDR = f"tcp://{EDUMATCHER_ENGINE_HOST}:{EDUMATCHER_AUDIT_HEALTH_PO
 # pm-clearing healthcheck endpoint: the same REP-socket ping again, for
 # `pm-clearing-cli health`. Port 5563 follows pm-audit's 5562.
 EDUMATCHER_CLEARING_BIND_HOST = os.getenv("EDUMATCHER_CLEARING_BIND_HOST", "127.0.0.1")
-EDUMATCHER_CLEARING_HEALTH_PORT = int(
-    os.getenv("EDUMATCHER_CLEARING_HEALTH_PORT", "5563")
-)
+EDUMATCHER_CLEARING_HEALTH_PORT = env_port("EDUMATCHER_CLEARING_HEALTH_PORT", 5563)
 CLEARING_HEALTH_BIND_ADDR = (
     f"tcp://{EDUMATCHER_CLEARING_BIND_HOST}:{EDUMATCHER_CLEARING_HEALTH_PORT}"
 )
@@ -149,7 +167,7 @@ CLEARING_HEALTH_ADDR = (
 # `pm-index-cli health`. pm-index already has its own bind host for 5558/5559
 # (EDUMATCHER_INDEX_BIND_HOST above), so the health socket uses it too. Port
 # 5564 follows pm-clearing's 5563 and is the last free one before 5565.
-EDUMATCHER_INDEX_HEALTH_PORT = int(os.getenv("EDUMATCHER_INDEX_HEALTH_PORT", "5564"))
+EDUMATCHER_INDEX_HEALTH_PORT = env_port("EDUMATCHER_INDEX_HEALTH_PORT", 5564)
 INDEX_HEALTH_BIND_ADDR = (
     f"tcp://{EDUMATCHER_INDEX_BIND_HOST}:{EDUMATCHER_INDEX_HEALTH_PORT}"
 )

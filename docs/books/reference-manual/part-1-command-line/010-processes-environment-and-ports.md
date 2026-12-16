@@ -160,7 +160,9 @@ These are read once, when a process starts, by `edumatcher/config.py` (the
 scheduler pair by `pm-scheduler` itself). Unset, every default keeps the core
 bus on `127.0.0.1`, so a plain install is not reachable from other machines.
 "Bind" variables say where a *server* listens; `EDUMATCHER_ENGINE_HOST` says
-where every *client* connects.
+where every *client* connects. A `_PORT` variable must be an integer from 1 to
+65535; any other value stops every command at start with
+`ValueError: EDUMATCHER_…_PORT must be a TCP port 1-65535, got '…'`.
 
 | Variable | Default | Read by | Purpose |
 |---|---|---|---|

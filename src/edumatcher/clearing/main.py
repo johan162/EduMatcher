@@ -1406,6 +1406,9 @@ def main() -> None:
     if args.sql_trace:
         _enable_sql_trace_logging()
     log.info("starting pm-clearing with log level %s", logging.getLevelName(level))
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
 
     if not (1 <= args.flush_size <= 100):
         parser.error("--flush-size must be 1..100")

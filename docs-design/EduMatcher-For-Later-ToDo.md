@@ -151,6 +151,7 @@ way.
 | L043 | 2026-11-22 | pm-engine / msgen (inbound coercion) | The price-level orders filter rounds an off-grid price to the nearest tick, an amend's `qty` is truncated with `int()` (10.7 → 10), and the generated `from_dict` truncates float ticks (`int(10000.5)` → 10000) instead of refusing them (Models review 2026-11 §9) | Low | Fixed 2026-12-16 (WP-REL02) |
 | L044 | 2026-11-23 | pm-engine (target-only commands) | `risk.kill_switch`, `quote.cancel` and `system.gateway_disconnect` name only the gateway they act on, so any PUSH client can cancel or disconnect any participant, and pm-admin's `KICK` reaches the audit trail as the target's own logout, unattributed and without an ack (Admin commands review 2026-11 §9) | Low | Fixed 2026-11-24 (ADMIN `risk.gateway_kick` with ack and `admin.action`; the self-service messages stay, see entry) |
 | L045 | 2026-11-23 | deployment (container stop) | `stop_grace_period` is 30 s (60 s for ai-sim) while `pm-opctl-cli stop` may wait up to four 15 s waves; a slow engine stop is SIGKILLed by Docker before the recorders' wave (pm-opctl review 2026-11 §9) | Low | Fixed 2026-11-24 (`stop --timeout`, entrypoint budget 60 s, grace 70 s) |
+| L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x) |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2027,3 +2028,23 @@ split at a session boundary leaves a two-name index level unchanged after
 the next trade, and every resting order of the symbol is adjusted or
 cancelled as decided. The design splits the implementation into its own
 WPs.
+
+
+## L046 — Store API key digests, not keys, in the compiled artifact
+
+**Found:** 2026-12-16, config loading review
+(`reviews/EduMatcher-Config-Loading-Review-2026-12.md`, H1 and Q1).
+
+**Finding.** `ApiCredential.api_key` is the key itself, and the artifact
+`engine_config.json` carries it in plaintext. WP-CFL01 gives the artifact the
+most restrictive mode of its source files, so a `0600` `api_keys.yaml` gives
+a `0600` artifact; the keys are then as private as the operator made them,
+but every reader of the artifact must run as a user who may read keys.
+
+**Recommendation.** The artifact holds `sha256(api_key)` per credential
+(schema version 6); pm-api-gwy hashes the presented bearer token and looks
+the digest up. The read-only id (`"RO" + sha256(key)[:8]`) and the
+rate-limit key derive from the digest. pm-config-show `--reveal` reads the
+authored YAML, not the artifact. The artifact can then be world-readable
+again.
+

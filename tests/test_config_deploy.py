@@ -9,6 +9,7 @@ most: a bad compile must leave the previous artifact exactly as it was.
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 
@@ -191,6 +192,164 @@ class TestDeploy:
         dest = tmp_path / "ref_data" / "engine_config.json"
         deploy(_source(tmp_path), dest)
         assert list(dest.parent.glob("*.tmp")) == []
+
+
+_KEYS = """api_gateways:
+  desk:
+    port: 18080
+    credentials_file: api_keys.yaml
+"""
+
+_INLINE_KEYS = """api_gateways:
+  desk:
+    port: 18080
+    credentials:
+      - api_key: key-for-trader01-0123456789abcdef
+        gateway_id: TRADER01
+"""
+
+
+def _mode(path: Path) -> int:
+    return path.stat().st_mode & 0o777
+
+
+class TestDeployedKeysStayPrivate:
+    """H1 (Config Loading review 2026-12): the artifact carries every API key
+    in plaintext, so it must be as private as the files the keys came from."""
+
+    @pytest.fixture(autouse=True)
+    def _umask(self):
+        old = os.umask(0o022)
+        yield
+        os.umask(old)
+
+    def test_a_private_credentials_file_gives_a_private_artifact(
+        self, tmp_path: Path
+    ) -> None:
+        main = _source(tmp_path, VALID + _KEYS)
+        keys = tmp_path / "api_keys.yaml"
+        keys.write_text(
+            "- api_key: key-for-trader01-0123456789abcdef\n  gateway_id: TRADER01\n"
+        )
+        keys.chmod(0o600)
+        dest = tmp_path / "ref_data" / "engine_config.json"
+
+        deploy(main, dest)
+
+        assert "key-for-trader01" in dest.read_text()
+        assert _mode(dest) == 0o600
+
+    def test_a_private_source_with_inline_keys_stays_private(
+        self, tmp_path: Path
+    ) -> None:
+        main = _source(tmp_path, VALID + _INLINE_KEYS)
+        main.chmod(0o600)
+        dest = tmp_path / "ref_data" / "engine_config.json"
+
+        deploy(main, dest)
+
+        assert _mode(dest) == 0o600
+        assert _mode(dest.parent / "engine_config.yaml") == 0o600
+
+    def test_public_sources_give_a_public_artifact(self, tmp_path: Path) -> None:
+        main = _source(tmp_path)
+        main.chmod(0o644)
+        dest = tmp_path / "ref_data" / "engine_config.json"
+
+        deploy(main, dest)
+
+        assert _mode(dest) == 0o644
+        assert _mode(dest.parent / "engine_config.yaml") == 0o644
+
+    def test_sources_never_widen_the_umask(self, tmp_path: Path) -> None:
+        main = _source(tmp_path)
+        main.chmod(0o644)
+        dest = tmp_path / "ref_data" / "engine_config.json"
+        os.umask(0o077)
+
+        deploy(main, dest)
+
+        assert _mode(dest) == 0o600
+
+
+class TestCliFailures:
+    """C2, C5 (Config Loading review 2026-12): an [ERROR] line and exit 1,
+    never a traceback."""
+
+    def test_a_credentials_file_that_is_not_utf8(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        main = _source(tmp_path, VALID + _KEYS)
+        (tmp_path / "api_keys.yaml").write_bytes(
+            b"- api_key: caf\xe9-0123456789abcdef\n  gateway_id: TRADER01\n"
+        )
+        monkeypatch.setattr("sys.argv", ["pm-config-deploy", "--check", str(main)])
+
+        with pytest.raises(SystemExit) as exc:
+            config_deploy.main()
+
+        assert exc.value.code == 1
+        err = capsys.readouterr().err
+        assert "[ERROR]" in err and "api_keys.yaml" in err
+
+    @pytest.mark.skipif(
+        hasattr(os, "geteuid") and os.geteuid() == 0, reason="root writes anything"
+    )
+    def test_a_directory_it_cannot_write(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        ref = tmp_path / "ref_data"
+        ref.mkdir()
+        ref.chmod(0o555)
+        monkeypatch.setattr(
+            config_deploy,
+            "deploy",
+            lambda source, time_scale=None: deploy(
+                source, ref / "engine_config.json", time_scale
+            ),
+        )
+        monkeypatch.setattr("sys.argv", ["pm-config-deploy", str(_source(tmp_path))])
+        try:
+            with pytest.raises(SystemExit) as exc:
+                config_deploy.main()
+        finally:
+            ref.chmod(0o755)
+
+        assert exc.value.code == 1
+        err = capsys.readouterr().err
+        assert "[ERROR]" in err and "ref_data" in err
+
+    def test_a_failure_after_the_artifact_does_not_claim_nothing_was_deployed(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        ref = tmp_path / "ref_data"
+        (ref / "engine_config.yaml").mkdir(parents=True)  # the source copy fails
+        monkeypatch.setattr(
+            config_deploy,
+            "deploy",
+            lambda source, time_scale=None: deploy(
+                source, ref / "engine_config.json", time_scale
+            ),
+        )
+        monkeypatch.setattr("sys.argv", ["pm-config-deploy", str(_source(tmp_path))])
+
+        with pytest.raises(SystemExit) as exc:
+            config_deploy.main()
+
+        assert exc.value.code == 1
+        err = capsys.readouterr().err
+        assert "was installed" in err
+        assert "Nothing was deployed" not in err
+        assert (ref / "engine_config.json").is_file()
 
 
 class TestDeterminism:

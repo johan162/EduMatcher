@@ -41,6 +41,7 @@ from __future__ import annotations
 import argparse
 import os
 import shutil
+import stat
 import sys
 from dataclasses import replace
 from datetime import datetime, timezone
@@ -157,19 +158,42 @@ def compile_config(source: Path, time_scale: int | None = None) -> CompiledConfi
     )
 
 
-def _write_atomically(path: Path, text: str, mode_of: Path | None = None) -> None:
+class PartialDeployError(Exception):
+    """The artifact was installed, but a file written after it was not."""
+
+
+def _write_atomically(
+    path: Path, text: str, mode_of: Path | None = None, narrow_to: int | None = None
+) -> None:
     """Write *text* to *path* via a staged rename.
 
     A process starting midway through a deploy must see either the old file or
     the new one, never half of either. With *mode_of*, the file gets that
-    file's permissions, so a private credentials file stays private.
+    file's permissions, so a private credentials file stays private. With
+    *narrow_to*, the umask's mode loses every bit *narrow_to* lacks.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
     staged = path.with_name(path.name + ".tmp")
     staged.write_text(text, encoding="utf-8")
     if mode_of is not None:
         shutil.copymode(mode_of, staged)
+    if narrow_to is not None:
+        staged.chmod(stat.S_IMODE(staged.stat().st_mode) & narrow_to)
     os.replace(staged, path)
+
+
+def _source_mode(source: Path) -> int:
+    """The permissions every file of *source* allows: the AND of their modes.
+
+    The artifact carries every API key in plaintext, and the installed source
+    may carry them inline, so both are no more readable than the most private
+    file that went into them: a ``0600`` ``api_keys.yaml`` gives a ``0600``
+    artifact (Config Loading review 2026-12, H1).
+    """
+    mode = 0o7777
+    for path in load_config_mapping(source).files:
+        mode &= stat.S_IMODE(path.stat().st_mode)
+    return mode
 
 
 def _installed_includes(installed: Path) -> list[Path]:
@@ -181,7 +205,7 @@ def _installed_includes(installed: Path) -> list[Path]:
         return []
 
 
-def _install_source(source: Path, installed: Path) -> None:
+def _install_source(source: Path, installed: Path, mode: int) -> None:
     """Copy the authored file and its includes next to the artifact.
 
     Includes keep their layout relative to the main file. Includes a previous
@@ -190,7 +214,7 @@ def _install_source(source: Path, installed: Path) -> None:
     """
     loaded = load_config_mapping(source)
     previous = _installed_includes(installed)
-    _write_atomically(installed, source.read_text("utf-8"))
+    _write_atomically(installed, source.read_text("utf-8"), narrow_to=mode)
     kept = set()
     for path in loaded.files[1:]:
         target = installed.parent / path.relative_to(source.parent)
@@ -217,15 +241,21 @@ def deploy(
     an unrelated source would be worse than one holding neither.
     """
     config = compile_config(source, time_scale)
-    _write_atomically(dest, encode(config))
-    _install_source(source, dest.with_name(ENGINE_CONFIG_FILE.name))
-    sim_source = source.with_name(SIM_FILE_NAME)
-    sim_dest = dest.with_name(SIM_FILE_NAME)
-    if sim_source.is_file():
-        _write_atomically(sim_dest, sim_source.read_text("utf-8"))
-    else:
-        # A model for some other configuration's symbols would be wrong here.
-        sim_dest.unlink(missing_ok=True)
+    mode = _source_mode(source)
+    _write_atomically(dest, encode(config), narrow_to=mode)
+    try:
+        _install_source(source, dest.with_name(ENGINE_CONFIG_FILE.name), mode)
+        sim_source = source.with_name(SIM_FILE_NAME)
+        sim_dest = dest.with_name(SIM_FILE_NAME)
+        if sim_source.is_file():
+            _write_atomically(sim_dest, sim_source.read_text("utf-8"))
+        else:
+            # A model for some other configuration's symbols would be wrong here.
+            sim_dest.unlink(missing_ok=True)
+    except OSError as exc:
+        raise PartialDeployError(
+            f"{dest} was installed, but the files beside it were not: {exc}"
+        ) from exc
     return config
 
 
@@ -328,6 +358,17 @@ def main() -> None:
     except CompileError as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         _report(exc.findings)
+        print("        Nothing was deployed.", file=sys.stderr)
+        sys.exit(1)
+    except PartialDeployError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
+        print(
+            "        Fix the cause and deploy again; restart nothing until then.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    except OSError as exc:
+        print(f"[ERROR] {exc}", file=sys.stderr)
         print("        Nothing was deployed.", file=sys.stderr)
         sys.exit(1)
 

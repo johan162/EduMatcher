@@ -302,10 +302,13 @@ refuses to start against a stale or hand-edited copy of that file (it
 verifies a content digest recorded at compile time). If you change something
 about the compiled config's shape — add a field to `EngineConfig`, for
 instance — an artifact compiled by older code will fail that check under the
-new code with `ArtifactError: compiled config has been modified since it was
-compiled`. That is not corruption; it means `src/data/ref_data/engine_config.json`
+new code with `ArtifactError: compiled config is intact but was compiled
+against a different configuration schema … Nothing has been edited`. That is
+not corruption; it means `src/data/ref_data/engine_config.json`
 in your checkout needs recompiling: run `poetry run pm-config-deploy --example
 <name>` (or `pm-setup --force`) again so it's rebuilt under the current code.
+`compiled config has been modified since it was compiled` means what it says:
+someone edited the deployed file; edit the source and deploy instead.
 This affects locally run services, not the isolated data directory used by
 the repository's pytest suite.
 

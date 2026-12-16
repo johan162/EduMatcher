@@ -301,3 +301,22 @@ def test_credentials_file_path_must_stay_inside(tmp_path: Path) -> None:
     )
     with pytest.raises(ConfigIncludeError, match="relative path without"):
         load_config_mapping(main)
+
+
+@pytest.mark.parametrize("which", ["main", "include", "credentials"])
+def test_text_that_is_not_utf8_names_the_file(tmp_path: Path, which: str) -> None:
+    """C2 (Config Loading review 2026-12): UnicodeDecodeError escaped every
+    caller, including the staleness check each process runs at start."""
+    main = _write(
+        tmp_path,
+        "main.yaml",
+        "include: [part.yaml]\n"
+        "api_gateways:\n  desk:\n    credentials_file: keys.yaml\n",
+    )
+    part = _write(tmp_path, "part.yaml", "symbols: {}\n")
+    keys = _write(tmp_path, "keys.yaml", "[]\n")
+    bad = {"main": main, "include": part, "credentials": keys}[which]
+    bad.write_bytes(bad.read_bytes() + b"# caf\xe9\n")
+
+    with pytest.raises(ConfigIncludeError, match=bad.name):
+        load_config_mapping(main)
