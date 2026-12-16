@@ -3,7 +3,7 @@
 Release Type: patch
 
 ### 📋 Summary
-This release improves recovery after engine restarts, distinguishes shutdown from end-of-day processing, and fixes protective-stop handling. It also makes simulation forensics more reliable around restarts and midnight and improves setup reliability across platforms.
+This release improves restart recovery, shutdown handling, protective stops and simulation forensics. It also hardens configuration and quiz validation, improves operator GUIs and setup reliability, and clarifies deployment security.
 
 ### ⚠️ Breaking Changes
 - Changed `system.book_checkpoint.reason` from `EOD` to `SHUTDOWN` for checkpoints emitted when the engine stops. Update consumers that validate or match the old value; existing audit logs retain `EOD`.
@@ -16,8 +16,15 @@ This release improves recovery after engine restarts, distinguishes shutdown fro
 - Improved so we log what each start restored, as a WARNING after a stop inside the day
 - Added `miquiz` start command to the `miquiz` section on the Web-site
 - Improved restart diagnostics: AI-trader ALF errors name the gateway, and `pm-index` no longer warns on the first failed status request while the engine is stopping
+- Improved configuration loading performance: engine startup reads dropped from 1.34 s to 51 ms, and compilation from 2.68 s to 0.35 s in the s300 measurement
+- Added deployment-state reporting across services and clearer verifier findings in the configuration GUI
 
 ### 🐛 Bug Fixes
+- Fixed fractional amend quantities, off-grid LEVEL filters and fractional ticks being rounded or accepted instead of refused
+- Fixed configuration deployment to preserve restrictive source-file permissions and report unreadable, invalid or incomplete configuration and deployment failures explicitly
+- Fixed configuration GUI imports coercing quoted values and allowing settings that deployment refuses
+- Fixed dashboard connection lanes, per-hour titles and shared-history answers
+- Fixed quiz generation accepting dangling book references
 - Fixed mid-session shutdowns incorrectly triggering end-of-day processing when trading sessions are configured
 - Fixed protective stop-limit orders being refused when their stop price lies outside the trader's collar band by submitting them as plain stop orders
 - Fixed ALF and BALF gateway logons remaining registered after engine restarts and temporarily blocking reconnecting traders
@@ -34,10 +41,12 @@ This release improves recovery after engine restarts, distinguishes shutdown fro
 - Fixed forensics check C12 flagging cancel or amend requests refused before reaching the engine, and check H6 overstating recovery time after gateways have already reconnected
 
 ### 📚 Documentation
+- Documented network exposure and trust considerations for 1.0, and updated configuration, port, schema-drift and message-generation guidance
 - Updated shutdown, protective-stop, clearing, and market-index guidance, plus the midnight workplan and AI-simulation review
 - Documented restart detection, shutdown checkpoints, and the planned WP23 soak with a longer engine outage
 
 ### 🛠 Internal
+- Added regression coverage for dangling quiz book references and the configuration, dashboard and order-validation fixes
 - Updated setup checks to detect macOS Google Chrome and offer GnuPG installation on macOS, Ubuntu, and Fedora
 - Replaced timing-dependent drop-copy backlog test setup with a deterministic queue to prevent platform-dependent message loss
 - Added regression coverage for shutdown counters, restart recovery, protective stops, simulation forensics, and GnuPG setup
