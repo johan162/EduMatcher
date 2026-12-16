@@ -1,8 +1,8 @@
 # EduMatcher v1.0.0 — release workplan (2026-12-16)
 
 Status: planned 2026-12-16 from 0.91.1 (`031401b84` + docs). Decisions
-R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01–WP-REL05 done
-2026-12-16 (WP-REL05 uncommitted, §4).
+R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01–WP-REL06 done
+2026-12-16 (WP-REL06 uncommitted, §4).
 
 ## 1. Where 1.0.0 starts from
 
@@ -50,7 +50,7 @@ a reference price), L039's fix, CR08–CR12, CR14–CR18, and MU's L3 loop
 | 3 | WP-REL03 | CR05 review: `config.py`, `config_include.py`, `config_artifact.py`, `config_coerce.py`, `config_deploy.py` (component-review skill), then its WPs | Review document plus all WPs done | ☑ 2026-12-16 |
 | 4 | WP-REL04 | CR06 review: dash-gui, then its WPs | as above | ☑ 2026-12-16 |
 | 5 | WP-REL05 | CR07 review: config-gui (writes pm-config-deploy's input), then its WPs | as above | ☑ 2026-12-16 |
-| 6 | WP-REL06 | L039 for 1.0: a security passage in the operator guide (which ports are internal, that gateways enforce authentication, the engine trusts its PUSH socket); For-Later L039 row → "Documented for 1.0; fix 1.x" | Guide text checked against `engine/main.py`'s request handlers | ☐ |
+| 6 | WP-REL06 | L039 for 1.0: a security passage in the operator guide (which ports are internal, that gateways enforce authentication, the engine trusts its PUSH socket); For-Later L039 row → "Documented for 1.0; fix 1.x" | Guide text checked against `engine/main.py`'s request handlers | ☑ 2026-12-16 |
 | 7 | WP-REL07 | Quiz: re-map every question's `book_refs` to the split operator-guide paths; quizgen validation for refs that resolve to nothing | 0 unresolved refs; a test that fails on a dangling ref | ☐ |
 | 8 | WP-REL08 | Re-run training guide chapters 01–05 and 08–15 against the current code (container run, as the 2026-11-19 pass did) | Every command runs as printed; doc fixes recorded in the training review | ☐ |
 | 9 | WP-REL09 | `mkrelease.sh`: D3 (`--no-ff` merge to main, `--ff-only` back to develop) and the plan's §2.4 (tag message from the CHANGELOG section, one coverage threshold equal to CI's 85, help/WORKFLOW text); re-run the Clean-History plan's §6 dry run in a throwaway clone | Two simulated release cycles leave main == develop, `0 0` | ☐ |
@@ -153,4 +153,32 @@ New For-Later L047 (the shared LALF client). `npm test` 523 passed.
   whether deploy will accept the file.
 
 No decisions were needed. `npm test` 228 passed.
+
+**WP-REL06 (2026-12-16).** A new section, "Network exposure and trust", in
+`operator-setup/part-3-run/010-running-the-exchange.md`.
+
+- **Internal ports.** It lists the ports that must stay internal (engine
+  5555–5557, index, sim, health sockets, pm-monitor), with the variable that
+  binds each one, all defaulting to loopback.
+- **Why.** The engine trusts its command socket:
+  - `_handle_gateway_connect` checks only that the id is configured, with
+    no secret, so a sender can act as the ADMIN participant;
+  - `_handle_session_transition` checks no sender at all;
+  - `_handle_orders_request` and `_handle_position_request` answer for any
+    participant (L039).
+- **Client-facing ports.** It says what each listener checks, from each
+  gateway's logon code:
+  - ALF and BALF: a configured id, no password;
+  - CALF: nothing;
+  - RALF: a role the client names itself;
+  - the drop-copy gateway: an unchecked id;
+  - the log server: nothing;
+  - pm-api-gwy: an API key, the only secret.
+
+R-D3's wording "gateways enforce authentication" holds only for
+pm-api-gwy, and the passage says so. The architecture overview's matching
+claim ("authenticate remote clients against the `participants` allowlist
+and its keys") now says the same. For-Later L039 → "Documented for 1.0; fix
+1.x". `mkdocs build` clean, and the ALF row's table pipe was checked in the
+rendered HTML.
 

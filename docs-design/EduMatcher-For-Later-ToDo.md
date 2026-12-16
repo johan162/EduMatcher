@@ -144,7 +144,7 @@ way.
 | L036 | 2026-11-15 | pm-md-gwy (loop, shutdown) | Once a descriptor reaches 1024 `select` fails every pass and no client is read again (WARNING ~100/s); a stop closes every session with no `EXIT` and drops queued lines | Low | Fixed (WP-FL11) |
 | L037 | 2026-11-15 | pm-engine (drop copy) | For an uncross print (`aggressor_side` AUCTION) both drop-copy events carry `liquidity_flag` MAKER, while `drop_copy.yaml` says exactly one of the two is TAKER | Low | Fixed (WP-FL10) |
 | L038 | 2026-11-16 | log-gui (bridge LALF-PS uplink) | After a pm-log-srv crash and restart inside the 15 s heartbeat budget the uplink stays ACTIVE and only re-subscribes on the next renew's `UNKNOWN_SUB` (up to 15 s), and it ignores `dropped`: rows of that window are missing from the live view with no gap marker | Low | Fixed (WP-FL13) |
-| L039 | 2026-11-16 | pm-engine (position/orders queries) | `system.position_request` and `order.orders_request` carry no requester: any client that can reach the engine's PUSH socket reads any participant's orders and positions | Low | Open |
+| L039 | 2026-11-16 | pm-engine (position/orders queries) | `system.position_request` and `order.orders_request` carry no requester: any client that can reach the engine's PUSH socket reads any participant's orders and positions | Low | Documented for 1.0 (WP-REL06); fix 1.x |
 | L040 | 2026-11-16 | tests (`test_monitor_e2e.py`) | Two e2e tests expect a process event's detail to end in the bare state (`-> DEAD`, `HEALTHY -> SILENT`); since `4bc205db` the detail carries a reason, so both fail | Low | Fixed |
 | L041 | 2026-11-17 | pm-engine (collars) | A symbol that starts without a reference price gets no static collar until the next engine start, however long it trades (decided in WP-FL20 / Q11 for 1.x) | Low | Open |
 | L042 | 2026-11-18 | pm-engine / pm-scheduler (sessions) | The engine does not report when it entered its session state, so a scheduler started after an outage that spanned a close takes yesterday's `CONTINUOUS` as today's and the day boundary never happens (Scheduler review 2026-11 §9) | Low | Fixed 2026-11-19 (`state_since` on `system.session_status`) |
@@ -823,6 +823,19 @@ orders; positions are open to everyone by design (`POS|GW=`).
 confidential. If they are, add a requester field (as `risk.kill_switch_gateway`
 has) and answer another gateway's orders only to an ADMIN requester; the PUSH
 socket's reach (internal network) is the other half of the answer.
+
+**Documented for 1.0 (2026-12-16, v1.0 release plan R-D3, WP-REL06).** The
+operator guide's "Network exposure and trust"
+(`operator-setup/part-3-run/010-running-the-exchange.md`) says which ports
+are internal and must not be exposed, that the engine trusts its PUSH socket
+(a `system.gateway_connect` for any configured id opens a session, so a
+sender can act as the ADMIN participant, move the session and read any
+participant's orders and positions), and what each client-facing listener
+checks: only pm-api-gwy asks for a secret. Checked against
+`engine/main.py`'s handlers (`_handle_gateway_connect`,
+`_handle_session_transition`, `_handle_orders_request`,
+`_handle_position_request`, the ADMIN role checks) and the gateways' logon
+code. The requester field stays the 1.x fix.
 
 ## L040 — Monitor e2e tests expect the old event wording
 

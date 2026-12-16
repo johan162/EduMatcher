@@ -561,8 +561,10 @@ EduMatcher has two distinct gateway roles:
 log each participant on with `system.gateway_connect`, and receive personalised
 events on their subscribed `order.*`, `quote.*` and `system.*` topics. The
 network-facing ones — `pm-alf-gwy` (ALF), `pm-balf-gwy` (BALF) and `pm-api-gwy`
-(REST/WebSocket) — authenticate remote clients against the `participants`
-allowlist and its keys. `pm-alf-console`, `pm-admin` and `pm-mm-bot` run on the
+(REST/WebSocket) — admit only participants in the `participants` allowlist;
+`pm-api-gwy` alone also asks for a secret, an API key, while ALF and BALF take
+the participant id as given (see
+[Network exposure and trust](../../operator-setup/part-3-run/010-running-the-exchange.md#network-exposure-and-trust)). `pm-alf-console`, `pm-admin` and `pm-mm-bot` run on the
 exchange host and talk to the engine directly.
 
 **Protocol bridges** (`pm-md-gwy`, `pm-ralf-gwy`, `pm-dc-gwy`) subscribe to an
