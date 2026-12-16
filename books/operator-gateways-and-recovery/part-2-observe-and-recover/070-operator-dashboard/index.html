@@ -9179,11 +9179,11 @@ quieter than the day.</p>
 </tr>
 <tr>
 <td><strong>Trading activity</strong></td>
-<td>Orders per minute by participant (the top eight and "other"), trades and traded value per minute, the order averages, the reject ratio as <code>pm-monitor</code> judges it, and today's rejects by reason — what the engine said no to (<code>ORDER_NOT_FOUND</code>, <code>MARKET_CLOSED</code>, <code>MM_MAX_SPREAD</code> …)</td>
+<td>Orders per minute by participant (the top eight and "other"), trades and traded value per minute (per hour on the 24-hour and 7-day ranges, and titled so), the order averages, the reject ratio as <code>pm-monitor</code> judges it, and today's rejects by reason — what the engine said no to (<code>ORDER_NOT_FOUND</code>, <code>MARKET_CLOSED</code>, <code>MM_MAX_SPREAD</code> …)</td>
 </tr>
 <tr>
 <td><strong>Participants</strong></td>
-<td>How many participants were connected over the range, with heartbeat timeouts as red lines: a drop of many at once points at a gateway or the network. Then the table: role, connection, orders today and their rates, reject %, resting orders, connects / disconnects / heartbeat timeouts today, and the participant's own connection lane over the range (sort that column to bring the most disconnected to the top). "avg/day" shows "—" until there is a full day of history</td>
+<td>How many participants were connected over the range, with heartbeat timeouts as red lines: a drop of many at once points at a gateway or the network. Then the table: role, connection, orders today and their rates, reject %, resting orders, connects / disconnects / heartbeat timeouts today, and the participant's own connection lane over the range, drawn from every connect and disconnect in it and each participant's state at its start (sort that column to bring the most disconnected to the top). "avg/day" shows "—" until there is a full day of history</td>
 </tr>
 <tr>
 <td><strong>Order books</strong></td>
@@ -9309,9 +9309,10 @@ it and press Enter) to open its <strong>drawer</strong> on the right:</p>
   those are in the participant and book drawers), its events, and <strong>Logs in
   log-gui</strong> — its log records in the <a href="../050-log-console/">Log Operator Console</a>.</li>
 <li><strong>A participant</strong>: its connection and figures, its orders, rejects and
-  fills per minute, its resting orders, and its connects and disconnects.</li>
-<li><strong>An order book</strong>: its figures, trades and traded value per minute,
-  resting orders, memory and heap bloat, its halts and resumes, and
+  fills per minute (per hour on the 24-hour and 7-day ranges), its resting
+  orders, and its connects and disconnects.</li>
+<li><strong>An order book</strong>: its figures, trades and traded value per minute (per
+  hour on the 24-hour and 7-day ranges), resting orders, memory and heap bloat, its halts and resumes, and
   <strong>Book in book-gui</strong> — the book in the
   <a href="../../../participant-guide/part-6-front-ends/030-order-book-gui/">Order Book Viewer</a>.</li>
 </ul>

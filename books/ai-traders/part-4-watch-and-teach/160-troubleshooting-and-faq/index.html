@@ -8863,9 +8863,14 @@
 <td>Delete <code>./data-sim/emo-config.yaml</code> (or add an <code>ai-sim</code> profile to it) and restart</td>
 </tr>
 <tr>
-<td>Swarm logs <code>cancel … never answered</code> steadily, <code>actions/s</code> far below budget</td>
+<td>Swarm logs <code>cancel … never answered</code> (or <code>cancel of OCO … sending it again</code>) steadily, <code>actions/s</code> far below budget</td>
 <td>The machine is overloaded: the exchange cannot keep up</td>
 <td>Lower <code>budget</code> (<a href="../../part-2-how-it-works/060-tuning-the-traders/#the-swarm">Tuning the Traders</a>); check <code>docker stats</code></td>
+</tr>
+<tr>
+<td>Swarm warns at start that participants <code>do not cancel all their orders on disconnect</code></td>
+<td>Your own configuration registers AI participants without <code>disconnect_behaviour: CANCEL_ALL</code>; orders left after a lost session would stay live without the trader knowing</td>
+<td>Give them <code>CANCEL_ALL</code> and deploy again</td>
 </tr>
 <tr>
 <td>The GUIs show no history, Order Book Viewer empty</td>

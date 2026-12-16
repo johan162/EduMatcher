@@ -8906,8 +8906,8 @@ files include:</p>
 <div class="admonition note">
 <p class="admonition-title">A restart is not a day boundary</p>
 <p>Despite its name, <code>gtc_orders.json</code> also carries
-resting <code>TIF=DAY</code> orders across an <strong>engine restart</strong>, as long as the
-restart happens on the same business day the order was placed. The
+resting <code>TIF=DAY</code> orders across an <strong>engine restart</strong> within their
+session. The
 day-vs-restart distinction is the subject of Exercise 3 below — see
 <a href="../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence/#impact-of-a-business-day-change">Persistence — Impact of a Business-Day Change</a>
 for the full rule.</p>
@@ -8972,11 +8972,13 @@ order came back because the restart did not cross a business-day boundary.</p>
   forcing it with <code>SESSION|STATE=CLOSED</code>): every resting DAY order is
   cancelled <em>live</em>, with an <code>order.expired</code> event, regardless of restart.
   See <a href="../060-time-in-force-sessions/">06 — Time-in-Force &amp; Sessions</a>.</li>
-<li><strong>Engine restart after the business day has rolled over</strong>: a resting
-  DAY order from a prior business day is silently discarded during
-  restore — logged at <code>INFO</code>, but with <strong>no</strong> <code>order.expired</code> published.
-  There is no live sweep for this; it is only checked once, at the next
-  startup. See
+<li><strong>Engine down over the close</strong>: the DAY orders come back with the
+  restart, and the next opening ends them with <code>order.expired</code>: the
+  scheduler's <code>PRE_OPEN</code> of the next day, or your own
+  <code>SESSION|STATE=PRE_OPEN</code> for a DAY order from an earlier date. With
+  sessions disabled there is no opening, and a DAY order from an earlier
+  date is silently discarded during restore instead (logged at <code>INFO</code>).
+  See
   <a href="../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence/#impact-of-a-business-day-change">Persistence — Impact of a Business-Day Change</a>.</li>
 </ul>
 <p>If you want to see the second case instead of the first, you would need
@@ -9000,10 +9002,11 @@ appended to by <code>pm-stats</code>, <code>pm-clearing</code> and <code>pm-audi
 </ul>
 <h2 id="reflection">Reflection<a class="headerlink" href="#reflection" title="Permanent link">&para;</a></h2>
 <p>A resting <code>DAY</code> order and a live MM quote leg both now survive an engine
-restart on the same business day, restored from <code>gtc_orders.json</code> exactly
-like a <code>GTC</code> order would — only a business-day rollover discards them, and
-only at the next startup. Why does it make sense to key this purely off the
-<em>business day</em>, rather than off the number of times the engine process has
+restart within their session, restored from <code>gtc_orders.json</code> exactly
+like a <code>GTC</code> order would — only the end of the session ends them: the close,
+or the next day's opening if the engine missed the close. Why does it make
+sense to key this off the <em>trading day</em>, rather than off the number of times
+the engine process has
 restarted? What would go wrong operationally in a classroom setting if a
 <code>DAY</code> order's survival depended instead on "how many restarts have happened
 since it was placed"?</p>

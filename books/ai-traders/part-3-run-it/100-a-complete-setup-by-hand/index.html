@@ -8854,7 +8854,7 @@ covers installing them).</p>
 is this chapter packaged. Doing it by hand takes a few more commands, but you
 see every part, and you can change anything.</p>
 <h2 id="install-and-start">Install and start<a class="headerlink" href="#install-and-start" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>edumatcher
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.14<span class="w"> </span>--fetch-python<span class="w"> </span>missing<span class="w"> </span>edumatcher
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_DATA_DIR</span><span class="o">=</span>~/edumatcher-sim<span class="w">     </span><span class="c1"># where everything is kept</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pm-setup<span class="w"> </span>--config<span class="w"> </span>s300-sim<span class="w">                      </span><span class="c1"># deploy the example</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>pm-opctl-cli<span class="w"> </span>start<span class="w"> </span>ai-sim<span class="w">                       </span><span class="c1"># start the 17 processes</span>

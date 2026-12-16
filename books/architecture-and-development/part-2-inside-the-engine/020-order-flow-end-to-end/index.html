@@ -6317,10 +6317,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#what-happens-at-the-next-startup-this-is-where-staleness-is-decided" class="md-nav__link">
+  <a href="#what-happens-at-the-next-startup" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What happens at the next startup — this is where staleness is decided
+        What happens at the next startup
       
     </span>
   </a>
@@ -9564,8 +9564,8 @@ resting order's only trace on the wire so far is the ACK from <a href="#the-ack-
     NEW --&gt; CANCELLED : explicit CANCEL (any TIF)
     PARTIAL --&gt; CANCELLED : explicit CANCEL (any TIF)
     NEW --&gt; EXPIRED : session transitions to CLOSED (TIF=DAY only, sessions_enabled=true)
-    PARTIAL --&gt; EXPIRED : same
-    NEW --&gt; GONE : process restarts and the persisted order's calendar day has passed (TIF=DAY only)
+    PARTIAL --&gt; EXPIRED : same, or the next day's PRE_OPEN after a close the engine missed
+    NEW --&gt; GONE : sessions_enabled=false, process restarts and the persisted order's calendar day has passed (TIF=DAY only)
     FILLED --&gt; [*]
     CANCELLED --&gt; [*]
     EXPIRED --&gt; [*]
@@ -9576,13 +9576,20 @@ same for every TIF; two are DAY-specific.</p>
 happens the moment a crossing order sweeps it (Outcome 2 above); a cancel happens
 the moment the owning gateway sends <code>CANCEL</code> (<code>Engine._handle_cancel</code>). Both
 apply identically to <code>GTC</code>.</p>
-<p><strong>3 — the scheduled end of the trading day</strong>, <em>if and only if</em>
-<code>sessions_enabled</code> is <code>true</code> and <code>pm-scheduler</code> actually drives a transition
-to <code>CLOSED</code>:</p>
+<p><strong>3 — the end of the trading day</strong>, <em>if and only if</em> <code>sessions_enabled</code> is
+<code>true</code>: the transition to <code>CLOSED</code>, or, when the engine was down over that
+close, the next day's <code>PRE_OPEN</code> (X62):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="c1"># engine/main.py — _handle_session_transition (trimmed)</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="bp">self</span><span class="o">.</span><span class="n">_session_state</span> <span class="o">=</span> <span class="n">to_state</span>
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="k">if</span> <span class="n">to_state</span> <span class="o">==</span> <span class="n">SessionState</span><span class="o">.</span><span class="n">CLOSED</span><span class="p">:</span>
-<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_expire_tif</span><span class="p">(</span><span class="n">TIF</span><span class="o">.</span><span class="n">DAY</span><span class="p">)</span>     <span class="c1"># &lt;- the only caller of this, for TIF.DAY</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="k">if</span> <span class="n">to_state</span> <span class="o">==</span> <span class="n">SessionState</span><span class="o">.</span><span class="n">PRE_OPEN</span><span class="p">:</span>
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    <span class="n">day</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"schedule_day"</span><span class="p">)</span>            <span class="c1"># named by pm-scheduler</span>
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>    <span class="k">if</span> <span class="n">day</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">_schedule_day</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">day</span><span class="p">):</span>
+<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_expire_tif</span><span class="p">(</span><span class="n">TIF</span><span class="o">.</span><span class="n">DAY</span><span class="p">)</span>                <span class="c1"># the close it missed</span>
+<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>    <span class="k">elif</span> <span class="ow">not</span> <span class="n">day</span><span class="p">:</span>                                <span class="c1"># a manual PRE_OPEN</span>
+<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>        <span class="bp">self</span><span class="o">.</span><span class="n">_expire_tif</span><span class="p">(</span><span class="n">TIF</span><span class="o">.</span><span class="n">DAY</span><span class="p">,</span> <span class="n">entered_before_ns</span><span class="o">=</span><span class="n">start_of_today</span><span class="p">)</span>
+<a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="o">...</span>
+<a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="bp">self</span><span class="o">.</span><span class="n">_session_state</span> <span class="o">=</span> <span class="n">to_state</span>
+<a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="k">if</span> <span class="n">to_state</span> <span class="o">==</span> <span class="n">SessionState</span><span class="o">.</span><span class="n">CLOSED</span><span class="p">:</span>
+<a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a>    <span class="bp">self</span><span class="o">.</span><span class="n">_expire_tif</span><span class="p">(</span><span class="n">TIF</span><span class="o">.</span><span class="n">DAY</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># engine/main.py — _expire_tif</span>
 <a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">_expire_tif</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">tif</span><span class="p">:</span> <span class="n">TIF</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -9602,8 +9609,8 @@ to <code>CLOSED</code>:</p>
 configs run this way), <strong>this path never runs at all</strong> — nothing in the
 engine ever expires a DAY order on a clock. It rests exactly as long as a
 <code>GTC</code> order would, until something else removes it.</p>
-<p><strong>4 — a stale restart</strong>, which is a completely different mechanism and does
-<em>not</em> publish anything.</p>
+<p><strong>4 — a stale restart with sessions disabled</strong>, which is a completely
+different mechanism and does <em>not</em> publish anything.</p>
 <h3 id="what-happens-at-shutdown-and-it-is-not-removal">What happens at shutdown — and it is <em>not</em> removal<a class="headerlink" href="#what-happens-at-shutdown-and-it-is-not-removal" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="c1"># engine/main.py — _shutdown (trimmed)</span>
 <a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="k">def</span><span class="w"> </span><span class="nf">_shutdown</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -9628,13 +9635,17 @@ state (a crash loses at most <code>_PERSIST_INTERVAL_SEC</code> = 10 seconds of 
 via the periodic <code>_flush_persistence</code> checkpoint that runs the same
 save on every maintenance tick — see <code>_run_maintenance</code>). <strong>A process exit
 is not a day boundary.</strong></p>
-<h3 id="what-happens-at-the-next-startup-this-is-where-staleness-is-decided">What happens at the next startup — this is where staleness is decided<a class="headerlink" href="#what-happens-at-the-next-startup-this-is-where-staleness-is-decided" title="Permanent link">&para;</a></h3>
+<h3 id="what-happens-at-the-next-startup">What happens at the next startup<a class="headerlink" href="#what-happens-at-the-next-startup" title="Permanent link">&para;</a></h3>
+<p>With sessions enabled the restore keeps every DAY order, whatever its date: a
+session may run past midnight, and its DAY orders end at its close (or at the
+next day's <code>PRE_OPEN</code>, above). Only with sessions disabled, where there is no
+close, does the restore judge a DAY order by its date:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># engine/main.py — _restore_gtc (trimmed)</span>
 <a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="n">session_tz</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_session_tz</span><span class="p">()</span>                       <span class="c1"># locale.session_timezone</span>
 <a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="n">today</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_business_date</span><span class="p">()</span>
 <a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a><span class="n">orders</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">o</span><span class="p">:</span> <span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">symbol</span><span class="p">,</span> <span class="n">o</span><span class="o">.</span><span class="n">arrival_seq</span><span class="p">))</span>  <span class="c1"># keep queue order</span>
 <a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="k">for</span> <span class="n">order</span> <span class="ow">in</span> <span class="n">orders</span><span class="p">:</span>                                  <span class="c1"># loaded from the JSON file</span>
-<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>    <span class="k">if</span> <span class="n">order</span><span class="o">.</span><span class="n">tif</span> <span class="o">==</span> <span class="n">TIF</span><span class="o">.</span><span class="n">DAY</span><span class="p">:</span>
+<a id="__codelineno-24-6" name="__codelineno-24-6" href="#__codelineno-24-6"></a>    <span class="k">if</span> <span class="n">order</span><span class="o">.</span><span class="n">tif</span> <span class="o">==</span> <span class="n">TIF</span><span class="o">.</span><span class="n">DAY</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_sessions_enabled</span><span class="p">:</span>
 <a id="__codelineno-24-7" name="__codelineno-24-7" href="#__codelineno-24-7"></a>        <span class="n">order_day</span> <span class="o">=</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromtimestamp</span><span class="p">(</span><span class="n">order</span><span class="o">.</span><span class="n">ts_ns</span> <span class="o">/</span> <span class="mf">1e9</span><span class="p">,</span> <span class="n">session_tz</span><span class="p">)</span><span class="o">.</span><span class="n">date</span><span class="p">()</span>
 <a id="__codelineno-24-8" name="__codelineno-24-8" href="#__codelineno-24-8"></a>        <span class="k">if</span> <span class="n">order_day</span> <span class="o">&lt;</span> <span class="n">today</span><span class="p">:</span>
 <a id="__codelineno-24-9" name="__codelineno-24-9" href="#__codelineno-24-9"></a>            <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Discarding stale TIF=DAY order </span><span class="si">{</span><span class="n">order</span><span class="o">.</span><span class="n">id</span><span class="p">[:</span><span class="mi">8</span><span class="p">]</span><span class="si">}</span><span class="s2"> ..."</span><span class="p">)</span>
@@ -9643,8 +9654,7 @@ is not a day boundary.</strong></p>
 </code></pre></div>
 <p>The check is a calendar-date comparison, in the exchange's session timezone,
 against the order's original <code>ts_ns</code>, evaluated <strong>once, at process startup</strong> — not continuously, not
-at midnight, not tied to the scheduler in any way. Two consequences follow
-directly from that:</p>
+at midnight. Two consequences follow directly from that:</p>
 <ul>
 <li>If the engine is restarted several times <em>within</em> the same calendar day, a
   <code>TIF=DAY</code> order survives every restart unchanged — the date comparison
@@ -9698,7 +9708,13 @@ will ever arrive.</p>
 <td><code>Engine._shutdown</code> / <code>_flush_persistence</code></td>
 </tr>
 <tr>
-<td>Process restart, order's date has passed</td>
+<td>Next day's <code>PRE_OPEN</code> after a close the engine missed (sessions enabled)</td>
+<td><code>TIF=DAY</code> only</td>
+<td><strong>yes</strong></td>
+<td><code>Engine._expire_tif</code>, called from <code>_handle_session_transition</code></td>
+</tr>
+<tr>
+<td>Process restart, order's date has passed (sessions disabled)</td>
 <td><code>TIF=DAY</code> only</td>
 <td>no — silently dropped</td>
 <td><code>Engine._restore_gtc</code></td>
@@ -9734,11 +9750,11 @@ look, roughly in the order you should look at them:</p>
 </tr>
 <tr>
 <td>Did it expire, and when?</td>
-<td><code>order.expired.{gateway_id}</code>; only ever sent from <code>_expire_tif</code>, only for a real session transition to <code>CLOSED</code></td>
+<td><code>order.expired.{gateway_id}</code>; only ever sent from <code>_expire_tif</code>: at the transition to <code>CLOSED</code>, or at the next day's <code>PRE_OPEN</code> after a missed close</td>
 </tr>
 <tr>
 <td>Did I lose it across a restart?</td>
-<td>Check the engine's startup log for <code>Discarding stale TIF=DAY order ...</code> — if you see it, that order is gone and nothing else will tell you</td>
+<td>With sessions disabled, check the engine's startup log for <code>Discarding stale TIF=DAY order ...</code> — if you see it, that order is gone and nothing else will tell you</td>
 </tr>
 <tr>
 <td>Is a handler silently swallowing exceptions?</td>

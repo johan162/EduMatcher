@@ -10327,7 +10327,7 @@ When the rejected command carried <code>TAG</code> or <code>RTAG</code>, the gat
 </tr>
 <tr>
 <td><code>SESSION_LOST</code></td>
-<td>The engine no longer holds the session: it restarted, or it expired the session. The gateway closes every session when it sees the engine's startup broadcast, and every 5 seconds asks the engine which participants it holds and closes the ones it no longer does. Log on again (after an engine restart the engine's positions start flat)</td>
+<td>The engine no longer holds the session: it restarted, or it expired the session. The gateway closes every session when it sees the engine's startup broadcast, and every 5 seconds asks the engine which participants it holds and closes the ones it no longer does. Log on again (after an engine restart the engine's positions start flat). After a restart the gateway logs at INFO when every session it closed is back (<code>ALF: all N session(s) closed at the engine restart are back in … s</code>), or a WARNING naming those still missing after 30 s</td>
 <td>No</td>
 </tr>
 <tr>
@@ -10351,7 +10351,10 @@ When the rejected command carried <code>TAG</code> or <code>RTAG</code>, the gat
 <p class="admonition-title">Error escalation</p>
 <p>If a client accumulates <code>max_errors_before_disconnect</code> (default 50) errors
 in the <code>error_window_sec</code> sliding window, the gateway disconnects it.  This
-protects the gateway from runaway or malicious clients.</p>
+protects the gateway from runaway or malicious clients.
+<code>ENGINE_UNAVAILABLE</code> does not count: it is the exchange's condition, not
+the client's error, and a client retrying while the engine restarts is
+not disconnected for it.</p>
 </div>
 <h2 id="example-libraries-and-interactive-clients">Example libraries and interactive clients<a class="headerlink" href="#example-libraries-and-interactive-clients" title="Permanent link">&para;</a></h2>
 <p>The <code>docs/examples/alf/</code> directory contains ready-to-run Python and C libraries that

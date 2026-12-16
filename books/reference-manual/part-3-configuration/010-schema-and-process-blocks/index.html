@@ -9988,7 +9988,8 @@ on the defaults shown below.</p>
    tokens.</li>
 <li><strong>Errors.</strong> Every <code>ERR</code> the gateway sends for a client's mistake (bad syntax,
    unknown command, rejected request, <code>RATE_LIMITED</code>, and so on) is recorded with
-   a timestamp. Timestamps older than <code>error_window_sec</code> drop out. When
+   a timestamp. <code>ENGINE_UNAVAILABLE</code> is not: the engine being away is not the
+   client's mistake. Timestamps older than <code>error_window_sec</code> drop out. When
    <code>max_errors_before_disconnect</code> errors are inside the window, the gateway sends
    <code>ERR|CODE=MAX_ERRORS</code> and disconnects. A client that is rate-limited all the
    time is therefore eventually disconnected; raise <code>max_commands_per_second</code>
@@ -11280,9 +11281,11 @@ its <code>level</code>, or <code>risk_controls.default_level</code> — see
 <a href="#risk-controls-and-collars">Risk Controls and Collars</a>), the engine derives
 the collar's static-band <code>reference_price</code> at startup as follows:</p>
 <ol>
-<li>If <code>book_stats.json</code> holds the symbol's <code>collar</code> reference, saved on the
-   same business day (a restart during the day), that reference is used: the
-   day's band stays where it was.</li>
+<li>If <code>book_stats.json</code> holds the symbol's <code>collar</code> reference, it is used: the
+   day's band stays where it was. With sessions enabled it is always used, and
+   the first <code>PRE_OPEN</code> of a new day after the restart centres the band on the
+   last trade, as a close does; without sessions only when saved on the same
+   calendar date.</li>
 <li>Otherwise, persisted <code>&lt;DATA_DIR&gt;/book_stats.json</code> values are restored first (see
   <a href="../../../operator-setup/part-2-configure/010-the-configuration-workflow/#startup-and-persistence-order">Startup and Persistence Order</a>). If the
    symbol has a persisted <code>last_buy_price</code>, it is used.</li>
@@ -11551,7 +11554,10 @@ symbol has <strong>no circuit breaker at all</strong>, even when
 </tbody>
 </table>
 <h2 id="market-maker-quote-seeds">Market-Maker Quote Seeds<a class="headerlink" href="#market-maker-quote-seeds" title="Permanent link">&para;</a></h2>
-<p><code>market_maker_quotes</code> create linked bid/ask quote legs at engine startup.</p>
+<p><code>market_maker_quotes</code> create linked bid/ask quote legs at engine startup and at
+every <code>PRE_OPEN</code>. The configured prices are the first day's: once the symbol
+has traded, a seed keeps its configured spread and sizes but is centred on the
+symbol's last trade price, so it never enters on the wrong side of the market.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="nt">symbols</span><span class="p">:</span>
 <a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="w">  </span><span class="nt">AAPL</span><span class="p">:</span>
 <a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="w">    </span><span class="nt">market_maker_quotes</span><span class="p">:</span>
@@ -11645,11 +11651,16 @@ symbol has <strong>no circuit breaker at all</strong>, even when
 restored on the next start. <code>seed_once: true</code> skips injection when the gateway
 already has a restored live quote on the symbol; a quote that was fully traded
 away or expired is not restored, so its seed fires again. <code>seed_once: false</code>
-injects on every startup, replacing any restored quote. See
+injects on every startup, replacing any restored quote. At every <code>PRE_OPEN</code> the
+engine seeds again each pair with no live quote — typically the <code>DAY</code> quotes the
+close ended — and leaves a live quote alone whatever <code>seed_once</code> says. See
 <a href="../../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence/">Persistence</a>.</p>
 <h2 id="startup-market-maker-combo-seeds">Startup Market-Maker Combo Seeds<a class="headerlink" href="#startup-market-maker-combo-seeds" title="Permanent link">&para;</a></h2>
-<p><code>market_maker_combos</code> inject startup combo orders through the same combo path used
-by live combo entry.</p>
+<p><code>market_maker_combos</code> inject combo orders at startup and at every <code>PRE_OPEN</code>
+(unless the seed combo is still live), through the same combo path used by live
+combo entry. Once a leg's symbol has traded, the leg's prices move by as much as
+the symbol has moved from its configured <code>last_buy_price</code> (else
+<code>last_sell_price</code>).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a><span class="nt">market_maker_combos</span><span class="p">:</span>
 <a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">combo_id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">SEED-PAIR-AAPL-MSFT</span>
 <a id="__codelineno-31-3" name="__codelineno-31-3" href="#__codelineno-31-3"></a><span class="w">    </span><span class="nt">combo_type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AON</span>

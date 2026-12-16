@@ -9755,7 +9755,7 @@ Advance from <code>CONTINUOUS</code> through <code>CLOSING_AUCTION</code> to <co
 The DAY children expire and the parent fails; GTC interest survives.
 Cancel the GTC combo after reopening.</p>
 <p>The expiry arrives as <code>EXPIRED &lt;leg_id&gt;  (Trading day ended)</code> for each DAY
-child, followed by <code>COMBO FAILED  &lt;id&gt;  Leg 1 (MSFT) EXPIRED</code>. Combos in the
+child, followed by <code>COMBO FAILED  &lt;id&gt;  Leg 0 (AAPL) EXPIRED</code> (the first leg the close expires is the one named). Combos in the
 auction phases follow the same per-book rules as ordinary orders
 (<a href="../070-auctions/">chapter 07</a>): each book uncrosses on its own, so an auction
 does not rerun the combo's entry check across symbols. <code>TIF=DAY</code> and
@@ -9797,12 +9797,11 @@ clean stop. Do not hand-edit persistence files to manufacture a result.</p>
    before restart. Complete its remaining legs afterwards and check the
    resulting parent status; do not resubmit the original full quantities.</li>
 </ol>
-<p><strong>Comparison:</strong> repeat the passive combo with <code>TIF=DAY</code> and restart on the
-same business day, without a session-close transition first. The DAY combo
-comes back as well, parent and children, and <code>CANCEL|COMBO_ID=...</code> still
-cancels both legs. Only a new business day (or the close of Exercise 13)
-ends it: on a later day's restart the engine discards a DAY combo together
-with its legs.</p>
+<p><strong>Comparison:</strong> repeat the passive combo with <code>TIF=DAY</code> and restart within
+the session, without a session-close transition first. The DAY combo comes
+back as well, parent and children, and <code>CANCEL|COMBO_ID=...</code> still cancels
+both legs. Only the close (Exercise 13) ends it, or, if the engine was down
+over the close, the next day's opening, which expires the combo's legs.</p>
 <h3 id="b-provide-liquidity-for-another-participants-strategy">B. Provide liquidity for another participant's strategy<a class="headerlink" href="#b-provide-liquidity-for-another-participants-strategy" title="Permanent link">&para;</a></h3>
 <p>As <code>TRADER02</code>, post the opposite of Exercise 8's entry as a passive live
 combo: sell 280 AAPL at 150 and buy 100 MSFT at 420. With both legs resting,

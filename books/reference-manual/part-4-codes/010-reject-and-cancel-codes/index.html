@@ -9030,7 +9030,7 @@ request reaches the engine.</p>
 <tr>
 <td><code>INVALID_VALUE</code></td>
 <td>ALF, REST, engine</td>
-<td>A value of the wrong form: not a number, NaN/Inf, out of integer range, below a minimum, a <code>CLIENT</code> over 32 characters, a non-positive trail offset, or prices sent at a tick scale that differs from the symbol's</td>
+<td>A value of the wrong form: not a number, NaN/Inf, out of integer range, an amend quantity that is not a whole number (10.7 is refused, not truncated), below a minimum, a <code>CLIENT</code> over 32 characters, a non-positive trail offset, or prices sent at a tick scale that differs from the symbol's</td>
 </tr>
 <tr>
 <td><code>TICK_VIOLATION</code></td>

@@ -9592,10 +9592,9 @@ start again from the next level, which is normally the opening auction's
 print (the engine publishes an uncross's trades before the phase that
 follows it, so they count in the day). The day is finalised with a closing
 value when the session reaches <code>CLOSED</code>.</p>
-<p>The engine also sends <code>system.eod</code> whenever it stops, mid-session included.
-<code>pm-index</code> publishes a close then too, but when the engine comes back and
-reports a trading phase, the session goes on: the day is kept and the real
-<code>CLOSED</code> publishes the real close. A <code>pm-index</code> restart mid-session keeps the
+<p>The engine also sends <code>system.eod</code> when it stops after the close, or stops
+without sessions configured; a stop in an open session sends none.
+<code>pm-index</code> publishes a close on it too. A <code>pm-index</code> restart mid-session keeps the
 day as well (see <a href="#state-file">State file</a>).</p>
 <h2 id="corporate-actions">Corporate Actions<a class="headerlink" href="#corporate-actions" title="Permanent link">&para;</a></h2>
 <p>Corporate actions change a company's share structure without destroying value.

@@ -9014,7 +9014,8 @@ results are filed by the date the wall clock shows, because every message is
 time-stamped with real time. At <code>EM_SPEED=24</code> a whole compressed week lands
 on one real date: <code>pm-stats-cli daily</code> shows one row per symbol for that
 date, with the week's high and low; the AI swarm's daily summaries
-(<code>ai_swarm/&lt;date&gt;-&lt;worker&gt;.jsonl</code>, by UTC date) hold one line per trader
+(<code>ai_swarm/&lt;date&gt;-&lt;worker&gt;.jsonl</code>, by the date of the close in the session
+timezone, the date pm-eod settles it under) hold one line per trader
 per <em>compressed</em> day, numbered <code>day 1</code>, <code>day 2</code>, … in the file of the real
 date. If you need
 true daily statistics, run at real speed.</p>

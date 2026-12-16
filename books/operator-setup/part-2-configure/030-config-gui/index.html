@@ -10825,8 +10825,11 @@ minutes with a clear error rather than hanging indefinitely.</p>
 </div>
 <h3 id="optional-server-side-verification_1">Optional: server-side verification<a class="headerlink" href="#optional-server-side-verification_1" title="Permanent link">&para;</a></h3>
 <p>The Review tab's <strong>Verify with pm-cverifier</strong> button POSTs the generated YAML to
-the backend, which shells out to <a href="../020-config-verifier/"><code>pm-cverifier</code></a> and
-renders its authoritative report inline. It is optional and pluggable:</p>
+the backend, which shells out to <a href="../020-config-verifier/"><code>pm-cverifier</code></a>. The
+tab then lists the verifier's errors and warnings (code, message and key) and
+says what they mean for the next step: errors, and <code>pm-config-deploy</code> will
+refuse the file; warnings only, and it will accept it. It is optional and
+pluggable:</p>
 <ul>
 <li>If the tool is not installed, the endpoint returns <code>503</code> and the UI shows a
   clear "not available" message; nothing else is affected. The default container

@@ -8965,7 +8965,13 @@ in engine orchestration.</p>
 <code>market_maker_quotes</code> list and posts the defined bid/ask pairs into the order
 book <strong>after restored GTC state has been reloaded</strong> and before any gateway
 connection is accepted. This gives every book a guaranteed spread from the
-first moment of the trading day while preserving prior-session time priority.</p>
+first moment of the trading day while preserving prior-session time priority.
+At every <code>PRE_OPEN</code> the engine seeds again each pair that has no live quote
+(the close ended the <code>DAY</code> ones), so every trading day starts with a quote.</p>
+<p>The configured prices are the first day's. Once a symbol has traded, its seed
+keeps the configured spread and sizes, centred on the last trade price: after a
+week of trading, a seed at the original prices would sit on the wrong side of
+the market and trade in the opening auction.</p>
 <p>Each seeded quote entry defines:</p>
 <ul>
 <li><code>gateway_id</code> (must be a configured <code>MARKET_MAKER</code> gateway)</li>

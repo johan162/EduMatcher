@@ -9891,7 +9891,7 @@ nominal percentage:</p>
 <tbody>
 <tr>
 <td>Static</td>
-<td>The last close: at each close it moves to the day's last trade price. At startup, the day's reference if the engine restarts on the same business day; otherwise resolved from the persisted last price if available, else <code>last_buy_price</code>, else <code>last_sell_price</code> (converted to ticks)</td>
+<td>The last close: at each close it moves to the day's last trade price. At startup, the day's reference if the engine restarts within the session (with sessions, the first <code>PRE_OPEN</code> of a new day after the restart then centres it on the last trade); otherwise resolved from the persisted last price if available, else <code>last_buy_price</code>, else <code>last_sell_price</code> (converted to ticks)</td>
 </tr>
 <tr>
 <td>Dynamic</td>

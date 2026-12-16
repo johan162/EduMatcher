@@ -10752,6 +10752,13 @@ it, <code>api_keys.yaml</code> (mode <code>0600</code>) with one key per listed 
 read-only key. It combines with <code>--split</code>, which moves the symbols and
 participants out as well. Without <code>--force</code> it refuses to replace an existing
 <code>api_keys.yaml</code>.</p>
+<p><code>pm-config-deploy</code> copies the keys into the compiled <code>engine_config.json</code>, so
+that file is written no more readable than the most private file it was built
+from: with a <code>0600</code> <code>api_keys.yaml</code>, the deployed <code>engine_config.json</code> and
+<code>engine_config.yaml</code> are <code>0600</code> too. Every process that reads the
+configuration then has to run as the user who deployed it (or root). Keys
+written inline in a <code>0644</code> <code>engine_config.yaml</code> are readable by every local
+account; keep them in a <code>credentials_file</code>.</p>
 <p>The keys are derived from the seed, so the same command line always gives the
 same keys: handy for regenerating a lost file, and a reason to keep the seed
 private. Without <code>--seed</code> a fixed default seed is used and the command prints a

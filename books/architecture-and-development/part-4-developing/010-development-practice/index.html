@@ -9599,13 +9599,13 @@ the web applications instead, the fastest loop is the exchange in containers
 with the app running locally against it — see
 <a href="../020-development-workflow/">The Development Loop</a>.</p>
 <h3 id="where-your-data-directory-actually-is">Where your data directory actually is<a class="headerlink" href="#where-your-data-directory-actually-is" title="Permanent link">&para;</a></h3>
-<p>Every process — <code>pm-engine</code>, <code>pm-setup</code>, <code>pm-config-deploy</code>, the test suite,
-all of them — resolves one shared <code>DATA_DIR</code> (<code>edumatcher.config.DATA_DIR</code>)
+<p>Every runtime process — <code>pm-engine</code>, <code>pm-setup</code>, <code>pm-config-deploy</code>,
+and the other services — resolves one shared <code>DATA_DIR</code> (<code>edumatcher.config.DATA_DIR</code>)
 and reads/writes everything under it: <code>ref_data/engine_config.yaml</code>,
 the compiled <code>ref_data/engine_config.json</code>, <code>gtc_orders.json</code>, the audit and
 stats databases, and so on. Which directory that is depends on how
 EduMatcher is running, and mixing the two up is a common source of
-"why doesn't my change do anything" / "why does pytest suddenly fail"
+"why doesn't my change do anything"
 confusion:</p>
 <table>
 <thead>
@@ -9616,7 +9616,7 @@ confusion:</p>
 </thead>
 <tbody>
 <tr>
-<td>Running from a source checkout (<code>poetry run ...</code>, or any test you run with <code>pytest</code>)</td>
+<td>Running a process from a source checkout (<code>poetry run pm-engine</code>, for example)</td>
 <td><code>&lt;repo&gt;/src/data/</code> — this is the <strong>default in a dev environment</strong></td>
 </tr>
 <tr>
@@ -9627,14 +9627,19 @@ confusion:</p>
 <td>Either of the above, with <code>EDUMATCHER_DATA_DIR</code> set</td>
 <td>Whatever that variable points at — always wins</td>
 </tr>
+<tr>
+<td>Running the repository's pytest suite</td>
+<td>A temporary directory created by <code>tests/conftest.py</code> before EduMatcher is imported</td>
+</tr>
 </tbody>
 </table>
 <p>The detection is automatic and based on where <code>edumatcher/config.py</code> itself
 lives on disk (inside a <code>src/</code> directory means "source checkout"), not on
 how you invoke a command. So in this repository's normal poetry workflow,
 <code>src/data/ref_data/engine_config.json</code> is <strong>the</strong> compiled artifact every
-local process and every test that loads real config reads — there is no
-separate "test data dir" or "dev data dir" to keep in sync.</p>
+local runtime process reads. The test suite deliberately uses its own data
+directory, so a clean clone needs no <code>src/data/</code> or locally deployed
+configuration to run tests, and tests do not alter a developer's exchange data.</p>
 <p><strong>Customizing the location:</strong> export <code>EDUMATCHER_DATA_DIR=/some/path</code> before
 running any EduMatcher process; every process that reads <code>DATA_DIR</code> will
 follow it consistently as long as the variable stays set for all of them
@@ -9650,13 +9655,15 @@ refuses to start against a stale or hand-edited copy of that file (it
 verifies a content digest recorded at compile time). If you change something
 about the compiled config's shape — add a field to <code>EngineConfig</code>, for
 instance — an artifact compiled by older code will fail that check under the
-new code with <code>ArtifactError: compiled config has been modified since it was
-compiled</code>. That is not corruption; it means <code>src/data/ref_data/engine_config.json</code>
+new code with <code>ArtifactError: compiled config is intact but was compiled
+against a different configuration schema … Nothing has been edited</code>. That is
+not corruption; it means <code>src/data/ref_data/engine_config.json</code>
 in your checkout needs recompiling: run <code>poetry run pm-config-deploy --example
 &lt;name&gt;</code> (or <code>pm-setup --force</code>) again so it's rebuilt under the current code.
-This is <em>exactly</em> the situation a full local <code>pytest</code> run will hit right
-after pulling a change that touches the compiled config's shape — the
-failures are pointing at <code>src/data/</code>, not at the test files.</p>
+<code>compiled config has been modified since it was compiled</code> means what it says:
+someone edited the deployed file; edit the source and deploy instead.
+This affects locally run services, not the isolated data directory used by
+the repository's pytest suite.</p>
 <p>The three config commands divide up as: <strong><code>pm-config-gen</code></strong> authors a fresh
 <code>engine_config.yaml</code> from high-level CLI inputs (symbol count, gateways,
 sessions) when you want a new scenario rather than an edit to an existing

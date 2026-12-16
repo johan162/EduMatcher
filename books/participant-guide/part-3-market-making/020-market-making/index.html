@@ -10292,7 +10292,7 @@ symbol, the seed is silently replaced (same behaviour as any re-quote).</p>
 <tbody>
 <tr>
 <td><code>true</code> <em>(default)</em></td>
-<td>Only when this gateway/symbol does <strong>not</strong> already have an active quote restored from a previous session — never again once a live quote for it exists</td>
+<td>At startup only when this gateway/symbol does <strong>not</strong> already have an active quote restored from a previous session</td>
 <td>Initial liquidity for a brand-new symbol; the MM takes over once its quote is actually resting</td>
 </tr>
 <tr>
@@ -10302,6 +10302,10 @@ symbol, the seed is silently replaced (same behaviour as any re-quote).</p>
 </tr>
 </tbody>
 </table>
+<p>Either way, at every <code>PRE_OPEN</code> the engine seeds again each pair that has no
+live quote — typically the <code>DAY</code> quotes the close ended — so each trading day
+opens with a quote. A seed placed after the symbol has traded keeps its
+configured spread and sizes but is centred on the last trade price.</p>
 <p><strong>Detection is based on live quote presence, not on trading history</strong>: at
 startup the engine first restores any quote legs that survived the previous
 shutdown (see <a href="#what-happens-on-subsequent-days">Cross-session behaviour</a>
@@ -10373,8 +10377,9 @@ event waiting when it connects.</p>
 <h3 id="what-happens-on-subsequent-days">What happens on subsequent days?<a class="headerlink" href="#what-happens-on-subsequent-days" title="Permanent link">&para;</a></h3>
 <p>A process exit — clean or otherwise — is <strong>not</strong> a day boundary. Quote legs
 persist across a restart by the same rule as any other order: <code>TIF=GTC</code>
-unconditionally, <code>TIF=DAY</code> only if the restart happens on the same business
-day it rested on (machine-local calendar date). The table below summarises
+unconditionally, <code>TIF=DAY</code> until its session ends (at the close or, if the
+engine was down over the close, at the next day's <code>PRE_OPEN</code>, where the seed
+then fires again). The table below summarises
 the full session-boundary behaviour:</p>
 <table>
 <thead>
@@ -10401,19 +10406,14 @@ the full session-boundary behaviour:</p>
 <td>Restored; used for <code>last_buy_price</code>/<code>last_sell_price</code>/<code>prev_close</code> only</td>
 </tr>
 <tr>
-<td>DAY participant orders (same business day)</td>
+<td>DAY participant orders</td>
 <td>Yes → <code>gtc_orders.json</code></td>
-<td>Restored into book before seed injection</td>
+<td>Restored into book before seed injection; if the engine missed their close, expired at the next day's <code>PRE_OPEN</code></td>
 </tr>
 <tr>
-<td>DAY participant orders (from a prior business day)</td>
-<td>Yes → <code>gtc_orders.json</code> (until the next restart discards it)</td>
-<td>Discarded at restore time, logged at <code>INFO</code></td>
-</tr>
-<tr>
-<td>MM quote legs (any <code>tif</code>, same business day if <code>DAY</code>)</td>
+<td>MM quote legs (any <code>tif</code>)</td>
 <td>Yes → <code>gtc_orders.json</code>, <code>QuoteIndex</code> rebuilt</td>
-<td>Restored as a live, quote-managed quote — no re-seed if <code>seed_once: true</code></td>
+<td>Restored as a live, quote-managed quote — no re-seed if <code>seed_once: true</code>; a <code>DAY</code> quote whose close was missed expires at the next day's <code>PRE_OPEN</code> and the seed fires then</td>
 </tr>
 <tr>
 <td>MM seed quotes (<code>seed_once: true</code>, no active quote restored)</td>
@@ -10458,7 +10458,7 @@ mechanics this relies on.</p>
 <tr>
 <td><code>DAY</code></td>
 <td>Quote expires at end of trading day (scheduler-driven <code>CLOSED</code>, not a process exit): <code>order.expired</code> for each leg, then <code>quote.status CANCELLED</code> (reason <code>"Expired"</code>)</td>
-<td>Survives a restart within the same business day; discarded at restore if the business day has rolled over</td>
+<td>Survives a restart within its session; if the engine was down over the close, expires at the next day's <code>PRE_OPEN</code> and the seed fires again</td>
 </tr>
 <tr>
 <td><code>GTC</code></td>

@@ -9362,11 +9362,11 @@ available to you.</p>
 <tbody>
 <tr>
 <td>Python 3.14 or later</td>
-<td>Check with <code>python --version</code></td>
+<td>Check with <code>python3 --version</code>. If yours is older, <code>pipx</code> can download 3.14 for EduMatcher alone, as shown below</td>
 </tr>
 <tr>
 <td><code>pipx</code></td>
-<td>Installs command-line applications into isolated environments</td>
+<td>Installs command-line applications into isolated environments. Downloading Python needs version 1.18 or later</td>
 </tr>
 <tr>
 <td>Several terminals</td>
@@ -9378,22 +9378,22 @@ available to you.</p>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>brew<span class="w"> </span>install<span class="w"> </span>pipx
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>pipx<span class="w"> </span>ensurepath
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># Linux, or macOS without Homebrew</span>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>pipx
-<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>python<span class="w"> </span>-m<span class="w"> </span>pipx<span class="w"> </span>ensurepath
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="c1"># Debian / Ubuntu: the packaged pipx is old, so use it to install a current one</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>pipx
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>pipx<span class="w"> </span>install<span class="w"> </span>pipx
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>pipx<span class="w"> </span>ensurepath
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title"><code>pip install pipx</code> on its own often fails</p>
 <p>On a system Python (most Linux distributions since 2023, including
 Debian and Ubuntu), a bare <code>pip install pipx</code> refuses with <code>error:
-externally-managed-environment</code>. The <code>--user</code> flag above installs into
-your own home directory instead of the system site-packages, which is
-both what avoids that error and the setup pipx itself recommends.</p>
+externally-managed-environment</code>, and adding <code>--user</code> does not help. Use
+the <code>apt</code> route above instead.</p>
 </div>
 <p><code>pipx ensurepath</code> edits your shell's startup file but cannot update the
 <em>current</em> shell. <strong>Open a new terminal</strong> before continuing, then install
 EduMatcher into it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>edumatcher
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.14<span class="w"> </span>--fetch-python<span class="w"> </span>missing<span class="w"> </span>edumatcher
 </code></pre></div>
 <p>Verify:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>pm-engine<span class="w"> </span>--version
@@ -9404,34 +9404,45 @@ EduMatcher into it:</p>
 when you ran <code>pipx ensurepath</code>. Open a new one (or <code>exec $SHELL</code>) and try
 again before suspecting anything else.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">An old version, or <code>No matching distribution found</code>?</p>
+<p><code>pipx</code> then used a Python older than 3.14. With Python 3.13, the system
+Python of Debian 13, a plain <code>pipx install edumatcher</code> succeeds but
+installs 0.53.0, the last release for that Python, and <code>pipx upgrade</code>
+calls it the latest. Remove it and install again; your data directory is
+not touched:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pipx<span class="w"> </span>uninstall<span class="w"> </span>edumatcher
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>pipx<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.14<span class="w"> </span>--fetch-python<span class="w"> </span>missing<span class="w"> </span>edumatcher
+</code></pre></div>
+</div>
 <p>Then bootstrap your workspace:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>pm-setup
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pm-setup
 </code></pre></div>
 <p><code>pm-setup</code> creates the data directory, compiles a bundled example
 configuration (<code>s10-basic</code> unless you say otherwise) and installs it as the
 deployed artifact, then prints the one environment variable you need. The
 output looks like this — yours will show your own home directory and shell:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>pm-setup — EduMatcher session initialisation
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>==================================================
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>  ✓ Created data directory:          /Users/you/.local/share/edumatcher
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    ✓ Example config 's10-basic' compiled to: /Users/you/.local/share/edumatcher/ref_data/engine_config.json
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    10 symbol(s) ready to trade.
-<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>
-<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>  Shell environment snippet — add to your shell profile:
-<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>  (~/.zshrc)
-<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>  ----------------------------------------------
-<a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>  export EDUMATCHER_DATA_DIR="/Users/you/.local/share/edumatcher"
-<a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>  ----------------------------------------------
-<a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>
-<a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>  This is the only variable to set. Every process derives its
-<a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>  configuration, database and log paths from it, so they cannot
-<a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>  drift apart.
-<a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>  ...
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>pm-setup — EduMatcher session initialisation
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>==================================================
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>  ✓ Created data directory:          /Users/you/.local/share/edumatcher
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>    ✓ Example config 's10-basic' compiled to: /Users/you/.local/share/edumatcher/ref_data/engine_config.json
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    10 symbol(s) ready to trade.
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>  Shell environment snippet — add to your shell profile:
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>  (~/.zshrc)
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>  ----------------------------------------------
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>  export EDUMATCHER_DATA_DIR="/Users/you/.local/share/edumatcher"
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>  ----------------------------------------------
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>  This is the only variable to set. Every process derives its
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>  configuration, database and log paths from it, so they cannot
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>  drift apart.
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>  ...
 </code></pre></div>
 <p>Add the <code>export</code> line to <code>~/.zshrc</code> (macOS default shell) or <code>~/.bashrc</code>
 (Linux, or bash on macOS) — <code>pm-setup</code> names the right file for your shell in
 its own output — then reload it:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nb">source</span><span class="w"> </span>~/.zshrc<span class="w">     </span><span class="c1"># or source ~/.bashrc — whichever pm-setup named</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nb">source</span><span class="w"> </span>~/.zshrc<span class="w">     </span><span class="c1"># or source ~/.bashrc — whichever pm-setup named</span>
 </code></pre></div>
 <div class="admonition note">
 <p class="admonition-title">Re-running pm-setup</p>
@@ -9457,9 +9468,9 @@ has the details.</p>
 <p>A ready-to-run Linux environment without installing Python tooling on your
 host. Install Multipass from <a href="https://multipass.run/install">multipass.run</a>,
 verify it, then bootstrap:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>multipass<span class="w"> </span>version
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.90.2
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>multipass<span class="w"> </span>version
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.92.0
 </code></pre></div>
 <p>If <code>multipass version</code> fails with <code>command not found</code>, the install did not
 complete or your shell has not picked up its PATH change yet — open a new
@@ -9467,22 +9478,22 @@ terminal and retry before moving on.</p>
 <p>This launches a VM (default name <code>ems</code>), installs the runtime inside it, runs
 <code>pm-setup</code> for you, takes a snapshot named <code>clean</code>, and prints the VM's
 address and API keys.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>multipass<span class="w"> </span>shell<span class="w"> </span>ems
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>pm-engine<span class="w"> </span>--version
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>multipass<span class="w"> </span>shell<span class="w"> </span>ems
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>pm-engine<span class="w"> </span>--version
 </code></pre></div>
 <p>Inside the VM, <code>pm-*</code> commands work exactly as the chapters describe. The whole
 exchange can be started at once with <code>pm-opctl-cli start</code>, or process by
 process as the exercises do it.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>multipass<span class="w"> </span>stop<span class="w"> </span>ems<span class="w">              </span><span class="c1"># pause the VM</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>multipass<span class="w"> </span>start<span class="w"> </span>ems<span class="w">             </span><span class="c1"># resume</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>multipass<span class="w"> </span>delete<span class="w"> </span>--purge<span class="w"> </span>ems<span class="w">    </span><span class="c1"># remove it entirely</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>multipass<span class="w"> </span>stop<span class="w"> </span>ems<span class="w">              </span><span class="c1"># pause the VM</span>
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>multipass<span class="w"> </span>start<span class="w"> </span>ems<span class="w">             </span><span class="c1"># resume</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>multipass<span class="w"> </span>delete<span class="w"> </span>--purge<span class="w"> </span>ems<span class="w">    </span><span class="c1"># remove it entirely</span>
 </code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">The snapshot is the point</p>
 <p>Provisioning takes a snapshot named <code>clean</code>. After an exercise leaves the
 order books in a mess, restore it with the <code>-d</code> (destructive) flag, which
 skips the confirmation prompt and discards everything since:
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>multipass<span class="w"> </span>restore<span class="w"> </span>-d<span class="w"> </span>ems.clean
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>multipass<span class="w"> </span>restore<span class="w"> </span>-d<span class="w"> </span>ems.clean
 </code></pre></div></p>
 </div>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> <code>multipass shell ems</code> works and
@@ -9490,10 +9501,10 @@ skips the confirmation prompt and discards everything since:
 <h3 id="route-d-poetry-checkout-for-changing-edumatcher-itself">Route D: Poetry checkout — for changing EduMatcher itself<a class="headerlink" href="#route-d-poetry-checkout-for-changing-edumatcher-itself" title="Permanent link">&para;</a></h3>
 <p>Choose this only if you intend to modify EduMatcher's own source, not to run
 it as a student.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/johan162/EduMatcher.git
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="nb">cd</span><span class="w"> </span>EduMatcher
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>poetry<span class="w"> </span>config<span class="w"> </span>virtualenvs.in-project<span class="w"> </span><span class="nb">true</span>
-<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>poetry<span class="w"> </span>install<span class="w"> </span>--with<span class="w"> </span>dev,docs
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/johan162/EduMatcher.git
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nb">cd</span><span class="w"> </span>EduMatcher
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>poetry<span class="w"> </span>config<span class="w"> </span>virtualenvs.in-project<span class="w"> </span><span class="nb">true</span>
+<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>poetry<span class="w"> </span>install<span class="w"> </span>--with<span class="w"> </span>dev,docs
 </code></pre></div>
 <p>Every command is then prefixed with <code>poetry run</code>, e.g. <code>poetry run pm-engine</code>.
 The data directory is the repository's own <code>src/data/</code> unless you set
@@ -9505,16 +9516,16 @@ trades, logs and databases back to it. Two processes pointed at different data
 directories are two different exchanges that cannot see each other.</p>
 <p>Find yours:</p>
 <p><strong>If you installed with containers:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nb">cd</span><span class="w"> </span>~/.edumatcher
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>./edumatcher.sh<span class="w"> </span>mounts
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nb">cd</span><span class="w"> </span>~/.edumatcher
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>./edumatcher.sh<span class="w"> </span>mounts
 </code></pre></div>
 <p>The directory is <code>~/.edumatcher/data</code> on your disk, mounted as <code>/data</code>
 inside the container. Both names refer to the same files — that is why the
 Log Operator Console's health page says <code>/backend-data/log.db</code> while on your machine
 the file is <code>~/.edumatcher/data/log.db</code>.</p>
 <p><strong>If you installed with pipx, the VM, or Poetry:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nb">echo</span><span class="w"> </span><span class="nv">$EDUMATCHER_DATA_DIR</span>
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>ls<span class="w"> </span>-la<span class="w"> </span><span class="s2">"</span><span class="nv">$EDUMATCHER_DATA_DIR</span><span class="s2">"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nb">echo</span><span class="w"> </span><span class="nv">$EDUMATCHER_DATA_DIR</span>
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>ls<span class="w"> </span>-la<span class="w"> </span><span class="s2">"</span><span class="nv">$EDUMATCHER_DATA_DIR</span><span class="s2">"</span>
 </code></pre></div>
 <p><code>EDUMATCHER_DATA_DIR</code> is <strong>the only location variable there is</strong>. If it is
 unset, EduMatcher falls back to <code>~/.local/share/edumatcher</code> for an
@@ -9571,22 +9582,22 @@ directory, and <code>ref_data/</code> inside it contains both <code>engine_confi
 <h2 id="exercise-3-understand-the-deployed-configuration">Exercise 3: Understand the deployed configuration<a class="headerlink" href="#exercise-3-understand-the-deployed-configuration" title="Permanent link">&para;</a></h2>
 <p>EduMatcher separates <strong>the file you author</strong> from <strong>the file the exchange
 runs</strong>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>your engine_config.yaml   →   pm-config-deploy   →   ref_data/engine_config.json
-<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>        (edit this)              (validates,              (every process
-<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>                                  compiles)                reads this)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>your engine_config.yaml   →   pm-config-deploy   →   ref_data/engine_config.json
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>        (edit this)              (validates,              (every process
+<a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>                                  compiles)                reads this)
 </code></pre></div>
 <p>No process takes a path to a configuration. There is exactly one deployed
 artifact per data directory, which is what makes it impossible to start two
 processes on different configurations by accident.</p>
 <p>Look at what your install deployed:</p>
 <p><strong>If you installed with containers:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>./edumatcher.sh<span class="w"> </span>shell<span class="w"> </span>pm-config-show
-<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>cat<span class="w"> </span>~/.edumatcher/data/ref_data/engine_config.yaml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>./edumatcher.sh<span class="w"> </span>shell<span class="w"> </span>pm-config-show
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>cat<span class="w"> </span>~/.edumatcher/data/ref_data/engine_config.yaml
 </code></pre></div>
 <p><strong>If you installed with pipx, the VM, or Poetry:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>pm-config-deploy<span class="w"> </span>--show<span class="w">             </span><span class="c1"># the paths of the source and compiled files</span>
-<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>pm-config-show<span class="w">                      </span><span class="c1"># the configuration as a terminal dashboard</span>
-<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>cat<span class="w"> </span><span class="s2">"</span><span class="nv">$EDUMATCHER_DATA_DIR</span><span class="s2">/ref_data/engine_config.yaml"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>pm-config-deploy<span class="w"> </span>--show<span class="w">             </span><span class="c1"># the paths of the source and compiled files</span>
+<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>pm-config-show<span class="w">                      </span><span class="c1"># the configuration as a terminal dashboard</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>cat<span class="w"> </span><span class="s2">"</span><span class="nv">$EDUMATCHER_DATA_DIR</span><span class="s2">/ref_data/engine_config.yaml"</span>
 </code></pre></div>
 <p>You should see a <code>symbols:</code> section and a <code>participants:</code> section. This is the same
 <em>kind</em> of file you will author yourself in the next chapter — there, though,
@@ -9603,20 +9614,20 @@ configuration and see its symbols.</p>
 <h2 id="exercise-4-customise-your-installation">Exercise 4: Customise your installation<a class="headerlink" href="#exercise-4-customise-your-installation" title="Permanent link">&para;</a></h2>
 <h3 id="choosing-a-different-configuration">Choosing a different configuration<a class="headerlink" href="#choosing-a-different-configuration" title="Permanent link">&para;</a></h3>
 <p><strong>If you installed with containers:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nb">cd</span><span class="w"> </span>~/.edumatcher
-<a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>./edumatcher.sh<span class="w"> </span>config<span class="w"> </span>s10-nominal<span class="w">      </span><span class="c1"># a bundled example</span>
-<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>./edumatcher.sh<span class="w"> </span>config<span class="w"> </span>./my-market.yaml<span class="w"> </span><span class="c1"># or one of your own</span>
-<a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>./edumatcher.sh<span class="w"> </span>restart
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="nb">cd</span><span class="w"> </span>~/.edumatcher
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a>./edumatcher.sh<span class="w"> </span>config<span class="w"> </span>s10-nominal<span class="w">      </span><span class="c1"># a bundled example</span>
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a>./edumatcher.sh<span class="w"> </span>config<span class="w"> </span>./my-market.yaml<span class="w"> </span><span class="c1"># or one of your own</span>
+<a id="__codelineno-25-4" name="__codelineno-25-4" href="#__codelineno-25-4"></a>./edumatcher.sh<span class="w"> </span>restart
 </code></pre></div>
 <p>A file of your own is copied into <code>~/.edumatcher/config/</code> and deployed on
 every start, so editing it and restarting is the whole edit-test loop.</p>
 <p><strong>If you installed with pipx, the VM, or Poetry:</strong></p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>pm-config-deploy<span class="w"> </span>~/configs/classroom.yaml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>pm-config-deploy<span class="w"> </span>~/configs/classroom.yaml
 </code></pre></div>
 <p>Or give a scenario its own data directory, which isolates its statistics
 and logs as well:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_DATA_DIR</span><span class="o">=</span>~/sessions/classroom
-<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a>pm-config-deploy<span class="w"> </span>~/configs/classroom.yaml
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_DATA_DIR</span><span class="o">=</span>~/sessions/classroom
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>pm-config-deploy<span class="w"> </span>~/configs/classroom.yaml
 </code></pre></div>
 <h3 id="settings-the-env-file-containers-only">Settings — the <code>.env</code> file (containers only)<a class="headerlink" href="#settings-the-env-file-containers-only" title="Permanent link">&para;</a></h3>
 <p><code>~/.edumatcher/.env</code> holds every choice about a running install. Compose reads
@@ -9748,12 +9759,12 @@ different bundled configuration and seen the symbols change.</p>
 <p>Verify the commands the coming chapters use. Prefix each with
 <code>./edumatcher.sh shell</code> on the container route, or run them directly
 otherwise:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>pm-engine<span class="w"> </span>--help
-<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a>pm-scheduler<span class="w"> </span>--help
-<a id="__codelineno-27-3" name="__codelineno-27-3" href="#__codelineno-27-3"></a>pm-alf-console<span class="w"> </span>--help
-<a id="__codelineno-27-4" name="__codelineno-27-4" href="#__codelineno-27-4"></a>pm-config-deploy<span class="w"> </span>--help
-<a id="__codelineno-27-5" name="__codelineno-27-5" href="#__codelineno-27-5"></a>pm-config-gen<span class="w"> </span>--help
-<a id="__codelineno-27-6" name="__codelineno-27-6" href="#__codelineno-27-6"></a>pm-mm-bot<span class="w"> </span>--help
+<div class="highlight"><pre><span></span><code><a id="__codelineno-28-1" name="__codelineno-28-1" href="#__codelineno-28-1"></a>pm-engine<span class="w"> </span>--help
+<a id="__codelineno-28-2" name="__codelineno-28-2" href="#__codelineno-28-2"></a>pm-scheduler<span class="w"> </span>--help
+<a id="__codelineno-28-3" name="__codelineno-28-3" href="#__codelineno-28-3"></a>pm-alf-console<span class="w"> </span>--help
+<a id="__codelineno-28-4" name="__codelineno-28-4" href="#__codelineno-28-4"></a>pm-config-deploy<span class="w"> </span>--help
+<a id="__codelineno-28-5" name="__codelineno-28-5" href="#__codelineno-28-5"></a>pm-config-gen<span class="w"> </span>--help
+<a id="__codelineno-28-6" name="__codelineno-28-6" href="#__codelineno-28-6"></a>pm-mm-bot<span class="w"> </span>--help
 </code></pre></div>
 <p>Each should print usage information without errors.</p>
 <div class="admonition note">
@@ -9794,7 +9805,12 @@ handled in full:</p>
 <tr>
 <td><code>pip install pipx</code> fails with <code>externally-managed-environment</code></td>
 <td>Modern Linux distributions block installing into the system Python</td>
-<td>Use <code>python -m pip install --user pipx</code> instead, as Route B shows</td>
+<td>Use <code>sudo apt install pipx</code> and then <code>pipx install pipx</code>, as Route B shows</td>
+</tr>
+<tr>
+<td><code>pipx install edumatcher</code> installs an old version such as 0.53.0, or fails with <code>No matching distribution found</code></td>
+<td><code>pipx</code> used a Python older than 3.14</td>
+<td><code>pipx uninstall edumatcher</code> if it installed, then <code>pipx install --python 3.14 --fetch-python missing edumatcher</code></td>
 </tr>
 <tr>
 <td><code>command not found: pm-engine</code> right after <code>pipx install edumatcher</code></td>

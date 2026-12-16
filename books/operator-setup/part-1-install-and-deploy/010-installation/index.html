@@ -9433,7 +9433,7 @@ describe different systems.</p>
 </table>
 <p>Because the script is read from a pipe, options need <code>bash -s --</code> so that the
 shell hands them to the script rather than consuming them itself:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>.../install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--config<span class="w"> </span>s10-nominal<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.90.2
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>.../install.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--config<span class="w"> </span>s10-nominal<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.92.0
 </code></pre></div>
 <p>For example, to install the bundled simulation with 300 AI traders:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh<span class="w"> </span><span class="se">\</span>
@@ -10338,7 +10338,7 @@ VM. This mode installs the backend only — the web GUIs are part of the
 container deployment. Provisioning runs <code>pm-setup</code>, so the VM comes up with a
 deployed configuration and <code>pm-opctl-cli</code> ready to start the stack.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh<span class="w"> </span><span class="p">|</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.90.2<span class="w"> </span>--snapshot
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">    </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.92.0<span class="w"> </span>--snapshot
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>
 <a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>multipass<span class="w"> </span>shell<span class="w"> </span>ems
 <a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="nb">cd</span><span class="w"> </span>/home/ubuntu/session
@@ -10398,7 +10398,7 @@ deployed configuration and <code>pm-opctl-cli</code> ready to start the stack.</
 <p>To read the script before running it:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh<span class="w"> </span>-o<span class="w"> </span>curl_setup_vm.sh
 <a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>less<span class="w"> </span>curl_setup_vm.sh
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>bash<span class="w"> </span>curl_setup_vm.sh<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.90.2<span class="w"> </span>--snapshot
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>bash<span class="w"> </span>curl_setup_vm.sh<span class="w"> </span>--version<span class="w"> </span><span class="m">0</span>.92.0<span class="w"> </span>--snapshot
 </code></pre></div>
 <h2 id="pipx-commands-on-your-own-machine">pipx — commands on your own machine<a class="headerlink" href="#pipx-commands-on-your-own-machine" title="Permanent link">&para;</a></h2>
 <p>Use this when you want to run the processes yourself, one per terminal, which
@@ -10413,11 +10413,11 @@ is how most of this guide is written.</p>
 <tbody>
 <tr>
 <td>Python 3.14 or later</td>
-<td>Check with <code>python --version</code></td>
+<td>Check with <code>python3 --version</code>. If yours is older, <code>pipx</code> can download 3.14 for EduMatcher alone, as shown below</td>
 </tr>
 <tr>
 <td><code>pipx</code></td>
-<td>Installs command-line applications into isolated environments</td>
+<td>Installs command-line applications into isolated environments. Downloading Python needs version 1.18 or later</td>
 </tr>
 <tr>
 <td>Several terminals</td>
@@ -10429,12 +10429,16 @@ is how most of this guide is written.</p>
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>brew<span class="w"> </span>install<span class="w"> </span>pipx
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>pipx<span class="w"> </span>ensurepath
 <a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="c1"># Linux / generic Python install</span>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--user<span class="w"> </span>pipx
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>python<span class="w"> </span>-m<span class="w"> </span>pipx<span class="w"> </span>ensurepath
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="c1"># Debian / Ubuntu: the packaged pipx is old, so use it to install a current one</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>pipx
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>pipx<span class="w"> </span>install<span class="w"> </span>pipx
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>pipx<span class="w"> </span>ensurepath
 </code></pre></div>
-<p>Then install and bootstrap a session directory:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>edumatcher
+<p><code>python3 -m pip install --user pipx</code> is not an alternative there: Debian and
+Ubuntu refuse it with <code>error: externally-managed-environment</code>.</p>
+<p>Open a new terminal so the <code>PATH</code> change takes effect, then install and
+bootstrap a session directory:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.14<span class="w"> </span>--fetch-python<span class="w"> </span>missing<span class="w"> </span>edumatcher
 <a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>mkdir<span class="w"> </span>edumatcher-session
 <a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nb">cd</span><span class="w"> </span>edumatcher-session
 <a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>pm-setup
@@ -10442,10 +10446,21 @@ is how most of this guide is written.</p>
 <p><code>pm-setup</code> creates the data directory, deploys a bundled example configuration
 and prints the <code>EDUMATCHER_DATA_DIR</code> line to add to your shell profile. Open a
 new terminal afterwards so every <code>pm-*</code> command sees the same data directory.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>pm-setup<span class="w"> </span>--config<span class="w"> </span>s10-nominal<span class="w">   </span><span class="c1"># a different bundled example</span>
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>pm-setup<span class="w"> </span>--data-dir<span class="w"> </span>~/my-venue<span class="w">  </span><span class="c1"># an explicit location</span>
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>pm-setup<span class="w"> </span>--force<span class="w">                </span><span class="c1"># replace an already-deployed configuration</span>
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>pm-setup<span class="w"> </span>--no-config<span class="w">            </span><span class="c1"># create the directory only</span>
+<div class="admonition warning">
+<p class="admonition-title">An old version, or <code>No matching distribution found</code>?</p>
+<p><code>pipx</code> then used a Python older than 3.14. With Python 3.13, the system
+Python of Debian 13, a plain <code>pipx install edumatcher</code> succeeds but
+installs 0.53.0, the last release for that Python, and <code>pipx upgrade</code>
+calls it the latest. Remove it and install again; your data directory is
+not touched:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>pipx<span class="w"> </span>uninstall<span class="w"> </span>edumatcher
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>pipx<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.14<span class="w"> </span>--fetch-python<span class="w"> </span>missing<span class="w"> </span>edumatcher
+</code></pre></div>
+</div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pm-setup<span class="w"> </span>--config<span class="w"> </span>s10-nominal<span class="w">   </span><span class="c1"># a different bundled example</span>
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>pm-setup<span class="w"> </span>--data-dir<span class="w"> </span>~/my-venue<span class="w">  </span><span class="c1"># an explicit location</span>
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>pm-setup<span class="w"> </span>--force<span class="w">                </span><span class="c1"># replace an already-deployed configuration</span>
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>pm-setup<span class="w"> </span>--no-config<span class="w">            </span><span class="c1"># create the directory only</span>
 </code></pre></div>
 <h2 id="web-applications-with-a-pipx-exchange">Web applications with a pipx exchange<a class="headerlink" href="#web-applications-with-a-pipx-exchange" title="Permanent link">&para;</a></h2>
 <p>The browser applications are separate projects and are not in the Python
@@ -10475,27 +10490,27 @@ The protocol gateways and the REST API already listen on every interface, but
 <code>pm-monitor</code>, which feeds the Operator Dashboard, listens on <code>127.0.0.1</code> unless
 this variable says otherwise, and a container cannot reach loopback. A plain
 exchange:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>edumatcher
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>pm-setup<span class="w">                       </span><span class="c1"># deploys s10-basic into ~/.local/share/edumatcher</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_GATEWAY_BIND_HOST</span><span class="o">=</span><span class="m">0</span>.0.0.0
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>pm-opctl-cli<span class="w"> </span>start
+<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.14<span class="w"> </span>--fetch-python<span class="w"> </span>missing<span class="w"> </span>edumatcher
+<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>pm-setup<span class="w">                       </span><span class="c1"># deploys s10-basic into ~/.local/share/edumatcher</span>
+<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_GATEWAY_BIND_HOST</span><span class="o">=</span><span class="m">0</span>.0.0.0
+<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>pm-opctl-cli<span class="w"> </span>start
 </code></pre></div>
 <p>or the AI-trader simulation (see
 <a href="../../../ai-traders/part-3-run-it/100-a-complete-setup-by-hand/">A Complete Set-up by Hand</a>
 for what each step does, and <code>EDUMATCHER_SCHEDULER_SPEED</code> for an accelerated
 day):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_DATA_DIR</span><span class="o">=</span>~/edumatcher-sim
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_GATEWAY_BIND_HOST</span><span class="o">=</span><span class="m">0</span>.0.0.0
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>pm-setup<span class="w"> </span>--config<span class="w"> </span>s300-sim
-<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>pm-opctl-cli<span class="w"> </span>start<span class="w"> </span>ai-sim
+<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_DATA_DIR</span><span class="o">=</span>~/edumatcher-sim
+<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_GATEWAY_BIND_HOST</span><span class="o">=</span><span class="m">0</span>.0.0.0
+<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>pm-setup<span class="w"> </span>--config<span class="w"> </span>s300-sim
+<a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>pm-opctl-cli<span class="w"> </span>start<span class="w"> </span>ai-sim
 </code></pre></div>
 <p>Wait until <code>pm-opctl-cli list</code> shows every process running before you open
 the GUIs. The installer in the next step needs the deployed configuration that
 <code>pm-setup</code> creates, but not a running exchange.</p>
 <h3 id="step-2-the-gui-containers">Step 2: the GUI containers<a class="headerlink" href="#step-2-the-gui-containers" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--guis
-<a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="nb">cd</span><span class="w"> </span>~/.edumatcher-guis
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>curl<span class="w"> </span>-fsSL<span class="w"> </span>https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="p">|</span><span class="w"> </span>bash<span class="w"> </span>-s<span class="w"> </span>--<span class="w"> </span>--guis
+<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="nb">cd</span><span class="w"> </span>~/.edumatcher-guis
 </code></pre></div>
 <p>This downloads <code>compose.guis.yaml</code>, <code>edumatcher.sh</code> and a <code>.env</code> into
 <code>~/.edumatcher-guis</code>, pulls the seven images from <code>ghcr.io</code> and starts them. The
@@ -10638,10 +10653,10 @@ GUIs.</p>
 </div>
 <p>If something does not work, run <code>./edumatcher.sh mounts</code> (it shows which
 directory the GUIs are reading) and test a port from inside a container:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>edumatcher-host-terminal-gui<span class="w"> </span>node<span class="w"> </span>-e<span class="w"> </span><span class="s1">'</span>
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="s1">const net = require("net");</span>
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="s1">const s = net.connect(5570, "host.docker.internal", () =&gt; { console.log("OPEN"); s.end(); });</span>
-<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a><span class="s1">s.on("error", e =&gt; console.log("FAIL", e.code));'</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>podman<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>edumatcher-host-terminal-gui<span class="w"> </span>node<span class="w"> </span>-e<span class="w"> </span><span class="s1">'</span>
+<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="s1">const net = require("net");</span>
+<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="s1">const s = net.connect(5570, "host.docker.internal", () =&gt; { console.log("OPEN"); s.end(); });</span>
+<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="s1">s.on("error", e =&gt; console.log("FAIL", e.code));'</span>
 </code></pre></div>
 <p><code>ECONNREFUSED</code> means nothing listens on a non-loopback address (check the
 bind host above, and that the process is running; test 5611 for the dashboard). A hang or <code>EHOSTUNREACH</code>
@@ -10651,13 +10666,13 @@ Podman network in a trusted zone).</p>
 <p>To remove the GUIs, <code>./edumatcher.sh uninstall</code> deletes the containers and
 volumes; the exchange and its data are not touched.</p>
 <h2 id="poetry-checkout-developing-edumatcher">Poetry checkout — developing EduMatcher<a class="headerlink" href="#poetry-checkout-developing-edumatcher" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/johan162/EduMatcher.git
-<a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nb">cd</span><span class="w"> </span>EduMatcher
-<a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>poetry<span class="w"> </span>config<span class="w"> </span>virtualenvs.in-project<span class="w"> </span><span class="nb">true</span>
-<a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>poetry<span class="w"> </span>install<span class="w"> </span>--with<span class="w"> </span>dev,docs
-<a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>
-<a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>poetry<span class="w"> </span>run<span class="w"> </span>pm-engine<span class="w"> </span>--verbose
-<a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a>poetry<span class="w"> </span>run<span class="w"> </span>pm-alf-console<span class="w"> </span>--id<span class="w"> </span>TRADER01
+<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/johan162/EduMatcher.git
+<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="nb">cd</span><span class="w"> </span>EduMatcher
+<a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>poetry<span class="w"> </span>config<span class="w"> </span>virtualenvs.in-project<span class="w"> </span><span class="nb">true</span>
+<a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>poetry<span class="w"> </span>install<span class="w"> </span>--with<span class="w"> </span>dev,docs
+<a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>
+<a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>poetry<span class="w"> </span>run<span class="w"> </span>pm-engine<span class="w"> </span>--verbose
+<a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>poetry<span class="w"> </span>run<span class="w"> </span>pm-alf-console<span class="w"> </span>--id<span class="w"> </span>TRADER01
 </code></pre></div>
 <p>Developer mode uses the repository-local data directory. When exact behaviour
 matters, use the same deployed-configuration flow as installed mode: author
@@ -10672,21 +10687,21 @@ generated by hand.</p>
 image-build time and every interactive <code>make shell</code> / <code>make ssh</code> session
 already has it.</p>
 <p><strong>pipx or <code>pip install</code> into a venv</strong>: add one line to your shell profile —</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="c1"># ~/.bashrc</span>
-<a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>pm-help<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>pm-help<span class="w"> </span>--completion<span class="w"> </span>bash<span class="k">)</span><span class="s2">"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="c1"># ~/.bashrc</span>
+<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="nb">command</span><span class="w"> </span>-v<span class="w"> </span>pm-help<span class="w"> </span>&gt;/dev/null<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span>pm-help<span class="w"> </span>--completion<span class="w"> </span>bash<span class="k">)</span><span class="s2">"</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="c1"># ~/.zshrc, after compinit</span>
-<a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="o">((</span><span class="w"> </span>$+commands<span class="o">[</span>pm-help<span class="o">]</span><span class="w"> </span><span class="o">))</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span><span class="nv">$commands</span><span class="o">[</span>pm-help<span class="o">]</span><span class="w"> </span>--completion<span class="w"> </span>zsh<span class="k">)</span><span class="s2">"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># ~/.zshrc, after compinit</span>
+<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="o">((</span><span class="w"> </span>$+commands<span class="o">[</span>pm-help<span class="o">]</span><span class="w"> </span><span class="o">))</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span><span class="nv">$commands</span><span class="o">[</span>pm-help<span class="o">]</span><span class="w"> </span>--completion<span class="w"> </span>zsh<span class="k">)</span><span class="s2">"</span>
 </code></pre></div>
 <p><strong>Poetry checkout</strong>: the venv is usually not active when your shell profile
 runs, so point at it by its absolute path —</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="c1"># ~/.bashrc</span>
-<a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a><span class="nv">EM</span><span class="o">=</span>/path/to/EduMatcher/.venv/bin/pm-help
-<a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a><span class="o">[</span><span class="w"> </span>-x<span class="w"> </span><span class="s2">"</span><span class="nv">$EM</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span><span class="s2">"</span><span class="nv">$EM</span><span class="s2">"</span><span class="w"> </span>--completion<span class="w"> </span>bash<span class="k">)</span><span class="s2">"</span>
-</code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># ~/.zshrc, after compinit</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="c1"># ~/.bashrc</span>
 <a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a><span class="nv">EM</span><span class="o">=</span>/path/to/EduMatcher/.venv/bin/pm-help
-<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="o">[[</span><span class="w"> </span>-x<span class="w"> </span><span class="nv">$EM</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span><span class="nv">$EM</span><span class="w"> </span>--completion<span class="w"> </span>zsh<span class="k">)</span><span class="s2">"</span>
+<a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a><span class="o">[</span><span class="w"> </span>-x<span class="w"> </span><span class="s2">"</span><span class="nv">$EM</span><span class="s2">"</span><span class="w"> </span><span class="o">]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span><span class="s2">"</span><span class="nv">$EM</span><span class="s2">"</span><span class="w"> </span>--completion<span class="w"> </span>bash<span class="k">)</span><span class="s2">"</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a><span class="c1"># ~/.zshrc, after compinit</span>
+<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="nv">EM</span><span class="o">=</span>/path/to/EduMatcher/.venv/bin/pm-help
+<a id="__codelineno-25-3" name="__codelineno-25-3" href="#__codelineno-25-3"></a><span class="o">[[</span><span class="w"> </span>-x<span class="w"> </span><span class="nv">$EM</span><span class="w"> </span><span class="o">]]</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nb">eval</span><span class="w"> </span><span class="s2">"</span><span class="k">$(</span><span class="nv">$EM</span><span class="w"> </span>--completion<span class="w"> </span>zsh<span class="k">)</span><span class="s2">"</span>
 </code></pre></div>
 <p>An editable install (<code>poetry install</code>) reads the completion scripts straight
 from the checkout, so they follow whichever branch is checked out. Calling
@@ -10694,11 +10709,11 @@ from the checkout, so they follow whichever branch is checked out. Calling
 completion matched to the installed version, at the cost of <code>pm-help</code>'s
 own ~0.2s start-up per new shell. To avoid that, cache it once per upgrade
 instead:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>pm-help<span class="w"> </span>--completion<span class="w"> </span>bash<span class="w"> </span>&gt;<span class="w"> </span>~/.local/share/edumatcher/pm-completion.bash
-<a id="__codelineno-25-2" name="__codelineno-25-2" href="#__codelineno-25-2"></a><span class="c1"># ~/.bashrc:  source ~/.local/share/edumatcher/pm-completion.bash</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>pm-help<span class="w"> </span>--completion<span class="w"> </span>bash<span class="w"> </span>&gt;<span class="w"> </span>~/.local/share/edumatcher/pm-completion.bash
+<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="c1"># ~/.bashrc:  source ~/.local/share/edumatcher/pm-completion.bash</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-26-1" name="__codelineno-26-1" href="#__codelineno-26-1"></a>pm-help<span class="w"> </span>--completion<span class="w"> </span>zsh<span class="w"> </span>&gt;<span class="w"> </span>~/.local/share/edumatcher/pm-completion.zsh
-<a id="__codelineno-26-2" name="__codelineno-26-2" href="#__codelineno-26-2"></a><span class="c1"># ~/.zshrc:   eval "$(&lt;~/.local/share/edumatcher/pm-completion.zsh)"</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-27-1" name="__codelineno-27-1" href="#__codelineno-27-1"></a>pm-help<span class="w"> </span>--completion<span class="w"> </span>zsh<span class="w"> </span>&gt;<span class="w"> </span>~/.local/share/edumatcher/pm-completion.zsh
+<a id="__codelineno-27-2" name="__codelineno-27-2" href="#__codelineno-27-2"></a><span class="c1"># ~/.zshrc:   eval "$(&lt;~/.local/share/edumatcher/pm-completion.zsh)"</span>
 </code></pre></div>
 <p>zsh's own completion system (<code>compinit</code>) must already be initialised — the
 snippets above assume the usual <code>autoload -Uz compinit &amp;&amp; compinit</code> earlier

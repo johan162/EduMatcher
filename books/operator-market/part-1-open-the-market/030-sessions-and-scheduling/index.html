@@ -9720,9 +9720,11 @@ current — after a restart at 10:00 the engine is reopened through
 the day closes as scheduled:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>WARNING edumatcher.scheduler.main - engine restarted; bringing it from CLOSED to the schedule
 </code></pre></div>
-<p>It notices in two ways: the engine announces every start (<code>system.startup</code>),
-and if that announcement is missed, the next scheduled transition is refused
-and the engine then reports a phase it never announced. An operator's own
+<p>It notices in three ways: the engine announces every start (<code>system.startup</code>);
+while it waits, the scheduler asks the engine's phase every 5 seconds, and a
+<code>CLOSED</code> it never saw announced is a restart; and the next scheduled
+transition is refused and the engine then reports a phase it never
+announced. An operator's own
 transitions (an early close, a phase frozen for an exercise) are announced,
 so the scheduler leaves them alone; it carries on with the schedule's next
 transition, which the engine may refuse from there.</p>

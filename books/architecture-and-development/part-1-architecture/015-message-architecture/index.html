@@ -9659,7 +9659,14 @@ only evidence, and there are two because subscribers differ:</p>
    publisher's memory and start at 1 again when it restarts. The engine also
    publishes <code>system.startup_recovery</code> at every start; the gateways treat it
    as "every engine-side session is gone" and close their client sessions so
-   the clients log on again.</li>
+   the clients log on again. It and <code>system.startup</code> are sent once, so the
+   engine waits 0.3 s after binding its PUB socket before announcing itself:
+   the subscribers of the engine before it reconnect on ZeroMQ's 100 ms
+   timer, and a small book's restore takes only milliseconds. In case one
+   is still lost, the session gateways (pm-alf-gwy, pm-balf-gwy, pm-api-gwy)
+   ask the engine every 5 seconds which participants it holds and close the
+   sessions it has lost, and pm-scheduler asks the engine's phase while it
+   waits.</li>
 <li><strong>Detection is per consumer.</strong> Each process counts its own losses: pm-stats
    records them in <code>feed_gaps</code>, <code>pm-md-gwy</code> and the other gateways report
    <code>*.bus_gaps</code> counters in their health beacons, and pm-audit counts missed
@@ -9743,6 +9750,12 @@ it. The measured 14 000 of <a href="#seeing-what-was-lost">Seeing what was lost<
 <td>It only counts and samples events; a lost one costs a figure, not a record</td>
 </tr>
 <tr>
+<td>Every SUB made by <code>make_subscriber</code></td>
+<td><code>SNDHWM</code></td>
+<td>0 (no limit)</td>
+<td>A SUB sends only its subscriptions, and sends them all again to a publisher that restarts; ZeroMQ drops those past the send HWM without a word. pm-mm-bot holds about 900 (three per symbol), and at the default 1000 it lost <code>sim.value</code> at every pm-market-sim restart (X85)</td>
+</tr>
+<tr>
 <td>Health beacon PUSH (<code>HealthReporter</code>)</td>
 <td><code>SNDHWM</code> / <code>LINGER</code></td>
 <td>10 / 0, last beacon 500 ms</td>
@@ -9819,7 +9832,8 @@ entrypoint asks so the stop fits its grace period) before signalling the next:</
 <li><strong>pm-engine</strong> — the sequence above.</li>
 <li><strong>The recorders</strong> — pm-audit, pm-clearing, pm-stats, pm-index, pm-monitor.
    They were still running during wave 2, so they received the end-of-day
-   checkpoints and <code>system.eod</code>. On their own SIGTERM each drains what is
+   checkpoints and <code>system.eod</code> (sent only from <code>CLOSED</code> when sessions run).
+   On their own SIGTERM each drains what is
    already queued before committing and closing: pm-audit reads until it has
    recorded <code>system.eod</code> (at most 5 s), pm-stats for 0.5 s, pm-clearing until
    a 250 ms poll comes back empty. pm-audit fsyncs its file at least once a

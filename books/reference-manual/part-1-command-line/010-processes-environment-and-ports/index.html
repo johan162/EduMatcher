@@ -10053,7 +10053,9 @@ announces itself immediately.</p>
 scheduler pair by <code>pm-scheduler</code> itself). Unset, every default keeps the core
 bus on <code>127.0.0.1</code>, so a plain install is not reachable from other machines.
 "Bind" variables say where a <em>server</em> listens; <code>EDUMATCHER_ENGINE_HOST</code> says
-where every <em>client</em> connects.</p>
+where every <em>client</em> connects. A <code>_PORT</code> variable must be an integer from 1 to
+65535; any other value stops every command at start with
+<code>ValueError: EDUMATCHER_…_PORT must be a TCP port 1-65535, got '…'</code>.</p>
 <table>
 <thead>
 <tr>
@@ -10935,8 +10937,8 @@ what it did, including a cancel the engine ignored.</p>
 <p><strong>Shutdown (Ctrl-C / SIGTERM)</strong>:
 1. Serialises every resting <code>GTC</code> <strong>and</strong> <code>DAY</code> order to <code>&lt;DATA_DIR&gt;/gtc_orders.json</code>. A process exit is not a day boundary, so <code>DAY</code> orders are <em>not</em> expired here; real end-of-day expiry happens when the scheduler moves the session to <code>CLOSED</code>
 2. Saves GTC combos (<code>gtc_combos.json</code>) and book statistics (<code>book_stats.json</code>)
-3. Publishes a <code>system.book_checkpoint.&lt;SYM&gt;</code> for every book (reason <code>EOD</code>)
-4. Publishes <code>system.eod</code> with the final book snapshot for every symbol, so subscribers record closing prices
+3. Publishes a <code>system.book_checkpoint.&lt;SYM&gt;</code> for every book (reason <code>SHUTDOWN</code>)
+4. Publishes <code>system.eod</code> with the final book snapshot for every symbol, so subscribers record closing prices, but only when the session is <code>CLOSED</code> or sessions are off: a stop in an open session is not an end of day, and sends none
 5. Closes the sockets</p>
 <p>A message that cannot be decoded at all is discarded and counted rather than
 ending the loop, so a malformed packet cannot skip the shutdown persistence.</p>
@@ -12814,7 +12816,9 @@ port 5558).</p>
 </tr>
 </tbody>
 </table>
-<p><strong>On engine shutdown</strong>, the engine broadcasts <code>system.eod</code> before closing sockets.
+<p><strong>On engine shutdown</strong>, the engine broadcasts <code>system.eod</code> before closing sockets
+(with sessions configured, only when it stops in <code>CLOSED</code>: a stop in an open
+session does not end the day).
 <code>pm-stats</code> receives it and immediately flushes the closing bid/ask for every active symbol
 into <code>daily_stats</code>. The <code>index.update</code> subscription is independent of the engine
 socket and keeps working even if <code>pm-index</code> starts or stops at a different time

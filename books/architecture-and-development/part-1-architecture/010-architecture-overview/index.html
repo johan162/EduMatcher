@@ -11065,8 +11065,10 @@ and <code>pm-log-srv</code> do the same for health and logs.</p>
 log each participant on with <code>system.gateway_connect</code>, and receive personalised
 events on their subscribed <code>order.*</code>, <code>quote.*</code> and <code>system.*</code> topics. The
 network-facing ones — <code>pm-alf-gwy</code> (ALF), <code>pm-balf-gwy</code> (BALF) and <code>pm-api-gwy</code>
-(REST/WebSocket) — authenticate remote clients against the <code>participants</code>
-allowlist and its keys. <code>pm-alf-console</code>, <code>pm-admin</code> and <code>pm-mm-bot</code> run on the
+(REST/WebSocket) — admit only participants in the <code>participants</code> allowlist;
+<code>pm-api-gwy</code> alone also asks for a secret, an API key, while ALF and BALF take
+the participant id as given (see
+<a href="../../../operator-setup/part-3-run/010-running-the-exchange/#network-exposure-and-trust">Network exposure and trust</a>). <code>pm-alf-console</code>, <code>pm-admin</code> and <code>pm-mm-bot</code> run on the
 exchange host and talk to the engine directly.</p>
 <p><strong>Protocol bridges</strong> (<code>pm-md-gwy</code>, <code>pm-ralf-gwy</code>, <code>pm-dc-gwy</code>) subscribe to an
 engine PUB socket and translate engine events into an external TCP line
@@ -11944,7 +11946,7 @@ subscriber <strong>data stores</strong>, written continuously during the session
 <td>engine</td>
 <td>every 10 s · shutdown</td>
 <td>reloaded at startup</td>
-<td>resting GTC and DAY orders (queue priority preserved; a DAY order whose business day has passed is dropped at startup)</td>
+<td>resting GTC and DAY orders (queue priority preserved; a DAY order ends with its session, see <code>schedule_day.json</code>)</td>
 </tr>
 <tr>
 <td><code>gtc_combos.json</code></td>
@@ -11954,11 +11956,18 @@ subscriber <strong>data stores</strong>, written continuously during the session
 <td>live combo parents and their child links</td>
 </tr>
 <tr>
+<td><code>schedule_day.json</code></td>
+<td>engine</td>
+<td>every 10 s · shutdown</td>
+<td>reloaded at startup</td>
+<td>the schedule day of the last scheduler-driven <code>PRE_OPEN</code>; a <code>PRE_OPEN</code> of a later day expires DAY orders whose close the engine missed</td>
+</tr>
+<tr>
 <td><code>book_stats.json</code></td>
 <td>engine</td>
 <td>every 10 s · shutdown</td>
 <td>reloaded at startup</td>
-<td>last buy/sell price per symbol; reseeds collar &amp; circuit-breaker references at the next open; each breaker's reference window (<code>cb_window</code>), taken back by a same-day restart</td>
+<td>last buy/sell price per symbol; reseeds collar &amp; circuit-breaker references at the next open; each breaker's reference window (<code>cb_window</code>), taken back by a restart within the session</td>
 </tr>
 <tr>
 <td><code>stats.db</code> (SQLite)</td>
@@ -12018,10 +12027,12 @@ recovery and clean consumer flush possible:</p>
 <p>At startup the engine reloads <code>gtc_orders.json</code> / <code>gtc_combos.json</code>, restoring the orders
 of each symbol <strong>in their saved <code>arrival_seq</code> order</strong> so queue priority is
 unchanged, and reseeds
-each symbol's collar and circuit-breaker reference from <code>book_stats.json</code> — on
-the same business day the breaker takes back its whole reference window (the
-trades its reference averages), so a restart halts where an uninterrupted
-engine would. A market maker's seeded combo restored live is not seeded again.</p>
+each symbol's collar and circuit-breaker reference from <code>book_stats.json</code> — within
+the session the breaker takes back its whole reference window (the trades its
+reference averages), so a restart halts where an uninterrupted engine would. With
+sessions that holds until the first <code>PRE_OPEN</code> of a new day after the restart,
+which centres the collars on the last trade and seeds the breakers from the last
+price; without sessions, until the calendar date changes. A market maker's seeded combo restored live is not seeded again.</p>
 <p><strong>Idempotency and gap detection</strong> guard the accumulating stores: trade events are
 inserted with <code>INSERT OR IGNORE</code> on trade id, so a replayed or duplicated event is
 harmless; the drop-copy feed carries a monotonic sequence number and CALF carries a
@@ -12031,8 +12042,9 @@ hard kill, and messages still queued for a stalled subscriber are lost even on a
 clean stop (see <a href="../015-message-architecture/#what-zeromq-does-with-unsent-messages-at-exit">What ZeroMQ does with unsent messages at exit</a>).
 A <code>SIGKILL</code> skips the shutdown sequence, so the book comes back from the last
 periodic checkpoint: up to 10 seconds of changes are lost. A process restart is
-not a day boundary — DAY orders are saved and restored, and dropped only when
-their business day has passed. Trade ids are <code>{run_seq:06d}-{n:09d}</code>: the run
+not a day boundary — DAY orders are saved and restored, and end with their
+session: at its close, or at the next day's <code>PRE_OPEN</code> if the engine was down
+over the close. Trade ids are <code>{run_seq:06d}-{n:09d}</code>: the run
 sequence is persisted (<code>engine_run_seq.json</code> in the data directory) and bumped at every
 start, so trade ids stay unique across restarts.</p>
 <h2 id="failure-modes-fault-tolerance">Failure Modes &amp; Fault Tolerance<a class="headerlink" href="#failure-modes-fault-tolerance" title="Permanent link">&para;</a></h2>
@@ -12092,7 +12104,7 @@ Replay itself exists only at the external edges: CALF <code>replay_window_sec</c
 </tr>
 <tr>
 <td>Engine restart (clean)</td>
-<td>resting GTC and DAY orders, combos, halts and breaker windows restored; a DAY order whose business day has passed is dropped; trade ids continue under a new run sequence; gateways close their sessions on <code>system.startup_recovery</code> so clients log on again</td>
+<td>resting GTC and DAY orders, combos, halts and breaker windows restored; a DAY order whose session closed while the engine was down expires at the next day's <code>PRE_OPEN</code>; trade ids continue under a new run sequence; gateways close their sessions on <code>system.startup_recovery</code> (or, if they missed it, at their 5-second session probe) so clients log on again</td>
 <td>ordered shutdown + startup reload</td>
 </tr>
 <tr>

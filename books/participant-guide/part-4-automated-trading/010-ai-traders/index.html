@@ -8912,7 +8912,18 @@ orders over that ALF session, and reads market data from the engine's public
 feed. Everything it does is visible to everyone else exactly as a person's
 orders are: in the books, the trades, the audit trail. When its session ends,
 the participant's <code>disconnect_behaviour</code> applies (<code>CANCEL_ALL</code> for the
-example AI participants).</p>
+example AI participants). Register your own AI participants with
+<code>CANCEL_ALL</code> too: an AI trader that loses its session forgets its orders,
+so with any other setting the orders left behind stay live without the
+trader knowing them. <code>pm-ai-swarm</code> and <code>pm-ai-trader</code> warn at start about
+participants that are set otherwise. An engine restart is the exception: the
+restarted engine restores the resting orders and never saw a disconnect, so
+nothing cancels them. An AI trader cannot always tell why its session ended
+(the gateway may have closed it while the engine was down), so after every
+reconnect it sends <code>KILL</code> as its first command, then trades afresh. After a
+<code>CANCEL_ALL</code> the <code>KILL</code> finds nothing. A participant that cannot log on at
+start (its previous session not yet dropped, say) is retried, like a session
+lost later, and starts trading once it is on.</p>
 <p>The <code>s150-*</code> examples register <code>AI001</code>–<code>AI020</code>, the <code>s300-load</code> example
 <code>AI001</code>–<code>AI500</code> and the <code>s300-sim</code> example <code>AI001</code>–<code>AI100</code>; all ship a
 <code>swarm.yaml</code> and a <code>market_sim.yaml</code>. <code>s300-sim</code> is the long-running
@@ -9198,8 +9209,8 @@ one line a minute:</p>
 </code></pre></div>
 <p><code>actions</code> counts new orders and cancels. A trader whose orders keep being
 refused pauses itself for a few seconds (the <em>reject breaker</em>); a cancel that
-lost the race with a fill, or an order in flight when the market closed, does
-not count. After each close the swarm writes a summary per trader — orders,
+lost the race with a fill, or an order that was still in flight when the market
+closed, an auction ended or a halt began, does not count. After each close the swarm writes a summary per trader — orders,
 fills, position, P&amp;L — see the runbook.</p>
 <hr />
 <h2 id="see-also">See also<a class="headerlink" href="#see-also" title="Permanent link">&para;</a></h2>

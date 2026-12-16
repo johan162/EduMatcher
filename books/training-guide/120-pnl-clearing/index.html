@@ -9474,7 +9474,9 @@ you create them.</p>
 <p>The engine broadcasts <code>system.eod</code> from its <strong>graceful shutdown path</strong> and
 nowhere else. There is no "run EOD now" command: closing the session moves the
 phase to <code>CLOSED</code>, but the end-of-day marks are applied when the engine exits
-cleanly. That single message is what turns a live position into a settled one.</p>
+cleanly. That single message is what turns a live position into a settled one.
+With sessions configured, the engine sends it only when it stops in <code>CLOSED</code>:
+close the session first, then stop the engine.</p>
 <pre class="mermaid"><code>flowchart LR
     A["Part A
 Engine running

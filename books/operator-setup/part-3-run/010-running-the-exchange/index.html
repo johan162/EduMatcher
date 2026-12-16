@@ -2850,6 +2850,45 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#network-exposure-and-trust" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Network exposure and trust
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Network exposure and trust">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-internal-ports-never-expose-them" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The internal ports: never expose them
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-client-facing-ports-what-each-one-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The client-facing ports: what each one checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#preflight-checklist" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9757,6 +9796,126 @@ therefore a real file you can open, back up and delete with your own tools;
 behind each container path, which is the fastest way to settle "<em>which</em>
 exchange's data am I looking at".</p>
 </div>
+<h2 id="network-exposure-and-trust">Network exposure and trust<a class="headerlink" href="#network-exposure-and-trust" title="Permanent link">&para;</a></h2>
+<p>EduMatcher is built for a classroom or a lab network, not for the open
+internet. Before you let other machines reach it, know which ports are
+internal to the exchange, which are meant for clients, and what each one
+checks.</p>
+<h3 id="the-internal-ports-never-expose-them">The internal ports: never expose them<a class="headerlink" href="#the-internal-ports-never-expose-them" title="Permanent link">&para;</a></h3>
+<p>The matching engine trusts every message on its command socket. It
+identifies the sender only by the <code>gateway_id</code> field inside the message, and
+a <code>system.gateway_connect</code> for any <em>configured</em> participant id is enough to
+open a session as that participant, with no password or key. So anything
+that can send to port <code>5555</code> can:</p>
+<ul>
+<li>connect as your ADMIN participant and run every ADMIN command: halts and
+  resumes, the global kill switch, kicking a participant;</li>
+<li>move the market from one session phase to the next (<code>session.transition</code>
+  is the scheduler's message, and the engine does not check who sent it);</li>
+<li>cancel any participant's orders and quotes (<code>risk.kill_switch</code>,
+  <code>quote.cancel</code>), and read any participant's resting orders and positions
+  (<code>order.orders_request</code>, <code>system.position_request</code>; For-Later L039).</li>
+</ul>
+<p>The engine's publish sockets are no safer to expose: <code>5556</code> carries every
+participant's order acknowledgements and fills, and <code>5557</code> the drop copy.
+These ports, and every other internal socket, bind to <code>127.0.0.1</code> by default:</p>
+<table>
+<thead>
+<tr>
+<th>Ports</th>
+<th>Process</th>
+<th>Bind setting (default <code>127.0.0.1</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>5555</code>–<code>5557</code></td>
+<td><code>pm-engine</code> commands, events, drop copy</td>
+<td><code>EDUMATCHER_ENGINE_BIND_HOST</code></td>
+</tr>
+<tr>
+<td><code>5558</code>, <code>5559</code></td>
+<td><code>pm-index</code></td>
+<td><code>EDUMATCHER_INDEX_BIND_HOST</code></td>
+</tr>
+<tr>
+<td><code>5553</code>, <code>5554</code></td>
+<td><code>pm-market-sim</code> (true values and instructor commands)</td>
+<td><code>EDUMATCHER_SIM_BIND_HOST</code></td>
+</tr>
+<tr>
+<td><code>5561</code>–<code>5564</code></td>
+<td>health sockets of <code>pm-stats</code>, <code>pm-audit</code>, <code>pm-clearing</code>, <code>pm-index</code></td>
+<td>the matching <code>_BIND_HOST</code> variable</td>
+</tr>
+<tr>
+<td><code>5610</code>, <code>5611</code></td>
+<td><code>pm-monitor</code></td>
+<td><code>monitor.bind_address</code></td>
+</tr>
+</tbody>
+</table>
+<p>Widen one of them only to a private network that holds nothing but the
+exchange's own processes (another host running a gateway, for example). In
+the container, the <code>compose.zmq.yaml</code> overlay that publishes them says the
+same.</p>
+<h3 id="the-client-facing-ports-what-each-one-checks">The client-facing ports: what each one checks<a class="headerlink" href="#the-client-facing-ports-what-each-one-checks" title="Permanent link">&para;</a></h3>
+<p>The gateways and services clients connect to bind to <code>0.0.0.0</code> by default
+(<code>EDUMATCHER_GATEWAY_BIND_HOST</code> or each section's <code>bind_address</code> narrows
+them). Only <code>pm-api-gwy</code> asks for a secret:</p>
+<table>
+<thead>
+<tr>
+<th>Port</th>
+<th>Process</th>
+<th>What a client must present</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>5565</code></td>
+<td><code>pm-alf-gwy</code> (ALF)</td>
+<td>A configured participant id in <code>HELLO</code>, no password; one session per id. <code>POS</code>|<code>GW=</code> answers for any participant</td>
+</tr>
+<tr>
+<td><code>5560</code></td>
+<td><code>pm-balf-gwy</code> (BALF)</td>
+<td>A configured participant id in <code>LOGON</code> that is not already connected, no password</td>
+</tr>
+<tr>
+<td><code>5570</code></td>
+<td><code>pm-md-gwy</code> (CALF)</td>
+<td>Nothing: public market data</td>
+</tr>
+<tr>
+<td><code>5580</code></td>
+<td><code>pm-ralf-gwy</code> (RALF)</td>
+<td>A <code>ROLE</code> the client names itself, checked against <code>post_trade_gateway.allowed_roles</code></td>
+</tr>
+<tr>
+<td><code>5590</code></td>
+<td><code>pm-dc-gwy</code></td>
+<td>Nothing: the <code>ID</code> is not checked, so any client receives any participant's fills</td>
+</tr>
+<tr>
+<td><code>8080</code> (per instance)</td>
+<td><code>pm-api-gwy</code> (REST, WebSocket)</td>
+<td>An API key (<code>Authorization: Bearer …</code>), which names the participant it acts for, or none for a read-only key</td>
+</tr>
+<tr>
+<td><code>5600</code>–<code>5602</code></td>
+<td><code>pm-log-srv</code></td>
+<td>Nothing: anyone may write log records, or read them</td>
+</tr>
+</tbody>
+</table>
+<p>So on a network you trust, anyone who knows a participant's id can trade as
+that participant over ALF or BALF; that is the design of a teaching
+exchange, where the ids are handed out with the exercise. On any other
+network, publish only <code>pm-api-gwy</code>, give every participant its own key in a
+private <code>credentials_file</code>, and keep everything else on loopback.</p>
+<p>Asking the engine to check who sends a query or command, and not only which
+participant it names, is planned after 1.0 (For-Later L039).</p>
 <h2 id="preflight-checklist">Preflight checklist<a class="headerlink" href="#preflight-checklist" title="Permanent link">&para;</a></h2>
 <p>Run this before a classroom, demo, test session, or integration exercise.</p>
 <table>

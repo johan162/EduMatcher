@@ -10245,7 +10245,8 @@ gateway <em>traded</em>, so a position that was merely held while the price move
 otherwise be invisible to the end-of-day settlement
 (<a href="../../../operator-market/part-2-measure-and-close/100-closing-the-day/">Closing the Day</a>).
 It is written when the session reaches <code>CLOSED</code> (after the buffered trades are
-flushed) and on <code>system.eod</code> when the engine shuts down gracefully, replacing
+flushed) and on <code>system.eod</code> when the engine shuts down gracefully (with
+sessions, only from <code>CLOSED</code>), replacing
 that date's rows — <strong>unless the date's snapshot is final</strong>: the date's latest
 session phase is <code>CLOSED</code>, the market was open earlier that day, and a snapshot
 exists. A final snapshot is the real

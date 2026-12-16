@@ -10554,7 +10554,7 @@ circuit breaker reopening, and a gateway disconnected for missed heartbeats.</p>
 </tr>
 <tr>
 <td><code>final book</code></td>
-<td>The re-run's resting <code>GTC</code> and <code>DAY</code> orders (the ones the engine persists) against <code>gtc_orders.json</code> beside the trail. Compared only when the trail's last run ends with the engine's shutdown (its <code>EOD</code> book checkpoints); while the engine runs, the file is a periodic checkpoint up to seconds older than the trail. Otherwise the line says why it was not checked</td>
+<td>The re-run's resting <code>GTC</code> and <code>DAY</code> orders (the ones the engine persists) against <code>gtc_orders.json</code> beside the trail. Compared only when the trail's last run ends with the engine's shutdown (its <code>SHUTDOWN</code> book checkpoints); while the engine runs, the file is a periodic checkpoint up to seconds older than the trail. Otherwise the line says why it was not checked</td>
 </tr>
 </tbody>
 </table>

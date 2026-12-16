@@ -9234,9 +9234,9 @@ order (<code>EXPIRED &lt;id&gt;  (Trading day ended)</code>) and every unfilled 
 <p>Stopping the engine is a separate event, not the close. When the engine shuts
 down it saves every resting GTC and DAY order to <code>gtc_orders.json</code> in the data
 directory (it also writes that file every few seconds while it runs) and
-publishes <code>system.eod</code> to all subscribers. On the next start it restores them;
-a DAY order is kept only if the business day has not changed since it was
-placed.</p>
+publishes <code>system.eod</code> to all subscribers. On the next start it restores them.
+A DAY order still ends with its session: if the engine was down over the
+close, the next day's opening expires it, with the same <code>order.expired</code>.</p>
 <h2 id="what-happens-to-my-orders-at-each-transition">What happens to my orders at each transition?<a class="headerlink" href="#what-happens-to-my-orders-at-each-transition" title="Permanent link">&para;</a></h2>
 <table>
 <thead>

@@ -9027,8 +9027,8 @@ clear the exchange's working state:</p>
 </code></pre></div>
 <p>Answer <code>y</code>. This deletes the remembered prices, resting orders and the
 statistics and clearing databases, but not your configuration (see
-<a href="#starting-over">Starting over</a>). If it warns that <code>pm-*</code> processes are
-still running, one of them is still up: stop it and run the command again. Restart <code>pm-engine</code>, your consoles, and
+<a href="#starting-over">Starting over</a>). If it refuses because <code>pm-*</code> processes are
+still running, it names them: stop them and run the command again. Restart <code>pm-engine</code>, your consoles, and
 reopen the market. The reference prices are now 150.00, 420.00 and 250.00
 again, from your configuration.</p>
 <p><span class="twemoji"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .89-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2m0 2v14H5V5z"/></svg></span> <strong>Checkpoint:</strong> engine loads risk control configuration.</p>
@@ -9203,8 +9203,8 @@ block (chapter 01).</p>
 <h2 id="exercise-8-kill-switch">Exercise 8: Kill Switch<a class="headerlink" href="#exercise-8-kill-switch" title="Permanent link">&para;</a></h2>
 <p>Give <code>TRADER02</code> something to lose first — three resting sells that will not
 trade:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>[TRADER02]&gt; NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=152.00|TIF=DAY
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>[TRADER02]&gt; NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=153.00|TIF=DAY
+<div class="highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>[TRADER02]&gt; NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=163.00|TIF=DAY
+<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>[TRADER02]&gt; NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=164.00|TIF=DAY
 <a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>[TRADER02]&gt; NEW|SYM=MSFT|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=425.00|TIF=DAY
 </code></pre></div>
 <p>Pull only its AAPL orders, then everything that is left:</p>
@@ -9363,9 +9363,9 @@ before sending the orders, and can say which symbols the single line
 </tbody>
 </table>
 <h2 id="starting-over">Starting over<a class="headerlink" href="#starting-over" title="Permanent link">&para;</a></h2>
-<p>Stop every EduMatcher process before resetting data. The clear command only
-warns when it detects running <code>pm-*</code> processes; it does not block deletion,
-and <code>--yes</code> bypasses the confirmation prompt. Live processes may recreate or
+<p>Stop every EduMatcher process before resetting data. The clear command refuses
+while any <code>pm-*</code> process runs and names them (<code>--force</code> overrides that);
+<code>--yes</code> only skips the confirmation prompt. Live processes may recreate or
 write files during or immediately after a reset.</p>
 <table>
 <thead>

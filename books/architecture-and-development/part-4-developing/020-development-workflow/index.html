@@ -9461,8 +9461,8 @@ production <code>make build</code> does compile them.</p>
 <td>The image was built from PyPI, not your checkout</td>
 </tr>
 <tr>
-<td><code>pytest</code> fails with <code>ArtifactError: compiled config has been modified since it was compiled</code></td>
-<td>Your checkout's data directory is <code>src/data/</code>, not <code>~/.local/share/edumatcher/</code> — its compiled <code>ref_data/engine_config.json</code> is stale relative to the code you just pulled. Recompile it: <code>poetry run pm-config-deploy --example &lt;name&gt;</code> (or <code>pm-setup --force</code>). See <a href="../010-development-practice/#where-your-data-directory-actually-is">Where your data directory actually is</a></td>
+<td>A locally run service fails with <code>ArtifactError: compiled config is intact but was compiled against a different configuration schema</code></td>
+<td>Your checkout's runtime data directory is <code>src/data/</code>, not <code>~/.local/share/edumatcher/</code> — its compiled <code>ref_data/engine_config.json</code> is stale relative to the code you just pulled. Recompile it: <code>poetry run pm-config-deploy --example &lt;name&gt;</code> (or <code>pm-setup --force</code>). The pytest suite uses a separate temporary directory and does not need this local deployment. See <a href="../010-development-practice/#where-your-data-directory-actually-is">Where your data directory actually is</a></td>
 </tr>
 </tbody>
 </table>

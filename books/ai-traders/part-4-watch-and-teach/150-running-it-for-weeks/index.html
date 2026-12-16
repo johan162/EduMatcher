@@ -8923,7 +8923,7 @@
 </tr>
 <tr>
 <td>The engine restarts during trading</td>
-<td>The AI traders and the market maker log on again; the engine restarts flat (positions from zero, GTC orders restored) and <code>CLOSED</code>. The scheduler sees the engine start and brings the market back to the current phase within seconds (<code>engine restarted; bringing it from CLOSED to the schedule</code> in its log)</td>
+<td>The AI traders and the market maker log on again; the engine restarts flat (positions from zero, resting orders restored) and <code>CLOSED</code>. Each AI trader cancels the orders it had (<code>KILL</code>, sent after every reconnect) before it trades again. The scheduler sees the engine start and brings the market back to the current phase within seconds (<code>engine restarted; bringing it from CLOSED to the schedule</code> in its log)</td>
 </tr>
 <tr>
 <td>The market model restarts</td>

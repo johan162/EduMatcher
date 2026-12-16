@@ -10525,8 +10525,8 @@ section above, or send a minimal LOGON with a one-liner:</p>
 </tr>
 <tr>
 <td>Session receives <code>LOGOUT</code> and the TCP connection closes</td>
-<td><code>pm-engine</code> restarted, so it no longer holds this session; or engine events for the session were lost (pm-balf-gwy logs <code>engine dropped … event(s)</code>)</td>
-<td>Log on again (the gateway re-requests symbol metadata); after lost events, check orders and position through drop-copy, REST or clearing, since missed fills are not resent</td>
+<td><code>pm-engine</code> restarted or expired the session, so it no longer holds it (the gateway closes every session at the engine's startup broadcast, and every 5 seconds asks the engine which participants it holds and closes the ones it lost, logging <code>the engine no longer holds … BALF session(s)</code>); or engine events for the session were lost (pm-balf-gwy logs <code>engine dropped … event(s)</code>)</td>
+<td>Log on again (the gateway re-requests symbol metadata; after an engine restart it logs at INFO when every session it closed is back, or a WARNING naming those still missing after 30 s); after lost events, check orders and position through drop-copy, REST or clearing, since missed fills are not resent</td>
 </tr>
 <tr>
 <td>Connection closes right after a frame, log says <code>BALF sequence error … expected N, got M</code></td>

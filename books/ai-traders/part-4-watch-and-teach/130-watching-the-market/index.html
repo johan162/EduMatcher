@@ -9096,15 +9096,18 @@ moves <code>EDU50</code> far more than one when utilities do.</p>
 <p>After each close (five seconds after, so the closing auction's fills are in)
 the swarm writes one line per trader to
 <code>/data/ai_swarm/&lt;date&gt;-&lt;worker&gt;.jsonl</code> — on the host,
-<code>./data-sim/ai_swarm/</code>:</p>
+<code>./data-sim/ai_swarm/</code>. <code>&lt;date&gt;</code> is the date of the close in the session
+timezone (<code>locale.session_timezone</code>); <code>closed_at</code> inside is UTC:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span><span class="nt">"closed_at"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2026-11-03T15:05:05+00:00"</span><span class="p">,</span><span class="w"> </span><span class="nt">"day"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="nt">"agent"</span><span class="p">:</span><span class="w"> </span><span class="s2">"AI007"</span><span class="p">,</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w"> </span><span class="nt">"preset"</span><span class="p">:</span><span class="w"> </span><span class="s2">"value-investor"</span><span class="p">,</span><span class="w"> </span><span class="nt">"submitted"</span><span class="p">:</span><span class="w"> </span><span class="mi">412</span><span class="p">,</span><span class="w"> </span><span class="nt">"fills"</span><span class="p">:</span><span class="w"> </span><span class="mi">233</span><span class="p">,</span><span class="w"> </span><span class="nt">"filled_qty"</span><span class="p">:</span><span class="w"> </span><span class="mi">9120</span><span class="p">,</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w"> </span><span class="nt">"cancels"</span><span class="p">:</span><span class="w"> </span><span class="mi">160</span><span class="p">,</span><span class="w"> </span><span class="nt">"rejected"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"killed"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"unseen_expiries"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w"> </span><span class="nt">"gtc_orders"</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="nt">"gross_position"</span><span class="p">:</span><span class="w"> </span><span class="mi">1840</span><span class="p">,</span><span class="w"> </span><span class="nt">"pnl_realized"</span><span class="p">:</span><span class="w"> </span><span class="mf">412.10</span><span class="p">,</span><span class="w"> </span><span class="nt">"pnl_mtm"</span><span class="p">:</span><span class="w"> </span><span class="mf">87.40</span><span class="p">}</span>
 </code></pre></div>
-<p>The counters are for that day; the profit and loss (<code>pnl_realized</code>, made on
-closed positions, and <code>pnl_mtm</code>, on the open position at the last price)
-since the trader last started. To total the latest P&amp;L by kind of trader:</p>
+<p>The counters are for that day. The profit and loss runs from when the trader
+last started, or last re-read its position (after a lost session or an
+engine restart): <code>pnl_realized</code> is what it made on closed positions,
+<code>pnl_mtm</code> all of it, the open position marked at the last price included. To
+total the latest P&amp;L by kind of trader:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>python3<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'EOF'</span>
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="s">import glob, json</span>
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="s">latest = {}</span>
@@ -9114,7 +9117,7 @@ since the trader last started. To total the latest P&amp;L by kind of trader:</p
 <a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="s">        latest[row["agent"]] = row</span>
 <a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="s">by_preset = {}</span>
 <a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="s">for row in latest.values():</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="s">    pnl = row["pnl_realized"] + row["pnl_mtm"]</span>
+<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="s">    pnl = row["pnl_mtm"]  # realized and open together</span>
 <a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="s">    total, n = by_preset.get(row["preset"], (0.0, 0))</span>
 <a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="s">    by_preset[row["preset"]] = (total + pnl, n + 1)</span>
 <a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="s">for preset, (total, n) in sorted(by_preset.items(), key=lambda kv: -kv[1][0]):</span>

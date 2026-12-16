@@ -11134,7 +11134,7 @@ that instruction is valid under changing session states.</p>
 <tbody>
 <tr>
 <td><code>DAY</code> (default)</td>
-<td>Valid for the current trading session only. <strong>Not</strong> discarded at engine shutdown — it is persisted (alongside GTC orders) and restored on the next startup, dropped there only if the business day has since moved on. True expiry happens when the session transitions to <code>CLOSED</code>.</td>
+<td>Valid for the current trading session only. <strong>Not</strong> discarded at engine shutdown — it is persisted (alongside GTC orders) and restored on the next startup. True expiry happens when the session transitions to <code>CLOSED</code>, or, if the engine was down over the close, at the next day's <code>PRE_OPEN</code>.</td>
 </tr>
 <tr>
 <td><code>GTC</code></td>

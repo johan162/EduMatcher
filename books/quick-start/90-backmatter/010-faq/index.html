@@ -9161,7 +9161,7 @@ freely.</p>
 <tr>
 <td><strong>Student / instructor</strong> (just want to run the exchange)</td>
 <td>pipx</td>
-<td><code>pipx install edumatcher</code></td>
+<td><code>pipx install --python 3.14 --fetch-python missing edumatcher</code></td>
 </tr>
 <tr>
 <td><strong>Developer</strong> (modifying the engine, running tests)</td>
@@ -9170,8 +9170,8 @@ freely.</p>
 </tr>
 </tbody>
 </table>
-<p>End users should not need a source checkout at all. After <code>pipx install edumatcher</code>
-all <code>pm-*</code> commands are on your PATH and ready to use.</p>
+<p>End users should not need a source checkout at all. After installing
+with pipx, all <code>pm-*</code> commands are on your PATH and ready to use.</p>
 <h3 id="i-installed-with-pipx-but-pm-engine-is-not-found-what-do-i-do">I installed with pipx but <code>pm-engine</code> is not found. What do I do?<a class="headerlink" href="#i-installed-with-pipx-but-pm-engine-is-not-found-what-do-i-do" title="Permanent link">&para;</a></h3>
 <p>pipx installs scripts to <code>~/.local/bin</code>, which may not be on your PATH yet.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>pipx<span class="w"> </span>ensurepath<span class="w">        </span><span class="c1"># adds ~/.local/bin to your shell profile</span>
@@ -9200,6 +9200,9 @@ equivalent for you.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>pipx<span class="w"> </span>upgrade<span class="w"> </span>edumatcher<span class="w">            </span><span class="c1"># Python package, from PyPI</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>./edumatcher.sh<span class="w"> </span>upgrade<span class="w">            </span><span class="c1"># container installation, newest release</span>
 </code></pre></div>
+<p>If <code>pipx upgrade</code> calls 0.53.0 the latest version, EduMatcher was installed with
+a Python older than 3.14. Run <code>pipx uninstall edumatcher</code>, then
+<code>pipx install --python 3.14 --fetch-python missing edumatcher</code>.</p>
 <p>Your configuration and data files are not touched by the upgrade. If the new
 version changes the configuration format, redeploy your configuration with
 <code>pm-config-deploy</code> (or, for a bundled example, <code>pm-setup --config &lt;name&gt;

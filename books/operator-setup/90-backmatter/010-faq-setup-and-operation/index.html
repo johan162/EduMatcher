@@ -8992,7 +8992,8 @@ started against a configuration the rest of the exchange had never seen — the
 resulting symptom (a gateway reporting no instruments while the engine happily
 traded ten) gave no hint of the cause.</p>
 <h3 id="where-are-my-data-files-stored">Where are my data files stored?<a class="headerlink" href="#where-are-my-data-files-stored" title="Permanent link">&para;</a></h3>
-<p>Data files (<code>gtc_orders.json</code>, <code>stats.db</code>, <code>audit.log</code>, etc.) go to:</p>
+<p>Data files (<code>gtc_orders.json</code>, <code>stats.db</code>, <code>audit.log</code>, etc.) go to the
+directory selected for the process:</p>
 <table>
 <thead>
 <tr>
@@ -9002,21 +9003,38 @@ traded ten) gave no hint of the cause.</p>
 </thead>
 <tbody>
 <tr>
-<td><strong>pipx installed</strong></td>
+<td><strong>One-command container installation</strong></td>
+<td><code>~/.edumatcher/data</code> on the host; <code>/data</code> inside the container</td>
+</tr>
+<tr>
+<td><strong>Native pipx installation</strong></td>
 <td><code>~/.local/share/edumatcher</code></td>
 </tr>
 <tr>
-<td><strong>Source checkout</strong></td>
+<td><strong>Poetry/source checkout</strong></td>
 <td><code>&lt;repo&gt;/src/data/</code></td>
 </tr>
 <tr>
-<td><strong>Either</strong></td>
-<td><code>EDUMATCHER_DATA_DIR</code> environment variable (highest priority)</td>
+<td><strong>Any mode with <code>EDUMATCHER_DATA_DIR</code> set</strong></td>
+<td>The path in that variable; it takes priority over the defaults</td>
 </tr>
 </tbody>
 </table>
-<p>To isolate two sessions from each other, run each in its own directory and set
-<code>EDUMATCHER_DATA_DIR</code> to a different path:</p>
+<p>The source-checkout default is based on where Python imports EduMatcher from:
+when its package is under the checkout's <code>src/</code> directory, the data directory
+is <code>&lt;repo&gt;/src/data/</code>. It is <strong>not</strong> selected just because the current working
+directory happens to be the repository. So <code>poetry run pm-engine</code> uses
+<code>src/data/</code>, while an installed <code>pipx</code> command uses
+<code>~/.local/share/edumatcher</code> even if you launch it from inside a checkout.</p>
+<p>The repository's pytest suite is separate: its test harness creates a
+temporary data directory before importing EduMatcher. A clean clone does not
+need <code>src/data/</code> or a deployed local configuration to run the tests.</p>
+<p>There is one fallback: if the selected directory does not exist but a <code>data/</code>
+directory exists in the process's current working directory, EduMatcher uses
+that <code>./data</code> and prints a warning. This can also lead to <code>&lt;repo&gt;/src/data/</code>
+when a process is run from <code>&lt;repo&gt;/src</code> and its preferred directory is
+missing. Check the actual choice with <code>pm-opctl-cli show</code>.</p>
+<p>To keep sessions separate, set an explicit directory for each one:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">EDUMATCHER_DATA_DIR</span><span class="o">=</span>~/sessions/morning
 <a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>pm-engine
 </code></pre></div>

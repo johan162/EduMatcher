@@ -9164,7 +9164,7 @@ git switch main &amp;&amp; git pull --ff-only
    <code>cd /tmp/em-release-test &amp;&amp; ./edumatcher.sh uninstall --data</code>.</p>
 <ol>
 <li><strong>Verify the PyPI install</strong> in a fresh environment:
-    <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pipx<span class="w"> </span>install<span class="w"> </span><span class="nv">edumatcher</span><span class="o">==</span>X.Y.Z
+    <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pipx<span class="w"> </span>install<span class="w"> </span>--python<span class="w"> </span><span class="m">3</span>.14<span class="w"> </span>--fetch-python<span class="w"> </span>missing<span class="w"> </span><span class="nv">edumatcher</span><span class="o">==</span>X.Y.Z
 </code></pre></div></li>
 </ol>
 <div class="admonition tip">
@@ -9257,10 +9257,10 @@ step 6, done as a stranger with no credentials, is what catches that.</p>
 <h2 id="common-pitfalls-for-new-developers">Common pitfalls for new developers<a class="headerlink" href="#common-pitfalls-for-new-developers" title="Permanent link">&para;</a></h2>
 <h3 id="forgetting-which-data-directory-is-live">Forgetting which data directory is live<a class="headerlink" href="#forgetting-which-data-directory-is-live" title="Permanent link">&para;</a></h3>
 <p>In a source checkout, <code>src/data/</code> — not <code>~/.local/share/edumatcher/</code> — is the
-data directory every local process and every test reads and writes. A
-"compiled config has been modified since it was compiled" error from
-<code>pytest</code>, or a <code>pm-config-deploy</code> you ran that doesn't seem to take effect,
-is almost always this. See
+data directory every local process reads and writes. A "compiled config is
+intact but was compiled against a different configuration schema" error from
+a local service, or a <code>pm-config-deploy</code> you ran that doesn't seem to take
+effect, is almost always this. See
 <a href="../../part-4-developing/010-development-practice/#where-your-data-directory-actually-is">Where your data directory actually is</a>
 above.</p>
 <h3 id="starting-clients-before-the-engine">Starting clients before the engine<a class="headerlink" href="#starting-clients-before-the-engine" title="Permanent link">&para;</a></h3>
