@@ -52,7 +52,8 @@ def make_question(
         "difficulty": difficulty,
         "numerical": numerical,
         "conventions": "implied-spread" if area == "implied-orders" else None,
-        "book_refs": ["x.md"],
+        # A chapter that exists: quizgen refuses a bank whose refs resolve to nothing.
+        "book_refs": ["01-foundation/04-the-participants.md"],
         "statements": [
             {"id": f"{qid}-{i}", "text": f"Statement {qid}-{i}"} for i in range(1, 6)
         ],
@@ -324,6 +325,44 @@ def test_cli_rejects_an_undefined_convention(
     assert "error: question KC-01-02 uses conventions 'implied-spread'" in err
     assert "not defined" in err
     assert not out.exists()
+
+
+def test_cli_rejects_a_book_ref_that_resolves_to_nothing(
+    bank_files: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """WP-REL07: a renamed or removed chapter must not leave a question
+    pointing students at a page that does not exist."""
+
+    def dangle(doc: dict[str, Any]) -> None:
+        doc["questions"][1]["book_refs"] = [
+            "02-orders-and-matching/99-no-such-chapter.md"
+        ]
+
+    rewrite_questions(bank_files[0], dangle)
+    out = tmp_path / "q.md"
+    argv = ["--questions", str(bank_files[0]), "--answers", str(bank_files[1])]
+    assert quizgen.main([*argv, "--output", str(out)]) == 2
+    err = capsys.readouterr().err
+    assert "KC-01-02" in err and "02-orders-and-matching/99-no-such-chapter.md" in err
+    assert not out.exists()
+
+
+def test_dangling_refs_names_each_question_and_ref(tmp_path: Path) -> None:
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a" / "one.md").write_text("# One\n")
+    q = make_question(
+        "KC-01-01",
+        area="order-types",
+        difficulty="Easy",
+        numerical=False,
+        source="knowledge_check",
+    )
+    q["book_refs"] = ["a/one.md", "a/two.md"]
+    bank = quizgen.Bank(areas=AREAS, questions=[q], conventions=CONVENTIONS)
+    assert bank.dangling_refs(tmp_path) == [
+        "question KC-01-01 refers to a/two.md, which is not a chapter of the book "
+        f"({tmp_path})"
+    ]
 
 
 def test_cli_rejects_a_bank_without_a_conventions_map(
