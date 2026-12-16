@@ -485,3 +485,65 @@ touch them were checked individually above.
 **Noticed, not changed:** `pm-dc-spy` prints `10@250.0` and
 `pm-index-admin-cli` raw floats (`new_level=1002.3450261384919`), unlike the
 consoles; `pm-admin-cli` emits ANSI codes when not on a terminal.
+
+## 7. Fourth pass — chapters 01–05 and 08–15 run (2026-12-16, v1.0 release plan WP-REL08)
+
+Exchange image built from the working tree at `a48b0e725`+ (`make build` in
+`deployment/docker`, version 0.92.0, tagged
+`ghcr.io/johan162/edumatcher:trainrev`); the seven GUI images are the v0.90.2
+release, retagged (no exercise in these chapters uses a GUI). Scratch install
+from the local `deployment/curl` files with `EM_VERSION=trainrev`; every
+command typed into `./edumatcher.sh shell` windows via tmux, in chapter order,
+from ch. 00's "stop and clear the demo". Ch. 06 and 07 were not re-run
+(§6.1 ran them); ch. 08's mention of the ch. 06 GTC bid therefore had nothing
+to find, which changes only a count.
+
+**Run and matching as printed:** ch. 01 (all 13 exercises, including both
+artifact hash checks and the weekend/holiday `SCHEDULE`), 02 (Ex. 1–8, the
+M001 and S014 messages, the three bot error messages, precedence, NVDA
+isolation, the return to the manual-quote state), 03, 04, 05 (Ex. 1–6),
+08, 09 (Ex. 1–10, all three inactivation policies observed), 10 (Ex. 1–14:
+every validation case, all four SMP policies at entry and on an amended child,
+DAY vs GTC at the close, a halted hedge leg, GTC and DAY combos and an OCO
+across an engine restart, the provider combo), 11 (Ex. 1–9), 12 (Ex. 1–17,
+including the EOD log lines and that only `updated_ts_ns` changes at EOD),
+13 (Ex. 1–3, the raw drop-copy subscriber as printed), 14 (Ex. 1–9, all four
+news scenarios with their price moves), 15 (Ex. 1–5).
+
+**Fixed from the run:**
+
+- ch. 11 Ex. 8 **broken**: the AAPL sells at 152.00 and 153.00 were refused
+  (`DYNAMIC_COLLAR_BREACH`): Ex. 4's walk leaves the last trade at 164.50,
+  and the band is 156.27–172.72; at or below 160.00 they would also trade
+  with TRADER01's resting bid from Ex. 4. Now 163.00 and 164.00 (inside both
+  the static ±10% and the dynamic ±5% band), which give the documented
+  `orders=2`, then `orders=1`.
+- ch. 11 Ex. 1 and "Starting over": `pm-opctl-cli clear --state` *refuses*
+  while any `pm-*` process runs and names them (`--force` overrides); the text
+  said it only warns and does not block deletion. The table in the same
+  section was already right.
+- ch. 10 Ex. 13B: a DAY combo's expiry reads `COMBO FAILED <id>  Leg 0 (AAPL)
+  EXPIRED` (the first leg the close expires), not `Leg 1 (MSFT)`.
+
+**Checked, no change needed:** ch. 14 Ex. 8 says AMD "barely moves" on NVDA's
+breakthrough; it dipped about 4% for a minute and recovered, which is the AI
+traders' noise around an unchanged value, not a move the text denies.
+
+**Not run:** ch. 05's note that a `TRAILING_STOP` without `STOP=` is rejected
+on a symbol with no trades (every symbol had traded by then).
+
+**Noticed, not changed:**
+
+- `pm-clearing` prints the market maker's unrealised P&L as `-0.00`;
+  `pm-clearing-cli` prints P&L and `avg_cost` as raw floats
+  (`-14.9999999999982`, `150.256666666667`), as `pm-stats-cli` does `vwap`
+  (`150.033333333333`).
+- `pm-admin-cli orders` prints prices as `160.0`.
+- `pm-market-sim --status` piped into `head` ends in a `BrokenPipeError`
+  traceback (exit 1); other pm-* commands are `pipe_safe`. It also lists only
+  symbols with a two-sided book (no mid, no row), so a symbol whose market
+  maker was stopped can drop out of the table.
+- While the run was paused for about three hours, the engine, the consoles
+  and the bots ended without a clean shutdown (no `system.eod`, nothing in the
+  failover logs); only `pm-clearing` survived. Not reproduced; the chapter
+  was continued from a fresh engine start, as its own warning box describes.

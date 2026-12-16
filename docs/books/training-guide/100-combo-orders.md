@@ -695,7 +695,7 @@ The DAY children expire and the parent fails; GTC interest survives.
 Cancel the GTC combo after reopening.
 
 The expiry arrives as `EXPIRED <leg_id>  (Trading day ended)` for each DAY
-child, followed by `COMBO FAILED  <id>  Leg 1 (MSFT) EXPIRED`. Combos in the
+child, followed by `COMBO FAILED  <id>  Leg 0 (AAPL) EXPIRED` (the first leg the close expires is the one named). Combos in the
 auction phases follow the same per-book rules as ordinary orders
 ([chapter 07](070-auctions.md)): each book uncrosses on its own, so an auction
 does not rerun the combo's entry check across symbols. `TIF=DAY` and

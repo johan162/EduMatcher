@@ -1,6 +1,6 @@
 ## [v0.92.0] - 2026-12-16
 
-Release Type: patch
+Release Type: major
 
 ### 📋 Summary
 This release improves restart recovery, shutdown handling, protective stops and simulation forensics. It also hardens configuration and quiz validation, improves operator GUIs and setup reliability, and clarifies deployment security.
@@ -44,6 +44,7 @@ This release improves restart recovery, shutdown handling, protective stops and 
 - Documented network exposure and trust considerations for 1.0, and updated configuration, port, schema-drift and message-generation guidance
 - Updated shutdown, protective-stop, clearing, and market-index guidance, plus the midnight workplan and AI-simulation review
 - Documented restart detection, shutdown checkpoints, and the planned WP23 soak with a longer engine outage
+- Updated Training chapters to match engine updates
 
 ### 🛠 Internal
 - Added regression coverage for dangling quiz book references and the configuration, dashboard and order-validation fixes

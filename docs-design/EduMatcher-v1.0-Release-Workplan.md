@@ -1,8 +1,8 @@
 # EduMatcher v1.0.0 — release workplan (2026-12-16)
 
 Status: planned 2026-12-16 from 0.91.1 (`031401b84` + docs). Decisions
-R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01–WP-REL07 done
-2026-12-16 (WP-REL07 uncommitted, §4).
+R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01–WP-REL08 done
+2026-12-16 (WP-REL08 uncommitted, §4).
 
 ## 1. Where 1.0.0 starts from
 
@@ -52,7 +52,7 @@ a reference price), L039's fix, CR08–CR12, CR14–CR18, and MU's L3 loop
 | 5 | WP-REL05 | CR07 review: config-gui (writes pm-config-deploy's input), then its WPs | as above | ☑ 2026-12-16 |
 | 6 | WP-REL06 | L039 for 1.0: a security passage in the operator guide (which ports are internal, that gateways enforce authentication, the engine trusts its PUSH socket); For-Later L039 row → "Documented for 1.0; fix 1.x" | Guide text checked against `engine/main.py`'s request handlers | ☑ 2026-12-16 |
 | 7 | WP-REL07 | Quiz: re-map every question's `book_refs` to the split operator-guide paths; quizgen validation for refs that resolve to nothing | 0 unresolved refs; a test that fails on a dangling ref | ☑ 2026-12-16 |
-| 8 | WP-REL08 | Re-run training guide chapters 01–05 and 08–15 against the current code (container run, as the 2026-11-19 pass did) | Every command runs as printed; doc fixes recorded in the training review | ☐ |
+| 8 | WP-REL08 | Re-run training guide chapters 01–05 and 08–15 against the current code (container run, as the 2026-11-19 pass did) | Every command runs as printed; doc fixes recorded in the training review | ☑ 2026-12-16 |
 | 9 | WP-REL09 | `mkrelease.sh`: D3 (`--no-ff` merge to main, `--ff-only` back to develop) and the plan's §2.4 (tag message from the CHANGELOG section, one coverage threshold equal to CI's 85, help/WORKFLOW text); re-run the Clean-History plan's §6 dry run in a throwaway clone | Two simulated release cycles leave main == develop, `0 0` | ☐ |
 | 10 | WP-REL10 | 1.0.0 release notes draft (what 1.0 contains, supported deployment, known 1.x items incl. L039). CHANGELOG stays Johan's | Draft ready for Johan to edit | ☐ |
 | 11 | WP-REL11 | rc gate: version 1.0.0rc1 (Johan commits and tags), image `tools/soak/build-image.sh rc1`, 7 h soak with an engine kill (criteria as §22 of the Midnight workplan, without the market-sim items), full docs/PDF build, Quick Start on the rc package | 53/53 + 6 INFO, criteria met, docs build clean | ☐ |
@@ -202,3 +202,15 @@ Tests: the CLI and `dangling_refs` tests and the main-suite test failed
 first (no check); question-bank tests 22 passed, 7 skipped (they need the
 decrypted answers); full suite 17 745 passed; `make _check` clean.
 
+
+**WP-REL08 (2026-12-16).** Chapters 01–05 and 08–15 re-run in a container,
+every command typed as printed; results in the training review §7. Three
+passages fixed:
+- ch. 11 Ex. 8: the AAPL sells at 152/153 were refused by the collars that
+  Ex. 4 leaves; now 163/164;
+- ch. 11: `clear --state` refuses while processes run (the text said it only
+  warns);
+- ch. 10 Ex. 13B: the expiry names `Leg 0 (AAPL)`.
+
+Product nits noticed and recorded, not changed: raw floats in the
+clearing/stats CLIs, `-0.00`, and the `pm-market-sim --status` broken pipe.
