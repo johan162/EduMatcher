@@ -98,8 +98,11 @@ jobs:
       - name: Build the handbook (PDFs, EPUB, site)
         run: make docs-all
 
-      - name: Check the EPUB
-        run: epubcheck dist/docs/*.epub
+      - name: Check the EPUBs
+        run: |
+          for epub in dist/docs/*.epub; do
+            epubcheck "$epub"
+          done
 
       - name: Upload the books
         uses: actions/upload-artifact@v6
