@@ -12,6 +12,13 @@ Decisions taken:
 | D2 | Delete all pre-1.0 git tags, GitHub releases, workflow runs and the `gh-pages` history. |
 | D3 | Change the release merge from *squash + merge-back* to *`--no-ff` merge + fast-forward back*. |
 | D4 | Keep `vX.Y.Z` / `vX.Y.ZrcN` annotated tags; add tag and branch rulesets after the reset. |
+| D5 | One coverage threshold, **85**, in `ci.yml`, `Makefile`, `mkbld.sh` and `mkrelease.sh` (Johan, 2026-12-16). |
+| D6 | The 29 `miquiz-v*` tags are deleted with the rest; miquiz **0.4.2** is released normally after the reset (Johan, 2026-12-16). |
+| D7 | `CHANGELOG.md` keeps its 0.x entries as history text (Johan, 2026-12-16). |
+| D8 | The reset comes **first**; `1.0.0rc1` is the first release of the new history, and 1.0.0 follows the rc gate (Johan, 2026-12-16). |
+
+Reviewed and re-rehearsed 2026-12-16 against the repository as it is now;
+§3–§5 are the corrected versions and §7 records what the review found.
 
 ---
 
@@ -115,7 +122,7 @@ No new tagging scheme is needed. Keep:
 - No moving git tags (`latest`, `stable`). The GitHub "Latest release" badge
   and the image `:latest` tag already cover that.
 
-Recommended additions (after the reset, §4 step 9):
+Recommended additions (after the reset, §4 step 10):
 
 - **Tag ruleset** on `v*`: block deletion and update (no re-pointing a
   published tag; PyPI cannot re-upload a version anyway).
@@ -130,8 +137,10 @@ Recommended additions (after the reset, §4 step 9):
   project: "All example networks validated", "CLI and REPL functionality
   verified". Replace with the `CHANGELOG.md` section for the version, or a
   short accurate list.
-- Coverage numbers disagree: help text says ">90%", `COVERAGE="80"`, CI uses
-  `--cov-fail-under=85`.
+- Coverage numbers disagree: `mkrelease.sh` help says ">90%" and
+  `COVERAGE="80"`, `mkbld.sh` enforces 90, and `ci.yml` and the `Makefile`
+  enforce 80. Only the Copilot instructions say 85. (The first version of
+  this plan said CI used 85; it uses 80.) D5 makes it 85 everywhere.
 - Phase 5 summary text ("GitHub will show develop as 'ahead' of main - this is
   expected!") and the help "WORKFLOW" section describe squash and must be
   updated with D3.
@@ -141,184 +150,248 @@ Recommended additions (after the reset, §4 step 9):
 
 ---
 
-## 3. `mkrelease.sh` change (D3)
+## 3. `mkrelease.sh` and related changes (WP-REL09)
 
-Phase 2.2: replace the squash with a `--no-ff` merge.
+Make all of this on `develop` **before** the reset, so the new root commit
+already contains it. R1–R3 are D3. The rest came out of the 2026-12-16
+review (§7); each "tested" claim was run in the rehearsal.
 
-```bash
-# before
-run_command "git merge --squash develop" "Squashing develop changes..."
-run_command "git commit -m \"release: $VERSION ...\"" "Creating release commit on main..."
+| # | Where | Change | Why |
+|---|-------|--------|-----|
+| R1 | `mkrelease.sh` 2.2 | Replace `git merge --squash develop` + `git commit` with `git merge --no-ff develop -m "release: $VERSION` / blank line / `See CHANGELOG.md for detailed changes."` | D3 |
+| R2 | `mkrelease.sh` 2.2 | After `git fetch origin` and the `origin/main` check, before the merge: `check_condition '[[ -n $(git rev-list origin/main..develop) ]]' "Nothing to release: develop has no commits that main lacks"` | It must follow the fetch, or it reads a stale `origin/main`. Without it, `--no-ff` prints "Already up to date" and the old commit gets the new tag. Tested |
+| R3 | `mkrelease.sh` 3.2 | Replace `git merge --no-ff -m "chore: sync develop with main…" main` and its `$?` block with `git merge --ff-only main` | D3: no sync commit. The `$?` test is dead code, since `set -e` exits first |
+| R4 | `mkrelease.sh` 2.3 | Tag message: `Release Type:` and `Release Date:` lines, then the version's `CHANGELOG.md` section, written to a temp file and tagged with `git tag -a "v$VERSION" --cleanup=verbatim -F "$file"`. Extract with `awk` that prints from `## [v$VERSION]` and stops *before* the next `## [` | The default cleanup removes every line starting with `#`, which is every `##`/`###` heading. Tested. `-F` avoids quoting problems with backticks and `$` in the changelog |
+| R5 | `mkrelease.sh` 1.6 | `! git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null` replaces `! git tag \| grep -q "v${VERSION}\$"` | The grep also matches `miquiz-v1.0.0` and would refuse EduMatcher 1.0.0 once miquiz reaches 1.0.0. Tested |
+| R6 | coverage | `COVERAGE="85"` in `mkrelease.sh` (80) and `mkbld.sh` (90), `COVERAGE := 85` in `Makefile` (80), `--cov-fail-under=85` in `ci.yml` (80); `mkrelease.sh` help ">85%" | D5. Coverage is 93% today |
+| R7 | `mkrelease.sh` help and Phase 5 | QUALITY GATES lists only what `mkrelease.sh` checks: `mkbld.sh` runs the tests, and nothing validates "example networks". WORKFLOW describes merge → tag → atomic push → fast-forward `develop`. The success summary says `main` and `develop` are the same commit, checked with `git rev-parse main develop`. The dry-run "To execute for real" prints `$0 $RELEASE_TYPE`, not `$0 $VERSION $RELEASE_TYPE`. The `docs/developer_guide.md` pointer names a file that does not exist; point to `part-5-releasing/010-release-process.md` | §2.4 |
+| R8 | `mkghrelease.sh` 3.1 | `git describe --tags --abbrev=0 --match 'v[0-9]*' main` | Under D3, `main` contains develop's commits, and `miquiz/scripts/mkrelease.sh` tags develop's HEAD. Right after a release, that HEAD *is* the release commit. Tested: unfiltered `describe` then returns `miquiz-v0.4.3`, and 3.2 aborts with "Invalid tag format". Today `git describe --tags --abbrev=0 develop` already returns `miquiz-v0.4.1` |
+| R9 | `tests/test_mkrelease.py` | Its harness cuts the script at the comment `# Squash merge develop`; move that marker. Add tests: two release cycles in temp repos leave `main == develop` and `0 0`; "nothing to release" fails before any push; the tag message keeps `###` headings; a `miquiz-v1.0.0` tag does not block `v1.0.0` | WP-REL09 exit |
+| R10 | docs | `architecture-and-development/part-5-releasing/010-release-process.md` (lines 185 and 230–232 describe squash + merge back) | |
 
-# after
-run_command "git merge --no-ff develop -m \"release: $VERSION
+Rule that comes with this model: **never commit directly to `main`**. The
+first version of this plan gave the wrong reason. `--ff-only` back cannot
+fail, because `develop` is always a parent of the release merge; this was
+tested with a commit only on `main`. The real costs:
 
-See CHANGELOG.md for detailed changes.\"" "Merging develop into main..."
-```
+- such a commit is released without ever having been on `develop` or
+  through `mkbld.sh`;
+- if it touches what `develop` changed, Phase 2.2 stops in a merge conflict
+  on `main`, before anything is pushed.
 
-Phase 3.2: replace the `--no-ff` merge-back with a fast-forward.
-
-```bash
-# before
-git merge --no-ff -m "chore: sync develop with main after release v$VERSION" main
-
-# after
-git merge --ff-only main     # develop == main, no sync commit
-```
-
-Also: add a check, before the merge, that `develop` has commits `main` lacks,
-so "Already up to date" fails cleanly instead of tagging an old commit:
-
-```bash
-check_condition '[[ -n $(git rev-list origin/main..develop) ]]' "Nothing to release: develop has no commits that main lacks"
-```
-
-Update the help text and the Phase 5 summary to match (§2.4).
-
-Rule that comes with this model: **never commit directly to `main`** (no
-hotfixes there). Fix on `develop` and release. A commit only on `main` makes
-the `--ff-only` step fail *after* `main` and the tag are pushed.
-
-Make this change on `develop` **before** the reset, so the new root commit
-already contains it.
+Not changed: `RELEASE_TYPE` stays cosmetic (§2.4).
 
 ---
 
 ## 4. Reset procedure
 
-Preconditions: all 1.0 work merged and pushed to `develop`; no other open
-work branches you want to keep; `mkbld.sh` green.
+Run by Johan (WP-REL11). Each step says what it changes and how to check it.
 
-`mkrelease.sh` needs `main` **one commit behind** `develop`. If they are
-equal, there is nothing to merge. So the reset builds `main` = a root
-commit, and `develop` = that root commit + the 1.0.0 version bump.
+**Preconditions**
+
+- WP-REL09 is merged and pushed to `develop`, and `mkbld.sh` is green.
+- Nothing else touches the repo while this runs:
+  - close Claude Code / Copilot agent sessions, which create
+    `refs/agents/*` (295 today);
+  - turn VS Code's `git.autofetch` off;
+  - no soak is running.
+- The stash `stash@{0}` ("On develop: Before pulling origin") has been read
+  with `git stash show -p` and anything worth keeping saved elsewhere.
+  Step 11 deletes it.
+- `GITHUB_USER`, `gh auth status`, `TIRNEX_ADITUS_FTP_*` and `expect` are
+  ready; `mkrelease.sh` and `mkghrelease.sh` check them.
+- `feature/system-test`, `msg-gen`, `operator-dashboard` and `trader-gui`
+  hold 4, 41, 46 and 35 commits that `develop` lacks. After step 5 the
+  bundle is their only copy, so step 0 is **required**. Copy the bundle off
+  the machine, and keep it well past 1.0.0.
+
+`mkrelease.sh` needs `develop` to have commits that `main` lacks (R2). So
+the root commit carries the current version (0.92.0), and `develop` is
+that root plus the `1.0.0rc1` bump (D8).
 
 ```bash
 cd ~/Devel/EduMatcher
 git checkout develop && git pull --ff-only
+git status --porcelain                   # must print nothing
 
-# 0. Safety net (optional; delete it once 1.0.0 is published and verified).
-#    'bundle verify' must be run inside a git repository.
+# 0. Safety net (required). 'bundle verify' must run inside a git repo.
 git bundle create ~/edumatcher-pre-1.0.bundle --all
 git bundle verify ~/edumatcher-pre-1.0.bundle
 
-# 1. One root commit with develop's current tree (version still 0.x).
-#    -M keeps develop's upstream config (verified).
+# 1. One root commit with develop's current tree (version 0.92.0).
 git checkout --orphan new-root develop
 git commit -m "chore: initial import of EduMatcher"
 git branch -f main new-root
-git branch -M new-root develop          # replaces the old develop
+git branch -M new-root develop           # replaces the old develop
 
-# 2. Release prep on develop (normal routine)
-#    - set pyproject version to 1.0.0 (poetry version 1.0.0)
-#    - CHANGELOG.md: see note below
-#    - commit (do NOT push yet; step 7 pushes it), then ./scripts/mkbld.sh
+# 2. Release prep for 1.0.0rc1 (D8). mkbld.sh edits tracked files
+#    (README.md version and badge, eight web-apps/*/version.json), so it
+#    runs BEFORE the commit. Otherwise mkrelease.sh 1.3 ("working directory
+#    must be clean") fails.
+poetry version 1.0.0rc1
+#    - CHANGELOG.md: add '## [v1.0.0rc1] - YYYY-MM-DD' above the kept 0.x
+#      entries (D7)
+#    - version strings mkbld.sh does not write, as in earlier bump commits:
+#      docs/books/training-guide/000-installation.md, deployment/vm/README.md
+./scripts/mkbld.sh
+git add -u && git commit -m "chore(bump): version 1.0.0rc1"
+git status --porcelain                   # must print nothing; do NOT push (step 7)
 
 # 3. Delete all GitHub releases together with their tags
-#    (159 today; none are drafts or immutable)
+#    (172 today; none are drafts or immutable; no miquiz releases exist).
+#    Release deletion fires no workflow (release triggers are 'published').
 gh release list --limit 500 --json tagName -q '.[].tagName' \
   | xargs -r -n1 gh release delete -y --cleanup-tag
 
-# 4. Delete remaining remote tags and all local tags
+# 4. Delete remaining remote tags and all local tags (201 today, including
+#    the 29 miquiz-v*). GitHub should start no push workflow for a ref
+#    deletion; check 'gh run list --limit 5' afterwards. Even if one ran,
+#    its checkout of the deleted tag would fail and publish nothing. From here
+#    until step 13 the miquiz installer and 'miquiz.sh' upgrade find no
+#    miquiz-v* tag and fail.
 git ls-remote --tags --refs origin | awk '{print $2}' \
   | xargs -r git push origin --delete
 git tag -l | xargs -r git tag -d
+git ls-remote --tags origin | wc -l      # 0
 
-# 5. Delete stale branches (gh-pages is NOT deleted, see step 9)
-git push origin --delete feature/system-test msg-gen operator-dashboard trader-gui
-git branch -D operator-dashboard backup/main-before-reset-20261027-213140
+# 5. Delete every other branch. feat-num-sim-traders is fully merged; the
+#    other four exist only in the bundle after this step. gh-pages stays.
+git push origin --delete feat-num-sim-traders feature/system-test msg-gen operator-dashboard trader-gui
+git branch -D feat-num-sim-traders operator-dashboard backup/main-before-reset-20261027-213140
+git ls-remote --heads origin             # develop, gh-pages, main only
+git branch                               # develop, main only
 
-# 6. Delete old workflow runs (925 today)
+# 6. Delete old workflow runs (869 today)
 ./scripts/mkdelghactions.sh --delete --keep 0 --limit 1000
 
 # 7. Publish the new branches. --force-with-lease refuses if GitHub moved
-#    since your last fetch. Triggers ci.yml + a docs deploy on main.
+#    since the last fetch. -u also sets both upstreams (mkrelease.sh 1.4).
+#    Triggers ci.yml and miquiz-ci.yml on main, and docs.yml (the old-main →
+#    root diff touches docs/**).
 git push --force-with-lease -u origin main develop
 
-# 8. Release (mkrelease.sh ends on develop; mkghrelease.sh requires main)
+# 8. Release 1.0.0rc1 (mkrelease.sh ends on develop; mkghrelease.sh needs main).
+#    The rc tag makes it a pre-release: TestPyPI, images without :latest.
 ./scripts/mkrelease.sh major --dry-run
 ./scripts/mkrelease.sh major
 git checkout main
 ./scripts/mkghrelease.sh                 # ends with 'git checkout develop'
 
-# 9. Flatten gh-pages to one commit. Wait until the docs.yml deploy for the
-#    release push has finished (gh run list --workflow docs.yml), then:
+# 9. Flatten gh-pages to one commit. docs.yml runs 'mkdocs gh-deploy --force'
+#    on a full-history checkout: it commits on top of the gh-pages it fetched
+#    and force-pushes. A deploy that fetched before the flatten and pushes
+#    after it puts all 190 old commits back. So wait until NO docs.yml run is
+#    queued or in progress. Don't wait for "the run for the release push":
+#    a push that changes no docs/** starts none. The lease refuses if a
+#    deploy still lands between fetch and push (tested).
+gh run list --workflow docs.yml --limit 5      # none queued / in_progress
 git fetch origin gh-pages
-NEW=$(git commit-tree -m "Deploy documentation for v1.0.0" 'origin/gh-pages^{tree}')
-git push --force origin "$NEW:refs/heads/gh-pages"
+OLD=$(git rev-parse origin/gh-pages)
+NEW=$(git commit-tree -m "Deploy documentation for v1.0.0rc1" "$OLD^{tree}")
+git push --force-with-lease="gh-pages:$OLD" origin "$NEW:refs/heads/gh-pages"
+git ls-remote origin gh-pages                  # == $NEW
 
-# 10. Lock it down (GitHub → Settings → Rules → Rulesets)
-#    - branch ruleset main: block force pushes, restrict deletions
-#    - tag ruleset v*: restrict updates, restrict deletions
+# 10. Lock it down (GitHub → Settings → Rules → Rulesets). No bypass list is
+#     needed: mkrelease.sh pushes main and develop as fast-forwards. Do NOT
+#     add "require a pull request"; mkrelease.sh pushes main directly.
+#    - branch ruleset main (optionally develop): block force pushes,
+#      restrict deletions
+#    - tag ruleset v*: restrict updates, restrict deletions. Leave miquiz-v*
+#      out; miquiz's mkrelease.sh recovery advice deletes a failed tag.
 
 # 11. Local cleanup. Refs outside heads/tags/remotes keep the old history
-#     alive and must go first: ~200 Claude Code checkpoint refs (refs/agents/*),
-#     one stash ("On develop: Before pulling origin" — check it first with
-#     'git stash show -p'), and a stale worktree record.
+#     alive and must go first: refs/agents/* (295 today), refs/stash, a stale
+#     worktree record.
 git worktree prune
 git stash clear
 git for-each-ref --format='%(refname)' refs/agents | xargs -r -n1 git update-ref -d
 git fetch --prune origin
 git for-each-ref --format='%(refname)' | grep -vE '^refs/(heads|tags|remotes)/'   # must print nothing
 git reflog expire --expire=now --all && git gc --prune=now
-git count-objects -vH                                                          # size-pack ≈ 135 MiB
+git count-objects -vH                    # size-pack ≈ 157 MiB
+
+# 12. Run the §5 checks (rc1 column).
+
+# 13. miquiz 0.4.2 (D6). After step 12: the bump commit leaves develop one
+#     commit ahead of main until the 1.0.0 release, which is expected.
+#     The tag push runs publish-miquiz-image.yml (0.4.2, 0.4, latest) and
+#     miquiz-docs.yml; the miquiz installer works again.
+miquiz/scripts/mkbump.sh 0.4.2           # sets the version, commits, pushes develop
+miquiz/scripts/mkrelease.sh              # tags miquiz-v0.4.2 on develop and pushes it
 ```
+
+After step 13, WP-REL12 runs the rc gate on `1.0.0rc1` (the soak image is
+built from the rc1 commit, now on the new history). Then 1.0.0 follows the
+normal routine: `poetry version 1.0.0`, a `## [v1.0.0]` entry, the version
+strings, `mkbld.sh`, commit, push `develop`, `mkrelease.sh major`,
+`mkghrelease.sh`.
 
 Notes:
 
-- **CHANGELOG.md.** With no history and no old releases, decide whether
-  the 0.x entries stay (as plain history text) or are replaced by a single
-  1.0.0 entry. `mkrelease.sh` only requires the `## [v1.0.0] - YYYY-MM-DD`
-  heading.
+- **CHANGELOG.md.** The 0.x entries stay (D7). That matters for more than
+  history: `mkghrelease.sh` 5.1 extracts the notes with
+  `sed -n '/^## \[vX\]/,/^## \[/p' | sed '$d'`. When the version is the
+  *last* entry in the file, that drops its last line (tested). With older
+  entries below it, it is never the last.
 - **gh-pages.** It is flattened in place (step 9) instead of deleted, so the
   docs site never goes offline. `commit-tree` builds the commit from the
-  published tree without touching your working directory. Every later push
-  to `main` adds one deploy commit on top of it.
-- **Step 11 alternative.** Instead of cleaning up in place, clone the repo
-  fresh and copy over untracked local files you need (`.venv` can be
-  rebuilt). Either way, `git log --oneline --all` afterwards should show only
-  the new commits plus the `gh-pages` commit.
-- **Other clones and worktrees** (other machines, containers, the
-  `operator-dashboard` worktree if any) must be deleted and re-cloned. A
-  `git pull` in an old clone merges the entire old history back, and the next
-  push re-publishes it.
-- **PyPI and GHCR keep their 0.x versions.** They are not GitHub releases.
-  Old GHCR image versions can be deleted under the package settings if
-  wanted. Deleting PyPI releases is possible but discouraged (versions can
-  never be reused, and anyone pinning them breaks); yanking is the gentler
-  option.
-- **Optional rehearsal.** Set the version to `1.0.0rc1` in step 2, release it
-  (goes to TestPyPI, images without `:latest`), then bump to `1.0.0` and
-  release again. That exercises the changed `mkrelease.sh` end to end at the
-  cost of one extra `release:` merge commit on `main`.
+  published tree without touching the working directory. Every later deploy
+  adds one commit on top. Step 9 can be repeated after 1.0.0 if wanted.
+- **Step 11 alternative.** Clone the repo fresh and copy over the untracked
+  local files you need (`.venv` can be rebuilt). Either way,
+  `git log --oneline --all` afterwards shows only the new commits plus the
+  `gh-pages` commit.
+- **Other clones and worktrees** (other machines, containers) must be
+  deleted and re-cloned. A `git pull` in an old clone merges the entire old
+  history back, and the next push re-publishes it. `git worktree list`
+  shows none today.
+- **What GitHub keeps.** The `refs/pull/*` refs (not fetched by
+  `git clone`) and old commit URLs by SHA keep working until GitHub's own
+  garbage collection. There are no forks (0 today), which would keep the
+  whole old history.
+- **PyPI, TestPyPI and GHCR keep their 0.x versions.** They are not GitHub
+  releases. Old GHCR image versions can be deleted under the package
+  settings if wanted. Deleting PyPI releases is possible but discouraged
+  (versions can never be reused, and anyone pinning them breaks); yanking is
+  the gentler option.
+- **Recovery.** Until step 7, nothing on GitHub except releases, tags and
+  runs has changed. Releases and runs cannot be restored; tags and branches
+  can, from the bundle: `git clone --mirror ~/edumatcher-pre-1.0.bundle`,
+  then push the needed refs.
 
 ---
 
 ## 5. Expected end state and checks
 
+After step 11 (rc1), and again after the 1.0.0 release:
+
 ```
-main:     R ───────── M  (tag v1.0.0)
-           \         /
-develop:    └─ bump ─┘    develop == main == M
+rc1:    main:    R ──────────── M1  (v1.0.0rc1)        develop == main == M1
+                  \            /
+        develop:   └─ bump rc1 ┘
+
+1.0.0:  main:    R ── M1 ───────────────────── M2  (v1.0.0)   develop == main == M2
+                       \                      /
+        develop:        └─ miquiz 0.4.2 ─ … ─ bump 1.0.0 ┘
 ```
 
-| Check | Expected |
-|-------|----------|
-| `git rev-parse main develop origin/main origin/develop \| sort -u \| wc -l` | 1 (all four identical) |
-| `git rev-list --left-right --count origin/main...origin/develop` | `0 0` |
-| `git log --oneline main` | 3 commits: release merge, bump, root |
-| `git log --first-parent --oneline main` | 2 commits: release merge, root |
-| `git tag -l` | `v1.0.0` only |
-| `gh release list` | `v1.0.0` only |
-| `git ls-remote --heads origin` | `develop`, `gh-pages`, `main` only |
-| `git rev-list --count origin/gh-pages` | 1 (after step 9) |
-| GitHub branches page | develop: 0 ahead / 0 behind |
-| `du -sh .git` in a fresh clone | ≈ 137 MB (current tree + docs site; binary docs/images dominate), not ~470 MB |
-| PyPI / GHCR | `1.0.0` published; images tagged `1.0.0` + `latest` |
-| docs site | up |
+| Check | After rc1 (step 12) | After 1.0.0 |
+|-------|---------------------|-------------|
+| `git rev-parse main develop origin/main origin/develop \| sort -u \| wc -l` | 1 | 1 |
+| `git rev-list --left-right --count origin/main...origin/develop` | `0 0` | `0 0` |
+| `git log --oneline main` | 3: release merge, bump, root | all new commits |
+| `git log --first-parent --oneline main` | 2: `release: 1.0.0rc1`, root | 3: `release: 1.0.0`, `release: 1.0.0rc1`, root |
+| `git tag -l` | `v1.0.0rc1` | `miquiz-v0.4.2`, `v1.0.0`, `v1.0.0rc1` |
+| `gh release list` | `v1.0.0rc1` (Pre-release) | `v1.0.0` (Latest), `v1.0.0rc1` |
+| `git ls-remote --heads origin` | `develop`, `gh-pages`, `main` | same |
+| `git rev-list --count origin/gh-pages` | 1 (step 9) | 1 + later deploys |
+| GitHub branches page | develop: 0 ahead / 0 behind | same |
+| `du -sh .git` in a fresh clone | ≈ 158 MB (rehearsal), not ~490 MB | ≈ same |
+| PyPI / TestPyPI / GHCR | TestPyPI `1.0.0rc1`; images `1.0.0rc1`, `:latest` unchanged | PyPI `1.0.0`; images `1.0.0` + `latest` |
+| docs site | up | up |
 
-After the next release (1.0.1 / 1.1.0), `main` and `develop` must again be
-the same SHA.
+After every later release (1.0.1 / 1.1.0), `main` and `develop` must again
+be the same SHA.
 
 ---
 
@@ -344,3 +417,55 @@ were checked against the installed `gh` 2.97.0 (`release list --json tagName`,
 `release delete --cleanup-tag -y`), and `gh release list` was run read-only:
 159 releases, none draft or immutable. `mkdelghactions.sh` accepts
 `--keep 0` and `--limit 1000`.
+
+---
+
+## 7. Review and re-rehearsal (2026-12-16)
+
+The plan was re-read step by step against the repository and GitHub as
+they are on 2026-12-16. Every git step was then run again in a throwaway
+copy: a local bare repo seeded with all 8 remote branches and 201 tags as
+"GitHub", and a clone as the working copy. The clone was given extra
+`refs/agents/*` refs and a stash so step 11 had real work to do.
+
+### 7.1 What the first version got wrong or missed
+
+| # | Finding | Fixed in |
+|---|---------|----------|
+| F1 | 29 `miquiz-v*` tags were not considered. miquiz's `install.sh` and `miquiz.sh` find the newest one through the GitHub API, so deleting them breaks miquiz installs until a new miquiz tag exists. Keeping them would keep the old history in every clone | D6, §4 step 4 and 13 |
+| F2 | Under D3, `mkghrelease.sh`'s unfiltered `git describe --tags` can return a miquiz tag; see R8 | §3 R8 |
+| F3 | A new branch, `feat-num-sim-traders` (remote and local), was missing from step 5. The literal step 5 left it on GitHub, so every clone would have fetched the old history | §4 step 5 |
+| F4 | Step 2 ran `mkbld.sh` *after* the commit. `mkbld.sh` rewrites `README.md` and eight `version.json` files, so `mkrelease.sh` would stop on a dirty tree | §4 step 2 |
+| F5 | The release workplan said "bump to 1.0.0, then reset". A root that already contains the release version leaves `main == develop` and nothing to release | D8, §4 step 1–2, workplan WP-REL11/12 |
+| F6 | Step 9 waited for "the docs.yml deploy for the release push". `docs.yml` has a `paths: docs/**` filter, so that run may never start. Worse, a deploy that overlaps the flatten silently restores the 190 old commits (`gh-deploy --force` builds on what it fetched). Now: wait until none is running, and push with a lease | §4 step 9 |
+| F7 | The rationale for "never commit to main" was wrong; `--ff-only` back cannot fail | §3 |
+| F8 | A CHANGELOG-based tag message would lose every heading to git's default cleanup | §3 R4 |
+| F9 | `mkrelease.sh` 1.6 `grep "v${VERSION}$"` matches `miquiz-vX.Y.Z` | §3 R5 |
+| F10 | CI enforces coverage 80, not 85 as stated | §2.4, D5, §3 R6 |
+| F11 | `test_mkrelease.py` cuts the script at the `# Squash merge develop` comment and breaks with R1 | §3 R9 |
+| F12 | The bundle was "optional", although 4 branches (126 commits) exist nowhere else after step 5 | §4 preconditions, step 0 |
+| F13 | Out-of-date counts: releases 159 → 172, runs 925 → 869, `refs/agents` ~200 → 295, pack ≈135 → ≈157 MiB | §4, §5 |
+| F14 | Nothing said to stop agents, which create `refs/agents/*` mid-procedure, or VS Code autofetch | §4 preconditions |
+
+### 7.2 Rehearsal results
+
+| Step | Result |
+|------|--------|
+| 0 bundle | `bundle verify` OK |
+| 1 orphan + `branch -f` + `branch -M` | root has no parent, tree identical to old `develop`, upstreams of `develop` and `main` kept, `@{u}` check passes |
+| 4 tags | 201 remote and local tags removed, including miquiz |
+| 5 as first written | `feat-num-sim-traders` survived (F3); with the corrected list, heads are `develop`, `gh-pages`, `main` |
+| 7 | `--force-with-lease -u` pushes both; `mkrelease.sh` 1.4 passes |
+| 8 git part (R1–R3 commands) | `main == develop`, `0 0`, log 3 / first-parent 2, `describe` = `v1.0.0`; a second run with nothing new stops at R2 and moves nothing |
+| second cycle | with a miquiz tag in between: still `0 0`; a miquiz tag then placed on the release commit makes unfiltered `describe` return it (F2), `--match 'v[0-9]*'` returns the release tag |
+| main-only commit | `--no-ff` merge and `--ff-only` back both succeed (F7) |
+| tag message | default cleanup drops the `##`/`###` lines; `--cleanup=verbatim` keeps them (F8) |
+| 9 flatten | gh-pages 190 → 1 commit, same tree as today's site; with a deploy pushed from a second clone after the fetch, the leased push is refused |
+| 11 cleanup | 0 leftover refs; `size-pack` 157 MiB, 7 commits in `--all`; a fresh clone of the gc'd "GitHub" is 158 MB |
+
+Read-only GitHub checks: 172 releases, none draft or immutable, none
+for miquiz; 869 workflow runs; no rulesets or branch protection; 0 forks;
+no open PRs; Pages builds from `gh-pages` (legacy build). Not run, because they
+change GitHub or need its servers: the `gh` steps 3, 6, 10, and the real
+`mkrelease.sh` / `mkghrelease.sh`. The WP-REL09 exit runs the modified
+`mkrelease.sh` itself against a throwaway remote, with `gh` stubbed.

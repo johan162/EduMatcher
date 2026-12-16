@@ -17,8 +17,9 @@ R-D1–R-D8 taken by Johan on 2026-12-16. WP-REL01–WP-REL08 done
   Every fix from X62 to X85 is confirmed live.
 - **Release process**: `scripts/mkrelease.sh` still squashes develop into
   main and merges main back (`:345`, `:397`). The clean-history plan
-  (`EduMatcher-v1.0-Clean-History-Plan.md`, D1–D4) is dry-run verified
-  but has not been carried out.
+  (`EduMatcher-v1.0-Clean-History-Plan.md`, D1–D8) was reviewed and
+  re-rehearsed on 2026-12-16 (its §7, 14 findings fixed) but has not
+  been carried out.
 - **Checked against the code and already fixed** (dropped from this
   plan): ai_trader keeps a cancel refused with RATE_LIMITED pending
   (`ai_trader/orders.py:143`), and the engine's weekly schedule no longer
@@ -41,6 +42,11 @@ Stays in 1.x: L020/WP-FL21 (corporate actions), L041 (collar without
 a reference price), L039's fix, CR08–CR12, CR14–CR18, and MU's L3 loop
 (Midnight D14, AI-sim tuning).
 
+The clean-history review on 2026-12-16 added the Clean-History plan's
+D5–D8: coverage 85 everywhere, miquiz 0.4.2 after the reset, the 0.x
+CHANGELOG entries kept, and the reset before rc1. That reorders WP-REL11
+and WP-REL12.
+
 ## 3. Work packages, in order
 
 | # | WP | What | Exit | Status |
@@ -53,15 +59,16 @@ a reference price), L039's fix, CR08–CR12, CR14–CR18, and MU's L3 loop
 | 6 | WP-REL06 | L039 for 1.0: a security passage in the operator guide (which ports are internal, that gateways enforce authentication, the engine trusts its PUSH socket); For-Later L039 row → "Documented for 1.0; fix 1.x" | Guide text checked against `engine/main.py`'s request handlers | ☑ 2026-12-16 |
 | 7 | WP-REL07 | Quiz: re-map every question's `book_refs` to the split operator-guide paths; quizgen validation for refs that resolve to nothing | 0 unresolved refs; a test that fails on a dangling ref | ☑ 2026-12-16 |
 | 8 | WP-REL08 | Re-run training guide chapters 01–05 and 08–15 against the current code (container run, as the 2026-11-19 pass did) | Every command runs as printed; doc fixes recorded in the training review | ☑ 2026-12-16 |
-| 9 | WP-REL09 | `mkrelease.sh`: D3 (`--no-ff` merge to main, `--ff-only` back to develop) and the plan's §2.4 (tag message from the CHANGELOG section, one coverage threshold equal to CI's 85, help/WORKFLOW text); re-run the Clean-History plan's §6 dry run in a throwaway clone | Two simulated release cycles leave main == develop, `0 0` | ☐ |
+| 9 | WP-REL09 | Clean-History plan §3 R1–R10, test-first: `mkrelease.sh` D3 (`--no-ff` merge to main, R2 "nothing to release" guard after the fetch, `--ff-only` back); tag message from the CHANGELOG section with `--cleanup=verbatim`; exact tag-exists check; coverage 85 in `ci.yml`, `Makefile`, `mkbld.sh`, `mkrelease.sh` (D5); help, WORKFLOW and Phase 5 text; `mkghrelease.sh` `describe --match 'v[0-9]*'`; `test_mkrelease.py`; the release-process chapter | R9's tests fail first, then pass. The modified `mkrelease.sh` itself, run twice against a throwaway bare remote (`gh` stubbed on PATH, `.venv` symlinked, `dist/` present), leaves main == develop, `0 0`, with `###` headings in the tag. Full suite, `make _check` | ☐ |
 | 10 | WP-REL10 | 1.0.0 release notes draft (what 1.0 contains, supported deployment, known 1.x items incl. L039). CHANGELOG stays Johan's | Draft ready for Johan to edit | ☐ |
-| 11 | WP-REL11 | rc gate: version 1.0.0rc1 (Johan commits and tags), image `tools/soak/build-image.sh rc1`, 7 h soak with an engine kill (criteria as §22 of the Midnight workplan, without the market-sim items), full docs/PDF build, Quick Start on the rc package | 53/53 + 6 INFO, criteria met, docs build clean | ☐ |
-| 12 | WP-REL12 | 1.0.0: version bump, then the Clean-History plan §4 reset, run by Johan (force-push, tag/release deletion), then `mkrelease.sh` | Clean-History §5 checks all pass | ☐ |
+| 11 | WP-REL11 | Clean-History plan §4 steps 0–13, run by Johan: reset to one root commit (0.92.0), bump and release **1.0.0rc1** as the first release of the new history (TestPyPI, images without `latest`), flatten gh-pages, rulesets, local cleanup, then miquiz 0.4.2 (D6, D8) | Clean-History §5 "after rc1" checks all pass; the miquiz installer finds `miquiz-v0.4.2` | ☐ |
+| 12 | WP-REL12 | rc gate on 1.0.0rc1: image `tools/soak/build-image.sh rc1` from the rc1 commit, 7 h soak with an engine kill (criteria as §22 of the Midnight workplan, without the market-sim items), full docs/PDF build, Quick Start on the TestPyPI package. Then 1.0.0 by the normal routine (bump, CHANGELOG, `mkbld.sh`, commit, `mkrelease.sh major`, `mkghrelease.sh`) | 53/53 + 6 INFO, criteria met, docs build clean; Clean-History §5 "after 1.0.0" checks pass | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
-free. WP-REL11 needs every earlier WP committed. WP-REL12 changes GitHub
-and is run by Johan.
+free. WP-REL11 needs every earlier WP committed (the root commit is the
+tree of `develop` at that moment), changes GitHub and is run by Johan.
+WP-REL12 needs the host free for the soak.
 
 ## 4. Outcomes
 
