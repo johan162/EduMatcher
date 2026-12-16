@@ -1367,6 +1367,9 @@ class _Replay:
         for side, key in ((BUY, "bids"), (SELL, "asks")):
             for r in p.get(key) or []:
                 o = self._from_record(r)
+                # X64: `oco.cancelled` names no symbol; after a restart an
+                # order is known only from here.
+                self.symbol_of[o.id] = sym
                 book.rest(o, int(r.get("priority_seq") or 0))
                 if r.get("priority_seq") is not None:
                     self.engine_seq[o.id] = int(r["priority_seq"])
@@ -1378,6 +1381,7 @@ class _Replay:
         for key in ("buy_stops", "sell_stops", "trailing_stops"):
             for r in p.get(key) or []:
                 o = self._from_record(r)
+                self.symbol_of[o.id] = sym
                 book.arm(o, int(r.get("priority_seq") or 0))
                 top = max(top, o.seq)
         book.last = p.get("last_trade_price_ticks")

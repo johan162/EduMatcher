@@ -18,7 +18,10 @@ from dataclasses import dataclass, field
 from typing import Any, Literal, Mapping, cast
 
 from edumatcher.models import message as _msg
-from edumatcher.models.generated._runtime import MessageValidationError
+from edumatcher.models.generated._runtime import (
+    MessageValidationError,
+    as_ticks as _as_ticks,
+)
 
 FAMILY = "risk"
 FAMILY_VERSION = 1
@@ -1872,9 +1875,9 @@ class Band:
             tick_decimals=(
                 None if p.get("tick_decimals") is None else int(p["tick_decimals"])
             ),
-            reference_price_ticks=int(p["reference_price_ticks"]),
-            static_low_ticks=int(p["static_low_ticks"]),
-            static_high_ticks=int(p["static_high_ticks"]),
+            reference_price_ticks=_as_ticks(p["reference_price_ticks"]),
+            static_low_ticks=_as_ticks(p["static_low_ticks"]),
+            static_high_ticks=_as_ticks(p["static_high_ticks"]),
             dynamic_band_pct=float(p["dynamic_band_pct"]),
         )
 
@@ -1942,9 +1945,9 @@ def make_band_unchecked(
     payload: dict[str, Any] = {
         "symbol": str(symbol),
         "kind": str(kind),
-        "reference_price_ticks": int(reference_price_ticks),
-        "static_low_ticks": int(static_low_ticks),
-        "static_high_ticks": int(static_high_ticks),
+        "reference_price_ticks": _as_ticks(reference_price_ticks),
+        "static_low_ticks": _as_ticks(static_low_ticks),
+        "static_high_ticks": _as_ticks(static_high_ticks),
         "dynamic_band_pct": float(dynamic_band_pct),
     }
     if tick_decimals is not None:

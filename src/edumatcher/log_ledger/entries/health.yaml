@@ -14,6 +14,17 @@
     - "Read the error; if it repeats, report it as a bug with the process name."
 
 - logger: edumatcher.health.reporter
+  template: "final health samples failed: %s"
+  level: WARNING
+  explanation: >
+    While the process stopped, reading its metrics once more for the final
+    health beacon raised an error. The final beacon still went out, with the
+    metrics of the last regular beacon, so pm-monitor's daily figures may
+    lack what was counted in the last few seconds before the stop.
+  actions:
+    - "Nothing, if it is rare. If every stop logs it, report it as a bug with the process name."
+
+- logger: edumatcher.health.reporter
   template: "health beacon invalid, dropped: %s"
   level: WARNING
   explanation: >

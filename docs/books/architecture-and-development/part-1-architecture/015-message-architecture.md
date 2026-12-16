@@ -500,7 +500,14 @@ Three properties matter in practice:
    publisher's memory and start at 1 again when it restarts. The engine also
    publishes `system.startup_recovery` at every start; the gateways treat it
    as "every engine-side session is gone" and close their client sessions so
-   the clients log on again.
+   the clients log on again. It and `system.startup` are sent once, so the
+   engine waits 0.3 s after binding its PUB socket before announcing itself:
+   the subscribers of the engine before it reconnect on ZeroMQ's 100 ms
+   timer, and a small book's restore takes only milliseconds. In case one
+   is still lost, the session gateways (pm-alf-gwy, pm-balf-gwy, pm-api-gwy)
+   ask the engine every 5 seconds which participants it holds and close the
+   sessions it has lost, and pm-scheduler asks the engine's phase while it
+   waits.
 3. **Detection is per consumer.** Each process counts its own losses: pm-stats
    records them in `feed_gaps`, `pm-md-gwy` and the other gateways report
    `*.bus_gaps` counters in their health beacons, and pm-audit counts missed
@@ -541,6 +548,7 @@ it. The measured 14 000 of [Seeing what was lost](#seeing-what-was-lost) is roug
 | pm-audit, pm-alf-gwy, pm-balf-gwy, `pm-alf-console`, AI-trader worker SUB | `RCVHWM` | 200 000 | They must see every message they take (audit, everything; gateways, fills for their clients). Deep enough to ride out an open or a burst, bounded so a stuck process cannot grow without limit |
 | pm-clearing, pm-md-gwy, pm-ralf-gwy, pm-dc-gwy SUB | `RCVHWM` | 100 000 | Same reason; they take fewer topics, so the same depth covers a longer burst |
 | `pm-monitor`'s engine SUB | `RCVHWM` | 20 000 | It only counts and samples events; a lost one costs a figure, not a record |
+| Every SUB made by `make_subscriber` | `SNDHWM` | 0 (no limit) | A SUB sends only its subscriptions, and sends them all again to a publisher that restarts; ZeroMQ drops those past the send HWM without a word. pm-mm-bot holds about 900 (three per symbol), and at the default 1000 it lost `sim.value` at every pm-market-sim restart (X85) |
 | Health beacon PUSH (`HealthReporter`) | `SNDHWM` / `LINGER` | 10 / 0, last beacon 500 ms | A beacon is stale in seconds; never queue more than a few, never delay exit — except the final beacon, which says "stopping on purpose" |
 | `pm-log-srv` PUB (LALF-PS) | `SNDHWM` | `max_pending_rows / backfill_chunk_rows`, capped by `log_server.pub_sndhwm` (10 000) | Sized so ZeroMQ holds about `max_pending_rows` rows per peer, whatever the chunk size |
 | Engine drop-copy ring | in memory | 10 000 records | The replay reach for drop-copy gap recovery |
@@ -608,7 +616,8 @@ entrypoint asks so the stop fits its grace period) before signalling the next:
 2. **pm-engine** — the sequence above.
 3. **The recorders** — pm-audit, pm-clearing, pm-stats, pm-index, pm-monitor.
    They were still running during wave 2, so they received the end-of-day
-   checkpoints and `system.eod`. On their own SIGTERM each drains what is
+   checkpoints and `system.eod` (sent only from `CLOSED` when sessions run).
+   On their own SIGTERM each drains what is
    already queued before committing and closing: pm-audit reads until it has
    recorded `system.eod` (at most 5 s), pm-stats for 0.5 s, pm-clearing until
    a 250 ms poll comes back empty. pm-audit fsyncs its file at least once a

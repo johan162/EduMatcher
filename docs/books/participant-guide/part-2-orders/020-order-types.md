@@ -753,7 +753,7 @@ Use TIF to align execution intent with horizon:
 
 | Value | Meaning |
 |-------|----------|
-| `DAY` (default) | Valid for the current trading session only. **Not** discarded at engine shutdown — it is persisted (alongside GTC orders) and restored on the next startup, dropped there only if the business day has since moved on. True expiry happens when the session transitions to `CLOSED`. |
+| `DAY` (default) | Valid for the current trading session only. **Not** discarded at engine shutdown — it is persisted (alongside GTC orders) and restored on the next startup. True expiry happens when the session transitions to `CLOSED`, or, if the engine was down over the close, at the next day's `PRE_OPEN`. |
 | `GTC` | Good-Till-Cancelled. Persisted to `data/gtc_orders.json` at shutdown and reloaded next session. Survives across trading days. |
 | `ATO` | At-The-Open. Only accepted during the `OPENING_AUCTION` phase. Automatically expired when the opening auction ends (transition to CONTINUOUS). |
 | `ATC` | At-The-Close. Only accepted during the `CLOSING_AUCTION` phase. Automatically expired when the closing auction ends (transition to CLOSED). |

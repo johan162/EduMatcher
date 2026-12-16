@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from miquiz.db import Connection, to_db_time, transaction
@@ -11,6 +12,14 @@ from tests.conftest import FROZEN_AT
 
 SECRET = b"k" * 32
 ACTOR = 1  # an admin id used where only "who did it" matters
+
+
+def wal_is_empty(db_path: Path) -> bool:
+    """Whether everything is in the database file itself. Once the last
+    connection closes, most SQLite builds delete the -wal file, but Apple's
+    keeps an empty one."""
+    wal = db_path.with_name(db_path.name + "-wal")
+    return not wal.exists() or wal.stat().st_size == 0
 
 
 def count(

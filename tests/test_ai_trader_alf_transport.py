@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from collections.abc import Generator
@@ -474,6 +475,70 @@ def test_lost_gateway_reconnects_and_reports(exchange: _Exchange) -> None:
     t.close()
 
 
+def _reconnect_all(t: AlfTransport, ex: _Exchange) -> list[tuple[str, Any]]:
+    events: list[tuple[str, Any]] = []
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and len(events) < len(IDS):
+        t.poll_events(list(IDS))
+        events += t.maintain(time.monotonic())
+        ex.serve(0.05)
+    assert sorted(events) == [(gw, SessionEvent(True)) for gw in IDS]
+    return events
+
+
+def test_after_an_engine_restart_a_reconnect_cancels_the_orders_left_behind(
+    exchange: _Exchange,
+) -> None:
+    """X72 (wp21): the restarted engine restores the agent's orders, but the
+    agent forgets them when it logs on again (nothing cancelled them: the new
+    engine saw no disconnect). Its first command on the new session is KILL,
+    before the agent can send anything else (WP-MN16, D6)."""
+    t = _connected(exchange)
+    exchange.received.clear()
+    exchange.pub.send_multipart(encode("system.startup_recovery", {}))
+    _reconnect_all(t, exchange)
+    assert t.send(
+        "AI001",
+        NewOrder("AI001-9", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 1, price_ticks=1),
+        2,
+    )
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline and not any(
+        tp == "order.new" for tp, _ in exchange.received
+    ):
+        exchange.serve(0.02)
+    ai001 = [
+        tp
+        for tp, p in exchange.received
+        if p.get("gateway_id") == "AI001" and tp in ("risk.kill_switch", "order.new")
+    ]
+    assert ai001 == ["risk.kill_switch", "order.new"]
+    kills = [p["gateway_id"] for tp, p in exchange.received if tp == "risk.kill_switch"]
+    assert sorted(kills) == sorted(IDS)
+    t.close()
+
+
+def test_any_reconnect_sends_kill_first(exchange: _Exchange) -> None:
+    """X76 (wp22, WP-MN28, D8): a session the gateway closed while the engine
+    was down (MAX_ERRORS on ENGINE_UNAVAILABLE) never hears SESSION_LOST, yet
+    the restarted engine restored its orders. The agent cannot tell what
+    happened while it was away, so every reconnect starts with KILL; after a
+    CANCEL_ALL it finds nothing."""
+    t = _connected(exchange)
+    exchange.received.clear()
+    for gw in IDS:
+        t._sessions[gw].conn.close(say_bye=False)
+    _reconnect_all(t, exchange)
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline and len(
+        [tp for tp, _ in exchange.received if tp == "risk.kill_switch"]
+    ) < len(IDS):
+        exchange.serve(0.02)
+    kills = [p["gateway_id"] for tp, p in exchange.received if tp == "risk.kill_switch"]
+    assert sorted(kills) == sorted(IDS)
+    t.close()
+
+
 def test_reconnect_backoff_never_exceeds_the_cap() -> None:
     (port,) = free_ports(1)  # nothing listens
     t = AlfTransport("127.0.0.1", port, seed=3)
@@ -494,3 +559,49 @@ def test_an_amended_line_becomes_an_amended_event() -> None:
     assert msg is not None
     event = AlfTransport._to_event(None, msg)  # type: ignore[arg-type]
     assert event == AmendedEvent(order_id="O1", tag="T1", price=100.05, remaining=3)
+
+
+def test_a_participant_refused_at_logon_is_retried(exchange: _Exchange) -> None:
+    """Refused at the first logon (its old session not yet dropped, say), it
+    is kept as a lost session and logs on when the engine lets it (WP-AIS06)."""
+    exchange.auto_auth = False
+    t = AlfTransport("127.0.0.1", exchange.port)
+    result: dict[str, set[str]] = {}
+    th = threading.Thread(target=lambda: result.update(ok=t.connect(["AI001"], timeout=2.0)))  # fmt: skip
+    th.start()
+    refused = False
+    while th.is_alive():
+        exchange.serve(0.02)
+        if not refused and any(tp == "system.gateway_connect" for tp, _ in exchange.received):  # fmt: skip
+            refused = True
+            exchange.pub.send_multipart(
+                encode("system.gateway_auth.AI001", {"gateway_id": "AI001", "accepted": False, "reason": "Gateway already connected: AI001"})  # fmt: skip
+            )
+    assert result["ok"] == set() and not t.is_up("AI001")
+    exchange.auto_auth = True
+    events: list[tuple[str, Any]] = []
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline and not events:
+        events += t.maintain(time.monotonic())
+        for s in t._sessions.values():
+            s.conn.read()
+        exchange.serve(0.05)
+    assert events == [("AI001", SessionEvent(True))] and t.is_up("AI001")
+    t.close()
+
+
+def test_an_untagged_alf_error_names_the_gateway(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """X80 (wp22, WP-MN31): 26 MAX_ERRORS lines could not be tied to a
+    participant from the log."""
+    from edumatcher.alf_client.protocol import parse_response
+
+    s = _Session(AlfConnection("127.0.0.1", 1, "AI055", "x"))
+    msg = parse_response("ERR|CODE=MAX_ERRORS|DETAIL=Too many protocol errors - disconnecting")  # fmt: skip
+    assert msg is not None
+    with caplog.at_level(logging.WARNING):
+        assert AlfTransport._to_event(s, msg) is None
+    assert [r.getMessage() for r in caplog.records] == [
+        "[AI055] ALF error: MAX_ERRORS Too many protocol errors - disconnecting"
+    ]

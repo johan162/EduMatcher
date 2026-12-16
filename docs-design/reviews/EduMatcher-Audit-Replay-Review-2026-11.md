@@ -47,7 +47,7 @@ line numbers given.
 Status: **Done, uncommitted** (2026-11-22). All ten WPs implemented in one
 go, in the suggested order, followed by a holistic review (§10). Decisions
 Q1–Q4 were not answered before implementation; each was implemented as its
-recommendation (Q1 a, Q2 a, Q3 b, Q4 a) and is to be confirmed.
+recommendation (Q1 a, Q2 a, Q3 b, Q4 a), confirmed by Johan 2026-12-16 (v1.0 release plan R-D5).
 
 ---
 

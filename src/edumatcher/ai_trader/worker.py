@@ -12,7 +12,8 @@ it changes, so a quiet symbol would otherwise never be priced).
 
 Day cycle: a few seconds after the close (so the closing auction's fills,
 which come over the order sessions, are in) every agent closes its day and
-one JSON line per agent is appended to ``<DATA_DIR>/ai_swarm/<date>-<worker>.jsonl``.
+one JSON line per agent is appended to ``<DATA_DIR>/ai_swarm/<date>-<worker>.jsonl``,
+<date> being the close's date in the session timezone.
 An engine restart (its startup broadcast) re-reads all reference data; the
 gateway drops the order sessions, which reconnect and re-read positions.
 """
@@ -25,6 +26,7 @@ import selectors
 import time
 from collections import deque
 from dataclasses import dataclass
+from multiprocessing.sharedctypes import Synchronized
 from typing import Any, cast
 
 import zmq
@@ -34,6 +36,7 @@ from edumatcher.ai_trader.agent import Agent, intraday_multiplier
 from edumatcher.ai_trader.clock import Clock, WallClock
 from edumatcher.ai_trader.market_state import MarketState
 from edumatcher.ai_trader.preset import Preset
+from edumatcher.audit.archive import session_timezone
 from edumatcher.ai_trader.transport import (
     AckEvent,
     AgentEvent,
@@ -44,7 +47,7 @@ from edumatcher.ai_trader.transport import (
     SessionEvent,
     Transport,
 )
-from datetime import UTC, datetime
+from datetime import UTC, datetime, tzinfo
 from pathlib import Path
 
 from edumatcher.config import (
@@ -64,6 +67,7 @@ from edumatcher.models.generated.circuit_breaker import (
     PREFIX_CIRCUIT_BREAKER_HALT,
     PREFIX_CIRCUIT_BREAKER_RESUME,
 )
+from edumatcher.models.generated.risk import PREFIX_BAND
 from edumatcher.models.generated.session import TOPIC_SESSION_STATE
 from edumatcher.models.generated.system import (
     TOPIC_STARTUP_RECOVERY,
@@ -73,8 +77,10 @@ from edumatcher.models.generated.system import (
     topic_symbols,
 )
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
+from edumatcher.models.envelope import ulid_millis
 from edumatcher.models.message import (
     decode,
+    decode_envelope,
     make_book_snapshot_request_msg,
     make_halt_status_request_msg,
     make_reference_request_msg,
@@ -131,8 +137,17 @@ class Worker:
         sim_addr: str = SIM_PUB_ADDR,
         name: str = "worker",
         summary_dir: Path = DATA_DIR / "ai_swarm",
+        session_tz: tzinfo | None = None,
+        feed_lag: Synchronized[float] | None = None,
     ) -> None:
         self.specs = specs
+        #: Shared with pm-ai-swarm's supervisor, which publishes it as
+        #: swarm.feed_lag_ms and resets it at each sample (WP-MN19); None
+        #: when nothing reads it (pm-ai-trader, tests).
+        self._feed_lag = feed_lag
+        #: Names each day's summary file: the close's date in the session
+        #: timezone, as pm-eod settles it (engine config by default).
+        self.session_tz = session_tz or session_timezone()
         self.transport = transport
         self.clock = clock or WallClock()
         self.budget = budget_orders_per_sec
@@ -158,6 +173,7 @@ class Worker:
             PREFIX_AUCTION_INDICATIVE,
             PREFIX_CIRCUIT_BREAKER_HALT,
             PREFIX_CIRCUIT_BREAKER_RESUME,
+            PREFIX_BAND,
             TOPIC_STARTUP_RECOVERY,
         ):
             self._md.setsockopt(zmq.SUBSCRIBE, topic.encode())
@@ -208,11 +224,13 @@ class Worker:
     def start(self, timeout: float = 15.0) -> bool:
         ids = [s.gateway_id for s in self.specs]
         accepted = self.transport.connect(ids, timeout=timeout)
-        specs = [s for s in self.specs if s.gateway_id in accepted]
-        if not specs:
+        if not accepted:
             log.error("[%s] no participant could log on", self.name)
             return False
-        self._ref_gw = specs[0].gateway_id
+        # A participant refused now is retried by the transport; its agent
+        # starts with the others and trades once its session is up.
+        specs = self.specs
+        self._ref_gw = next(s.gateway_id for s in specs if s.gateway_id in accepted)
         for topic in (
             topic_symbols(self._ref_gw),
             topic_session_status(self._ref_gw),
@@ -247,7 +265,8 @@ class Worker:
             self.agents[spec.gateway_id] = Agent(
                 spec.gateway_id, spec.preset, universe, spec.seed, now
             )
-            self.transport.request_positions(spec.gateway_id)
+            if spec.gateway_id in accepted:
+                self.transport.request_positions(spec.gateway_id)
         for sym in sorted({s for a in self.agents.values() for s in a.universe}):
             self._request_snapshot(sym, now, force=True)
         self._apply_budget(now, initial=True)
@@ -277,9 +296,26 @@ class Worker:
                 frames = self._md.recv_multipart(zmq.NOBLOCK)
             except zmq.Again:
                 break
+            if n == 0:
+                # The first message of a drain has waited longest.
+                self._note_feed_lag(frames)
             n += 1
             self.handle_market(*decode(frames))
         return n
+
+    def _note_feed_lag(self, frames: list[bytes]) -> None:
+        """Raise the shared feed lag to this message's age, from the time in
+        its envelope's ULID, as pm-stats measures stats.feed_lag_ms."""
+        if self._feed_lag is None:
+            return
+        env = decode_envelope(frames)
+        sent_ms = None if env is None else ulid_millis(env.msg_id)
+        if sent_ms is None:
+            return
+        lag = time.time() * 1000 - sent_ms
+        with self._feed_lag.get_lock():
+            if lag > self._feed_lag.value:
+                self._feed_lag.value = lag
 
     def handle_market(self, topic: str, payload: dict[str, Any]) -> None:
         now = self.clock.monotonic()
@@ -302,6 +338,8 @@ class Worker:
                 True,
                 payload.get("halt_source"),
             )
+        elif topic.startswith(PREFIX_BAND):
+            m.on_band(topic[len(PREFIX_BAND) :], payload)
         elif topic.startswith(PREFIX_CIRCUIT_BREAKER_RESUME):
             m.on_halt(topic[len(PREFIX_CIRCUIT_BREAKER_RESUME) :].upper(), False)
         elif topic == TOPIC_SESSION_STATE:
@@ -355,7 +393,8 @@ class Worker:
         self.days_closed += 1
         closed_at = datetime.fromtimestamp(self.clock.wall(), UTC)
         rows = [agent.end_of_day(self.market) for agent in self.agents.values()]
-        path = self.summary_dir / f"{closed_at:%Y-%m-%d}-{self.name}.jsonl"
+        day = closed_at.astimezone(self.session_tz)
+        path = self.summary_dir / f"{day:%Y-%m-%d}-{self.name}.jsonl"
         try:
             self.summary_dir.mkdir(parents=True, exist_ok=True)
             with path.open("a", encoding="utf-8") as fh:

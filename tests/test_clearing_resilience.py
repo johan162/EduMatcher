@@ -22,6 +22,7 @@ from edumatcher.clearing import main as clearing_main
 from edumatcher.clearing.main import ClearingProcess
 from edumatcher.clearing.store import open_writer_connection, query_trades
 
+from tests.conftest import opened
 from tests.support.badvalues import ABSENT, BAD_VALUES
 from tests.support.faults import fail_always
 from tests.test_clearing_main import _InprocPublisher, _make_trade, _seed_position
@@ -42,7 +43,7 @@ def zmq_addr(request: pytest.FixtureRequest) -> str:
 
 
 def _process(db_path: Path) -> ClearingProcess:
-    return ClearingProcess(
+    process = ClearingProcess(
         pub_addr="inproc://k5-unused",
         db_path=db_path,
         flush_size=1,
@@ -50,6 +51,8 @@ def _process(db_path: Path) -> ClearingProcess:
         print_every=0,
         retention_days=3650,
     )
+    opened(process._conn)
+    return process
 
 
 def _frames(topic: str, payload: dict[str, Any]) -> list[bytes]:
@@ -311,3 +314,36 @@ def test_eintr_from_poll_does_not_end_the_loop(
 
     assert polls["n"] >= 2
     process._conn.close()
+
+
+_B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+
+def _minted(ms_ago: int) -> list[bytes]:
+    """A session.state message as the engine publishes it, minted *ms_ago*."""
+    ms = int(time.time() * 1000) - ms_ago
+    ulid = "".join(_B32[(ms >> (5 * (9 - i))) & 31] for i in range(10)) + "0" * 16
+    return _frames(
+        "session.state", {"state": "CONTINUOUS", "ts_ns": time.time_ns()}
+    ) + [f"1|1|{ulid}|{ulid}|{ulid}".encode()]
+
+
+def test_feed_lag_is_the_oldest_message_received_since_the_last_sample(
+    tmp_path: Path,
+) -> None:
+    """WP-MN21: pm-clearing published no lag, unlike pm-stats and pm-audit;
+    wp21's recorders ran further behind than wp20's with no view of it."""
+    process = _process(tmp_path / "c.db")
+    assert _metric(process, "clearing.feed_lag_ms") == 0
+    process.receive(_minted(200))
+    process.receive(_minted(800))
+    process.receive(_minted(100))
+    assert 800 <= _metric(process, "clearing.feed_lag_ms") < 1_500
+    assert _metric(process, "clearing.feed_lag_ms") == 0  # quiet since
+
+
+def test_an_audit_replay_is_no_feed_lag(tmp_path: Path) -> None:
+    """pm-clearing-cli rebuild replays days-old messages: not a lag."""
+    process = _process(tmp_path / "c.db")
+    process.replay(_minted(86_400_000))
+    assert _metric(process, "clearing.feed_lag_ms") == 0

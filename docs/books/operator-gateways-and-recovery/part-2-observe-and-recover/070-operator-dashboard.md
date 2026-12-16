@@ -189,8 +189,8 @@ Each row folds away with its title; the browser remembers which are folded.
 | **Session schedule** | The same timetable as TapeDeck's Session view: this week's hours with bank holidays, today's phases with the current one lit and the exchange's time on the day, and the next bank holiday that closes the exchange or shortens its hours. Read from `pm-api-gwy` with the read-only key (`PM_DASH_API_KEY`); without one the row says the timetable is unavailable |
 | **Engine latency** | How long the matching engine takes per message over the last minute: order p50 and p99 with the number of samples behind them, how long orders waited before the engine began handling them (*Order wait p99*), the p99 with garbage-collection time taken out, the p99 of every other message, the longest GC pause and the share of time in GC. Below, the order latency and the longest GC pause over the range. See [Reading engine latency](#reading-engine-latency) |
 | **Processes** | Every process: state, uptime, memory and CPU with their recent trend, loop age and lag. Participant bots are listed after the exchange's own and never affect its status. Memory per process, and CPU per process over the range |
-| **Trading activity** | Orders per minute by participant (the top eight and "other"), trades and traded value per minute, the order averages, the reject ratio as `pm-monitor` judges it, and today's rejects by reason — what the engine said no to (`ORDER_NOT_FOUND`, `MARKET_CLOSED`, `MM_MAX_SPREAD` …) |
-| **Participants** | How many participants were connected over the range, with heartbeat timeouts as red lines: a drop of many at once points at a gateway or the network. Then the table: role, connection, orders today and their rates, reject %, resting orders, connects / disconnects / heartbeat timeouts today, and the participant's own connection lane over the range (sort that column to bring the most disconnected to the top). "avg/day" shows "—" until there is a full day of history |
+| **Trading activity** | Orders per minute by participant (the top eight and "other"), trades and traded value per minute (per hour on the 24-hour and 7-day ranges, and titled so), the order averages, the reject ratio as `pm-monitor` judges it, and today's rejects by reason — what the engine said no to (`ORDER_NOT_FOUND`, `MARKET_CLOSED`, `MM_MAX_SPREAD` …) |
+| **Participants** | How many participants were connected over the range, with heartbeat timeouts as red lines: a drop of many at once points at a gateway or the network. Then the table: role, connection, orders today and their rates, reject %, resting orders, connects / disconnects / heartbeat timeouts today, and the participant's own connection lane over the range, drawn from every connect and disconnect in it and each participant's state at its start (sort that column to bring the most disconnected to the top). "avg/day" shows "—" until there is a full day of history |
 | **Order books** | The number of books and their estimated memory; per symbol: resting and stop orders, price levels, memory, heap bloat, trades today, and whether it is halted |
 | **Gateways & infrastructure** | Clients per gateway against its limit, API WebSocket sessions and dropped events, slow-client disconnects, log server intake, feed gaps, the data files' sizes, and the engine's internal diagnostics |
 | **Event log** | Every health event, newest first, filterable by kind: connects and disconnects, state changes, threshold breaches, session changes, halts |
@@ -332,9 +332,10 @@ it and press Enter) to open its **drawer** on the right:
   those are in the participant and book drawers), its events, and **Logs in
   log-gui** — its log records in the [Log Operator Console](050-log-console.md).
 - **A participant**: its connection and figures, its orders, rejects and
-  fills per minute, its resting orders, and its connects and disconnects.
-- **An order book**: its figures, trades and traded value per minute,
-  resting orders, memory and heap bloat, its halts and resumes, and
+  fills per minute (per hour on the 24-hour and 7-day ranges), its resting
+  orders, and its connects and disconnects.
+- **An order book**: its figures, trades and traded value per minute (per
+  hour on the 24-hour and 7-day ranges), resting orders, memory and heap bloat, its halts and resumes, and
   **Book in book-gui** — the book in the
   [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md).
 

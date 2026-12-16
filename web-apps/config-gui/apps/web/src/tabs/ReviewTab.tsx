@@ -12,6 +12,7 @@ import { TextInput } from "@/components/fields/inputs";
 import { Switch } from "@/components/ui/Switch";
 import { tabById } from "@/lib/tabs";
 import { credentialsInFiles, setCredentialsInFiles } from "@/lib/apiKeys";
+import { verifySummary, type VerifyFinding } from "@/lib/verifySummary";
 
 export function ReviewTab() {
   const draft = useDraftStore((s) => s.draft);
@@ -22,6 +23,7 @@ export function ReviewTab() {
   const acknowledgeWarnings = useDraftStore((s) => s.acknowledgeWarnings);
 
   const [verifyState, setVerifyState] = useState<string | null>(null);
+  const [verifyFindings, setVerifyFindings] = useState<VerifyFinding[]>([]);
   const [copied, setCopied] = useState(false);
   const [previewIndex, setPreviewIndex] = useState(0);
 
@@ -59,17 +61,16 @@ export function ReviewTab() {
 
   const runVerify = async () => {
     setVerifyState("Running pm-cverifier…");
+    setVerifyFindings([]);
     const result = await verifyApi(yamlText);
     if (!result.ok) {
       setVerifyState(result.message);
       return;
     }
-    const { exitCode } = result.result;
-    setVerifyState(
-      exitCode === 0
-        ? "pm-cverifier: no issues found."
-        : `pm-cverifier reported issues (exit ${exitCode}). See server-side report.`,
-    );
+    // What it found, not just its exit code (config-gui review 2026-12, C3).
+    const summary = verifySummary(result.result);
+    setVerifyState(summary.headline);
+    setVerifyFindings(summary.findings);
   };
 
   return (
@@ -235,6 +236,16 @@ export function ReviewTab() {
           </button>
           {verifyState && <span className="text-sm text-fg-subtle">{verifyState}</span>}
         </div>
+        {verifyFindings.length > 0 && (
+          <ul className="mt-2 space-y-1" aria-label="pm-cverifier findings">
+            {verifyFindings.map((f, i) => (
+              <li key={i} className={f.severity === "ERROR" ? "text-sm text-error" : "text-sm text-warning"}>
+                {f.severity === "ERROR" ? "✗" : "!"} {f.code} {f.message}
+                {f.path ? <span className="text-fg-subtle"> ({f.path})</span> : null}
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
     </Panel>
   );

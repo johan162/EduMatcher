@@ -147,6 +147,7 @@ class Session:
                     GTC_ORDERS_FILE=self.data / "gtc_orders.json",
                     GTC_COMBOS_FILE=self.data / "gtc_combos.json",
                     BOOK_STATS_FILE=self.data / "book_stats.json",
+                    SCHEDULE_DAY_FILE=self.data / "schedule_day.json",
                 )
             )
             reset_trade_ids_for_tests()

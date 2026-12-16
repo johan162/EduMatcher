@@ -37,17 +37,25 @@ DEFAULTS: dict[str, Any] = {
     "require_approval": False,
     # Shown on reports and certificates (MQ13).
     "institution_name": "",
+    # Name written in script beneath the certificate signature line (MQ13).
+    "certificate_signer_name": "",
+    "certificate_frame_style": "old_fashioned",
     # Markdown shown on the register and claim forms and at /privacy (D34).
     "privacy_notice": "",
     # Profiles for students with no assignment (§6.2); None = "no exam".
     "default_practice_profile_id": None,
     "default_real_profile_id": None,
     # Chapter links on result pages (§8, Q5): "" = plain labels; otherwise an
-    # http(s) URL with {path}, {dir}, {stem} and {html} placeholders.
-    "book_link_template": "",
+    # http(s) URL with the placeholders of results.link_values. The published
+    # book is one web page, so {anchor} picks the chapter's heading on it.
+    "book_link_template": (
+        "https://johan162.github.io/market-sim/docs/how-exchange-works/#{anchor}"
+    ),
     # What a result page says about others (§8.1): none, group_average or
     # percentile.
     "comparison": "none",
+    # How Dashboard and Statistics draw their big numbers: standard or nixie.
+    "figure_style": "standard",
 }
 
 

@@ -15,6 +15,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import pathlib
+import time
 from collections.abc import Iterator
 from typing import Any
 from unittest.mock import patch
@@ -31,6 +32,7 @@ from edumatcher.api_gateway.sessions import Session, correlation_id
 from edumatcher.models.generated.index import topic_index_rebalance_ack
 from edumatcher.models.generated.system import topic_reference
 from edumatcher.models.generated.system import TOPIC_STARTUP_RECOVERY
+from edumatcher.models.message import decode
 from edumatcher.models.price import clear_tick_registry, register_tick_decimals
 from tests.api_gateway_harness import call, make_app
 from tests.test_api_gateway_writes import _ORDER, _Engine  # noqa: F401  (fixtures)
@@ -366,3 +368,58 @@ def test_p5_a_genuinely_evicted_print_is_still_a_replay_miss(symbol: str) -> Non
             cache.resume_trades(symbol, 0)
         # The eviction boundary itself is still serviceable.
         assert [e["seq"] for e in cache.resume_trades(symbol, 2)] == [3]
+
+
+def _probing_client(loop: asyncio.AbstractEventLoop) -> tuple[EngineClient, list[list[bytes]]]:  # fmt: skip
+    with (
+        patch("edumatcher.api_gateway.engine_client.make_pusher"),
+        patch("edumatcher.api_gateway.engine_client.make_subscriber"),
+    ):
+        client = EngineClient("tcp://127.0.0.1:1", "tcp://127.0.0.1:2", loop)
+    sent: list[list[bytes]] = []
+    client._send = lambda frames, **kw: sent.append(frames)
+    return client, sent
+
+
+async def test_x81_a_probe_forgets_the_ids_the_engine_no_longer_holds() -> None:
+    """X81 (WP-MN33, D11): a restart whose one-shot system.startup_recovery
+    this process missed. Its probe asks the engine which ids it holds and
+    forgets the rest, so their next request re-authenticates."""
+    client, sent = _probing_client(asyncio.get_running_loop())
+    client._authenticated.update({"GW01", "GW02"})
+
+    client.probe_sessions()
+
+    ((topic, request),) = [decode(f) for f in sent]
+    assert topic == "system.gateways_request"
+    held = {"gateways": [{"id": "GW02", "connected": True}, {"id": "GW01", "connected": False}]}  # fmt: skip
+    client._handle_event(f"system.gateways.{request['gateway_id']}", held)
+
+    assert client.active_gateways() == {"GW02"}
+
+
+async def test_x81_an_id_authenticated_after_the_probe_is_kept() -> None:
+    client, sent = _probing_client(asyncio.get_running_loop())
+    client._authenticated.add("GW02")
+    client.probe_sessions()
+    ((_, request),) = [decode(f) for f in sent]
+    # GW01's accept came after the probe left, as authenticate() records it.
+    client._authenticated.add("GW01")
+    client._authenticated_at["GW01"] = time.monotonic() + 1.0
+    held = {"gateways": [{"id": "GW02", "connected": True}]}
+
+    client._handle_event(f"system.gateways.{request['gateway_id']}", held)
+
+    assert client.active_gateways() == {"GW01", "GW02"}
+
+
+async def test_x81_each_process_probes_under_its_own_ids() -> None:
+    """pm-api-gwy runs one process per listener: one must not take the
+    other's reply for its own."""
+    loop = asyncio.get_running_loop()
+    (a, sent_a), (b, sent_b) = _probing_client(loop), _probing_client(loop)
+    a._authenticated.add("GW01")
+    b._authenticated.add("GW01")
+    a.probe_sessions()
+    b.probe_sessions()
+    assert decode(sent_a[0])[1]["gateway_id"] != decode(sent_b[0])[1]["gateway_id"]

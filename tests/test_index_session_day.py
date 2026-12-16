@@ -6,11 +6,14 @@ See docs-design/reviews/EduMatcher-Index-Review-2026-11.md.
 
 from __future__ import annotations
 
+import logging
+import time
 from collections.abc import Generator
 from pathlib import Path
 from typing import Any
 
 import pytest
+import zmq
 
 import edumatcher.index.main as index_main
 from edumatcher.index.config_loader import IndexRuntimeConfig
@@ -186,6 +189,49 @@ def test_an_engine_stop_makes_pm_index_ask_for_the_session_status_again(
     assert proc._session_status_received is False
 
 
+_NO_STATUS = "engine session status has not been received"
+
+
+def _no_status_warnings(caplog: pytest.LogCaptureFixture) -> int:
+    return sum(_NO_STATUS in r.getMessage() for r in caplog.records)
+
+
+def test_an_unanswered_eod_is_asked_again_without_a_warning_at_once(
+    proc: index_main.IndexProcess,
+    exchange: _Exchange,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """X71 (wp20, wp21): the warning's deadline was set once at the process
+    start, so after an EOD the engine did not answer at once (every engine
+    stop) pm-index warned straight away, not after 3 s of silence."""
+    _status(proc, "CONTINUOUS")
+    proc._status_warning_at = time.monotonic() - 60.0  # its start is long past
+    _eod(proc)
+    exchange.engine_push.sent.clear()
+
+    with caplog.at_level(logging.WARNING, logger=index_main.log.name):
+        proc._ask_session_status(time.monotonic())
+
+    assert len(exchange.engine_push.sent) == 1  # asked again at once
+    assert _no_status_warnings(caplog) == 0
+
+
+def test_an_eod_left_unanswered_for_3_s_warns_once(
+    proc: index_main.IndexProcess, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Each wait for an answer gets its own warning, the second as well."""
+    _status(proc, "CONTINUOUS")
+    with caplog.at_level(logging.WARNING, logger=index_main.log.name):
+        for _ in range(2):
+            _eod(proc)
+            now = time.monotonic()
+            proc._ask_session_status(now + index_main._SESSION_STATUS_WARNING_SEC + 0.1)
+            proc._ask_session_status(now + index_main._SESSION_STATUS_WARNING_SEC + 2.0)
+            _status(proc, "CONTINUOUS")
+
+    assert _no_status_warnings(caplog) == 2
+
+
 def test_a_restart_mid_session_keeps_the_days_open(
     exchange: _Exchange,
 ) -> None:
@@ -242,3 +288,25 @@ def test_a_pre_open_status_after_a_restart_drops_a_day_that_never_closed(
         assert second._indices["EDU100"].day is None
     finally:
         second.close()
+
+
+class _DownSock(_Sock):
+    def send_multipart(self, frames: list[bytes]) -> None:
+        raise zmq.Again()
+
+
+def test_a_request_the_stopping_engine_cannot_take_leaves_the_warning_to_its_deadline(
+    proc: index_main.IndexProcess, caplog: pytest.LogCaptureFixture
+) -> None:
+    """X79 (wp22, WP-MN31): at the final stop the engine's EOD makes pm-index
+    ask at once, the engine is gone, and the send failed with a WARNING of
+    its own. Only 3 s without an answer is worth one."""
+    _status(proc, "CONTINUOUS")
+    _eod(proc)
+    proc._engine_push = _DownSock()
+    now = time.monotonic()
+    with caplog.at_level(logging.WARNING, logger=index_main.log.name):
+        proc._ask_session_status(now)
+        assert caplog.records == []
+        proc._ask_session_status(now + index_main._SESSION_STATUS_WARNING_SEC + 0.1)
+    assert [r.getMessage()[:43] for r in caplog.records] == [_NO_STATUS]

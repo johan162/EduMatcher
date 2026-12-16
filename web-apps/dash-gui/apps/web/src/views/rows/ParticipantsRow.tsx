@@ -15,7 +15,7 @@
 
 import clsx from "clsx";
 import { useCallback, useMemo, useState } from "react";
-import type { EventsResponse, HealthEvent, ParticipantStats, Point } from "@edumatcher/dash-types";
+import type { ConnectionsResponse, HealthEvent, ParticipantStats, Point } from "@edumatcher/dash-types";
 import { HealthTable, StateBadge, type Column } from "../../components/widgets/HealthTable.js";
 import { Row } from "../../components/widgets/Row.js";
 import { pagination, TablePager } from "../../components/widgets/TablePager.js";
@@ -89,16 +89,17 @@ export function ParticipantsRow() {
   const cols = useMemo(() => columns(tz), [tz]);
   const onRowClick = useCallback((p: ParticipantRow) => open("participant", p.id), [open]);
   const range = useChartRange(COUNT_STEP_MS);
-  const history = useHistory<EventsResponse>("connections", (r, signal) =>
-    getJson(`/api/events?${query({ range: r, kind: "CONNECT,DISCONNECT", limit: 1000 })}`, signal),
-  );
+  // Every connection event of the range and the state at its start: a page of
+  // the newest 1 000 events cut the lanes off after a few restarts (C1).
+  const history = useHistory<ConnectionsResponse>("connections", (r, signal) => getJson(`/api/connections?${query({ range: r })}`, signal));
   const events = useMemo(() => {
     const bySeq = new Map<number, HealthEvent>();
     for (const e of history.data?.events ?? []) bySeq.set(e.seq, e);
     for (const e of live) if (KINDS.has(e.kind)) bySeq.set(e.seq, e);
     return [...bySeq.values()];
   }, [history.data, live]);
-  const lanes = useMemo(() => connectionLanes(participants ?? [], events, range, now), [participants, events, range, now]);
+  const start = history.data?.start;
+  const lanes = useMemo(() => connectionLanes(participants ?? [], events, range, now, start), [participants, events, range, now, start]);
   const rows = useMemo(() => {
     const byId = new Map(lanes.map((l) => [l.id, l]));
     return (participants ?? []).map((p): ParticipantRow => {

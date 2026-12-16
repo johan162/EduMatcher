@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
-from edumatcher.sim_forensics.audit import STARTUP, Line, audit_files, lines
+from edumatcher.sim_forensics.audit import STARTUP, Line, audit_files, lines, origin_ns
 from edumatcher.sim_forensics.dataset import Dataset, iso_ns
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
 
@@ -133,6 +133,19 @@ def _ticks(price: float | None, td: int) -> int | None:
     return None if price is None else round(price * 10**td)
 
 
+_HOUR_NS = 3_600_000_000_000
+_TS_NS = '"ts_ns": '
+
+
+def _ts_ns(body: str) -> int:
+    """A payload's ``ts_ns``, read without parsing the whole message."""
+    start = body.index(_TS_NS) + len(_TS_NS)
+    end = start
+    while body[end].isdigit():
+        end += 1
+    return int(body[start:end])
+
+
 def _best(levels: list[dict[str, Any]], td: int) -> int | None:
     return _ticks(levels[0]["price"], td) if levels else None
 
@@ -192,7 +205,8 @@ class _Market:
         #: (date, symbol) → first non-empty best bid and ask the audit shows.
         self.opens: dict[tuple[str, str], list[int | None]] = {}
         self.eod: dict[str, Any] | None = None
-        self.eod_ts = ""
+        #: When the engine published system.eod (its message id, X82).
+        self.eod_ns = 0
         self.start_ts = ""
         self.from_start = False
         #: When each engine start (system.startup) was written.
@@ -201,6 +215,7 @@ class _Market:
         self.f6: list[Sample] = []
         self.f6_count = self.depths = self.depths_unpaired = 0
         self._days: dict[str, str] = {}
+        self._days_ns: dict[int, str] = {}
         #: price_snapshots rows, checked against their own symbol's previous
         #: row once the engine starts are known.
         self._raw: list[tuple[str, str, float | None, int | None, int | None, float | None]] = []  # fmt: skip
@@ -264,6 +279,14 @@ class _Market:
             self._days[hour] = moment.date().isoformat()
         return self._days[hour]
 
+    def day_ns(self, ts_ns: int) -> str:
+        """Session date of an engine timestamp (cached per hour)."""
+        hour = ts_ns // _HOUR_NS
+        if hour not in self._days_ns:
+            moment = datetime.fromtimestamp(hour * 3600, self.ds.session_tz)
+            self._days_ns[hour] = moment.date().isoformat()
+        return self._days_ns[hour]
+
     def run(self, stream: Iterable[Line]) -> None:
         # The engine publishes depth.<SYM> right after book.<SYM>, from the
         # same book state (Engine._flush_snapshots).
@@ -282,7 +305,7 @@ class _Market:
             elif topic.startswith("depth."):
                 self._depth(topic[6:], ln, book)
             elif topic == "system.eod":
-                self.eod, self.eod_ts = json.loads(ln.body), ln.ts
+                self.eod, self.eod_ns = json.loads(ln.body), origin_ns(ln)
             elif topic == STARTUP:
                 self.starts.append(ln.ts)
                 for tape in self.tapes.values():
@@ -338,7 +361,9 @@ class _Market:
             best = (_best(p["bids"], td), _best(p["asks"], td))
             if row.lo_ns <= p["ts_ns"] < row.hi_ns and best == (row.bid, row.ask):
                 row.matched = True
-        key = (self.day(ln.ts), symbol)
+        # Dated by the engine's stamp, as pm-stats dates it: a book written
+        # just after midnight may describe the day before (X73).
+        key = (self.day_ns(_ts_ns(ln.body)), symbol)
         first = self.opens.setdefault(key, [None, None])
         if first[0] is None or first[1] is None:
             p = payload()
@@ -453,7 +478,7 @@ class _Market:
         samples: list[Sample] = []
         closes: dict[tuple[str, str], tuple[int | None, int | None]] = {}
         if self.eod is not None:
-            day = self.day(self.eod_ts)
+            day = self.day_ns(self.eod_ns)
             for b in self.eod["books"]:
                 td = b["tick_decimals"]
                 closes[(day, b["symbol"])] = (

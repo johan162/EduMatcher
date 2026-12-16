@@ -367,6 +367,8 @@ def test_b5_no_subscription_is_made_to_a_topic_dispatch_ignores(
             "order.expired.",
             "order.triggered.",
             TOPIC_STARTUP_RECOVERY,
+            # The answers to its own session probes (WP-MN33, X81).
+            "system.gateways.BALF-PROBE-",
         ]
     ), "a subscribed topic that dispatch ignores is decoded and thrown away"
 

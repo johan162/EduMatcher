@@ -1092,8 +1092,9 @@ class PriceLevelOrdersRequest(BaseModel):
     symbol: str = Field(max_length=16)
     """Instrument to inspect."""
     price: float | None = Field(default=None)
-    """Narrow to orders resting at exactly this price. Omitted or null returns every
-    resting order for the symbol, across all price levels. Unit: display_price.
+    """Narrow to orders resting at exactly this price. A price off the symbol's tick
+    grid is refused, not rounded. Omitted or null returns every resting order for
+    the symbol, across all price levels. Unit: display_price.
     """
 
 
@@ -1102,7 +1103,8 @@ class PriceLevelOrders(BaseModel):
     count} book.* already carries) for every resting order matching the request —
     every gateway, ordered by price then by arrival_seq within a price level so
     time priority is visible. Empty, with rejected=true and a reason, when the
-    requester is not an ADMIN participant or the symbol is unknown.
+    requester is not an ADMIN participant, the symbol is unknown, or the price
+    filter is not a number on the symbol's tick grid.
     """
 
     model_config = ConfigDict(use_attribute_docstrings=True)

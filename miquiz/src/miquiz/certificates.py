@@ -13,6 +13,10 @@ import base64
 import hashlib
 import hmac
 import re
+from io import BytesIO
+
+import qrcode
+from qrcode.image.svg import SvgPathImage
 
 from miquiz.attempts import Attempt
 
@@ -50,3 +54,12 @@ def issuable(attempt: Attempt) -> bool:
         and attempt.status == "submitted"
         and bool(attempt.passed)
     )
+
+
+def qr_data_uri(certificate_id: str) -> str:
+    """A compact inline SVG QR image encoding the exact printed certificate id."""
+    output = BytesIO()
+    image = qrcode.make(certificate_id, image_factory=SvgPathImage)
+    image.save(output)
+    encoded = base64.b64encode(output.getvalue()).decode("ascii")
+    return f"data:image/svg+xml;base64,{encoded}"

@@ -49,7 +49,7 @@ given.
 Status: **Done, uncommitted** (2026-11-23). All four WPs implemented in one
 go, in the suggested order, followed by a holistic review (§10) that found
 and fixed one more defect (HR1). Decisions Q1–Q4 were taken as recommended
-(not answered by the user; to confirm). Last full suite: 15 429 passed,
+(not answered by the user; confirmed by Johan 2026-12-16 (v1.0 release plan R-D5)). Last full suite: 15 429 passed,
 1 skipped.
 
 ---
@@ -421,7 +421,7 @@ day.
 ## 7. Decisions
 
 All four taken as recommended on 2026-11-22 (the user asked to proceed with
-the recommendations; to confirm).
+the recommendations; confirmed by Johan 2026-12-16 (v1.0 release plan R-D5)).
 
 | # | Question | Recommendation |
 |---|---|---|

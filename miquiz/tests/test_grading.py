@@ -255,7 +255,9 @@ def test_grading_is_idempotent_and_keeps_item_order() -> None:
 @pytest.mark.parametrize(
     "kw",
     [
-        {"correct": (T, F, F, F)},  # four statements
+        {"correct": (T, F)},  # two statements
+        {"correct": (T, F, F, F, F, F)},  # six statements
+        {"correct": (T, F, F), "selected": 8},  # marks a fourth of three
         {"selected": 32},
         {"selected": -1},
         {"max_points": 2},  # one true statement
@@ -277,3 +279,11 @@ def test_grade_item_rejects_inconsistent_input(kw: dict[str, Any]) -> None:
 def test_grade_needs_at_least_one_item() -> None:
     with pytest.raises(ValueError):
         grade([], profile(), ORDER)
+
+
+def test_fewer_statements_grade_like_five() -> None:
+    three = GradeItem("Q", "a1", 2, (T, F, T), 0b101)
+    four = GradeItem("R", "a1", 1, (F, F, T, F), 0b1100)
+    r = grade([three, four], profile(), ORDER)
+    assert [(i.raw, i.points) for i in r.items] == [(2, 2), (-1, 0)]
+    assert (r.score, r.max_score) == (2, 3)

@@ -36,8 +36,8 @@ In scope for version 1:
   with no assignment.
 - Taking an exam: one question per page with free navigation, autosave, a
   server-side timer and resume after a crash.
-- Grading uses the knowledge-check rules: five statements per question, 1-5 of
-  them correct, +1 for each correct statement marked, −2 for each wrong one,
+- Grading uses the knowledge-check rules: five statements per question (a profile
+  may show 3 or 4 of them), at least one of them correct, +1 for each correct statement marked, −2 for each wrong one,
   with a floor at 0 (§7).
 - Feedback to students ranges from full review to pass/fail plus "areas to
   work on" with book chapters. Each profile sets the level.
@@ -233,8 +233,10 @@ be deleted after the upload.
 
 When an attempt starts, each drawn question is copied into its attempt item
 (§9): title, scenario, conventions text, area id and name, difficulty,
-book_refs, the five statements in the order shown, the correct flags,
-explanations, the note and max_points. Grading, review and statistics read
+book_refs, the statements in the order shown, the correct flags,
+explanations, the note and max_points (the number of correct statements
+shown). When the profile shows fewer than five statements, the id and text
+of those left out are kept too, for the notes that name them (§4.4). Grading, review and statistics read
 only these snapshots. A later bank upload, for instance one that fixes a
 wrong key, never changes past results (D19). Item analysis (§10.2) groups by
 `question_id`, and it also shows the bank version so that a key fix can be
@@ -268,7 +270,8 @@ scenario. They are rendered with a small, safe Markdown subset (HTML-escaped
 first, then a limited set of inline and table rules), so a bank text can
 never inject HTML. Explanations and notes have their `{statement_id}`
 placeholders replaced with the letter that statement received in that
-attempt; an unknown placeholder stays visible. `render.render_markdown`
+attempt. A statement the attempt left out has no letter, so its placeholder
+is replaced with its quoted text; an unknown placeholder stays visible. `render.render_markdown`
 handles block texts (scenarios, notes, explanations, conventions) with
 paragraphs, `- ` lists and pipe tables; `render.render_inline` handles
 titles and statements, which sit inside headings and `<label>`, with inline
@@ -481,6 +484,7 @@ stores a copy of the profile it used.
 |---|---|---|---|
 | `name`, `description` | text | both | shown to students |
 | `question_count` | int ≥ 1 | both | ignored when `per_area_counts` is set (the total is then the sum of the counts) |
+| `statements_per_question` | int 3–5, default 5 | both | below 5, each question shows a random choice of its five statements with at least one correct one (§6.3) |
 | `areas` | set of area ids | both | empty = all |
 | `per_area_counts` | {area: int} or null | both | fixed number per area (D10) |
 | `difficulties` | set ⊆ {Easy, Medium, Hard} | both | allowed levels |
@@ -604,7 +608,9 @@ Self-registered students with no assignment get the defaults. That is the
    Otherwise draw uniformly. Exposure times in step 2 are attempt start
    times.
 4. **Order.** Sort by book (area) order and then by id, as quizgen does.
-   Shuffle each question's statements with the attempt's seed.
+   Shuffle each question's statements with the attempt's seed and show the
+   first `statements_per_question`. If none of those is correct, the question
+   could earn no points, so shuffle again until one is.
 
 **Shortfall (decided, Q4).** The rule in step 2 can run out of questions:
 unlimited practice on a narrow profile eventually shows a student every
@@ -682,7 +688,7 @@ minutes, not 45").
 ### 6.5 Taking the exam
 
 - **Page.** One question per page: the title, the scenario, the conventions
-  box if any, five statements with checkboxes labelled A–E, and a
+  box if any, the statements with checkboxes labelled from A, and a
   *Flag for review* toggle. Below it are *Previous / Next* and a question
   grid (numbered tiles showing unanswered / answered / flagged). The header
   shows the remaining time when there is a limit.
@@ -761,7 +767,7 @@ For each question *q*, with *c* = correct statements marked and
 
 ```
 raw_q   = c − 2·w
-max_q   = number of correct statements (answers.max_points, 1..5)
+max_q   = number of correct statements shown (1..5)
 
 score_floor = per_question:   score = Σ max(0, raw_q)
 score_floor = exam:           score = max(0, Σ raw_q)
@@ -1063,8 +1069,8 @@ and date range. Void attempts are always excluded.
   - *Facility* = mean(score_q / max_q).
   - *Discrimination* = the point-biserial correlation between score_q/max_q
     and the attempt's percent, excluding that item.
-  - *Per statement*: the share of students who marked it, with its correct
-    flag. A true statement that few mark, or a false one that many mark,
+  - *Per statement*: the share who marked it of the students who saw it,
+    with its correct flag. A true statement that few mark, or a false one that many mark,
     shows up here, which is the signal for a wrong key.
 
   Questions with low facility or negative discrimination are flagged. Rows
@@ -1169,6 +1175,7 @@ CDN.
 | Privacy notice (D34): Markdown text shown on */register* and the claim form, and linked from the footer | "" (nothing shown) |
 | Book link template for chapter references (§8) | empty (plain labels) |
 | Show students a comparison: `none` / `group_average` / `percentile` (§8.1) | `none` |
+| Dashboard numbers: `standard` / `nixie` (§13) | `standard` |
 
 **Time zone.** The server's own zone is not used: inside the container it
 is UTC, and exam windows typed in by a teacher would be off by an hour or
@@ -1517,15 +1524,17 @@ Goal: modern, calm, and "slightly futuristic" without being loud. Both
 themes are built from the same CSS custom properties.
 
 - **Tokens** (`theme.css`):
-  - `--bg`, `--surface`, `--surface-2`, `--border` (1 px, low-contrast),
+  - `--bg`, `--surface`, `--surface-2`, `--border` (1 px),
     `--text`, `--text-muted`.
-  - `--accent`: one cool cyan-teal, such as `#2bb3c0` dark / `#0f7f8c`
-    light.
-  - `--accent-glow`: the accent at about 15 % alpha.
-  - Semantic colours `--ok`, `--warn` and `--bad`, all muted.
-- **Dark.** A near-black blue-grey background (`#0d1117`-ish), surfaces one
-  step lighter, hairline borders at about 8 % white, and the accent used
-  sparingly for focus rings, the active nav item, progress and the timer.
+  - `--accent`: electric cyan `#00d4ff` dark / cyan-teal `#0c7885` light.
+  - `--accent-glow`: the accent at about 15–20 % alpha.
+  - Semantic colours `--ok`, `--warn` and `--bad`.
+- **Dark.** The midnight blue of the EduMatcher web site
+  (`web_site/assets/css/site.css`): a deep navy background (`#03122b`) with
+  two blue glows at the top, clearly lighter navy panels, and panel borders
+  in the accent at about 40 % alpha. The first version (near-black grey,
+  8 % white borders, a muted teal) had too little contrast between page,
+  panels and accent.
 - **Light.** An off-white background (`#f6f8fa`-ish), white surfaces,
   borders at about 10 % black, and the same accent in a darker shade to meet
   contrast.
@@ -1536,7 +1545,23 @@ themes are built from the same CSS custom properties.
   - Tabular monospace numerals for scores and the timer.
   - Small-caps section labels.
   - A thin animated progress line under the header during HTMX requests.
-  - No heavy shadows, no neon, and no glass blur on text.
+  - **Liquid glass** for the header menus (`.menu-panel`), and a plain
+    frosted version for the sticky exam bar. The page shows through the panel
+    blurred and more saturated (`backdrop-filter`), under a tint, a shine and
+    a rim lit from above. In Chromium the rim also bends the page like a
+    lens: an SVG `feDisplacementMap` in `base.html` with the map in
+    `static/glass-map.svg`. Safari and Firefox get the same panel without the
+    lens, and `prefers-reduced-transparency` or a missing `backdrop-filter`
+    gives a solid panel. The tint keeps menu text at 4.5:1 even over a solid
+    accent button (tested). Reading text on pages never sits on glass.
+- **Nixie figures (optional).** With *Settings → Look → Nixie tubes*
+  (`figure_style`), the figures on Dashboard and Statistics are drawn as
+  nixie tubes: inline SVG from `nixie.py`, coloured in `theme.css`. A tube has
+  the full stack of ten wire cathodes, with the unlit ones visible behind and
+  in front of the lit one, a mesh anode, a glass envelope and a socket. On
+  load each tube runs once through its cathodes, then settles; with
+  `prefers-reduced-motion` it is simply lit. The panel behind the tubes is
+  dark in both themes. Screen readers and print get the figure as text.
 - **Typography.** A system UI font stack (Inter was an option and is not shipped: a font
   licence and about 300 KB for little gain on a LAN) and a
   monospace font for numbers. The base size is 16 px with comfortable line

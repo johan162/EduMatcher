@@ -34,11 +34,10 @@ def entry_points() -> dict[str, str]:
     return scripts
 
 
-def _scrub_help_text(
+def _prepare_parser(
     parser: argparse.ArgumentParser, needle: str, replacement: str
 ) -> None:
-    """Replace *needle* with *replacement* in this parser's -- and every
-    subparser's, recursively -- action help text, in place.
+    """Disable color and replace *needle* in this parser and its subparsers.
 
     Must run before shtab ever sees the parser: shtab escapes each shell's
     own special characters (zsh backslash-escapes every "/" and ":") into
@@ -47,6 +46,7 @@ def _scrub_help_text(
     action objects' own .help strings, which are still plain text, sidesteps
     that entirely.
     """
+    parser.color = False
     for action in parser._actions:  # noqa: SLF001 -- no public equivalent
         if action.help and needle in action.help:
             action.help = action.help.replace(needle, replacement)
@@ -54,7 +54,7 @@ def _scrub_help_text(
             action, argparse._SubParsersAction  # pyright: ignore[reportPrivateUsage]
         ):
             for sub_parser in action.choices.values():
-                _scrub_help_text(sub_parser, needle, replacement)
+                _prepare_parser(sub_parser, needle, replacement)
 
 
 def build_parser_for(name: str, target: str) -> argparse.ArgumentParser:
@@ -66,7 +66,7 @@ def build_parser_for(name: str, target: str) -> argparse.ArgumentParser:
         parser = factory()
     finally:
         sys.argv[0] = saved
-    _scrub_help_text(parser, str(_resolved_data_dir()), _DATA_DIR_PLACEHOLDER)
+    _prepare_parser(parser, str(_resolved_data_dir()), _DATA_DIR_PLACEHOLDER)
     return parser
 
 

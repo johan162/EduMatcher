@@ -7,10 +7,11 @@ import { chmodSync, copyFileSync, existsSync, mkdtempSync, renameSync, writeFile
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type {
   ApiError,
   BridgeStatus,
+  ConnectionsResponse,
   DailyResponse,
   EventsResponse,
   MultiSeriesResponse,
@@ -18,6 +19,7 @@ import type {
   RateResponse,
   SeriesResponse,
 } from "@edumatcher/dash-types";
+import { RESPONSE_CACHE_MAX, RESPONSE_TTL_MS } from "../src/history-routes.js";
 import { bucketFor, MAX_POINTS, MetricsDb } from "../src/metrics-db.js";
 import { utcOffsetSec } from "../src/session-time.js";
 import { frames, snapshot, startRig, type Rig } from "./harness.js";
@@ -324,6 +326,83 @@ describe("/api/events", () => {
       subject: "pm-engine@h1",
       detail: "HEALTHY -> HUNG",
     });
+  });
+});
+
+describe("/api/connections", () => {
+  // C1 (dash-gui review 2026-12): the Participants row read only the newest
+  // 1 000 CONNECT/DISCONNECT events, and drew its lanes from what was left.
+  it("returns every connection event in the range and each subject's state at its start", async () => {
+    const from = T0 + 2 * HOUR;
+    const at = (k: number) => iso(from + k * 1000);
+    const busy = variant((db) => {
+      const add = db.prepare("INSERT INTO events(ts, kind, severity, subject, detail) VALUES (?, ?, 'INFO', ?, '')");
+      // Before the range: P1 connected, P2 connected then disconnected, P3 nothing.
+      add.run(iso(from - 10 * MIN), "CONNECT", "P1");
+      add.run(iso(from - 9 * MIN), "CONNECT", "P2");
+      add.run(iso(from - 8 * MIN), "DISCONNECT", "P2");
+      add.run(iso(from - 7 * MIN), "SESSION", "P2"); // not a connection event
+      // In the range: 1 500 of them, more than /api/events would ever return.
+      for (let k = 0; k < 1500; k++) add.run(at(k), k % 2 ? "DISCONNECT" : "CONNECT", `Q${k % 300}`);
+    });
+    const other = await startRig({ metricsDbPath: busy }, { connect: false, now: () => from + HOUR });
+    try {
+      const r = await get<ConnectionsResponse>(`/api/connections?from=${iso(from)}&to=${iso(from + HOUR)}`, 200, other);
+      expect(r.events).toHaveLength(1500);
+      expect(r.events.every((e) => e.kind === "CONNECT" || e.kind === "DISCONNECT")).toBe(true);
+      expect(r.events.map((e) => e.seq)).toEqual([...r.events.map((e) => e.seq)].sort((a, b) => a - b));
+      // The fixture's own GW01/GW02 events are before the range too.
+      const atStart = Object.fromEntries(r.start.map((e) => [e.subject, e.kind]));
+      expect(atStart).toMatchObject({ P1: "CONNECT", P2: "DISCONNECT" });
+      expect(Object.keys(atStart).filter((s) => s.startsWith("Q") || s === "P3")).toEqual([]);
+    } finally {
+      await other.stop();
+    }
+  });
+
+  it("needs a range", async () => {
+    await get<ApiError>(`/api/connections`, 400);
+  });
+});
+
+describe("one answer for every tab (P1, dash-gui review 2026-12)", () => {
+  // Every tab asks the same questions every refresh interval; a 7-day rate
+  // took 0.9 s of the bridge's only thread on a week of soak data.
+  it("answers a repeated history request from the last answer for the refresh interval", async () => {
+    let clock = T0 + 2 * HOUR;
+    const other = await startRig({ metricsDbPath: path }, { connect: false, now: () => clock });
+    try {
+      const rate = vi.spyOn(other.bridge.db, "rate");
+      const series = vi.spyOn(other.bridge.db, "series");
+      const q = `/api/rate?name=engine.orders_in&range=1h&bucket=1m`;
+      const first = await get<RateResponse>(q, 200, other);
+      expect(await get<RateResponse>(q, 200, other)).toEqual(first);
+      expect(rate).toHaveBeenCalledTimes(1);
+      await get<RateResponse>(`/api/rate?name=engine.orders_in&range=6h&bucket=1m`, 200, other);
+      expect(rate).toHaveBeenCalledTimes(2); // another question
+      clock += RESPONSE_TTL_MS;
+      await get<RateResponse>(q, 200, other);
+      expect(rate).toHaveBeenCalledTimes(3); // the interval is over
+      await get<SeriesResponse>(`/api/series?name=host.cpu_pct&range=1h`, 200, other);
+      await get<SeriesResponse>(`/api/series?name=host.cpu_pct&range=1h`, 200, other);
+      expect(series).toHaveBeenCalledTimes(1);
+    } finally {
+      await other.stop();
+    }
+  });
+
+  it("does not keep errors, and keeps at most RESPONSE_CACHE_MAX answers", async () => {
+    const other = await startRig({ metricsDbPath: path }, { connect: false, now: () => T0 + 2 * HOUR });
+    try {
+      await get<ApiError>(`/api/rate?name=no.such.metric&range=1h`, 400, other);
+      const rate = vi.spyOn(other.bridge.db, "rate");
+      for (let i = 0; i <= RESPONSE_CACHE_MAX; i++) await get<RateResponse>(`/api/rate?name=engine.orders_in&range=1h&bucket=1m&label=X${i}`, 200, other);
+      expect(rate).toHaveBeenCalledTimes(RESPONSE_CACHE_MAX + 1);
+      await get<RateResponse>(`/api/rate?name=engine.orders_in&range=1h&bucket=1m&label=X0`, 200, other);
+      expect(rate).toHaveBeenCalledTimes(RESPONSE_CACHE_MAX + 2); // the oldest was let go
+    } finally {
+      await other.stop();
+    }
   });
 });
 

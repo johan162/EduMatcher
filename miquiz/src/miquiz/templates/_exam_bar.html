@@ -8,6 +8,6 @@
   <span class="muted">No time limit</span>
   {% endif %}
   {% include "_save_state.html" %}
-  <label class="check shortcut-switch js-only"><input type="checkbox" id="shortcuts" checked> Keys 1–5, ← →</label>
+  <label class="check shortcut-switch js-only"><input type="checkbox" id="shortcuts" checked> Keys 1–{{ attempt.profile.statements_per_question }}, ← →</label>
   <p class="visually-hidden" id="timer-announce" aria-live="polite"></p>
 </div>

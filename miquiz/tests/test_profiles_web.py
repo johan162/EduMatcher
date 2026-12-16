@@ -4,6 +4,9 @@ defaults over HTTP (design §6.1–§6.4, §10.1; workplan MQ8)."""
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
+import tempfile
 from typing import Any
 
 import pytest
@@ -14,7 +17,12 @@ from miquiz import bank as bank_module
 from miquiz.db import Connection, transaction
 from miquiz.profiles import Profile
 from tests.conftest import FROZEN_AT, SyntheticBank
-from tests.factories import make_account
+from tests.factories import (
+    make_account,
+    make_attempt,
+    make_bank_version,
+    make_profile,
+)
 from tests.htmltree import parse
 from tests.people_helpers import ACTOR, add_member, audit_rows, count, make_group
 from tests.webhelpers import Web, alerts_on, sign_in
@@ -65,6 +73,7 @@ def editor_form(**changes: str | list[str]) -> dict[str, Any]:
         "description": "",
         "quota": "none",
         "question_count": "10",
+        "statements_per_question": "5",
         "difficulties": ["Easy", "Medium", "Hard"],
         "sources": ["quiz", "knowledge_check"],
         "numerical": "include",
@@ -98,6 +107,38 @@ def real_form(**changes: str | list[str]) -> dict[str, Any]:
 # --- the question bank ------------------------------------------------------------------------
 
 
+def encrypt_answers(answers: bytes, password: str) -> bytes:
+    with tempfile.TemporaryDirectory(prefix="miquiz-test-gpg-") as home:
+        try:
+            return subprocess.run(
+                [
+                    "gpg",
+                    "--no-options",
+                    "--homedir",
+                    home,
+                    "--batch",
+                    "--yes",
+                    "--no-symkey-cache",
+                    "--pinentry-mode",
+                    "loopback",
+                    "--passphrase-fd",
+                    "0",
+                    "--symmetric",
+                    "--output",
+                    "-",
+                ],
+                input=password.encode() + b"\n" + answers,
+                capture_output=True,
+                check=True,
+            ).stdout
+        finally:
+            subprocess.run(
+                ["gpgconf", "--homedir", home, "--kill", "gpg-agent"],
+                capture_output=True,
+                check=True,
+            )
+
+
 def test_upload_stores_and_activates_a_bank(
     web: Web, db: Connection, bank: SyntheticBank
 ) -> None:
@@ -108,6 +149,155 @@ def test_upload_stores_and_activates_a_bank(
     assert bank_module.active_version(db) is not None
     listing = web.page("/admin/bank")
     assert "60" in listing.find("table").text()
+
+
+def test_bank_upload_form_works_without_javascript(web: Web) -> None:
+    page = web.page("/admin/bank")
+    answer_file = page.find("input", name="answers")
+    assert ".gpg" in answer_file.attr("accept")
+    field = page.find("div", data_bank_passphrase=True)
+    assert not field.has("hidden")
+    password = field.find("input", name="answers_passphrase")
+    assert password.attr("type") == "password"
+    assert not password.has("required")
+
+
+@pytest.mark.skipif(
+    not shutil.which("gpg") or not shutil.which("gpgconf"),
+    reason="GnuPG is not installed",
+)
+def test_encrypted_upload_is_decrypted_and_stored(
+    web: Web, db: Connection, bank: SyntheticBank
+) -> None:
+    password = "test password"
+    answers = bank.answers_path.read_bytes()
+    encrypted = encrypt_answers(answers, password)
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", encrypted, "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload",
+        {"activate": "on", "answers_passphrase": password},
+        files=upload,
+    )
+    assert response.status_code == 303
+    version = bank_module.active_version(db)
+    assert version is not None
+    assert version.answers_json == answers.decode()
+    assert password not in response.text
+
+
+@pytest.mark.skipif(
+    not shutil.which("gpg") or not shutil.which("gpgconf"),
+    reason="GnuPG is not installed",
+)
+def test_wrong_password_does_not_store_or_activate_a_bank(
+    web: Web, db: Connection, bank: SyntheticBank, active: int
+) -> None:
+    encrypted = encrypt_answers(bank.answers_path.read_bytes(), "correct password")
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", encrypted, "application/octet-stream")
+    password = "wrong password"
+    response = web.post(
+        "/admin/bank/upload",
+        {"activate": "on", "answers_passphrase": password},
+        files=upload,
+    )
+    assert response.status_code == 400
+    assert "decrypt" in response.text.lower()
+    assert password not in response.text
+    version = bank_module.active_version(db)
+    assert version is not None and version.id == active
+    assert count(db, "bank_version") == 1
+
+
+@pytest.mark.skipif(
+    not shutil.which("gpg") or not shutil.which("gpgconf"),
+    reason="GnuPG is not installed",
+)
+def test_encrypted_answers_cannot_expand_past_the_size_limit(
+    web: Web, db: Connection, bank: SyntheticBank
+) -> None:
+    plaintext = bank.answers_path.read_bytes() + b" " * bank_module.MAX_FILE_BYTES
+    encrypted = encrypt_answers(plaintext, "test password")
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", encrypted, "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload", {"answers_passphrase": "test password"}, files=upload
+    )
+    assert response.status_code == 400
+    assert "5 MB" in response.text
+    assert count(db, "bank_version") == 0
+
+
+def test_encrypted_upload_requires_a_password(
+    web: Web, db: Connection, bank: SyntheticBank
+) -> None:
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", b"encrypted", "application/octet-stream")
+    response = web.post("/admin/bank/upload", files=upload)
+    assert response.status_code == 400
+    assert "passphrase" in response.text.lower()
+    assert count(db, "bank_version") == 0
+
+
+@pytest.mark.skipif(
+    not shutil.which("gpg") or not shutil.which("gpgconf"),
+    reason="GnuPG is not installed",
+)
+def test_invalid_encrypted_file_does_not_expose_input_or_change_active_bank(
+    web: Web,
+    db: Connection,
+    bank: SyntheticBank,
+    active: int,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    password = "private passphrase"
+    payload = b"private answer data, not ciphertext"
+    upload = files(bank)
+    upload["answers"] = ("answers.GPG", payload, "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload",
+        {"activate": "on", "answers_passphrase": password},
+        files=upload,
+    )
+    assert response.status_code == 400
+    assert "decrypt" in response.text.lower()
+    assert password not in response.text and password not in caplog.text
+    assert payload.decode() not in response.text and payload.decode() not in caplog.text
+    version = bank_module.active_version(db)
+    assert version is not None and version.id == active
+    assert count(db, "bank_version") == 1
+
+
+@pytest.mark.parametrize("password", ["line\nbreak", "line\rbreak", "null\0byte"])
+def test_encrypted_upload_rejects_invalid_passphrases(
+    web: Web, db: Connection, bank: SyntheticBank, password: str
+) -> None:
+    upload = files(bank)
+    upload["answers"] = ("answers.gpg", b"encrypted", "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload", {"answers_passphrase": password}, files=upload
+    )
+    assert response.status_code == 400
+    assert "one line" in response.text
+    assert count(db, "bank_version") == 0
+
+
+def test_missing_gnupg_is_reported_without_storing_a_bank(
+    web: Web, db: Connection, bank: SyntheticBank, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def missing(*args: Any, **kwargs: Any) -> None:
+        raise FileNotFoundError("gpg unavailable")
+
+    monkeypatch.setattr("miquiz.routes.admin_bank.subprocess.run", missing)
+    upload = files(bank)
+    upload["answers"] = ("answers.json.gpg", b"encrypted", "application/octet-stream")
+    response = web.post(
+        "/admin/bank/upload", {"answers_passphrase": "test password"}, files=upload
+    )
+    assert response.status_code == 400
+    assert "GnuPG is not installed" in response.text
+    assert count(db, "bank_version") == 0
 
 
 def test_upload_lists_every_problem_with_rule_and_question(
@@ -159,6 +349,48 @@ def test_activation_that_breaks_a_profile_asks_first(
     assert bank_module.active_version(db).id == small  # type: ignore[union-attr]
     dashboard = web.page("/admin").find("section", id="alerts").text()
     assert "Big" in dashboard
+
+
+def test_an_unused_version_can_be_deleted(
+    web: Web, db: Connection, active: int
+) -> None:
+    spare = make_bank_version(db, "a" * 64)
+    listing = web.page("/admin/bank")
+    assert listing.find_all("a", href=f"/admin/bank/{spare}/delete")
+    assert not listing.find_all("a", href=f"/admin/bank/{active}/delete")
+    web.page(f"/admin/bank/{spare}/delete").find("input", name="confirm")
+    assert web.post(f"/admin/bank/{spare}/delete").status_code == 400  # not confirmed
+    assert count(db, "bank_version") == 2
+
+    page = web.post_follow(f"/admin/bank/{spare}/delete", {"confirm": "yes"})
+    assert f"Version {spare} is deleted." in page.text
+    assert [v.id for v in bank_module.list_versions(db)] == [active]
+    [row] = audit_rows(db, "bank.delete")
+    assert row["target"] == f"bank_version:{spare}"
+    gone = web.post(f"/admin/bank/{spare}/delete", {"confirm": "yes"})
+    assert gone.status_code == 404
+    assert web.get(f"/admin/bank/{spare}/delete").status_code == 404
+
+
+@pytest.mark.parametrize("status", ["in_progress", "submitted", "void"])
+def test_a_version_an_exam_used_is_kept(
+    web: Web, db: Connection, active: int, status: str
+) -> None:
+    used = make_bank_version(db, "b" * 64)
+    student = make_account(db, "s@school.se")
+    make_attempt(db, student, make_profile(db, "P"), used, status=status)
+    assert not web.page("/admin/bank").find_all("a", href=f"/admin/bank/{used}/delete")
+    page = web.page(f"/admin/bank/{used}/delete").find("main")
+    assert "1 exam was drawn" in page.text() and not page.find_all("form")
+    page_text = web.post_follow(f"/admin/bank/{used}/delete", {"confirm": "yes"}).text
+    assert "was not deleted" in page_text
+    assert count(db, "bank_version") == 2
+
+
+def test_the_active_version_is_kept(web: Web, db: Connection, active: int) -> None:
+    page = web.post_follow(f"/admin/bank/{active}/delete", {"confirm": "yes"})
+    assert "Activate another version first" in page.text
+    assert count(db, "bank_version") == 1
 
 
 def test_the_bank_browser_shows_the_key_to_admins(web: Web, active: int) -> None:
@@ -487,3 +719,27 @@ def test_a_bank_file_over_its_limit_is_named_not_a_bare_413(
     text = parse(response.text).find("main").text()
     assert "questions.json is larger than the 5 MB limit" in text
     assert count(db, "bank_version") == 0
+
+
+def test_the_editor_saves_statements_per_question(
+    web: Web, db: Connection, active: int
+) -> None:
+    web.post_follow(
+        "/admin/profiles/new?kind=practice", editor_form(statements_per_question="3")
+    )
+    [stored] = profile_store.all_profiles(db)
+    assert stored.profile.statements_per_question == 3
+    page = web.get(f"/admin/profiles/{stored.id}").text
+    assert '<option value="3" selected>3</option>' in page
+    # a refused form keeps the choice
+    refused = web.post(
+        f"/admin/profiles/{stored.id}",
+        editor_form(statements_per_question="4", pass_percent="0"),
+    )
+    assert refused.status_code == 400
+    assert '<option value="4" selected>4</option>' in refused.text
+    refused = web.post(
+        f"/admin/profiles/{stored.id}", editor_form(statements_per_question="2")
+    )
+    assert refused.status_code == 400
+    assert "Statements per question" in refused.text

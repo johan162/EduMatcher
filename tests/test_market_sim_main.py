@@ -203,3 +203,121 @@ def test_deviations_widest_first() -> None:
     out = deviations({"A": 100.0, "B": 50.0, "C": 10.0}, {"A": 101.0, "B": 45.0})
     assert [s for s, _ in out] == ["B", "A"]
     assert out[0][1] == pytest.approx(math.log(0.9))
+
+
+# --- WP-AIS05: the day's pace after a restart ----------------------------------
+
+
+def _iso(t: float) -> str:
+    from datetime import UTC, datetime
+
+    return datetime.fromtimestamp(t, UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+NOW = 1_800_000_000.0
+
+
+def _status(state: str = "CONTINUOUS", **extra: object) -> dict[str, object]:
+    return {"state": state, "sessions_enabled": True, **extra}
+
+
+def test_a_restart_mid_session_keeps_the_days_length() -> None:
+    """Started in continuous trading (an EM_SPEED=24 day: 978 s), the sim
+    learns the phase's start and the close from the status reply."""
+    sim = _sim()
+    sim.on_session_status(
+        _status(state_since=_iso(NOW - 300), next={"state": "CLOSING_AUCTION", "at": _iso(NOW + 678)}),  # fmt: skip
+        NOW,
+    )
+    span, fraction = sim._day(NOW)
+    assert span == pytest.approx(978.0, abs=0.01)
+    assert fraction == pytest.approx(300 / 978, abs=1e-4)
+    assert sim.running and sim.due(NOW + 1.0)
+
+
+def test_an_engine_restart_mid_session_keeps_the_days_length() -> None:
+    sim = _sim()
+    sim.on_session("CONTINUOUS", NOW + 678, NOW - 300)
+    sim.session = None  # system.startup_recovery: re-read the session
+    sim.on_session_status(
+        _status(state_since=_iso(NOW - 300), next={"state": "CLOSING_AUCTION", "at": _iso(NOW + 678)}),  # fmt: skip
+        NOW,
+    )
+    assert sim._day(NOW)[0] == pytest.approx(978.0, abs=0.01)
+
+
+def test_a_status_without_since_or_next_assumes_the_default_day() -> None:
+    sim = _sim()
+    sim.on_session_status(_status(), NOW)
+    assert sim._day(NOW) == (DEFAULT_DAY_SEC, None)
+
+
+def test_a_status_reply_of_the_phase_already_followed_changes_nothing() -> None:
+    sim = _sim()
+    sim.on_session("CLOSING_AUCTION", None, NOW - 1000)
+    sim.on_session("CONTINUOUS", NOW + 500, NOW - 100)
+    sim.on_session_status(_status(state_since=_iso(NOW - 50)), NOW)
+    span, fraction = sim._day(NOW)
+    assert span == 600.0 and fraction == pytest.approx(100 / 600)
+
+
+# --- WP-AIS07: a malformed command is refused, not fatal -----------------------
+
+
+@pytest.mark.parametrize(
+    "news",
+    [
+        {"scope": "SYMBOL", "targets": ["S0"], "sentiment": 0.5, "impact": 0.1},
+        {"scope": "SYMBOL", "targets": ["S0"], "kind": "EARNINGS", "sentiment": "lots", "impact": 0.1},  # fmt: skip
+        {"scope": "SYMBOL", "targets": ["S0"], "kind": "EARNINGS", "sentiment": 0.5},
+    ],
+)
+def test_a_malformed_news_inject_is_refused(news: dict[str, object]) -> None:
+    sim = _sim(admins=frozenset({"OPS01"}))
+    frames = sim.command({"gateway_id": "OPS01", "command_id": "c", "action": "NEWS_INJECT", "news": news}, 0.0)  # fmt: skip
+    topic, ack = decode(frames[-1])
+    assert topic == "sim.command_ack.OPS01" and ack["accepted"] is False
+    assert sim.news.seq == 0  # nothing published
+
+
+def test_an_engine_restart_while_open_makes_no_overnight_move() -> None:
+    """X77 (wp22, WP-MN29, D10): the restarted engine comes up CLOSED and the
+    scheduler catches it up through PRE_OPEN within a second. That CLOSED is
+    the restart's, not a close: the values stay. The next real close moves
+    them as before."""
+    sim = _sim()
+    sim.on_session("CONTINUOUS", NOW + 600, NOW - 300)
+    before = dict(sim.model.log_values)
+    sim.engine_restarted(NOW)
+    sim.on_session_status(_status(state="CLOSED"), NOW + 0.1)
+    sim.on_session("PRE_OPEN", None, NOW + 0.5)
+    sim.on_session("OPENING_AUCTION", None, NOW + 0.6)
+    sim.on_session("CONTINUOUS", NOW + 600, NOW + 0.7)
+    assert sim.model.log_values == before
+    sim.on_session("CLOSING_AUCTION", None, NOW + 600)
+    sim.on_session("CLOSED", None, NOW + 610)
+    sim.on_session("PRE_OPEN", None, NOW + 3000)
+    assert sim.model.log_values != before
+
+
+def test_an_engine_restart_while_closed_keeps_the_overnight_move() -> None:
+    sim = _sim()
+    sim.on_session("CLOSING_AUCTION", None, NOW - 100)
+    sim.on_session("CLOSED", None, NOW - 90)
+    before = dict(sim.model.log_values)
+    sim.engine_restarted(NOW)
+    sim.on_session_status(_status(state="CLOSED"), NOW + 0.1)
+    sim.on_session("PRE_OPEN", None, NOW + 0.5)
+    assert sim.model.log_values != before
+
+
+def test_a_restart_left_closed_until_the_next_day_keeps_its_overnight_move() -> None:
+    """Restarted in the closing auction after its end was due, the engine
+    stays CLOSED: the next morning's PRE_OPEN is a real open."""
+    sim = _sim()
+    sim.on_session("CLOSING_AUCTION", None, NOW - 10)
+    before = dict(sim.model.log_values)
+    sim.engine_restarted(NOW)
+    sim.on_session_status(_status(state="CLOSED"), NOW + 0.1)
+    sim.on_session("PRE_OPEN", None, NOW + 3000)
+    assert sim.model.log_values != before

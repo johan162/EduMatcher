@@ -35,6 +35,7 @@ from typing import Any, cast
 
 from miquiz.profiles import (
     DIFFICULTIES,
+    MAX_STATEMENTS,
     Difficulty,
     FeedbackLevel,
     Kind,
@@ -42,7 +43,7 @@ from miquiz.profiles import (
     Source,
 )
 
-STATEMENTS_PER_QUESTION = 5
+STATEMENTS_PER_QUESTION = MAX_STATEMENTS  # in the bank; a profile may show fewer
 SEED_BITS = 63  # SQLite INTEGER is signed 64-bit (§6.3)
 
 
@@ -471,6 +472,27 @@ def draw(
         reused = profile.kind == "real" and history.get(q.id, _NEVER).known
         items.append(DrawnItem(q.id, reused, tuple(order)))
     return Draw(tuple(items))
+
+
+def shown_statements(
+    order: Sequence[int], correct: Sequence[bool], count: int, rng: random.Random
+) -> tuple[int, ...]:
+    """The first ``count`` statements of ``order``, with at least one true.
+
+    ``correct`` holds the true/false flags in bank order. A choice without a
+    true statement could earn no points, so it is reshuffled until it has
+    one: every allowed choice, in every order, stays equally likely, and no
+    letter is more likely to be true than another. Showing every statement
+    returns ``order`` itself and uses no randomness.
+    """
+    if not any(correct):
+        raise ValueError("a question needs at least one true statement")
+    if not 1 <= count <= len(order):
+        raise ValueError(f"cannot show {count} of {len(order)} statements")
+    found = list(order)
+    while not any(correct[k] for k in found[:count]):
+        rng.shuffle(found)
+    return tuple(found[:count])
 
 
 def new_seed() -> int:

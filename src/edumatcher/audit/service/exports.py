@@ -424,8 +424,8 @@ def _csv(rows: list[dict[str, Any]], columns: list[Column]) -> str:
 
 
 def _parquet(rows: list[dict[str, Any]], columns: list[Column]) -> bytes:
-    import pyarrow as pa
-    import pyarrow.parquet as pq
+    import pyarrow as pa  # pyright: ignore[reportMissingImports]
+    import pyarrow.parquet as pq  # pyright: ignore[reportMissingImports]
 
     types = {"string": pa.string(), "int": pa.int64(), "float": pa.float64(), "bool": pa.bool_()}  # fmt: skip
     schema = pa.schema(

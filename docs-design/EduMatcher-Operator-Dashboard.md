@@ -620,6 +620,7 @@ stop the circuit-breaker timers behind it.
 | `pm-alf-gwy` | `gwy.<key>` for every key of the **existing** `_global_stats` dict | C (G for `connected_clients`) | | `connected_clients`, `commands_received_total`, `commands_forwarded_total`, `commands_rejected_total`, `errors_total`, `disconnects_total`, `slow_client_disconnects`, `auth_failures` — already maintained, only exported (F5) |
 | `pm-balf-gwy` | `gwy.<key>` of its `_global_stats` | C / G | | `connected_clients`, `frames_received_total`, `frames_forwarded_total`, `frames_rejected_total`, `protocol_errors_total`, `slow_client_disconnects`, `auth_failures`, … — exported as they are |
 | ALF / BALF | `gwy.clients_max` | G | | `config.max_connections` |
+| ALF / BALF | `gwy.order_ack_ms_p99`, `gwy.order_ack_ms_max` | G / G | | The order round trip the gateway sees, from forwarding an order to its `order.ack` arriving back: the ack's arrival minus the time in its cause's ULID (the id the gateway's pusher minted for the order). Nearest-rank p99 and max per sample interval, 0 without acks. Covers the engine's input queue and handling, not the client's hop to the gateway (Midnight workplan WP-MN20). No threshold yet |
 | `pm-md-gwy` | `md.clients` / `md.clients_max` | G | | `len(self._clients)`, `config.max_connections` |
 | | `md.msgs_out` | C | | Fan-out send path |
 | | `md.disconnects` | C | reason | `_disconnect(session, reason=…)` — reasons in use: `peer_closed`, `peer_reset`, `slow_client`, `close_after_flush`, `auth_timeout`, `idle_timeout` (the same set in `pm-ralf-gwy` and `pm-dc-gwy`). The MD gateway does not drop messages for a slow client, it disconnects it (F6), so `slow_client` is the back-pressure signal. Until the line-gateway alignment (W2, 2026-11-05) a slow client was recorded as `close_after_flush`, so this label never moved |
@@ -646,10 +647,12 @@ stop the circuit-breaker timers behind it.
 | | `audit.feed_lag_ms` | G | | As `stats.feed_lag_ms`, for the trail. Added after the WP-5 soak. Leaves out the commands the engine echoes (topics on `engine_push`): they keep their gateway's `msg_id`, so their age includes the engine's input queue (WP-HPL06) |
 | `pm-clearing` | `clearing.trades_settled` | C | | Settlement path |
 | | `clearing.flush_failures` | C | | Failed writes of the trade buffer to `clearing.db` (clearing review 2026-11, WP-CLR03); the trades stay buffered and are retried |
+| | `clearing.feed_lag_ms` | G | | As `stats.feed_lag_ms`, for `pm-clearing`: measured on the live feed only, not on `pm-clearing-cli rebuild`'s replay. No threshold yet (Midnight workplan WP-MN21) |
 | `pm-scheduler` | `sched.next_transition_in_s` | G | | Seconds until next scheduled transition |
 | `pm-mm-bot` (B5.4) | `mmbot.msgs_out` / `mmbot.msgs_in` | C | | Messages sent to and received from the engine bus |
 | | `mmbot.symbols_active` | G | | Symbols being quoted |
 | `pm-ai-swarm` (B5.4) | `swarm.workers` / `swarm.workers_alive` / `swarm.workers_gave_up` / `swarm.agents` | G | | The supervisor's view of its worker processes |
+| | `swarm.feed_lag_ms` | G | worker | How stale each worker's market view is: the age of the oldest engine or pm-market-sim message the worker drained since the previous sample (the first of each drain, from its ULID `msg_id`), 0 when idle. The worker raises a value shared with the supervisor, which reads and resets it (Midnight workplan WP-MN19). No threshold yet |
 | | `swarm.worker_restarts` | C | | Workers restarted after dying |
 
 ### 8.6 Every process — supplied by `HealthReporter`
@@ -1005,6 +1008,7 @@ moved: 1.29 → 0.19 MB a minute while trading.
 | `GET /api/rate?name=&label=&from=&to=&bucket=1m\|1h` (or `names=a,b`) | Counter increments per bucket (from `delta`), summed over several counters with `names=` (I116) |
 | `GET /api/rate/by-label?name=&range=&bucket=` | One counter's increments per bucket, one series per label — orders/min by participant (I116) |
 | `GET /api/daily?name=&label=&days=30` | `daily_totals` rows |
+| `GET /api/connections?range=` | Every CONNECT/DISCONNECT in the range and each subject's state at its start, for the Participants row's lanes (dash-gui review 2026-12, C1) |
 | `GET /api/events?from=&to=&kind=&subject=` | Event log / annotations; `subject=` gives one process's, participant's or symbol's events, for its drawer (I117) |
 | `GET /api/thresholds` | Every threshold rule pm-monitor judges by, from the deployed artifact or its defaults (I113, I115) |
 | `GET /api/bridge/status` | Bridge's own state: monitor uplink, DB path, version, and the cross-app base URLs (`links`, I117) |

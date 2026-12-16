@@ -224,8 +224,8 @@ MUTANTS: tuple[Mutant, ...] = (
         "M20",
         "DAY orders not expired at the close",
         MN,
-        "            self._expire_tif(TIF.DAY)",
-        "            pass",
+        "            self._expire_tif(TIF.DAY)\n            self._centre_collars_on_close()",
+        "            pass\n            self._centre_collars_on_close()",
     ),
     Mutant(
         "M21",

@@ -18,7 +18,10 @@ from dataclasses import dataclass
 from typing import Any, Literal, Mapping, cast
 
 from edumatcher.models import message as _msg
-from edumatcher.models.generated._runtime import MessageValidationError
+from edumatcher.models.generated._runtime import (
+    MessageValidationError,
+    as_ticks as _as_ticks,
+)
 
 FAMILY = "system"
 FAMILY_VERSION = 1
@@ -421,16 +424,18 @@ class CheckpointOrder:
             tif=cast(CheckpointOrderTif, str(p["tif"])),
             quantity=int(p["quantity"]),
             remaining_qty=int(p["remaining_qty"]),
-            price_ticks=None if p.get("price_ticks") is None else int(p["price_ticks"]),
+            price_ticks=(
+                None if p.get("price_ticks") is None else _as_ticks(p["price_ticks"])
+            ),
             stop_price_ticks=(
                 None
                 if p.get("stop_price_ticks") is None
-                else int(p["stop_price_ticks"])
+                else _as_ticks(p["stop_price_ticks"])
             ),
             trail_offset_ticks=(
                 None
                 if p.get("trail_offset_ticks") is None
-                else int(p["trail_offset_ticks"])
+                else _as_ticks(p["trail_offset_ticks"])
             ),
             visible_qty=None if p.get("visible_qty") is None else int(p["visible_qty"]),
             displayed_qty=(
@@ -3084,8 +3089,8 @@ def describe_eod() -> tuple[dict[str, Any], ...]:
 TOPIC_BOOK_CHECKPOINT = "system.book_checkpoint.{symbol}"
 PREFIX_BOOK_CHECKPOINT = "system.book_checkpoint."
 _BOOK_CHECKPOINT_RE = re.compile("system\\.book_checkpoint\\.(?P<symbol>[^.]+)")
-_BOOK_CHECKPOINT_REASON_VALUES = ("STARTUP", "PHASE", "EOD")
-BookCheckpointReason = Literal["STARTUP", "PHASE", "EOD"]
+_BOOK_CHECKPOINT_REASON_VALUES = ("STARTUP", "PHASE", "SHUTDOWN")
+BookCheckpointReason = Literal["STARTUP", "PHASE", "SHUTDOWN"]
 
 
 _BOOK_CHECKPOINT_FIELDS: tuple[dict[str, Any], ...] = (
@@ -3277,17 +3282,17 @@ class BookCheckpoint:
             last_trade_price_ticks=(
                 None
                 if p.get("last_trade_price_ticks") is None
-                else int(p["last_trade_price_ticks"])
+                else _as_ticks(p["last_trade_price_ticks"])
             ),
             last_buy_price_ticks=(
                 None
                 if p.get("last_buy_price_ticks") is None
-                else int(p["last_buy_price_ticks"])
+                else _as_ticks(p["last_buy_price_ticks"])
             ),
             last_sell_price_ticks=(
                 None
                 if p.get("last_sell_price_ticks") is None
-                else int(p["last_sell_price_ticks"])
+                else _as_ticks(p["last_sell_price_ticks"])
             ),
             last_trade_id=(
                 None if p.get("last_trade_id") is None else str(p["last_trade_id"])

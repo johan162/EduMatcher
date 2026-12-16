@@ -69,7 +69,7 @@ from edumatcher.messaging.bus import (
     make_puller,
     make_pusher,
 )
-from edumatcher.market_sim.news import NewsDesk, Rumour
+from edumatcher.market_sim.news import KINDS, NewsDesk, Rumour
 from edumatcher.market_sim.news_history import (
     NEWS_HISTORY_DB,
     append_engine_observation,
@@ -105,6 +105,9 @@ STATE_FILE = DATA_DIR / "market_sim_state.json"
 DEFAULT_DAY_SEC = 6.5 * 3600
 HEARTBEAT_SEC = 1.0
 SAVE_SEC = 10.0
+#: How soon after an engine restart a move out of CLOSED is the scheduler's
+#: catch-up (about half a second in wp22) rather than a new day's open.
+CATCH_UP_SEC = 60.0
 #: How long to wait for the engine's previous closes before falling back to
 #: the configuration's last prices.
 STARTUP_WAIT_SEC = 3.0
@@ -202,27 +205,63 @@ class MarketSim:
         self.phase_since: float | None = None
         self.next_at: float | None = None
         self._last_step: float | None = None
+        #: When the engine restarted while the market was open: its CLOSED
+        #: is the restart's, and the scheduler's catch-up out of it is no
+        #: new day (X77).
+        self._restarted_open_at: float | None = None
 
     # --- session ----------------------------------------------------------------
-    def on_session(self, state: str, next_at: float | None, now: float) -> bool:
-        """Follow the engine's session; True when the phase changed."""
+    def on_session(
+        self,
+        state: str,
+        next_at: float | None,
+        now: float,
+        since: float | None = None,
+    ) -> bool:
+        """Follow the engine's session; True when the phase changed. *since*
+        is when the engine entered *state*, for a phase first seen mid-way."""
         state = state.upper()
         if state == self.session:
             if next_at is not None:
                 self.next_at = next_at
+            if self.phase_since is None and since is not None:
+                self.phase_since = since
             return False
         previous = self.session
         self.session = state
-        # A phase first seen mid-way (at startup) has no known start.
-        self.phase_since = now if previous is not None else None
+        # A phase first seen mid-way (at startup, or re-read after an engine
+        # restart) starts when the engine says it did, if it says.
+        self.phase_since = now if previous is not None else since
         self.next_at = next_at
         if previous == "CLOSED":
-            self.model.overnight()
-            log.info("overnight move applied")
+            restarted, self._restarted_open_at = self._restarted_open_at, None
+            if restarted is not None and now - restarted <= CATCH_UP_SEC:
+                log.info("no overnight move: catching up after an engine restart")
+            else:
+                self.model.overnight()
+                log.info("overnight move applied")
         if state == "CONTINUOUS":
             self._last_step = now
         self._prune_news(now)
         return True
+
+    def engine_restarted(self, now: float) -> None:
+        """The engine restarted: re-read its session until it answers. A
+        restart while the market was open comes up CLOSED and is caught up
+        to the schedule at once, which must not count as a night."""
+        if self.session not in (None, "CLOSED"):
+            self._restarted_open_at = now
+        self.session = None
+
+    def on_session_status(self, payload: dict[str, Any], now: float) -> bool:
+        """Follow the engine's answer to a session-state request: the phase,
+        when it began (``state_since``) and the next transition (``next``).
+        Without them a restart in continuous trading would take the day for
+        the 6.5-hour default, 24 times too slow at ``EM_SPEED=24``."""
+        nxt = payload.get("next")
+        at = _parse_iso(nxt.get("at")) if isinstance(nxt, dict) else None
+        since = _parse_iso(payload.get("state_since"))
+        return self.on_session(str(payload.get("state", "")), at, now, since)
 
     @property
     def running(self) -> bool:
@@ -372,7 +411,7 @@ class MarketSim:
                 return [ack(False, "NEWS_INJECT needs news")]
             scope = str(req.get("scope", ""))
             targets = [str(t).upper() for t in req.get("targets") or []]
-            problem = self._check_targets(scope, targets)
+            problem = self._check_targets(scope, targets) or _news_problem(req)
             if problem:
                 return [ack(False, problem)]
             event, moves = self.news.publish(
@@ -445,6 +484,25 @@ def _config_prices(engine: Any) -> dict[str, float]:
         if prices:
             out[sym] = sum(prices) / len(prices)
     return out
+
+
+def _news_problem(req: dict[str, Any]) -> str:
+    """Why a NEWS_INJECT's news cannot be published, or "" (pm-news sends
+    only valid ones; a hand-made command must not end the process)."""
+    if req.get("kind") not in KINDS:
+        return f"kind must be one of {', '.join(KINDS)}"
+    for key in ("sentiment", "impact"):
+        value = req.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return f"{key} must be a number"
+        if not math.isfinite(value):
+            return f"{key} must be finite"
+    credibility = req.get("credibility")
+    if credibility is not None and (
+        isinstance(credibility, bool) or not isinstance(credibility, (int, float))
+    ):
+        return "credibility must be a number"
+    return ""
 
 
 class Runner:
@@ -528,10 +586,10 @@ class Runner:
                 )
                 save_state(self.state_path, self.sim.saved())
         elif topic == topic_session_status(GATEWAY_ID):
-            self.sim.on_session(str(payload.get("state", "")), None, now)
+            self.sim.on_session_status(payload, now)
         elif topic == TOPIC_STARTUP_RECOVERY:
             log.warning("engine restarted; re-reading its session")
-            self.sim.session = None  # asked again until it answers
+            self.sim.engine_restarted(now)  # asked again until it answers
 
 
 def observe_engine(path: Path, frames: list[bytes], ts_ns: int) -> None:
@@ -792,6 +850,9 @@ def main() -> None:
         sys.stdout.write(generate_sim_config(sorted(engine.symbols), seed=args.seed))
         return
     _configure_logging(args)
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
     path = REF_DATA_DIR / FILE_NAME
     if not path.is_file():
         raise SystemExit(

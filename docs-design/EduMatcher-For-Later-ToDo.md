@@ -144,13 +144,15 @@ way.
 | L036 | 2026-11-15 | pm-md-gwy (loop, shutdown) | Once a descriptor reaches 1024 `select` fails every pass and no client is read again (WARNING ~100/s); a stop closes every session with no `EXIT` and drops queued lines | Low | Fixed (WP-FL11) |
 | L037 | 2026-11-15 | pm-engine (drop copy) | For an uncross print (`aggressor_side` AUCTION) both drop-copy events carry `liquidity_flag` MAKER, while `drop_copy.yaml` says exactly one of the two is TAKER | Low | Fixed (WP-FL10) |
 | L038 | 2026-11-16 | log-gui (bridge LALF-PS uplink) | After a pm-log-srv crash and restart inside the 15 s heartbeat budget the uplink stays ACTIVE and only re-subscribes on the next renew's `UNKNOWN_SUB` (up to 15 s), and it ignores `dropped`: rows of that window are missing from the live view with no gap marker | Low | Fixed (WP-FL13) |
-| L039 | 2026-11-16 | pm-engine (position/orders queries) | `system.position_request` and `order.orders_request` carry no requester: any client that can reach the engine's PUSH socket reads any participant's orders and positions | Low | Open |
+| L039 | 2026-11-16 | pm-engine (position/orders queries) | `system.position_request` and `order.orders_request` carry no requester: any client that can reach the engine's PUSH socket reads any participant's orders and positions | Low | Documented for 1.0 (WP-REL06); fix 1.x |
 | L040 | 2026-11-16 | tests (`test_monitor_e2e.py`) | Two e2e tests expect a process event's detail to end in the bare state (`-> DEAD`, `HEALTHY -> SILENT`); since `4bc205db` the detail carries a reason, so both fail | Low | Fixed |
 | L041 | 2026-11-17 | pm-engine (collars) | A symbol that starts without a reference price gets no static collar until the next engine start, however long it trades (decided in WP-FL20 / Q11 for 1.x) | Low | Open |
 | L042 | 2026-11-18 | pm-engine / pm-scheduler (sessions) | The engine does not report when it entered its session state, so a scheduler started after an outage that spanned a close takes yesterday's `CONTINUOUS` as today's and the day boundary never happens (Scheduler review 2026-11 §9) | Low | Fixed 2026-11-19 (`state_since` on `system.session_status`) |
-| L043 | 2026-11-22 | pm-engine / msgen (inbound coercion) | The price-level orders filter rounds an off-grid price to the nearest tick, an amend's `qty` is truncated with `int()` (10.7 → 10), and the generated `from_dict` truncates float ticks (`int(10000.5)` → 10000) instead of refusing them (Models review 2026-11 §9) | Low | Open |
+| L043 | 2026-11-22 | pm-engine / msgen (inbound coercion) | The price-level orders filter rounds an off-grid price to the nearest tick, an amend's `qty` is truncated with `int()` (10.7 → 10), and the generated `from_dict` truncates float ticks (`int(10000.5)` → 10000) instead of refusing them (Models review 2026-11 §9) | Low | Fixed 2026-12-16 (WP-REL02) |
 | L044 | 2026-11-23 | pm-engine (target-only commands) | `risk.kill_switch`, `quote.cancel` and `system.gateway_disconnect` name only the gateway they act on, so any PUSH client can cancel or disconnect any participant, and pm-admin's `KICK` reaches the audit trail as the target's own logout, unattributed and without an ack (Admin commands review 2026-11 §9) | Low | Fixed 2026-11-24 (ADMIN `risk.gateway_kick` with ack and `admin.action`; the self-service messages stay, see entry) |
 | L045 | 2026-11-23 | deployment (container stop) | `stop_grace_period` is 30 s (60 s for ai-sim) while `pm-opctl-cli stop` may wait up to four 15 s waves; a slow engine stop is SIGKILLed by Docker before the recorders' wave (pm-opctl review 2026-11 §9) | Low | Fixed 2026-11-24 (`stop --timeout`, entrypoint budget 60 s, grace 70 s) |
+| L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x) |
+| L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Open |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -822,6 +824,19 @@ confidential. If they are, add a requester field (as `risk.kill_switch_gateway`
 has) and answer another gateway's orders only to an ADMIN requester; the PUSH
 socket's reach (internal network) is the other half of the answer.
 
+**Documented for 1.0 (2026-12-16, v1.0 release plan R-D3, WP-REL06).** The
+operator guide's "Network exposure and trust"
+(`operator-setup/part-3-run/010-running-the-exchange.md`) says which ports
+are internal and must not be exposed, that the engine trusts its PUSH socket
+(a `system.gateway_connect` for any configured id opens a session, so a
+sender can act as the ADMIN participant, move the session and read any
+participant's orders and positions), and what each client-facing listener
+checks: only pm-api-gwy asks for a secret. Checked against
+`engine/main.py`'s handlers (`_handle_gateway_connect`,
+`_handle_session_transition`, `_handle_orders_request`,
+`_handle_position_request`, the ADMIN role checks) and the gateways' logon
+code. The requester field stays the 1.x fix.
+
 ## L040 — Monitor e2e tests expect the old event wording
 
 **Found:** 2026-11-16, `make test-e2e` after WP-FL01…08 (not caused by them).
@@ -914,6 +929,16 @@ one instead of refusing it:
 with `INVALID_VALUE`; the msgen coercion for `int` fields refuses a float
 with a fractional part (`MessageValidationError`). Tests: one per path,
 sending the off-grid or fractional value and expecting a refusal.
+
+**Fixed (2026-12-16, v1.0 release plan WP-REL02).** The filter uses
+`to_ticks_exact` and answers `rejected=true` (also for a non-number, which
+raised before); the amend refuses a fractional, infinite or NaN `qty` with
+`INVALID_VALUE`; the generated `from_dict` coerces `ticks` fields with
+`_runtime.as_ticks`, which raises `MessageValidationError` for a fractional
+count. Other `int` fields keep `int()`. Tests:
+`test_engine_handlers.py::TestHandleAmend::test_amend_non_integral_qty_rejected`,
+`test_engine_price_level_orders.py::test_off_grid_price_filter_is_rejected_not_rounded`,
+`test_msgen_order_commands.py::TestFromDictRefusesFractionalTicks`.
 
 
 ## L044 — Target-only commands carry no requester; KICK is unattributed
@@ -2017,3 +2042,42 @@ split at a session boundary leaves a two-name index level unchanged after
 the next trade, and every resting order of the symbol is adjusted or
 cancelled as decided. The design splits the implementation into its own
 WPs.
+
+
+## L046 — Store API key digests, not keys, in the compiled artifact
+
+**Found:** 2026-12-16, config loading review
+(`reviews/EduMatcher-Config-Loading-Review-2026-12.md`, H1 and Q1).
+
+**Finding.** `ApiCredential.api_key` is the key itself, and the artifact
+`engine_config.json` carries it in plaintext. WP-CFL01 gives the artifact the
+most restrictive mode of its source files, so a `0600` `api_keys.yaml` gives
+a `0600` artifact; the keys are then as private as the operator made them,
+but every reader of the artifact must run as a user who may read keys.
+
+**Recommendation.** The artifact holds `sha256(api_key)` per credential
+(schema version 6); pm-api-gwy hashes the presented bearer token and looks
+the digest up. The read-only id (`"RO" + sha256(key)[:8]`) and the
+rate-limit key derive from the digest. pm-config-show `--reveal` reads the
+authored YAML, not the artifact. The artifact can then be world-readable
+again.
+
+
+## L047 — The web apps' LALF client can throw from `log()` after failover
+
+**Found:** 2026-12-16, dash-gui review
+(`reviews/EduMatcher-Dash-GUI-Review-2026-12.md` §9).
+
+**Finding.** `packages/lalf-client/src/client.ts` (identical in book-gui,
+dash-gui and terminal-gui) documents `log()` as "Never throws, never blocks
+the caller" (`:113`). After `failoverTimeoutSec` without pm-log-srv, the
+first record calls `writeFallback`, which runs
+`mkdirSync(dirname(fallbackPath), { recursive: true })` (`:337`) outside any
+`try`. A failover directory that cannot be created (read-only mount,
+permissions) makes that log call throw into the caller: a request handler,
+the uplink's error path.
+
+**Recommendation.** Catch the `mkdirSync`/`createWriteStream` failure in
+`writeFallback`, count it, and write the record to stderr instead; one test
+per copy, or move the package to one shared workspace.
+

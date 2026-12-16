@@ -1,14 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf with context %}
+{% from "_macros.html" import csrf, figures as figure_row with context %}
 {% block title %}Dashboard · Market Infrastructure Quiz{% endblock %}
 {% block content %}
 <h1>Dashboard</h1>
 
-<ul class="figures">
-  {% for label, value in figures %}
-  <li><span class="figure-value num">{{ value }}</span> <span class="figure-label">{{ label }}</span></li>
-  {% endfor %}
-</ul>
+{{ figure_row(figures, nixie) }}
 
 <section id="alerts" aria-labelledby="alerts-h">
   <h2 id="alerts-h">Needs your attention</h2>

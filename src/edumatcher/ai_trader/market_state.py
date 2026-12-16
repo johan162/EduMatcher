@@ -1,7 +1,7 @@
 """What a worker knows about the market, shared read-only by its agents.
 
 Fed from the engine PUB feed (book, depth, trades, session, auction
-indicative, circuit breakers) and the reference-data replies. Prices on the
+indicative, circuit breakers, collar bands) and the reference-data replies. Prices on the
 wire are display money; everything an agent acts on is integer ticks.
 
 Signals are time-decayed EMAs over irregular observations, so one quiet
@@ -69,9 +69,13 @@ class SymbolState:
     ask_qty: int = 0
     last_trade: int | None = None
     prev_close: int | None = None
-    #: Static collar reference: prev_close, else the first price seen. The
-    #: engine's own reference is not on the wire; this is the best estimate.
+    #: Static collar reference: the engine's, from ``risk.band`` (it moves
+    #: to the day's last trade at every close), else prev_close, else the
+    #: first price seen.
     static_ref: int | None = None
+    #: ``static_ref`` came from ``risk.band``: a symbols reply must not
+    #: replace it with the previous close.
+    static_from_band: bool = False
     microprice: int | None = None
     imbalance: float = 0.0
     indicative_price: int | None = None
@@ -87,6 +91,9 @@ class SymbolState:
     updated_at: float | None = None  # monotonic, last book/trade/depth
     #: pm-market-sim's true value, in (fractional) ticks; None without the sim.
     true_value: float | None = None
+    #: ``MarketState.phase_seq`` of its last trade print: equal to the
+    #: current one once the symbol has traded in this phase.
+    traded_in_phase: int = -1
     # signals
     ema_fast: float | None = None
     ema_slow: float | None = None
@@ -244,6 +251,8 @@ class MarketState:
         #: The engine's circuit-breaker time scale: a halt's call lasts
         #: 1/time_scale of its configured time.
         self.time_scale = 1
+        #: Counts session phase changes: one continuous phase from the next.
+        self.phase_seq = 0
 
     def get(self, symbol: str) -> SymbolState:
         state = self.symbols.get(symbol)
@@ -273,6 +282,7 @@ class MarketState:
         self.session = state
         if changed:
             self.phase_since = wall
+            self.phase_seq += 1
         nxt = payload.get("next")
         self.next_state, self.next_at = None, None
         if isinstance(nxt, dict):
@@ -301,7 +311,8 @@ class MarketState:
             prev = _as_float(entry.get("prev_close"))
             if prev is not None:
                 st.prev_close = st.ticks(prev)
-                st.static_ref = st.prev_close
+                if not st.static_from_band:
+                    st.static_ref = st.prev_close
             out.append(sym)
         return out
 
@@ -322,6 +333,24 @@ class MarketState:
                 q = limits.get("max_order_qty")
                 st.max_order_qty = int(q) if isinstance(q, int) and q > 0 else None
                 st.max_order_value = _as_float(limits.get("max_order_value"))
+
+    def on_band(self, symbol: str, payload: dict[str, Any]) -> None:
+        """``risk.band``: the collar as the engine applies it, published at
+        its start and at every close (WP-AIS02)."""
+        st = self.get(symbol.upper())
+        decimals = payload.get("tick_decimals")
+        if isinstance(decimals, int):
+            st.tick_decimals = decimals
+        ref = payload.get("reference_price_ticks")
+        if isinstance(ref, int) and not isinstance(ref, bool) and ref > 0:
+            st.static_ref = ref
+            st.static_from_band = True
+            high = payload.get("static_high_ticks")
+            if st.collar_static_pct is None and isinstance(high, int) and high > ref:
+                st.collar_static_pct = (high - ref) / ref
+        dynamic = _as_float(payload.get("dynamic_band_pct"))
+        if dynamic is not None:
+            st.collar_dynamic_pct = dynamic
 
     def on_sim_value(self, payload: dict[str, Any]) -> None:
         """pm-market-sim's true values, for the symbols this market knows."""
@@ -430,6 +459,7 @@ class MarketState:
             return
         st = self.get(sym)
         st.last_trade = st.ticks(price)
+        st.traded_in_phase = self.phase_seq
         st.updated_at = now
         st.observe(st.last_trade, now)
         st.observe_flow(str(payload.get("aggressor_side") or "").upper(), now)

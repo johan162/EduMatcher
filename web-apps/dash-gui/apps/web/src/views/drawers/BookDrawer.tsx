@@ -51,8 +51,8 @@ export function BookDrawer() {
       />
       <Section title="Activity">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <CounterBars label="Trades per minute" name={COUNTER.trades} seriesLabel={b.symbol} legend="trades" format={formatCount} />
-          <CounterBars label="Traded value per minute" name={COUNTER.tradedValue} seriesLabel={b.symbol} legend="traded value" format={formatCompact} />
+          <CounterBars what="Trades" name={COUNTER.trades} seriesLabel={b.symbol} legend="trades" format={formatCount} />
+          <CounterBars what="Traded value" name={COUNTER.tradedValue} seriesLabel={b.symbol} legend="traded value" format={formatCompact} />
           <SeriesChart label="Resting orders" name={GAUGE.bookResting} live={live((x) => x.resting_orders)} format={formatCount} integer {...chart} />
           <SeriesChart label="Estimated memory" name={GAUGE.bookEstBytes} live={live((x) => x.est_bytes)} format={formatBytes} {...chart} />
           <SeriesChart label="Heap bloat" name={GAUGE.bookHeapBloat} live={live((x) => x.heap_bloat_ratio)} format={formatRatio} thresholds={bloatRule} {...chart} />

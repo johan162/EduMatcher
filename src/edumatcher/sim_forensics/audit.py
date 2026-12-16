@@ -11,7 +11,8 @@ from edumatcher.audit.rawlines import (
     Line,
     audit_files,
     lines,
+    origin_ns,
     run_config_text,
 )
 
-__all__ = ["STARTUP", "Line", "audit_files", "lines", "run_config_text"]
+__all__ = ["STARTUP", "Line", "audit_files", "lines", "origin_ns", "run_config_text"]

@@ -101,9 +101,9 @@ def test_g3_takes_the_close_not_a_start_before_the_open(
     assert out.violations == 0, out.samples
 
 
-#: The shutdown's EOD round, cut to one empty book -- the audit recorder
+#: The shutdown's round, cut to one empty book -- the audit recorder
 #: stopped mid-round (X34).
-_TORN_EOD_ROUND = _checkpoint("2026-10-28T15:38:00.000+00:00", "EOD", "CLOSED", [])
+_TORN_EOD_ROUND = _checkpoint("2026-10-28T15:38:00.000+00:00", "SHUTDOWN", "CLOSED", [])
 
 
 def test_g3_passes_over_the_shutdowns_eod_round(

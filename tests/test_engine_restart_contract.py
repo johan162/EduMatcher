@@ -292,7 +292,12 @@ def checkpoint_restart(
 ) -> tuple[Engine, FakeSock]:
     """Restart from what A's own maintenance checkpoint wrote -- not from a
     forced save at stop -- through B's real ``_startup``."""
-    for name in ("GTC_ORDERS_FILE", "GTC_COMBOS_FILE", "BOOK_STATS_FILE"):
+    for name in (
+        "GTC_ORDERS_FILE",
+        "GTC_COMBOS_FILE",
+        "BOOK_STATS_FILE",
+        "SCHEDULE_DAY_FILE",
+    ):
         monkeypatch.setattr(engine_main, name, tmp_path / f"{name.lower()}.json")
     a._flush_persistence()
     orders = [Order.from_dict(o.to_dict()) for o in a._resting_gtc_orders()]
@@ -409,7 +414,12 @@ def test_a_persisted_halt_for_a_symbol_no_longer_configured_is_dropped(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     stats = {"GONE": {"halt": {"level": "ADMIN_SYMBOL", "source": "ADMIN"}}}
-    for name in ("GTC_ORDERS_FILE", "GTC_COMBOS_FILE", "BOOK_STATS_FILE"):
+    for name in (
+        "GTC_ORDERS_FILE",
+        "GTC_COMBOS_FILE",
+        "BOOK_STATS_FILE",
+        "SCHEDULE_DAY_FILE",
+    ):
         monkeypatch.setattr(engine_main, name, tmp_path / f"{name.lower()}.json")
     b, pub = make_engine(monkeypatch, tmp_path, book_stats=stats)
     with caplog.at_level("WARNING", logger="edumatcher.engine.main"):

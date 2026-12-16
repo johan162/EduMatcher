@@ -287,6 +287,8 @@ def settings_form(**changes: str) -> dict[str, str]:
         "session_max_days": "7",
         "csv_delimiter": ",",
         "institution_name": "Lake School",
+        "certificate_signer_name": "Dr. Ada Example",
+        "certificate_frame_style": "old_fashioned",
         "require_reg_code": "on",
         "require_claim_code": "on",
         "email_allow_list": "",
@@ -316,6 +318,7 @@ def test_saving_settings_stores_them_and_clears_the_zone_alert(
     assert settings.get(db, "time_zone") == "Europe/Stockholm"
     assert settings.get(db, "registration_enabled") is True
     assert settings.get(db, "email_allow_list") == ["school.se", "*.uni.se"]
+    assert settings.get(db, "certificate_signer_name") == "Dr. Ada Example"
     assert settings.get(db, "require_approval") is False  # unticked box
     assert "time zone is not set" not in web.get("/admin").text
     [row] = audit_rows(db, "settings.update")
@@ -332,6 +335,9 @@ def test_saving_settings_stores_them_and_clears_the_zone_alert(
         ("csv_delimiter", "|", "delimiter"),
         ("default_group_id", "999", "group"),
         ("institution_name", "x" * 201, "institution"),
+        ("certificate_signer_name", "x" * 201, "signer"),
+        ("certificate_frame_style", "unknown", "certificate frame"),
+        ("certificate_frame_style", "", "certificate frame"),
     ],
 )
 def test_bad_settings_are_refused_with_a_reason(

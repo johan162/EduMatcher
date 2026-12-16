@@ -171,7 +171,9 @@ Three normative consequences:
   `float()` coercion and `.get(field, parse_default)` fallbacks the hand-written
   payload performed, and nothing else. A parser that cannot read the system's own
   archive is useless, and every adoption depends on `from_dict` being a drop-in
-  for the hand-written equivalent.
+  for the hand-written equivalent. The one exception (For-Later L043, 2026-12):
+  a `ticks` field coerces with `as_ticks`, which raises `MessageValidationError`
+  for a fractional count instead of truncating it to a neighbouring price.
 - **`validate()` is the only place a rule is enforced.** A consumer reading
   historical data can choose leniency by calling `from_dict` alone, while every
   *producer* path is strict.

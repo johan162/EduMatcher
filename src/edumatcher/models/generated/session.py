@@ -303,6 +303,14 @@ _SESSION_TRANSITION_FIELDS: tuple[dict[str, Any], ...] = (
         "doc": "Describes the transition *after* this one, so the engine can publish a countdown target. A manual transition omits it, which clears any stale target the engine was holding.",
     },
     {
+        "name": "schedule_day",
+        "type": "string",
+        "unit": None,
+        "required": False,
+        "doc": "The day of the schedule this transition belongs to (YYYY-MM-DD), by the scheduler's clock: the simulated date when it runs accelerated. The engine keeps the day of the last PRE_OPEN, and a PRE_OPEN of a later day expires the resting DAY orders a close it missed would have ended (X62). A session that runs past midnight keeps its day, so its DAY orders survive a restart after midnight. A manual transition omits it and expires nothing.",
+        "constraints": {"max_len": 10},
+    },
+    {
         "name": "reply_to",
         "type": "nested",
         "unit": None,
@@ -318,6 +326,7 @@ class SessionTransition:
 
     to_state: str
     next: NextTransition | None = None
+    schedule_day: str = ""
     reply_to: ReplyTo | None = None
 
     def validate(self) -> None:
@@ -333,6 +342,10 @@ class SessionTransition:
             )
         if self.next is not None:
             self.next.validate()
+        if len(self.schedule_day) > 10:
+            raise MessageValidationError(
+                f"schedule_day: length {len(self.schedule_day)} exceeds max_len 10"
+            )
         if self.reply_to is not None:
             self.reply_to.validate()
 
@@ -347,6 +360,7 @@ class SessionTransition:
         return cls(
             to_state=str(p["to_state"]),
             next=None if p.get("next") is None else NextTransition.from_dict(p["next"]),
+            schedule_day=str(p.get("schedule_day", "")),
             reply_to=(
                 None if p.get("reply_to") is None else ReplyTo.from_dict(p["reply_to"])
             ),
@@ -359,6 +373,8 @@ class SessionTransition:
         }
         if self.next is not None:
             payload["next"] = self.next.to_dict()
+        if self.schedule_day:
+            payload["schedule_day"] = self.schedule_day
         if self.reply_to is not None:
             payload["reply_to"] = self.reply_to.to_dict()
         return payload

@@ -7,6 +7,7 @@ the engine really published.
 
 from __future__ import annotations
 
+import logging
 import socket
 import time
 from collections import deque
@@ -665,3 +666,49 @@ class TestInboundSequence:
         bridge.send(s, heartbeat_frame(0xFFFFFFFF), raw=True)
         bridge.send(s, heartbeat_frame(1), raw=True)
         assert s in bridge.gw._clients.values() and not s.closing
+
+
+def test_an_engine_restart_releases_a_logon_still_on_its_way(
+    bridge: BalfBridge,
+) -> None:
+    """WP-MN11 (X69): a LOGON sent while the engine was down waits in the
+    socket and reaches the restarted engine, which accepts it. Closing that
+    session at the restart must send a disconnect behind the logon, or the
+    engine holds the ID until its heartbeat timeout."""
+    s = bridge.connect("GW01")
+    s.in_buffer.extend(logon_frame("GW01"))
+    bridge.gw._drain_frames(s)
+    assert s.auth_pending  # the engine is down: no answer
+    bridge.gw._handle_engine_restart()
+    sent = [(t, p["gateway_id"]) for t, p in map(decode, bridge.push.sent)]
+    assert sent == [("system.gateway_connect", "GW01"), ("system.gateway_disconnect", "GW01")]  # fmt: skip
+
+
+def test_the_gateway_says_when_the_sessions_closed_at_a_restart_are_back(
+    bridge: BalfBridge, caplog: pytest.LogCaptureFixture
+) -> None:
+    """WP-MN18: the closed IDs are watched until each has logged on again."""
+    bridge.logon("GW01")
+    with caplog.at_level(logging.INFO, logger="edumatcher.gateway_restart"):
+        bridge.gw._handle_engine_restart()
+        bridge.gw._flush_client_writes()  # the LOGOUT goes out, the session ends
+        bridge.pump()
+        # A restarted engine holds no sessions; this one must forget GW01.
+        bridge.engine._dispatch_pull_message(
+            "system.gateway_disconnect", {"gateway_id": "GW01"}
+        )
+        bridge.logon("GW01")
+    back = [r.getMessage() for r in caplog.records if r.name == "edumatcher.gateway_restart"]  # fmt: skip
+    assert len(back) == 1 and back[0].startswith(
+        "BALF: all 1 session(s) closed at the engine restart are back in"
+    )
+
+
+def test_the_order_round_trip_is_published(bridge: BalfBridge) -> None:
+    """WP-MN20: an ack for an order this gateway forwarded 150 ms ago."""
+    from tests.test_gateway_ack_latency import ack, gauges
+
+    bridge.logon("GW01")
+    bridge.sub.queue.append(ack("GW01", 150))
+    bridge.gw._poll_engine_events()
+    assert 150 <= gauges(bridge.gw.metric_samples())["gwy.order_ack_ms_max"] < 1_000

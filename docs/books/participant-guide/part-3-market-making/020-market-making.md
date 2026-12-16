@@ -402,8 +402,13 @@ The `seed_once` field controls whether a seed is a **one-off primer** or a
 
 | `seed_once` | When is the seed injected? | Typical use |
 |---|---|---|
-| `true` *(default)* | Only when this gateway/symbol does **not** already have an active quote restored from a previous session — never again once a live quote for it exists | Initial liquidity for a brand-new symbol; the MM takes over once its quote is actually resting |
+| `true` *(default)* | At startup only when this gateway/symbol does **not** already have an active quote restored from a previous session | Initial liquidity for a brand-new symbol; the MM takes over once its quote is actually resting |
 | `false` | On **every startup**, regardless of whether a quote already exists for this gateway/symbol | Demo setups where a specific spread must always be the opening quote |
+
+Either way, at every `PRE_OPEN` the engine seeds again each pair that has no
+live quote — typically the `DAY` quotes the close ended — so each trading day
+opens with a quote. A seed placed after the symbol has traded keeps its
+configured spread and sizes but is centred on the last trade price.
 
 **Detection is based on live quote presence, not on trading history**: at
 startup the engine first restores any quote legs that survived the previous
@@ -485,8 +490,9 @@ maker.
 
 A process exit — clean or otherwise — is **not** a day boundary. Quote legs
 persist across a restart by the same rule as any other order: `TIF=GTC`
-unconditionally, `TIF=DAY` only if the restart happens on the same business
-day it rested on (machine-local calendar date). The table below summarises
+unconditionally, `TIF=DAY` until its session ends (at the close or, if the
+engine was down over the close, at the next day's `PRE_OPEN`, where the seed
+then fires again). The table below summarises
 the full session-boundary behaviour:
 
 | Component                                    | Saved at shutdown?      | Next-startup behaviour                                                    |
@@ -494,9 +500,8 @@ the full session-boundary behaviour:
 | GTC participant orders                        | Yes → `gtc_orders.json`  | Restored into book before seed injection                                   |
 | GTC combo parent state                        | Yes → `gtc_combos.json`  | Restored; parent-child links rebuilt                                       |
 | Book stats (OHLCV, last prices)                | Yes → `book_stats.json`  | Restored; used for `last_buy_price`/`last_sell_price`/`prev_close` only    |
-| DAY participant orders (same business day)     | Yes → `gtc_orders.json`  | Restored into book before seed injection                                   |
-| DAY participant orders (from a prior business day) | Yes → `gtc_orders.json` (until the next restart discards it) | Discarded at restore time, logged at `INFO` |
-| MM quote legs (any `tif`, same business day if `DAY`) | Yes → `gtc_orders.json`, `QuoteIndex` rebuilt | Restored as a live, quote-managed quote — no re-seed if `seed_once: true`   |
+| DAY participant orders                        | Yes → `gtc_orders.json`  | Restored into book before seed injection; if the engine missed their close, expired at the next day's `PRE_OPEN` |
+| MM quote legs (any `tif`)                     | Yes → `gtc_orders.json`, `QuoteIndex` rebuilt | Restored as a live, quote-managed quote — no re-seed if `seed_once: true`; a `DAY` quote whose close was missed expires at the next day's `PRE_OPEN` and the seed fires then |
 | MM seed quotes (`seed_once: true`, no active quote restored) | — | Injected fresh                                                             |
 | MM seed quotes (`seed_once: false`)            | —                        | Re-injected on every startup regardless of what was restored               |
 
@@ -522,7 +527,7 @@ quote seeding.
 
 | `tif` value *(default `DAY`)* | Behaviour during the session                                    | Cross-restart behaviour                                                                          |
 |-------------------------------|-------------------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| `DAY`                          | Quote expires at end of trading day (scheduler-driven `CLOSED`, not a process exit): `order.expired` for each leg, then `quote.status CANCELLED` (reason `"Expired"`) | Survives a restart within the same business day; discarded at restore if the business day has rolled over |
+| `DAY`                          | Quote expires at end of trading day (scheduler-driven `CLOSED`, not a process exit): `order.expired` for each leg, then `quote.status CANCELLED` (reason `"Expired"`) | Survives a restart within its session; if the engine was down over the close, expires at the next day's `PRE_OPEN` and the seed fires again |
 | `GTC`                          | Quote survives an ATC/session reset within the same engine run    | Survives every restart unconditionally, regardless of business day                                 |
 
 Both values now behave the same as an ordinary participant order at the same

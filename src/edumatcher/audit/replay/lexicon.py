@@ -190,7 +190,7 @@ PHRASES: Mapping[str, Mapping[str, str]] = {
         # system.book_checkpoint
         "STARTUP": "at engine startup",
         "PHASE": "at a session transition",
-        "EOD": "at shutdown",
+        "SHUTDOWN": "at shutdown",
         "SCHEDULED": "on schedule",
         # system.quote_seed_skipped
         "ACTIVE_QUOTE_RESTORED": "because an active quote was restored",

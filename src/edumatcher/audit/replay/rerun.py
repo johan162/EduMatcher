@@ -27,7 +27,7 @@ with what the live engine published for that command (its ``chain``):
   re-run with the run's engine version for a determinism verdict.
 - Final book: the re-run's resting book at the end is the live engine's
   persisted book (``gtc_orders.json``) -- compared only when the trail's last
-  run ends with the engine's shutdown (its ``EOD`` book checkpoints), and only
+  run ends with the engine's shutdown (its ``SHUTDOWN`` book checkpoints), and only
   for the orders the engine persists (``GTC`` and ``DAY``). While the engine
   runs, that file is its last periodic checkpoint, up to seconds older than
   the trail, and every order in between would be a false difference.
@@ -155,6 +155,10 @@ _STATE = (
 )
 #: Clock readings, never equal between runs.
 _TIME_KEYS = frozenset({"ts_ns", "ts", "removed_at_ns", "resume_at_ns"})
+#: Id lists in the order a mass cancel took the orders, which follows a
+#: book's per-gateway list, not matching (a restored book lists them in its
+#: checkpoint's order, X84): compared as sets.
+_UNORDERED_IDS = frozenset({"cancelled_order_ids", "cancelled_quote_order_ids"})
 #: The pseudo-command for a circuit breaker's timer firing on one symbol.
 BREAKER_TIMER = "circuit_breaker.timer"
 _TIMER_STARTS = (PREFIX_CIRCUIT_BREAKER_RESUME, PREFIX_CIRCUIT_BREAKER_EXTEND)
@@ -167,7 +171,7 @@ _HEARTBEAT_REASON = "heartbeat_timeout"
 RESTART = "engine.restart"
 #: The book checkpoint reason of the engine's shutdown (``Engine._shutdown``
 #: publishes them after persisting ``gtc_orders.json``).
-_SHUTDOWN_CHECKPOINT = "EOD"
+_SHUTDOWN_CHECKPOINT = "SHUTDOWN"
 #: The orders ``Engine._resting_gtc_orders`` persists.
 _PERSISTED_TIFS = (TIF.GTC, TIF.DAY)
 #: A checkpoint's order lists, and what of each order a restart must keep
@@ -354,6 +358,8 @@ def _diff(ids: _Ids, rerun: Any, live: Any, path: str) -> list[str]:
     if isinstance(rerun, list) and isinstance(live, list):
         if len(rerun) != len(live):
             return [f"{path}: {len(rerun)} items, live {len(live)}"]
+        if path.rsplit(".", 1)[-1] in _UNORDERED_IDS:
+            return _diff_id_sets(ids, rerun, live, path)
         return [
             d
             for i, (a, b) in enumerate(zip(rerun, live))
@@ -368,6 +374,26 @@ def _diff(ids: _Ids, rerun: Any, live: Any, path: str) -> list[str]:
     if rerun != live:
         return [f"{path}: {rerun!r} != {live!r}"]
     return []
+
+
+def _diff_id_sets(ids: _Ids, rerun: list[Any], live: list[Any], path: str) -> list[str]:
+    """Two id lists of one length as sets: each re-run id meets the live id
+    it is bound to, or the same id (an order both runs hold, such as one
+    restored from a checkpoint); the ids left over on both sides are bound
+    pairwise in their order, as ``_align`` places unbound ids."""
+    left = list(map(str, live))
+    unmatched: list[str] = []
+    for r in map(str, rerun):
+        mine = ids.to_live.get(r, r if r not in ids.to_rerun else None)
+        if mine is not None and mine in left:
+            left.remove(mine)
+        else:
+            unmatched.append(r)
+    return [
+        f"{path}: {r} is not {theirs}"
+        for r, theirs in zip(unmatched, left)
+        if not ids.same(r, theirs)
+    ]
 
 
 def _compare(
@@ -403,9 +429,10 @@ def _align(
     rerun: list[tuple[str, dict[str, Any]]],
     live: list[tuple[str, dict[str, Any]]],
 ) -> list[tuple[str, dict[str, Any]]] | None:
-    """*rerun* in *live*'s order: each already-bound order id at the place
-    live has it, the unbound ones in the remaining places as they came.
-    None when a bound id is not in *live* (a real difference)."""
+    """*rerun* in *live*'s order: each already-bound order id, and each id
+    both name alike and neither has bound elsewhere, at the place live has
+    it; the unbound ones in the remaining places as they came. None when a
+    bound id is not in *live* (a real difference)."""
     where = {str(p.get("order_id")): k for k, (_, p) in enumerate(live)}
     out: list[tuple[str, dict[str, Any]] | None] = [None] * len(live)
     unbound = []
@@ -413,11 +440,16 @@ def _align(
         oid = str(msg[1].get("order_id"))
         if oid in ids.to_live:
             k = where.get(ids.to_live[oid])
-            if k is None or out[k] is not None:
-                return None
-            out[k] = msg
+        elif oid in where and oid not in ids.to_rerun:
+            # An order both runs hold under the same id, never bound: one
+            # restored from a checkpoint (X84).
+            k = where[oid]
         else:
             unbound.append(msg)
+            continue
+        if k is None or out[k] is not None:
+            return None
+        out[k] = msg
     free = iter(unbound)
     return [m if m is not None else next(free) for m in out]
 
@@ -446,6 +478,7 @@ def _state_files(state: Path) -> Any:
         GTC_ORDERS_FILE=state / "gtc_orders.json",
         GTC_COMBOS_FILE=state / "gtc_combos.json",
         BOOK_STATS_FILE=state / "book_stats.json",
+        SCHEDULE_DAY_FILE=state / "schedule_day.json",
     )
 
 
@@ -758,7 +791,7 @@ def inputs(
     the one before (nothing was published meanwhile).
 
     *eod* is called for each book checkpoint of the engine's shutdown
-    (reason ``EOD``), so a caller can tell whether the trail's last run
+    (reason ``SHUTDOWN``), so a caller can tell whether the trail's last run
     ended with one; a line whose payload does not parse is
     :class:`Unavailable`, naming it (``rawlines.body``)."""
     commands = command_topics()
@@ -767,6 +800,10 @@ def inputs(
     told: dict[str, Any] = {"checkpoints": {}, "recovery": None}
     command: tuple[str, str, dict[str, Any], str] | None = None
     live: Live = []
+    #: Book snapshots the current command published (X67: a new day's PRE_OPEN
+    #: seeds the market makers and publishes their books before
+    #: ``session.state``): compared once the command is complete.
+    books: list[Input] = []
     unit: tuple[str, Live, str, dict[str, Any] | None] | None = None
     eseq: int | None = None
     previous: str | None = None  # the last engine line's topic
@@ -822,6 +859,8 @@ def inputs(
                 yield "startup", "", told, startup, ln.ts
             if command is not None:
                 yield command[0], command[1], command[2], live, command[3]
+                yield from books
+                books.clear()
                 command = None
             if unit is not None:
                 yield unit_input(unit)
@@ -832,9 +871,18 @@ def inputs(
         if ln.topic in commands and startup is not None:
             yield "startup", "", told, startup, ln.ts
             startup = None
+        if (
+            ln.topic.startswith(PREFIX_BOOK_SNAPSHOT)
+            and command is not None
+            and ln.chain == command[1]
+        ):
+            books.append((ln.topic, "", body(ln), [], ln.ts))
+            continue
         if ln.topic in commands or ln.topic.startswith(PREFIX_BOOK_SNAPSHOT):
             if command is not None:
                 yield command[0], command[1], command[2], live, command[3]
+                yield from books
+                books.clear()
                 command = None
             if unit is not None:
                 yield unit_input(unit)
@@ -855,6 +903,8 @@ def inputs(
                 # cancels that follow are one unit, with no command behind it.
                 if command is not None:
                     yield command[0], command[1], command[2], live, command[3]
+                    yield from books
+                    books.clear()
                     command = None
                 if unit is not None:
                     yield unit_input(unit)
@@ -888,6 +938,8 @@ def inputs(
         # engine finishes one input before the next), and a new unit begins.
         if command is not None:
             yield command[0], command[1], command[2], live, command[3]
+            yield from books
+            books.clear()
             command = None
         if unit is not None and unit[0] != ln.chain:
             yield unit_input(unit)
@@ -899,6 +951,8 @@ def inputs(
         yield "startup", "", told, startup, ""
     if command is not None:
         yield command[0], command[1], command[2], live, command[3]
+        yield from books
+        books.clear()
     if unit is not None:
         yield unit_input(unit)
 
@@ -949,6 +1003,7 @@ def fresh_engine(
         mock.patch.object(engine_main, "GTC_ORDERS_FILE", state_dir / "gtc_orders.json"),  # fmt: skip
         mock.patch.object(engine_main, "GTC_COMBOS_FILE", state_dir / "gtc_combos.json"),  # fmt: skip
         mock.patch.object(engine_main, "BOOK_STATS_FILE", state_dir / "book_stats.json"),  # fmt: skip
+        mock.patch.object(engine_main, "SCHEDULE_DAY_FILE", state_dir / "schedule_day.json"),  # fmt: skip
         mock.patch.object(engine_main, "datetime", _Clock),
     ):
         engine = engine_main.Engine(config_path=None)

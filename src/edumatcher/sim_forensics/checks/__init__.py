@@ -15,6 +15,7 @@ from edumatcher.sim_forensics.checks import (  # noqa: F401
     persistence,
     quotes,
     rerun,
+    restarts,
     trades,
 )
 
@@ -33,5 +34,6 @@ __all__ = [
     "persistence",
     "quotes",
     "rerun",
+    "restarts",
     "trades",
 ]

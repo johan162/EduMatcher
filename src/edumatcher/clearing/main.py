@@ -62,7 +62,7 @@ from rich.console import Console
 from rich.table import Table
 
 from edumatcher.config_artifact import exit_on_config_error
-from edumatcher.health import HealthReporter, counter
+from edumatcher.health import HealthReporter, counter, gauge
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.clearing.ledger import Ledger, trade_date
 from edumatcher.clearing.store import (
@@ -95,6 +95,7 @@ from edumatcher.models.generated.session import SessionState, TOPIC_SESSION_STAT
 from edumatcher.models.feed_schema import (
     TradeExecutedPayload,
 )
+from edumatcher.models.envelope import ulid_millis
 from edumatcher.models.message import decode, decode_envelope
 from edumatcher.models.trade import Trade
 from edumatcher.models.generated.trade import TOPIC_TRADE_EXECUTED
@@ -274,6 +275,9 @@ class ClearingProcess:
         # whichever thread flushes and read on the loop thread: an int.
         self._reporter: HealthReporter | None = None
         self._trades_settled = 0
+        #: Age of the oldest engine message received since the last sample
+        #: (WP-MN21): how far behind the feed this process runs.
+        self._feed_lag_ms = 0.0
         #: The latest connect time per gateway seen by this process. Nothing
         #: here reads it (gateway_sessions is the record, CL-M5); the test
         #: harness uses it as its readiness probe.
@@ -474,10 +478,14 @@ class ClearingProcess:
         self._reporter = reporter
 
     def metric_samples(self) -> list[MetricSample]:
-        """Design §8.5: trades persisted to clearing.db since start."""
+        """Design §8.5: trades persisted to clearing.db since start, and
+        feed_lag_ms: the age of the oldest message received since the
+        previous sample (0 when idle), as pm-stats reports it."""
+        lag, self._feed_lag_ms = self._feed_lag_ms, 0.0
         return [
             counter("clearing.trades_settled", self._trades_settled),
             counter("clearing.flush_failures", self._flush_failures),
+            gauge("clearing.feed_lag_ms", round(lag)),
         ]
 
     def stop(self) -> None:
@@ -546,7 +554,16 @@ class ClearingProcess:
                     break
                 continue
 
-            self._handle_message(sub.recv_multipart())
+            self.receive(sub.recv_multipart())
+
+    def receive(self, frames: list[bytes]) -> None:
+        """One message off the live feed: noted for the feed lag, then
+        handled. ``replay`` skips the lag: its messages are old by design."""
+        env = decode_envelope(frames)
+        sent_ms = None if env is None else ulid_millis(env.msg_id)
+        if sent_ms is not None:
+            self._feed_lag_ms = max(self._feed_lag_ms, time.time() * 1000 - sent_ms)
+        self._handle_message(frames)
 
     def _handle_message(self, frames: list[bytes]) -> None:
         """Decode and act on one message from the feed."""
@@ -1389,6 +1406,9 @@ def main() -> None:
     if args.sql_trace:
         _enable_sql_trace_logging()
     log.info("starting pm-clearing with log level %s", logging.getLevelName(level))
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
 
     if not (1 <= args.flush_size <= 100):
         parser.error("--flush-size must be 1..100")

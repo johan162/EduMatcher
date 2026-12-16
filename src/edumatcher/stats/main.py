@@ -2872,6 +2872,9 @@ def main() -> None:
     if args.sql_trace:
         _enable_sql_trace_logging()
     log.info("starting pm-stats with log level %s", logging.getLevelName(log_level))
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
     log.debug(
         "resolved stats config: db=%s snapshot_interval=%s",
         args.db,

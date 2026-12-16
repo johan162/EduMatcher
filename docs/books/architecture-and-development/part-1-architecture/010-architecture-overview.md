@@ -561,8 +561,10 @@ EduMatcher has two distinct gateway roles:
 log each participant on with `system.gateway_connect`, and receive personalised
 events on their subscribed `order.*`, `quote.*` and `system.*` topics. The
 network-facing ones — `pm-alf-gwy` (ALF), `pm-balf-gwy` (BALF) and `pm-api-gwy`
-(REST/WebSocket) — authenticate remote clients against the `participants`
-allowlist and its keys. `pm-alf-console`, `pm-admin` and `pm-mm-bot` run on the
+(REST/WebSocket) — admit only participants in the `participants` allowlist;
+`pm-api-gwy` alone also asks for a secret, an API key, while ALF and BALF take
+the participant id as given (see
+[Network exposure and trust](../../operator-setup/part-3-run/010-running-the-exchange.md#network-exposure-and-trust)). `pm-alf-console`, `pm-admin` and `pm-mm-bot` run on the
 exchange host and talk to the engine directly.
 
 **Protocol bridges** (`pm-md-gwy`, `pm-ralf-gwy`, `pm-dc-gwy`) subscribe to an
@@ -1401,9 +1403,10 @@ subscriber **data stores**, written continuously during the session.
 
 | File / store | Written by | Cadence | Survives restart? | Purpose |
 |---|---|---|---|---|
-| `gtc_orders.json` | engine | every 10 s · shutdown | reloaded at startup | resting GTC and DAY orders (queue priority preserved; a DAY order whose business day has passed is dropped at startup) |
+| `gtc_orders.json` | engine | every 10 s · shutdown | reloaded at startup | resting GTC and DAY orders (queue priority preserved; a DAY order ends with its session, see `schedule_day.json`) |
 | `gtc_combos.json` | engine | every 10 s · shutdown | reloaded at startup | live combo parents and their child links |
-| `book_stats.json` | engine | every 10 s · shutdown | reloaded at startup | last buy/sell price per symbol; reseeds collar & circuit-breaker references at the next open; each breaker's reference window (`cb_window`), taken back by a same-day restart |
+| `schedule_day.json` | engine | every 10 s · shutdown | reloaded at startup | the schedule day of the last scheduler-driven `PRE_OPEN`; a `PRE_OPEN` of a later day expires DAY orders whose close the engine missed |
+| `book_stats.json` | engine | every 10 s · shutdown | reloaded at startup | last buy/sell price per symbol; reseeds collar & circuit-breaker references at the next open; each breaker's reference window (`cb_window`), taken back by a restart within the session |
 | `stats.db` (SQLite) | pm-stats | per trade · snapshot every 15 min · EOD · every index.update tick | accumulates | OHLCV, intraday snapshots, trade log, index level snapshots & daily OHLC |
 | `clearing.db` (SQLite) | pm-clearing | per trade · connect/disconnect · EOD | accumulates | positions, VWAP, realised/unrealised P&L |
 | `audit.log` | pm-audit | continuous (rotating) | accumulates | full chronological event trail |
@@ -1436,10 +1439,12 @@ sequenceDiagram
 At startup the engine reloads `gtc_orders.json` / `gtc_combos.json`, restoring the orders
 of each symbol **in their saved `arrival_seq` order** so queue priority is
 unchanged, and reseeds
-each symbol's collar and circuit-breaker reference from `book_stats.json` — on
-the same business day the breaker takes back its whole reference window (the
-trades its reference averages), so a restart halts where an uninterrupted
-engine would. A market maker's seeded combo restored live is not seeded again.
+each symbol's collar and circuit-breaker reference from `book_stats.json` — within
+the session the breaker takes back its whole reference window (the trades its
+reference averages), so a restart halts where an uninterrupted engine would. With
+sessions that holds until the first `PRE_OPEN` of a new day after the restart,
+which centres the collars on the last trade and seeds the breakers from the last
+price; without sessions, until the calendar date changes. A market maker's seeded combo restored live is not seeded again.
 
 **Idempotency and gap detection** guard the accumulating stores: trade events are
 inserted with `INSERT OR IGNORE` on trade id, so a replayed or duplicated event is
@@ -1451,8 +1456,9 @@ hard kill, and messages still queued for a stalled subscriber are lost even on a
 clean stop (see [What ZeroMQ does with unsent messages at exit](015-message-architecture.md#what-zeromq-does-with-unsent-messages-at-exit)).
 A `SIGKILL` skips the shutdown sequence, so the book comes back from the last
 periodic checkpoint: up to 10 seconds of changes are lost. A process restart is
-not a day boundary — DAY orders are saved and restored, and dropped only when
-their business day has passed. Trade ids are `{run_seq:06d}-{n:09d}`: the run
+not a day boundary — DAY orders are saved and restored, and end with their
+session: at its close, or at the next day's `PRE_OPEN` if the engine was down
+over the close. Trade ids are `{run_seq:06d}-{n:09d}`: the run
 sequence is persisted (`engine_run_seq.json` in the data directory) and bumped at every
 start, so trade ids stay unique across restarts.
 
@@ -1505,7 +1511,7 @@ Replay itself exists only at the external edges: CALF `replay_window_sec`, RALF
 |---------|--------|--------------------------------|
 | Slow / stalled subscriber | PUB drops its messages past its HWM (silent) | deep `RCVHWM` on recorders and gateways; gaps counted from `seq`/`eseq`; external feeds replay |
 | Engine crash (hard) | whole exchange down; in-flight messages lost; book changes since the last checkpoint lost (at most 10 s) | single-writer SPOF by design; no HA. The book is checkpointed every 10 s |
-| Engine restart (clean) | resting GTC and DAY orders, combos, halts and breaker windows restored; a DAY order whose business day has passed is dropped; trade ids continue under a new run sequence; gateways close their sessions on `system.startup_recovery` so clients log on again | ordered shutdown + startup reload |
+| Engine restart (clean) | resting GTC and DAY orders, combos, halts and breaker windows restored; a DAY order whose session closed while the engine was down expires at the next day's `PRE_OPEN`; trade ids continue under a new run sequence; gateways close their sessions on `system.startup_recovery` (or, if they missed it, at their 5-second session probe) so clients log on again | ordered shutdown + startup reload |
 | Subscriber crash | isolated — engine and other consumers unaffected | reconnects and resumes; misses what was published meanwhile (pm-clearing warm-starts from `clearing.db` and can rebuild from the audit trail) |
 | Gateway disconnect | per-gateway `disconnect_behaviour` (`CANCEL_QUOTES_ONLY` default / `CANCEL_ALL` / `LEAVE_ALL`) | configured per gateway; a silent gateway is disconnected after three missed heartbeats |
 | Malformed message on :5555 | counted and discarded; `system.diagnostic` published | the receive is guarded; the loop continues |

@@ -49,7 +49,7 @@ over 300 gateways and 30 symbols, which is the open-burst size noted in the
 2026-11-07 sim run. The other findings are by inspection, with line numbers
 given.
 
-Status: **Done, uncommitted (2026-11-15).** All eight WPs implemented; Q1–Q5 taken as recommended (a), with one deviation in WP-AGW05 to confirm (§7, Q4).
+Status: **Done, uncommitted (2026-11-15).** All eight WPs implemented; Q1–Q5 taken as recommended (a), with one deviation in WP-AGW05 (§7, Q4), confirmed by Johan 2026-12-16 (v1.0 release plan R-D5).
 
 ---
 
@@ -569,7 +569,8 @@ cost O(live orders). Route reply topics past both fan-outs.
 recommendations). Q4 was implemented with `503 ENGINE_UNAVAILABLE` instead of
 `503 ENGINE_TIMEOUT`, because clients read `ENGINE_TIMEOUT` on a write as
 "sent, outcome late" and a role lookup happens before anything is sent; see
-the WP-AGW05 outcome. To confirm.
+the WP-AGW05 outcome. Confirmed by Johan 2026-12-16 (v1.0 release plan
+R-D5).
 
 ## 8. Work packages
 
@@ -889,7 +890,8 @@ lookup runs before the command is sent, so that toast would have been false.
 nothing was sent. Transient; retry", which is exactly the case, and it is
 already a code every route declares, so no route's contract changes. The
 substance of Q4 (a 503, not cached, no refusal recorded, cache cleared on
-`startup_recovery`) is as decided. **To confirm with the user.**
+`startup_recovery`) is as decided. **Confirmed by Johan 2026-12-16** (v1.0
+release plan R-D5).
 
 Changes: `EngineClient.resolve_role` raises that 503 on timeout and caches
 nothing; `system.startup_recovery` clears `_role_cache` beside

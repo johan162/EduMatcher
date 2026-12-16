@@ -1021,6 +1021,18 @@ against the same persistence file and the same restore-time code path.
 
 ## 13. Revised TIF=DAY Design — Persist and Purge on Business-Day Boundary
 
+> **Superseded for `sessions_enabled: true` (X62, 2026-12-13).** The
+> restore-time calendar check below dropped every DAY order entered before
+> midnight when the engine restarted inside a session that ran past midnight
+> (wp19 soak, E6). With sessions the restore now keeps every DAY order. The
+> scheduler names the schedule day on each `session.transition`
+> (`schedule_day`), the engine checkpoints the day of its last PRE_OPEN in
+> `schedule_day.json`, and a PRE_OPEN of a later day expires the DAY orders
+> whose close the engine missed (with `order.expired`) and seeds the market
+> makers again. A manual PRE_OPEN, which names no day, expires the DAY orders
+> of an earlier calendar date. With sessions disabled the check below still
+> applies unchanged. See `EduMatcher-Midnight-Workplan.md`.
+
 ### 13.1 Scope decision, agreed up front
 
 This section fixes the **process-restart** case for `TIF=DAY` orders in

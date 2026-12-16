@@ -176,12 +176,17 @@ class AlfTransport:
         return conn
 
     def connect(self, gateway_ids: list[str], timeout: float) -> set[str]:
+        """Log every participant on; return those that are up. The others
+        (unreachable, refused, too slow) stay as lost sessions that
+        ``maintain`` keeps retrying, like a session lost later (WP-AIS06)."""
         now = time.monotonic()
         pending: dict[str, AlfConnection] = {}
         for gw in gateway_ids:
             conn = self._open(gw, now)
             if conn is not None:
                 pending[gw] = conn
+            else:
+                self._lost(gw, AlfConnection(self.host, self.port, gw, client=CLIENT_NAME, feed="ORDERS"), now)  # fmt: skip
         accepted: set[str] = set()
         deadline = time.monotonic() + timeout
         while pending and time.monotonic() < deadline:
@@ -200,12 +205,18 @@ class AlfTransport:
                     self._sessions[gw] = _Session(conn)
                     del pending[gw]
                 elif not conn.is_open:
+                    self._lost(gw, conn, now)
                     del pending[gw]
             time.sleep(0.01)
         for gw, conn in pending.items():
             log.error("[%s] no logon within %.0fs", gw, timeout)
             conn.close(say_bye=False)
+            self._lost(gw, conn, now)
         return accepted
+
+    def _lost(self, gw: str, conn: AlfConnection, now: float) -> None:
+        """A participant not logged on at start: retried by ``maintain``."""
+        self._sessions[gw] = _Session(conn, lost=True, retry_at=now + RECONNECT_MIN)
 
     def disconnect(self, gateway_ids: list[str]) -> None:
         for gw in gateway_ids:
@@ -340,6 +351,14 @@ class AlfTransport:
                     s.lost = False
                     s.backoff = RECONNECT_MIN
                     log.info("[%s] ALF session restored", gw)
+                    # The agent forgets its orders on every reconnect, but
+                    # it cannot tell what became of them: a restarted engine
+                    # restores them, a gateway closing the session while the
+                    # engine was down never says so (X72, X76). KILL first on
+                    # the new session, before any order the agent sends; after
+                    # a CANCEL_ALL it finds nothing (WP-MN16/MN28, D6, D8).
+                    conn.send(alf.kill(), now)
+                    conn.flush()
                     out.append((gw, SessionEvent(up=True)))
                 continue
             if not s.lost:
@@ -412,16 +431,23 @@ class AlfTransport:
             # A command the gateway refused before it reached the engine.
             tag = m.get("TAG") or None
             if tag is None:
-                log.warning("ALF error: %s %s", m.get("CODE"), m.get("DETAIL"))
+                log.warning(
+                    "[%s] ALF error: %s %s",
+                    s.conn.gateway_id,
+                    m.get("CODE"),
+                    m.get("DETAIL"),
+                )
                 return None
-            is_cancel = tag.startswith(CANCEL_RTAG_PREFIX)
+            # A refused AMEND or CANCEL names its RTAG, prefixed by what it
+            # was; anything else names the order's (or the OCO's) own tag.
+            is_request = tag.startswith((CANCEL_RTAG_PREFIX, AMEND_RTAG_PREFIX))
             return AckEvent(
                 order_id=None,
-                tag=None if is_cancel else tag,
+                tag=None if is_request else tag,
                 accepted=False,
                 code=m.get("REJECT_CODE") or m.get("CODE") or None,
                 reason=m.get("DETAIL"),
-                request_tag=tag if is_cancel else None,
+                request_tag=tag if is_request else None,
             )
         if t == "POSITION":
             s.positions = {}

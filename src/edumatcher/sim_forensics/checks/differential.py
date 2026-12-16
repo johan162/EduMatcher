@@ -23,7 +23,10 @@ makes every later one likely).
   -- priority order, quantities, armed stops and their triggers, the
   circuit breakers' reference windows, OCO, quote and combo links -- and
   its outputs for the next ``_E6_SPAN`` commands. Numbers a restart assigns
-  afresh (``priority_seq``, ``auction_id``) are not compared.
+  afresh (``priority_seq``, ``auction_id``) are not compared. What a restart
+  changes by design is left out and counted in the note: a market maker's
+  quote or combo seeded again (X63), a breaker halt the restart ended, and
+  collars and breakers a new day after the restart starts afresh (WP-MN02).
 - **E7, metamorphic.** (a) Gateways swapped within groups of identical
   configuration, and every order id renamed; (b) every price of every
   symbol shifted up by ``_E7_SHIFT`` ticks. Collars and circuit breakers
@@ -77,6 +80,7 @@ from edumatcher.engine.circuit_breaker import CircuitBreakerState
 from edumatcher.engine.collar import CollarConfig, CollarResult, validate_collar
 from edumatcher.engine.config_loader import EngineConfig
 from edumatcher.engine.order_book import _DEAD_STATUSES, OrderBook
+from edumatcher.engine.persistence import load_gtc_combos
 from edumatcher.models.combo import ComboStatus
 from edumatcher.models.trade import reset_trade_ids_for_tests, set_run_seq
 
@@ -368,9 +372,11 @@ def _breaker_state(e: engine_main.Engine, symbol: str) -> Any:
     return None if cb is None else (list(cb.trade_history), cb.reference_price)
 
 
-def _engine_state(e: engine_main.Engine, skip: set[str]) -> dict[str, Any]:
+def _engine_state(
+    e: engine_main.Engine, skip: set[str], skip_combos: set[str]
+) -> dict[str, Any]:
     """Links between orders the engine keeps outside its books (quotes of
-    the symbols in *skip* left out)."""
+    the symbols in *skip*, links to the combos in *skip_combos* left out)."""
     return {
         "OCO groups": sorted((k, tuple(v)) for k, v in e._oco_groups.items()),
         "quotes": sorted(
@@ -378,8 +384,38 @@ def _engine_state(e: engine_main.Engine, skip: set[str]) -> dict[str, Any]:
             for k, v in e._quote_index._index.items()
             if v.symbol not in skip
         ),
-        "combo links": sorted(e._order_to_combo.items()),
+        "combo links": sorted(
+            (k, v) for k, v in e._order_to_combo.items() if v not in skip_combos
+        ),
     }
+
+
+#: A mass cancel's id lists and the counts that go with them.
+_ID_LISTS = {"cancelled_order_ids": "cancelled_orders", "cancelled_quote_order_ids": "cancelled_quotes"}  # fmt: skip
+
+
+def _left_out(where: _Where, msgs: Msgs, books: set[str]) -> Msgs:
+    """*msgs* with the ids on *books* taken out of the id lists of each
+    message that names no symbol (a KILL's ack, its ``admin.action`` scope),
+    and their counts made to match."""
+
+    def strip(p: dict[str, Any]) -> dict[str, Any]:
+        out = dict(p)
+        for key, count in _ID_LISTS.items():
+            listed = p.get(key)
+            if isinstance(listed, list):
+                out[key] = [i for i in listed if where.of.get(str(i)) not in books]
+                if count in p:
+                    out[count] = len(out[key])
+        if isinstance(p.get("scope"), dict):
+            out["scope"] = strip(p["scope"])
+        return out
+
+    if not books:
+        return msgs
+    for _, p in msgs:
+        where.learn(p)
+    return [(t, p if where.symbol(p) is not None else strip(p)) for t, p in msgs]
 
 
 class _Recovery:
@@ -417,6 +453,10 @@ class _Recovery:
                 # Left out whole: a leg's refusal names neither its symbol
                 # nor the combo.
                 mine = ref = []
+            # A mass cancel's ack names no symbol: the orders it lists on
+            # books already left out are left out of it too (X84).
+            aside = {str(g) for g in self.lane.diverged if g is not None}
+            mine, ref = _left_out(self.run.where, mine, aside), _left_out(self.run.where, ref, aside)  # fmt: skip
             # A restart numbers each book's queue afresh: the order of the
             # queue is compared at the restart, not the numbers after it.
             self.run.compare("E6", self.lane, mine, ref, None, ignore=_RENUMBERED, restart=self.restarts, command=topic, chain=chain)  # fmt: skip
@@ -469,17 +509,40 @@ class _Recovery:
         lane = self.lane = _Lane(
             engine, sink, diverged=set[str | None](reseeded | ended)
         )
+        # A restart over a day change starts collars and breakers afresh at
+        # the next PRE_OPEN (WP-MN02); the uninterrupted engine keeps them.
+        afresh = engine._start_risk_afresh
+
+        def start_risk_afresh() -> None:
+            afresh()
+            started = set(engine._circuit_breakers) | set(engine._collars)
+            lane.diverged |= started
+            self.run.notes["E6"]["books started afresh at a new day after the restart (by design) not compared"] += len(started)  # fmt: skip
+
+        engine._start_risk_afresh = start_risk_afresh  # type: ignore[method-assign]
         self.tainted = set()
+        live = (ComboStatus.PENDING, ComboStatus.PARTIALLY_MATCHED)
         for c in ref._combos.values():
-            if c.status in (ComboStatus.PENDING, ComboStatus.PARTIALLY_MATCHED):
+            if c.status in live:
                 self.taint(c.combo_id, [leg.symbol for leg in c.legs])
+        # A market maker's combo the restart seeded again, where the close
+        # had ended the checkpoint's (X63): by design, as a re-seeded quote.
+        restored = {c.id for c in load_gtc_combos(state / "gtc_combos.json")}
+        seeded = [c for c in engine._combos.values() if c.status in live and c.id not in restored]  # fmt: skip
+        for c in seeded:
+            self.tainted.add(c.combo_id)
+            lane.diverged |= {leg.symbol for leg in c.legs}
+        if seeded:
+            self.run.notes["E6"]["combos re-seeded at a restart (by design) not compared"] += len(seeded)  # fmt: skip
+        skip_combos = {c.id for c in seeded}
         # Engine-wide links first: one finding each, never cut by the sample cap.
-        mine_e = _engine_state(engine, reseeded)
-        theirs_e = _engine_state(ref, reseeded)
+        mine_e = _engine_state(engine, reseeded, skip_combos)
+        theirs_e = _engine_state(ref, reseeded, skip_combos)
         for key in theirs_e:
             if mine_e[key] != theirs_e[key]:
                 lost = sorted(set(theirs_e[key]) - set(mine_e[key]))
-                self.run.flag("E6", restart=self.restarts, error=f"restored {key} differ", missing=len(lost), example=str(lost[:2])[:300])  # fmt: skip
+                extra = sorted(set(mine_e[key]) - set(theirs_e[key]))
+                self.run.flag("E6", restart=self.restarts, error=f"restored {key} differ", missing=len(lost), example=str(lost[:2])[:300], extra=len(extra), example_extra=str(extra[:2])[:300])  # fmt: skip
         for symbol in sorted(set(ref.books) - reseeded):
             mine = {**_book_state(engine.books[symbol]), "breaker window": _breaker_state(engine, symbol)} if symbol in engine.books else {}  # fmt: skip
             theirs = {**_book_state(ref.books[symbol]), "breaker window": _breaker_state(ref, symbol)}  # fmt: skip

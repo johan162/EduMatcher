@@ -332,9 +332,11 @@ the day closes as scheduled:
 WARNING edumatcher.scheduler.main - engine restarted; bringing it from CLOSED to the schedule
 ```
 
-It notices in two ways: the engine announces every start (`system.startup`),
-and if that announcement is missed, the next scheduled transition is refused
-and the engine then reports a phase it never announced. An operator's own
+It notices in three ways: the engine announces every start (`system.startup`);
+while it waits, the scheduler asks the engine's phase every 5 seconds, and a
+`CLOSED` it never saw announced is a restart; and the next scheduled
+transition is refused and the engine then reports a phase it never
+announced. An operator's own
 transitions (an early close, a phase frozen for an exercise) are announced,
 so the scheduler leaves them alone; it carries on with the schedule's next
 transition, which the engine may refuse from there.

@@ -262,27 +262,29 @@ with the app running locally against it — see
 
 ### Where your data directory actually is
 
-Every process — `pm-engine`, `pm-setup`, `pm-config-deploy`, the test suite,
-all of them — resolves one shared `DATA_DIR` (`edumatcher.config.DATA_DIR`)
+Every runtime process — `pm-engine`, `pm-setup`, `pm-config-deploy`,
+and the other services — resolves one shared `DATA_DIR` (`edumatcher.config.DATA_DIR`)
 and reads/writes everything under it: `ref_data/engine_config.yaml`,
 the compiled `ref_data/engine_config.json`, `gtc_orders.json`, the audit and
 stats databases, and so on. Which directory that is depends on how
 EduMatcher is running, and mixing the two up is a common source of
-"why doesn't my change do anything" / "why does pytest suddenly fail"
+"why doesn't my change do anything"
 confusion:
 
 | You are | `DATA_DIR` resolves to |
 |---|---|
-| Running from a source checkout (`poetry run ...`, or any test you run with `pytest`) | `<repo>/src/data/` — this is the **default in a dev environment** |
+| Running a process from a source checkout (`poetry run pm-engine`, for example) | `<repo>/src/data/` — this is the **default in a dev environment** |
 | Running an installed build (`pipx install edumatcher`, no source checkout) | `~/.local/share/edumatcher` |
 | Either of the above, with `EDUMATCHER_DATA_DIR` set | Whatever that variable points at — always wins |
+| Running the repository's pytest suite | A temporary directory created by `tests/conftest.py` before EduMatcher is imported |
 
 The detection is automatic and based on where `edumatcher/config.py` itself
 lives on disk (inside a `src/` directory means "source checkout"), not on
 how you invoke a command. So in this repository's normal poetry workflow,
 `src/data/ref_data/engine_config.json` is **the** compiled artifact every
-local process and every test that loads real config reads — there is no
-separate "test data dir" or "dev data dir" to keep in sync.
+local runtime process reads. The test suite deliberately uses its own data
+directory, so a clean clone needs no `src/data/` or locally deployed
+configuration to run tests, and tests do not alter a developer's exchange data.
 
 **Customizing the location:** export `EDUMATCHER_DATA_DIR=/some/path` before
 running any EduMatcher process; every process that reads `DATA_DIR` will
@@ -300,13 +302,15 @@ refuses to start against a stale or hand-edited copy of that file (it
 verifies a content digest recorded at compile time). If you change something
 about the compiled config's shape — add a field to `EngineConfig`, for
 instance — an artifact compiled by older code will fail that check under the
-new code with `ArtifactError: compiled config has been modified since it was
-compiled`. That is not corruption; it means `src/data/ref_data/engine_config.json`
+new code with `ArtifactError: compiled config is intact but was compiled
+against a different configuration schema … Nothing has been edited`. That is
+not corruption; it means `src/data/ref_data/engine_config.json`
 in your checkout needs recompiling: run `poetry run pm-config-deploy --example
 <name>` (or `pm-setup --force`) again so it's rebuilt under the current code.
-This is *exactly* the situation a full local `pytest` run will hit right
-after pulling a change that touches the compiled config's shape — the
-failures are pointing at `src/data/`, not at the test files.
+`compiled config has been modified since it was compiled` means what it says:
+someone edited the deployed file; edit the source and deploy instead.
+This affects locally run services, not the isolated data directory used by
+the repository's pytest suite.
 
 The three config commands divide up as: **`pm-config-gen`** authors a fresh
 `engine_config.yaml` from high-level CLI inputs (symbol count, gateways,

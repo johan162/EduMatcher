@@ -27,7 +27,8 @@ from edumatcher.ai_trader.preset import (
 from edumatcher.ai_trader.transport import AlfTransport
 from edumatcher.ai_trader.worker import AgentSpec, Worker
 from edumatcher.alf_gwy.config import load_default_alf_gateway_config
-from edumatcher.config import EDUMATCHER_ENGINE_HOST
+from edumatcher.ai_trader.swarm import not_cancel_all
+from edumatcher.config import EDUMATCHER_ENGINE_HOST, ENGINE_CONFIG_FILE
 from edumatcher.log_srv.config import (
     load_default_log_client_config,
     load_default_log_server_config,
@@ -205,6 +206,13 @@ def main() -> None:
         raise SystemExit(f"pm-ai-trader: {exc}") from exc
     symbols = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
     spec = AgentSpec(str(args.id).upper(), preset, symbols, int(args.seed))
+    if not_cancel_all([spec.gateway_id], ENGINE_CONFIG_FILE):
+        log.warning(
+            "%s does not cancel all its orders on disconnect (disconnect_behaviour "
+            "is not CANCEL_ALL): orders left after a lost session stay live but "
+            "untracked by the agent",
+            spec.gateway_id,
+        )
     port = args.alf_port or load_default_alf_gateway_config().port
     transport = AlfTransport(args.alf_host, port, seed=int(args.seed))
     worker = Worker([spec], transport, name=spec.gateway_id)

@@ -90,6 +90,29 @@ describe("diagnostics rules", () => {
     expect(ids(draft)).toContain("port-collision");
   });
 
+  // C2 (config-gui review 2026-12): pm-cverifier refuses both (M018, M022),
+  // and pm-config-deploy with it, so the builder must not let them download.
+  it("a port two listeners share blocks download, as M018 blocks deploy", () => {
+    const draft = base();
+    draft.postTradeGateway.include = true;
+    draft.marketDataGateway.include = true;
+    draft.marketDataGateway.port = draft.postTradeGateway.port;
+    expect(evaluateDiagnostics(draft).find((d) => d.id === "port-collision")?.severity).toBe("error");
+    expect(hasErrors(evaluateDiagnostics(draft))).toBe(true);
+  });
+
+  it("an API key for a participant that is not configured blocks download, as M022 blocks deploy", () => {
+    const draft = base();
+    draft.apiGateways = [{ ...createApiGateway("desk"), credentials: [{ apiKey: "k".repeat(40), gatewayId: "NOBODY", description: "" }] }];
+    expect(evaluateDiagnostics(draft).find((d) => d.id === "api-credential-gateway-unknown")?.severity).toBe("error");
+  });
+
+  it("a read-only key names no participant and is not judged", () => {
+    const draft = base();
+    draft.apiGateways = [{ ...createApiGateway("desk"), credentials: [{ apiKey: "k".repeat(40), gatewayId: null, description: "" }] }];
+    expect(ids(draft)).not.toContain("api-credential-gateway-unknown");
+  });
+
   it("errors on an out-of-order schedule", () => {
     const draft = base();
     draft.sessionsEnabled = true;

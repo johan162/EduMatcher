@@ -37,10 +37,105 @@ body { background: #fff !important; }
 body::before, .figures li::before { display: none !important; }
 .card, .table-wrap, .figures li, .filters, .toolbar { box-shadow: none !important; }
 
+/* Nixie tubes are for the screen: paper gets the same figures as text. */
+.nixie { display: none !important; }
+.nixie-text { position: static !important; width: auto !important; height: auto !important; margin: 0 !important; clip-path: none !important; }
+.figures li { background: #fff !important; color: #000 !important; }
+.figure-value, .figure-label { color: #000 !important; }
+
 /* Charts in print: the accent bars stay, the theme's muted text turns grey. */
 .chart-bar { fill: #444 !important; }
 .chart-track { fill: #eee !important; }
 .chart-label, .chart-value { fill: #000 !important; }
 .disclosure { display: none !important; }
 /* The certificate fills the page, framed, with nothing else on it. */
-.certificate { border: 3pt double #000; box-shadow: none; margin: 20mm auto; page-break-inside: avoid; }
+.certificate {
+  width: 180mm;
+  height: 267mm;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0 auto;
+  padding: 8mm;
+  background: #fff;
+  page-break-inside: avoid;
+  position: relative;
+}
+.certificate-frame {
+  height: 251mm;
+  box-sizing: border-box;
+  padding: 18mm 12mm 10mm;
+  background: transparent;
+  position: relative;
+}
+.certificate-modern { border: 1pt solid #111; }
+.certificate-modern .certificate-frame {
+  border: 3pt double #111;
+  outline: 0.5pt solid #666;
+  outline-offset: -5mm;
+}
+.certificate-institution {
+  color: #111;
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: 0.12em;
+  margin: 0;
+}
+.certificate-eyebrow {
+  color: #333;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18pt;
+  letter-spacing: 0.12em;
+  margin: 8mm 0 2mm;
+}
+.certificate-rule {
+  color: #555;
+  width: 65%;
+  margin: 4mm auto 8mm;
+}
+.certificate-rule::before,
+.certificate-rule::after { background: #555; }
+.certificate-lead { color: #444; margin: 3mm 0; }
+.certificate-name {
+  color: #111;
+  font-family: "Snell Roundhand", "Apple Chancery", "URW Chancery L", "Brush Script MT", cursive;
+  font-size: 34pt;
+  margin: 6mm 0 4mm;
+}
+.certificate-exam {
+  color: #111;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18pt;
+  margin: 3mm 0 4mm;
+}
+.certificate-score,
+.certificate-date { color: #111; margin: 2mm 0; }
+.certificate-signature-block {
+  width: 58mm;
+  margin: 16mm auto 0;
+  display: grid;
+  gap: 2mm;
+}
+.certificate-signature {
+  min-height: 10mm;
+  color: #111;
+  font-family: "Snell Roundhand", "Apple Chancery", "URW Chancery L", "Brush Script MT", cursive;
+  font-size: 20pt;
+}
+.certificate-signature-line { border-top: 0.5pt solid #111; }
+.certificate-signature-title { color: #444; }
+.certificate-verification {
+  position: absolute;
+  right: 20mm;
+  bottom: 28mm;
+  display: grid;
+  justify-items: end;
+  gap: 1mm;
+}
+.certificate-qr {
+  width: 24mm;
+  height: 24mm;
+  border: 1mm solid #fff;
+  background: #fff;
+}
+.certificate-id { color: #333; font-size: 8pt; margin: 0; }

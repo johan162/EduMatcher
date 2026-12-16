@@ -96,8 +96,8 @@ pm-opctl-cli clear --state
 
 Answer `y`. This deletes the remembered prices, resting orders and the
 statistics and clearing databases, but not your configuration (see
-[Starting over](#starting-over)). If it warns that `pm-*` processes are
-still running, one of them is still up: stop it and run the command again. Restart `pm-engine`, your consoles, and
+[Starting over](#starting-over)). If it refuses because `pm-*` processes are
+still running, it names them: stop them and run the command again. Restart `pm-engine`, your consoles, and
 reopen the market. The reference prices are now 150.00, 420.00 and 250.00
 again, from your configuration.
 
@@ -324,8 +324,8 @@ Give `TRADER02` something to lose first — three resting sells that will not
 trade:
 
 ```
-[TRADER02]> NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=152.00|TIF=DAY
-[TRADER02]> NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=153.00|TIF=DAY
+[TRADER02]> NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=163.00|TIF=DAY
+[TRADER02]> NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=164.00|TIF=DAY
 [TRADER02]> NEW|SYM=MSFT|SIDE=SELL|TYPE=LIMIT|QTY=10|PRICE=425.00|TIF=DAY
 ```
 
@@ -443,9 +443,9 @@ before sending the orders, and can say which symbols the single line
 
 ## Starting over
 
-Stop every EduMatcher process before resetting data. The clear command only
-warns when it detects running `pm-*` processes; it does not block deletion,
-and `--yes` bypasses the confirmation prompt. Live processes may recreate or
+Stop every EduMatcher process before resetting data. The clear command refuses
+while any `pm-*` process runs and names them (`--force` overrides that);
+`--yes` only skips the confirmation prompt. Live processes may recreate or
 write files during or immediately after a reset.
 
 | Reset | Command/effect | Preserved |

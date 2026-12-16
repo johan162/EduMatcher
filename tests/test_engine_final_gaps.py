@@ -89,8 +89,9 @@ class TestMessagingBus:
             make_subscriber("tcp://127.0.0.1:9996", "book.", "trade.")
         fake_ctx.socket.assert_called_once_with(zmq.SUB)
         fake_sock.connect.assert_called_once_with("tcp://127.0.0.1:9996")
-        # Two setsockopt calls for the two topics
-        assert fake_sock.setsockopt.call_count == 2
+        subscribed = [c.args[1] for c in fake_sock.setsockopt.call_args_list if c.args[0] == zmq.SUBSCRIBE]  # fmt: skip
+        assert subscribed == [b"book.", b"trade."]
+        fake_sock.setsockopt.assert_any_call(zmq.SNDHWM, 0)
 
     def test_make_subscriber_no_topics_subscribes_all(self) -> None:
         from edumatcher.messaging.bus import make_subscriber
@@ -101,7 +102,8 @@ class TestMessagingBus:
         fake_ctx.socket.return_value = fake_sock
         with patch("edumatcher.messaging.bus.get_context", return_value=fake_ctx):
             make_subscriber("tcp://127.0.0.1:9995")
-        fake_sock.setsockopt.assert_called_once_with(zmq.SUBSCRIBE, b"")
+        subscribed = [c.args[1] for c in fake_sock.setsockopt.call_args_list if c.args[0] == zmq.SUBSCRIBE]  # fmt: skip
+        assert subscribed == [b""]
 
 
 # ---------------------------------------------------------------------------

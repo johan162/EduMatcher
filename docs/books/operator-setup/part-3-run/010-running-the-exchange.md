@@ -169,6 +169,71 @@ For the complete file map, see
     exchange's data am I looking at".
 
 
+## Network exposure and trust
+
+EduMatcher is built for a classroom or a lab network, not for the open
+internet. Before you let other machines reach it, know which ports are
+internal to the exchange, which are meant for clients, and what each one
+checks.
+
+### The internal ports: never expose them
+
+The matching engine trusts every message on its command socket. It
+identifies the sender only by the `gateway_id` field inside the message, and
+a `system.gateway_connect` for any *configured* participant id is enough to
+open a session as that participant, with no password or key. So anything
+that can send to port `5555` can:
+
+- connect as your ADMIN participant and run every ADMIN command: halts and
+  resumes, the global kill switch, kicking a participant;
+- move the market from one session phase to the next (`session.transition`
+  is the scheduler's message, and the engine does not check who sent it);
+- cancel any participant's orders and quotes (`risk.kill_switch`,
+  `quote.cancel`), and read any participant's resting orders and positions
+  (`order.orders_request`, `system.position_request`; For-Later L039).
+
+The engine's publish sockets are no safer to expose: `5556` carries every
+participant's order acknowledgements and fills, and `5557` the drop copy.
+These ports, and every other internal socket, bind to `127.0.0.1` by default:
+
+| Ports | Process | Bind setting (default `127.0.0.1`) |
+|---|---|---|
+| `5555`–`5557` | `pm-engine` commands, events, drop copy | `EDUMATCHER_ENGINE_BIND_HOST` |
+| `5558`, `5559` | `pm-index` | `EDUMATCHER_INDEX_BIND_HOST` |
+| `5553`, `5554` | `pm-market-sim` (true values and instructor commands) | `EDUMATCHER_SIM_BIND_HOST` |
+| `5561`–`5564` | health sockets of `pm-stats`, `pm-audit`, `pm-clearing`, `pm-index` | the matching `_BIND_HOST` variable |
+| `5610`, `5611` | `pm-monitor` | `monitor.bind_address` |
+
+Widen one of them only to a private network that holds nothing but the
+exchange's own processes (another host running a gateway, for example). In
+the container, the `compose.zmq.yaml` overlay that publishes them says the
+same.
+
+### The client-facing ports: what each one checks
+
+The gateways and services clients connect to bind to `0.0.0.0` by default
+(`EDUMATCHER_GATEWAY_BIND_HOST` or each section's `bind_address` narrows
+them). Only `pm-api-gwy` asks for a secret:
+
+| Port | Process | What a client must present |
+|---|---|---|
+| `5565` | `pm-alf-gwy` (ALF) | A configured participant id in `HELLO`, no password; one session per id. `POS`\|`GW=` answers for any participant |
+| `5560` | `pm-balf-gwy` (BALF) | A configured participant id in `LOGON` that is not already connected, no password |
+| `5570` | `pm-md-gwy` (CALF) | Nothing: public market data |
+| `5580` | `pm-ralf-gwy` (RALF) | A `ROLE` the client names itself, checked against `post_trade_gateway.allowed_roles` |
+| `5590` | `pm-dc-gwy` | Nothing: the `ID` is not checked, so any client receives any participant's fills |
+| `8080` (per instance) | `pm-api-gwy` (REST, WebSocket) | An API key (`Authorization: Bearer …`), which names the participant it acts for, or none for a read-only key |
+| `5600`–`5602` | `pm-log-srv` | Nothing: anyone may write log records, or read them |
+
+So on a network you trust, anyone who knows a participant's id can trade as
+that participant over ALF or BALF; that is the design of a teaching
+exchange, where the ids are handed out with the exercise. On any other
+network, publish only `pm-api-gwy`, give every participant its own key in a
+private `credentials_file`, and keep everything else on loopback.
+
+Asking the engine to check who sends a query or command, and not only which
+participant it names, is planned after 1.0 (For-Later L039).
+
 ## Preflight checklist
 
 Run this before a classroom, demo, test session, or integration exercise.

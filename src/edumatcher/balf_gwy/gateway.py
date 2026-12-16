@@ -48,8 +48,9 @@ from typing import Any, cast
 
 import zmq
 
+from edumatcher.gateway_restart import RestartReturn
 from edumatcher.health import HealthReporter
-from edumatcher.health.samples import gateway_stats_samples
+from edumatcher.health.samples import AckLatency, gateway_stats_samples
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.balf_gwy.codec import (
     BALF_MAGIC,
@@ -115,6 +116,7 @@ from edumatcher.models.message import (
     GATEWAY_HEARTBEAT_INTERVAL_SEC,
     make_gateway_disconnect_msg,
     make_gateway_heartbeat_msg,
+    make_gateways_request_msg,
     make_order_amend_msg,
     make_order_cancel_msg,
     make_order_new_msg,
@@ -135,6 +137,7 @@ from edumatcher.models.generated.order import (
 )
 from edumatcher.models.generated.system import (
     PREFIX_GATEWAY_AUTH,
+    PREFIX_GATEWAYS,
     PREFIX_SYMBOLS,
     TOPIC_STARTUP_RECOVERY,
 )
@@ -166,6 +169,12 @@ _SUB_RCVHWM = 200_000
 #: Longest wait for socket activity, and the cadence of the housekeeping
 #: (client heartbeats, engine heartbeats, timeouts). Same as pm-alf-gwy.
 _LOOP_WAIT_SEC = 0.1
+#: How often the gateway asks the engine which participants it holds, to
+#: catch sessions the engine has lost: a restart whose one-shot
+#: system.startup_recovery this gateway missed (X81), an expiry. As
+#: pm-alf-gwy; the reply topic carries the probe's id.
+_SESSION_PROBE_SEC = 5.0
+_PROBE_ID_PREFIX = "BALF-PROBE-"
 
 #: How long a closing session may take to drain its queue before it is
 #: disconnected anyway. Same grace as pm-alf-gwy.
@@ -350,6 +359,9 @@ class ClientSession:
 
     # True once gateway_connect was emitted for this session.
     connect_emitted: bool = False
+    # When the logon completed; a session probe judges only sessions that
+    # were logged on before it was sent.
+    authenticated_at: float = 0.0
 
     # Last system.gateway_heartbeat sent to the engine for this session; -inf
     # so the first beat goes out on the first tick after authentication.
@@ -405,6 +417,14 @@ class BalfGateway:
         # above 1023 work (select.select raised ValueError there, review C12).
         self._selector = selectors.DefaultSelector()
         self._next_housekeeping = 0.0
+        # Whether the sessions closed at an engine restart came back (WP-MN18).
+        self._restart_return = RestartReturn("BALF")
+        # The session probes (X81): which are unanswered, since when.
+        self._probe_seq = 0
+        self._probes: dict[str, float] = {}
+        self._next_probe = 0.0
+        # Order round trip, gateway → engine → gateway (WP-MN20).
+        self._ack_latency = AckLatency()
 
         # gateway_id -> fd for active authenticated sessions
         self._active_gateway_sessions: dict[str, int] = {}
@@ -447,6 +467,7 @@ class BalfGateway:
             PREFIX_ORDERS,
             *_PRIVATE_EVENT_PREFIXES,
             TOPIC_STARTUP_RECOVERY,
+            PREFIX_GATEWAYS + _PROBE_ID_PREFIX,
             rcvhwm=_SUB_RCVHWM,
         )
         #: Last per-topic sequence seen on each private event topic (see
@@ -541,6 +562,8 @@ class BalfGateway:
                     self._send_heartbeats_if_due()
                     self._send_engine_heartbeats_if_due()
                     self._drop_stale_clients()
+                    self._restart_return.check(now)
+                    self._probe_engine_sessions_if_due(now)
                 self._flush_client_writes(writable)
             self._flush_for_shutdown()
         finally:
@@ -604,7 +627,10 @@ class BalfGateway:
 
     def metric_samples(self) -> list[MetricSample]:
         """Design §8.5: the existing ``_global_stats``, exported as they are."""
-        return gateway_stats_samples(self._global_stats, self.config.max_connections)
+        return [
+            *gateway_stats_samples(self._global_stats, self.config.max_connections),
+            *self._ack_latency.samples(),
+        ]
 
     def close(self) -> None:
         if self._reporter is not None:
@@ -1367,6 +1393,7 @@ class BalfGateway:
                 continue
 
             try:
+                self._ack_latency.note(topic, frames)
                 self._dispatch_engine_event(topic, payload)
             except Exception as exc:
                 log.exception("BALF error dispatching engine event %s: %s", topic, exc)
@@ -1432,6 +1459,10 @@ class BalfGateway:
     def _dispatch_engine_event(self, topic: str, payload: dict[str, Any]) -> None:
         if topic == TOPIC_STARTUP_RECOVERY:
             self._handle_engine_restart()
+            return
+
+        if topic.startswith(PREFIX_GATEWAYS + _PROBE_ID_PREFIX):
+            self._handle_session_probe(topic.rsplit(".", 1)[-1], payload)
             return
 
         if topic.startswith(PREFIX_GATEWAY_AUTH):
@@ -1598,6 +1629,7 @@ class BalfGateway:
         """Symbol metadata is in: the session may now trade."""
         session.symbols_pending = False
         session.authenticated = True
+        session.authenticated_at = time.monotonic()
         fresh = gw_id not in self._gateway_orders
         session.orders = self._gateway_orders.setdefault(gw_id, _GatewayOrders())
         self._active_gateway_sessions[gw_id] = session.sock.fileno()
@@ -1606,6 +1638,7 @@ class BalfGateway:
             build_logon_ack(gw_id, accepted=True, msg=session.logon_ack_msg),
         )
         log.info("BALF gateway authenticated: %s from %s", gw_id, session.addr)
+        self._restart_return.logged_on(gw_id, time.monotonic())
         if fresh:
             session.orders.adopt_pending = True
             try:
@@ -1652,33 +1685,91 @@ class BalfGateway:
             "engine (re)started; closing %d BALF session(s) so their clients log on again",
             len(lost),
         )
+        self._restart_return.closed(
+            (s.gateway_id or "" for s in lost), time.monotonic()
+        )
         # Its symbol configuration may have changed with it.
         self._known_symbols.clear()
         self._symbols_ready = False
 
         for session in lost:
-            gw_id = session.gateway_id or ""
-            if session.authenticated:
-                self._queue_frame(session, build_logout(session.next_seq()))
-            else:
-                self._queue_frame(
-                    session,
-                    build_logon_ack(
-                        gw_id,
-                        accepted=False,
-                        reject_code=LOGON_REJECT_OTHER,
-                        msg="ENGINE_RESTARTED",
-                    ),
-                )
-            session.authenticated = False
-            session.auth_pending = False
-            session.symbols_pending = False
-            # The restarted engine never had this session: a disconnect sent
-            # on close would name a gateway it has already forgotten.
+            self._drop_lost_session(session)
+
+    def _drop_lost_session(self, session: ClientSession) -> None:
+        """Close a session the engine no longer holds, so its client logs on
+        again: LOGOUT if it was logged on, else a refused LOGON_ACK."""
+        gw_id = session.gateway_id or ""
+        if session.authenticated:
+            self._queue_frame(session, build_logout(session.next_seq()))
+        else:
+            self._queue_frame(
+                session,
+                build_logon_ack(
+                    gw_id,
+                    accepted=False,
+                    reject_code=LOGON_REJECT_OTHER,
+                    msg="ENGINE_RESTARTED",
+                ),
+            )
+        unanswered = session.auth_pending
+        session.authenticated = False
+        session.auth_pending = False
+        session.symbols_pending = False
+        # The engine does not hold this session: a disconnect sent on close
+        # would name a gateway it has already forgotten -- unless its LOGON is
+        # unanswered: sent while the engine was down, it still waits in the
+        # socket and the restarted engine will accept it. The disconnect
+        # follows it there (WP-MN11, X69).
+        if not unanswered:
             session.connect_emitted = False
-            if self._active_gateway_sessions.get(gw_id) == session.sock.fileno():
-                self._active_gateway_sessions.pop(gw_id, None)
-            self._close_after_flush(session)
+        if self._active_gateway_sessions.get(gw_id) == session.sock.fileno():
+            self._active_gateway_sessions.pop(gw_id, None)
+        self._close_after_flush(session)
+
+    def _probe_engine_sessions_if_due(self, now: float) -> None:
+        if now < self._next_probe:
+            return
+        self._next_probe = now + _SESSION_PROBE_SEC
+        # A probe the engine never answered (it was down) is forgotten.
+        self._probes = {pid: at for pid, at in self._probes.items() if now - at < 60.0}
+        if not any(s.authenticated for s in self._clients.values()):
+            return
+        self._probe_seq += 1
+        probe_id = f"{_PROBE_ID_PREFIX}{self._probe_seq}"
+        self._probes[probe_id] = time.monotonic()
+        self._send_to_engine(
+            make_gateways_request_msg(probe_id),
+            count_as_command=False,
+            require_engine=False,
+        )
+
+    def _handle_session_probe(self, probe_id: str, payload: dict[str, Any]) -> None:
+        """Drop every session the engine does not hold, of those that were
+        logged on before the probe was sent (X81)."""
+        sent_at = self._probes.pop(probe_id, None)
+        if sent_at is None:
+            return
+        held = {
+            str(g.get("id", "")).upper()
+            for g in payload.get("gateways", [])
+            if isinstance(g, dict) and g.get("connected")
+        }
+        lost = [
+            s
+            for s in self._clients.values()
+            if s.authenticated
+            and s.authenticated_at < sent_at
+            and s.gateway_id not in held
+        ]
+        if lost:
+            log.warning(
+                "the engine no longer holds %d BALF session(s) (%s); closing them "
+                "so their clients log on again",
+                len(lost),
+                ", ".join(sorted(s.gateway_id or "" for s in lost)),
+            )
+        for session in lost:
+            self._drop_lost_session(session)
 
     def _handle_order_ack_event(
         self, session: ClientSession, payload: dict[str, Any]

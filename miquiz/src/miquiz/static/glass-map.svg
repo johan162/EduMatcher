@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <!-- Displacement map for the #glass-lens filter (base.html): red moves a
+       pixel sideways, blue up or down, mid-grey not at all. Only the rim is
+       coloured, so a panel bends the page at its edges and is flat inside. -->
+  <defs>
+    <linearGradient id="l"><stop stop-color="#ff8080"/><stop offset="1" stop-color="#808080"/></linearGradient>
+    <linearGradient id="r"><stop stop-color="#808080"/><stop offset="1" stop-color="#008080"/></linearGradient>
+    <linearGradient id="t" x2="0" y2="1"><stop stop-color="#8080ff"/><stop offset="1" stop-color="#808080"/></linearGradient>
+    <linearGradient id="b" x2="0" y2="1"><stop stop-color="#808080"/><stop offset="1" stop-color="#808000"/></linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="#808080"/>
+  <path d="M0 0 10 10V90L0 100Z" fill="url(#l)"/>
+  <path d="M100 0 90 10V90L100 100Z" fill="url(#r)"/>
+  <path d="M0 0H100L90 10H10Z" fill="url(#t)"/>
+  <path d="M0 100H100L90 90H10Z" fill="url(#b)"/>
+</svg>

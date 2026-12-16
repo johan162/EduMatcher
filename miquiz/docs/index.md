@@ -20,7 +20,7 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/HEAD/miquiz/dep
 | Guide | For |
 |---|---|
 | [Installing](install.md) | Running it from GHCR or natively; the data directory, configuration, HTTPS |
-| [Running without a container](install-package.md) | Installing the PyPI package with uv; a Linux service, backups and upgrades |
+| [Running without a container](install-package.md) | Installing the PyPI package with pipx; a Linux service, backups and upgrades |
 | [Running a course](operations.md) | Time zone, student accounts and claim codes, privacy notice, backup and restore, upgrades, the end of a course |
 | [Admin guide](admin-guide.md) | A one-page tour for teachers |
 | [Student guide](student-guide.md) | A one-page tour for students |

@@ -114,6 +114,7 @@ def test_a_whole_course(
             "session_max_days": "7",
             "csv_delimiter": ",",
             "institution_name": "Lake School",
+            "certificate_frame_style": "old_fashioned",
             "registration_enabled": "on",
             "require_reg_code": "on",
             "require_claim_code": "on",

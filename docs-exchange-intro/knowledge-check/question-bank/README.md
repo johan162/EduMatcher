@@ -57,7 +57,11 @@ in different quizzes. The conventions box for implied orders is added
 automatically when such a question is picked. Its text lives in the bank, in the
 top-level `conventions` map of `questions.json` (keyed by the id that a
 question's `conventions` field names), not in `quizgen.py`; quizgen refuses a
-bank in which a question names a box that the map does not define. The key lists every question's
+bank in which a question names a box that the map does not define. It also
+refuses a bank in which a question's `book_refs` names a chapter that is not a
+file under `docs-exchange-intro/src/` (miquiz links students to it); the main
+test suite checks the same (`tests/test_quiz_book_refs.py`), so renaming a
+chapter fails there first. The key lists every question's
 bank id, area and difficulty, the maximum and pass score (70%, rounded up, so a
 pass always means at least 70%), and explanations where the bank has them.
 

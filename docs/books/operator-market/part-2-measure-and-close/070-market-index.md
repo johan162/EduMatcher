@@ -304,10 +304,9 @@ print (the engine publishes an uncross's trades before the phase that
 follows it, so they count in the day). The day is finalised with a closing
 value when the session reaches `CLOSED`.
 
-The engine also sends `system.eod` whenever it stops, mid-session included.
-`pm-index` publishes a close then too, but when the engine comes back and
-reports a trading phase, the session goes on: the day is kept and the real
-`CLOSED` publishes the real close. A `pm-index` restart mid-session keeps the
+The engine also sends `system.eod` when it stops after the close, or stops
+without sessions configured; a stop in an open session sends none.
+`pm-index` publishes a close on it too. A `pm-index` restart mid-session keeps the
 day as well (see [State file](#state-file)).
 
 

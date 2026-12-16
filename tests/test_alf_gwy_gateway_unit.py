@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import socket
 import time
 from collections import deque
@@ -1836,4 +1837,71 @@ def test_qboot_lists_an_active_quote_with_its_state(gateway: AlfGateway) -> None
     frames = [parse_alf_line(b.decode("utf-8")) for b in session.out_queue]
     (quote,) = [f for f in frames if f.command == "QUOTE"]
     assert quote.fields["STATUS"] == "ACTIVE"
+    peer.close()
+
+
+def test_an_engine_restart_releases_a_logon_still_on_its_way(
+    gateway: AlfGateway,
+) -> None:
+    """WP-MN11 (X69): a logon sent while the engine was down waits in the
+    socket and reaches the restarted engine, which accepts it. The gateway
+    closes that session at the restart, so unless its close sends a
+    disconnect behind the logon, the engine holds the ID as connected until
+    its heartbeat timeout (wp20: 14 AI traders refused for 3 minutes). A
+    session the old engine had accepted is gone with it: no disconnect."""
+    push = gateway._push
+    assert isinstance(push, _FakePush)
+    pending, p1 = _make_session()
+    pending.gateway_id, pending.auth_pending, pending.connect_emitted = "AI055", True, True  # fmt: skip
+    authed, p2 = _make_session()
+    authed.gateway_id, authed.authenticated, authed.connect_emitted = "AI001", True, True  # fmt: skip
+    for s in (pending, authed):
+        gateway._clients[s.sock.fileno()] = s
+    gateway._active_gateway_sessions["AI001"] = authed.sock.fileno()
+
+    gateway._handle_engine_restart()
+    push.sent.clear()
+    for s in (pending, authed):
+        gateway._disconnect(s, reason="session_closed")
+
+    sent = [decode(f) for f in push.sent]
+    assert [(t, p["gateway_id"]) for t, p in sent] == [("system.gateway_disconnect", "AI055")]  # fmt: skip
+    p1.close()
+    p2.close()
+
+
+def test_the_gateway_says_when_the_sessions_closed_at_a_restart_are_back(
+    gateway: AlfGateway, caplog: pytest.LogCaptureFixture
+) -> None:
+    """WP-MN18: the closed IDs are watched until each has logged on again."""
+    old = [_authed(gateway, gw) for gw in ("AI001", "AI002")]
+    with caplog.at_level(logging.INFO, logger="edumatcher.gateway_restart"):
+        gateway._handle_engine_restart()
+        for s, _peer in old:
+            gateway._disconnect(s, reason="session_closed")
+        new = []
+        for gw in ("AI001", "AI002"):
+            s, peer = _make_session()
+            s.gateway_id, s.auth_pending = gw, True
+            gateway._clients[s.sock.fileno()] = s
+            new.append((s, peer))
+            gateway._handle_gateway_auth(gw, {"accepted": True})
+    back = [r.getMessage() for r in caplog.records if r.name == "edumatcher.gateway_restart"]  # fmt: skip
+    assert len(back) == 1 and back[0].startswith(
+        "ALF: all 2 session(s) closed at the engine restart are back in"
+    )
+    for _s, peer in old + new:
+        peer.close()
+
+
+def test_the_order_round_trip_is_published(gateway: AlfGateway) -> None:
+    """WP-MN20: an ack for an order this gateway forwarded 150 ms ago."""
+    from tests.test_gateway_ack_latency import ack, gauges
+
+    _session, peer = _authenticated(gateway)
+    sub = gateway._sub
+    assert isinstance(sub, _FakeSub)
+    sub._queue.append(ack("TRADER01", 150))
+    gateway._poll_engine_events()
+    assert 150 <= gauges(gateway.metric_samples())["gwy.order_ack_ms_max"] < 1_000
     peer.close()

@@ -63,10 +63,12 @@ LINE_LENGTH = 88
 #: Coercion callable applied by ``from_dict`` for each spec type. This is the
 #: whole of the design's "same str()/int()/float() coercion" requirement
 #: (section 5.1.1); it must match the hand-written payloads field-for-field.
+#: The one exception is ``ticks``: ``int()`` truncates 10000.5 to a valid
+#: price one tick away, so ``as_ticks`` refuses a fractional count (L043).
 _COERCE = {
     "string": "str",
     "int": "int",
-    "ticks": "int",
+    "ticks": "_as_ticks",
     "float": "float",
     "bool": "bool",
     "enum": "str",
@@ -275,7 +277,20 @@ def _dict_entry(indent: str, key: str, value: str) -> list[str]:
     if len(indent) + len(body) <= LINE_LENGTH:
         return [f"{indent}{body}"]
     if " if " in value:
-        return [f"{indent}{key}: (", f"{indent}    {value}", f"{indent}),"]
+        inner = f"{indent}    "
+        if len(inner) + len(value) <= LINE_LENGTH:
+            return [f"{indent}{key}: (", f"{inner}{value}", f"{indent}),"]
+        # Still too long inside the parentheses: black puts the value, the
+        # `if` and the `else` on lines of their own.
+        then, rest = value.split(" if ", 1)
+        test, other = rest.split(" else ", 1)
+        return [
+            f"{indent}{key}: (",
+            f"{inner}{then}",
+            f"{inner}if {test}",
+            f"{inner}else {other}",
+            f"{indent}),",
+        ]
     return _wrap(indent, body)
 
 
@@ -1511,6 +1526,7 @@ def render_family(family: Family, spec_path: str) -> str:
 
     needs_binary = any(m.binary_encoding for m in messages)
     needs_bus = any(m.topic is not None for m in messages)
+    needs_ticks = any("ticks" in (f.type, f.item) for m in scoped for f in m.fields)
 
     imports = ["from __future__ import annotations", ""]
     if needs_re:
@@ -1536,9 +1552,10 @@ def render_family(family: Family, spec_path: str) -> str:
     if needs_bus:
         imports.append("from edumatcher.models import message as _msg")
     runtime_names = ["MessageValidationError"]
+    if needs_ticks:
+        runtime_names.append("as_ticks as _as_ticks")
     if needs_binary:
-        runtime_names = [
-            "MessageValidationError",
+        runtime_names += [
             "balf_header as _msg_header",
             "check_balf_frame as _check_frame",
         ]

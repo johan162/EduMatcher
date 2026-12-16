@@ -165,7 +165,8 @@ A connection goes through these stages, and each setting acts at one of them.
    tokens.
 5. **Errors.** Every `ERR` the gateway sends for a client's mistake (bad syntax,
    unknown command, rejected request, `RATE_LIMITED`, and so on) is recorded with
-   a timestamp. Timestamps older than `error_window_sec` drop out. When
+   a timestamp. `ENGINE_UNAVAILABLE` is not: the engine being away is not the
+   client's mistake. Timestamps older than `error_window_sec` drop out. When
    `max_errors_before_disconnect` errors are inside the window, the gateway sends
    `ERR|CODE=MAX_ERRORS` and disconnects. A client that is rate-limited all the
    time is therefore eventually disconnected; raise `max_commands_per_second`
@@ -1066,9 +1067,11 @@ its `level`, or `risk_controls.default_level` — see
 [Risk Controls and Collars](#risk-controls-and-collars)), the engine derives
 the collar's static-band `reference_price` at startup as follows:
 
-1. If `book_stats.json` holds the symbol's `collar` reference, saved on the
-   same business day (a restart during the day), that reference is used: the
-   day's band stays where it was.
+1. If `book_stats.json` holds the symbol's `collar` reference, it is used: the
+   day's band stays where it was. With sessions enabled it is always used, and
+   the first `PRE_OPEN` of a new day after the restart centres the band on the
+   last trade, as a close does; without sessions only when saved on the same
+   calendar date.
 2. Otherwise, persisted `<DATA_DIR>/book_stats.json` values are restored first (see
   [Startup and Persistence Order](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#startup-and-persistence-order)). If the
    symbol has a persisted `last_buy_price`, it is used.
@@ -1296,7 +1299,10 @@ Circuit breakers may appear under `circuit_breaker_defaults` or under
 
 ## Market-Maker Quote Seeds
 
-`market_maker_quotes` create linked bid/ask quote legs at engine startup.
+`market_maker_quotes` create linked bid/ask quote legs at engine startup and at
+every `PRE_OPEN`. The configured prices are the first day's: once the symbol
+has traded, a seed keeps its configured spread and sizes but is centred on the
+symbol's last trade price, so it never enters on the wrong side of the market.
 
 ```yaml
 symbols:
@@ -1335,14 +1341,19 @@ Live quote legs are saved with the resting orders in `gtc_orders.json` and
 restored on the next start. `seed_once: true` skips injection when the gateway
 already has a restored live quote on the symbol; a quote that was fully traded
 away or expired is not restored, so its seed fires again. `seed_once: false`
-injects on every startup, replacing any restored quote. See
+injects on every startup, replacing any restored quote. At every `PRE_OPEN` the
+engine seeds again each pair with no live quote — typically the `DAY` quotes the
+close ended — and leaves a live quote alone whatever `seed_once` says. See
 [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md).
 
 
 ## Startup Market-Maker Combo Seeds
 
-`market_maker_combos` inject startup combo orders through the same combo path used
-by live combo entry.
+`market_maker_combos` inject combo orders at startup and at every `PRE_OPEN`
+(unless the seed combo is still live), through the same combo path used by live
+combo entry. Once a leg's symbol has traded, the leg's prices move by as much as
+the symbol has moved from its configured `last_buy_price` (else
+`last_sell_price`).
 
 ```yaml
 market_maker_combos:

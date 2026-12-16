@@ -307,7 +307,10 @@ class TestProtection:
             fill_price_ticks=1000,
             remaining=0,
         )
-        return agent, _market()
+        m = _market()
+        for sym in m.symbols:  # it has traded in this continuous phase
+            _print(m, sym, 10.00)
+        return agent, m
 
     def test_stop(self) -> None:
         agent, m = self._filled("trend-follower")
@@ -323,6 +326,33 @@ class TestProtection:
         [o] = agent.step(0.0, 0.0, m)
         assert o.order_type == OrderType.STOP_LIMIT  # type: ignore[union-attr]
         assert o.price_ticks < o.stop_price_ticks  # type: ignore[union-attr,operator]
+
+    def _collared(self, dynamic_pct: float) -> tuple[Agent, MarketState]:
+        agent, m = self._filled("block-taker")
+        m.symbols["AAPL"].collar_dynamic_pct = dynamic_pct
+        return agent, m
+
+    def test_stop_limit_outside_the_band_is_sent_as_a_stop(self) -> None:
+        """WP-AIS09: a stop the dynamic band does not reach (wp20: the
+        protection's limit 4.3 % and stop 5.7 % off the last trade, the band
+        ±3 %) would put the limit at the band's edge, where a band that has
+        moved refuses it. The position is protected by a plain STOP."""
+        agent, m = self._collared(0.03)  # agent band 973..1027
+        [o] = agent.step(0.0, 0.0, m)
+        assert isinstance(o, NewOrder)
+        pct = agent.preset.risk.protection_pct
+        assert (o.order_type, o.side, o.qty, o.price_ticks) == (OrderType.STOP, "SELL", 100, None)  # fmt: skip
+        assert o.stop_price_ticks == math.floor(1000 * (1 - pct)) < 973
+        assert agent.stats.order_types == {"STOP/DAY": 1}
+
+    def test_stop_limit_inside_the_band_stays_a_stop_limit(self) -> None:
+        """WP-AIS09: with the stop inside the band the stop-limit is sent,
+        its limit inside the band too."""
+        agent, m = self._collared(0.20)  # agent band 820..1180
+        [o] = agent.step(0.0, 0.0, m)
+        assert isinstance(o, NewOrder) and o.order_type == OrderType.STOP_LIMIT
+        assert o.stop_price_ticks is not None and o.price_ticks is not None
+        assert 820 <= o.price_ticks < o.stop_price_ticks
 
     def test_trailing(self) -> None:
         agent, m = self._filled("scalper")
@@ -362,7 +392,9 @@ class TestProtection:
             fill_price_ticks=1000,
             remaining=0,
         )
-        [o] = agent.step(0.0, 0.0, _market())
+        m = _market()
+        _print(m, "AAPL", 10.00)  # traded in this continuous phase
+        [o] = agent.step(0.0, 0.0, m)
         assert o.side == "BUY" and o.stop_price_ticks > 1010  # type: ignore[union-attr,operator]
 
     def test_no_protection_outside_continuous(self) -> None:
@@ -754,3 +786,237 @@ class TestHaltClockScale:
         m.on_halt("AAPL", False)
         agent.step(0.05, 0.05, m)
         assert agent.next_halt_decision_at == math.inf
+
+
+# --- WP-AIS01: every gateway refusal reaches what it refused ------------------
+
+
+def _refusal(line: str) -> Any:
+    """The event the real transport makes of a pm-alf-gwy line."""
+    from edumatcher.ai_trader.transport import AlfTransport, _Session
+    from edumatcher.alf_client.connection import AlfConnection
+    from edumatcher.alf_client.protocol import parse_response
+
+    msg = parse_response(line)
+    assert msg is not None
+    session = _Session(AlfConnection("127.0.0.1", 1, "AI001", "x"))
+    return AlfTransport._to_event(session, msg)
+
+
+def _deliver(agent: Agent, event: Any, now: float = 0.0) -> None:
+    agent.on_ack(
+        now,
+        order_id=event.order_id,
+        tag=event.tag,
+        accepted=event.accepted,
+        code=event.code,
+        reason=event.reason,
+        request_tag=event.request_tag,
+    )
+
+
+_LIMITED = "ERR|CODE=RATE_LIMITED|REJECT_CODE=RATE_LIMITED|DETAIL=Rate limit exceeded"
+
+
+class TestGatewayRefusals:
+    def _bracketed(self) -> tuple[Agent, MarketState, NewOco]:
+        agent, m = TestProtection()._filled("contrarian")
+        [oco] = agent.step(0.0, 0.0, m)
+        assert isinstance(oco, NewOco)
+        return agent, m, oco
+
+    def test_a_refused_oco_drops_its_legs_and_protection_is_placed_again(
+        self,
+    ) -> None:
+        agent, m, oco = self._bracketed()
+        _deliver(agent, _refusal(f"{_LIMITED}|TAG={oco.tag}"))
+        assert agent.orders.orders == {}
+        again = [
+            a for a in _run(agent, m, 10.0, dt=0.5, t0=0.5) if isinstance(a, NewOco)
+        ]
+        assert again and again[0].qty == 100
+
+    def test_a_refused_oco_cancel_is_sent_again_not_forgotten(self) -> None:
+        agent, m, oco = self._bracketed()
+        agent.on_oco_ack(oco.tag, True, ("L1", "L2"), "")
+        agent.on_fill(order_id="E2", tag=None, symbol="AAPL", side="BUY", fill_qty=50, fill_price_ticks=1000, remaining=0)  # fmt: skip
+        assert agent.step(1.0, 1.0, m) == [CancelOco(tag=oco.tag, symbol="AAPL")]
+        assert _refusal(_LIMITED) is None  # no tag: nothing reaches the agent
+        out = _run(agent, m, 30.0, dt=0.5, t0=1.5)
+        assert not [a for a in out if isinstance(a, NewOco)]  # the legs may be live
+        assert CancelOco(tag=oco.tag, symbol="AAPL") in out
+        # The engine's answer to a cancel of an OCO that is gone ends it.
+        agent.on_oco_ack(oco.tag, False, ("", ""), "OCO not found")
+        assert agent.orders.live("AAPL", None) == []
+        later = _run(agent, m, 10.0, dt=0.5, t0=32.0)
+        assert [a.qty for a in later if isinstance(a, NewOco)] == [150]
+
+    def test_a_refused_amend_leaves_the_order_live_and_is_no_reject(self) -> None:
+        agent = _agent()
+        o = LiveOrder("AI001-T-1", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 10, 10, 990, 0.0, order_id="E1", state=OrderState.LIVE)  # fmt: skip
+        agent.orders.track(o)
+        agent.orders.mark_amend(o, 0.0)
+        _deliver(agent, _refusal(f"{_LIMITED}|TAG=AMD-AI001-T-1"))
+        assert o.state == OrderState.LIVE
+        assert not agent.stats.rejected and not agent.breaker._times
+
+    def test_a_refused_cancel_leaves_the_order_live(self) -> None:
+        agent = _agent()
+        o = LiveOrder("AI001-T-1", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 10, 10, 990, 0.0, order_id="E1", state=OrderState.LIVE)  # fmt: skip
+        agent.orders.track(o)
+        agent.orders.mark_cancel(o, 0.0)
+        _deliver(agent, _refusal(f"{_LIMITED}|TAG=CXL-AI001-T-1"))
+        assert o.state == OrderState.LIVE and not agent.stats.rejected
+
+    def test_a_refused_new_order_is_dropped_and_counted(self) -> None:
+        agent = _agent()
+        o = LiveOrder("AI001-T-2", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 10, 10, 990, 0.0)  # fmt: skip
+        agent.orders.track(o)
+        _deliver(agent, _refusal(f"{_LIMITED}|TAG=AI001-T-2"))
+        assert agent.orders.orders == {}
+        assert agent.stats.rejected == {"RATE_LIMITED": 1}
+
+
+# --- WP-AIS02: amends and pair legs inside the collar and the position limit ---
+
+
+class TestCollarAndLimits:
+    def _collared(self) -> MarketState:
+        m = _market()
+        for st in m.symbols.values():
+            st.collar_dynamic_pct = 0.03  # band 973..1027 around 1000 (x0.9)
+        return m
+
+    def test_an_amend_to_a_touch_outside_the_band_goes_to_the_band_edge(self) -> None:
+        agent = _agent()
+        agent.preset = replace(
+            agent.preset,
+            execution=replace(agent.preset.execution, amend_fraction=1.0),
+        )
+        m = self._collared()
+        m.symbols["AAPL"].best_bid = (
+            950  # a thin book: the bid far below the last trade
+        )
+        o = LiveOrder("T1", "AAPL", "BUY", OrderType.LIMIT, TIF.DAY, 10, 10, 990, 0.0, order_id="O1", state=OrderState.LIVE)  # fmt: skip
+        agent.orders.track(o)
+        (a,) = agent._amend(o, {"AAPL": (950, 1010)}, 5.0, market=m)
+        assert isinstance(a, AmendOrder)
+        assert a.price_ticks == math.ceil(1000 * (1 - 0.03 * 0.9))
+
+    def test_a_pair_leg_respects_the_band_and_the_position_limit(self) -> None:
+        agent = _agent(max_position=40)
+        agent.preset = replace(
+            agent.preset,
+            execution=replace(agent.preset.execution, combo_fraction=1.0),
+        )
+        m = self._collared()
+        m.symbols["MSFT"].best_bid = 900  # the pair's SELL leg would be priced here
+        m.symbols["MSFT"].best_ask = 905
+        agent.on_fill(order_id="X", tag=None, symbol="MSFT", side="SELL", fill_qty=35, fill_price_ticks=1000, remaining=0)  # fmt: skip
+        combo = agent._combo("AAPL", "BUY", 100, "CONTINUOUS", m)
+        assert combo is not None
+        aapl, msft = combo.legs
+        assert msft.symbol == "MSFT" and msft.side == "SELL"
+        assert msft.qty <= 5  # 35 short already, limit 40
+        assert msft.price_ticks >= math.ceil(1000 * (1 - 0.03 * 0.9))
+
+
+# --- WP-AIS03: protection waits for the day's first trade ----------------------
+
+
+def _print(m: MarketState, symbol: str, price: float) -> None:
+    m.on_trade({"symbol": symbol, "price": price, "quantity": 1, "aggressor_side": "BUY"}, now=0.0)  # fmt: skip
+
+
+class TestProtectionAtTheOpen:
+    def _overnight(self) -> tuple[Agent, MarketState]:
+        """A position carried from yesterday; the market has just opened."""
+        agent = _agent("value-investor")  # stop_limit protection
+        agent.next_decision_at = 1e9
+        agent.on_fill(order_id="E1", tag=None, symbol="AAPL", side="BUY", fill_qty=100, fill_price_ticks=1000, remaining=0)  # fmt: skip
+        m = _market(session="CLOSED")
+        _print(m, "AAPL", 10.00)  # yesterday's last trade
+        m.on_session_state({"state": "PRE_OPEN"}, wall=0.0)
+        m.on_session_state({"state": "OPENING_AUCTION"}, wall=0.0)
+        m.on_session_state({"state": "CONTINUOUS"}, wall=0.0)
+        return agent, m
+
+    def test_no_protection_before_the_symbols_first_trade_of_the_phase(self) -> None:
+        agent, m = self._overnight()
+        assert not [a for a in _run(agent, m, 5.0, dt=0.5) if isinstance(a, NewOrder)]
+
+    def test_protection_follows_the_first_print(self) -> None:
+        agent, m = self._overnight()
+        _run(agent, m, 2.0, dt=0.5)
+        _print(m, "AAPL", 9.40)  # the market opened 6 % lower
+        [o] = [
+            a for a in _run(agent, m, 2.0, dt=0.5, t0=2.0) if isinstance(a, NewOrder)
+        ]
+        # Below the 5 % stop of the 10.00 cost: priced off today's print.
+        assert o.order_type == OrderType.STOP_LIMIT and o.stop_price_ticks == 939
+
+    def test_a_symbol_that_traded_this_phase_is_protected_at_once(self) -> None:
+        agent, m = self._overnight()
+        _print(m, "AAPL", 10.00)
+        [o] = agent.step(0.0, 0.0, m)
+        assert isinstance(o, NewOrder) and o.order_type == OrderType.STOP_LIMIT
+
+
+# --- WP-AIS04: only the agent's own faults count as rejects -------------------
+
+
+class TestRaces:
+    def _sent(self, session: str = "CONTINUOUS", halted: bool = False) -> tuple[Agent, MarketState, NewOrder]:  # fmt: skip
+        agent = _agent()
+        agent.next_decision_at = 1e9
+        m = _market(session=session)
+        if halted:
+            m.on_halt("AAPL", True, "CB")
+        agent.step(0.0, 0.0, m)
+        order = NewOrder("AI001-R-1", "AAPL", "BUY", OrderType.IOC, TIF.DAY, 10, price_ticks=1010)  # fmt: skip
+        agent._send_trade_orders([order], 0.0)
+        return agent, m, order
+
+    def _refused(self, agent: Agent, tag: str, code: str) -> None:
+        agent.on_ack(1.0, order_id=None, tag=tag, accepted=False, code=code, reason="", request_tag=None)  # fmt: skip
+
+    def test_an_order_that_met_a_phase_change_in_flight_is_no_reject(self) -> None:
+        agent, m, o = self._sent()
+        m.on_session_state({"state": "CLOSING_AUCTION"}, wall=1.0)
+        self._refused(agent, o.tag, "SESSION_NOT_PERMITTED")
+        assert not agent.stats.rejected and not agent.breaker._times
+        assert agent.stats.raced == 1 and agent.orders.orders == {}
+
+    def test_an_order_refused_in_the_phase_it_was_sent_in_is_a_reject(self) -> None:
+        agent, m, o = self._sent()
+        self._refused(agent, o.tag, "SESSION_NOT_PERMITTED")
+        assert agent.stats.rejected == {"SESSION_NOT_PERMITTED": 1}
+        assert len(agent.breaker._times) == 1
+
+    def test_an_order_that_met_a_halt_in_flight_is_no_reject(self) -> None:
+        agent, m, o = self._sent()
+        m.on_halt("AAPL", True, "CB")
+        self._refused(agent, o.tag, "CIRCUIT_BREAKER_ACTIVE")
+        assert not agent.stats.rejected and agent.stats.raced == 1
+
+    def test_an_order_sent_to_a_halted_symbol_is_a_reject(self) -> None:
+        agent, m, o = self._sent(halted=True)
+        self._refused(agent, o.tag, "CIRCUIT_BREAKER_ACTIVE")
+        assert agent.stats.rejected == {"CIRCUIT_BREAKER_ACTIVE": 1}
+
+    def test_a_refused_cancel_of_an_ended_oco_ends_it_without_a_reject(self) -> None:
+        agent, m = TestProtection()._filled("contrarian")
+        [oco] = agent.step(0.0, 0.0, m)
+        assert isinstance(oco, NewOco)
+        agent.on_oco_ack(oco.tag, True, ("L1", "L2"), "")
+        agent.on_fill(order_id="E2", tag=None, symbol="AAPL", side="BUY", fill_qty=50, fill_price_ticks=1000, remaining=0)  # fmt: skip
+        assert agent.step(1.0, 1.0, m) == [CancelOco(tag=oco.tag, symbol="AAPL")]
+        agent.on_oco_ack(oco.tag, False, ("", ""), "OCO not found")
+        assert agent.orders.live("AAPL", None) == [] and not agent.stats.rejected
+
+    def test_a_refused_new_oco_is_still_a_reject(self) -> None:
+        agent, m = TestProtection()._filled("contrarian")
+        [oco] = agent.step(0.0, 0.0, m)
+        assert isinstance(oco, NewOco)
+        agent.on_oco_ack(oco.tag, False, ("", ""), "COLLAR_BREACH: …")
+        assert agent.stats.rejected == {"OCO: COLLAR_BREACH: …": 1}

@@ -15,6 +15,7 @@ from collections.abc import Sequence
 from datetime import datetime, timezone
 from typing import Any
 
+from edumatcher.audit.rawlines import ulid_ns
 from edumatcher.sim_forensics.dataset import Dataset, iso_ns
 from edumatcher.sim_forensics.registry import (
     Outcome,
@@ -44,16 +45,6 @@ _FOLLOW_MIN_PCT = 1.0
 _RESPONSE_S = (60, 300)
 #: An engine p99 this many times the run's median minute is a spike (H3).
 _SPIKE = 10.0
-_CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-
-
-def ulid_ns(ulid: str) -> int:
-    """Creation time of a ULID (its first 10 characters: milliseconds)."""
-    ms = 0
-    for ch in ulid[:10]:
-        ms = ms * 32 + _CROCKFORD.index(ch)
-    return ms * 1_000_000
-
 
 # ---------------------------------------------------------------------------
 # H1
@@ -96,15 +87,26 @@ class _Clock:
         chain = sample.get("chain")
         if isinstance(chain, str) and len(chain) == 26:
             return ulid_ns(chain)
-        for key, sql, store in (
-            ("trade_id", "SELECT ts FROM stats.trade_log WHERE trade_id = ?", "stats"),
-            ("order_id", "SELECT min(ts) FROM stats.order_events WHERE order_id = ?", "stats"),  # fmt: skip
-        ):
-            value = sample.get(key)
-            if isinstance(value, str) and store in self.ds.stores:
-                row = self.ds.conn.execute(sql, (value,)).fetchone()
-                if row and row[0]:
-                    return iso_ns(row[0])
+        value = sample.get("trade_id")
+        if isinstance(value, str) and "stats" in self.ds.stores:
+            sql = "SELECT ts FROM stats.trade_log WHERE trade_id = ?"
+            row = self.ds.conn.execute(sql, (value,)).fetchone()
+            if row and row[0]:
+                return iso_ns(row[0])
+        value = sample.get("order_id")
+        if isinstance(value, str) and "stats" in self.ds.stores:
+            # The order's first event, by the engine's message id: the row's
+            # ts is when pm-stats stored it, seconds later at a burst (X70,
+            # X82). A row without one falls back to it.
+            sql = (
+                "SELECT msg_id, ts FROM stats.order_events WHERE order_id = ? "
+                "ORDER BY ts LIMIT 1"
+            )
+            row = self.ds.conn.execute(sql, (value,)).fetchone()
+            if row and row[0] and len(row[0]) == 26:
+                return ulid_ns(row[0])
+            if row and row[1]:
+                return iso_ns(row[1])
         return None
 
 

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import socket
 import struct
+import time
 from collections import deque
 from typing import Any
 
@@ -342,6 +343,39 @@ def test_b2_an_order_after_an_engine_restart_is_not_forwarded(
     gateway._process_frame(session, 0x10, 1, _new_order_frame(client_order_id=7))
 
     assert _sent(gateway, "order.new") == []
+
+
+def test_b2_a_session_the_engine_no_longer_holds_is_dropped_by_the_probe(
+    gateway: BalfGateway, peers: Any
+) -> None:
+    """X81 (WP-MN33, D11): a restart whose system.startup_recovery this
+    gateway missed. Its periodic probe asks the engine which sessions it
+    holds and drops the others, as pm-alf-gwy does."""
+    live = _ready_session(gateway, peers)
+    _push(gateway).sent.clear()
+
+    gateway._probe_engine_sessions_if_due(time.monotonic() + 3600.0)
+
+    (request,) = _sent(gateway, "system.gateways_request")
+    probe_id = request["gateway_id"]
+    _publish(gateway, f"system.gateways.{probe_id}", {"gateways": []})
+
+    assert _of_type(live, MSG_LOGOUT), "authenticated client was not told"
+    assert live.closing and not live.authenticated and not live.connect_emitted
+    assert gateway._active_gateway_sessions == {}
+
+
+def test_b2_a_session_the_engine_holds_survives_the_probe(
+    gateway: BalfGateway, peers: Any
+) -> None:
+    live = _ready_session(gateway, peers)
+    _push(gateway).sent.clear()
+    gateway._probe_engine_sessions_if_due(time.monotonic() + 3600.0)
+    (request,) = _sent(gateway, "system.gateways_request")
+    held = {"gateways": [{"id": GW, "connected": True}]}
+    _publish(gateway, f"system.gateways.{request['gateway_id']}", held)
+
+    assert live.authenticated and not live.closing
 
 
 # ===========================================================================

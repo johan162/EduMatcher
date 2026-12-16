@@ -156,7 +156,8 @@ pm-index-cli indices                            # the index and its constituents
 After each close (five seconds after, so the closing auction's fills are in)
 the swarm writes one line per trader to
 `/data/ai_swarm/<date>-<worker>.jsonl` — on the host,
-`./data-sim/ai_swarm/`:
+`./data-sim/ai_swarm/`. `<date>` is the date of the close in the session
+timezone (`locale.session_timezone`); `closed_at` inside is UTC:
 
 ```json
 {"closed_at": "2026-11-03T15:05:05+00:00", "day": 2, "agent": "AI007",
@@ -165,9 +166,11 @@ the swarm writes one line per trader to
  "gtc_orders": 0, "gross_position": 1840, "pnl_realized": 412.10, "pnl_mtm": 87.40}
 ```
 
-The counters are for that day; the profit and loss (`pnl_realized`, made on
-closed positions, and `pnl_mtm`, on the open position at the last price)
-since the trader last started. To total the latest P&L by kind of trader:
+The counters are for that day. The profit and loss runs from when the trader
+last started, or last re-read its position (after a lost session or an
+engine restart): `pnl_realized` is what it made on closed positions,
+`pnl_mtm` all of it, the open position marked at the last price included. To
+total the latest P&L by kind of trader:
 
 ```bash
 python3 - <<'EOF'
@@ -179,7 +182,7 @@ for path in sorted(glob.glob("/data/ai_swarm/*.jsonl")):
         latest[row["agent"]] = row
 by_preset = {}
 for row in latest.values():
-    pnl = row["pnl_realized"] + row["pnl_mtm"]
+    pnl = row["pnl_mtm"]  # realized and open together
     total, n = by_preset.get(row["preset"], (0.0, 0))
     by_preset[row["preset"]] = (total + pnl, n + 1)
 for preset, (total, n) in sorted(by_preset.items(), key=lambda kv: -kv[1][0]):

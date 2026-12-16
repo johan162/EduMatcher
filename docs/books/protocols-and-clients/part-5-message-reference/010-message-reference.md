@@ -2804,7 +2804,7 @@ ADMIN to engine: every resting order for one symbol, across every gateway, optio
 |---|---|---|---|---|
 | `gateway_id` | `string` | required | max_len 32 | The ADMIN participant asking, and the reply's correlation key — not a filter on whose orders come back. |
 | `symbol` | `string` | required | max_len 16 | Instrument to inspect. |
-| `price` | `float` | omitted when unset | unit `display_price` | Narrow to orders resting at exactly this price. Omitted or null returns every resting order for the symbol, across all price levels. |
+| `price` | `float` | omitted when unset | unit `display_price` | Narrow to orders resting at exactly this price. A price off the symbol's tick grid is refused, not rounded. Omitted or null returns every resting order for the symbol, across all price levels. |
 
 **See also:** `order.price_level_orders.{GW_ID}`, `order.orders_request`, `book.{symbol}`
 
@@ -2816,7 +2816,7 @@ ADMIN to engine: every resting order for one symbol, across every gateway, optio
 
 **Since:** 1.0
 
-Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request — every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. Empty, with rejected=true and a reason, when the requester is not an ADMIN participant or the symbol is unknown.
+Engine to ADMIN caller: per-order detail (not just the aggregate {price, qty, count} book.* already carries) for every resting order matching the request — every gateway, ordered by price then by arrival_seq within a price level so time priority is visible. Empty, with rejected=true and a reason, when the requester is not an ADMIN participant, the symbol is unknown, or the price filter is not a number on the symbol's tick grid.
 
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
@@ -3565,6 +3565,7 @@ Scheduler or operator to engine: request a state change.
 |---|---|---|---|---|
 | `to_state` | `string` | required | max_len 32 |  |
 | `next` | [`NextTransition`](#nexttransition) | omitted when unset | — | Describes the transition *after* this one, so the engine can publish a countdown target. A manual transition omits it, which clears any stale target the engine was holding. |
+| `schedule_day` | `string` | omitted when empty | max_len 10 | The day of the schedule this transition belongs to (YYYY-MM-DD), by the scheduler's clock: the simulated date when it runs accelerated. The engine keeps the day of the last PRE_OPEN, and a PRE_OPEN of a later day expires the resting DAY orders a close it missed would have ended (X62). A session that runs past midnight keeps its day, so its DAY orders survive a restart after midnight. A manual transition omits it and expires nothing. |
 | `reply_to` | [`ReplyTo`](#replyto) | omitted when unset | — |  |
 
 **See also:** `session.transition_ack.{GW_ID}`, `session.state`
@@ -4416,7 +4417,7 @@ One symbol's whole book, for the audit: every resting order in priority order wi
 | Field | Type | Presence | Rules | Description |
 |---|---|---|---|---|
 | `symbol` | `string` | required | max_len 16 |  |
-| `reason` | enum: `STARTUP`, `PHASE`, `EOD` | required | — |  |
+| `reason` | enum: `STARTUP`, `PHASE`, `SHUTDOWN` | required | — |  |
 | `phase` | `string` | required | max_len 32 | The session state the book is in. |
 | `bids` | list of [`CheckpointOrder`](#checkpointorder) | required | — |  |
 | `asks` | list of [`CheckpointOrder`](#checkpointorder) | required | — |  |

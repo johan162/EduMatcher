@@ -46,7 +46,7 @@ given.
 
 Status: **Done, uncommitted (2026-11-23).** All six WPs and a holistic
 review done in one go; last full suite 15 521 passed, 1 skipped. Q1–Q5 taken
-as recommended without an explicit answer (to confirm). Beyond the plan:
+as recommended without an explicit answer (confirmed by Johan 2026-12-16 (v1.0 release plan R-D5)). Beyond the plan:
 `stop` re-adopts lost entries (WP-OPC01), the container entrypoint tolerates
 `start`'s new exit 1 (WP-OPC03), the holistic review's HR1–HR3, and a
 port-race fix in a test of the pm-admin review.
@@ -463,7 +463,7 @@ beyond C7's budget.
 ## 7. Decisions
 
 Answers (2026-11-23, user asked for all WPs in one go): Q1–Q5 taken as
-recommended, to confirm.
+recommended; confirmed by Johan 2026-12-16 (v1.0 release plan R-D5).
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -625,7 +625,8 @@ repairs). With the new exit code that would have ended PID 1 and stopped the
 container. `entrypoint.sh` now logs a warning and carries on; a static test
 pins it. The same change means an unhealthy `pm-audit` (already exit 1 before
 this WP) no longer stops the container either: the engine stays unstarted,
-`list` shows it dead, and `EM_RESTART_DEAD` starts it. To confirm.
+`list` shows it dead, and `EM_RESTART_DEAD` starts it. Confirmed by Johan
+2026-12-16 (v1.0 release plan R-D5).
 
 Failed first: the survivor test (`stop` exit 0), the early-exit test
 (`start` exit 0), the entrypoint test; the clean-stop and running-entry cases

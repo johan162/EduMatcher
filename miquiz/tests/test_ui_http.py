@@ -11,7 +11,7 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
-from miquiz import navigation
+from miquiz import __version__, navigation
 from miquiz.auth import AdminUser
 from miquiz.db import Connection
 from miquiz.repo import users
@@ -165,6 +165,7 @@ def test_the_csrf_token_in_hx_headers_is_html_safe(signed_in: TestClient) -> Non
 def test_anonymous_header_has_no_account_menu_and_no_nav(client: TestClient) -> None:
     header = html_of(client.get("/login")).find("header")
     assert header.find("a", class_="wordmark").get("href") == "/"
+    assert header.find("span", class_="app-version").text() == f"v{__version__}"
     assert header.find_all("nav") == []
     assert header.find_all("form", action="/logout") == []
 

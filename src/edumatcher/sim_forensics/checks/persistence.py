@@ -6,7 +6,7 @@ import json
 from datetime import datetime
 from typing import Any
 
-from edumatcher.sim_forensics.audit import audit_files, lines
+from edumatcher.sim_forensics.audit import audit_files, lines, origin_ns
 from edumatcher.sim_forensics.checks.derived import market_pass
 from edumatcher.sim_forensics.dataset import Dataset
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
@@ -143,7 +143,10 @@ def _rounds(ds: Dataset) -> list[tuple[str, str, str, dict[str, int]]]:
         p = json.loads(ln.body)
         key = (p["reason"], p["phase"])
         if key != current:
-            rounds.append((_session_date(ds, ln.ts), *key, {}))
+            # Dated by when the engine published it, as it archives the
+            # close: a round written just after midnight may be the day
+            # before's (X82).
+            rounds.append((_session_date(ds, origin_ns(ln)), *key, {}))
             current = key
         orders = rounds[-1][3]
         for name in _CHECKPOINT_LISTS:
@@ -152,8 +155,8 @@ def _rounds(ds: Dataset) -> list[tuple[str, str, str, dict[str, int]]]:
     return rounds
 
 
-def _session_date(ds: Dataset, ts: str) -> str:
-    return datetime.fromisoformat(ts).astimezone(ds.session_tz).date().isoformat()
+def _session_date(ds: Dataset, ts_ns: int) -> str:
+    return datetime.fromtimestamp(ts_ns / 1e9, ds.session_tz).date().isoformat()
 
 
 @check(
@@ -166,7 +169,7 @@ def eod_archive_continues(ds: Dataset) -> Outcome:
     """For each ``eod/<date>/gtc_orders.json``: its orders (id, remaining)
     are the book of that day's last CLOSED checkpoint, and of the next start's
     round (the next PRE_OPEN, or a restart's STARTUP) -- nothing appears or
-    vanishes overnight. The shutdown's EOD round is no start and is passed
+    vanishes overnight. The shutdown's round (SHUTDOWN) is no start and is passed
     over: the audit recorder may catch only part of it (X34). Seeded quote
     legs (a restart seeds again, by design) are not counted against it."""
     root = ds.data_dir / "eod"

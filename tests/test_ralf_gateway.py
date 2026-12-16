@@ -668,10 +668,11 @@ def test_a_20000_trade_burst_reaches_every_channel(
         payload = dumps(_trade_payload(1))
         for _ in range(20_000):
             pub.send_multipart([b"trade.executed", payload])
-        end = time.monotonic() + 30
-        while time.monotonic() < end and _latest(gw, "AUDIT") < base["AUDIT"] + 20_000:
-            time.sleep(0.05)
-        time.sleep(0.2)
+        end = time.monotonic() + _BURST_TIMEOUT
+        while time.monotonic() < end and any(
+            _latest(gw, ch) < base[ch] + 20_000 for ch in base
+        ):
+            time.sleep(_POLL_INTERVAL)
         emitted = {ch: _latest(gw, ch) - base[ch] for ch in base}
     finally:
         gw.stop()

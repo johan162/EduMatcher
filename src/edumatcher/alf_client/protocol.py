@@ -192,6 +192,11 @@ def position_request(gateway_id: str) -> bytes:
     return build_line("POS", {"GW": gateway_id})
 
 
+def kill() -> bytes:
+    """Cancel every order and quote of this session's gateway."""
+    return build_line("KILL")
+
+
 def ping() -> bytes:
     return build_line("PING")
 

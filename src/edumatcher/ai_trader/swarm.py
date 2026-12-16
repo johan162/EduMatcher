@@ -27,7 +27,8 @@ import sys
 import time
 from collections import deque
 from dataclasses import dataclass
-from multiprocessing.context import SpawnProcess
+from multiprocessing.context import SpawnContext, SpawnProcess
+from multiprocessing.sharedctypes import Synchronized
 from pathlib import Path
 from types import FrameType
 from typing import Any
@@ -55,6 +56,7 @@ from edumatcher.log_srv.config import (
     resolve_host_default,
 )
 from edumatcher.logclient.discovery import resolve_handler
+from edumatcher.models.participant import DisconnectBehaviour
 
 _CLIENT_NAME = "pm-ai-swarm"
 _LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s - %(message)s"
@@ -132,6 +134,22 @@ def missing_participants(gateway_ids: list[str], config_path: Path) -> list[str]
     """
     allowed = load_engine_config(config_path).allowed_participants
     return [gw for gw in gateway_ids if gw not in allowed]
+
+
+def not_cancel_all(gateway_ids: list[str], config_path: Path) -> list[str]:
+    """Bot ids whose ``disconnect_behaviour`` is not ``CANCEL_ALL``.
+
+    An agent that loses its session forgets its orders, trusting the engine
+    to cancel them all; any other behaviour leaves them live and untracked
+    (WP-AIS06, decision Q3: warn, do not refuse).
+    """
+    participants = load_engine_config(config_path).participants
+    return [
+        gw
+        for gw in gateway_ids
+        if gw in participants
+        and participants[gw].disconnect_behaviour != DisconnectBehaviour.CANCEL_ALL
+    ]
 
 
 def unused_participants(
@@ -215,12 +233,18 @@ class WorkerJob:
     log: dict[str, Any]
 
 
-def run_worker(job: WorkerJob, duration: float) -> None:
+def run_worker(
+    job: WorkerJob, duration: float, feed_lag: Synchronized[float] | None = None
+) -> None:
     """Worker process entry point: one event loop for the job's agents."""
     _configure_logging(argparse.Namespace(**job.log), instance=job.name)
     transport = AlfTransport(job.alf_host, job.alf_port, seed=job.specs[0].seed)
     worker = Worker(
-        job.specs, transport, budget_orders_per_sec=job.budget, name=job.name
+        job.specs,
+        transport,
+        budget_orders_per_sec=job.budget,
+        name=job.name,
+        feed_lag=feed_lag,
     )
     signal.signal(signal.SIGTERM, worker.stop)
     signal.signal(signal.SIGINT, worker.stop)
@@ -233,8 +257,12 @@ def run_worker(job: WorkerJob, duration: float) -> None:
 
 
 class _Slot:
-    def __init__(self, job: WorkerJob) -> None:
+    def __init__(self, job: WorkerJob, ctx: SpawnContext) -> None:
         self.job = job
+        #: The age of the oldest market message the worker drained since the
+        #: last sample, in ms; the worker raises it, metric_samples reads and
+        #: resets it (WP-MN19). Kept across restarts of the worker.
+        self.feed_lag: Synchronized[float] = ctx.Value("d", 0.0)
         self.proc: SpawnProcess | None = None
         self.restarts: deque[float] = deque()
         self.backoff = RESTART_BACKOFF_MIN
@@ -247,9 +275,9 @@ class Supervisor:
     """Runs one process per job and restarts the ones that die."""
 
     def __init__(self, jobs: list[WorkerJob], duration: float = 0.0) -> None:
-        self.slots = [_Slot(job) for job in jobs]
-        self.duration = duration
         self._ctx = multiprocessing.get_context("spawn")
+        self.slots = [_Slot(job, self._ctx) for job in jobs]
+        self.duration = duration
         self._stopping = False
         self._start = 0.0
         # Health beacon (operator dashboard, B5.4): main() attaches it. The
@@ -269,7 +297,15 @@ class Supervisor:
             gauge("swarm.workers_gave_up", sum(1 for s in self.slots if s.gave_up)),
             gauge("swarm.agents", sum(len(s.job.specs) for s in self.slots)),
             counter("swarm.worker_restarts", self._worker_restarts),
+            *(self._take_feed_lag(s) for s in self.slots),
         ]
+
+    @staticmethod
+    def _take_feed_lag(slot: _Slot) -> MetricSample:
+        """How stale this worker's market view was since the last sample."""
+        with slot.feed_lag.get_lock():
+            lag, slot.feed_lag.value = slot.feed_lag.value, 0.0
+        return gauge("swarm.feed_lag_ms", round(lag), label=slot.job.name)
 
     def stop(self, _signum: int = 0, _frame: FrameType | None = None) -> None:
         self._stopping = True
@@ -282,7 +318,7 @@ class Supervisor:
     def _spawn(self, slot: _Slot, now: float) -> None:
         slot.proc = self._ctx.Process(
             target=run_worker,
-            args=(slot.job, self._remaining(now)),
+            args=(slot.job, self._remaining(now), slot.feed_lag),
             name=slot.job.name,
         )
         slot.proc.start()
@@ -555,6 +591,15 @@ def main() -> None:
             f"{ENGINE_CONFIG_FILE}: {', '.join(missing)}. Add them to "
             "`participants:` with role TRADER (pm-config-gen --participants "
             f"{missing[0]}:TRADER:CANCEL_ALL ...) and redeploy."
+        )
+    loose = not_cancel_all(gateway_ids, ENGINE_CONFIG_FILE)
+    if loose:
+        log.warning(
+            "%d participant(s) do not cancel all their orders on disconnect "
+            "(disconnect_behaviour is not CANCEL_ALL): orders left after a lost "
+            "session stay live but untracked by the agent: %s",
+            len(loose),
+            ", ".join(loose),
         )
     unused = unused_participants(
         gateway_ids, str(args.prefix).upper(), ENGINE_CONFIG_FILE

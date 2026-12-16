@@ -402,6 +402,21 @@
     - "Report it: a saved combo that cannot be read is a bug."
 
 - logger: edumatcher.engine.persistence
+  template: "Cannot read the schedule day file %s: %s — a missed close will not expire the restored DAY orders; the file is kept as %s"
+  level: CRITICAL
+  explanation: >
+    The schedule day file names the session the resting DAY orders belong
+    to. pm-engine could not read it, so it does not know that session: if
+    the engine was down over that session's close, the scheduler's next
+    PRE_OPEN does not expire those DAY orders, and they trade until the next
+    close ends them. Before going on, it copied the file to the name at the
+    end of the message, because its first checkpoint overwrites the
+    original.
+  actions:
+    - "If the engine was down over a close, look for DAY orders of an earlier day with `GET /api/v1/admin/orders` and cancel them, or close the session and reopen it."
+    - "Report it: a saved file that cannot be read is a bug, unless the disk failed or the file was edited by hand."
+
+- logger: edumatcher.engine.persistence
   template: "Cannot parse book statistics file %s: %s — none restored; the file is kept as %s"
   level: CRITICAL
   explanation: >
@@ -497,6 +512,23 @@
     orders rest without matching until an operator resumes it.
   actions:
     - "Resume the symbol when it should trade: `pm-admin-cli --id <admin> resume-sym --sym <SYMBOL>`."
+
+- logger: edumatcher.engine.main
+  template: "engine start (run %d): restored %d resting order(s), %d of them DAY; discarded %d stale DAY and %d unconfigured; %d failed; rebuilt %d quote(s), restored %d combo(s)"
+  level: WARNING
+  explanation: >
+    pm-engine started again with resting orders from before its stop. It
+    logs this line at every start; it is a WARNING when DAY orders came back
+    (the close expires them, so the engine stopped and started inside a
+    trading day) or when orders were discarded or failed. "Stale DAY" orders
+    belonged to an earlier business day (only without sessions);
+    "unconfigured" ones name a symbol or participant the deployed
+    configuration no longer has, or a seed quote it no longer declares;
+    "failed" ones could not be put back in their book. Every order is also a
+    `system.recovery_item` in the audit, with its outcome.
+  actions:
+    - "Expect gateways to close their sessions and clients to log on again; the scheduler brings the market back to the current phase."
+    - "If any were discarded or failed, find them in the audit (`system.recovery_item`, outcome other than RESTORED) and tell their owners."
 
 - logger: edumatcher.engine.main
   template: "Ended the %s halt on %s at the restart (halt_source %s)"

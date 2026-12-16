@@ -12,6 +12,7 @@ import dataclasses
 import enum
 import hashlib
 import json
+import os
 from pathlib import Path, PurePath
 from typing import Any, get_args, get_origin, get_type_hints
 
@@ -140,7 +141,15 @@ def _config(**over: Any) -> CompiledConfig:
         },
     }
     base.update(over)
-    return CompiledConfig(**base)
+    config = CompiledConfig(**base)
+    if "meta" in over:
+        return config
+    # Stamped as compile_config stamps it: decode refuses an artifact without
+    # a content digest (Config Loading review 2026-12, C3).
+    return dataclasses.replace(
+        config,
+        meta=dataclasses.replace(config.meta, content_sha256=content_digest(config)),
+    )
 
 
 def _artifact_missing_key(config: CompiledConfig, section: str, key: str) -> str:
@@ -525,12 +534,6 @@ class TestContentDigest:
         with pytest.raises(ArtifactError, match="modified since it was compiled"):
             decode(json.dumps(payload))
 
-    def test_an_artifact_with_no_digest_is_still_readable(self) -> None:
-        # The field defaults to empty, so a section-only artifact built by a
-        # test or an older compiler is not rejected outright — only a digest
-        # that is present and wrong means tampering.
-        assert decode(encode(_config())) == _config()
-
 
 class TestLoadNamesTheFile:
     def test_a_rejected_artifact_reports_where_it_lives(self, tmp_path: Path) -> None:
@@ -648,3 +651,114 @@ class TestExitOnConfigError:
         assert ok(1) == 2
         with pytest.raises(ValueError):
             boom()
+
+
+class TestUnusableArtifact:
+    """C1 (Config Loading review 2026-12): every unusable artifact is an
+    ArtifactError naming the file, which exit_on_config_error turns into one
+    line and exit 1, never a traceback."""
+
+    def _stamped(self) -> dict[str, Any]:
+        stamped = _config(meta=_meta(content_sha256=content_digest(_config())))
+        payload: dict[str, Any] = json.loads(encode(stamped))
+        return payload
+
+    def test_a_directory_is_refused(self, tmp_path: Path) -> None:
+        target = tmp_path / "engine_config.json"
+        target.mkdir()
+        with pytest.raises(ArtifactError, match="engine_config.json"):
+            load_compiled_config(target)
+
+    def test_text_that_is_not_utf8_is_refused(self, tmp_path: Path) -> None:
+        target = tmp_path / "engine_config.json"
+        target.write_bytes(b"\xff\xfe{}")
+        with pytest.raises(ArtifactError, match="engine_config.json"):
+            load_compiled_config(target)
+
+    @pytest.mark.skipif(
+        hasattr(os, "geteuid") and os.geteuid() == 0, reason="root reads anything"
+    )
+    def test_an_unreadable_file_is_refused(self, tmp_path: Path) -> None:
+        target = tmp_path / "engine_config.json"
+        target.write_text(encode(_config()))
+        target.chmod(0)
+        try:
+            with pytest.raises(ArtifactError, match="engine_config.json"):
+                load_compiled_config(target)
+        finally:
+            target.chmod(0o600)
+
+    def test_an_edited_enum_is_reported_as_an_edit(self) -> None:
+        payload = self._stamped()
+        payload["engine"]["participants"]["MM01"]["role"] = "SUPERUSER"
+
+        with pytest.raises(ArtifactError, match="modified since it was compiled"):
+            decode(json.dumps(payload))
+
+    def test_an_edited_section_shape_is_reported_as_an_edit(self) -> None:
+        payload = self._stamped()
+        payload["engine"]["participants"] = ["MM01"]
+
+        with pytest.raises(ArtifactError, match="modified since it was compiled"):
+            decode(json.dumps(payload))
+
+
+class TestOnlyACompiledArtifactLoads:
+    """C3 (Config Loading review 2026-12): blanking the digest after an edit
+    turned the modification check off."""
+
+    @pytest.mark.parametrize("digest", ["", None])
+    def test_an_artifact_without_a_digest_is_refused(self, digest: Any) -> None:
+        payload = json.loads(encode(_config()))
+        payload["engine"]["sessions_enabled"] = False
+        payload["meta"]["content_sha256"] = digest
+
+        with pytest.raises(ArtifactError, match="content digest"):
+            decode(json.dumps(payload))
+
+
+class TestOneDecodePerArtifact:
+    """P1 (Config Loading review 2026-12): pm-engine read the 597 KB soak
+    artifact five times before it traded, 260 ms each."""
+
+    def _count(self, monkeypatch: pytest.MonkeyPatch) -> list[int]:
+        import edumatcher.config_artifact as A
+
+        calls: list[int] = []
+        real = A.decode
+
+        def counting(text: str) -> CompiledConfig:
+            calls.append(1)
+            return real(text)
+
+        monkeypatch.setattr(A, "decode", counting)
+        return calls
+
+    def test_an_unchanged_file_is_decoded_once(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        target = tmp_path / "engine_config.json"
+        target.write_text(encode(_config()))
+        calls = self._count(monkeypatch)
+
+        first = load_compiled_config(target)
+        second = load_compiled_config(target)
+
+        assert len(calls) == 1
+        assert first == second == decode(encode(_config()))
+
+    def test_a_redeployed_file_is_decoded_again(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        target = tmp_path / "engine_config.json"
+        target.write_text(encode(_config()))
+        calls = self._count(monkeypatch)
+        load_compiled_config(target)
+
+        changed = _config(log_client=LogClientConfig(failover_timeout_sec=99))
+        staged = tmp_path / "staged.json"
+        staged.write_text(encode(changed))
+        os.replace(staged, target)  # as pm-config-deploy installs it
+
+        assert load_compiled_config(target) == changed
+        assert len(calls) == 2

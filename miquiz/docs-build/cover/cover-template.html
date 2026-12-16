@@ -108,6 +108,10 @@ h1 .accent {
   background: linear-gradient(90deg, var(--teal) 0%, var(--indigo) 100%);
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
+h1 .title-suffix {
+  white-space: nowrap;
+  font-size: 18.9mm;
+}
 .subtitle {
   margin-top: 6mm; max-width: 150mm;
   font-weight: 400; font-size: 5.2mm; line-height: 1.35; color: #c9dbe2;
@@ -148,7 +152,7 @@ h1 .accent {
       <div class="tile-logo">mi</div>
       <div class="wordmark">mi<span>quiz</span></div>
     </div>
-    <div class="edition">Handbook</div>
+    <div class="edition">@@EDITION@@</div>
   </div>
 
   <svg class="art" viewBox="0 0 210 128" xmlns="http://www.w3.org/2000/svg" font-family="Montserrat, sans-serif">
@@ -256,8 +260,8 @@ h1 .accent {
   </svg>
 
   <div class="titles">
-    <div class="eyebrow">Practice · Real exams · Results</div>
-    <h1><span class="the">The</span>mi<span class="accent">quiz</span><br>Handbook</h1>
+    <div class="eyebrow">@@EYEBROW@@</div>
+    <h1><span class="the">The</span>mi<span class="accent">quiz</span><br><span class="title-suffix">@@TITLE_SUFFIX@@</span></h1>
     <p class="subtitle">@@SUBTITLE@@</p>
   </div>
 

@@ -268,6 +268,35 @@ class TestHandleAmend:
         assert msg["qty"] == 80
         assert msg["request_tag"] == "RT-AMD-OK"
 
+    @pytest.mark.parametrize("qty", [10.7, float("inf"), float("nan"), "abc"])
+    def test_amend_non_integral_qty_rejected(
+        self, monkeypatch, tmp_path, qty: object
+    ) -> None:
+        """L043: ``int(10.7)`` amended the order to 10 and acknowledged it;
+        ``int(inf)`` raised OverflowError out of the handler."""
+        engine, pub_sock = _make_engine(monkeypatch, tmp_path)
+        _connect(engine)
+        engine._handle_new_order(_make_order_payload(qty=100, price=100))
+        order_id = next(iter(engine._order_symbol))
+        pub_sock.sent.clear()
+        engine._handle_amend({"order_id": order_id, "gateway_id": "GW01", "qty": qty})
+        topic, msg = decode(pub_sock.sent[-1])
+        assert msg["accepted"] is False
+        assert msg["reject_code"] == "INVALID_VALUE"
+        resting = engine.books["AAPL"].get_order(order_id)
+        assert resting is not None and resting.remaining_qty == 100
+
+    def test_amend_integral_float_qty_accepted(self, monkeypatch, tmp_path) -> None:
+        engine, pub_sock = _make_engine(monkeypatch, tmp_path)
+        _connect(engine)
+        engine._handle_new_order(_make_order_payload(qty=100, price=100))
+        order_id = next(iter(engine._order_symbol))
+        pub_sock.sent.clear()
+        engine._handle_amend({"order_id": order_id, "gateway_id": "GW01", "qty": 80.0})
+        topic, msg = decode(pub_sock.sent[-1])
+        assert "amended" in topic
+        assert msg["qty"] == 80
+
     def test_amend_requires_price_or_qty(self, monkeypatch, tmp_path) -> None:
         engine, pub_sock = _make_engine(monkeypatch, tmp_path)
         _connect(engine)
@@ -333,7 +362,7 @@ class TestHandleCancel:
         engine, pub_sock = _make_engine(monkeypatch, tmp_path)
         _connect(engine)
         engine._handle_new_order(_make_order_payload())
-        order_id = _get_last_ack_id(pub_sock)
+        order_id = next(iter(engine._order_symbol))
         pub_sock.sent.clear()
         engine._handle_cancel(
             {
@@ -369,7 +398,7 @@ class TestHandleCancel:
         _connect(engine, "GW01")
         _connect(engine, "GW02")
         engine._handle_new_order(_make_order_payload(client_tag="T1-CANCEL"))
-        order_id = _get_last_ack_id(pub_sock)
+        order_id = next(iter(engine._order_symbol))
         pub_sock.sent.clear()
 
         engine._handle_cancel({"order_id": order_id, "gateway_id": "GW02"})
@@ -385,7 +414,7 @@ class TestHandleCancel:
         _connect(engine, "GW01")
         _connect(engine, "GW02")
         engine._handle_new_order(_make_order_payload(client_tag="T1-CANCEL-REQ"))
-        order_id = _get_last_ack_id(pub_sock)
+        order_id = next(iter(engine._order_symbol))
         pub_sock.sent.clear()
 
         engine._handle_cancel(

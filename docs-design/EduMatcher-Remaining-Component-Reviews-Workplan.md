@@ -54,8 +54,13 @@ allows.
 
 | # | Status |
 |---|---|
-| CR01 | review written 2026-11-22: `reviews/EduMatcher-Audit-Replay-Review-2026-11.md`; WP-RPL01–10 open, Q1–Q4 pending |
-| CR02 | review written 2026-11-22: `reviews/EduMatcher-Models-Review-2026-11.md`; WP-MOD01–04 and a holistic review done 2026-11-23, uncommitted; Q1–Q4 taken as recommended (to confirm) |
-| CR03 | pm-admin/pm-admin-cli part: review 2026-11-23, `reviews/EduMatcher-Admin-Commands-Review-2026-11.md`; WP-ADM01–06 and holistic review done 2026-11-23, uncommitted; Q1 done as (b), Q2/Q3 as recommended (confirm); `emo/` (pm-opctl-cli): review written 2026-11-23, `reviews/EduMatcher-Opctl-Review-2026-11.md`; WP-OPC01–06 and holistic review done 2026-11-23, uncommitted; Q1–Q5 as recommended (confirm) |
-| CR04 | review written 2026-11-23: `reviews/EduMatcher-New-Symbol-Review-2026-11.md`; WP-NSY01–04 and holistic review done 2026-11-23, uncommitted; Q1–Q2 as recommended (confirm) |
-| CR05–CR18 | open |
+| CR01 | review written 2026-11-22: `reviews/EduMatcher-Audit-Replay-Review-2026-11.md`; WP-RPL01–10 and holistic review done 2026-11-22; Q1–Q4 as recommended (confirmed 2026-12-16) |
+| CR02 | review written 2026-11-22: `reviews/EduMatcher-Models-Review-2026-11.md`; WP-MOD01–04 and a holistic review done 2026-11-23, uncommitted; Q1–Q4 taken as recommended (confirmed 2026-12-16) |
+| CR03 | pm-admin/pm-admin-cli part: review 2026-11-23, `reviews/EduMatcher-Admin-Commands-Review-2026-11.md`; WP-ADM01–06 and holistic review done 2026-11-23, uncommitted; Q1 done as (b), Q2/Q3 as recommended (confirmed 2026-12-16); `emo/` (pm-opctl-cli): review written 2026-11-23, `reviews/EduMatcher-Opctl-Review-2026-11.md`; WP-OPC01–06 and holistic review done 2026-11-23, uncommitted; Q1–Q5 as recommended (confirmed 2026-12-16) |
+| CR04 | review written 2026-11-23: `reviews/EduMatcher-New-Symbol-Review-2026-11.md`; WP-NSY01–04 and holistic review done 2026-11-23, uncommitted; Q1–Q2 as recommended (confirmed 2026-12-16) |
+| CR05–CR12 | open |
+| CR05 | review written 2026-12-16: `reviews/EduMatcher-Config-Loading-Review-2026-12.md`; WP-CFL01–06 done 2026-12-16, uncommitted; Q1–Q2 as recommended (Johan) |
+| CR06 | review written 2026-12-16: `reviews/EduMatcher-Dash-GUI-Review-2026-12.md`; WP-DSH01–04 done 2026-12-16, uncommitted; Q1 as recommended (Johan) |
+| CR07 | review written 2026-12-16: `reviews/EduMatcher-Config-GUI-Review-2026-12.md`; WP-CGU01–03 done 2026-12-16, uncommitted; no decisions |
+| CR13 | review written 2026-12-13: `reviews/EduMatcher-AI-Sim-Review-2026-12.md` (ai_trader, market_sim, pm-news, the ai-sim profile); WP-AIS01–08 done 2026-12-13 (AIS01–07 committed, AIS08 uncommitted), Q1–Q4 as recommended |
+| CR14–CR18 | open |

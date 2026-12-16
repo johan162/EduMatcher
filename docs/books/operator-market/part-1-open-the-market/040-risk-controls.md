@@ -206,7 +206,7 @@ nominal percentage:
 
 | Band | Reference price used |
 |---|---|
-| Static | The last close: at each close it moves to the day's last trade price. At startup, the day's reference if the engine restarts on the same business day; otherwise resolved from the persisted last price if available, else `last_buy_price`, else `last_sell_price` (converted to ticks) |
+| Static | The last close: at each close it moves to the day's last trade price. At startup, the day's reference if the engine restarts within the session (with sessions, the first `PRE_OPEN` of a new day after the restart then centres it on the last trade); otherwise resolved from the persisted last price if available, else `last_buy_price`, else `last_sell_price` (converted to ticks) |
 | Dynamic | Last executed trade price in the current session |
 
 The dynamic band is skipped entirely when no trade has occurred yet in the session.

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -253,16 +253,33 @@ def test_unknown_state_catches_up_as_a_closed_engine(n_past: int) -> None:
 # --- WP-SCH03: an engine restart is followed by the schedule ---------------
 
 
+class _SteppingClock(sched._Clock):
+    def __init__(self) -> None:
+        self.current = datetime(2026, 11, 17, 15, 50)
+        super().__init__(2000.0, self.current)
+
+    def now(self) -> datetime:
+        return self.current
+
+
+class _SteppingEngineSub(EngineSub):
+    def poll(self, timeout: int = 0) -> int:
+        if super().poll(0):
+            return 1
+        if timeout:
+            clock = sched._clock
+            assert isinstance(clock, _SteppingClock)
+            clock.current += timedelta(seconds=min(timeout * clock.speed / 1000, 60))
+        return 0
+
+
 def _late_afternoon(ref: EngineRef, monkeypatch: pytest.MonkeyPatch) -> EngineBridge:
     """The engine trading as scheduled; the scheduler (re)started at 15:50.
 
-    The clock runs 2000x: 15:50 -> 16:05 takes under half a second, and the
-    100 ms confirmation timeout is about three simulated minutes.
+    The SUB advances the clock during waits, independently of wall-clock speed.
     """
     ref.drive("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS")
-    monkeypatch.setattr(
-        sched, "_clock", sched._Clock(2000.0, datetime(2026, 11, 17, 15, 50))
-    )
+    monkeypatch.setattr(sched, "_clock", _SteppingClock())
     return EngineBridge(ref)
 
 
@@ -284,15 +301,21 @@ def test_an_announced_engine_restart_is_brought_back_at_once(
 ) -> None:
     bridge = _late_afternoon(ref, monkeypatch)
     closes: list[int] = []
+    restarted: list[datetime] = []
+
+    def restart() -> None:
+        restarted.append(sched._clock.now())
+        ref.restart()
 
     sched._run_scheduled(
         bridge,  # type: ignore[arg-type]
         CFG,
-        confirm_sock=EngineSub(ref),  # type: ignore[arg-type]
-        is_running=_once_after("15:55", ref.restart),  # type: ignore[arg-type]
+        confirm_sock=_SteppingEngineSub(ref),  # type: ignore[arg-type]
+        is_running=_once_after("15:55", restart),  # type: ignore[arg-type]
         on_closed=lambda: closes.append(1),
     )
 
+    assert restarted == [datetime(2026, 11, 17, 15, 55)]
     assert bridge.applied == [
         ("PRE_OPEN", "CLOSED", "PRE_OPEN"),
         ("OPENING_AUCTION", "PRE_OPEN", "OPENING_AUCTION"),
@@ -312,7 +335,7 @@ def test_a_silent_engine_restart_is_caught_at_the_next_transition(
     sched._run_scheduled(
         bridge,  # type: ignore[arg-type]
         CFG,
-        confirm_sock=EngineSub(ref),  # type: ignore[arg-type]
+        confirm_sock=_SteppingEngineSub(ref),  # type: ignore[arg-type]
         is_running=_once_after(  # type: ignore[arg-type]
             "15:55", lambda: ref.restart(announce=False)
         ),
@@ -330,6 +353,58 @@ def test_a_silent_engine_restart_is_caught_at_the_next_transition(
     assert closes == [1]
 
 
+def test_a_silent_engine_restart_is_caught_by_the_watch_before_the_close(
+    ref: EngineRef, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """X81 (WP-MN33, D11): the engine's one-shot system.startup can be lost
+    (a small book announces before the SUB has reconnected). The scheduler
+    asks the engine's state while it waits, and a CLOSED it never saw
+    announced is a restart: the market is back within the poll, not at the
+    16:00 close."""
+    monkeypatch.setattr(sched, "STATE_POLL_SEC", 0.0)
+    bridge = _late_afternoon(ref, monkeypatch)
+    applied_at: list[tuple[str, str]] = []
+
+    def note(state: str) -> None:
+        applied_at.append((state, sched._clock.now().strftime("%H:%M")))
+
+    bridge.on_transition = note
+    sched._run_scheduled(
+        bridge,  # type: ignore[arg-type]
+        CFG,
+        confirm_sock=_SteppingEngineSub(ref),  # type: ignore[arg-type]
+        is_running=_once_after(  # type: ignore[arg-type]
+            "15:51", lambda: ref.restart(announce=False)
+        ),
+    )
+
+    reopened = [at for state, at in applied_at if state == "CONTINUOUS"][-1]
+    assert reopened < "15:54", applied_at
+    assert ref.state == "CLOSED"  # and the day still closed at 16:05
+
+
+def test_an_operator_early_close_is_left_alone_by_the_watch(
+    ref: EngineRef, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The watch's CLOSED replies follow the operator's announced close: not
+    a restart, and nothing is replayed."""
+    monkeypatch.setattr(sched, "STATE_POLL_SEC", 0.0)
+    bridge = _late_afternoon(ref, monkeypatch)
+
+    sched._run_scheduled(
+        bridge,  # type: ignore[arg-type]
+        CFG,
+        confirm_sock=_SteppingEngineSub(ref),  # type: ignore[arg-type]
+        is_running=_once_after(  # type: ignore[arg-type]
+            "15:51",
+            lambda: ref.drive("CLOSING_AUCTION", "CLOSED", command_id="OPS-1"),
+        ),
+    )
+
+    assert bridge.transitions() == []
+    assert ref.state == "CLOSED"
+
+
 def test_an_operator_early_close_is_left_alone(
     ref: EngineRef, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -338,7 +413,7 @@ def test_an_operator_early_close_is_left_alone(
     sched._run_scheduled(
         bridge,  # type: ignore[arg-type]
         CFG,
-        confirm_sock=EngineSub(ref),  # type: ignore[arg-type]
+        confirm_sock=_SteppingEngineSub(ref),  # type: ignore[arg-type]
         is_running=_once_after(  # type: ignore[arg-type]
             "15:55",
             lambda: ref.drive("CLOSING_AUCTION", "CLOSED", command_id="OPS-1"),
@@ -409,3 +484,44 @@ def test_now_without_confirmation_sends_the_day_blind(
 
     assert bridge.transitions() == list(DAY)
     assert caplog.records[-1].getMessage() == "Done."
+
+
+# --- X62 (WP-MN01): every transition names its schedule day -----------------
+
+
+def test_a_restarted_engine_learns_the_schedule_day_from_the_catch_up(
+    ref: EngineRef, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The day is the scheduler's own: here the accelerated clock's date,
+    not the wall date. The restarted engine hears it on the replayed
+    PRE_OPEN, so it can tell the same session from a later one."""
+    bridge = _late_afternoon(ref, monkeypatch)
+    days: list[object] = []
+    handle = engine_main.Engine._handle_session_transition
+
+    def spy(self: engine_main.Engine, payload: dict[str, object]) -> None:
+        days.append(payload.get("schedule_day"))
+        handle(self, payload)
+
+    monkeypatch.setattr(engine_main.Engine, "_handle_session_transition", spy)
+
+    sched._run_scheduled(
+        bridge,  # type: ignore[arg-type]
+        CFG,
+        confirm_sock=_SteppingEngineSub(ref),  # type: ignore[arg-type]
+        is_running=_once_after("15:55", ref.restart),  # type: ignore[arg-type]
+    )
+
+    assert bridge.applied[0][0] == "PRE_OPEN"  # the restart's catch-up
+    assert days and set(days) == {"2026-11-17"}
+    assert ref.engine._schedule_day == "2026-11-17"
+
+
+def test_now_names_the_schedule_day(
+    ref: EngineRef, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(
+        sched, "_clock", sched._Clock(1.0, datetime(2026, 11, 18, 8, 0))
+    )
+    sched._run_now(EngineBridge(ref), 0.0)  # type: ignore[arg-type]
+    assert ref.engine._schedule_day == "2026-11-18"

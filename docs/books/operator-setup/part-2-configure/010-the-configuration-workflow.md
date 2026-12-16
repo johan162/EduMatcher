@@ -618,6 +618,14 @@ read-only key. It combines with `--split`, which moves the symbols and
 participants out as well. Without `--force` it refuses to replace an existing
 `api_keys.yaml`.
 
+`pm-config-deploy` copies the keys into the compiled `engine_config.json`, so
+that file is written no more readable than the most private file it was built
+from: with a `0600` `api_keys.yaml`, the deployed `engine_config.json` and
+`engine_config.yaml` are `0600` too. Every process that reads the
+configuration then has to run as the user who deployed it (or root). Keys
+written inline in a `0644` `engine_config.yaml` are readable by every local
+account; keep them in a `credentials_file`.
+
 The keys are derived from the seed, so the same command line always gives the
 same keys: handy for regenerating a lost file, and a reason to keep the seed
 private. Without `--seed` a fixed default seed is used and the command prints a

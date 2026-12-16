@@ -688,7 +688,7 @@ class AuditProcess:
         """After a stop, keep recording until the engine's ``system.eod``.
 
         A stop arrives while the engine is still shutting down: it saves its
-        state, publishes the EOD book checkpoints (S25), and ends with
+        state, publishes its SHUTDOWN book checkpoints (S25), and ends with
         ``system.eod``. Leaving the loop at once cut that round out of the
         trail (X34: one checkpoint of 300 recorded, G3 failed on a book the
         engine kept perfectly). ``system.eod`` is the engine's last message,
@@ -787,6 +787,9 @@ def main() -> None:
     args = parser.parse_args()
     log_level = _configure_logging(args)
     log.info("starting pm-audit with log level %s", logging.getLevelName(log_level))
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
     log.debug(
         "resolved audit config: audit_log_file=%s terminal=%s buffer_size=%d "
         "flush_interval=%s max_file_mb=%d",

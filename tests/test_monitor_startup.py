@@ -175,6 +175,7 @@ def test_the_swarm_supervisor_ticks(monkeypatch: pytest.MonkeyPatch) -> None:
         "swarm.workers_gave_up": 0.0,
         "swarm.agents": 3.0,
         "swarm.worker_restarts": 0.0,
+        "swarm.feed_lag_ms": 0.0,  # labelled w1 (WP-MN19)
     }
 
 

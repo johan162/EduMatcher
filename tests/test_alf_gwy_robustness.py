@@ -969,6 +969,27 @@ class _DownPush(_FakePush):
         raise zmq.Again()
 
 
+class TestEngineUnavailable:
+    def test_engine_unavailable_answers_do_not_count_toward_max_errors(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """X76 (wp22, WP-MN28, D9): while the engine is down every command is
+        answered ENGINE_UNAVAILABLE. That is the exchange's condition, not the
+        client's error: a client retrying as told is not disconnected."""
+        gw = _make_gateway(
+            monkeypatch, max_errors_before_disconnect=3, error_window_sec=60
+        )
+        session, peer = _authed_session(gw)
+        gw._push = _DownPush()
+
+        for _ in range(5):
+            gw._handle_client_line(session, "POS|GW=MM_A")
+
+        assert _err_codes(session) == ["ENGINE_UNAVAILABLE"] * 5
+        assert session.closing is False
+        peer.close()
+
+
 class TestPosQueries:
     def test_two_pending_queries_are_both_answered(
         self, monkeypatch: pytest.MonkeyPatch

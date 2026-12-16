@@ -150,7 +150,7 @@ somebody who is not you.
 
 7. **Verify the PyPI install** in a fresh environment:
     ```bash
-    pipx install edumatcher==X.Y.Z
+    pipx install --python 3.14 --fetch-python missing edumatcher==X.Y.Z
     ```
 
 !!! tip "Where releases usually go wrong"
@@ -257,10 +257,10 @@ It auto-detects pre-releases from tags ending in `rcN` (or you can force with
 ### Forgetting which data directory is live
 
 In a source checkout, `src/data/` — not `~/.local/share/edumatcher/` — is the
-data directory every local process and every test reads and writes. A
-"compiled config has been modified since it was compiled" error from
-`pytest`, or a `pm-config-deploy` you ran that doesn't seem to take effect,
-is almost always this. See
+data directory every local process reads and writes. A "compiled config is
+intact but was compiled against a different configuration schema" error from
+a local service, or a `pm-config-deploy` you ran that doesn't seem to take
+effect, is almost always this. See
 [Where your data directory actually is](../part-4-developing/010-development-practice.md#where-your-data-directory-actually-is)
 above.
 

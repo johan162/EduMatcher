@@ -205,3 +205,24 @@ def test_g3_finds_an_archive_that_is_not_the_last_close(
     assert out.violations == 2
     assert {s["against"] for s in out.samples} == {"the close", "the next start"}
     assert out.samples[0]["missing"] == [] and out.samples[0]["extra"] == ["B"]
+
+
+def test_g3_dates_a_close_by_its_message_id_not_its_write_time(
+    world: Path, open_ds: OpenDataset
+) -> None:
+    """X82 (WP-MN34): a close the engine checkpointed at 23:59:59.9 local
+    (21:59:59.900Z in June) and pm-audit wrote at 00:00:00.1 belongs to
+    2026-06-15, the date pm-engine archived it under."""
+    from tests.sim_forensics_world import ns, ulid
+
+    closed = ulid(ns("21:59:59.900"))
+    p = {"symbol": "AAPL", "reason": "PHASE", "bids": [{"order_id": "A", "remaining_qty": 10}], "asks": []}  # fmt: skip
+    (world / "audit.log").write_text(
+        f"[2026-06-15T22:00:00.100+00:00] [system.book_checkpoint.AAPL] [seq=0 msg={closed} chain={closed}] {json.dumps({**p, 'phase': 'CLOSED'})}\n"  # fmt: skip
+        f'[2026-06-15T22:00:00.100+00:00] [session.state] [seq=1 msg={closed} chain={closed}] {{"state": "CLOSED"}}\n'  # fmt: skip
+        f"[2026-06-16T05:00:00.000+00:00] [system.book_checkpoint.AAPL] [seq=2 msg=C2 chain=C2] {json.dumps({**p, 'phase': 'PRE_OPEN'})}\n"  # fmt: skip
+        f'[2026-06-16T05:00:00.000+00:00] [session.state] [seq=3 msg=S2 chain=C2] {{"state": "PRE_OPEN"}}\n'  # fmt: skip
+    )
+    archive(world, "2026-06-15", {"A": 10})
+    out = run(open_ds, world, "G3")
+    assert (out.violations, out.note) == (0, "1 archived days, 1 with their close in the audit")  # fmt: skip

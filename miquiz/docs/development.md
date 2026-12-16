@@ -19,11 +19,14 @@ Everything runs from `miquiz/`, with its own virtualenv in `.venv`:
 
 ```bash
 cd miquiz
-poetry install --with docs   # make lint type-checks docs-build, which needs Pillow
+make install   # installs dev and docs dependencies into .venv
 make test     # pytest -n logical, coverage >= 85 %
 make lint     # black --check, flake8, mypy (strict), pyright (strict)
 make run      # miquiz-srv on 0.0.0.0:8700 with ./miquiz-data
 ```
+
+Build the separate student handout with `make student-handout`. It creates an
+A4 PDF and EPUB from `docs/student-guide.md`.
 
 `.github/workflows/miquiz-ci.yml` runs the same gates on pull requests to
 `develop` and `main` that touch `miquiz/` or the question bank, plus the
@@ -164,6 +167,7 @@ miquiz.
 and changes nothing:
 
 ```bash
+miquiz/scripts/mkbump.sh               # print the current version
 miquiz/scripts/mkbump.sh 1.0.0 --dry-run
 miquiz/scripts/mkbump.sh 1.0.0         # or: make -C miquiz bump V=1.0.0
 miquiz/scripts/mkrelease.sh --dry-run
@@ -223,7 +227,7 @@ The workflow then:
 
 **Pre-releases** (`version = "1.1.0-rc1"`, tag `miquiz-v1.1.0-rc1`) get only
 their own image tag, `1.1.0-rc1`. On PyPI they become `1.1.0rc1`, a
-pre-release that `uv` and `pip` install only when asked for by number. `X.Y` and `latest` move only for a final
+pre-release that `pipx` and `pip` install only when asked for by number. `X.Y` and `latest` move only for a final
 `miquiz-vX.Y.Z`. A failed run can be repeated from the *Actions* tab with
 *Run workflow* and the tag.
 

@@ -8,7 +8,7 @@ directory**. There are four ways to run it:
   a school.
 - **Compose or a plain container command**, for those who manage
   containers themselves.
-- **The PyPI package**, `uv tool install edumatcher-miquiz`, with no container. It
+- **The PyPI package**, `pipx install edumatcher-miquiz`, with no container. It
   has its own guide: [Running without a container](install-package.md).
 - **Natively** with Python 3.14 and Poetry, from a checkout (for
   development).
@@ -40,8 +40,8 @@ Day-to-day running (backup, restore, upgrade, the end of a course) is in
 - **For the container:** Podman or Docker, on Linux, macOS or Windows
   (WSL). Nothing else: no compose, no Python. Both amd64 and arm64 hosts
   work.
-- **For the PyPI package:** uv, which brings its own Python 3.14 if
-  needed ([Running without a container](install-package.md)).
+- **For the PyPI package:** Python 3.14 and pipx
+  ([Running without a container](install-package.md)).
 - **For a native install from a checkout:** Python 3.14 and Poetry 2.
 - The data directory must be on a **local filesystem**, not NFS or SMB,
   because SQLite needs working file locks.
@@ -240,14 +240,19 @@ poetry run miquiz-srv --data-dir /srv/miquiz        # 0.0.0.0:8700
 
 The bank is two files from *How a Financial Exchange Works*:
 `questions.json` and the answer key `answers.json`. In the repository the
-answer key is kept encrypted (`answers.json.gpg`); decrypt it with
-`make decrypt-answers` in `docs-exchange-intro/knowledge-check/`.
+answer key is kept encrypted (`answers.json.gpg`).
 
 **Preferred: upload in the browser.** *Admin → Question bank → Upload*, tick
-*Activate*. The plaintext answer key then never has to sit on the server's
-disk. Delete your decrypted copy afterwards.
+*Activate*. Select `answers.json.gpg` and enter its passphrase, or upload an
+already decrypted `answers.json`. Decryption uses GnuPG on the server and
+writes no plaintext temporary file; the database and backups contain the
+answers. Use HTTPS for the upload. The container includes GnuPG; native
+installations need `gpg` and `gpgconf` on the server's PATH.
 
 **Scripted, from the command line:**
+
+The command-line import requires a decrypted `answers.json`; delete that copy
+after use.
 
 ```bash
 # one-command install: streams both files in, imports, activates, cleans up

@@ -25,8 +25,10 @@ it:
 Findings: a halt with no breach, a breach with no halt, a halt whose
 numbers differ, a corridor off the ladder, a reopen early or outside its
 corridor. Operator halts (source ADMIN) need no breach; they halt the
-window all the same. A same-day restart keeps the window (the checkpoint
-holds it, X38); a later day's seeds it again.
+window all the same. A restart keeps the windows as the engine does: with
+sessions always, until the first PRE_OPEN of a new schedule day seeds each
+afresh from its last buy (else sell) price (WP-MN02, X65); without sessions
+on the same day only (X38).
 """
 
 from __future__ import annotations
@@ -37,7 +39,12 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
-from edumatcher.sim_forensics.audit import audit_files, lines, run_config_text
+from edumatcher.sim_forensics.audit import (
+    audit_files,
+    lines,
+    origin_ns,
+    run_config_text,
+)
 from edumatcher.sim_forensics.dataset import Dataset
 from edumatcher.sim_forensics.registry import Outcome, Sample, Skipped, check
 
@@ -105,6 +112,16 @@ class _Pass:
     errors: Counter[str] = field(default_factory=Counter)
     seen: Counter[str] = field(default_factory=Counter)
     last_day: Any = None
+    #: The run's ``sessions_enabled``: a restart then keeps every window.
+    sessions: bool = False
+    #: Since the engine's start, no PRE_OPEN or CLOSED yet (its _fresh_start).
+    fresh: bool = False
+    #: The last PRE_OPEN's ``schedule_day``.
+    schedule_day: str | None = None
+    #: The day of the last line before the latest start (no schedule day).
+    stopped_day: Any = None
+    #: Symbol -> [last buy price, last sell price] (ticks), as the book keeps them.
+    last_prices: dict[str, list[int | None]] = field(default_factory=dict)
 
     def flag(self, error: str, **keys: Any) -> None:
         self.errors[error] += 1
@@ -118,12 +135,18 @@ class _Pass:
         command = msgs[0][0] if msgs else ""
         # The close trips no breaker: its prints join the window only.
         closing = command == "session.transition" and msgs[0][1].get("to_state") == "CLOSED"  # fmt: skip
+        if command == "session.transition" and msgs[0][1].get("to_state") in ("PRE_OPEN", "CLOSED"):  # fmt: skip
+            self.transition(msgs[0][1], day, msgs[0][2])
         for topic, p, ts in msgs:
             if topic == "system.startup":
                 self.startup(day)
             elif topic.startswith("system.book_checkpoint.") and p.get("reason") == "STARTUP":  # fmt: skip
                 cb = self.breakers.get(p["symbol"])
-                price = p.get("last_buy_price_ticks") or p.get("last_sell_price_ticks")
+                buy, sell = p.get("last_buy_price_ticks"), p.get(
+                    "last_sell_price_ticks"
+                )
+                self.last_prices[p["symbol"]] = [buy, sell]
+                price = buy or sell
                 if cb is not None and price is not None:
                     cb.seed(int(price), ts)
         # In publication order: a reopen's resume precedes its prints, and a
@@ -133,6 +156,10 @@ class _Pass:
             if topic.startswith("circuit_breaker.resume."):
                 self.resume(p, msgs, ts, command in _ADMIN_RESUMES, chain)
             elif topic == "trade.executed":
+                side = p.get("aggressor_side")
+                if side in ("BUY", "SELL"):  # an auction print sets neither
+                    last = self.last_prices.setdefault(p["symbol"], [None, None])
+                    last[side == "SELL"] = int(p["price_ticks"])
                 cb = self.breakers.get(p["symbol"])
                 if cb is None or cb.halted:
                     continue
@@ -158,10 +185,32 @@ class _Pass:
                 0,
                 None,
             )
-            if day != self.last_day:
+            if not self.sessions and day != self.last_day:
                 cb.window.clear()
                 cb.total = 0
         self.last_day = day
+        self.fresh = True
+
+    def transition(self, p: dict[str, Any], day: Any, ts: int) -> None:
+        """The engine's first PRE_OPEN of a new day after a start seeds every
+        breaker afresh from its last buy (else sell) price
+        (``Engine._start_risk_afresh``)."""
+        if p.get("to_state") == "PRE_OPEN":
+            sched = str(p.get("schedule_day") or "")
+            if sched:
+                new_day = self.schedule_day is not None and sched != self.schedule_day
+                self.schedule_day = sched
+            else:
+                new_day = self.stopped_day is not None and self.stopped_day < day
+            if new_day and self.fresh and self.sessions:
+                for symbol, cb in self.breakers.items():
+                    cb.window.clear()
+                    cb.total = 0
+                    buy, sell = self.last_prices.get(symbol, [None, None])
+                    price = buy if buy is not None else sell
+                    if price is not None:
+                        cb.seed(price, ts)
+        self.fresh = False
 
     def halt(self, p: dict[str, Any], expected: dict[str, tuple[Any, dict[str, Any]]], chain: str) -> None:  # fmt: skip
         sym = p["symbol"]
@@ -252,10 +301,6 @@ class _Pass:
         cb.halted, cb.resume_at, cb.expansion, cb.corridor_ref = False, None, 0, None
 
 
-def _ns(iso: str) -> int:
-    return int(datetime.fromisoformat(iso).timestamp() * 1e9)
-
-
 @check(
     "D12",
     "book-state",
@@ -276,6 +321,7 @@ def breakers(ds: Dataset) -> Outcome:
     if not found:
         raise Skipped("no symbol has a circuit breaker")
     p = _Pass({s: c.tick_decimals for s, c in config.symbols.items()}, found)
+    p.sessions = bool(config.sessions_enabled)
     chain = ""
     msgs: list[tuple[str, dict[str, Any], int]] = []
     day = None
@@ -287,9 +333,12 @@ def breakers(ds: Dataset) -> Outcome:
             chain, msgs = ln.chain, []
         if not ln.topic.startswith(wanted):
             continue
-        ts = _ns(ln.ts)
+        # When the engine published it, not when pm-audit wrote it: a reopen
+        # early by less than the audit's lag passed unseen (X82).
+        ts = origin_ns(ln)
         if ln.topic == "system.startup":
-            day = datetime.fromtimestamp(ts / 1e9, ds.session_tz).date()
+            p.stopped_day = day
+        day = datetime.fromtimestamp(ts / 1e9, ds.session_tz).date()
         msgs.append((ln.topic, json.loads(ln.body), ts))
     if msgs:
         p.chain(msgs, day, chain)

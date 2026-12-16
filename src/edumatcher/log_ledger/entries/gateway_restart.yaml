@@ -1,0 +1,18 @@
+# Log ledger entries for the sessions a gateway closes at an engine restart (edumatcher.gateway_restart).
+# Format: docs-design/EduMatcher-Log-Ledger.md §3. Check with `pm-log-cli ledger check`.
+# Actions are double-quoted: a bare YAML string must not contain ": " or start with a backtick.
+# The process column says which gateway logged the row: pm-alf-gwy (ALF) or pm-balf-gwy (BALF).
+
+- logger: edumatcher.gateway_restart
+  template: "%s: %d of %d session(s) closed at the engine restart are not back after %.0f s: %s"
+  level: WARNING
+  explanation: >
+    pm-engine restarted, and this gateway closed its sessions so their clients
+    would log on again. These participants have not logged on again 30 seconds
+    later. Their client may have stopped, may be waiting a long time before it
+    retries, or may be refused at its logon (look for AUTH_FAILED or a refused
+    LOGON_ACK for the same ID). When the last of them is back, the gateway
+    logs at INFO how long the return took.
+  actions:
+    - "Look up the named IDs' logon attempts in the log console (`pm-log-cli`), filtered on the gateway."
+    - "If a client is not retrying, restart it; if the engine refuses it as already connected, it frees the ID after three missed heartbeats."

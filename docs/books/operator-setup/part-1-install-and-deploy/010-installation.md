@@ -127,7 +127,7 @@ Because the script is read from a pipe, options need `bash -s --` so that the
 shell hands them to the script rather than consuming them itself:
 
 ```bash
-curl -fsSL .../install.sh | bash -s -- --config s10-nominal --version 0.90.2
+curl -fsSL .../install.sh | bash -s -- --config s10-nominal --version 0.92.0
 ```
 
 For example, to install the bundled simulation with 300 AI traders:
@@ -673,7 +673,7 @@ deployed configuration and `pm-opctl-cli` ready to start the stack.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh | \
-    bash -s -- --version 0.90.2 --snapshot
+    bash -s -- --version 0.92.0 --snapshot
 
 multipass shell ems
 cd /home/ubuntu/session
@@ -696,7 +696,7 @@ To read the script before running it:
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh -o curl_setup_vm.sh
 less curl_setup_vm.sh
-bash curl_setup_vm.sh --version 0.90.2 --snapshot
+bash curl_setup_vm.sh --version 0.92.0 --snapshot
 ```
 
 
@@ -707,8 +707,8 @@ is how most of this guide is written.
 
 | Requirement | Notes |
 |---|---|
-| Python 3.14 or later | Check with `python --version` |
-| `pipx` | Installs command-line applications into isolated environments |
+| Python 3.14 or later | Check with `python3 --version`. If yours is older, `pipx` can download 3.14 for EduMatcher alone, as shown below |
+| `pipx` | Installs command-line applications into isolated environments. Downloading Python needs version 1.18 or later |
 | Several terminals | Or `tmux` / `screen`; one process per pane is normal |
 
 ```bash
@@ -716,15 +716,20 @@ is how most of this guide is written.
 brew install pipx
 pipx ensurepath
 
-# Linux / generic Python install
-python -m pip install --user pipx
-python -m pipx ensurepath
+# Debian / Ubuntu: the packaged pipx is old, so use it to install a current one
+sudo apt install pipx
+pipx install pipx
+pipx ensurepath
 ```
 
-Then install and bootstrap a session directory:
+`python3 -m pip install --user pipx` is not an alternative there: Debian and
+Ubuntu refuse it with `error: externally-managed-environment`.
+
+Open a new terminal so the `PATH` change takes effect, then install and
+bootstrap a session directory:
 
 ```bash
-pipx install edumatcher
+pipx install --python 3.14 --fetch-python missing edumatcher
 mkdir edumatcher-session
 cd edumatcher-session
 pm-setup
@@ -733,6 +738,18 @@ pm-setup
 `pm-setup` creates the data directory, deploys a bundled example configuration
 and prints the `EDUMATCHER_DATA_DIR` line to add to your shell profile. Open a
 new terminal afterwards so every `pm-*` command sees the same data directory.
+
+!!! warning "An old version, or `No matching distribution found`?"
+    `pipx` then used a Python older than 3.14. With Python 3.13, the system
+    Python of Debian 13, a plain `pipx install edumatcher` succeeds but
+    installs 0.53.0, the last release for that Python, and `pipx upgrade`
+    calls it the latest. Remove it and install again; your data directory is
+    not touched:
+
+    ```bash
+    pipx uninstall edumatcher
+    pipx install --python 3.14 --fetch-python missing edumatcher
+    ```
 
 ```bash
 pm-setup --config s10-nominal   # a different bundled example
@@ -779,7 +796,7 @@ this variable says otherwise, and a container cannot reach loopback. A plain
 exchange:
 
 ```bash
-pipx install edumatcher
+pipx install --python 3.14 --fetch-python missing edumatcher
 pm-setup                       # deploys s10-basic into ~/.local/share/edumatcher
 export EDUMATCHER_GATEWAY_BIND_HOST=0.0.0.0
 pm-opctl-cli start

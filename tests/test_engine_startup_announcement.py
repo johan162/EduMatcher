@@ -17,7 +17,12 @@ from tests.engine_harness import SYMBOL, all_msgs, make_engine
 
 
 def _files(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    for name in ("GTC_ORDERS_FILE", "GTC_COMBOS_FILE", "BOOK_STATS_FILE"):
+    for name in (
+        "GTC_ORDERS_FILE",
+        "GTC_COMBOS_FILE",
+        "BOOK_STATS_FILE",
+        "SCHEDULE_DAY_FILE",
+    ):
         monkeypatch.setattr(engine_main, name, tmp_path / f"{name.lower()[:-5]}.json")
 
 

@@ -117,6 +117,8 @@ def a_cascade_at_the_close_and_a_halt_next_day(data: Path) -> Path:
         clock.ns += 3600 * 10**9  # overnight: the window empties
         for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
             r.cmd("session.transition", {"to_state": state})
+        for mm in ("MM01", "MM02"):  # the open seeded them again (WP-MN05)
+            r.cmd("risk.kill_switch_gateway", {"gateway_id": "OPS01", "target_gateway_id": mm, "symbol": "TSLA", "quotes_only": True})  # fmt: skip
         for price in (ref, int(ref * 1.08)):
             clock.ns += 10**9
             r.order(Side.SELL, 10, price, "TRADER01", sym="TSLA")
@@ -229,3 +231,79 @@ def test_a_scaled_day_passes_d12_and_the_re_runs(
     ds = open_ds(features.consistent(tmp_path / "day" / "data", time_scale=24))
     for cid in ("E1", "E2", "E4"):
         assert REGISTRY[cid].fn(ds).violations == 0, cid
+
+
+def a_restart_after_midnight_in_the_session(
+    data: Path, next_day: str = "2026-11-10"
+) -> Path:
+    """X65 (wp20): the engine keeps the breaker windows through a restart
+    and starts them afresh only at a new schedule day's PRE_OPEN (WP-MN02).
+    A restart after midnight, the session still open: a print 6.3 %
+    off the kept window's reference halts nothing; off a window seeded
+    afresh from the last buy price it would be 8.6 %, past L1 (7 %): what
+    the engine does when the catch-up's PRE_OPEN names a new *next_day*."""
+    clock = StampedRecorder.clock = Clock()
+    clock.ns = int(datetime(2026, 11, 10, 23, 58, tzinfo=timezone.utc).timestamp()) * 10**9  # fmt: skip
+    reset_clock_for_tests()
+    with mock.patch.object(models_clock, "time", clock), mock.patch.object(features, "Recorder", StampedRecorder):  # fmt: skip
+        r = features.Run(data, schedule_day="2026-11-10")
+
+        def quiet() -> None:
+            r.engine._enforce_collars = False
+            for mm in ("MM01", "MM02"):
+                r.cmd("risk.kill_switch_gateway", {"gateway_id": "OPS01", "target_gateway_id": mm, "symbol": "TSLA", "quotes_only": True})  # fmt: skip
+
+        quiet()
+        cb = r.engine._circuit_breakers["TSLA"]
+        ref = cb.reference_price
+        assert ref is not None
+        clock.ns += 10**9
+        r.order(Side.SELL, 10, int(ref * 1.05), "TRADER01", sym="TSLA")
+        r.order(Side.BUY, 10, int(ref * 1.05), "TRADER02", sym="TSLA")
+        before = datetime.fromtimestamp(clock.ns / 1e9, timezone.utc).date()
+        clock.ns += 120 * 10**9  # past local midnight, inside the window
+        r.restart()
+        # A new date where the audit is read (no store names a zone: UTC).
+        assert datetime.fromtimestamp(clock.ns / 1e9, timezone.utc).date() > before
+        for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):  # catch-up
+            r.cmd("session.transition", {"to_state": state, "schedule_day": next_day})  # fmt: skip
+        quiet()
+        cb = r.engine._circuit_breakers["TSLA"]
+        clock.ns += 10**9
+        r.order(Side.SELL, 10, int(ref * 0.96), "TRADER01", sym="TSLA")
+        r.order(Side.BUY, 10, int(ref * 0.96), "TRADER02", sym="TSLA")
+        assert cb.halted == (next_day != "2026-11-10")
+        return r.finish()
+
+
+@pytest.mark.parametrize("next_day", ["2026-11-10", "2026-11-11"])
+def test_d12_keeps_or_renews_the_windows_at_a_restart_as_the_engine_does(
+    tmp_path: Path, open_ds: OpenDataset, next_day: str
+) -> None:
+    """The same schedule day keeps the windows (X65); a new one starts them
+    afresh at its PRE_OPEN."""
+    out = REGISTRY["D12"].fn(open_ds(a_restart_after_midnight_in_the_session(tmp_path / "data", next_day)))  # fmt: skip
+    assert out.violations == 0, out.samples
+
+
+def test_d12_times_a_reopen_by_its_message_id_not_its_write_time(
+    recorded: str, tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X82 (WP-MN34): the engine reopened 100 ms before the call's end;
+    pm-audit wrote the line 200 ms after it. By the write time it looked on
+    time."""
+    from tests.sim_forensics_world import ulid
+
+    lines = recorded.splitlines(keepends=True)
+    last_extend = max(k for k, ln in enumerate(lines) if "[circuit_breaker.extend.TSLA" in ln)  # fmt: skip
+    resume_at = json.loads(lines[last_extend].split("] ", 3)[3])["resume_at_ns"]
+    i = next(k for k, ln in enumerate(lines) if "[circuit_breaker.resume.TSLA" in ln)
+    written = datetime.fromtimestamp((resume_at + 200_000_000) / 1e9, timezone.utc).isoformat(timespec="milliseconds")  # fmt: skip
+    head, rest = lines[i].split("] ", 1)
+    meta_at = rest.index("msg=") + 4
+    old = rest[meta_at : rest.index(" ", meta_at)]
+    lines[i] = f"[{written}] " + rest.replace(f"msg={old}", f"msg={ulid(resume_at - 100_000_000)}", 1)  # fmt: skip
+
+    out = d12(open_ds, tmp_path, "".join(lines))
+
+    assert "reopened before the call's end" in [s["error"] for s in out.samples]

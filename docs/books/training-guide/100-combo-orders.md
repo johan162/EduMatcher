@@ -695,7 +695,7 @@ The DAY children expire and the parent fails; GTC interest survives.
 Cancel the GTC combo after reopening.
 
 The expiry arrives as `EXPIRED <leg_id>  (Trading day ended)` for each DAY
-child, followed by `COMBO FAILED  <id>  Leg 1 (MSFT) EXPIRED`. Combos in the
+child, followed by `COMBO FAILED  <id>  Leg 0 (AAPL) EXPIRED` (the first leg the close expires is the one named). Combos in the
 auction phases follow the same per-book rules as ordinary orders
 ([chapter 07](070-auctions.md)): each book uncrosses on its own, so an auction
 does not rerun the combo's entry check across symbols. `TIF=DAY` and
@@ -744,12 +744,11 @@ clean stop. Do not hand-edit persistence files to manufacture a result.
    before restart. Complete its remaining legs afterwards and check the
    resulting parent status; do not resubmit the original full quantities.
 
-**Comparison:** repeat the passive combo with `TIF=DAY` and restart on the
-same business day, without a session-close transition first. The DAY combo
-comes back as well, parent and children, and `CANCEL|COMBO_ID=...` still
-cancels both legs. Only a new business day (or the close of Exercise 13)
-ends it: on a later day's restart the engine discards a DAY combo together
-with its legs.
+**Comparison:** repeat the passive combo with `TIF=DAY` and restart within
+the session, without a session-close transition first. The DAY combo comes
+back as well, parent and children, and `CANCEL|COMBO_ID=...` still cancels
+both legs. Only the close (Exercise 13) ends it, or, if the engine was down
+over the close, the next day's opening, which expires the combo's legs.
 
 ### B. Provide liquidity for another participant's strategy
 

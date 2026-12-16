@@ -18,7 +18,10 @@ from dataclasses import dataclass
 from typing import Any, Literal, Mapping, cast
 
 from edumatcher.models import message as _msg
-from edumatcher.models.generated._runtime import MessageValidationError
+from edumatcher.models.generated._runtime import (
+    MessageValidationError,
+    as_ticks as _as_ticks,
+)
 
 FAMILY = "trade"
 FAMILY_VERSION = 1
@@ -302,7 +305,9 @@ class TradeExecuted:
             aggressor_side=str(p.get("aggressor_side", "")),
             ts_ns=int(p["ts_ns"]),
             tick_decimals=int(p.get("tick_decimals", 2)),
-            price_ticks=None if p.get("price_ticks") is None else int(p["price_ticks"]),
+            price_ticks=(
+                None if p.get("price_ticks") is None else _as_ticks(p["price_ticks"])
+            ),
             match_type=(
                 None
                 if p.get("match_type") is None
@@ -407,7 +412,7 @@ def make_trade_executed_unchecked(
         "tick_decimals": int(tick_decimals),
     }
     if price_ticks is not None:
-        payload["price_ticks"] = int(price_ticks)
+        payload["price_ticks"] = _as_ticks(price_ticks)
     if match_type is not None:
         payload["match_type"] = str(match_type)
     if auction_id is not None:

@@ -85,6 +85,17 @@ class Bank:
     def area_name(self, area_id: str) -> str:
         return next(a["name"] for a in self.areas if a["id"] == area_id)
 
+    def dangling_refs(self, book_root: Path) -> list[str]:
+        """One message per book_refs entry that is not a chapter file under
+        ``book_root``: miquiz links students to it (v1.0 release plan WP-REL07)."""
+        return [
+            f"question {q['id']} refers to {ref}, which is not a chapter of the "
+            f"book ({book_root})"
+            for q in self.questions
+            for ref in q["book_refs"]
+            if not (book_root / ref).is_file()
+        ]
+
     def undefined_conventions(self) -> list[str]:
         """One message per question whose conventions box has no text."""
         return [
@@ -123,6 +134,11 @@ def pass_threshold(max_points: int) -> int:
     62, because the float product is 62.99999999999999 (miquiz design §7).
     """
     return (PASS_PERCENT * max_points + 99) // 100
+
+
+#: The book the questions' ``book_refs`` are relative to (questions schema:
+#: "relative to docs-exchange-intro/src/").
+BOOK_ROOT = Path(__file__).resolve().parents[2] / "src"
 
 
 class BankError(Exception):
@@ -362,10 +378,10 @@ def main(argv: list[str] | None = None) -> int:
     except BankError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
-    undefined = bank.undefined_conventions()
-    for message in undefined:
+    problems = bank.undefined_conventions() + bank.dangling_refs(BOOK_ROOT)
+    for message in problems:
         print(f"error: {message}", file=sys.stderr)
-    if undefined:
+    if problems:
         return 2
     if args.list_areas:
         for a in bank.areas:

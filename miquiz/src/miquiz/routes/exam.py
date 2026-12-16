@@ -19,6 +19,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse, Response
+from markupsafe import Markup
 
 from miquiz import attempts, eligibility, results, settings, timefmt
 from miquiz.attempts import Attempt, Item
@@ -318,6 +319,8 @@ def save(
         if htmx:
             return Response(status_code=204, headers={"HX-Redirect": target})
         return redirect_with_flash(request, target, Message("info", str(exc)))
+    except attempts.AttemptError:
+        raise HTTPException(status_code=400) from None
     if htmx:
         return render(
             request,
@@ -423,7 +426,11 @@ def result_context(
     shown: list[dict[str, Any]] = []
     if level in ("full", "per_question"):
         for item in attempts.items(conn, attempt.id):
-            letters = item.letters
+            # A statement this attempt left out has no letter: quote its text.
+            letters = item.letters | {
+                sid: Markup("“{}”").format(render_inline(text))
+                for sid, text in item.omitted
+            }
             shown.append(
                 {
                     "item": item,

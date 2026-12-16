@@ -55,7 +55,7 @@ The other findings are by inspection, with line numbers given.
 
 Status: **Done, uncommitted (2026-11-23).** All six WPs and a holistic review
 done in one go; last full suite 15 479 passed, 1 skipped. Q2 and Q3 taken as
-recommended without an explicit answer (to confirm); Q1 implemented as option
+recommended without an explicit answer (confirmed by Johan 2026-12-16 (v1.0 release plan R-D5)); Q1 implemented as option
 (b), not the recommended (a), because (a) did not fix H1 (WP-ADM01 outcome).
 Beyond the plan: the holistic review's HR1 fix, the REST and index-guide
 texts, and training chapter 21 Exercise 3.
@@ -494,7 +494,7 @@ msg/s row of H1) and nothing when the queue is empty.
 ## 7. Decisions
 
 Answers (2026-11-23, user asked for all WPs in one go): Q2 and Q3 taken as
-recommended, to confirm. Q1: **(b)** after (a) was built and measured
+recommended; confirmed by Johan 2026-12-16 (v1.0 release plan R-D5). Q1: **(b)** after (a) was built and measured
 insufficient (draining the SUB pipe leaves the backlog in the TCP buffers and
 the publisher's pipe); (b)'s subscription race is covered by re-sending
 idempotent queries after 200 ms of silence.

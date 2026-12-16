@@ -35,7 +35,7 @@ from edumatcher.ai_trader.actions import (
     NewOrder,
     OcoLegSpec,
 )
-from edumatcher.ai_trader.execution import RUN_TOKEN, Executor, TagFactory
+from edumatcher.ai_trader.execution import RUN_TOKEN, Executor, TagFactory, clamp_qty
 from edumatcher.ai_trader.market_state import MarketState, SymbolState
 from edumatcher.ai_trader.orders import LiveOrder, OrderManager, OrderState, Purpose
 from edumatcher.ai_trader.preset import Preset
@@ -109,6 +109,9 @@ class AgentStats:
     killed: int = 0
     amends: int = 0
     combos: int = 0
+    #: Refusals for a phase or halt change the order met in flight: not the
+    #: agent's fault, so neither rejects nor in the reject breaker.
+    raced: int = 0
 
 
 class Agent:
@@ -144,6 +147,9 @@ class Agent:
         self.next_due = now
         #: Counters at the previous close, for per-day figures.
         self._day_base: dict[str, int] = {}
+        #: The worker's market, as of the last step: its phase and halts when
+        #: an order is sent, and now, when a refusal comes back.
+        self._market: MarketState | None = None
 
     # --- scheduling -----------------------------------------------------------
     def _interval(self, multiplier: float) -> float:
@@ -153,6 +159,7 @@ class Agent:
 
     # --- main entry --------------------------------------------------------------
     def step(self, now: float, wall: float, market: MarketState) -> list[Action]:
+        self._market = market
         actions: list[Action] = []
         if not market.can_trade():
             self.next_due = now + HOUSEKEEPING_INTERVAL
@@ -274,9 +281,15 @@ class Agent:
             price = st.best_ask if sd == "BUY" else st.best_bid
             if price is None:
                 return None
-            legs.append(
-                ComboLegSpec(sym, sd, max(1, qty // 4), price, st.tick_decimals)
-            )
+            # Inside the collar, the order limits and the position limit,
+            # as every other order (the basket path does the same).
+            band = st.collar_band()
+            if band is not None:
+                price = min(max(price, band[0]), band[1])
+            leg_qty = clamp_qty(st, self._risk_qty(sym, sd, max(1, qty // 4)), price)
+            if leg_qty <= 0:
+                return None
+            legs.append(ComboLegSpec(sym, sd, leg_qty, price, st.tick_decimals))
         self.stats.combos += 1
         return NewCombo(
             tag=self.new_tag(), symbol=symbol, legs=tuple(legs), tif=TIF.DAY
@@ -297,6 +310,24 @@ class Agent:
             if qty > 0:
                 clamped.append(o if qty == o.qty else _with_qty(o, qty))
         return self._send_trade_orders(clamped, now)
+
+    def _sent_context(self, symbol: str) -> dict[str, Any]:
+        """What a refusal is later judged against (``_raced``)."""
+        m = self._market
+        if m is None:
+            return {}
+        st = m.symbols.get(symbol)
+        return {"phase_seq": m.phase_seq, "halted_at_send": bool(st and st.halted)}
+
+    def _raced(self, order: LiveOrder, code: str | None) -> bool:
+        """A refusal for a phase or a halt the order did not see when sent:
+        an order in flight when an auction ended, or a halt began."""
+        m = self._market
+        if code == "SESSION_NOT_PERMITTED":
+            return m is not None and order.phase_seq != m.phase_seq
+        if code == "CIRCUIT_BREAKER_ACTIVE":
+            return not order.halted_at_send
+        return False
 
     def _risk_qty(self, symbol: str, side: str, qty: int) -> int:
         pos = self.orders.position(symbol).qty
@@ -325,6 +356,7 @@ class Agent:
                     remaining=o.qty,
                     price_ticks=o.price_ticks,
                     submitted_at=now,
+                    **self._sent_context(o.symbol),
                 )
             )
             self.stats.submitted += 1
@@ -360,10 +392,27 @@ class Agent:
             ]
         )
         for o in stale:
-            out += self._amend(o, touch, now) or self._cancel(o, now)
+            out += self._amend(o, touch, now, market=market) or self._cancel(o, now)
         for o in self.orders.unanswered_amends(now, CANCEL_TIMEOUT):
             o.state = OrderState.LIVE  # lost; the next sweep decides again
+        resent: set[str] = set()
         for o in self.orders.unanswered_cancels(now, CANCEL_TIMEOUT):
+            if o.oco_tag is not None:
+                # A refused CANCEL OCO comes back without a tag, so silence
+                # is not proof the legs are gone: ask again. The engine
+                # answers a cancel of an OCO that has ended (OCO not found).
+                if o.oco_tag not in resent:
+                    resent.add(o.oco_tag)
+                    log.warning(
+                        "[%s] cancel of OCO %s never answered; sending it again",
+                        self.gateway_id,
+                        o.oco_tag,
+                    )
+                    for leg in self.orders.orders.values():
+                        if leg.oco_tag == o.oco_tag:
+                            self.orders.mark_cancel(leg, now)
+                    out.append(CancelOco(tag=o.oco_tag, symbol=o.symbol))
+                continue
             log.warning(
                 "[%s] cancel of %s never answered; forgetting it",
                 self.gateway_id,
@@ -373,7 +422,12 @@ class Agent:
         return out
 
     def _amend(
-        self, o: LiveOrder, touch: dict[str, tuple[int | None, int | None]], now: float
+        self,
+        o: LiveOrder,
+        touch: dict[str, tuple[int | None, int | None]],
+        now: float,
+        *,
+        market: MarketState | None = None,
     ) -> list[Action]:
         """For the preset's ``amend_fraction`` of stale orders, amend instead
         of cancelling: one left behind is re-priced to its own side's touch
@@ -392,6 +446,11 @@ class Agent:
         price = bid if o.side == "BUY" else ask
         if price is None:
             return []
+        # A thin book's touch can lie outside the collar: as for a new order.
+        st = market.symbols.get(o.symbol) if market is not None else None
+        band = st.collar_band() if st is not None else None
+        if band is not None:
+            price = min(max(price, band[0]), band[1])
         if price != o.price_ticks:
             amend = AmendOrder(order_id=o.order_id, tag=o.tag, symbol=o.symbol, price_ticks=price)  # fmt: skip
         elif o.remaining >= 2:
@@ -451,6 +510,11 @@ class Agent:
                 continue
             st = market.symbols.get(sym)
             if st is None or st.last_trade is None or st.halted:
+                continue
+            # Not before the symbol's first print of this phase: until then
+            # last_trade is the previous session's, and the engine's collar
+            # follows the new prints.
+            if st.traded_in_phase != market.phase_seq:
                 continue
             placed = self._place_protection(kind, st, pos.qty, pos.avg_cost, now)
             if placed:
@@ -513,6 +577,7 @@ class Agent:
                         remaining=size,
                         price_ticks=leg.price_ticks,
                         submitted_at=now,
+                        **self._sent_context(st.symbol),
                         purpose=Purpose.PROTECT,
                         oco_tag=tag,
                     )
@@ -531,7 +596,9 @@ class Agent:
                 qty=size,
                 trail_offset_ticks=max(1, round(last * pct)),
             )
-        elif kind == "stop_limit":
+        elif kind == "stop_limit" and (band is None or band[0] <= stop <= band[1]):
+            # Outside the band (WP-AIS09) the limit would sit at the band's
+            # edge, which a band that moved since refuses: a plain STOP below.
             gap = max(1, round(stop * pct / 2))
             order = NewOrder(
                 tag=self.new_tag(),
@@ -566,6 +633,7 @@ class Agent:
                 remaining=order.qty,
                 price_ticks=order.price_ticks,
                 submitted_at=now,
+                **self._sent_context(order.symbol),
                 purpose=Purpose.PROTECT,
             )
         )
@@ -607,11 +675,22 @@ class Agent:
                 gone=code == "ORDER_NOT_FOUND",
             )
             return
-        self.orders.on_reject(order_id, tag)
+        if tag is not None and any(
+            o.oco_tag == tag for o in self.orders.orders.values()
+        ):
+            # The gateway refused a NEW OCO: its TAG is the OCO's, not a leg's.
+            self.orders.on_oco_ack(tag, False, ("", ""))
+            refused = None
+        else:
+            refused = self.orders.on_reject(order_id, tag)
         if code in KILL_CODES:
             # A FOK or MARKET order that found no liquidity: an outcome, not
             # an error, and never a reason to pause the agent.
             self.stats.killed += 1
+            return
+        if refused is not None and self._raced(refused, code):
+            self.stats.raced += 1
+            log.debug("[%s] order %s met a change in flight (%s)", self.gateway_id, tag, code)  # fmt: skip
             return
         self.stats.rejected[code or reason or "UNKNOWN"] += 1
         log.debug("[%s] order %s rejected (%s): %s", self.gateway_id, tag, code, reason)
@@ -661,8 +740,14 @@ class Agent:
     def on_oco_ack(
         self, oco_tag: str, accepted: bool, leg_ids: tuple[str, str], reason: str
     ) -> None:
+        # Refused while we were cancelling it: the OCO had already ended (OCO
+        # not found), the OCO's ORDER_NOT_FOUND. Not a reject.
+        cancelling = any(
+            o.oco_tag == oco_tag and o.state == OrderState.CANCEL_PENDING
+            for o in self.orders.orders.values()
+        )
         self.orders.on_oco_ack(oco_tag, accepted, leg_ids)
-        if not accepted:
+        if not accepted and not cancelling:
             self.stats.rejected[f"OCO: {reason}"] += 1
 
     def on_positions(self, positions: dict[str, tuple[int, float]]) -> None:
@@ -674,7 +759,8 @@ class Agent:
         Whatever the participant's disconnect behaviour did to its orders
         (CANCEL_ALL cancels them) happened while no events could reach the
         agent, so tracked orders are stale; positions are re-read by the
-        worker.
+        worker. The transport has already sent KILL on the new session, for
+        the orders an engine restart left resting (WP-MN16, WP-MN28).
         """
         self.orders.forget_all()
         self.executor.cancel_twaps()
@@ -734,7 +820,7 @@ class Agent:
         return (
             f"preset={self.preset.name} decisions={s.decisions} submitted={s.submitted} "
             f"acked={s.acked} cancels={s.cancels} fills={self.orders.fills} "
-            f"killed={s.killed} amends={s.amends} combos={s.combos} "
+            f"killed={s.killed} raced={s.raced} amends={s.amends} combos={s.combos} "
             f"rejected={sum(s.rejected.values())}{f' ({rejects})' if rejects else ''} "
             f"live={len(self.orders.orders)} gross_pos={pos} "
             f"types={','.join(f'{k}:{v}' for k, v in sorted(s.order_types.items()))}"

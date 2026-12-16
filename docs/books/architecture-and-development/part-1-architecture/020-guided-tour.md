@@ -743,8 +743,8 @@ own order is about to trade against your other order:
 
 **DAY** — expires at market close: when the session moves to `CLOSED`, every
 resting DAY order receives `order.expired`. A process restart is not a day
-boundary: DAY orders are saved with the book and restored, and dropped at
-startup only if their business day has passed.
+boundary: DAY orders are saved with the book and restored. If the engine was
+down over the close, the next day's `PRE_OPEN` expires them instead.
 
 **GTC (Good-Till-Cancelled)** — persists until explicitly cancelled or filled.
 Survives engine restarts (checkpointed to `gtc_orders.json` every 10 seconds and at
@@ -1744,6 +1744,8 @@ def make_subscriber(addr: str, *topics: str, rcvhwm: int | None = None) -> zmq.S
     """SUB socket — subscriber connects and filters by topic prefix.
     No topics (or an empty string) subscribes to everything."""
     sock = get_context().socket(zmq.SUB)
+    sock.setsockopt(zmq.SNDHWM, 0)      # every subscription, resent to a publisher
+                                        # that restarts, must fit (X85)
     if rcvhwm is not None:              # a deeper queue for recorders; must be
         sock.setsockopt(zmq.RCVHWM, rcvhwm)   # set before connect() to apply
     sock.connect(addr)
@@ -2476,11 +2478,13 @@ def load_gtc_orders(path: Path) -> list[Order]:
     return orders
 ```
 
-On the next startup, they are restored before any new orders are accepted. A
-restored `TIF.DAY` order is discarded instead if its original business day (derived
-from its `ts_ns`) is before today's date — the calendar has rolled over while it was
-resting, so it is no longer valid even though the process restart itself didn't end
-it:
+On the next startup, they are restored before any new orders are accepted. With
+sessions enabled a restored `TIF.DAY` order is kept whatever its date: a session can
+run past midnight, and its DAY orders end at its close. If the engine was down over
+that close, the scheduler's next `PRE_OPEN` names a later schedule day than the one
+in `schedule_day.json`, and the engine expires them then (X62). Only with sessions
+disabled, where there is no close, does the restore judge a DAY order by its
+calendar date:
 
 ```python
 def _restore_gtc(self) -> bool:   # trimmed
@@ -2489,7 +2493,7 @@ def _restore_gtc(self) -> bool:   # trimmed
     orders = load_gtc_orders(GTC_ORDERS_FILE)
     orders.sort(key=lambda o: (o.symbol, o.arrival_seq))   # keep queue order
     for order in orders:
-        if order.tif == TIF.DAY:
+        if order.tif == TIF.DAY and not self._sessions_enabled:
             order_day = datetime.fromtimestamp(order.ts_ns / 1e9, session_tz).date()
             if order_day < today:
                 continue  # stale — business day has rolled over, discard
@@ -2516,7 +2520,7 @@ def save_book_stats(books, circuit_breakers, path, halts) -> None:   # trimmed
             "prev_close":      ...,
             "last_trade_id":   ...,   # the trade that made prev_close
             "cb_window": {...},       # each breaker's reference window, so a
-                                      # same-day restart halts where it would have
+                                      # restart in the session halts where it would have
             "halt": {...},            # an operator halt still in force
         }
         for symbol, book in books.items()

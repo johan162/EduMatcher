@@ -89,4 +89,5 @@ EXPLAIN: dict[str, str] = {
     "H3": "Statistical: engine p99 latency against load, book size, garbage, GC and CPU.",
     "H4": "Statistical: how far and how fast prices follow the value model's jumps.",
     "H5": "Statistical: coverage of the run (orders by entry, type, TIF, SMP, phase and outcome; feature messages), which says what the other checks could have found.",
+    "H6": "Statistical: each engine restart as a timeline: how long the engine was away, what it restored, when the market was back in its phase, when the participants trading before the stop had logged on again, and the first order and trade.",
 }

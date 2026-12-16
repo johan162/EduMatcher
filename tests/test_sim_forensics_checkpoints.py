@@ -72,7 +72,7 @@ class Run:
             mock.patch.object(engine_main, "_deployed_config", lambda: (self.compiled.engine, self.text)),  # fmt: skip
             mock.patch.object(engine_main, "make_puller", lambda _: mock.Mock()),
             mock.patch.object(engine_main, "make_publisher", lambda _: pub),
-            mock.patch.multiple(engine_main, GTC_ORDERS_FILE=self.state / "gtc_orders.json", GTC_COMBOS_FILE=self.state / "gtc_combos.json", BOOK_STATS_FILE=self.state / "book_stats.json"),  # fmt: skip
+            mock.patch.multiple(engine_main, GTC_ORDERS_FILE=self.state / "gtc_orders.json", GTC_COMBOS_FILE=self.state / "gtc_combos.json", BOOK_STATS_FILE=self.state / "book_stats.json", SCHEDULE_DAY_FILE=self.state / "schedule_day.json"),  # fmt: skip
         ):
             e = engine_main.Engine(config_path=None)
             e._startup(run_seq)
@@ -106,7 +106,7 @@ class Run:
 
     def restart(self, run_seq: int) -> engine_main.Engine:
         """Checkpoint as the engine does, and start a new one on the files."""
-        with mock.patch.multiple(engine_main, GTC_ORDERS_FILE=self.state / "gtc_orders.json", GTC_COMBOS_FILE=self.state / "gtc_combos.json", BOOK_STATS_FILE=self.state / "book_stats.json"):  # fmt: skip
+        with mock.patch.multiple(engine_main, GTC_ORDERS_FILE=self.state / "gtc_orders.json", GTC_COMBOS_FILE=self.state / "gtc_combos.json", BOOK_STATS_FILE=self.state / "book_stats.json", SCHEDULE_DAY_FILE=self.state / "schedule_day.json"):  # fmt: skip
             self.engine._flush_persistence(force=True)
         return self.start(run_seq)
 
@@ -127,7 +127,7 @@ def a_day(tmp_path: Path) -> Run:
     run.trade_a_while(260.0)
     run.engine._publish_checkpoints("PHASE")  # a checkpoint mid-day
     run.trade_a_while(262.0)
-    run.engine._publish_checkpoints("EOD")
+    run.engine._publish_checkpoints("SHUTDOWN")
     return run
 
 
@@ -177,6 +177,38 @@ def test_the_replay_continues_across_an_engine_restart(
     run.trade_a_while(260.0)
     run.restart(2)
     run.trade_a_while(262.0)
+    data = run.write(tmp_path / "data")
+    results = run_checks(open_ds(data), [REGISTRY[i] for i in D], 10)
+    assert {r.check.id: r.status for r in results} == {i: "PASS" for i in D}
+
+
+def test_an_oco_leg_restored_at_a_restart_leaves_with_its_sibling(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X64 (wp20): `oco.cancelled` names no symbol; the replay finds the
+    order's book through what it learnt of the order. An OCO restored at a
+    restart is known only from the checkpoint, so when its stop fired and
+    the engine cancelled the limit leg, the replay kept the leg: phantom
+    orders that crossed later ones (D2), traded through (D4) and differed
+    from the engine's books (D9)."""
+    run = Run(tmp_path)
+    run.start(1)  # AAPL: MM01 1 000 @ 160.73 / 1 000 @ 160.93
+
+    def new(side: Side, kind: OrderType, qty: int, gw: str, **kw: Any) -> None:
+        run.command("order.new", order_payload(side, kind, qty, gw, symbol="AAPL", **kw))  # fmt: skip
+
+    new(Side.BUY, OrderType.LIMIT, 5, "TRADER01", price=160.93)  # long 5
+    run.command("order.oco", {
+        "oco_id": "B1", "gateway_id": "TRADER01", "symbol": "AAPL", "tick_decimals": 2,
+        "quantity": 5, "tif": "DAY",
+        "leg1": {"side": "SELL", "order_type": "LIMIT", "price_ticks": 16500},
+        "leg2": {"side": "SELL", "order_type": "STOP", "stop_price_ticks": 16050},
+    })  # fmt: skip
+    run.restart(2)
+    new(Side.BUY, OrderType.LIMIT, 3, "TRADER02", price=160.40)
+    new(Side.SELL, OrderType.LIMIT, 1003, "TRADER01", price=160.40)  # prints 160.40
+    assert any("[oco.cancelled." in ln for ln in run.lines)
+    run.engine._publish_checkpoints("SHUTDOWN")  # D9 compares the books here
     data = run.write(tmp_path / "data")
     results = run_checks(open_ds(data), [REGISTRY[i] for i in D], 10)
     assert {r.check.id: r.status for r in results} == {i: "PASS" for i in D}

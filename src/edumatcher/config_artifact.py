@@ -27,6 +27,7 @@ import functools
 import hashlib
 import json
 import logging
+import os
 import sys
 import types
 from dataclasses import dataclass, fields, is_dataclass
@@ -169,6 +170,13 @@ def _unwrap_optional(tp: Any) -> Any:
     return remaining[0] if len(remaining) == 1 else Any
 
 
+@functools.cache
+def _type_hints(tp: type) -> dict[str, Any]:
+    """``get_type_hints`` per class, once: it was three quarters of a decode
+    (3 172 calls for the soak's artifact, Config Loading review 2026-12, P1)."""
+    return get_type_hints(tp)
+
+
 def from_jsonable(tp: Any, value: Any) -> Any:
     """Rebuild a typed value of annotation *tp* from decoded JSON.
 
@@ -220,7 +228,7 @@ def from_jsonable(tp: Any, value: Any) -> Any:
     if isinstance(tp, type) and issubclass(tp, enum.Enum):
         return tp(value)
     if is_dataclass(tp) and isinstance(tp, type):
-        hints = get_type_hints(tp)
+        hints = _type_hints(tp)
         kwargs = {
             f.name: from_jsonable(hints[f.name], value[f.name])
             for f in fields(tp)
@@ -255,15 +263,37 @@ def load_compiled_config(path: Path | None = None) -> CompiledConfig | None:
     return None if loaded is None else loaded[0]
 
 
+#: The last decode of each artifact path, keyed by the file's identity
+#: ``(st_dev, st_ino, st_mtime_ns, st_size)``. A process reads the artifact
+#: from several modules at start (pm-engine five times, 260 ms each at the
+#: soak's size, Config Loading review 2026-12, P1); pm-config-deploy installs
+#: by rename, so a redeploy is a new inode and is decoded again. The cached
+#: configuration is frozen and no reader mutates its nested collections.
+_decoded: dict[Path, tuple[tuple[int, int, int, int], tuple[CompiledConfig, str]]] = {}
+
+
 def load_compiled_text(path: Path | None = None) -> tuple[CompiledConfig, str] | None:
     """``load_compiled_config``, with the artifact's text from the same read:
     the engine announces exactly the bytes it runs on (``system.startup``)."""
     target = COMPILED_CONFIG_FILE if path is None else path
     if not target.exists():
         return None
-    text = target.read_text(encoding="utf-8")
     try:
-        return decode(text), text
+        with target.open("rb") as handle:
+            st = os.fstat(handle.fileno())
+            key = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_size)
+            cached = _decoded.get(target)
+            if cached is not None and cached[0] == key:
+                return cached[1]
+            text = handle.read().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ArtifactError(
+            f"{target}: cannot read the compiled config: {exc}"
+        ) from exc
+    try:
+        loaded = decode(text), text
+        _decoded[target] = (key, loaded)
+        return loaded
     except ArtifactError as exc:
         # decode() is given text, so it cannot name the file. Where the
         # artifact lives is exactly what the reader does not know -- it is
@@ -451,45 +481,63 @@ def decode(text: str) -> CompiledConfig:
             f"reads version {SCHEMA_VERSION} — redeploy with pm-config-deploy"
         )
 
-    result = from_jsonable(CompiledConfig, payload)
-    assert isinstance(result, CompiledConfig)
-
     # A recorded digest that no longer matches has two quite different causes,
     # and reporting both as "modified" sent people hunting for an edit that
     # never happened.
     #
-    # `content_digest` hashes the decoded tree re-serialised by *this* build,
-    # not the file's bytes. `from_jsonable` fills a key the file lacks from the
-    # field's default and `to_jsonable` writes every declared field back out,
-    # so the round trip stops being the identity the moment a configuration
-    # dataclass gains or loses a field — on an artifact nobody touched.
+    # Hashing the payload exactly as it sits on disk answers "was this file
+    # edited?" before anything is decoded, so an edit is reported as an edit
+    # whatever it broke (an enum value no member has, a section of the wrong
+    # shape) rather than as the decoder's own error.
     #
-    # Hashing the payload exactly as it sits on disk tells the two apart
-    # precisely rather than heuristically: if that still matches what was
-    # recorded, the file is intact and only the schema moved.
-    recorded = result.meta.content_sha256
-    if recorded:
-        actual = content_digest(result)
-        if actual != recorded:
-            on_disk = hashlib.sha256(
-                _payload_text({k: v for k, v in payload.items() if k != "meta"}).encode(
-                    "utf-8"
-                )
-            ).hexdigest()
-            if on_disk == recorded:
-                raise ArtifactError(
-                    "compiled config is intact but was compiled against a "
-                    "different configuration schema: it was written by version "
-                    f"{result.meta.compiler_version}, and this build declares a "
-                    "different set of configuration fields. Nothing has been "
-                    "edited — run pm-config-deploy to recompile it"
-                )
-            raise ArtifactError(
-                "compiled config has been modified since it was compiled "
-                f"(payload digest {on_disk[:12]}… does not match the recorded "
-                f"{recorded[:12]}…) — edit the source and run pm-config-deploy "
-                "rather than editing the deployed artifact"
-            )
+    # `content_digest` then hashes the decoded tree re-serialised by *this*
+    # build. `from_jsonable` fills a key the file lacks from the field's default
+    # and `to_jsonable` writes every declared field back out, so on an intact
+    # file that round trip stops being the identity exactly when a
+    # configuration dataclass gained or lost a field: the schema moved.
+    #
+    # pm-config-deploy always records the digest, so an artifact without one
+    # was not written by it: blanking the field is how an edit would otherwise
+    # switch the check off (Config Loading review 2026-12, C3).
+    recorded = meta.get("content_sha256")
+    if not recorded:
+        raise ArtifactError(
+            "compiled config carries no content digest (meta.content_sha256), "
+            "so it was not written by pm-config-deploy — run pm-config-deploy "
+            "rather than editing the deployed artifact"
+        )
+    on_disk = hashlib.sha256(
+        _payload_text({k: v for k, v in payload.items() if k != "meta"}).encode("utf-8")
+    ).hexdigest()
+    if on_disk != recorded:
+        raise ArtifactError(
+            "compiled config has been modified since it was compiled "
+            f"(payload digest {on_disk[:12]}… does not match the recorded "
+            f"{recorded[:12]}…) — edit the source and run pm-config-deploy "
+            "rather than editing the deployed artifact"
+        )
+
+    try:
+        result = from_jsonable(CompiledConfig, payload)
+    except ArtifactError:
+        raise
+    except Exception as exc:
+        # The file is intact, so the payload is what a compiler wrote: a shape
+        # this build cannot decode is a schema change.
+        raise ArtifactError(
+            f"compiled config cannot be decoded by this build ({exc}) — run "
+            "pm-config-deploy to recompile it"
+        ) from exc
+    assert isinstance(result, CompiledConfig)
+
+    if content_digest(result) != recorded:
+        raise ArtifactError(
+            "compiled config is intact but was compiled against a "
+            "different configuration schema: it was written by version "
+            f"{result.meta.compiler_version}, and this build declares a "
+            "different set of configuration fields. Nothing has been "
+            "edited — run pm-config-deploy to recompile it"
+        )
     return result
 
 

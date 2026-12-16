@@ -541,6 +541,9 @@ def main(argv: list[str] | None = None) -> None:
 
     log_level = _configure_logging(args)
     log.info("starting pm-mm-bot with log level %s", logging.getLevelName(log_level))
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
 
     gateway_id = _derive_gateway_id(args, resolved.symbols, args.all_symbols)
     bot_verbose = bool(args.verbose >= 1 or log_level <= logging.DEBUG)

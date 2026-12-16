@@ -1,0 +1,9 @@
+{#- The answer to *Check link* on the settings page (htmx). -#}
+{% set alert_class = {"ok": "alert-ok", "warn": "alert-warn", "bad": "alert-bad"} %}
+<div class="alert {{ alert_class[report.kind] }}">
+  <p>{{ report.text }}</p>
+  {% if report.problems %}
+  <ul>{% for p in report.problems %}<li><a href="{{ p.chapter.href }}" target="_blank" rel="noopener noreferrer">{{ p.chapter.label }}</a>: {{ p.text }}.</li>{% endfor %}</ul>
+  {% endif %}
+  {% if report.sample %}<p>Sample link: <a href="{{ report.sample.href }}" target="_blank" rel="noopener noreferrer">{{ report.sample.label }}</a></p>{% endif %}
+</div>

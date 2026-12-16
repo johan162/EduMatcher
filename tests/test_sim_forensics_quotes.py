@@ -272,3 +272,33 @@ def test_c10_passes_a_quote_cancel_that_clears_the_remainder(
         check="C10",
     )
     assert out.violations == 0, out.samples
+
+
+def seeded_again_next_day() -> list[list[tuple[str, dict[str, Any]]]]:
+    """X66 (wp20): every PRE_OPEN seeds again under the configured id
+    (WP-MN05); day 1's seed ended (its legs cancelled) the day before."""
+    return [
+        [*seed_acks("SEED-1", "S1", "S2"), status("SEED-1", "ACTIVE")],
+        [status("SEED-1", "CANCELLED"), cancelled("S1"), cancelled("S2")],
+        [("session.transition", {"to_state": "PRE_OPEN"}), *seed_acks("SEED-1", "S3", "S4"), status("SEED-1", "ACTIVE")],  # fmt: skip
+    ]
+
+
+@pytest.mark.parametrize("check", ["C8", "C10"])
+def test_a_seed_under_the_same_id_on_a_later_day_is_a_new_quote(
+    open_ds: OpenDataset, tmp_path: Path, check: str
+) -> None:
+    out = run(open_ds, tmp_path, *seeded_again_next_day(), check=check)
+    assert out.violations == 0, out.samples
+
+
+def test_c8_still_finds_an_ended_seed_turning_active_without_a_seeding(
+    open_ds: OpenDataset, tmp_path: Path
+) -> None:
+    out = run(
+        open_ds,
+        tmp_path,
+        *seeded_again_next_day()[:2],
+        [status("SEED-1", "ACTIVE")],
+    )
+    assert errors(out) == ["ACTIVE after the quote ended"]

@@ -11,7 +11,7 @@ then plants an engine fault of the kind each check exists to find.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -93,15 +93,20 @@ def _symbol_day(sym: str, cfg: Any) -> list[tuple[str, dict[str, Any]]]:
 
 
 def write_day(
-    data: Path, example: str = "s3-basic", start: str = "2026-10-28T07:00"
+    data: Path,
+    example: str = "s3-basic",
+    start: str = "2026-10-28T07:00",
+    then: Callable[[EngineConfig], list[tuple[str, dict[str, Any]]]] | None = None,
 ) -> Path:
-    """The day's commands, one a second from *start* (UTC, to the minute)."""
+    """The day's commands, one a second from *start* (UTC, to the minute),
+    and *then* after them."""
     data.mkdir()
     artifact = data.parent / "deployed" / "engine_config.json"
     compiled = deploy(resolve_example(example), artifact)
     startup = {"run_seq": 1, "config": artifact.read_text(encoding="utf-8")}
     lines = [f"[{start}:00.000+00:00] [system.startup] [seq=1 msg=M0 chain=M0] {json.dumps(startup)}\n"]  # fmt: skip
-    for i, (topic, p) in enumerate(_day(compiled.engine), 1):
+    extra = then(compiled.engine) if then else []
+    for i, (topic, p) in enumerate(_day(compiled.engine) + extra, 1):
         lines.append(f"[{start}:{i % 60:02d}.000+00:00] [{topic}] [seq={i} msg=M{i} chain=M{i}] {json.dumps(p)}\n")  # fmt: skip
     (data / "audit.log").write_text("".join(lines))
     return data
@@ -387,3 +392,147 @@ def test_e7_the_close_centres_the_shifted_collars_in_the_original_prices(
     for t, lane in r.e7.lanes:
         assert {s: c.reference_price for s, c in lane.engine._collars.items()} == reference, t.name  # fmt: skip
     assert run_e(open_ds, data)["E7"].samples == []
+
+
+def test_e6_leaves_out_books_a_new_day_starts_afresh(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """A restart while CLOSED, over a day change: the next PRE_OPEN starts
+    collars and breakers afresh (WP-MN02), where the uninterrupted engine
+    keeps them. By design, so those books are left out, not reported."""
+    from tests.sim_forensics_features import Run
+
+    r = Run(tmp_path / "data", schedule_day="2026-12-12")
+    bid, ask = r.seed["AAPL"]
+    r.order(Side.BUY, 5, ask, "TRADER01")
+    day = {"schedule_day": "2026-12-12"}
+    for state in ("CLOSING_AUCTION", "CLOSED"):
+        r.cmd("session.transition", {"to_state": state, **day})
+    for _ in range(4):  # refused while CLOSED: a restart lands here
+        r.order(Side.BUY, 5, bid, "TRADER01")
+    for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
+        r.cmd("session.transition", {"to_state": state, "schedule_day": "2026-12-13"})  # fmt: skip
+    r.order(Side.SELL, 5, bid, "TRADER02")
+    data = r.finish()
+    out = run_e(open_ds, data, every=1, span=3)["E6"]
+    assert "started afresh at a new day after the restart (by design) not compared" in out.note  # fmt: skip
+    assert out.samples == []
+
+
+# --- X63 (WP-MN04): a market maker's combo seeded again at a restart ----------
+
+
+def _day_over_a_close(data: Path) -> Path:
+    """s3-complex seeds a DAY combo (SEED-PAIR-AAPL-MSFT): the close ends it,
+    and a restart before the next open seeds it again."""
+    from tests.sim_forensics_features import Run
+
+    r = Run(data)
+    bid, ask = r.seed["AAPL"]
+    r.order(Side.BUY, 5, ask, "TRADER01")
+    for state in ("CLOSING_AUCTION", "CLOSED"):
+        r.cmd("session.transition", {"to_state": state})
+    for _ in range(4):  # refused while CLOSED: a restart lands here
+        r.order(Side.BUY, 5, bid, "TRADER01")
+    for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
+        r.cmd("session.transition", {"to_state": state})
+    r.order(Side.SELL, 5, bid, "TRADER02")
+    return r.finish()
+
+
+def test_e6_leaves_out_a_combo_a_restart_seeds_again(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    out = run_e(open_ds, _day_over_a_close(tmp_path / "data"), every=1, span=3)["E6"]  # fmt: skip
+    assert out.samples == []
+    assert "combos re-seeded at a restart (by design) not compared" in out.note
+
+
+def test_e6_names_an_extra_link_on_a_restored_combo(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """A restored engine (not the reference, the first start) links an
+    order to a live combo that the checkpoint never named."""
+    restore = engine_main.Engine._restore_gtc
+    starts: list[int] = []
+
+    def planted(self: engine_main.Engine) -> bool:
+        restored = restore(self)
+        starts.append(1)
+        live = [c for c in self._combos.values() if c.gateway_id == "MM"]
+        if len(starts) > 1 and live:
+            self._order_to_combo["PLANTED"] = live[0].id
+        return restored
+
+    data = _day_over_a_close(tmp_path / "data")
+    with mock.patch.object(engine_main.Engine, "_restore_gtc", planted):
+        out = run_e(open_ds, data, every=1, span=3)["E6"]
+    found = [s for s in out.samples if s.get("error") == "restored combo links differ"]
+    assert (
+        found and found[0]["extra"] == 1 and "PLANTED" in str(found[0]["example_extra"])
+    )
+
+
+_KILLS = [("risk.kill_switch", {"gateway_id": gw, "symbol": ""}) for gw in ("TRADER01", "TRADER02")]  # fmt: skip
+
+
+def _resting_then_kills(config: EngineConfig) -> list[tuple[str, dict[str, Any]]]:
+    """Two resting bids per gateway and symbol, the first amended to another
+    price (a fresh arrival_seq, but the same place in the gateway's list),
+    a live market maker quote (so the restart seeds none again), then each
+    gateway's KILL."""
+    out: list[tuple[str, dict[str, Any]]] = []
+    for sym, cfg in config.symbols.items():
+        seed = cfg.market_maker_quotes[0]
+        bid = seed.bid_price_ticks / 100
+        out.append(
+            ("quote.new", {"gateway_id": "MM01", "symbol": sym, "tick_decimals": 2, "quote_id": f"Q3-{sym}", "tif": "DAY",  # fmt: skip
+                           "bid_price_ticks": seed.bid_price_ticks, "bid_qty": 100,  # fmt: skip
+                           "ask_price_ticks": seed.ask_price_ticks, "ask_qty": 100})  # fmt: skip
+        )
+        for gw in ("TRADER01", "TRADER02"):
+            first = order_payload(Side.BUY, OrderType.LIMIT, 10, gw, symbol=sym, price=bid - 0.40)  # fmt: skip
+            out += [
+                ("order.new", first),
+                ("order.new", order_payload(Side.BUY, OrderType.LIMIT, 20, gw, symbol=sym, price=bid - 0.30)),  # fmt: skip
+                ("order.amend", {"order_id": first["id"], "gateway_id": gw, "price": bid - 0.35}),  # fmt: skip
+            ]
+    return out + _KILLS
+
+
+def test_e6_takes_a_kill_after_its_restart_in_another_order(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """Each gateway's KILL right after a restart: the restored books list
+    its orders in the checkpoint's order, and the cancels and the ack come
+    out in that order (wp23 soak, X84: every E6 violation was a KILL just
+    after restart 14)."""
+    data = write_day(tmp_path / "data", "s1-basic", then=_resting_then_kills)
+    # Every line but the start and the KILLs is a command: restart just before the KILLs.
+    n = len((data / "audit.log").read_text().splitlines()) - 1 - len(_KILLS)
+    out = run_e(open_ds, data, every=n, span=10)["E6"]
+    assert out.samples == []
+    assert "1 restarts" in out.note
+
+
+def test_e6_leaves_a_kills_orders_on_a_set_aside_book_out_of_its_ack() -> None:
+    """A KILL's ack names no symbol, so it was compared whole, orders on
+    books E6 leaves out by design included (wp23 soak, X84: AI119's ack, 20
+    against 19, the extra one on EL, whose breaker halt the restart had
+    ended)."""
+    on_el, on_de = "a" * 32, "b" * 32
+    where = differential._Where()
+    where.learn({"symbol": "EL", "order_id": on_el})
+    where.learn({"symbol": "DE", "order_id": on_de})
+    ids = {"cancelled_orders": 2, "cancelled_order_ids": [on_el, on_de], "cancelled_quotes": 1, "cancelled_quote_order_ids": [on_el]}  # fmt: skip
+    kept = {"cancelled_orders": 1, "cancelled_order_ids": [on_de], "cancelled_quotes": 0, "cancelled_quote_order_ids": []}  # fmt: skip
+    ack = ("risk.kill_switch_ack.AI119", {"accepted": True, **ids})
+    action = ("admin.action.AI119", {"action": "kill_switch.self", "scope": {"symbol": None, **ids}})  # fmt: skip
+    cancelled = ("order.cancelled.AI119", {"order_id": on_el, "symbol": "EL"})
+    out = differential._left_out(where, [ack, action, cancelled], {"EL"})
+    assert out == [
+        ("risk.kill_switch_ack.AI119", {"accepted": True, **kept}),
+        ("admin.action.AI119", {"action": "kill_switch.self", "scope": {"symbol": None, **kept}}),  # fmt: skip
+        cancelled,
+    ]
+    assert differential._left_out(where, [ack], set()) == [ack]

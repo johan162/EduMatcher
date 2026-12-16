@@ -31,7 +31,18 @@ orders over that ALF session, and reads market data from the engine's public
 feed. Everything it does is visible to everyone else exactly as a person's
 orders are: in the books, the trades, the audit trail. When its session ends,
 the participant's `disconnect_behaviour` applies (`CANCEL_ALL` for the
-example AI participants).
+example AI participants). Register your own AI participants with
+`CANCEL_ALL` too: an AI trader that loses its session forgets its orders,
+so with any other setting the orders left behind stay live without the
+trader knowing them. `pm-ai-swarm` and `pm-ai-trader` warn at start about
+participants that are set otherwise. An engine restart is the exception: the
+restarted engine restores the resting orders and never saw a disconnect, so
+nothing cancels them. An AI trader cannot always tell why its session ended
+(the gateway may have closed it while the engine was down), so after every
+reconnect it sends `KILL` as its first command, then trades afresh. After a
+`CANCEL_ALL` the `KILL` finds nothing. A participant that cannot log on at
+start (its previous session not yet dropped, say) is retried, like a session
+lost later, and starts trading once it is on.
 
 The `s150-*` examples register `AI001`–`AI020`, the `s300-load` example
 `AI001`–`AI500` and the `s300-sim` example `AI001`–`AI100`; all ship a
@@ -187,8 +198,8 @@ one line a minute:
 
 `actions` counts new orders and cancels. A trader whose orders keep being
 refused pauses itself for a few seconds (the *reject breaker*); a cancel that
-lost the race with a fill, or an order in flight when the market closed, does
-not count. After each close the swarm writes a summary per trader — orders,
+lost the race with a fill, or an order that was still in flight when the market
+closed, an auction ended or a halt began, does not count. After each close the swarm writes a summary per trader — orders,
 fills, position, P&L — see the runbook.
 
 ---

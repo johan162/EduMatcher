@@ -30,6 +30,7 @@ from tests.sim_forensics_world import OpenDataset, opener
 from edumatcher.sim_forensics import checks  # noqa: F401,E402  (registers the checks)
 from edumatcher.sim_forensics.audit import audit_files, run_config_text  # noqa: E402
 from edumatcher.sim_forensics.checks.rerun import (  # noqa: E402
+    _compare,
     _Ids,
     BREAKER_TIMER,
     _Sink,
@@ -157,6 +158,7 @@ def record(
             GTC_ORDERS_FILE=data / "gtc_orders.json",
             GTC_COMBOS_FILE=data / "gtc_combos.json",
             BOOK_STATS_FILE=data / "book_stats.json",
+            SCHEDULE_DAY_FILE=data / "schedule_day.json",
         )
 
     def start(run: int) -> engine_main.Engine:
@@ -487,3 +489,84 @@ def test_a_quoted_prefix_two_rerun_ids_share_still_names_each() -> None:
     assert not ids.same_text("OCO sibling 639eda63 reached FILLED", "OCO sibling 0badf00d reached FILLED")  # fmt: skip
     assert not ids.same_text("OCO sibling 639eda63 reached CANCELLED", "OCO sibling 13a8d630 reached FILLED")  # fmt: skip
     assert ids.same_text("OCO sibling 12345678 reached FILLED", "OCO sibling 12345678 reached FILLED")  # fmt: skip
+
+
+def _oid(n: int) -> str:
+    return f"{n:032x}"
+
+
+def _cancel(gw: str, n: int, qty: int) -> tuple[str, dict[str, Any]]:
+    return (f"order.cancelled.{gw}", {"order_id": _oid(n), "symbol": "PSX", "client_tag": f"T{n}", "cancel_reason": "KILL_SWITCH", "remaining_qty": qty})  # fmt: skip
+
+
+def test_a_restored_orders_cancels_in_another_order_are_no_difference() -> None:
+    """Orders restored from a checkpoint carry the same ids in both engines
+    and were never bound; a restored book lists a gateway's orders in its
+    checkpoint's order, so a KILL cancels them in another order (wp23 soak,
+    X84: 13 of E6's 14 violations)."""
+    rerun = [_cancel("AI148", 1, 35), _cancel("AI148", 2, 31), _cancel("AI148", 3, 7)]  # fmt: skip
+    live = [_cancel("AI148", 2, 31), _cancel("AI148", 3, 7), _cancel("AI148", 1, 35)]  # fmt: skip
+    diffs, reordered = _compare(_Ids(), rerun, live)
+    assert diffs == []
+    assert reordered
+
+
+def test_a_cancels_order_still_differs_when_an_id_is_not_in_both() -> None:
+    rerun = [_cancel("AI148", 1, 35), _cancel("AI148", 2, 31)]
+    live = [_cancel("AI148", 2, 31), _cancel("AI148", 4, 35)]
+    diffs, _ = _compare(_Ids(), rerun, live)
+    assert diffs
+
+
+def _ack(ids: list[str]) -> tuple[str, dict[str, Any]]:
+    return ("risk.kill_switch_ack.AI119", {"accepted": True, "cancelled_orders": len(ids), "cancelled_order_ids": ids})  # fmt: skip
+
+
+def test_a_kill_acks_ids_in_another_order_are_no_difference() -> None:
+    """A KILL's ack lists the ids in the order it cancelled them, which is
+    not the matching (X84); compared item by item it also bound wrong pairs
+    of ids, and the next cancels were aligned on them (PSX in wp23)."""
+    ids = _Ids()
+    diffs, _ = _compare(ids, [_ack([_oid(1), _oid(2), _oid(3)])], [_ack([_oid(3), _oid(1), _oid(2)])])  # fmt: skip
+    assert diffs == []
+    assert ids.to_live == {}
+    diffs, _ = _compare(ids, [_cancel("AI119", 1, 5), _cancel("AI119", 2, 6)], [_cancel("AI119", 2, 6), _cancel("AI119", 1, 5)])  # fmt: skip
+    assert diffs == []
+
+
+def test_a_kill_acks_ids_still_bind_ids_only_the_rerun_knows() -> None:
+    """An id each engine generated itself is bound across the list, and a
+    different set of orders is still a difference."""
+    ids = _Ids()
+    ids.same(_oid(10), _oid(20))
+    diffs, _ = _compare(ids, [_ack([_oid(10), _oid(1)])], [_ack([_oid(1), _oid(20)])])
+    assert diffs == []
+    diffs, _ = _compare(ids, [_ack([_oid(10), _oid(1)])], [_ack([_oid(1), _oid(30)])])
+    assert diffs
+
+
+def test_a_new_days_seeding_keeps_its_books_inside_the_transition(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X67 (wp20): a new day's PRE_OPEN seeds the market makers again
+    (WP-MN05) and publishes their books before `session.state`, in the
+    transition's chain. The reader ended the command at its first book, so
+    the rest became an output no command caused (E1) and the live side
+    lacked `session.state` (E2)."""
+    import tests.sim_forensics_features as features
+
+    r = features.Run(tmp_path / "data", schedule_day="2026-10-24")
+    for mm in ("MM01", "MM02"):
+        r.cmd("risk.kill_switch_gateway", {"gateway_id": "OPS01", "target_gateway_id": mm, "quotes_only": True})  # fmt: skip
+    for state in ("CLOSING_AUCTION", "CLOSED"):
+        r.cmd("session.transition", {"to_state": state})
+    r.cmd("session.transition", {"to_state": "PRE_OPEN", "schedule_day": "2026-10-25"})  # fmt: skip
+    data = r.finish()
+    lines = (data / "audit.log").read_text().splitlines()
+    i = max(k for k, ln in enumerate(lines) if "[session.transition]" in ln)
+    chain = lines[i].split("chain=")[1].split("]")[0]
+    topics = [ln.split("] [")[1] for ln in lines[i:] if f"chain={chain}]" in ln]
+    first_book = next(k for k, t in enumerate(topics) if t.startswith("book."))
+    assert "session.state" in topics[first_book:]  # the shape that broke E1/E2
+    got = statuses(open_ds, data)
+    assert (got["E1"], got["E2"]) == (("PASS", 0), ("PASS", 0))

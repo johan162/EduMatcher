@@ -78,3 +78,30 @@ def test_unknown_preset_is_an_argparse_error(monkeypatch: pytest.MonkeyPatch) ->
 def test_default_preset(monkeypatch: pytest.MonkeyPatch) -> None:
     args = main_mod.build_parser().parse_args(["--id", "AI001"])
     assert main_mod.resolve_preset(args).name == main_mod.DEFAULT_PRESET
+
+
+@pytest.mark.parametrize("loose, warned", [(["AI007"], True), ([], False)])
+def test_a_participant_that_does_not_cancel_all_is_warned_about(
+    monkeypatch: pytest.MonkeyPatch, loose: list[str], warned: bool
+) -> None:
+    from unittest.mock import MagicMock
+
+    class _Worker:
+        def __init__(self, *_a: object, **_k: object) -> None: ...
+
+        def start(self) -> bool:
+            return False
+
+        def close(self) -> None: ...
+
+        def stop(self, *_a: object) -> None: ...
+
+    monkeypatch.setattr(main_mod, "_configure_logging", lambda args: 0)
+    monkeypatch.setattr(main_mod, "Worker", _Worker)
+    monkeypatch.setattr(main_mod, "AlfTransport", lambda *a, **k: None)
+    monkeypatch.setattr(main_mod, "not_cancel_all", lambda ids, _cfg: loose)
+    log = MagicMock()
+    monkeypatch.setattr(main_mod, "log", log)
+    with pytest.raises(SystemExit):
+        _run(monkeypatch, "--id", "AI007", "--alf-port", "5565")
+    assert log.warning.called is warned

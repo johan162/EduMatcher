@@ -59,7 +59,12 @@ def test_the_session_status_names_the_last_trade_so_far(monkeypatch, tmp_path) -
 def test_system_eod_names_the_runs_last_trade(monkeypatch, tmp_path) -> None:
     import edumatcher.engine.main as engine_main
 
-    for name in ("GTC_ORDERS_FILE", "GTC_COMBOS_FILE", "BOOK_STATS_FILE"):
+    for name in (
+        "GTC_ORDERS_FILE",
+        "GTC_COMBOS_FILE",
+        "BOOK_STATS_FILE",
+        "SCHEDULE_DAY_FILE",
+    ):
         monkeypatch.setattr(engine_main, name, tmp_path / f"{name.lower()}.json")
     engine, pub = make_engine(monkeypatch, tmp_path, run_seq=3)
     connect(engine)
@@ -73,7 +78,12 @@ def test_system_eod_names_the_runs_last_trade(monkeypatch, tmp_path) -> None:
 def test_system_eod_of_a_run_without_trades_names_none(monkeypatch, tmp_path) -> None:
     import edumatcher.engine.main as engine_main
 
-    for name in ("GTC_ORDERS_FILE", "GTC_COMBOS_FILE", "BOOK_STATS_FILE"):
+    for name in (
+        "GTC_ORDERS_FILE",
+        "GTC_COMBOS_FILE",
+        "BOOK_STATS_FILE",
+        "SCHEDULE_DAY_FILE",
+    ):
         monkeypatch.setattr(engine_main, name, tmp_path / f"{name.lower()}.json")
     engine, pub = make_engine(monkeypatch, tmp_path, run_seq=3)
     engine._shutdown()

@@ -98,8 +98,10 @@ def test_the_distribution_is_edumatcher_miquiz(wheel: zipfile.ZipFile) -> None:
 
 
 def test_install_commands_use_the_distribution_name() -> None:
-    # `uv tool install miquiz` would fetch someone else's project, or nothing.
-    bare = re.compile(r"(uv tool (install|upgrade|uninstall)|pipx? install)\s+miquiz\b")
+    # `pipx install miquiz` would fetch someone else's project, or nothing.
+    bare = re.compile(
+        r"(uv tool (install|upgrade|uninstall)|pipx? (install|upgrade|uninstall))\s+miquiz\b"
+    )
     files = [PROJECT / "README.md", PROJECT / "scripts" / "mkrelease.sh"]
     files += sorted((PROJECT / "docs").glob("*.md"))
     found = [

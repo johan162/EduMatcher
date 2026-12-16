@@ -192,6 +192,11 @@ that used it. Stopping it ends those sessions:
 - **To free an id at once**, an ADMIN calls
   `POST /api/v1/admin/gateways/{gateway_id}/disconnect` (on any running API
   gateway). The disconnect behaviour runs then.
+- **When the engine restarts** it holds none of these ids. Each process
+  forgets them when it sees the engine's startup broadcast, and every 5
+  seconds asks the engine which ids it holds and forgets the ones it lost
+  (`the engine no longer holds …; de-authenticating them`). Each id's next
+  request connects it to the engine again.
 - **After a restart** a client's private WebSocket gets a fresh
   `orders.snapshot` built from the engine, so its working orders and
   positions are complete; only the finished orders this process had cached

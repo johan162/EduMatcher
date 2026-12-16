@@ -59,6 +59,9 @@ class _Pass:
     replaced: set[str] = field(default_factory=set)
     c10_samples: list[Sample] = field(default_factory=list)
     c10_errors: Counter[str] = field(default_factory=Counter)
+    #: (gateway, quote id) -> the chain that seeded it: every PRE_OPEN seeds
+    #: again under the configured id (WP-MN05, X66).
+    seed_chain: dict[tuple[str, str], str] = field(default_factory=dict)
 
     def flag(self, error: str, **keys: Any) -> None:
         self.errors[error] += 1
@@ -135,7 +138,11 @@ class _Pass:
                 self.flag("sibling leg traded after its quote went inactive", gateway_id=gw, quote_id=qid, order_id=oid, trade_id=p["id"])  # fmt: skip
 
     def seed_leg(self, gw: str, p: dict[str, Any]) -> None:
-        q = self.quotes.setdefault((gw, p["quote_id"]), _Quote(gw))
+        key_q = (gw, p["quote_id"])
+        if self.seed_chain.get(key_q, self.chain) != self.chain:
+            self.quotes.pop(key_q, None)  # a later seeding: a new quote
+        self.seed_chain[key_q] = self.chain
+        q = self.quotes.setdefault(key_q, _Quote(gw))
         q.legs["bid" if p["side"] == "BUY" else "ask"] = p["order_id"]
         self.leg_of[p["order_id"]] = (gw, p["quote_id"])
         if p.get("symbol"):

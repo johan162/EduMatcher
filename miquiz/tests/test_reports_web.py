@@ -17,6 +17,7 @@ from miquiz.profiles import Profile
 from tests.conftest import FROZEN_AT, SyntheticBank
 from tests.factories import make_account
 from tests.people_helpers import ACTOR, add_member, make_group
+from tests.test_register_web import settings_form
 from tests.webhelpers import Web, sign_in
 
 NOW = FROZEN_AT
@@ -172,11 +173,27 @@ def test_the_reports_page_links_keep_the_selection(
 def test_certificates_for_passed_real_exams_only(
     client: TestClient, db: Connection, cohort: dict[str, int]
 ) -> None:
+    with transaction(db):
+        settings.put(db, "institution_name", "Lake School")
+        settings.put(db, "certificate_signer_name", "Dr. Ada Example")
     ann = Web(client, sign_in(client, "ann@school.se"))
-    page = (
-        ann.page(f"/student/results/{cohort['real0']}/certificate").find("main").text()
-    )
-    assert "This certifies that" in page and "Ann" in page and "100.0 %" in page
+    certificate_page = ann.page(f"/student/results/{cohort['real0']}/certificate")
+    page = certificate_page.find("main")
+    text = page.text()
+    assert "This certifies that" in text and "Ann" in text
+    assert "Dr. Ada Example" in text and "Lake School" in text
+    qr = page.find("img", class_="certificate-qr")
+    qr_src = qr.get("src")
+    assert qr_src is not None
+    assert qr_src.startswith("data:image/svg+xml;base64,")
+    ornament = page.find("img", class_="certificate-ornament")
+    assert ornament.get("alt") == ""
+    ornament_src = ornament.get("src")
+    assert ornament_src is not None
+    frame = client.get(ornament_src)
+    assert frame.status_code == 200
+    assert frame.headers["content-type"].startswith("image/svg+xml")
+    assert "Save as PDF" in text
     assert (
         ann.get(f"/student/results/{cohort['real1']}/certificate").status_code == 404
     )  # not hers
@@ -184,6 +201,32 @@ def test_certificates_for_passed_real_exams_only(
     assert result.find_all("a", href=f"/student/results/{cohort['real0']}/certificate")
     attempts.void(db, cohort["real0"], "x", actor_id=ACTOR, now=NOW)
     assert ann.get(f"/student/results/{cohort['real0']}/certificate").status_code == 404
+
+
+def test_certificate_frame_setting_changes_existing_certificate(
+    web: Web, client: TestClient, db: Connection, cohort: dict[str, int]
+) -> None:
+    page = web.page("/admin/settings")
+    assert "selected" in page.find("option", value="old_fashioned").attrs
+    for style in ("modern", "old_fashioned"):
+        web.post_follow("/admin/settings", settings_form(certificate_frame_style=style))
+        assert settings.get(db, "certificate_frame_style") == style
+        assert (
+            "selected" in web.page("/admin/settings").find("option", value=style).attrs
+        )
+        student = Web(client, sign_in(client, "ann@school.se"))
+        certificate = student.page(f"/student/results/{cohort['real0']}/certificate")
+        article = certificate.find("article", class_="certificate")
+        assert ("certificate-modern" in article.classes) == (style == "modern")
+        assert bool(article.find_all("img", class_="certificate-ornament")) == (
+            style == "old_fashioned"
+        )
+        assert (
+            article.find("img", class_="certificate-qr")
+            .attr("src")
+            .startswith("data:image/svg+xml;base64,")
+        )
+        web = Web(client, sign_in(client, "teacher@school.se"))
 
 
 def test_no_certificate_for_a_failed_exam(
@@ -250,3 +293,19 @@ def test_an_open_real_attempt_reads_in_progress_and_is_not_counted(
         "in progress",
         0,
     )
+
+
+def test_items_csv_keeps_statement_columns_when_some_were_not_shown(
+    web: Web, db: Connection, active: int
+) -> None:
+    make(db, "real", statements_per_question=3)
+    aid = sit(db, make_account(db, "dan@school.se"), "real", right=True)
+    header, *rows = rows_of(web.get("/admin/reports/items.csv").content)
+    by_id = {r[0]: dict(zip(header, r, strict=True)) for r in rows}
+    for it in attempts.items(db, aid):
+        row = by_id[it.question_id]
+        correct = {s.statement_id[-1]: s.correct for s in it.statements}
+        for k in "12345":
+            expected = {None: "", True: "true", False: "false"}[correct.get(k)]
+            assert row[f"statement_{k}_correct"] == expected
+    assert web.get("/admin/statistics").status_code == 200

@@ -45,3 +45,13 @@ export function query(params: Record<string, string | number | undefined>): stri
 export function rateBucket(range: RangeName): { bucket: "1m" | "1h"; bucketMs: number } {
   return RANGE_MS[range] / 60_000 <= 1000 ? { bucket: "1m", bucketMs: 60_000 } : { bucket: "1h", bucketMs: 3600_000 };
 }
+
+/**
+ * A rate chart's title for a range: "Trades per minute", or per hour when
+ * the range is bucketed by the hour (24 h, 7 d) -- each bar is then an hour's
+ * total, 60 times a minute's (dash-gui review 2026-12, C2).
+ */
+export function rateTitle(what: string, range: RangeName, after = ""): string {
+  return `${what} per ${rateBucket(range).bucket === "1h" ? "hour" : "minute"}${after}`;
+}
+

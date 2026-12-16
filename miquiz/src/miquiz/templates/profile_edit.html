@@ -9,10 +9,11 @@
   {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
 </div>
 {% endmacro %}
-{% macro choose(name, label, options) %}
+{% macro choose(name, label, options, hint="") %}
 <div class="field">
   <label for="{{ name }}">{{ label }}</label>
-  <select id="{{ name }}" name="{{ name }}">{% for value, text in options.items() %}<option value="{{ value }}"{% if v[name] == value %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+  <select id="{{ name }}" name="{{ name }}">{% for value, text in options.items() %}<option value="{{ value }}"{% if v[name]|string == value|string %} selected{% endif %}>{{ text }}</option>{% endfor %}</select>
+  {% if hint %}<p class="hint">{{ hint }}</p>{% endif %}
 </div>
 {% endmacro %}
 {% block content %}
@@ -45,6 +46,7 @@
           <label class="check"><input type="radio" name="quota" value="mix"{% if v.quota == "mix" %} checked{% endif %}> A mix of difficulties</label>
         </fieldset>
         {{ num("question_count", "Number of questions", 1, 500, "Used unless the counts per area are chosen.") }}
+        {{ choose("statements_per_question", "Statements per question", statements, "Below 5, each exam shows a random choice of a question's statements, always with at least one true one.") }}
         <fieldset class="checks">
           <legend>Areas <span class="muted">(none ticked = every area)</span></legend>
           <div class="area-grid">

@@ -160,7 +160,9 @@ These are read once, when a process starts, by `edumatcher/config.py` (the
 scheduler pair by `pm-scheduler` itself). Unset, every default keeps the core
 bus on `127.0.0.1`, so a plain install is not reachable from other machines.
 "Bind" variables say where a *server* listens; `EDUMATCHER_ENGINE_HOST` says
-where every *client* connects.
+where every *client* connects. A `_PORT` variable must be an integer from 1 to
+65535; any other value stops every command at start with
+`ValueError: EDUMATCHER_…_PORT must be a TCP port 1-65535, got '…'`.
 
 | Variable | Default | Read by | Purpose |
 |---|---|---|---|
@@ -470,8 +472,8 @@ what it did, including a cancel the engine ignored.
 **Shutdown (Ctrl-C / SIGTERM)**:
 1. Serialises every resting `GTC` **and** `DAY` order to `<DATA_DIR>/gtc_orders.json`. A process exit is not a day boundary, so `DAY` orders are *not* expired here; real end-of-day expiry happens when the scheduler moves the session to `CLOSED`
 2. Saves GTC combos (`gtc_combos.json`) and book statistics (`book_stats.json`)
-3. Publishes a `system.book_checkpoint.<SYM>` for every book (reason `EOD`)
-4. Publishes `system.eod` with the final book snapshot for every symbol, so subscribers record closing prices
+3. Publishes a `system.book_checkpoint.<SYM>` for every book (reason `SHUTDOWN`)
+4. Publishes `system.eod` with the final book snapshot for every symbol, so subscribers record closing prices, but only when the session is `CLOSED` or sessions are off: a stop in an open session is not an end of day, and sends none
 5. Closes the sockets
 
 A message that cannot be decoded at all is discarded and counted rather than
@@ -1271,7 +1273,9 @@ port 5558).
 | pm-engine  | `system.eod`   | Records end-of-day closing bid/ask prices                                |
 | pm-index   | `index.update` | Records every index level tick to `index_level_snapshots` and rolls up daily OHLC into `index_daily_stats` |
 
-**On engine shutdown**, the engine broadcasts `system.eod` before closing sockets.
+**On engine shutdown**, the engine broadcasts `system.eod` before closing sockets
+(with sessions configured, only when it stops in `CLOSED`: a stop in an open
+session does not end the day).
 `pm-stats` receives it and immediately flushes the closing bid/ask for every active symbol
 into `daily_stats`. The `index.update` subscription is independent of the engine
 socket and keeps working even if `pm-index` starts or stops at a different time

@@ -23,16 +23,35 @@ left open for more than a day. Each alert links to the page that fixes it.
 
 Start with *Settings*: the **time zone** first, then the institution name
 (shown on reports and certificates), how students get accounts, the
-comparison students see, and the privacy notice.
+comparison students see, and the privacy notice. Under *Look* you can have
+the big numbers on *Dashboard* and *Statistics* drawn as glowing **nixie
+tubes**; this applies to every admin, and printouts keep ordinary numbers.
+For certificates, choose a **modern straight frame** or an **old fashioned
+curly frame**. The choice applies to existing certificates as well as new
+ones, on screen and when printed or saved as PDF.
 
-Then upload the bank on *Question bank*: `questions.json` and the decrypted
-`answers.json`, with *Activate* ticked. Each upload is a version. Exams
+The **book link** turns the chapter names on result pages into links. By
+default it points at the published book, and `{anchor}` at its end stands
+for the heading of each chapter, so leave it in place. Only a copy of the
+book with a separate page per chapter needs another address, built from the
+parts the page explains under the field. *Check link* tries the address
+before you save it: the server opens it and looks for the chapters that the
+active bank refers to, so that server needs internet access.
+
+Then upload the bank on *Question bank*: `questions.json` and either
+`answers.json` or the encrypted `answers.json.gpg`. For a `.gpg` file, enter
+its passphrase; the server decrypts it in memory without writing a plaintext
+file. Use HTTPS on a network. The database and backups contain the decrypted
+answers. Tick *Activate* to use the bank. Each upload is a version. Exams
 already started keep the questions they drew, so activating a new version
 mid-course is safe. *Browse* shows every question with its key.
+*Delete…* removes a version uploaded by mistake. It is offered only while
+the version is not active and no exam has been drawn from it.
 
 | Light | Dark |
 |---|---|
 | ![Settings, light theme](images/admin-settings-light.webp) | ![Settings, dark theme](images/admin-settings-dark.webp) |
+| ![Dashboard with nixie tubes, light theme](images/admin-home-nixie-light.webp) | ![Dashboard with nixie tubes, dark theme](images/admin-home-nixie-dark.webp) |
 | ![Question bank, light theme](images/admin-bank-light.webp) | ![Question bank, dark theme](images/admin-bank-dark.webp) |
 
 ## 3. Exam profiles
@@ -46,6 +65,14 @@ cooldown between them, and a practice minimum before the first attempt.
 The *Pool check* on the right updates as you type and says whether the
 active bank can satisfy the profile. A yellow note warns when a student
 could have seen most of a real exam's questions in practice.
+
+*Statements per question* is 3, 4 or 5. Every question in the bank has
+five; with 3 or 4, each exam shows a random choice of them, always with at
+least one true statement. A question is then worth the number of true
+statements shown, so two students can have different maximum scores, and the
+pass mark applies to each one's own maximum. An explanation that refers to a
+statement the student did not get quotes it. Changing the setting does not
+affect exams already started.
 
 | Light | Dark |
 |---|---|

@@ -40,7 +40,7 @@ numbers given.
 
 Status: **Done, uncommitted (2026-11-23).** All four WPs and a holistic
 review done in one go; last full suite 15 541 passed, 1 skipped. Q1 and Q2
-taken as recommended without an explicit answer (to confirm). Beyond the
+taken as recommended without an explicit answer (confirmed by Johan 2026-12-16 (v1.0 release plan R-D5)). Beyond the
 plan: `pm-valuation --discard-saved-state` (WP-NSY01) and the holistic
 review's HR1–HR2, including a program-based running-engine check.
 
@@ -278,7 +278,7 @@ see §9.
 ## 7. Decisions
 
 Answers (2026-11-23, user asked for all WPs in one go): Q1 and Q2 taken as
-recommended, to confirm.
+recommended; confirmed by Johan 2026-12-16 (v1.0 release plan R-D5).
 
 | # | Question | Recommendation |
 |---|---|---|

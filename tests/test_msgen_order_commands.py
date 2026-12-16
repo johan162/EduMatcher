@@ -23,6 +23,7 @@ import pytest
 
 from edumatcher.models import message as M
 from edumatcher.models.generated import order as G
+from edumatcher.models.generated._runtime import MessageValidationError
 from edumatcher.models.order import Order, OrderStatus, OrderType, Side, TIF
 
 _ORDER = Order(
@@ -331,3 +332,32 @@ class TestSpecCompleteness:
         """A field the spec forgets is a field the wire silently loses."""
         declared = {f["name"] for f in G.describe_order_new()}
         assert declared == set(_ORDER.to_dict())
+
+
+class TestFromDictRefusesFractionalTicks:
+    """L043: a tick count with a fractional part is refused, not truncated.
+
+    ``int(10000.5)`` is 10000, a valid price one tick from the one the
+    producer computed, published without an error.
+    """
+
+    def test_a_fractional_price_is_refused(self) -> None:
+        payload = {**_ORDER.to_dict(), "price_ticks": 15000.5}
+        with pytest.raises(MessageValidationError, match="15000.5"):
+            G.OrderNew.from_dict(payload)
+
+    def test_a_fractional_tick_in_a_nested_record_is_refused(self) -> None:
+        leg = {"side": "BUY", "order_type": "STOP", "stop_price_ticks": 99.25}
+        with pytest.raises(MessageValidationError, match="99.25"):
+            G.OcoLeg.from_dict(leg)
+
+    @pytest.mark.parametrize("value", [float("inf"), float("nan")])
+    def test_a_non_finite_tick_is_refused(self, value: float) -> None:
+        payload = {**_ORDER.to_dict(), "price_ticks": value}
+        with pytest.raises(MessageValidationError):
+            G.OrderNew.from_dict(payload)
+
+    @pytest.mark.parametrize("value", [15000, 15000.0, "15000"])
+    def test_a_whole_tick_count_still_reads(self, value: Any) -> None:
+        payload = {**_ORDER.to_dict(), "price_ticks": value}
+        assert G.OrderNew.from_dict(payload).price_ticks == 15000

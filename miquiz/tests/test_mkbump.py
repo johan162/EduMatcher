@@ -15,10 +15,13 @@ GIT = shutil.which("git")
 pytestmark = pytest.mark.skipif(GIT is None, reason="git not installed")
 
 # Stands in for poetry: `version X` rewrites pyproject.toml as poetry does,
-# `install` succeeds unless FAIL_INSTALL is set.
+# `install` succeeds unless FAIL_INSTALL is set. No `sed -i`: GNU and BSD (macOS)
+# sed disagree about its argument.
 FAKE_POETRY = """#!/bin/sh
 case "$1" in
-version) sed -i "s/^version = .*/version = \\"$2\\"/" pyproject.toml ;;
+version)
+    new=$(sed "s/^version = .*/version = \\"$2\\"/" pyproject.toml) &&
+        printf '%s\\n' "$new" >pyproject.toml ;;
 install) [ -z "$FAIL_INSTALL" ] ;;
 *) exit 2 ;;
 esac
@@ -104,6 +107,13 @@ def test_a_bump_sets_commits_and_pushes(repo: Path) -> None:
     assert git(repo, "rev-parse", "origin/develop") == git(repo, "rev-parse", "HEAD")
     assert git(repo, "tag", "-l", "miquiz-v0.2.0") == ""  # tagging is mkrelease's job
     assert "mkrelease.sh" in done.stdout
+
+
+def test_without_arguments_it_prints_the_current_version(repo: Path) -> None:
+    done = bump(repo)
+    assert (done.returncode, done.stdout, done.stderr) == (0, "0.1.1\n", "")
+    assert git(repo, "status", "--porcelain") == ""
+    assert bump(repo, "--dry-run").returncode == 1  # an option still needs a version
 
 
 def test_a_leading_v_is_accepted(repo: Path) -> None:

@@ -227,3 +227,24 @@ def test_symbol_filter_excludes_other_symbols(monkeypatch, tmp_path) -> None:
     assert len(orders) == 1
     assert orders[0]["gateway_id"] == "GW01"
     assert all(o["symbol"] == "AAPL" for o in orders)
+
+
+@pytest.mark.parametrize("price", [100.005, "abc"])
+def test_off_grid_price_filter_is_rejected_not_rounded(
+    monkeypatch, tmp_path, price: object
+) -> None:
+    """L043: nearest-tick rounding answered 100.005 with the 100.00 or 100.01
+    level, so the operator read a level they had not asked for."""
+    engine, pub_sock = _make_engine(monkeypatch, tmp_path)
+    _rest_order(engine, gateway_id="GW01", side=Side.BUY, price=100.00, qty=200)
+    _rest_order(engine, gateway_id="GW02", side=Side.BUY, price=100.01, qty=300)
+    pub_sock.sent.clear()
+
+    engine._handle_price_level_orders_request(
+        {"gateway_id": "ADMIN01", "symbol": "AAPL", "price": price}
+    )
+
+    topic, payload = _last_price_level_reply(pub_sock)
+    assert payload["rejected"] is True
+    assert str(price) in payload["reason"]
+    assert payload["orders"] == []

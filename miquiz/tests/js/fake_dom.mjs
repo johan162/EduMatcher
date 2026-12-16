@@ -28,6 +28,8 @@ export class FakeElement {
   }
   setAttribute(k, v) { this.attrs[k] = String(v); }
   getAttribute(k) { return Object.hasOwn(this.attrs, k) ? this.attrs[k] : null; }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  dispatch(type) { for (const fn of this.listeners[type] || []) fn({ type, target: this }); }
   append(child) { child.parentNode = this; this.children.push(child); return child; }
   contains(node) {
     for (let n = node; n; n = n.parentNode) if (n === this) return true;
@@ -48,6 +50,7 @@ export class FakeDocument {
     (this.listeners[type] ||= []).push({ fn, capture });
   }
   querySelectorAll(sel) { return this.queries[sel] || []; }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
   // Dispatch like a browser: target first, then listeners on the document.
   dispatch(type, event) {
     const e = { type, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...event };

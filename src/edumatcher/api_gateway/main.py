@@ -66,6 +66,8 @@ from edumatcher.models.price import TickViolation
 _CLIENT_NAME = "pm-api-gwy"
 #: How often the health task wakes; its oversleep is the event-loop lag.
 HEALTH_TICK_SEC = 0.25
+#: How often each process asks the engine which gateway ids it holds (X81).
+SESSION_PROBE_SEC = 5.0
 #: Longest uvicorn waits for open connections at shutdown. A backstop: every
 #: WebSocket handler ends when its client closes, but one that did not would
 #: otherwise keep a SIGTERM'd process (and port 8080) alive indefinitely.
@@ -197,6 +199,14 @@ def create_app(config: ApiGatewayConfig, *, instance: str | None = None) -> Fast
                         config.order_retention_sec,
                     )
 
+        async def _probe_sessions() -> None:
+            """Ask the engine which ids it still holds, so a restart whose
+            startup broadcast this process missed is found (X81, as
+            pm-alf-gwy and pm-balf-gwy)."""
+            while True:
+                await asyncio.sleep(SESSION_PROBE_SEC)
+                engine.probe_sessions()
+
         async def _send_heartbeats() -> None:
             """Tell the engine every ID this process holds is still alive, so
             a hung or killed gateway frees them instead of locking them."""
@@ -221,6 +231,7 @@ def create_app(config: ApiGatewayConfig, *, instance: str | None = None) -> Fast
             else None
         )
         heartbeat_task = asyncio.create_task(_send_heartbeats())
+        probe_task = asyncio.create_task(_probe_sessions())
         sweeper = (
             asyncio.create_task(_evict_terminal_orders())
             if config.order_retention_sec > 0
@@ -235,6 +246,7 @@ def create_app(config: ApiGatewayConfig, *, instance: str | None = None) -> Fast
                 # Off the loop: stop() joins the sampler thread (< ~1 s).
                 await asyncio.to_thread(reporter.stop)
             heartbeat_task.cancel()
+            probe_task.cancel()
             if sweeper is not None:
                 sweeper.cancel()
             if app.state.audit.launcher is not None:
@@ -571,6 +583,9 @@ def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
     _configure_logging(args)
+    from edumatcher.config_artifact import report_deployment
+
+    report_deployment()
     try:
         config = _config_with_overrides(args)
     except Exception as exc:

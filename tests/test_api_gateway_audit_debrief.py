@@ -171,7 +171,7 @@ def test_a_session_still_running_is_not_finished() -> None:
     eod = {
         "topic": "system.book_checkpoint.AAA",
         "receipt_ns": "20",
-        "fields": {"reason": "EOD"},
+        "fields": {"reason": "SHUTDOWN"},
     }
     later = {"topic": "system.startup", "receipt_ns": "30", "fields": {}}
     assert debrief.finished([startup, eod]) is True

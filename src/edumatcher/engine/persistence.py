@@ -94,6 +94,32 @@ def load_and_bump_run_seq(path: Path) -> int:
     return next_seq
 
 
+def load_schedule_day(path: Path) -> str | None:
+    """The schedule day (``YYYY-MM-DD``) ``schedule_day.json`` holds: the day
+    of the engine's last scheduler-driven PRE_OPEN, so the session its
+    resting DAY orders belong to (X62).
+
+    ``None`` without a file, or for one that cannot be read (logged at
+    CRITICAL, the file kept aside): the next dated PRE_OPEN then expires
+    nothing, and the close ends the DAY orders as always.
+    """
+    if not path.exists():
+        return None
+    try:
+        day = json.loads(path.read_text(encoding="utf-8"))["schedule_day"]
+        datetime.strptime(day, "%Y-%m-%d")
+    except Exception as exc:
+        log.critical(
+            "Cannot read the schedule day file %s: %s — a missed close will "
+            "not expire the restored DAY orders; the file is kept as %s",
+            path,
+            exc,
+            keep_corrupt_copy(path),
+        )
+        return None
+    return str(day)
+
+
 def save_gtc_orders(orders: list[Order], path: Path) -> None:
     """Serialize resting GTC and DAY orders to *path*.
 

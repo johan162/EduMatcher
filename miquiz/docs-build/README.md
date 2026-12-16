@@ -12,6 +12,8 @@ the web site (MkDocs, `../mkdocs.yml`).
 | PDF, B5 dark (tablet) | ″ | `…_dark_b5-<version>.pdf` |
 | The four PDFs, zipped | `make docs-bundle` | `dist/docs/miquiz-handbook-bundle-<version>.zip` |
 | EPUB 3 | `make docs-epub` | `dist/docs/miquiz-handbook-<version>.epub` |
+| Student handout PDF | `make student-handout` | `dist/docs/miquiz-student-handout-a4-<version>.pdf` |
+| Student handout EPUB | `make student-handout` | `dist/docs/miquiz-student-handout-<version>.epub` |
 | Web site | `make docs-html` | `site/`, with the books under `downloads/` |
 | All of it | `make docs-all` | |
 

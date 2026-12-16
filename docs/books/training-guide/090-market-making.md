@@ -236,7 +236,7 @@ instead of creating duplicates.
 !!! note "The engine, not just your bot, can restart between quotes"
     Quote legs persist across an **engine** restart the same way any
     other resting order does: unconditionally if `TIF=GTC`, or if `TIF=DAY`
-    and the restart happens on the same business day. So `QBOOT` right after
+    and the restart happens within the session. So `QBOOT` right after
     an engine restart can legitimately show your quote's slot still `ACTIVE`
     with the same leg IDs, even though you never resubmitted the quote — the
     engine restored it and re-registered it in its own `QuoteIndex`. Only a

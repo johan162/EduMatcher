@@ -807,7 +807,7 @@ When the rejected command carried `TAG` or `RTAG`, the gateway also echoes it as
 | `GATEWAY_SHUTDOWN` | The gateway is stopping. Sent after the session's remaining events (flushed for up to 2 seconds) | No |
 | `IDLE_TIMEOUT` | No inbound traffic for `idle_timeout_sec` | No |
 | `MAX_ERRORS` | Too many errors in the sliding error window | No |
-| `SESSION_LOST` | The engine no longer holds the session: it restarted, or it expired the session. The gateway closes every session when it sees the engine's startup broadcast, and every 5 seconds asks the engine which participants it holds and closes the ones it no longer does. Log on again (after an engine restart the engine's positions start flat) | No |
+| `SESSION_LOST` | The engine no longer holds the session: it restarted, or it expired the session. The gateway closes every session when it sees the engine's startup broadcast, and every 5 seconds asks the engine which participants it holds and closes the ones it no longer does. Log on again (after an engine restart the engine's positions start flat). After a restart the gateway logs at INFO when every session it closed is back (`ALF: all N session(s) closed at the engine restart are back in … s`), or a WARNING naming those still missing after 30 s | No |
 | `EVENTS_LOST` | The engine's event stream dropped events meant for this session (the gateway fell behind and the bus discarded them). Unsolicited and untagged; `TOPIC` names the event family (e.g. `ORDER.FILL`) and `COUNT` how many were missed. Reconcile with `ORDERS`. Counted in `gwy.events_lost` | Yes |
 | `ENGINE_UNAVAILABLE` | Command could not be forwarded to the engine (engine unreachable); retry shortly | Yes |
 | `INTERNAL_ERROR` | Unexpected gateway-internal exception | Yes |
@@ -816,6 +816,9 @@ When the rejected command carried `TAG` or `RTAG`, the gateway also echoes it as
     If a client accumulates `max_errors_before_disconnect` (default 50) errors
     in the `error_window_sec` sliding window, the gateway disconnects it.  This
     protects the gateway from runaway or malicious clients.
+    `ENGINE_UNAVAILABLE` does not count: it is the exchange's condition, not
+    the client's error, and a client retrying while the engine restarts is
+    not disconnected for it.
 
 
 ## Example libraries and interactive clients

@@ -226,3 +226,12 @@ def test_tempo_sizes_within_bounds(dist: str) -> None:
 
 def test_builtin_tempos_are_the_old_profiles() -> None:
     assert set(TEMPOS) == {"many-small", "aggressive", "cautious", "few-large"}
+
+
+def test_a_preset_file_that_is_not_utf8_is_refused_by_name(tmp_path: Path) -> None:
+    from edumatcher.ai_trader.preset import PresetError, load_preset_file
+
+    bad = tmp_path / "p.yaml"
+    bad.write_bytes(b"name: x\xff\n")
+    with pytest.raises(PresetError, match="p.yaml"):
+        load_preset_file(bad)

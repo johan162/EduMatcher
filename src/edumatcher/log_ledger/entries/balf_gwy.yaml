@@ -237,6 +237,18 @@
     - "Check why the engine restarted: look for its CRITICAL or ERROR rows just before, or a planned restart."
     - "Participants should log on again and reconcile their orders; most clients do this by themselves."
 
+- logger: edumatcher.balf_gwy.gateway
+  template: "the engine no longer holds %d BALF session(s) (%s); closing them so their clients log on again"
+  level: WARNING
+  explanation: >
+    pm-balf-gwy asks the engine every 5 seconds which participants it holds.
+    These sessions were logged on here but the engine has lost them, most
+    often to an engine restart whose start broadcast this gateway missed.
+    pm-balf-gwy closed them so that each client logs on again and reconciles.
+  actions:
+    - "Look for an engine restart just before (pm-monitor's PROCESS_STATUS events, or the engine's `engine start (run N)` row)."
+    - "Participants should log on again and reconcile their orders; most clients do this by themselves."
+
 # --- lost engine events (BALF review C5) -------------------------------------
 
 - logger: edumatcher.balf_gwy.gateway

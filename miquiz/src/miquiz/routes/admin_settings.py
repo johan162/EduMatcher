@@ -16,7 +16,15 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import Response
 
-from miquiz import groups, profile_store, registration, results, settings, timefmt
+from miquiz import (
+    groups,
+    linkcheck,
+    profile_store,
+    registration,
+    results,
+    settings,
+    timefmt,
+)
 from miquiz.auth import AdminUser
 from miquiz.clock import Clock
 from miquiz.db import Connection, transaction
@@ -33,8 +41,14 @@ Now = Annotated[Clock, Depends(get_clock)]
 MAX_IDLE_HOURS = 168
 MAX_SESSION_DAYS = 90
 MAX_INSTITUTION = 200
+MAX_SIGNER = 200
 MAX_PRIVACY = 10_000
 DELIMITERS = {",": "Comma ( , )", ";": "Semicolon ( ; )"}
+FIGURE_STYLES = {"standard": "Standard", "nixie": "Nixie tubes"}
+CERTIFICATE_FRAME_STYLES = {
+    "modern": "Modern straight frame",
+    "old_fashioned": "Old fashioned curly frame",
+}
 SWITCHES = (
     "registration_enabled",
     "require_reg_code",
@@ -77,6 +91,12 @@ def _page(
             ),
             "zones": time_zones(),
             "delimiters": DELIMITERS,
+            "figure_styles": FIGURE_STYLES,
+            "certificate_frame_styles": CERTIFICATE_FRAME_STYLES,
+            "book_link_default": settings.DEFAULTS["book_link_template"],
+            "book_link_paged": "https://example.org/book/{dir}/{stem}/",
+            "book_link_ref": linkcheck.EXAMPLE_REF,
+            "book_link_values": results.link_values(linkcheck.EXAMPLE_REF),
             "zone_confirmed": settings.is_set(conn, "time_zone"),
         },
         status=status,
@@ -137,6 +157,18 @@ def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list
         )
     values["institution_name"] = institution
 
+    signer = form.get("certificate_signer_name", "").strip()
+    if len(signer) > MAX_SIGNER or any(ord(c) < 32 or ord(c) == 127 for c in signer):
+        errors.append(
+            f"The certificate signer name is one line of at most {MAX_SIGNER} characters."
+        )
+    values["certificate_signer_name"] = signer
+
+    frame_style = form.get("certificate_frame_style", "")
+    if frame_style not in CERTIFICATE_FRAME_STYLES:
+        errors.append("The certificate frame must be modern or old fashioned.")
+    values["certificate_frame_style"] = frame_style
+
     try:
         values["email_allow_list"] = registration.parse_allow_list(
             form.get("email_allow_list", "")
@@ -178,6 +210,11 @@ def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list
         errors.append("The comparison is none, the group average or the percentile.")
     values["comparison"] = comparison
 
+    style = form.get("figure_style", "") or "standard"
+    if style not in FIGURE_STYLES:
+        errors.append("The dashboard numbers are standard or nixie tubes.")
+    values["figure_style"] = style
+
     privacy = form.get("privacy_notice", "").replace("\r\n", "\n").strip()
     if len(privacy) > MAX_PRIVACY:
         errors.append(f"The privacy notice is longer than {MAX_PRIVACY:,} characters.")
@@ -186,6 +223,15 @@ def _parse(conn: Connection, form: dict[str, str]) -> tuple[dict[str, Any], list
 
 
 Field = Annotated[str, Form(max_length=MAX_PRIVACY + 1000)]
+
+
+@router.post("/admin/settings/check-book-link")
+def check_book_link(
+    request: Request, user: AdminUser, conn: Db, book_link_template: Field = ""
+) -> Response:
+    """Try the book link as typed, without saving anything (htmx)."""
+    report = linkcheck.check(conn, book_link_template)
+    return render(request, "_book_link_check.html", {"report": report})
 
 
 @router.post("/admin/settings")
@@ -199,11 +245,14 @@ def save_settings(
     session_max_days: Field = "",
     csv_delimiter: Field = "",
     institution_name: Field = "",
+    certificate_signer_name: Field = "",
+    certificate_frame_style: Field = "",
     email_allow_list: Field = "",
     default_group_id: Field = "",
     privacy_notice: Field = "",
     book_link_template: Field = "",
     comparison: Field = "",
+    figure_style: Field = "",
     default_practice_profile_id: Field = "",
     default_real_profile_id: Field = "",
     registration_enabled: Field = "",
@@ -217,11 +266,14 @@ def save_settings(
         "session_max_days": session_max_days,
         "csv_delimiter": csv_delimiter,
         "institution_name": institution_name,
+        "certificate_signer_name": certificate_signer_name,
+        "certificate_frame_style": certificate_frame_style,
         "email_allow_list": email_allow_list,
         "default_group_id": default_group_id,
         "privacy_notice": privacy_notice,
         "book_link_template": book_link_template,
         "comparison": comparison,
+        "figure_style": figure_style,
         "default_practice_profile_id": default_practice_profile_id,
         "default_real_profile_id": default_real_profile_id,
         "registration_enabled": registration_enabled,

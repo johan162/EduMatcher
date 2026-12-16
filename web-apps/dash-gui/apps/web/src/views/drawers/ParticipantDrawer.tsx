@@ -47,9 +47,9 @@ export function ParticipantDrawer() {
       />
       <Section title="Activity">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <CounterBars label="Orders per minute" name={COUNTER.ordersIn} seriesLabel={p.id} legend="orders" format={formatCount} />
-          <CounterBars label="Rejects per minute" name={COUNTER.rejects} seriesLabel={p.id} legend="rejects" format={formatCount} />
-          <CounterBars label="Fills per minute" name={COUNTER.fills} seriesLabel={p.id} legend="fills" format={formatCount} />
+          <CounterBars what="Orders" name={COUNTER.ordersIn} seriesLabel={p.id} legend="orders" format={formatCount} />
+          <CounterBars what="Rejects" name={COUNTER.rejects} seriesLabel={p.id} legend="rejects" format={formatCount} />
+          <CounterBars what="Fills" name={COUNTER.fills} seriesLabel={p.id} legend="fills" format={formatCount} />
           <SeriesChart label="Resting orders" name={GAUGE.participantResting} seriesLabel={p.id} legend={p.id} live={resting} format={formatCount} integer height={140} />
         </div>
       </Section>

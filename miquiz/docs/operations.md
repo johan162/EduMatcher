@@ -185,8 +185,8 @@ With compose: make a backup, set `MIQUIZ_TAG=1.3.0` in `.env`, then
 the database (a schema change, named in the release notes), set the old
 tag back.
 
-PyPI package: make a backup, `uv tool upgrade edumatcher-miquiz` (or
-`uv tool install edumatcher-miquiz==1.3.0`), and restart the service
+PyPI package: make a backup, `pipx upgrade edumatcher-miquiz` (or
+`pipx install --force edumatcher-miquiz==1.3.0`), and restart the service
 ([Upgrade](install-package.md#upgrade)). Native install from a checkout:
 `git pull` (or check out the new `miquiz-v*` tag),
 `poetry install --only main`, and restart the service.
@@ -234,6 +234,9 @@ Treat these like a gradebook:
   student data.
 - `secret.key`: whoever has it can forge sessions and certificate ids.
 - A decrypted `answers.json` and `claim-codes.csv`: delete them after use.
+
+The browser can upload `answers.json.gpg` without creating a decrypted file;
+the database and backups still contain the plaintext answer key.
 
 `init` creates the database and key with mode 0600 and `backups/` with
 0700, and each backup's files are written 0600.

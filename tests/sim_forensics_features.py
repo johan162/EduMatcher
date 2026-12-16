@@ -24,7 +24,9 @@ from tests.test_sim_forensics_rerun import Recorder
 class Run:
     """The engine under recording, and the seed quotes' prices (ticks)."""
 
-    def __init__(self, data: Path, time_scale: int | None = None) -> None:
+    def __init__(
+        self, data: Path, time_scale: int | None = None, schedule_day: str = ""
+    ) -> None:
         data.mkdir(parents=True)
         self.data = data
         artifact = data.parent / "deployed" / "engine_config.json"
@@ -52,16 +54,33 @@ class Run:
                 GTC_ORDERS_FILE=data / "gtc_orders.json",
                 GTC_COMBOS_FILE=data / "gtc_combos.json",
                 BOOK_STATS_FILE=data / "book_stats.json",
+                SCHEDULE_DAY_FILE=data / "schedule_day.json",
             ),
         ]
         for p in self._patches:
             p.start()
+        self.run_seq = 1
         self.engine = engine_main.Engine(config_path=None)
         self.engine._startup(1)
+        self._connect()
+        # As the scheduler would, naming the day; without it, as an operator.
+        day = {"schedule_day": schedule_day} if schedule_day else {}
+        for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
+            self.cmd("session.transition", {"to_state": state, **day})
+
+    def _connect(self) -> None:
         for gw in ("TRADER01", "TRADER02", "TRADER03", "MM01", "OPS01"):
             self.cmd("system.gateway_connect", {"gateway_id": gw})
-        for state in ("PRE_OPEN", "OPENING_AUCTION", "CONTINUOUS"):
-            self.cmd("session.transition", {"to_state": state})
+
+    def restart(self) -> None:
+        """A new engine process on the last checkpoint: it boots CLOSED."""
+        self.engine._flush_persistence(force=True)
+        self.run_seq += 1
+        reset_trade_ids_for_tests()
+        set_run_seq(self.run_seq)
+        self.engine = engine_main.Engine(config_path=None)
+        self.engine._startup(self.run_seq)
+        self._connect()
 
     def cmd(self, topic: str, payload: dict[str, Any]) -> None:
         self.rec.command(self.engine, topic, payload)

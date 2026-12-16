@@ -247,7 +247,7 @@ started by hand), `--guis` installs only the seven web GUIs, as containers
 pointed at the exchange on your own machine:
 
 ```bash
-pipx install edumatcher && pm-setup
+pipx install --python 3.14 --fetch-python missing edumatcher && pm-setup
 EDUMATCHER_GATEWAY_BIND_HOST=0.0.0.0 pm-opctl-cli start   # 0.0.0.0: pm-monitor, for the dashboard
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --guis
 ```

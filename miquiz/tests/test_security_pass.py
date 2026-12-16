@@ -132,6 +132,7 @@ def test_admin_text_fields_are_escaped_everywhere(
             "session_max_days": "7",
             "csv_delimiter": ",",
             "institution_name": PAYLOAD,
+            "certificate_frame_style": "old_fashioned",
             "privacy_notice": PAYLOAD,
             "comparison": "none",
             "require_reg_code": "on",

@@ -220,6 +220,7 @@ class Item:
     numerical: bool
     book_refs: tuple[str, ...]
     statements: tuple[Statement, ...]
+    omitted: tuple[tuple[str, str], ...]  # (id, text) of those not shown
     note: str | None
     max_points: int
     selected: int
@@ -266,6 +267,7 @@ def _item(r: sqlite3.Row) -> Item:
         numerical=bool(snap.get("numerical", False)),
         book_refs=tuple(snap.get("book_refs") or ()),
         statements=statements,
+        omitted=tuple((str(s["id"]), str(s["text"])) for s in snap.get("omitted", ())),
         note=snap.get("note"),
         max_points=r["max_points"],
         selected=r["selected"],
@@ -423,6 +425,9 @@ def _snapshot(
 ) -> dict[str, Any]:
     keyed = {s["statement_id"]: s for s in a["statements"]}
     statements = [q["statements"][k] for k in order]
+    # A note or an explanation may name a statement that is not shown, so the
+    # result page needs its text (never shown while the exam is open).
+    omitted = [s for k, s in enumerate(q["statements"]) if k not in order]
     box = q.get("conventions")
     return {
         "question_id": q["id"],
@@ -444,8 +449,9 @@ def _snapshot(
             }
             for s in statements
         ],
+        "omitted": [{"id": s["id"], "text": s["text"]} for s in omitted],
         "note": a.get("note"),
-        "max_points": int(a["max_points"]),
+        "max_points": sum(bool(keyed[s["id"]]["correct"]) for s in statements),
     }
 
 
@@ -471,9 +477,8 @@ def _start_in(
     adoc = json.loads(version.answers_json)
     profile = found.stored.profile
     used_seed = selection.new_seed() if seed is None else seed
-    drawn = selection.draw(
-        view, profile, _history(conn, user_id), random.Random(used_seed)
-    )
+    rng = random.Random(used_seed)
+    drawn = selection.draw(view, profile, _history(conn, user_id), rng)
     deadline = eligibility.deadline(
         now,
         profile.time_limit_minutes,
@@ -503,10 +508,17 @@ def _start_in(
     boxes = dict(qdoc.get("conventions") or {})
     for pos, drawn_item in enumerate(drawn.items, start=1):
         q = questions[drawn_item.question_id]
+        answer = answers[q["id"]]
+        keyed = {s["statement_id"]: bool(s["correct"]) for s in answer["statements"]}
         snap = _snapshot(
             q,
-            answers[q["id"]],
-            drawn_item.statement_order,
+            answer,
+            selection.shown_statements(
+                drawn_item.statement_order,
+                [keyed[s["id"]] for s in q["statements"]],
+                profile.statements_per_question,
+                rng,
+            ),
             names.get(q["area"], q["area"]),
             boxes,
         )
@@ -579,8 +591,6 @@ def save_answer(
 ) -> Saved:
     """Store one item's whole selection. Raises Closed when the attempt is
     not open, or past its deadline plus the grace (and then grades it)."""
-    if not 0 <= selected < 32:
-        raise AttemptError("That selection is not possible.")
     with transaction(conn):
         attempt = get_for_student(conn, attempt_id, user_id)
         if attempt.status == "void":
@@ -592,13 +602,21 @@ def save_answer(
             graded = True
         else:
             graded = False
-            cur = conn.execute(
+            row = conn.execute(
+                "SELECT json_array_length(snapshot_json, '$.statements')"
+                " FROM attempt_item WHERE attempt_id = ? AND pos = ?",
+                (attempt_id, pos),
+            ).fetchone()
+            if row is None:
+                raise NotFound("There is no such question in this exam.")
+            # A mark on a statement that was not shown could never be graded.
+            if not 0 <= selected < 1 << row[0]:
+                raise AttemptError("That selection is not possible.")
+            conn.execute(
                 "UPDATE attempt_item SET selected = ?, flagged = ?"
                 " WHERE attempt_id = ? AND pos = ?",
                 (selected, int(flagged), attempt_id, pos),
             )
-            if cur.rowcount != 1:
-                raise NotFound("There is no such question in this exam.")
     if graded:
         raise Closed("The time is up; the exam was submitted.")
     counts = conn.execute(

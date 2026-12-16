@@ -8,7 +8,7 @@
 | **Package**       | [![GitHub release](https://img.shields.io/github/v/release/johan162/edumatcher?include_prereleases)](https://github.com/johan162/edumatcher/releases) [![PyPI version](https://img.shields.io/pypi/v/edumatcher.svg)](https://pypi.org/project/edumatcher/) [![Python 3.14+](https://img.shields.io/badge/python-3.14+-blue.svg)](https://www.python.org/downloads/) |
 | **Documentation** | [![Documentation](https://img.shields.io/badge/docs-mkdocs-blue)](https://johan162.github.io/EduMatcher/) |
 | **CI/CD**         | [![CI](https://github.com/johan162/EduMatcher/actions/workflows/ci.yml/badge.svg)](https://github.com/johan162/EduMatcher/actions/workflows/ci.yml) |
-| **Code Quality**  | [![Coverage](https://img.shields.io/badge/coverage-92%25-darkgreen.svg)](https://github.com/johan162/EduMatcher/actions/workflows/ci.yml)  [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black) [![Checked with mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/) [![Linting: flake8](https://img.shields.io/badge/linting-flake8-yellowgreen)](https://flake8.pycqa.org/) |
+| **Code Quality**  | [![Coverage](https://img.shields.io/badge/coverage-93%25-darkgreen.svg)](https://github.com/johan162/EduMatcher/actions/workflows/ci.yml)  [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black) [![Checked with mypy](https://www.mypy-lang.org/static/mypy_badge.svg)](https://mypy-lang.org/) [![Linting: flake8](https://img.shields.io/badge/linting-flake8-yellowgreen)](https://flake8.pycqa.org/) |
 | **License**       | [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)  |
 
 ## Introduction
@@ -117,7 +117,14 @@ Config builder   :  http://localhost:8092
 
 ## Run from a plain Python pip/x 
 
-Prefer a Python package? `pipx install edumatcher`, then `pm-setup`. The web
+Prefer a Python package? With [pipx 1.18 or later](https://johan162.github.io/EduMatcher/books/operator-setup/part-1-install-and-deploy/010-installation/#pipx-commands-on-your-own-machine):
+
+```bash
+pipx install --python 3.14 --fetch-python missing edumatcher
+pm-setup
+```
+
+This downloads Python 3.14 for EduMatcher alone if you do not have it. The web
 applications are not in the package, but they are published as ready-built
 containers and can be run next to your pipx exchange (plain or simulation) with
 `curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --guis`.
@@ -192,7 +199,7 @@ If you use this tool in teaching or courses, please cite:
   author = {Johan Persson},
   year = {2026},
   url = {https://github.com/johan162/EduMatcher},
-  version = {0.90.2}
+  version = {0.92.0}
 }
 ```
 

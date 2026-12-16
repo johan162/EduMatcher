@@ -19,7 +19,8 @@ from edumatcher.stats.main import SCHEMA as STATS_SCHEMA
 from tests.sim_forensics_world import SEC, OpenDataset, build, iso, ns, opener, sql
 from edumatcher.sim_forensics import checks  # noqa: F401,E402  (registers the checks)
 from edumatcher.sim_forensics.cli import main  # noqa: E402
-from edumatcher.sim_forensics.checks.ops import _valued, spearman, ulid_ns  # noqa: E402
+from edumatcher.audit.rawlines import ulid_ns
+from edumatcher.sim_forensics.checks.ops import _valued, spearman  # noqa: E402
 from edumatcher.sim_forensics.registry import (  # noqa: E402
     REGISTRY,
     Check,
@@ -352,3 +353,23 @@ def test_h4_skips_a_run_without_value_jumps(
     news.close()
     (result,) = run_checks(open_ds(data), [REGISTRY["H4"]], 10)
     assert (result.status, "value_jumps" in result.note) == ("SKIPPED", True)
+
+
+def test_h1_times_an_order_by_its_events_message_id(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """X82 (WP-MN34): order_events.ts is when pm-stats stored the row, up to
+    3 s late at a burst (X70), and here 45 s; the row's msg_id is when the
+    engine published the event, 10 s after the ops event."""
+    data = build(tmp_path / "data")
+    event(data, ns("08:00:00"), "THRESHOLD", "engine_handle_p99_us CRIT")
+    sql(
+        data / "stats.db",
+        "UPDATE order_events SET ts = ?, msg_id = ? WHERE order_id = 'O7'",
+        iso(ns("08:00:45")),
+        ulid(ns("08:00:10")),
+    )
+    failing = Check("X1", "cross-store", "fails", (), lambda ds: Outcome(1, [{"order_id": "O7"}]))  # fmt: skip
+    *_, h1 = run_checks(open_ds(data), [failing, REGISTRY["H1"]], 10)
+    assert h1.violations == 1
+    assert h1.samples[0]["events"] == ["-10.0s THRESHOLD CRIT pm-engine@h: engine_handle_p99_us CRIT"]  # fmt: skip

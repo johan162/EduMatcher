@@ -260,6 +260,22 @@ class TestStaleness:
 
         assert staleness(decode(dest.read_text())) is None
 
+    def test_a_source_that_is_no_longer_utf8_is_a_warning_not_a_crash(
+        self, tmp_path: Path
+    ) -> None:
+        # C2 (Config Loading review 2026-12): every process calls this at
+        # start, and the artifact it would run is intact.
+        source = tmp_path / "authored.yaml"
+        source.write_text(BASE)
+        dest = tmp_path / "engine_config.json"
+        deploy(source, dest)
+        source.write_bytes(BASE.encode() + b"# caf\xe9\n")
+
+        warning = staleness(decode(dest.read_text()))
+
+        assert warning is not None
+        assert "no longer loads" in warning
+
 
 class TestDeploymentReport:
     def test_warns_when_nothing_is_deployed(

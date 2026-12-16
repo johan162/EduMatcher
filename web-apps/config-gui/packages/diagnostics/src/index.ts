@@ -372,7 +372,10 @@ function addressesCollide(a: string, b: string): boolean {
   return WILDCARD_ADDRESSES.has(a) || WILDCARD_ADDRESSES.has(b);
 }
 
-/** warnings.py: _port_collision_warnings. */
+/**
+ * Two listeners on one port: pm-cverifier's M018, an ERROR that stops
+ * pm-config-deploy, so an error here too (config-gui review 2026-12, C2).
+ */
 const portCollision: Rule = (draft) => {
   const endpoints: Array<{ label: string; address: string; port: number; path: string }> = [];
   if (draft.alfGateway.include && draft.alfGateway.enabled) {
@@ -475,7 +478,7 @@ const portCollision: Rule = (draft) => {
       const b = endpoints[j]!;
       // Two of pm-log-srv's own three ports colliding is fatal rather than
       // merely suspect, and logServerPubsubPorts reports it as an error —
-      // so skip the pair here instead of also warning about it.
+      // so skip the pair here instead of reporting it twice.
       if (a.path.startsWith("logServer.") && b.path.startsWith("logServer.")) {
         continue;
       }
@@ -487,7 +490,7 @@ const portCollision: Rule = (draft) => {
         const where = a.address === b.address ? a.address : `${a.address}/${b.address}`;
         out.push({
           id: "port-collision",
-          severity: "warning",
+          severity: "error",
           message: `Port collision: ${a.label} and ${b.label} both listen on ${where}:${a.port}. Set distinct ports or bind addresses.`,
           fieldPaths: [a.path, b.path],
           tab: "gateways",
@@ -841,8 +844,9 @@ const apiGatewayRules: Rule = (draft) => {
       if (c.gatewayId === null) continue;
       if (!alfIds.has(c.gatewayId)) {
         out.push({
+          // pm-cverifier's M022, an ERROR that stops pm-config-deploy (C2).
           id: "api-credential-gateway-unknown",
-          severity: "warning",
+          severity: "error",
           message: `API gateway ${gw.name} has a credential for ${c.gatewayId}, which is not a configured ALF gateway.`,
           fieldPaths: [`apiGateways.${gw.name}.credentials`],
           tab: "gateways",

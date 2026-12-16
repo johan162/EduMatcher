@@ -48,7 +48,10 @@ again (KILL_SWITCH_ACTIVE is in the spec's enum but no gate uses it).
 C14, on the same state, each order's TIF from its ack (a quote's legs from
 their ``quote.new``, the books from their checkpoints): an
 ``order.expired`` only as its window ends -- DAY at the transition to
-CLOSED, ATO as the opening auction ends, ATC as the closing auction ends --
+CLOSED (or at the PRE_OPEN of a later schedule day, when the engine missed
+that close, X62; a manual PRE_OPEN may end the DAY orders of an earlier
+date), ATO as the opening auction ends, ATC as the closing
+auction ends --
 and never for a GTC order; after that transition no order of the TIF is
 live; and a quote whose legs expired at the close ends with them (a
 ``quote.status`` that is not ACTIVE).
@@ -73,6 +76,8 @@ _COMMANDS = frozenset({"order.new", "order.cancel", "order.amend", "order.oco_ca
 #: order.new codes this check derives; any other refusal is counted only.
 _NEW_CODES = frozenset({"GATEWAY_NOT_CONFIGURED", "UNKNOWN_SYMBOL", "DUPLICATE_ORDER", "QTY_OUT_OF_RANGE", "PRICE_OUT_OF_RANGE", "MAX_ORDER_QTY", "MAX_ORDER_VALUE", "MARKET_CLOSED", "SESSION_NOT_PERMITTED", "INSTRUMENT_HALTED", "CIRCUIT_BREAKER_ACTIVE"})  # fmt: skip
 _CANNOT_REST = frozenset({"MARKET", "FOK", "IOC"})
+#: ``Engine._gateway_status``'s refusals, decided before any order lookup.
+_GATEWAY_CODES = frozenset({"AUTH_REQUIRED", "GATEWAY_NOT_CONFIGURED"})
 _STAMPED_SIDES = ("bids", "asks", "buy_stops", "sell_stops", "trailing_stops")
 #: Kill-switch commands and the prefix of each's ack.
 _KILL_SWITCHES = {
@@ -110,6 +115,9 @@ class _Pass:
     expiries: Counter[str] = field(default_factory=Counter)
     #: The TIF of the quote.new this dispatch answers (its legs carry none).
     quote_tif: str | None = None
+    #: The schedule day of the last scheduler-driven PRE_OPEN; the engine
+    #: persists it, so an engine start does not clear it (X62).
+    schedule_day: str | None = None
     #: Quote id → its two legs.
     _legs_of: dict[str, tuple[str, ...]] = field(default_factory=dict)
     phase: str | None = None
@@ -342,7 +350,15 @@ class _Pass:
         if topic == "order.amend" and expected == "ORDER_NOT_FOUND" and refused == "ORDER_ALREADY_TERMINAL":  # fmt: skip
             expected = refused
         modelled = frozenset({"ORDER_NOT_FOUND", "NOT_OWNER", "ORDER_ALREADY_TERMINAL"})
-        if refused is not None and refused not in modelled and expected is None:
+        # The engine checks the gateway before it looks the order up, and
+        # whether it was logged on is not modelled here: the gateway's refusals
+        # stand whatever the order's state (X74).
+        gateway = refused in _GATEWAY_CODES
+        if (
+            refused is not None
+            and refused not in modelled
+            and (expected is None or gateway)
+        ):
             self.unjudged[f"{topic} {refused}"] += 1
             return
         self._verdict(topic, refused, expected, modelled | ({refused} if refused else frozenset()), chain, order_id=oid, gateway_id=gw)  # fmt: skip
@@ -425,14 +441,24 @@ class _Pass:
         self.sweep(command, body, out, chain)
         prev = self.phase
         state = next((x["state"] for t, x in out if t == "session.state"), None)
-        self.expired(out, prev, state, chain)
+        # A PRE_OPEN of a later schedule day than the last one: the engine
+        # missed that day's close and ends its DAY orders now (X62).
+        # A manual PRE_OPEN names no day and ends the DAY orders of an
+        # earlier calendar date: allowed, but today's may live on.
+        asked = next((x for t, x in out if t == "session.transition"), None)
+        opened = asked is not None and state == "PRE_OPEN"
+        day = asked.get("schedule_day") if opened and asked else None
+        missed = bool(day) and self.schedule_day not in (None, day)
+        if day:
+            self.schedule_day = str(day)
+        self.expired(out, prev, state, chain, missed or (opened and not day))
         self.quote_tif = body.get("tif") if command == "quote.new" else None
         quotes = dict(self.quotes)
         # The messages' account first, then the books' own (the checkpoints
         # a transition publishes): each must show the window closed.
         books = [(t, x) for t, x in out if t.startswith("system.book_checkpoint.")]
         self.apply_all([(t, x) for t, x in out if not t.startswith("system.book_checkpoint.")])  # fmt: skip
-        self.outlived(out, prev, state, quotes, chain)
+        self.outlived(out, prev, state, quotes, chain, missed)
         self.apply_all(books)
 
     # --- C14: expiries ----------------------------------------------------
@@ -443,15 +469,16 @@ class _Pass:
             self.expiry_samples.append({"error": error, **keys})
 
     @staticmethod
-    def _window(tif: str | None, prev: str | None, state: str | None) -> bool:
-        """Whether this dispatch ends *tif*'s window: DAY at the close, ATO
-        and ATC as their auction ends."""
+    def _window(tif: str | None, prev: str | None, state: str | None, missed: bool = False) -> bool:  # fmt: skip
+        """Whether this dispatch ends *tif*'s window: DAY at the close, or at
+        the PRE_OPEN of a later schedule day when the engine missed the close
+        (*missed*, X62); ATO and ATC as their auction ends."""
         if tif == "DAY":
-            return state == "CLOSED" and prev != "CLOSED"
+            return (state == "CLOSED" and prev != "CLOSED") or missed
         auction = {"ATO": "OPENING_AUCTION", "ATC": "CLOSING_AUCTION"}.get(tif or "")
         return auction is not None and prev == auction and state not in (None, auction)  # fmt: skip
 
-    def expired(self, out: list[tuple[str, dict[str, Any]]], prev: str | None, state: str | None, chain: str) -> None:  # fmt: skip
+    def expired(self, out: list[tuple[str, dict[str, Any]]], prev: str | None, state: str | None, chain: str, missed: bool = False) -> None:  # fmt: skip
         """C14: an order expires only as its window ends, and a GTC never."""
         for t, x in out:
             if not t.startswith("order.expired."):
@@ -461,22 +488,25 @@ class _Pass:
                 self.expiry_flag("expired an order not live", order_id=x["order_id"], chain=chain)  # fmt: skip
                 continue
             self.expiries[f"{o.tif} expired"] += 1
-            if not self._window(o.tif, prev, state):
+            if not self._window(o.tif, prev, state, missed):
                 self.expiry_flag(f"a {o.tif} order expired outside its window", order_id=x["order_id"], phase=(prev, state), chain=chain)  # fmt: skip
 
-    def outlived(self, out: list[tuple[str, dict[str, Any]]], prev: str | None, state: str | None, quotes: dict[tuple[str, str], str], chain: str) -> None:  # fmt: skip
+    def outlived(self, out: list[tuple[str, dict[str, Any]]], prev: str | None, state: str | None, quotes: dict[tuple[str, str], str], chain: str, missed: bool = False) -> None:  # fmt: skip
         """C14: no order outlives its window, and a quote whose legs expired
         at the close ends with them."""
         if state is None or state == prev:
             return
+        # A missed close seeds the market makers' DAY quotes again in the
+        # same dispatch, after the expiries (X62): those are the new day's.
+        new = {x.get("order_id") for t, x in out if t.startswith("order.ack.")}
         for tif in ("DAY", "ATO", "ATC"):
-            if not self._window(tif, prev, state):
+            if not self._window(tif, prev, state, missed):
                 continue
-            left = sorted(oid for oid, o in self.live.items() if o.tif == tif)
+            left = sorted(oid for oid, o in self.live.items() if o.tif == tif and oid not in new)  # fmt: skip
             self.expiries[f"{tif} windows closed"] += 1
             if left:
                 self.expiry_flag(f"{tif} orders outlived their window", count=len(left), example=left[:3], chain=chain)  # fmt: skip
-            kept = sorted(o["order_id"] for t, x in out if t.startswith("system.book_checkpoint.") for side in _STAMPED_SIDES for o in x.get(side) or [] if o.get("tif") == tif)  # fmt: skip
+            kept = sorted(o["order_id"] for t, x in out if t.startswith("system.book_checkpoint.") for side in _STAMPED_SIDES for o in x.get(side) or [] if o.get("tif") == tif and o["order_id"] not in new)  # fmt: skip
             if kept:
                 self.expiry_flag(f"{tif} orders outlived their window in the book", count=len(kept), example=kept[:3], chain=chain)  # fmt: skip
         if state != "CLOSED":

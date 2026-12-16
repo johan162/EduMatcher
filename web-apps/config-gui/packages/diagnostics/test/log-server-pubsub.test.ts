@@ -43,7 +43,7 @@ describe("diagnostics — log_server LALF-PS", () => {
     const overlap = diags.find((d) => d.id === "log-server-port-overlap");
     expect(overlap?.severity).toBe("error");
     expect(overlap?.fieldPaths).toContain("logServer.pubPort");
-    // Reported once, as an error — not also as a generic port-collision warning.
+    // Reported once, by the log server rule — not also as a generic port-collision.
     expect(diags.filter((d) => d.id === "port-collision")).toHaveLength(0);
   });
 
@@ -53,7 +53,7 @@ describe("diagnostics — log_server LALF-PS", () => {
     expect(ids(draft)).toContain("log-server-port-overlap");
   });
 
-  it("warns when a LALF-PS port collides with another gateway", () => {
+  it("reports a LALF-PS port that collides with another gateway", () => {
     const draft = draftWithLogServer();
     draft.marketDataGateway.include = true;
     draft.marketDataGateway.port = draft.logServer.pubPort;

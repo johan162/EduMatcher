@@ -21,6 +21,7 @@ from typing import Any, Literal, Mapping, cast
 from edumatcher.models import message as _msg
 from edumatcher.models.generated._runtime import (
     MessageValidationError,
+    as_ticks as _as_ticks,
     balf_header as _msg_header,
     check_balf_frame as _check_frame,
 )
@@ -94,16 +95,18 @@ class OcoLeg:
         return cls(
             side=cast(OcoLegSide, str(p["side"])),
             order_type=cast(OcoLegOrderType, str(p["order_type"])),
-            price_ticks=None if p.get("price_ticks") is None else int(p["price_ticks"]),
+            price_ticks=(
+                None if p.get("price_ticks") is None else _as_ticks(p["price_ticks"])
+            ),
             stop_price_ticks=(
                 None
                 if p.get("stop_price_ticks") is None
-                else int(p["stop_price_ticks"])
+                else _as_ticks(p["stop_price_ticks"])
             ),
             trail_offset_ticks=(
                 None
                 if p.get("trail_offset_ticks") is None
-                else int(p["trail_offset_ticks"])
+                else _as_ticks(p["trail_offset_ticks"])
             ),
         )
 
@@ -219,11 +222,13 @@ class ComboLeg:
             order_type=cast(ComboLegOrderType, str(p["order_type"])),
             quantity=int(p["quantity"]),
             tick_decimals=int(p["tick_decimals"]),
-            price_ticks=None if p.get("price_ticks") is None else int(p["price_ticks"]),
+            price_ticks=(
+                None if p.get("price_ticks") is None else _as_ticks(p["price_ticks"])
+            ),
             stop_price_ticks=(
                 None
                 if p.get("stop_price_ticks") is None
-                else int(p["stop_price_ticks"])
+                else _as_ticks(p["stop_price_ticks"])
             ),
             smp_action=(
                 None
@@ -1712,16 +1717,18 @@ class OrderAck:
             tick_decimals=(
                 None if p.get("tick_decimals") is None else int(p["tick_decimals"])
             ),
-            price_ticks=None if p.get("price_ticks") is None else int(p["price_ticks"]),
+            price_ticks=(
+                None if p.get("price_ticks") is None else _as_ticks(p["price_ticks"])
+            ),
             stop_price_ticks=(
                 None
                 if p.get("stop_price_ticks") is None
-                else int(p["stop_price_ticks"])
+                else _as_ticks(p["stop_price_ticks"])
             ),
             trail_offset_ticks=(
                 None
                 if p.get("trail_offset_ticks") is None
-                else int(p["trail_offset_ticks"])
+                else _as_ticks(p["trail_offset_ticks"])
             ),
         )
 
@@ -1896,11 +1903,11 @@ def make_order_ack_unchecked(
     if tick_decimals is not None:
         payload["tick_decimals"] = int(tick_decimals)
     if price_ticks is not None:
-        payload["price_ticks"] = int(price_ticks)
+        payload["price_ticks"] = _as_ticks(price_ticks)
     if stop_price_ticks is not None:
-        payload["stop_price_ticks"] = int(stop_price_ticks)
+        payload["stop_price_ticks"] = _as_ticks(stop_price_ticks)
     if trail_offset_ticks is not None:
-        payload["trail_offset_ticks"] = int(trail_offset_ticks)
+        payload["trail_offset_ticks"] = _as_ticks(trail_offset_ticks)
     return [
         topic_order_ack(gateway_id).encode(),
         _msg.dumps(payload),
@@ -3341,7 +3348,7 @@ class OrderTriggered:
             tick_decimals=(
                 None if p.get("tick_decimals") is None else int(p["tick_decimals"])
             ),
-            stop_price_ticks=int(p["stop_price_ticks"]),
+            stop_price_ticks=_as_ticks(p["stop_price_ticks"]),
             trigger_trade_id=(
                 None
                 if p.get("trigger_trade_id") is None
@@ -3350,7 +3357,7 @@ class OrderTriggered:
             trigger_price_ticks=(
                 None
                 if p.get("trigger_price_ticks") is None
-                else int(p["trigger_price_ticks"])
+                else _as_ticks(p["trigger_price_ticks"])
             ),
             becomes=cast(OrderTriggeredBecomes, str(p["becomes"])),
             client_tag=None if p.get("client_tag") is None else str(p["client_tag"]),
@@ -3429,7 +3436,7 @@ def make_order_triggered_unchecked(
         "order_id": str(order_id),
         "symbol": str(symbol),
         "order_type": str(order_type),
-        "stop_price_ticks": int(stop_price_ticks),
+        "stop_price_ticks": _as_ticks(stop_price_ticks),
         "becomes": str(becomes),
     }
     if tick_decimals is not None:
@@ -3437,7 +3444,7 @@ def make_order_triggered_unchecked(
     if trigger_trade_id is not None:
         payload["trigger_trade_id"] = str(trigger_trade_id)
     if trigger_price_ticks is not None:
-        payload["trigger_price_ticks"] = int(trigger_price_ticks)
+        payload["trigger_price_ticks"] = _as_ticks(trigger_price_ticks)
     if client_tag is not None:
         payload["client_tag"] = str(client_tag)
     return [
@@ -3834,16 +3841,18 @@ class EngineTrace:
             stop_price_ticks=(
                 None
                 if p.get("stop_price_ticks") is None
-                else int(p["stop_price_ticks"])
+                else _as_ticks(p["stop_price_ticks"])
             ),
             last_price_ticks=(
                 None
                 if p.get("last_price_ticks") is None
-                else int(p["last_price_ticks"])
+                else _as_ticks(p["last_price_ticks"])
             ),
             auction_id=None if p.get("auction_id") is None else str(p["auction_id"]),
             eq_price_ticks=(
-                None if p.get("eq_price_ticks") is None else int(p["eq_price_ticks"])
+                None
+                if p.get("eq_price_ticks") is None
+                else _as_ticks(p["eq_price_ticks"])
             ),
             eq_qty=None if p.get("eq_qty") is None else int(p["eq_qty"]),
             surplus=None if p.get("surplus") is None else int(p["surplus"]),
@@ -4000,13 +4009,13 @@ def make_engine_trace_unchecked(
     if tick_decimals is not None:
         payload["tick_decimals"] = int(tick_decimals)
     if stop_price_ticks is not None:
-        payload["stop_price_ticks"] = int(stop_price_ticks)
+        payload["stop_price_ticks"] = _as_ticks(stop_price_ticks)
     if last_price_ticks is not None:
-        payload["last_price_ticks"] = int(last_price_ticks)
+        payload["last_price_ticks"] = _as_ticks(last_price_ticks)
     if auction_id is not None:
         payload["auction_id"] = str(auction_id)
     if eq_price_ticks is not None:
-        payload["eq_price_ticks"] = int(eq_price_ticks)
+        payload["eq_price_ticks"] = _as_ticks(eq_price_ticks)
     if eq_qty is not None:
         payload["eq_qty"] = int(eq_qty)
     if surplus is not None:
@@ -4265,7 +4274,9 @@ class OrderAmended:
             tick_decimals=(
                 None if p.get("tick_decimals") is None else int(p["tick_decimals"])
             ),
-            price_ticks=None if p.get("price_ticks") is None else int(p["price_ticks"]),
+            price_ticks=(
+                None if p.get("price_ticks") is None else _as_ticks(p["price_ticks"])
+            ),
             priority_seq=(
                 None if p.get("priority_seq") is None else int(p["priority_seq"])
             ),
@@ -4372,7 +4383,7 @@ def make_order_amended_unchecked(
     if tick_decimals is not None:
         payload["tick_decimals"] = int(tick_decimals)
     if price_ticks is not None:
-        payload["price_ticks"] = int(price_ticks)
+        payload["price_ticks"] = _as_ticks(price_ticks)
     if priority_seq is not None:
         payload["priority_seq"] = int(priority_seq)
     return [
@@ -4784,18 +4795,20 @@ class OrderNew:
             trail_offset_ticks=(
                 None
                 if p.get("trail_offset_ticks") is None
-                else int(p["trail_offset_ticks"])
+                else _as_ticks(p["trail_offset_ticks"])
             ),
             oco_group_id=(
                 None if p.get("oco_group_id") is None else str(p["oco_group_id"])
             ),
             ts_ns=int(p["ts_ns"]),
             status=cast(OrderNewStatus, str(p["status"])),
-            price_ticks=None if p.get("price_ticks") is None else int(p["price_ticks"]),
+            price_ticks=(
+                None if p.get("price_ticks") is None else _as_ticks(p["price_ticks"])
+            ),
             stop_price_ticks=(
                 None
                 if p.get("stop_price_ticks") is None
-                else int(p["stop_price_ticks"])
+                else _as_ticks(p["stop_price_ticks"])
             ),
             visible_qty=None if p.get("visible_qty") is None else int(p["visible_qty"]),
             displayed_qty=(
@@ -4920,14 +4933,16 @@ def make_order_new_unchecked(
                 "gateway_id": str(gateway_id),
                 "tick_decimals": int(tick_decimals),
                 "trail_offset_ticks": (
-                    None if trail_offset_ticks is None else int(trail_offset_ticks)
+                    None
+                    if trail_offset_ticks is None
+                    else _as_ticks(trail_offset_ticks)
                 ),
                 "oco_group_id": None if oco_group_id is None else str(oco_group_id),
                 "ts_ns": int(ts_ns),
                 "status": str(status),
-                "price_ticks": None if price_ticks is None else int(price_ticks),
+                "price_ticks": None if price_ticks is None else _as_ticks(price_ticks),
                 "stop_price_ticks": (
-                    None if stop_price_ticks is None else int(stop_price_ticks)
+                    None if stop_price_ticks is None else _as_ticks(stop_price_ticks)
                 ),
                 "visible_qty": None if visible_qty is None else int(visible_qty),
                 "displayed_qty": None if displayed_qty is None else int(displayed_qty),
@@ -6273,7 +6288,7 @@ _PRICE_LEVEL_ORDERS_REQUEST_FIELDS: tuple[dict[str, Any], ...] = (
         "type": "float",
         "unit": "display_price",
         "required": False,
-        "doc": "Narrow to orders resting at exactly this price. Omitted or null returns every resting order for the symbol, across all price levels.",
+        "doc": "Narrow to orders resting at exactly this price. A price off the symbol's tick grid is refused, not rounded. Omitted or null returns every resting order for the symbol, across all price levels.",
     },
 )
 
@@ -6460,7 +6475,8 @@ class PriceLevelOrders:
     count} book.* already carries) for every resting order matching the request —
     every gateway, ordered by price then by arrival_seq within a price level so
     time priority is visible. Empty, with rejected=true and a reason, when the
-    requester is not an ADMIN participant or the symbol is unknown.
+    requester is not an ADMIN participant, the symbol is unknown, or the price
+    filter is not a number on the symbol's tick grid.
     """
 
     gateway_id: str

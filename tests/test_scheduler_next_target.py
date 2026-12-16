@@ -64,6 +64,7 @@ def run_at(
         next_state: str = "",
         next_at: str = "",
         on_wake: object = None,
+        schedule_day: str = "",
     ) -> None:
         events.append(("transition", state, next_at, epoch))
 

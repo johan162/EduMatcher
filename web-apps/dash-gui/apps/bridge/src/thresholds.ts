@@ -4,8 +4,11 @@
  * snapshot carries only active breaches.
  *
  * Source: the deployed artifact's `monitor.thresholds`, which is complete
- * (the compiler writes every rule, defaults filled in) and is what
- * pm-monitor read when it started. With no artifact deployed pm-monitor
+ * (the compiler writes every rule, defaults filled in). pm-monitor reads it
+ * once, at start; this reads it whenever the file changes, so between a
+ * redeploy and pm-monitor's restart the bands show the new rules while
+ * pm-monitor still judges by the old ones (the operator chapter says to
+ * restart pm-monitor). With no artifact deployed pm-monitor
  * runs on its built-in defaults, and so does this: DEFAULT_THRESHOLDS,
  * INVERTED and FIXED_RULES mirror monitor/config.py and monitor/thresholds.py
  * and are pinned to them by tests/test_dash_thresholds_mirror.py.

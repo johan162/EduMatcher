@@ -1220,8 +1220,11 @@ docker compose up --build
 ### Optional: server-side verification
 
 The Review tab's **Verify with pm-cverifier** button POSTs the generated YAML to
-the backend, which shells out to [`pm-cverifier`](020-config-verifier.md) and
-renders its authoritative report inline. It is optional and pluggable:
+the backend, which shells out to [`pm-cverifier`](020-config-verifier.md). The
+tab then lists the verifier's errors and warnings (code, message and key) and
+says what they mean for the next step: errors, and `pm-config-deploy` will
+refuse the file; warnings only, and it will accept it. It is optional and
+pluggable:
 
 - If the tool is not installed, the endpoint returns `503` and the UI shows a
   clear "not available" message; nothing else is affected. The default container

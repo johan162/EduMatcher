@@ -46,6 +46,10 @@ is_linux() {
     [ "${OS_KERNEL}" = "Linux" ]
 }
 
+is_macos() {
+    [ "${OS_KERNEL}" = "Darwin" ]
+}
+
 is_fedora() {
     is_linux && { [ "${OS_ID}" = "fedora" ] || [[ " ${OS_ID_LIKE} " == *" fedora "* ]]; }
 }
@@ -115,12 +119,24 @@ print_non_interactive_install_hint() {
     echo "   Re-run without --non-interactive to allow this script to install it for you"
 }
 
-has_chrome() {
+has_chrome-linux() {
     command -v google-chrome &> /dev/null || \
     command -v google-chrome-stable &> /dev/null || \
     command -v chrome &> /dev/null || \
     command -v chromium &> /dev/null || \
     command -v chromium-browser &> /dev/null
+}
+
+has_chrome-macos() {
+    command -v "Google Chrome" &> /dev/null
+}
+
+has_chrome() {
+    if is_macos; then
+        has_chrome-macos
+    else
+        has_chrome-linux
+    fi
 }
 
 has_tex_file() {
@@ -171,9 +187,24 @@ pandoc_version() {
 }
 
 echo "=== EduMatcher Dev Environment Setup & Verification ==="
+echo "This will verify:"
+echo "  - Python 3.14+ availability"
+echo "  - Expect and zstd tools"
+echo "  - Readline development headers/library"
+echo "  - Pandoc version"
+echo "  - GNU make version"
+echo "  - Font availability (DejaVu *)"
+echo "  - A full TeX distribution (with necessary packages)"
+echo "  - GPG availability"
+echo "  - Chrome availability"
+echo "  - Node.js and npm availability"
+echo ""
+echo "Missing dependencies will be prompted for installation."
 echo ""
 
+# ============================================================
 # Check Python separately from Poetry's own interpreter.
+# ============================================================
 PYTHON_BIN=""
 for candidate in python3.14 python3.15 python3 python; do
     if command -v "${candidate}" >/dev/null 2>&1 && \
@@ -192,7 +223,9 @@ if [ -z "${PYTHON_BIN}" ]; then
 fi
 echo "✅ Python is available: $("${PYTHON_BIN}" --version) (${PYTHON_BIN})"
 
+# ============================================================
 # Release web-site uploads require Expect; audit logs require zstd.
+# ============================================================
 for tool in expect zstd; do
     if ! command -v "${tool}" >/dev/null 2>&1; then
         echo "❌ ${tool} not found"
@@ -229,7 +262,9 @@ for tool in expect zstd; do
     echo "✅ ${tool} is available"
 done
 
+# ============================================================
 # Ensure Poetry is available.
+# ============================================================
 if ! command -v poetry &> /dev/null; then
     echo "❌ Poetry not found"
     if is_fedora; then
@@ -400,7 +435,26 @@ if [ ${#missing_tools[@]} -gt 0 ]; then
 fi
 echo "✅ Required build tools are available: gcc, make"
 
+# ============================================================
+# GNU make verification
+# Verify that make is GNU make >= 4.4.1
+# ============================================================
+if ! command -v make &> /dev/null; then
+    echo "❌ make is required but not found. Install GNU make 4.4.1 or higher. On MacOS, use \`brew install make\`."
+    exit 1
+fi
+make_version=$(make --version | head -n 1 | awk '{print $3}')
+required_version="4.4.1"
+if [ "$(printf '%s\n' "$required_version" "$make_version" | sort -V | head -n 1)" != "$required_version" ]; then
+    echo "❌ GNU make $required_version or higher is required, found $make_version. Install on MacOS with \`brew install make\`"
+    exit 1
+fi
+echo "✅ GNU make $make_version is available"
+
+
+# ============================================================
 # Ensure readline development headers/library are available.
+# ============================================================
 if ! has_readline_dev; then
     echo "❌ Readline development library not found"
     if is_fedora; then
@@ -459,7 +513,9 @@ fi
 echo "✅ Readline development library is available"
 echo "   Detected via: $(readline_detection_source)"
 
+# ============================================================
 # Ensure Chrome/Chromium browser is available.
+# ============================================================
 if ! has_chrome; then
     echo "❌ Chrome/Chromium not found"
     if is_fedora; then
@@ -525,6 +581,13 @@ if ! has_chrome; then
     fi
 fi
 echo "✅ Chrome/Chromium is available"
+
+
+# ============================================================
+# Verify that xelatex is available but this means
+# a full TeX Live installation may be required for all features 
+#to work correctly
+# ============================================================
 
 # Ensure xelatex is available for PDF generation.
 if ! command -v xelatex &> /dev/null; then
@@ -628,6 +691,11 @@ if [ ${#missing_tex_files[@]} -gt 0 ]; then
 fi
 echo "✅ Required TeX packages are available: shorttoc, tcolorbox, tikzfill"
 
+# ============================================================
+# Verify that pandoc is available
+# At minimum 3.10.0
+# ============================================================
+
 # Ensure pandoc is available.
 MIN_PANDOC_VERSION="3.10.0"
 if ! command -v pandoc &> /dev/null; then
@@ -728,6 +796,9 @@ fi
 echo "✅ Pandoc is available"
 echo "   Detected pandoc version: ${pandoc_ver}"
 
+# ============================================================
+# Verify required fonts for PDF rendering
+# ============================================================
 
 # Ensure required fonts are available for PDF rendering.
 MONO_FONT_NAME="DejaVu Sans Mono"
@@ -736,6 +807,7 @@ DEJAVU_FONT_CASK_NAME="dejavu-sans-fonts"
 BODY_FONT_NAME="Arial Unicode MS"
 BODY_FONT_CASK_NAME="font-arial-unicode-ms"
 BODY_FONT_FALLBACK_NAME="Noto Sans"
+
 
 has_font() {
     local font_name="$1"
@@ -811,11 +883,11 @@ if [ ${#missing_fonts[@]} -gt 0 ]; then
             if confirm_action "Would you like to install ${MONO_FONT_NAME} now via Homebrew?"; then
                 if ! command -v brew &> /dev/null; then
                     echo "❌ Homebrew not found. Install Homebrew first, then run:"
-                    echo "   brew install --cask font-dejavu"
+                    echo "   brew install --cask font-dejavu --fontdir=/Library/Fonts"
                     exit 1
                 fi
 
-                brew install --cask font-dejavu
+                brew install --cask font-dejavu --fontdir=/Library/Fonts
             else
                 echo "❌ ${MONO_FONT_NAME} is required for expected monospace PDF output"
                 echo "   Install it manually and re-run this script"
@@ -830,16 +902,16 @@ if [ ${#missing_fonts[@]} -gt 0 ]; then
             if confirm_action "Would you like to install ${BODY_FONT_NAME} now via Homebrew?"; then
                 if ! command -v brew &> /dev/null; then
                     echo "❌ Homebrew not found. Install Homebrew first, then run:"
-                    echo "   brew install --cask ${BODY_FONT_CASK_NAME}"
+                    echo "   brew install --cask ${BODY_FONT_CASK_NAME} --fontdir=/Library/Fonts"
                     exit 1
                 fi
 
                 if brew info --cask "${BODY_FONT_CASK_NAME}" &> /dev/null; then
-                    brew install --cask "${BODY_FONT_CASK_NAME}"
+                    brew install --cask "${BODY_FONT_CASK_NAME}" --fontdir=/Library/Fonts
                 else
                     echo "⚠️  ${BODY_FONT_CASK_NAME} is not available in Homebrew casks."
                     if confirm_action "Install fallback ${BODY_FONT_FALLBACK_NAME} instead?"; then
-                        brew install --cask font-noto-sans
+                        brew install --cask font-noto-sans --fontdir=/Library/Fonts
                     else
                         echo "❌ ${BODY_FONT_NAME} is still missing and fallback was declined"
                         echo "   Install a compatible body font and re-run this script"
@@ -883,7 +955,51 @@ else
 fi
 
 echo "✅ Required fonts are available: ${MONO_FONT_NAME}, ${resolved_body_font}, ${DEJAVU_FONT_NAME}"
+echo "⚠️ Note: If the TeX installation does not find a previously installed \"DejaVu Sans Mono\" font, try reinstalling it using:"
+echo "      brew reinstall --cask font-dejavu --fontdir=/Library/Fonts"
 
+# ============================================================
+# Ensure gpg is available.
+# ============================================================
+if ! command -v gpg &> /dev/null; then
+    echo "❌ gpg is required but not found"
+    install_command=()
+    if is_fedora; then
+        install_command=(sudo dnf install -y gnupg2)
+    elif is_ubuntu_based; then
+        install_command=(sudo apt install -y gnupg)
+    elif is_macos; then
+        if ! command -v brew >/dev/null 2>&1; then
+            echo "❌ Homebrew not found. Install Homebrew first, then run:"
+            echo "   brew install gnupg"
+            exit 1
+        fi
+        install_command=(brew install gnupg)
+    fi
+    if [ ${#install_command[@]} -eq 0 ]; then
+        echo "   Install GnuPG with your system package manager, then re-run this script."
+        exit 1
+    fi
+    if confirm_action "Would you like to install gpg now (${install_command[*]})?"; then
+        if is_ubuntu_based; then
+            run_apt_bootstrap_once
+        fi
+        "${install_command[@]}"
+    else
+        echo "❌ gpg is required to continue"
+        echo "   Install with: ${install_command[*]}"
+        if [ "${NON_INTERACTIVE}" -eq 1 ]; then
+            print_non_interactive_install_hint
+        fi
+        exit 1
+    fi
+    if ! command -v gpg >/dev/null 2>&1; then
+        echo "❌ gpg is still not available after installation"
+        echo "   Check your PATH and re-run this script"
+        exit 1
+    fi
+fi
+echo "✅ gpg is available"
 
 
 # # Ensure we are running inside an active virtual environment.
@@ -920,8 +1036,6 @@ echo "✅ Required fonts are available: ${MONO_FONT_NAME}, ${resolved_body_font}
 #     exit 1
 # fi
 # echo "✅ pm-engine command available"
-
-rm -rf pandoc-3.10*
 
 echo ""
 echo "==================================="

@@ -21,8 +21,9 @@ from typing import Any, cast
 
 import zmq
 
+from edumatcher.gateway_restart import RestartReturn
 from edumatcher.health import HealthReporter
-from edumatcher.health.samples import gateway_stats_samples
+from edumatcher.health.samples import AckLatency, gateway_stats_samples
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.alf_gwy.config import AlfGatewayConfig
 from edumatcher.alf_gwy.protocol import (
@@ -398,6 +399,10 @@ class AlfGateway:
         self._next_probe = 0.0
         self._selector = selectors.DefaultSelector()
         self._next_housekeeping = 0.0
+        # Whether the sessions closed at an engine restart came back (WP-MN18).
+        self._restart_return = RestartReturn("ALF")
+        # Order round trip, gateway → engine → gateway (WP-MN20).
+        self._ack_latency = AckLatency()
 
         self._global_stats: dict[str, int] = {
             "connected_clients": 0,
@@ -502,6 +507,7 @@ class AlfGateway:
                     self._send_heartbeats_if_due()
                     self._send_engine_heartbeats_if_due()
                     self._probe_engine_sessions_if_due(now)
+                    self._restart_return.check(now)
                     self._drop_idle_clients()
                 self._flush_client_writes(writable=writable)
             self._flush_for_shutdown()
@@ -545,7 +551,10 @@ class AlfGateway:
 
     def metric_samples(self) -> list[MetricSample]:
         """Design §8.5: the existing ``_global_stats``, exported as they are."""
-        return gateway_stats_samples(self._global_stats, self.config.max_connections)
+        return [
+            *gateway_stats_samples(self._global_stats, self.config.max_connections),
+            *self._ack_latency.samples(),
+        ]
 
     def close(self) -> None:
         log.info("closing ALF gateway")
@@ -1528,6 +1537,7 @@ class AlfGateway:
             # (the loop has no other guard): log it, drop it, carry on.
             try:
                 self._check_sequence(topic, frames)
+                self._ack_latency.note(topic, frames)
                 self._handle_engine_event(topic, payload)
             except Exception:
                 log.exception("ALF gateway dropped unhandled engine event %s", topic)
@@ -1747,6 +1757,7 @@ class AlfGateway:
         target.authenticated = True
         target.authenticated_at = time.monotonic()
         target.gateway_id = gateway_id
+        self._restart_return.logged_on(gateway_id, target.authenticated_at)
         target.role = self._gateway_roles.get(gateway_id, "TRADER")
         self._active_gateway_sessions[gateway_id] = target.sock.fileno()
 
@@ -2255,8 +2266,12 @@ class AlfGateway:
 
     def _drop_lost_session(self, session: ClientSession, detail: str) -> None:
         """Close a session the engine has forgotten, so its client logs on again."""
-        # Nothing to disconnect on the engine side.
-        session.connect_emitted = False
+        # Nothing to disconnect on the engine side -- unless its logon has
+        # not been answered: sent while the engine was down, it still waits
+        # in the socket and the restarted engine will accept it. The
+        # disconnect follows it there (WP-MN11, X69).
+        if not session.auth_pending:
+            session.connect_emitted = False
         self._register_error(
             session,
             "SESSION_LOST",
@@ -2281,6 +2296,9 @@ class AlfGateway:
         self._known_symbols = set()
         # Its topic counters restarted at 1.
         self._topic_seq.clear()
+        self._restart_return.closed(
+            (s.gateway_id or "" for s in lost), time.monotonic()
+        )
         for session in lost:
             self._drop_lost_session(session, "The exchange engine restarted")
 
@@ -2600,6 +2618,13 @@ class AlfGateway:
             fields["REJECT_CODE"],
             detail,
         )
+
+        if code == "ENGINE_UNAVAILABLE":
+            # The exchange's condition, not the client's error: a client that
+            # retries as the answer asks is not disconnected for it (X76, D9).
+            if close_connection:
+                self._close_after_flush(session)
+            return
 
         now = time.monotonic()
         session.error_times.append(now)

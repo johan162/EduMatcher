@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import json
+import multiprocessing
 import os
 import tempfile
+import time
 from dataclasses import replace
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
+from zoneinfo import ZoneInfo
 
 import pytest
+import zmq
 
+from edumatcher.ai_trader.clock import ManualClock
 from edumatcher.ai_trader.orders import LiveOrder
 from edumatcher.ai_trader.preset import TempoSpec, get_preset
 from edumatcher.ai_trader.transport import (
@@ -20,6 +26,7 @@ from edumatcher.ai_trader.transport import (
     SessionEvent,
 )
 from edumatcher.ai_trader.worker import AgentSpec, Worker
+from edumatcher.models.message import encode
 
 
 class FakeTransport:
@@ -137,19 +144,63 @@ class TestStartup:
         assert w.market.symbols["MSFT"].tick_decimals == 4
         w.close()
 
-    def test_refused_participants_are_dropped(
+    def test_a_participant_refused_at_logon_waits_for_its_session(
         self, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        w = _started(
-            monkeypatch, [_spec("AI001"), _spec("AI002")], FakeTransport({"AI002"})
-        )
-        assert list(w.agents) == ["AI002"]
+        """The transport keeps retrying it (WP-AIS06); its agent starts with
+        the others and trades once its session is up."""
+        t = FakeTransport({"AI002"})
+        w = _started(monkeypatch, [_spec("AI001"), _spec("AI002")], t)
+        assert sorted(w.agents) == ["AI001", "AI002"]
+        assert t.positions_requested == ["AI002"]
+        w.dispatch("AI001", SessionEvent(up=True))  # logged on later
+        assert t.positions_requested == ["AI002", "AI001"]
         w.close()
 
     def test_nobody_logged_on(self) -> None:
         w = Worker([_spec()], FakeTransport(set()), name="t")
         assert w.start(timeout=0.5) is False
         w.close()
+
+
+class _FakeMarketSocket:
+    def __init__(self, frames: list[list[bytes]]) -> None:
+        self.frames = frames
+
+    def poll(self, _timeout: int = 0) -> int:
+        return 1 if self.frames else 0
+
+    def recv_multipart(self, _flags: int = 0) -> list[bytes]:
+        if not self.frames:
+            raise zmq.Again()
+        return self.frames.pop(0)
+
+    def close(self) -> None:
+        pass
+
+
+def _minted(ms_ago: int) -> list[bytes]:
+    """A trade print as the engine publishes it, minted *ms_ago*."""
+    ms = int(time.time() * 1000) - ms_ago
+    b32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+    ulid = "".join(b32[(ms >> (5 * (9 - i))) & 31] for i in range(10)) + "0" * 16
+    payload = {"symbol": "AAPL", "price": 1.05, "aggressor_side": "BUY"}
+    return encode("trade.executed", payload) + [f"1|1|{ulid}|{ulid}|{ulid}".encode()]
+
+
+def test_the_worker_raises_its_feed_lag_to_the_oldest_message_it_drained() -> None:
+    """WP-MN19: the supervisor publishes the value as swarm.feed_lag_ms."""
+    lag = multiprocessing.get_context("spawn").Value("d", 0.0)
+    w = Worker([_spec()], FakeTransport(), name="t", feed_lag=lag)
+    w._md.close()
+    # Oldest first, as a socket queues them: the first of a drain is measured.
+    w._md = _FakeMarketSocket([_minted(900), _minted(300), _minted(100)])
+    assert w._drain_market() == 3
+    assert 900 <= lag.value < 1_600
+    w._md = _FakeMarketSocket([_minted(50)])
+    w._drain_market()
+    assert lag.value >= 900  # only the supervisor's sample lowers it
+    w.close()
 
 
 class TestRouting:
@@ -354,4 +405,31 @@ def test_reconnect_on_a_reused_fd_number_is_watched() -> None:
     sel.close()
     for sock in (old_peer, new, new_peer):
         sock.close()
+    w.close()
+
+
+def test_a_day_summary_is_filed_by_the_session_date_of_its_close() -> None:
+    """A session that closes at 00:08 in Stockholm is that date's, as pm-eod
+    settles it, not the UTC date's (wp19 soak, Midnight workplan §2.2)."""
+    closed = datetime(2026, 12, 12, 23, 8, 12, tzinfo=UTC).timestamp()
+    w = Worker(
+        [_spec()],
+        FakeTransport(),
+        name="t",
+        clock=ManualClock(wall_start=closed),
+        summary_dir=Path(tempfile.mkdtemp()),
+        session_tz=ZoneInfo("Europe/Stockholm"),
+    )
+    w.close_day()
+    assert [p.name for p in w.summary_dir.glob("*.jsonl")] == ["2026-12-13-t.jsonl"]
+    w.close()
+
+
+def test_a_risk_band_reaches_the_market_state() -> None:
+    w = Worker([_spec()], FakeTransport(), name="t", summary_dir=Path(tempfile.mkdtemp()))  # fmt: skip
+    w.handle_market(
+        "risk.band.AAPL",
+        {"symbol": "AAPL", "kind": "COLLAR", "tick_decimals": 2, "reference_price_ticks": 22094, "static_low_ticks": 17675, "static_high_ticks": 26512, "dynamic_band_pct": 0.03},  # fmt: skip
+    )
+    assert w.market.symbols["AAPL"].static_ref == 22094
     w.close()

@@ -14,6 +14,7 @@ import pytest
 
 from tests.sim_forensics_world import (
     RESTING,
+    COUNTER_TS_NS,
     RESTING_TS_NS,
     SEC,
     TRADES,
@@ -23,6 +24,7 @@ from tests.sim_forensics_world import (
     ns,
     opener,
     sql,
+    ulid,
 )
 from edumatcher.sim_forensics import checks  # noqa: F401,E402  (registers the checks)
 from edumatcher.sim_forensics.registry import (
@@ -430,11 +432,40 @@ def test_c6_finds_rejects_the_engine_did_not_count(
 ) -> None:
     sql(
         world / "stats.db",
-        "INSERT INTO order_events (ts, event_type, order_id, gateway_id, symbol) "
-        "VALUES (?, 'REJECT', 'R1', 'GW1', 'AAPL')",
+        "INSERT INTO order_events (ts, event_type, order_id, gateway_id, symbol, "
+        "msg_id) VALUES (?, 'REJECT', 'R1', 'GW1', 'AAPL', ?)",
         iso(TRADES[0].ts_ns),
+        ulid(TRADES[0].ts_ns),
     )
     out = run(open_ds, world, "C6")
     assert [(s["label"], s["counter_total"], s["rows_before_sample"]) for s in out.samples] == [  # fmt: skip
         ("GW1", 0, 1)
     ]
+
+
+def test_c6_counts_a_reject_at_the_engines_time_not_when_stats_stored_it(
+    world: Path, open_ds: OpenDataset
+) -> None:
+    """X70 (wp21): pm-stats stamps order_events.ts when it stores the row, up
+    to 3 s behind the engine at a close burst. A reject the engine published
+    before pm-monitor's last sample, and so counted there, was stored after
+    it, and C6 found the counter one ahead of the rows."""
+    sent = COUNTER_TS_NS - SEC
+    sql(
+        world / "stats.db",
+        "INSERT INTO order_events (ts, event_type, order_id, gateway_id, symbol, "
+        "msg_id) VALUES (?, 'REJECT', 'R1', 'GW1', 'AAPL', ?)",
+        iso(COUNTER_TS_NS + SEC),
+        ulid(sent),
+    )
+    sql(
+        world / "metrics.db",
+        "UPDATE counter_last SET value = 1 WHERE name = 'engine.rejects'",
+    )
+    sql(
+        world / "metrics.db",
+        "INSERT INTO daily_totals (date, source, name, label, total) "
+        "VALUES ('2026-06-15', 'pm-engine@h', 'engine.rejects', 'GW1', 1)",
+    )
+    out = run(open_ds, world, "C6")
+    assert out.samples == []

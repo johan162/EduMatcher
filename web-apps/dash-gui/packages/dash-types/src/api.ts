@@ -93,6 +93,17 @@ export interface EventsResponse {
 }
 
 /**
+ * `GET /api/connections`: every CONNECT/DISCONNECT in the range, oldest
+ * first and without a limit, and each subject's last one before the range
+ * (its state at the range's start), so a lane is exact however many
+ * restarts the range holds.
+ */
+export interface ConnectionsResponse {
+  start: HealthEvent[];
+  events: HealthEvent[];
+}
+
+/**
  * One threshold rule as pm-monitor judges it (monitor/thresholds.py): WARN
  * strictly above `warn`, CRIT strictly above `crit` -- or below both when
  * `invert` (low is bad). `crit` null: the rule has no critical level.

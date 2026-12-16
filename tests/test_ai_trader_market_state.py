@@ -345,3 +345,48 @@ def test_news_sentiment_and_credibility_keep_sign_and_zero() -> None:
     assert bad is not None and bad.sentiment == -0.7
     doubted = m.on_news(_news(id="N2", status="RUMOUR", credibility=0.0), now=0.0)
     assert doubted is not None and doubted.weight == 0.0
+
+
+# --- WP-AIS02: the engine's collar, from risk.band ------------------------------
+
+
+def _band(ref: int, pct: float = 0.2, dyn: float = 0.03) -> dict:
+    return {
+        "symbol": "AAPL",
+        "kind": "COLLAR",
+        "tick_decimals": 2,
+        "reference_price_ticks": ref,
+        "static_low_ticks": int(ref * (1 - pct)),
+        "static_high_ticks": int(ref * (1 + pct)),
+        "dynamic_band_pct": dyn,
+    }
+
+
+class TestRiskBand:
+    def _collared(self) -> MarketState:
+        m = MarketState()
+        m.on_symbols({"symbols": [{"symbol": "AAPL", "tick_decimals": 2, "prev_close": 230.0}]})  # fmt: skip
+        m.on_reference({"symbols": [{"symbol": "AAPL", "collar": {"static_band_pct": 0.2, "dynamic_band_pct": 0.03}}]})  # fmt: skip
+        return m
+
+    def test_a_band_sets_the_static_reference(self) -> None:
+        """The engine re-centres the band at every close (X58): 230 at the
+        start, 220.94 after a close."""
+        m = self._collared()
+        assert m.symbols["AAPL"].static_ref == 23000
+        m.on_band("AAPL", _band(22094))
+        st = m.symbols["AAPL"]
+        assert st.static_ref == 22094
+        lo, hi = st.collar_band()  # type: ignore[misc]
+        assert hi == math.floor(22094 * (1 + 0.2 * 0.9))
+
+    def test_a_symbols_reply_after_a_band_keeps_the_bands_reference(self) -> None:
+        """An engine restarted mid-day keeps the day's reference, which is
+        not the previous close the symbols reply carries."""
+        m = self._collared()
+        m.on_band("AAPL", _band(22094))
+        m.on_symbols({"symbols": [{"symbol": "AAPL", "tick_decimals": 2, "prev_close": 230.0}]})  # fmt: skip
+        assert m.symbols["AAPL"].static_ref == 22094
+
+    def test_without_a_band_the_previous_close_is_the_reference(self) -> None:
+        assert self._collared().symbols["AAPL"].static_ref == 23000

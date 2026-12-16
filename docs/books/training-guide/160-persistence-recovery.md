@@ -38,8 +38,8 @@ files include:
 
 !!! note "A restart is not a day boundary"
     Despite its name, `gtc_orders.json` also carries
-    resting `TIF=DAY` orders across an **engine restart**, as long as the
-    restart happens on the same business day the order was placed. The
+    resting `TIF=DAY` orders across an **engine restart** within their
+    session. The
     day-vs-restart distinction is the subject of Exercise 3 below — see
     [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
     for the full rule.
@@ -132,11 +132,13 @@ order came back because the restart did not cross a business-day boundary.
       forcing it with `SESSION|STATE=CLOSED`): every resting DAY order is
       cancelled *live*, with an `order.expired` event, regardless of restart.
       See [06 — Time-in-Force & Sessions](060-time-in-force-sessions.md).
-    - **Engine restart after the business day has rolled over**: a resting
-      DAY order from a prior business day is silently discarded during
-      restore — logged at `INFO`, but with **no** `order.expired` published.
-      There is no live sweep for this; it is only checked once, at the next
-      startup. See
+    - **Engine down over the close**: the DAY orders come back with the
+      restart, and the next opening ends them with `order.expired`: the
+      scheduler's `PRE_OPEN` of the next day, or your own
+      `SESSION|STATE=PRE_OPEN` for a DAY order from an earlier date. With
+      sessions disabled there is no opening, and a DAY order from an earlier
+      date is silently discarded during restore instead (logged at `INFO`).
+      See
       [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change).
 
     If you want to see the second case instead of the first, you would need
@@ -167,10 +169,11 @@ You now understand:
 ## Reflection
 
 A resting `DAY` order and a live MM quote leg both now survive an engine
-restart on the same business day, restored from `gtc_orders.json` exactly
-like a `GTC` order would — only a business-day rollover discards them, and
-only at the next startup. Why does it make sense to key this purely off the
-*business day*, rather than off the number of times the engine process has
+restart within their session, restored from `gtc_orders.json` exactly
+like a `GTC` order would — only the end of the session ends them: the close,
+or the next day's opening if the engine missed the close. Why does it make
+sense to key this off the *trading day*, rather than off the number of times
+the engine process has
 restarted? What would go wrong operationally in a classroom setting if a
 `DAY` order's survival depended instead on "how many restarts have happened
 since it was placed"?

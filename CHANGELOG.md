@@ -1,3 +1,98 @@
+## [v0.92.0] - 2026-12-16
+
+Release Type: major
+
+### 📋 Summary
+This release improves restart recovery, shutdown handling, protective stops and simulation forensics. It also hardens configuration and quiz validation, improves operator GUIs and setup reliability, and clarifies deployment security.
+
+### ⚠️ Breaking Changes
+- Changed `system.book_checkpoint.reason` from `EOD` to `SHUTDOWN` for checkpoints emitted when the engine stops. Update consumers that validate or match the old value; existing audit logs retain `EOD`.
+
+### ✨ Additions
+- Added publish of new metric `swarm.feed_lag_ms`, how stale each worker's market view is
+- Added publish of the gwy order round trip, `gwy.order_ack_ms_p99` 
+
+### 🚀 Improvements
+- Improved so we log what each start restored, as a WARNING after a stop inside the day
+- Added `miquiz` start command to the `miquiz` section on the Web-site
+- Improved restart diagnostics: AI-trader ALF errors name the gateway, and `pm-index` no longer warns on the first failed status request while the engine is stopping
+- Improved configuration loading performance: engine startup reads dropped from 1.34 s to 51 ms, and compilation from 2.68 s to 0.35 s in the s300 measurement
+- Added deployment-state reporting across services and clearer verifier findings in the configuration GUI
+
+### 🐛 Bug Fixes
+- Fixed fractional amend quantities, off-grid LEVEL filters and fractional ticks being rounded or accepted instead of refused
+- Fixed configuration deployment to preserve restrictive source-file permissions and report unreadable, invalid or incomplete configuration and deployment failures explicitly
+- Fixed configuration GUI imports coercing quoted values and allowing settings that deployment refuses
+- Fixed dashboard connection lanes, per-hour titles and shared-history answers
+- Fixed quiz generation accepting dangling book references
+- Fixed mid-session shutdowns incorrectly triggering end-of-day processing when trading sessions are configured
+- Fixed protective stop-limit orders being refused when their stop price lies outside the trader's collar band by submitting them as plain stop orders
+- Fixed ALF and BALF gateway logons remaining registered after engine restarts and temporarily blocking reconnecting traders
+- Fixed final health beacons reporting stale counters at shutdown across the engine and other services
+- Fixed false simulation-forensics failures around checkpoint-restored orders, breaker windows, daily quote re-seeding, and command-scoped book snapshots
+- Fixed a race condition in test harness to make backlog scheduling deterministic (The 2,500-event burst exceeded the publisher’s default 1,000-message send limit as it depended on the relative timing between the publishing thread and ZeroMQ’s background I/O thread. Thsi masde it work on Intel Mac/Linux but fail on ARM Mac)
+- Fixed a problem in the forensics analysis which occued at bursts at closing auctions
+- Fixed ai-trader, cancel the orders an engine restart leaves behind
+- Fixed test dependency on wall clock
+- Fixed missed engine restart announcements by giving subscribers time to reconnect before broadcasting startup. The BALF gateway, API gateway, and scheduler now also detect a restart if they miss the broadcast.
+- Fixed AI traders to cancel leftover orders on every reconnect, and stopped the ALF gateway from counting `ENGINE_UNAVAILABLE` against a client's error limit
+- Fixed the market simulator applying a spurious overnight price move when it catches up after an engine restart
+- Fixed simulation forensics to date book updates and other engine events by engine time rather than audit write time, avoiding false findings around midnight and auction boundaries
+- Fixed forensics check C12 flagging cancel or amend requests refused before reaching the engine, and check H6 overstating recovery time after gateways have already reconnected
+
+### 📚 Documentation
+- Documented network exposure and trust considerations for 1.0, and updated configuration, port, schema-drift and message-generation guidance
+- Updated shutdown, protective-stop, clearing, and market-index guidance, plus the midnight workplan and AI-simulation review
+- Documented restart detection, shutdown checkpoints, and the planned WP23 soak with a longer engine outage
+- Updated Training chapters to match engine updates
+
+### 🛠 Internal
+- Added regression coverage for dangling quiz book references and the configuration, dashboard and order-validation fixes
+- Updated setup checks to detect macOS Google Chrome and offer GnuPG installation on macOS, Ubuntu, and Fedora
+- Replaced timing-dependent drop-copy backlog test setup with a deterministic queue to prevent platform-dependent message loss
+- Added regression coverage for shutdown counters, restart recovery, protective stops, simulation forensics, and GnuPG setup
+- Added additional checks for a complete dev-environment in `verify_setup.sh` 
+- Added parameterized soak test and instruction as a tool
+- Added a `long` option to soak fault injection to hold a process down for about 60 seconds
+- Fixed soak verdicts to read labelled lag metrics from the one-minute rollups and report feed lag per AI worker
+
+## [v0.91.0] - 2026-12-13
+
+Release Type: major
+ 
+### 📋 Summary
+This release hardens the matching engine and trading simulation around session boundaries and AI-trader recovery, while expanding miquiz with configurable question profiles and a refreshed interface.
+
+### ✨ Additions
+- Added configurable miquiz question profiles with three, four or five statements per question
+- Added nixie-tube dashboard elements and refreshed miquiz screenshots and themes
+- The Web-site now has a section on `miquiz` on the "Learn" tab
+- Added downloadable Diploma after passed exam in `miquiz` 
+
+
+### 🚀 Improvements
+- Improved engine market-maker seeding so quotes start from today's prices whenever the pre-open phase begins
+- Improved AI-trader swarm recovery by retrying gateway refusals and handling participant and protection behavior more safely
+- Improved market-simulation pacing and session-date handling across restarts and midnight
+- Improved miquiz installation guidance and moved installation toward pipx to avoid selecting releases incompatible with older Python environments
+- `miquiz` Can now upload gpg encrypted answer files directly
+
+### 🐛 Bug Fixes
+- Fixed DAY orders, collars and breaker windows to remain scoped to their trading session across midnight
+- Fixed AI-trader reject-breaker accounting, first-trade protection timing, collateral pricing and gateway refusal reporting
+- Fixed AI-trader and swarm day summaries to use the session date of the close
+- Fixed market-simulation pace after restarts and miquiz book-link resolution
+
+### 📚 Documentation
+- Updated the midnight verification workplan and AI-simulation review, implementation guidance and run documentation
+- Refreshed miquiz installation, operations and interface documentation and screenshots
+- Updated persistence, market-maker, accelerated-time and release guidance
+
+### 🛠 Internal
+- Added and expanded engine, AI-trader, swarm, market-simulation and miquiz regression coverage
+- Added miquiz link checking and profile, attempt, grading and UI test coverage
+- Updated release scripts and GitHub release retry behavior on container buil
+
 ## [v0.90.2] - 2026-12-12
 
 Release Type: minor

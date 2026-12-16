@@ -29,6 +29,7 @@ interleaved so every worker's block gets the same mix.
 from __future__ import annotations
 
 import difflib
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -87,7 +88,12 @@ def _int(where: str, value: Any, lo: int) -> int:
 
 
 def _num(where: str, value: Any) -> float:
-    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, (int, float))
+        or not math.isfinite(value)
+        or value < 0
+    ):
         raise SwarmConfigError(f"{where}: must be a number >= 0, got {value!r}")
     return float(value)
 
@@ -179,7 +185,7 @@ def interleave(counts: list[int]) -> list[int]:
 def load_swarm_config(path: Path) -> SwarmFile:
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SwarmConfigError(f"cannot read {path}: {exc}") from exc
     except yaml.YAMLError as exc:
         raise SwarmConfigError(f"{path} is not valid YAML: {exc}") from exc

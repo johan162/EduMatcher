@@ -415,6 +415,8 @@ def make_subscriber(
     SUB socket — subscribes to one or more topic prefixes.
     Pass no topics (or empty string) to receive everything.
 
+    The send high-water mark is lifted: see the comment below.
+
     ``rcvhwm`` raises the receive high-water mark above ZMQ's default of 1000
     messages. Past the mark a SUB socket drops silently, so a recorder that
     must not miss messages wants a deeper buffer to ride out bursts. It is set
@@ -422,6 +424,11 @@ def make_subscriber(
     made afterwards.
     """
     sock = get_context().socket(zmq.SUB)
+    # A SUB socket sends nothing but its subscriptions, and sends them all
+    # again to a publisher that comes back; ZMQ drops those past the send
+    # high-water mark without a word (a bot with ~900 subscriptions lost
+    # sim.value at every pm-market-sim restart, X85). No limit.
+    sock.setsockopt(zmq.SNDHWM, 0)
     if rcvhwm is not None:
         sock.setsockopt(zmq.RCVHWM, rcvhwm)
     sock.connect(addr)

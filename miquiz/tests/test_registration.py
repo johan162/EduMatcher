@@ -63,6 +63,7 @@ def test_registration_settings_have_the_design_defaults(db: Connection) -> None:
     assert settings.get(db, "require_approval") is False
     assert settings.get(db, "require_claim_code") is True
     assert settings.get(db, "institution_name") == ""
+    assert settings.get(db, "certificate_signer_name") == ""
     assert settings.get(db, "privacy_notice") == ""
 
 

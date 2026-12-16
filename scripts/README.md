@@ -152,14 +152,16 @@ It will base the GitHub release on the latest tag on `main`
 3. Collects artifacts from `dist/` and `docs/dist/`
 4. Prepares release notes
 5. Creates the GitHub release and uploads the artifacts
-6. Waits for the container-image workflow
+6. Waits for the container-image workflow and retries failed builds up to twice
+   with `publish-images.yml` for the release tag. If images remain unverified,
+   asks whether to continue with the rest of the release, including the web site
 7. Builds the web site for the release (`web_site/build.py --downloads local --strict`) and uploads it with `mkweb.sh`
 
 **Options:**
 - `--help` - Display help message
 - `--pre-release` - Force pre-release mode (same as ticking the pre-release box in the GitHub UI)
 - `--dry-run` - Preview without creating the release
-- `--skip-images` - Do not wait for the container-image workflow
+- `--skip-images` - Do not wait for or retry the container-image workflow
 - `--skip-web` - Do not build or upload the web site
 - `--no-web-upload` - Build the web site but do not upload it
 
@@ -167,6 +169,11 @@ It will base the GitHub release on the latest tag on `main`
 - GitHub CLI installed and authenticated
 - Release artifacts already built in `dist/`
 - Typically run after `mkrelease.sh` and after CI completes successfully
+
+Each image build is allowed `IMAGE_WAIT_MINUTES` (default: 30 minutes).
+A timed-out build is not retried while it might still be running, to avoid
+overlapping publication. Declining the continue prompt (or providing no input)
+stops the script; accepting it leaves an explicit warning and rebuild command.
 
 ### `mkweb.sh` - Web Site Upload
 

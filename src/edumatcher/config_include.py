@@ -44,6 +44,13 @@ _RESERVED_NAMES = frozenset(
 _CREDENTIALS_LOCATION = re.compile(r"^api_gateways\.([^.\[]+)\.credentials\b")
 
 
+#: libyaml's safe loader when PyYAML was built with it: the same resolver,
+#: 19 ms instead of 208 ms for the soak's 150 KB base file, which every
+#: process parses at start for the staleness check and pm-config-deploy parses
+#: twelve times (Config Loading review 2026-12, P1, P2).
+_SAFE_LOADER: Any = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
 class ConfigIncludeError(ValueError):
     """The config or one of its included files cannot be loaded or merged."""
 
@@ -85,9 +92,13 @@ class LoadedConfig:
 
 def _read_mapping(path: Path) -> dict[str, Any]:
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = yaml.load(path.read_text(encoding="utf-8"), Loader=_SAFE_LOADER)
     except OSError as exc:
         raise ConfigIncludeError(f"{path}: cannot read: {exc.strerror}") from exc
+    except UnicodeDecodeError as exc:
+        raise ConfigIncludeError(
+            f"{path}: not UTF-8 text (byte {exc.start}: {exc.reason})"
+        ) from exc
     except yaml.YAMLError as exc:
         raise ConfigIncludeError(f"{path}: not valid YAML: {exc}") from exc
     if raw is None:
@@ -186,9 +197,13 @@ def _merge(
 
 def _read_credentials(path: Path) -> list[Any]:
     try:
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = yaml.load(path.read_text(encoding="utf-8"), Loader=_SAFE_LOADER)
     except OSError as exc:
         raise ConfigIncludeError(f"{path}: cannot read: {exc.strerror}") from exc
+    except UnicodeDecodeError as exc:
+        raise ConfigIncludeError(
+            f"{path}: not UTF-8 text (byte {exc.start}: {exc.reason})"
+        ) from exc
     except yaml.YAMLError as exc:
         raise ConfigIncludeError(f"{path}: not valid YAML: {exc}") from exc
     if raw is None:

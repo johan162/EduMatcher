@@ -24,7 +24,8 @@ wakes, in this order:
    trading.
 2. **Slices due** of a `twap` parent order.
 3. **Protection.** Place, resize or remove the protective orders for each
-   open position (continuous trading only).
+   open position (continuous trading only; a new one only once the symbol
+   has traded since the phase began).
 4. **A decision**, if one is due: the strategy names a symbol, a side, an
    urgency and a size multiplier — an *intent* — or nothing. The execution
    style turns the intent into orders, within the risk limits.
@@ -123,8 +124,11 @@ a halt, so a reopening's reference is the halted book's mid, or else the
 last trade. An order sent during a halt is not swept as stale until the
 symbol has reopened. No combo, basket leg, TWAP slice or protective stop is
 sent for a halted symbol. Prices are
-kept inside the symbol's price collar and quantities inside its order
-limits: an AI trader does not send what the engine would refuse.
+kept inside the symbol's price collar as the engine last published it (on
+`risk.band.<SYMBOL>`, at its start and at every close; until a trader has
+seen one, around the previous close), and quantities inside its order limits.
+A price can still meet a band that moved while the order was on its way, in a
+fast market; such a refusal counts toward the reject breaker like any other.
 
 Three more execution settings, off unless a preset sets them:
 
@@ -158,15 +162,20 @@ applies on top.
 | `stale_price_ticks` | Cancel resting orders this far behind their own side's touch |
 | `protection`, `protection_pct` | Protective orders for open positions, `protection_pct` of the price away |
 
-`protection` is one of `none`, `stop` (a STOP order), `stop_limit`,
-`trailing` (a TRAILING_STOP) or `bracket` (an OCO of a take-profit LIMIT and
-a STOP). It follows the position: a new fill resizes it, a flat position
-removes it.
+`protection` is one of `none`, `stop` (a STOP order), `stop_limit` (a
+STOP_LIMIT; a STOP when its stop lies outside the price collar, where its
+limit would be refused), `trailing` (a TRAILING_STOP) or `bracket` (an OCO of
+a take-profit LIMIT and a STOP). It follows the position: a new fill resizes it, a flat position
+removes it. The close expires the day's protective orders; after the open a
+trader places them again only once the symbol has traded in continuous
+trading, so they are priced off today's market, not yesterday's last trade.
 
 A trader that gets 25 orders refused within 10 seconds pauses for 5 seconds
 — the *reject breaker* — so a misconfigured preset cannot flood the
 exchange with refused orders. A cancel that lost the race with a fill, or an
-order in flight when the market closed, does not count.
+order that was still in flight when the market closed, an auction ended or a
+halt began, does not count; the trader's summary line shows those as
+`raced`.
 
 ## Writing a preset
 

@@ -271,7 +271,7 @@ written as a bare key, as above.
 | `collar` | mapping | none | Per-symbol collar override. [Step 4](#step-4-price-protection). |
 | `circuit_breaker` | mapping | none | Per-symbol circuit-breaker override. [Step 4](#step-4-price-protection). |
 | `order_limits` | mapping | none | Per-order size and value caps. [Step 4](#step-4-price-protection). |
-| `market_maker_quotes` | list | none | Startup quotes. Required once a market maker exists. [Step 5](#step-5-market-makers-and-seeded-liquidity). |
+| `market_maker_quotes` | list | none | Seed quotes, at startup and at every `PRE_OPEN` where none is live, centred on the last trade once the symbol has traded. Required once a market maker exists. [Step 5](#step-5-market-makers-and-seeded-liquidity). |
 
 The symbol universe is fixed when the engine starts. To list a new symbol, edit
 the file, redeploy and restart — see
@@ -375,8 +375,8 @@ participants:
 The collar reference is chosen in this order: persisted `last_buy_price`,
 persisted `last_sell_price`, then the YAML `last_buy_price`, then the YAML
 `last_sell_price`. A symbol with none of the four has no collar active at all.
-A restart on the same business day keeps the day's reference instead, and at
-each close the reference moves to the day's last trade price.
+A restart within the session keeps the day's reference instead, and at each
+close the reference moves to the day's last trade price.
 
 ## Step 3: the trading day
 

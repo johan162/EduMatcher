@@ -72,11 +72,43 @@ type Dict = Record<string, unknown>;
 const isDict = (v: unknown): v is Dict =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
-const asNumber = (v: unknown): number | undefined =>
-  typeof v === "number" ? v : undefined;
+/**
+ * Values present in the file that could not be read, while one file is being
+ * imported: each becomes an import note (config-gui review 2026-12, C1).
+ */
+let unreadable: { value: unknown; want: string }[] | null = null;
 
-const asBool = (v: unknown, fallback: boolean): boolean =>
-  typeof v === "boolean" ? v : fallback;
+const NUMBER_TEXT = /^\s*[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\s*$/;
+
+/**
+ * A number, or a string that is one: the engine's loaders read `"250"` as
+ * 250 (config_coerce.as_int / as_float), so the builder must too, or a file
+ * opened and saved again would change meaning. Anything else that is there
+ * is recorded as unreadable; absent (undefined or null) is not.
+ */
+const asNumber = (v: unknown): number | undefined => {
+  if (typeof v === "number") return v;
+  if (typeof v === "string" && NUMBER_TEXT.test(v)) return Number(v);
+  if (v !== undefined && v !== null) unreadable?.push({ value: v, want: "a number" });
+  return undefined;
+};
+
+/** Booleans only, as config_coerce.as_bool: `"false"` is not false. */
+const asBool = (v: unknown, fallback: boolean): boolean => {
+  if (typeof v === "boolean") return v;
+  if (v !== undefined && v !== null) unreadable?.push({ value: v, want: "true or false" });
+  return fallback;
+};
+
+/** Every path in `raw` whose value is `value` (scalars compare by value). */
+function pathsOf(raw: unknown, value: unknown, at = ""): string[] {
+  if (raw === value) return [at];
+  if (Array.isArray(raw)) return raw.flatMap((v, i) => pathsOf(v, value, `${at}[${i}]`));
+  if (raw !== null && typeof raw === "object") {
+    return Object.entries(raw).flatMap(([k, v]) => pathsOf(v, value, at ? `${at}.${k}` : k));
+  }
+  return [];
+}
 
 const asString = (v: unknown): string | undefined =>
   typeof v === "string" ? v : undefined;
@@ -314,6 +346,26 @@ export function parseYamlToDraft(text: string): ImportResult {
 }
 
 function draftFromMapping(raw: Record<string, unknown>): ImportResult {
+  unreadable = [];
+  try {
+    const result = readMapping(raw);
+    const seen = new Set<string>();
+    for (const { value, want } of unreadable) {
+      for (const path of pathsOf(raw, value)) {
+        if (seen.has(path)) continue;
+        seen.add(path);
+        result.notes.push(
+          `${path}: ${JSON.stringify(value)} is not ${want}, so it was not read; the builder holds its default instead. Set it again before you export.`,
+        );
+      }
+    }
+    return result;
+  } finally {
+    unreadable = null;
+  }
+}
+
+function readMapping(raw: Record<string, unknown>): ImportResult {
   const draft = createBlankDraft();
   const unmapped: string[] = [];
 
