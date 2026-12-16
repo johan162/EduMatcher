@@ -60,19 +60,19 @@ and WP-REL12.
 | 7 | WP-REL07 | Quiz: re-map every question's `book_refs` to the split operator-guide paths; quizgen validation for refs that resolve to nothing | 0 unresolved refs; a test that fails on a dangling ref | ☑ 2026-12-16 |
 | 8 | WP-REL08 | Re-run training guide chapters 01–05 and 08–15 against the current code (container run, as the 2026-11-19 pass did) | Every command runs as printed; doc fixes recorded in the training review | ☑ 2026-12-16 |
 | 9 | WP-REL09 | Clean-History plan §3 R1–R10, test-first: `mkrelease.sh` D3 (`--no-ff` merge to main, R2 "nothing to release" guard after the fetch, `--ff-only` back); tag message from the CHANGELOG section with `--cleanup=verbatim`; exact tag-exists check; coverage 85 in `ci.yml`, `Makefile`, `mkbld.sh`, `mkrelease.sh` (D5); help, WORKFLOW and Phase 5 text; `mkghrelease.sh` `describe --match 'v[0-9]*'`; `test_mkrelease.py`; the release-process chapter | R9's tests fail first, then pass. The modified `mkrelease.sh` itself, run twice against a throwaway bare remote (`gh` stubbed on PATH, `.venv` symlinked, `dist/` present), leaves main == develop, `0 0`, with `###` headings in the tag. Full suite, `make _check` | ☐ |
-| 10 | WP-REL10 | 1.0.0 release notes draft (what 1.0 contains, supported deployment, known 1.x items incl. L039). CHANGELOG stays Johan's | Draft ready for Johan to edit | ☐ |
-| 11 | WP-REL11 | Clean-History plan §4 steps 0–13, run by Johan: reset to one root commit (0.92.0), bump and release **1.0.0rc1** as the first release of the new history (TestPyPI, images without `latest`), flatten gh-pages, rulesets, local cleanup, then miquiz 0.4.2 (D6, D8) | Clean-History §5 "after rc1" checks all pass; the miquiz installer finds `miquiz-v0.4.2` | ☐ |
+| 10 | WP-REL10 | 1.0.0 release notes draft (what 1.0 contains, supported deployment, known 1.x items incl. L039). CHANGELOG stays | Draft ready to edit | ☐ |
+| 11 | WP-REL11 | Clean-History plan §4 steps 0–13, run manually; reset to one root commit (0.92.0), bump and release **1.0.0rc1** as the first release of the new history (TestPyPI, images without `latest`), flatten gh-pages, rulesets, local cleanup, then miquiz 0.4.2 (D6, D8) | Clean-History §5 "after rc1" checks all pass; the miquiz installer finds `miquiz-v0.4.2` | ☐ |
 | 12 | WP-REL12 | rc gate on 1.0.0rc1: image `tools/soak/build-image.sh rc1` from the rc1 commit, 7 h soak with an engine kill (criteria as §22 of the Midnight workplan, without the market-sim items), full docs/PDF build, Quick Start on the TestPyPI package. Then 1.0.0 by the normal routine (bump, CHANGELOG, `mkbld.sh`, commit, `mkrelease.sh major`, `mkghrelease.sh`) | 53/53 + 6 INFO, criteria met, docs build clean; Clean-History §5 "after 1.0.0" checks pass | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
 free. WP-REL11 needs every earlier WP committed (the root commit is the
-tree of `develop` at that moment), changes GitHub and is run by Johan.
+tree of `develop` at that moment), changes GitHub and is run manually
 WP-REL12 needs the host free for the soak.
 
 ## 4. Outcomes
 
-**WP-REL01 (2026-12-16).** Each R-D5 decision now reads "confirmed by Johan
+**WP-REL01 (2026-12-16).** Each R-D5 decision now reads "confirmed 
 2026-12-16 (v1.0 release plan R-D5)": the Models review (status, §7), the
 Opctl review (status, §7, and WP-OPC's entrypoint change, which tolerates a
 `pm-opctl-cli start` exit 1), the Admin Commands review (status, §7), the
@@ -118,8 +118,7 @@ raised a bare `OverflowError`/`ValueError` on inf/nan).
 **WP-REL03 (2026-12-16).** CR05 reviewed:
 `reviews/EduMatcher-Config-Loading-Review-2026-12.md`. One High: the
 compiled artifact copied every API key in plaintext and was written `0644`
-even when `api_keys.yaml` was `0600`. Q1 and Q2 were taken as recommended
-by Johan. WP-CFL01–06 done:
+even when `api_keys.yaml` was `0600`. 
 - the artifact and the installed YAML now follow the most private source
   file;
 - unreadable and non-UTF-8 sources and artifacts give one-line errors, and
@@ -134,8 +133,8 @@ New For-Later L046 (store key digests, 1.x). Full suite 17 744 passed,
 2 skipped.
 
 **WP-REL04 (2026-12-16).** CR06 reviewed:
-`reviews/EduMatcher-Dash-GUI-Review-2026-12.md`. Johan took Q1 as
-recommended. WP-DSH01–04 are done:
+`reviews/EduMatcher-Dash-GUI-Review-2026-12.md`. 
+WP-DSH01–04 are done:
 - The Participants row's lanes now come from a new `/api/connections`:
   every connection event in the range plus each participant's state at its
   start. Before, they came from the newest 1 000 events, and on a week of
