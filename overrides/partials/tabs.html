@@ -6,9 +6,14 @@
 -#}
 {% import "partials/tabs-item.html" as item with context %}
 
-{#- label -> the exact titles (from book.toml) of the entries it collects. -#}
+{#- label -> the exact titles (from book.toml), in dropdown order. -#}
+{% set operator_labels = {
+  "Operator's Guide, Volume 1: Platform Setup": "Operator's Guide: VI: Setup",
+  "Operator's Guide, Volume 2: Running a Market": "Operator's Guide: VII: Market",
+  "Operator's Guide, Volume 3: Gateways, Audit and Recovery": "Operator's Guide: VII: Gateways",
+} %}
 {% set groups = [
-  ("Guide", ["Quick Start Guide", "Participant Guide", "Operator's Guide", "Architecture and Developer Guide"]),
+  ("Guide", ["Quick Start Guide", "Participant Guide", "Architecture and Developer Guide"] + (operator_labels | list)),
   ("References", ["Reference Manual", "Protocols and Clients"]),
 ] %}
 
@@ -26,7 +31,11 @@
           {% endfor %}
           {% if matched.group %}
             {% set label, titles = matched.group %}
-            {{ item.render_group(label, nav.items | selectattr("title", "in", titles) | list) }}
+            {% set members = namespace(items=[]) %}
+            {% for title in titles %}
+              {% set members.items = members.items + (nav.items | selectattr("title", "equalto", title) | list) %}
+            {% endfor %}
+            {{ item.render_group(label, members.items, operator_labels) }}
             {% set ns.done = ns.done + titles %}
           {% else %}
             {{ item.render(nav_item) }}
