@@ -17,14 +17,14 @@ behaves.
 
 After this book you can:
 
-1. start a complete simulated exchange — 300 shares, 100 AI traders, a
-   market maker, news — with one command, and leave it running for weeks;
+1. start a complete simulated exchange (300 shares, 100 AI traders, a
+   market maker, news) with one command, and leave it running for weeks;
 2. explain how a price on the exchange can be *wrong*, what the true value
    behind it is, and how trading discovers it;
 3. read the news and rumours the market model publishes, and publish your
    own to move the market in front of a class;
-4. change how the traders behave — calmer, wilder, faster to react, more
-   or less informed — and know which setting does what;
+4. change how the traders behave (calmer, wilder, faster to react, more
+   or less informed) and know which setting does what;
 5. run the calendar faster than real time, so a month of trading passes in
    a day;
 6. watch all of it with the browser applications and the command-line tools.
@@ -102,8 +102,8 @@ capacity at the larger sizes has not been validated yet. See
 - Output shown in a plain block is what you should see. Prices, times and
   counts will differ on your machine: the market is random, and so is the
   moment you look at it.
-- Every number this book quotes about the simulation — how far prices stray,
-  how much disk a day takes, how much CPU it needs — was measured on the
+- Every number this book quotes about the simulation (how far prices stray,
+  how much disk a day takes, how much CPU it needs) was measured on the
   set-up it describes. Where a number depends on your machine, the book
   says on what it was measured.
 - `!!! tip`, `!!! note` and `!!! warning` boxes hold advice you can skip on a

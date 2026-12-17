@@ -21,12 +21,12 @@ a real exchange.
 
 That makes it useful for three kinds of learning:
 
-- **Market microstructure** — what happens inside an order book, why auctions
+- **Market microstructure**: what happens inside an order book, why auctions
   exist, and how spreads, time priority, market makers and risk controls shape
   a market.
-- **Exchange operations** — how to configure a trading venue, start it, run a
+- **Exchange operations**: how to configure a trading venue, start it, run a
   trading day, watch it and find out afterwards what happened.
-- **Protocol and system design** — how order entry, market data, post-trade
+- **Protocol and system design**: how order entry, market data, post-trade
   feeds, logging and recovery are separated in a system of cooperating
   processes.
 
@@ -35,7 +35,7 @@ not get in the way of learning: authentication is minimal, there is no member
 and user hierarchy, and there is no standby system or other fault tolerance.
 The Reference Manual's
 [Known Limitations](../../reference-manual/90-backmatter/020-known-limitations.md)
-lists the rest. EduMatcher is for teaching and experimenting — **never use it
+lists the rest. EduMatcher is for teaching and experimenting: **never use it
 for real money**.
 
 !!! note "MarketSim or EduMatcher?"
@@ -84,8 +84,7 @@ browser displays. The container installation in the next chapter starts all
 of them for you with one command.
 
 Why split it up this way? Real exchanges do, for the same reasons: each part
-can fail, restart or be replaced without stopping the others, and the engine —
-the part that must be correct and fast — stays small. The Architecture and
+can fail, restart or be replaced without stopping the others, and the engine, the part that must be correct and fast, stays small. The Architecture and
 Developer Guide tells that story in
 [Architecture](../../architecture-and-development/part-1-architecture/010-architecture-overview.md).
 
@@ -101,7 +100,7 @@ and the deployed configuration in
 |---|---|
 | **Engine** | `pm-engine`, the one program that owns all order books and matches orders. If the engine is not running, nothing trades. |
 | **Symbol** | A tradeable instrument, such as `AAPL`. Each symbol has its own order book, its own price step (the *tick size*) and its own risk settings. |
-| **Participant** | Anyone who connects to trade or to operate: a student, a bot, the instructor. Each has an ID such as `TRADER01` and a **role** — `TRADER`, `MARKET_MAKER` or `ADMIN` — that decides what it may do. On the wire and in the consoles, the participant ID is also called the **gateway ID**. |
+| **Participant** | Anyone who connects to trade or to operate: a student, a bot, the instructor. Each has an ID such as `TRADER01` and a **role** (`TRADER`, `MARKET_MAKER` or `ADMIN`) that decides what it may do. On the wire and in the consoles, the participant ID is also called the **gateway ID**. |
 | **Session phase** | Where the trading day is: `PRE_OPEN`, `OPENING_AUCTION`, `CONTINUOUS`, `CLOSING_AUCTION` or `CLOSED` (plus phases for halts). Orders are treated differently in each. |
 | **Deployed configuration** | One configuration file describes the whole exchange: its symbols, participants, trading day and rules. You edit it as YAML and *deploy* it; every program then reads the same compiled copy. |
 
@@ -109,7 +108,7 @@ Two more ideas matter once you start looking at results:
 
 - **Events are not records.** The engine *announces* what happens as it
   happens. Recorder programs such as `pm-stats`, `pm-clearing` and `pm-audit`
-  turn those announcements into files and databases — but only while they are
+  turn those announcements into files and databases, but only while they are
   running. Anything that happens while a recorder is stopped is not in its
   records.
 - **Inside and outside are separate.** The `pm-*` programs talk to each other

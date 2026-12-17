@@ -5,12 +5,12 @@
 A DCF applies the time value of money to the forecast. Here it is on a small
 company, with round numbers, before looking at what `pm-valuation` adds.
 
-**Step 1 — Forecast the free cash flows.** Five years: −20, −5, 10, 25, 35
+**Step 1: Forecast the free cash flows.** Five years: −20, −5, 10, 25, 35
 (millions). The early losses are typical of a growing company.
 
-**Step 2 — Choose the discount rate.** 12%.
+**Step 2: Choose the discount rate.** 12%.
 
-**Step 3 — Discount each year.**
+**Step 3: Discount each year.**
 
 | Year | FCFF | Discount factor at 12% | Present value |
 |---:|---:|---:|---:|
@@ -21,7 +21,7 @@ company, with round numbers, before looking at what `pm-valuation` adds.
 | 5 | 35 | 0.5674 | 19.86 |
 | | | **Sum, years 1–5** | **21.02** |
 
-**Step 4 — Add a terminal value.** The company does not stop after year 5.
+**Step 4: Add a terminal value.** The company does not stop after year 5.
 Assume its cash flow grows at 3% a year for ever from then on. With the growing
 perpetuity formula, the value at the end of year 5 of all later years is the
 **terminal value**:
@@ -32,9 +32,9 @@ $$
 
 It is worth $400.56 \times 0.5674 = 227.29$ today.
 
-**Step 5 — Enterprise value.** $21.02 + 227.29 = 248.31$ million.
+**Step 5: Enterprise value.** $21.02 + 227.29 = 248.31$ million.
 
-**Step 6 — Bridge to value per share.** With 50 m cash, 20 m debt and 10 m
+**Step 6: Bridge to value per share.** With 50 m cash, 20 m debt and 10 m
 shares: $(248.31 + 50 - 20) / 10 = 27.83$ per share.
 
 !!! warning "Most of the value is in the far future"

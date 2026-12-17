@@ -10,7 +10,7 @@
     - How to read the Risk Summary to confirm your intended risk posture
 
 
-## Why a Config Verifier?
+## Why a config verifier?
 
 `engine_config.yaml` (see [The Configuration Workflow](010-the-configuration-workflow.md) for the full
 guide and [App Config Spec](../../reference-manual/part-3-configuration/030-formal-specification.md) for the normative field
@@ -24,8 +24,8 @@ Getting all of this right by hand is error-prone.
 The current engine loader (`load_engine_config()`) reports only the *first* hard
 error it encounters before aborting.  This means operators spend time in a
 trial-and-error loop: edit the file, start the engine, read a terse `ValueError`,
-fix one problem, repeat.  There is also no concept of advisory warnings — a
-valid config that quietly uses defaults the operator did not intend is accepted
+fix one problem, repeat.  There is also no concept of advisory warnings: a
+valid config that silently uses defaults the operator did not intend is accepted
 without comment.
 
 `pm-cverifier` is a standalone, **read-only** tool that inspects a config file
@@ -35,7 +35,7 @@ deeply and produces a human-friendly report covering:
 - every hard error that `pm-config-deploy` would refuse the file for, plus
   additional ones: the verifier finishes by running the same loaders, so a
   file it passes without an `ERROR` compiles
-- completeness gaps — settings that are missing but probably should be present
+- completeness gaps: settings that are missing but probably should be present
 - advisory suggestions for settings that are valid but likely to surprise
 - a plain-English **Risk Summary** that shows what risk controls are actually active
 - an overall `OK` / `WARNING` / `ERROR` verdict
@@ -117,10 +117,10 @@ flowchart TD
 
 | Layer            | Severity      | What it checks                                          |
 |------------------|---------------|---------------------------------------------------------|
-| 1 — YAML Syntax  | ERROR         | File readable, valid YAML, top-level is a mapping       |
-| 2 — Schema       | ERROR         | Required keys, correct types, in-range values           |
-| 3 — Semantic     | ERROR or WARN | Cross-field consistency, referential integrity          |
-| 4 — Completeness | ERROR, WARN or INFO | Missing-but-recommended settings, default-value notices; ERROR (`C008`) where a process would refuse to start |
+| 1: YAML Syntax  | ERROR         | File readable, valid YAML, top-level is a mapping       |
+| 2: Schema       | ERROR         | Required keys, correct types, in-range values           |
+| 3: Semantic     | ERROR or WARN | Cross-field consistency, referential integrity          |
+| 4: Completeness | ERROR, WARN or INFO | Missing-but-recommended settings, default-value notices; ERROR (`C008`) where a process would refuse to start |
 
 
 ## Understanding the Output
@@ -166,11 +166,11 @@ Verdict:  ⚠ 1 WARNING, 2 ADVISORIES — engine can start but review warnings
 
 Every finding has:
 
-1. A **check code** (e.g. `M013`) — use this to look up the exact condition in
+1. A **check code** (e.g. `M013`): use this to look up the exact condition in
    the check catalogue below.
-2. A **severity** — `ERROR`, `WARN`, or `INFO`.
-3. A **message** — one sentence naming the problem and the exact field.
-4. A **suggestion** — a concrete fix, including a YAML snippet where useful.
+2. A **severity**: `ERROR`, `WARN`, or `INFO`.
+3. A **message**: one sentence naming the problem and the exact field.
+4. A **suggestion**: a concrete fix, including a YAML snippet where useful.
 
 ### JSON output (`--format json`)
 
@@ -198,7 +198,7 @@ reporting scripts.
 
 ## Check Catalogue
 
-### Layer 1 — YAML Syntax (`Y001`–`Y005`)
+### Layer 1: YAML Syntax (`Y001`–`Y005`)
 
 | Code   | Condition                           |
 |--------|-------------------------------------|
@@ -208,7 +208,7 @@ reporting scripts.
 | `Y004` | Top-level document is not a mapping |
 | `Y005` | An `include:` list is invalid or an included file is missing, unreadable, not valid YAML or clashes with another file; the message names the file (see [Splitting the file](005-the-configuration-file.md#splitting-the-file-with-include)) |
 
-### Layer 2 — Schema (`S001`–`S133`)
+### Layer 2: Schema (`S001`–`S133`)
 
 **Top-level structure**
 
@@ -239,8 +239,7 @@ reporting scripts.
 `symbols.<SYMBOL>.collar` and `symbols.<SYMBOL>.circuit_breaker.levels` are
 inline per-symbol overrides that the engine loader validates just as strictly
 as the top-level `risk_controls.levels.*.collar` and
-`circuit_breaker_defaults.levels` sections (`S030`–`S033`, `S041`–`S042`) —
-these codes cover the per-symbol equivalents. `order_limits` has no level-scope
+`circuit_breaker_defaults.levels` sections (`S030`–`S033`, `S041`–`S042`): these codes cover the per-symbol equivalents. `order_limits` has no level-scope
 equivalent at all: `S114`–`S116` are the only value checks, and `S117` refuses
 the key if it appears on a risk level.
 
@@ -298,7 +297,7 @@ the key if it appears on a risk level.
 | `S040` | `risk_controls.default_level` references an undefined level |
 | `S041` | `collar.static_band_pct` not in `(0, 1)`                    |
 | `S042` | `collar.dynamic_band_pct` not in `(0, 1)`                   |
-| `S117` | `risk_controls.levels.<LEVEL>.order_limits` is present — order limits are a per-symbol control and are not supported here |
+| `S117` | `risk_controls.levels.<LEVEL>.order_limits` is present: order limits are a per-symbol control and are not supported here |
 
 **Indices (`indices`)**
 
@@ -348,9 +347,9 @@ Applied to both `circuit_breaker_defaults.reopening` and each
 | `S107` | `reopening.expansions` is not a non-empty list, or an entry is not a mapping |
 | `S108` | `reopening.expansions[].widen_pct` is missing or outside `(0, 1)`         |
 | `S109` | `reopening.expansions[].min_duration_ns` is missing or not `> 0`          |
-| `S110` | `reopening.random_seed` is set on a symbol — it is engine-wide and belongs in `circuit_breaker_defaults` |
+| `S110` | `reopening.random_seed` is set on a symbol: it is engine-wide and belongs in `circuit_breaker_defaults` |
 | `S111` | `reopening.random_end_max_ns` is not an integer `>= 0`                    |
-| `S112` | `reopening.expansions` is set on a symbol — the ladder is exchange-wide and belongs in `circuit_breaker_defaults` |
+| `S112` | `reopening.expansions` is set on a symbol: the ladder is exchange-wide and belongs in `circuit_breaker_defaults` |
 
 `S110` and `S112` are errors rather than warnings because both keys would
 otherwise be accepted, stored and then ignored. The random-end generator is one
@@ -377,14 +376,14 @@ exactly as if it were not.
 |--------|--------------------------------------------------------|
 | `S078` | A price is not a whole multiple of its symbol's tick size |
 
-`S078` covers every price in the file — `last_buy_price`, `last_sell_price`,
+`S078` covers every price in the file: `last_buy_price`, `last_sell_price`,
 `market_maker_quotes[n].bid_price`/`ask_price`, and
 `market_maker_combos[n].legs[m].price`/`stop_price`. Each is display money the
 engine converts to integer ticks as it loads, and it refuses one it cannot
 represent rather than rounding it. A combo leg is checked against its own
 symbol's `tick_decimals`, not the combo's first leg: the legs of one combo
 trade different instruments, which need not share a tick size. The check
-stands down for a symbol whose `tick_decimals` is itself invalid — `S010`
+stands down for a symbol whose `tick_decimals` is itself invalid: `S010`
 reports that, and there is no grid to check against until it is fixed.
 
 **Engine loader backstop**
@@ -401,7 +400,7 @@ only restate one already reported. It is counted in the Semantic line.
 
 A key written with no value (`bid_price:` on its own, which YAML reads as
 `null`) is not the same as a missing key: the loaders refuse it. The field's
-own check reports it as "has no value (null)" — for example `S014` for the
+own check reports it as "has no value (null)": for example `S014` for the
 `null` price stubs `pm-config-gen` writes for a market maker.
 
 **API gateway sections**
@@ -411,7 +410,7 @@ own check reports it as "has no value (null)" — for example `S014` for the
 | `S080` | `api_gateways` section fails runtime-loader validation |
 
 `S080` also covers the case where the config uses the unsupported singular
-key `api_gateway` instead of `api_gateways` — see the [App Config Spec](../../reference-manual/part-3-configuration/030-formal-specification.md)
+key `api_gateway` instead of `api_gateways`: see the [App Config Spec](../../reference-manual/part-3-configuration/030-formal-specification.md)
 (CV15), which documents that rejection as a normative rule.
 
 The verifier accepts multiple named API gateway entries, including a separate
@@ -491,12 +490,12 @@ value or a non-integer type, never on `0`.
 `S102` and `S103` cover the two LALF-PS rules that involve more than one
 field, and both are conditions `pm-log-srv` refuses to start on:
 
-- **`S102`** — `pm-log-srv` binds three listeners: LALF/TCP on `port`, and
+- **`S102`**: `pm-log-srv` binds three listeners: LALF/TCP on `port`, and
   the LALF-PS ZeroMQ `PUB`/`PULL` sockets on `pub_port`/`pull_port`. The
   check compares *effective* values, applying each field's own default when
   the key is omitted, so writing `pub_port: 5600` collides with the default
   LALF port just as surely as two explicit duplicates would.
-- **`S103`** — `max_lease_sec` is the ceiling applied to a subscriber's
+- **`S103`**: `max_lease_sec` is the ceiling applied to a subscriber's
   requested `lease_sec`. A ceiling below the server's own default lease
   would make that default unreachable, which is incoherent rather than
   merely unusual.
@@ -524,7 +523,7 @@ The rules that relate two `monitor` fields are semantic checks (`M029`,
 See [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md#configuration)
 for what these fields do.
 
-### Layer 3 — Semantic (`M001`–`M033`)
+### Layer 3: Semantic (`M001`–`M033`)
 
 `M014` is currently emitted during the schema pass because CB threshold ordering
 is validated while parsing `circuit_breaker_defaults`.
@@ -547,7 +546,7 @@ is validated while parsing `circuit_breaker_defaults`.
 | `M014` | WARN     | `circuit_breaker_defaults.levels` not listed in ascending order of `price_shift_pct` |
 | `M015` | ERROR    | Combo leg references symbol not in `symbols`                  |
 | `M017` | WARN     | `balf_gateway.heartbeat_timeout_sec <= heartbeat_interval_sec` |
-| `M018` | ERROR    | Two configured listeners are bound to the same port. Covers `alf_gateway`, `balf_gateway`, `post_trade_gateway`, `market_data_gateway`, `dc_gateway`, every `api_gateways.<name>`, `monitor.pull_port`/`pub_port` (counted even when the `monitor` block is absent, since `pm-monitor` then binds 5610/5611; skipped only for `enabled: false`), and all three of `log_server`'s own ports — `port` (LALF/TCP) plus `pub_port`/`pull_port` (LALF-PS), the latter two skipped when `pubsub_enabled: false` since a disabled interface binds nothing. Each of these is also checked against the fixed listeners that are not configured in `engine_config.yaml` — the engine's 5555–5557, pm-market-sim's 5553/5554, pm-index's 5558/5559 and the health ping ports 5561–5564 — using any `EDUMATCHER_*_PORT` override in the verifier's environment |
+| `M018` | ERROR    | Two configured listeners are bound to the same port. Covers `alf_gateway`, `balf_gateway`, `post_trade_gateway`, `market_data_gateway`, `dc_gateway`, every `api_gateways.<name>`, `monitor.pull_port`/`pub_port` (counted even when the `monitor` block is absent, since `pm-monitor` then binds 5610/5611; skipped only for `enabled: false`), and all three of `log_server`'s own ports: `port` (LALF/TCP) plus `pub_port`/`pull_port` (LALF-PS), the latter two skipped when `pubsub_enabled: false` since a disabled interface binds nothing. Each of these is also checked against the fixed listeners that are not configured in `engine_config.yaml` (the engine's 5555–5557, pm-market-sim's 5553/5554, pm-index's 5558/5559 and the health ping ports 5561–5564) using any `EDUMATCHER_*_PORT` override in the verifier's environment |
 | `M019` | ERROR    | `mm_obligation_defaults.symbols` references an unknown symbol |
 | `M020` | ERROR    | MM seed `gateway_id` exists but is not a `MARKET_MAKER` gateway |
 | `M021` | ERROR    | A `schedule` time value isn't a quoted `"HH:MM"` string (e.g. YAML mis-parsed it as a sexagesimal integer) |
@@ -557,20 +556,20 @@ is validated while parsing `circuit_breaker_defaults`.
 | `M025` | ERROR    | `schedule` phases don't form a legal transition chain starting from `CLOSED` |
 | `M026` | WARN     | `locale.country` is not recognised by the `holidays` package (`pm-scheduler` falls back to Sweden at runtime) |
 | `M027` | ERROR    | `schedule` has an unknown top-level key (valid keys: `weekdays`, `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`, `weekend`, `holidays`) |
-| `M028` | ERROR    | `schedule` specifies both `weekend` and an individual `sat`/`sun` block — use one or the other |
+| `M028` | ERROR    | `schedule` specifies both `weekend` and an individual `sat`/`sun` block: use one or the other |
 | `M029` | ERROR    | A `monitor.thresholds` band is in the wrong order: `warn` must be strictly below `crit`, except `disk_free_pct`, where a lower value is worse and `warn` must be strictly above `crit` |
 | `M030` | ERROR    | `monitor.hung_after_sec` is not greater than `monitor.beacon_interval_sec` |
 | `M031` | WARN     | `monitor.bind_address` is neither a wildcard nor `monitor.host` (loopback on both sides counts as a match): every process sends its beacons to `host`, where pm-monitor may not be listening. A warning because `EDUMATCHER_GATEWAY_BIND_HOST` overrides the bind address at run time |
 | `M032` | WARN     | An `api_gateways` section has no read-only API credential (`gateway_id: null`): pm-dash has no session schedule, terminal-gui no history and book-gui no data. A file without `api_gateways` is not warned |
 | `M033` | ERROR    | `idle_timeout_sec` is not more than twice `heartbeat_interval_sec` in `post_trade_gateway`, `market_data_gateway` or `dc_gateway` (an omitted field is checked at its default). The gateway's own heartbeats keep a reading client from timing out, so a timeout this close to the interval drops healthy quiet sessions |
 
-### Layer 4 — Completeness (`C001`–`C013`)
+### Layer 4: Completeness (`C001`–`C013`)
 
 `C010` is emitted during the semantic pass (Layer 3) but kept in the `C` code
 family because it is an operational-completeness warning. `C005` is reserved
 and not currently emitted: an `MM` gateway with no `mm_obligation_defaults` at
 all is deliberately left quiet (confirmed by
-`test_c005_mm_gw_no_obligation_defaults_is_quiet` in the test suite) — only
+`test_c005_mm_gw_no_obligation_defaults_is_quiet` in the test suite): only
 `C006` (obligations defined but `enforce_mm_obligation: false`) fires.
 
 | Code   | Severity | Condition                                                           |
@@ -605,7 +604,7 @@ With `--strict`, exit code `2` is returned for any warning, so CI will fail fast
 rather than silently deploying a misconfigured exchange.
 
 
-## The Risk Summary
+## The risk summary
 
 The Risk Summary is always printed at the end of the text report (and included in
 the `risk_summary` key of JSON output).  It answers: *"What does this config
@@ -641,7 +640,7 @@ symbol has a breaker, so no symbol will be halted), and `loaded` (`false` for
 the best-effort reading).
 
 
-## Relationship to Other Tools
+## Relationship to other tools
 
 | Tool                             | Purpose                                             |
 |----------------------------------|------------------------------------------------------|

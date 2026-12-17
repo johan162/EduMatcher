@@ -2,7 +2,7 @@
 
 ## Objective
 
-Learn to modify resting orders — change price, quantity, or both — and
+Learn to modify resting orders (change price, quantity, or both) and
 understand how amendments affect queue priority.
 
  
@@ -17,13 +17,13 @@ understand how amendments affect queue priority.
 - Exchange running with two-sided liquidity from previous chapters
     (manual MM gateways or `pm-mm-bot`).
 - `TRADER01`, `TRADER02`, the operator console and the `MM_AAPL_01` console
-  (Exercise 7 uses it) connected to the current engine — restart any that
+  (Exercise 7 uses it) connected to the current engine: restart any that
   were open before the last engine restart.
 - The market open in `CONTINUOUS`.
 
  
 
-## Exercise 1: Place a Resting Order to Amend
+## Exercise 1: Place a resting order to amend
 
 ```
 [TRADER01]> NEW|SYM=MSFT|SIDE=BUY|TYPE=LIMIT|QTY=300|PRICE=419.50|TIF=DAY|TAG=AMD-ORDER-001
@@ -42,7 +42,7 @@ useful when several changes are outstanding for the same order.
 
  
 
-## Exercise 2: Amend Quantity Down
+## Exercise 2: Amend quantity down
 
 Reduce the order to 200 shares:
 
@@ -53,7 +53,7 @@ Reduce the order to 200 shares:
 Expected: `AMENDED <order_id>  price=419.50 qty=200 remaining=200 rtag=AMD-DOWN-001`. There is no `(priority reset)` note, because priority was kept.
 
 !!! note "Priority preserved"
-    Reducing quantity does **not** lose time priority — your order keeps its
+    Reducing quantity does **not** lose time priority: your order keeps its
     place in the queue.
 
     Why: you are not jumping ahead of anyone; you are only reducing your own
@@ -63,7 +63,7 @@ Expected: `AMENDED <order_id>  price=419.50 qty=200 remaining=200 rtag=AMD-DOWN-
 
  
 
-## Exercise 3: Amend Price
+## Exercise 3: Amend price
 
 Move the order to a more aggressive price:
 
@@ -74,7 +74,7 @@ Move the order to a more aggressive price:
 Expected: `AMENDED <order_id>  price=419.70 qty=200 remaining=200 (priority reset) rtag=AMD-PRICE-001`.
 
 !!! warning "Priority lost"
-    A price change **always** loses time priority — the order moves to the back
+    A price change **always** loses time priority: the order moves to the back
     of the queue at the new price level.
 
     Why: a new price is treated as a new offer, so queue fairness requires
@@ -83,8 +83,7 @@ Expected: `AMENDED <order_id>  price=419.70 qty=200 remaining=200 (priority rese
 !!! info "What 'time priority' actually means: `arrival_seq`, not `timestamp`"
     Queue order is decided by **`arrival_seq`**, a counter the *engine*
     assigns the moment it admits an order or a re-priced/re-queued amendment.
-    It is **not** the `timestamp` field the client sends with the order —
-    that field just records when the client says it built the order, and the
+    It is **not** the `timestamp` field the client sends with the order: that field just records when the client says it built the order, and the
     book never uses it to decide who goes first. "Losing priority" on this
     page always means "the engine assigned a new `arrival_seq`," never "the
     timestamp changed." See
@@ -95,7 +94,7 @@ Expected: `AMENDED <order_id>  price=419.70 qty=200 remaining=200 (priority rese
 
  
 
-## Exercise 4: Amend Both Price and Quantity
+## Exercise 4: Amend both price and quantity
 
 ```
 [TRADER01]> AMEND|ID=<order_id>|PRICE=419.60|QTY=150|RTAG=AMD-BOTH-001
@@ -105,7 +104,7 @@ Expected: `AMENDED <order_id>  price=419.70 qty=200 remaining=200 (priority rese
 
  
 
-## Exercise 5: Attempt an Invalid Amendment
+## Exercise 5: Attempt an invalid amendment
 
 Try setting quantity to zero:
 
@@ -129,7 +128,7 @@ Expected: `REJECTED INVALID123 code=ORDER_NOT_FOUND rtag=AMD-MISSING-001  Order 
 
  
 
-## Exercise 6: Amend After Partial Fill
+## Exercise 6: Amend after partial fill
 
 To amend a partially filled order you first need one. TSLA is a good symbol for
 it, as long as you control exactly what is resting there. From the operator
@@ -167,19 +166,19 @@ console clear it (this cancels every order and quote on TSLA, and stop any
    Expected: `AMENDED … price=250.00 qty=700 remaining=500 (priority reset)`.
 
 !!! note
-    The new qty must be **strictly greater than** the already-filled quantity. Setting it equal to the filled quantity is rejected — use `CANCEL` if you want the remainder gone. You cannot amend below
+    The new qty must be **strictly greater than** the already-filled quantity. Setting it equal to the filled quantity is rejected: use `CANCEL` if you want the remainder gone. You cannot amend below
     what has already been executed.
 
 :material-checkbox-blank-outline: **Checkpoint:** the amendment to 700 is accepted on the partially filled order, and the two amendments at or below the filled quantity are rejected.
 
  
 
-## Exercise 7: See Queue Priority Change
+## Exercise 7: See queue priority change
 
 The rules below are easy to state and easy to disbelieve. This exercise makes
 them visible, using two traders queued at the same price.
 
-**Step 0 — start from an empty book.** Anything already resting on AAPL at
+**Step 0: start from an empty book.** Anything already resting on AAPL at
 a better price would trade first and spoil the experiment, so clear the
 symbol from the operator console (this cancels every order and quote on it)
 and stop any `pm-mm-bot` quoting AAPL:
@@ -190,10 +189,10 @@ and stop any `pm-mm-bot` quoting AAPL:
 
 The seller in this exercise is the market maker's console, `MM_AAPL_01`. A
 market maker may send ordinary orders too, and using a third participant
-keeps either trader from selling into its own bid — a *self-trade*, which
+keeps either trader from selling into its own bid: a *self-trade*, which
 real exchanges prevent.
 
-**Step 1 — build a queue.** From `TRADER01`, then `TRADER02`, place the same
+**Step 1: build a queue.** From `TRADER01`, then `TRADER02`, place the same
 buy at the same price. `TRADER01` is now *ahead* in the queue because it
 arrived first:
 
@@ -208,7 +207,7 @@ Confirm both are resting at 149.50 in the operator console:
 [GW_ADMIN|ADMIN]> BOOK|SYM=AAPL
 ```
 
-**Step 2 — reduce quantity and prove priority survives.** From `TRADER01`,
+**Step 2: reduce quantity and prove priority survives.** From `TRADER01`,
 amend *down* to 50:
 
 ```
@@ -224,7 +223,7 @@ Now sell 50 into the bid:
 Because `TRADER01` kept its place, `TRADER01` is filled and `TRADER02` is
 untouched. Check who filled with `ORDERS` on each trader console.
 
-**Step 3 — increase quantity and prove priority is lost.** Clear the book
+**Step 3: increase quantity and prove priority is lost.** Clear the book
 again so step 2's leftovers (TRADER02's untouched bid is still there, and
 already first in line) cannot decide the outcome, then rebuild the queue
 exactly as in step 1:
@@ -271,7 +270,7 @@ below rather than taking it on trust.
 | Change | Priority Impact | Why |
 |--------|----------------|-----|
 | Quantity down | Priority preserved (`arrival_seq` unchanged) | You are asking for less; nobody behind you is disadvantaged |
-| Quantity up | Priority lost (new `arrival_seq`) | The extra quantity never queued — keeping your slot would jump it ahead of orders that arrived earlier |
+| Quantity up | Priority lost (new `arrival_seq`) | The extra quantity never queued: keeping your slot would jump it ahead of orders that arrived earlier |
 | Price change (any direction) | Priority lost (new `arrival_seq`) | A different price is a different queue |
 | Both price and qty | Priority lost (new `arrival_seq`) | As above |
 

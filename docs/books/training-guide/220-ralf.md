@@ -97,7 +97,7 @@ pm-config-gen \
   --output engine_config.yaml --force
 ```
 
-!!! note "Back up, check, deploy — then restart"
+!!! note "Back up, check, deploy: then restart"
     This chapter starts from a fresh configuration (its operator is `OPS01`),
     and `--force` replaces your `engine_config.yaml`: save a copy first if you
     want to come back to it (`cp engine_config.yaml engine_config.before-ch23.yaml`).
@@ -270,7 +270,7 @@ Expected behavior:
 
  
 
-## Support Libraries and Example Clients
+## Support libraries and example clients
 
 Reference implementations used in this training chapter:
 
@@ -311,7 +311,7 @@ Observe replay behavior:
 
  
 
-## Exercise 7: Error Conditions and Operational Interpretation
+## Exercise 7: Error conditions and operational interpretation
 
 Test typical protocol errors with malformed lines:
 
@@ -347,7 +347,7 @@ Map observed ERR codes to operator action:
 
  
 
-## Suggested Lab Pattern for the Three External Parties
+## Suggested lab pattern for the three external parties
 
 Run three long-lived sessions in parallel:
 
@@ -383,10 +383,10 @@ You have now covered major RALF protocol usage patterns:
 Compare the three roles you just used, from a recovery-priorities standpoint:
 
 - **CLEARING**: consumes trade/settlement events. A gap here directly risks
-  incorrect positions or P&L — what makes this role the least tolerant of
+  incorrect positions or P&L: what makes this role the least tolerant of
   missed messages, and how does LASTSEQ replay (Exercise 6) address that?
 - **DROP_COPY**: consumes a compliance/risk copy of activity. Is a short gap
-  here as operationally urgent as a CLEARING gap? Why or why not — consider
+  here as operationally urgent as a CLEARING gap? Why or why not: consider
   who consumes this data and on what timescale they act on it.
 - **AUDIT**: consumes a forensic/event journal. If AUDIT falls behind or
   drops messages, is it recoverable after the fact from other sources
@@ -394,7 +394,7 @@ Compare the three roles you just used, from a recovery-priorities standpoint:
   how urgently you'd page an on-call engineer compared to a CLEARING gap?
 
 Write one sentence for each role stating its recovery priority (immediate /
-same-day / best-effort) and why — this is the kind of judgment call a real
+same-day / best-effort) and why: this is the kind of judgment call a real
 operations team makes when deciding which reconnect alerts to treat as
 incidents versus routine noise.
 

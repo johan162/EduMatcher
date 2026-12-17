@@ -83,7 +83,7 @@ you can see:
   every 50 seconds of wall time at 24, one every 2 seconds at 600. Rumours
   that resolve after 8–60 trading minutes resolve after 20 s–2.5 min at 24.
 - **Auctions get thin.** A 5-minute auction lasts 12.5 s at 24 and half a
-  second at 600 — barely time for the auction players to send their orders.
+  second at 600, barely time for the auction players to send their orders.
   Opening and closing prices at high speed come mostly from the market
   maker's quotes.
 - **Order ages feel longer.** A trader that cancels after 60 s keeps an
@@ -116,7 +116,7 @@ to test that the exchange keeps running, not to look at prices.
 ## Traps
 
 **Every restart starts the calendar again.** The accelerated clock begins at
-`EM_START` (or now) whenever the scheduler starts — after `compose down`/`up`,
+`EM_START` (or now) whenever the scheduler starts, after `compose down`/`up`,
 a reboot, or the container restarting a dead scheduler. With `EM_START` set,
 the market goes back to that morning. For a long accelerated run, set
 `EM_START` for the first start only, then clear it once the run is under way:

@@ -81,7 +81,7 @@ simulation run.
 model's own sockets, bound inside the container, and the API serves them to
 ADMIN keys only. Headlines are public; their impact on the values is not.
 
-**Can students lose money to the bots?** Yes — that is the point. The AI
+**Can students lose money to the bots?** Yes, that is the point. The AI
 traders are participants like the students, and the informed ones trade on
 better information. The P&L is play money.
 
@@ -91,14 +91,14 @@ gateway (5565), exactly as on any EduMatcher exchange; the Protocols and
 Clients book describes both.
 
 **Do the AI traders learn?** No. Each follows its preset's fixed rules with
-its own random choices. What changes from day to day is the market — the
-values, the news, the other traders — not the rules.
+its own random choices. What changes from day to day is the market (the
+values, the news, the other traders) not the rules.
 
 **Is a run repeatable?** The model is seeded (`seed` in `market_sim.yaml`)
 and so are the traders (`seed` in `swarm.yaml`), but the order in which
 messages from a hundred traders reach the engine depends on timing, so two
-runs diverge within seconds. The *statistics* of a run — how far prices
-stray, how much each kind of trader makes — are repeatable; the exact
+runs diverge within seconds. The *statistics* of a run (how far prices
+stray, how much each kind of trader makes) are repeatable; the exact
 prices are not.
 
 **How do I start over?** `./edumatcher.sh stop`, delete `data`,
@@ -109,7 +109,7 @@ history?** Stop the stack, delete `data/market_sim_state.json`, start
 it: the model starts again from the engine's previous closes.
 
 **Why is there no trading at 09:00 on a Monday in January?** Swedish public
-holidays — Epiphany, 6 January, for one — are closed days on the
+holidays (Epiphany, 6 January, for one) are closed days on the
 `s300-sim` calendar. Use your own configuration's `locale.country` and `holidays`
 settings to change the calendar.
 

@@ -15,7 +15,7 @@ who may trade, when the exchange is open, how prices are protected, how
 liquidity is seeded, and how every gateway and service listens. Read top to
 bottom it is easy to lose the thread, so this chapter does two things:
 
-1. It shows the **shape** of the file first — a map of the top-level blocks
+1. It shows the **shape** of the file first: a map of the top-level blocks
    and what each one is for.
 2. It then **builds a complete file in nine steps**. Step 1 is the smallest
    file the engine accepts; every later step adds one concern, explains every
@@ -121,7 +121,7 @@ Three facts about the file explain most of the surprises operators meet:
   [The Configuration Workflow](010-the-configuration-workflow.md#configuration-workflow).
 - **Each process reads only its own blocks.** `pm-engine` never looks at
   `alf_gateway`; `pm-alf-gwy` never looks at `risk_controls`. A mistake in a
-  gateway block cannot be seen by the engine — `pm-cverifier` is what looks at
+  gateway block cannot be seen by the engine: `pm-cverifier` is what looks at
   the whole file.
 - **A misspelled key is an error.** The loaders themselves ignore a key they do
   not know, so `hartbeat_interval_sec` would silently leave the default in
@@ -135,12 +135,12 @@ Three facts about the file explain most of the surprises operators meet:
 |---|---|
 | **Prices** | Written as display money (`209.50`), never as ticks. A price the symbol's tick grid cannot represent (`209.505` at `tick_decimals: 2`) is a config error, not a silent rounding. |
 | **IDs and names** | Symbols, participant IDs, level names and index IDs are upper-cased by the loader. Write them upper-case anyway. |
-| **Durations** | Suffix tells the unit: `_sec`, `_ms`, `_days`, `_hours` are what they say. Circuit-breaker fields end in `_ns` — **nanoseconds**: `300000000000` is five minutes. |
+| **Durations** | Suffix tells the unit: `_sec`, `_ms`, `_days`, `_hours` are what they say. Circuit-breaker fields end in `_ns`: **nanoseconds**: `300000000000` is five minutes. |
 | **Fractions** | Percentages are fractions: `0.20` means 20 %. |
 | **Wall-clock times** | `"HH:MM"` strings, 24-hour, in `locale.session_timezone`. Quote them; an unquoted `9:30` is read by YAML as a number of minutes. |
 | **`null`** | An empty value (`halt_duration_ns:`) is `null`. Where a field allows it, `null` means "no limit". |
 | **Bind addresses** | `bind_address` / `host` default to `0.0.0.0` (all interfaces). The environment variable `EDUMATCHER_GATEWAY_BIND_HOST`, when set, overrides every one of them. |
-| **Ports** | Every listener in the file must use a different port — see [Ports at a glance](#ports-at-a-glance). `pm-cverifier` reports a clash as `M018`. |
+| **Ports** | Every listener in the file must use a different port: see [Ports at a glance](#ports-at-a-glance). `pm-cverifier` reports a clash as `M018`. |
 
 ## Splitting the file with `include`
 
@@ -254,7 +254,7 @@ Verdict:  ⚠ 1 WARNING, 4 ADVISORIES — engine can start but review warnings
 
 (The full report also prints each suggestion and a *Risk Summary*; they are cut
 here for space.) Zero errors means the engine can start. The warnings and
-advisories are the to-do list for the steps that follow — by Step 8 they are
+advisories are the to-do list for the steps that follow: by Step 8 they are
 all gone.
 
 ### `symbols`
@@ -274,7 +274,7 @@ written as a bare key, as above.
 | `market_maker_quotes` | list | none | Seed quotes, at startup and at every `PRE_OPEN` where none is live, centred on the last trade once the symbol has traded. Required once a market maker exists. [Step 5](#step-5-market-makers-and-seeded-liquidity). |
 
 The symbol universe is fixed when the engine starts. To list a new symbol, edit
-the file, redeploy and restart — see
+the file, redeploy and restart: see
 [Adding or Removing Symbols](010-the-configuration-workflow.md#adding-or-removing-symbols)
 and [Listing a New Symbol](../../operator-market/part-1-open-the-market/010-new-symbols.md).
 
@@ -285,7 +285,7 @@ order; anything else is refused.
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
-| `id` | string, **required** | — | The gateway ID a client presents at login. Unique. No ID may be a prefix of another (`TRADER01` and `TRADER010` cannot coexist) — `pm-alf-gwy` and `pm-balf-gwy` refuse to start. |
+| `id` | string, **required** | — | The gateway ID a client presents at login. Unique. No ID may be a prefix of another (`TRADER01` and `TRADER010` cannot coexist): `pm-alf-gwy` and `pm-balf-gwy` refuse to start. |
 | `description` | string | empty | Free-text label shown in tools. |
 | `role` | `TRADER`, `MARKET_MAKER`, `ADMIN` | `TRADER` | What the participant may do (see below). |
 | `disconnect_behaviour` | `CANCEL_QUOTES_ONLY`, `CANCEL_ALL`, `LEAVE_ALL` | `participant_defaults`, else `CANCEL_QUOTES_ONLY` | What the engine does with the participant's resting interest when it disconnects. |
@@ -419,7 +419,7 @@ fallback.
 | `closing_auction_start` | Continuous matching ends; `CLOSING_AUCTION` collects orders. |
 | `closing_auction_end` | The closing auction uncrosses; the exchange goes `CLOSED` and resting `DAY` orders expire. |
 
-Times are `"HH:MM"` in the timezone given by `locale.session_timezone` (below) — **not** the clock of the machine the scheduler happens to run on.
+Times are `"HH:MM"` in the timezone given by `locale.session_timezone` (below): **not** the clock of the machine the scheduler happens to run on.
 
 The block names say which days a block applies to:
 
@@ -452,7 +452,7 @@ for worked examples, including how a closed day is skipped.
 Two independent mechanisms guard prices:
 
 - A **collar** rejects an *incoming order* whose limit price is too far from a
-  reference — a fat finger is stopped at the door.
+  reference: a fat finger is stopped at the door.
 - A **circuit breaker** *halts a symbol* when trades move the price too far, too
   fast, and reopens it through an auction.
 
@@ -575,7 +575,7 @@ over it, field by field.
 |---|---|---|---|
 | `reference_window_ns` | integer ns | `300000000000` (5 min) | How far back the breaker looks for the price it measures the move against. |
 | `levels.<NAME>.price_shift_pct` | number in `(0, 1)`, **required** | — | The move, as a fraction of the reference, that triggers this rung. Rungs are sorted by it, so name them as you like. Level names are limited to 32 characters. |
-| `levels.<NAME>.halt_duration_ns` | positive integer ns, or `null` | `null` | The *minimum* length of the halt's reopening call phase (the random tail below is added on top). `null` means rest-of-day: the symbol never reopens on a timer — it stays halted until an `ADMIN` resumes it or the exchange closes for the day, when the closing backstop reopens it. |
+| `levels.<NAME>.halt_duration_ns` | positive integer ns, or `null` | `null` | The *minimum* length of the halt's reopening call phase (the random tail below is added on top). `null` means rest-of-day: the symbol never reopens on a timer: it stays halted until an `ADMIN` resumes it or the exchange closes for the day, when the closing backstop reopens it. |
 
 If a circuit-breaker block is present but has no `levels`, the built-in ladder
 is used: L1 7 % / 5 min, L2 13 % / 15 min, L3 20 % / until resumed. If *no*
@@ -589,7 +589,7 @@ that auction ends:
 |---|---|---|---|
 | `reopening.enabled` | boolean | `true` | `false` makes the reopening uncross at whatever price the auction finds, with no corridor. |
 | `reopening.initial_band_pct` | number in `(0, 1)` | `0.10` | The corridor around the reference price within which the symbol may reopen. |
-| `reopening.expansions` | non-empty list | two rungs, shown below | When the indicative price is outside the corridor, the call is extended and the corridor widened by one rung. The last rung repeats. *Exchange-wide only* — not allowed per symbol. |
+| `reopening.expansions` | non-empty list | two rungs, shown below | When the indicative price is outside the corridor, the call is extended and the corridor widened by one rung. The last rung repeats. *Exchange-wide only*, not allowed per symbol. |
 | `reopening.expansions[].widen_pct` | number in `(0, 1)` | required | Added to the corridor half-width, as a fraction of the reference price. |
 | `reopening.expansions[].min_duration_ns` | positive integer ns | required | Minimum length of that extended call. |
 | `reopening.random_end_max_ns` | integer ns `>= 0` | `30000000000` (30 s) | Each call ends at a uniformly random moment within this tail after its minimum, so the uncross instant cannot be targeted. |
@@ -623,7 +623,7 @@ Precedence for a collar field, most specific first: the symbol's `collar`, the
 symbol's `level`, `risk_controls.default_level`, then the built-in `0.20` /
 `0.02`.
 
-`order_limits` (symbol level only — there is no level or global default):
+`order_limits` (symbol level only: there is no level or global default):
 
 | Field | Type | Default | Meaning |
 |---|---|---|---|
@@ -823,7 +823,7 @@ why `seed_once` exists. See [Persistence](../../operator-gateways-and-recovery/p
 
 ### `market_maker_combos`
 
-Startup **combo** orders — several legs across symbols that fill all-or-nothing
+Startup **combo** orders: several legs across symbols that fill all-or-nothing
 (`AON`). Useful to show students that multi-leg interest exists.
 
 | Field | Type | Default | Meaning |
@@ -902,7 +902,7 @@ when a path you give is below a directory `pm-index` could not create.)
 
 Everything so far configured the engine. The remaining blocks configure the
 **processes that stand between the engine and the outside world**. Each is read
-only by its own process, and each is optional — an absent block means every
+only by its own process, and each is optional: an absent block means every
 default shown.
 
 ```yaml
@@ -1009,7 +1009,7 @@ Fields that appear in several blocks mean the same thing wherever they appear:
 
 | Field | Meaning |
 |---|---|
-| `enabled` | `false` makes the process log a warning and refuse to start. (`post_trade_gateway` and `dc_gateway` have no such switch — simply do not run the process.) |
+| `enabled` | `false` makes the process log a warning and refuse to start. (`post_trade_gateway` and `dc_gateway` have no such switch: simply do not run the process.) |
 | `name` | The gateway name reported to clients in the welcome / logon reply. |
 | `bind_address` | The interface the listener binds. Use `127.0.0.1` for loopback only. |
 | `port` | TCP port, `1`–`65535`. |
@@ -1018,7 +1018,7 @@ Fields that appear in several blocks mean the same thing wherever they appear:
 | `max_connections` | Simultaneous connection cap. |
 | `max_client_queue` | How many outbound messages may queue for one client that is not reading, before it is disconnected as a slow client. |
 
-### `alf_gateway` — text order entry (`pm-alf-gwy`)
+### `alf_gateway`: text order entry (`pm-alf-gwy`)
 
 Who may log in, and as what role, comes from `participants`, not from this block.
 
@@ -1036,7 +1036,7 @@ Who may log in, and as what role, comes from `participants`, not from this block
 
 All values are integers greater than zero. See [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md).
 
-### `balf_gateway` — binary order entry (`pm-balf-gwy`)
+### `balf_gateway`: binary order entry (`pm-balf-gwy`)
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -1054,7 +1054,7 @@ All values are integers greater than zero. See [ALF Gateway](../../operator-gate
 
 See [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md).
 
-### `market_data_gateway` — market data (`pm-md-gwy`, CALF)
+### `market_data_gateway`: market data (`pm-md-gwy`, CALF)
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -1070,7 +1070,7 @@ See [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf
 
 All values are integers greater than zero. See [Market Data Feed](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md).
 
-### `post_trade_gateway` — post-trade feed (`pm-ralf-gwy`, RALF)
+### `post_trade_gateway`: post-trade feed (`pm-ralf-gwy`, RALF)
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -1084,7 +1084,7 @@ All values are integers greater than zero. See [Market Data Feed](../../operator
 
 See [Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md).
 
-### `dc_gateway` — drop copy (`pm-dc-gwy`)
+### `dc_gateway`: drop copy (`pm-dc-gwy`)
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -1096,7 +1096,7 @@ See [Post-Trade Dissemination](../../operator-gateways-and-recovery/part-1-gatew
 
 See [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md).
 
-### `api_gateways` — REST and WebSocket (`pm-api-gwy`)
+### `api_gateways`: REST and WebSocket (`pm-api-gwy`)
 
 Unlike the others, `api_gateways` is a **mapping of named instances**. Each
 instance is one `pm-api-gwy` process, started with `pm-api-gwy --instance <name>`;
@@ -1181,7 +1181,7 @@ creates it with mode `0600`).
 
 See [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md).
 
-## Step 9: operations — logging and health
+## Step 9: operations, logging and health
 
 The last two blocks are about **watching** the exchange.
 
@@ -1236,7 +1236,7 @@ monitor:
     stats_feed_lag_ms:    {warn: 10000, crit: 30000}
 ```
 
-### `log_server` — central log collector (`pm-log-srv`)
+### `log_server`: central log collector (`pm-log-srv`)
 
 Every `pm-*` process sends its log lines to `pm-log-srv`, which stores them in
 SQLite. The first group configures how logs come **in**.
@@ -1282,7 +1282,7 @@ but by every other process, for how it ships its own log lines:
 `port`, `pub_port` and `pull_port` must all differ. See
 [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md).
 
-### `monitor` — health beacons (`pm-monitor`)
+### `monitor`: health beacons (`pm-monitor`)
 
 Every process sends a small **beacon** to `pm-monitor`, which judges health and
 publishes it to `pm-dash` and `pm-monitor-cli`. An absent block means these
@@ -1309,7 +1309,7 @@ The nine threshold rules and their defaults:
 |---|--:|--:|---|
 | `host_cpu_pct` | 80 | 95 | Host CPU use, % |
 | `host_mem_pct` | 80 | 92 | Host memory use, % |
-| `disk_free_pct` | 15 | 5 | Free disk, % — **lower is worse**, so `warn` is above `crit` |
+| `disk_free_pct` | 15 | 5 | Free disk, %: **lower is worse**, so `warn` is above `crit` |
 | `engine_handle_p99_us` | 5000 | 20000 | Engine message-handling 99th percentile, µs |
 | `reject_pct_5m` | 10 | 30 | Rejects over all inbound requests in five minutes, %; `MARKET_CLOSED` rejects are not counted |
 | `rss_growth_pct_1h` | 50 | 100 | Process memory growth over an hour, % |
@@ -1322,7 +1322,7 @@ A rule you leave out keeps its default. See
 
 ## The complete file
 
-This is Step 9's cumulative file in one piece — everything above, ready to copy,
+This is Step 9's cumulative file in one piece: everything above, ready to copy,
 edit and deploy. It has no errors, no warnings and no completeness advisories
 beyond one informational note that `snapshot_interval_sec` is at its default.
 
@@ -1758,11 +1758,10 @@ The engine's own sockets (5555–5557) bind `127.0.0.1` unless
 
 ## Where to go next
 
-- [The Configuration Workflow](010-the-configuration-workflow.md) — generate,
+- [The Configuration Workflow](010-the-configuration-workflow.md): generate,
   verify, deploy and inspect the file.
-- [Config Verifier](020-config-verifier.md) — every check code `pm-cverifier` can raise.
+- [Config Verifier](020-config-verifier.md): every check code `pm-cverifier` can raise.
 - [Configuration Schema and Process Blocks](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md)
-  and the [Engine Configuration Specification](../../reference-manual/part-3-configuration/030-formal-specification.md)
-  — the exhaustive reference and grammar.
-- [Example Engine Configs](040-example-configs.md) — ready-made files for classes
+  and the [Engine Configuration Specification](../../reference-manual/part-3-configuration/030-formal-specification.md): the exhaustive reference and grammar.
+- [Example Engine Configs](040-example-configs.md): ready-made files for classes
   of different sizes.

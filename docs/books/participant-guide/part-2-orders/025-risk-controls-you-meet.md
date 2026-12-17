@@ -92,7 +92,7 @@ The band is printed in ticks: `[9000, 11000]` on a two-decimal symbol is
 - Every order with a price is checked: `LIMIT`, `ICEBERG`, `IOC`, `FOK`,
   `STOP_LIMIT`, an amend's new price, and each leg of an OCO or combo (one
   leg outside the band rejects the whole OCO or combo).
-- A `MARKET` order has no price and is not collared — one more reason to
+- A `MARKET` order has no price and is not collared: one more reason to
   prefer a priced `IOC` when the book is thin.
 - A market maker's two-sided quote is not collared.
 - The dynamic band moves with every trade. A price refused now may be
@@ -116,7 +116,7 @@ While a symbol is halted:
 | Market-maker quotes | Cancelled when the halt starts; new quotes are rejected |
 | Amend and cancel | Work as usual |
 
-The halt lasts as long as its configured level says — a breaker can have
+The halt lasts as long as its configured level says: a breaker can have
 several levels, a bigger move halting for longer. A short random delay is
 added to its end, so nobody can time an order to arrive at the last instant.
 
@@ -142,7 +142,7 @@ badge on the symbol, with the level and the expected reopening time.
 
 ## Operator halts
 
-The operator can halt a single symbol or the whole market at any time — for
+The operator can halt a single symbol or the whole market at any time: for
 pending news, a technical problem, or a classroom exercise. While halted,
 orders behave exactly as under a circuit breaker, but the rejection code is
 different:
@@ -190,8 +190,8 @@ orders as described next.
 
 ## When your session ends
 
-When you log off — `EXIT`, closing the window, a crash or a dropped network
-connection — the exchange applies your participant's **disconnect
+When you log off (`EXIT`, closing the window, a crash or a dropped network
+connection) the exchange applies your participant's **disconnect
 behaviour**, set by the operator:
 
 | Setting | Your resting orders | Your quotes |
@@ -203,7 +203,7 @@ behaviour**, set by the operator:
 Ask your instructor which applies to you. Under `CANCEL_QUOTES_ONLY` or
 `LEAVE_ALL` an order you forgot can still fill while you are away; when you
 log on again, `ORDERS` shows what is still resting. Your orders also stay on
-the book across a restart of the exchange itself — GTC orders indefinitely,
+the book across a restart of the exchange itself: GTC orders indefinitely,
 DAY orders until the end of their trading day.
 
 ## Self-match prevention
@@ -243,7 +243,7 @@ in a tight loop does.
 - `SYMBOLS` in the trader console shows each symbol's tick size and, for
   market makers, the quoting obligation.
 - The REST call `GET /api/v1/reference/symbols` returns each symbol's tick
-  size, collar bands, order limits and circuit-breaker levels — see the
+  size, collar bands, order limits and circuit-breaker levels: see the
   [REST reference](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md).
 - Your instructor can show the full risk configuration, which an ADMIN sees
   on the Trading GUI's Risk Controls screen.
@@ -273,6 +273,6 @@ lists every code.
 
 ## See also
 
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — how the operator configures all of the above
-- [Order Types](020-order-types.md) — how each type behaves when it meets these controls
-- [Market-Maker Quotes](../part-3-market-making/010-market-maker-quotes.md) — what halts and disconnects do to quotes
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): how the operator configures all of the above
+- [Order Types](020-order-types.md): how each type behaves when it meets these controls
+- [Market-Maker Quotes](../part-3-market-making/010-market-maker-quotes.md): what halts and disconnects do to quotes

@@ -17,7 +17,7 @@
 In the simulation, as on a real exchange, the true value of a share does two
 things: it drifts a little all the time, and now and then it jumps because
 something happened. The jumps are what news is for. A headline tells the
-market that the value has moved — and roughly which way — before the price
+market that the value has moved, and roughly which way, before the price
 has caught up. Who reads it first, who believes it and who ignores it is what
 turns a headline into a price move you can watch.
 
@@ -40,7 +40,7 @@ secret, exactly like the true value.
 **How far a headline moves values.** A symbol headline moves that symbol by
 its impact. A sector headline moves each symbol of the sector by
 `beta_sector × impact`, a market headline every symbol by
-`beta_market × impact` — so with the `s300-sim` betas a sector headline
+`beta_market × impact`, so with the `s300-sim` betas a sector headline
 moves its symbols by about 35–60 % of the impact, and a market headline every
 symbol by 35–60 % of it.
 
@@ -151,8 +151,8 @@ stateDiagram-v2
 ```
 
 A rumour is a headline that may not be true. It carries a **credibility**
-and moves nothing in the model. Later it is confirmed — a second headline,
-and only then does the value move — or retracted, and the value never moves
+and moves nothing in the model. Later it is confirmed (a second headline,
+and only then does the value move) or retracted, and the value never moves
 at all. Prices often do move on a rumour, though: that is traders betting on
 it, and when a retracted rumour's price move unwinds, someone has lost money.
 
@@ -165,9 +165,9 @@ almost surely false, and anything in 0.4–0.6 is a coin toss.
 
 | Who | Reacts to | How |
 |---|---|---|
-| `news-trader` (5 agents) | every headline touching its symbols | Hears it after a lag of its own (median 5 s), then trades in the headline's direction while its conviction — \|sentiment\|, times credibility for a rumour, halving every 2 minutes — stays above 0.15; pays up to `0.08 × conviction` beyond the price it first saw |
+| `news-trader` (5 agents) | every headline touching its symbols | Hears it after a lag of its own (median 5 s), then trades in the headline's direction while its conviction (\|sentiment\|, times credibility for a rumour, halving every 2 minutes) stays above 0.15; pays up to `0.08 × conviction` beyond the price it first saw |
 | `value-investor`, `institutional` (30 agents) | the true value, which news moves | Buy or sell toward the new value as soon as it moves. On a rumour, which does not move the value, they shift their own view by `0.05 × sentiment × credibility` |
-| `MM01`, the market maker | the true value | Moves its own price 30 % of the way toward the value every second and re-quotes once that has moved 15 ticks — so a confirmed headline moves its quotes within seconds, and a rumour does not move them at all |
+| `MM01`, the market maker | the true value | Moves its own price 30 % of the way toward the value every second and re-quotes once that has moved 15 ticks, so a confirmed headline moves its quotes within seconds, and a rumour does not move them at all |
 | Everyone else (65 agents) | prices only | Trend followers and scalpers chase the move once it shows; contrarians fade it |
 
 Put together, a confirmed headline is priced in fast: in a test with an
@@ -177,7 +177,7 @@ Rumours leave much less trace than you might expect. The market maker sells
 to every rumour buyer at its value-anchored price, so in the same test a
 credible good rumour (sentiment 0.7, credibility 0.5) lifted the price under
 3 %, and a sector rumour moved its sector by less than 1 %. To show students
-how a rumour moves a market, run without the market maker — see
+how a rumour moves a market, run without the market maker, see
 [Tuning the Traders](060-tuning-the-traders.md#the-market-maker).
 
 ## Steering the news
@@ -253,9 +253,9 @@ route they are in the `news` folder beside the examples
 shows how to find it). `play` prints each headline as it sends it and ends
 when the scenario does.
 
-Four scenarios ship with EduMatcher — `earnings-surprise`,
+Four scenarios ship with EduMatcher: `earnings-surprise`,
 `rumour-confirmed`, `rumour-retracted` and `chip-race` (a chip breakthrough,
-then a rumoured fire at a rival's fab) — and fit `s300-sim` as they fit
+then a rumoured fire at a rival's fab). They fit `s300-sim` as they fit
 the `s150-*` examples. Their format, and how to write your own, is in
 [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md#scenarios);
 the [AI Traders & News](../../training-guide/140-ai-traders.md) exercises
@@ -285,6 +285,6 @@ use them in class.
 
 ## See also
 
-- [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md#news) — the reference for `pm-news` and scenarios
-- [How the AI Traders Decide](../../participant-guide/part-4-automated-trading/020-how-the-bots-decide.md) — the `news` and `value` strategies in full
-- [AI Traders & News](../../training-guide/140-ai-traders.md) — classroom exercises with news
+- [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md#news): the reference for `pm-news` and scenarios
+- [How the AI Traders Decide](../../participant-guide/part-4-automated-trading/020-how-the-bots-decide.md): the `news` and `value` strategies in full
+- [AI Traders & News](../../training-guide/140-ai-traders.md): classroom exercises with news

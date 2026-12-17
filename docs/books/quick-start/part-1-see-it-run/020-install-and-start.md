@@ -109,9 +109,9 @@ Open these addresses on the same computer:
 
 | Address | Application | What you should see |
 |---|---|---|
-| <http://localhost:8090> | **TapeDeck** — the market display | Ten symbols (`AAPL`, `MSFT`, `TSLA`, …) with bid and ask prices |
+| <http://localhost:8090> | **TapeDeck**: the market display | Ten symbols (`AAPL`, `MSFT`, `TSLA`, …) with bid and ask prices |
 | <http://localhost:8094> | **Order Book Viewer** | One symbol's full book; press `s` to switch symbol |
-| <http://localhost:8093> | **Trading GUI** | A login screen — you will use it in [The Browser Applications](040-the-browser-applications.md) |
+| <http://localhost:8093> | **Trading GUI** | A login screen: you will use it in [The Browser Applications](040-the-browser-applications.md) |
 | <http://localhost:8091> | **Log Operator Console** | The operational log of every process |
 | <http://localhost:8095> | **Operator Dashboard** | Every process HEALTHY and the exchange OPERATIONAL |
 | <http://localhost:8092> | **Configuration GUI** | A form-based editor for exchange configurations |
@@ -182,7 +182,7 @@ pm-config-show          # what the running exchange is configured with
 ```
 
 Leave the shell with `exit` or `Ctrl-D`. You can open as many as you like, one
-per terminal window — the next chapter uses two.
+per terminal window; the next chapter uses two.
 
 ## Route 2: the Python package
 
@@ -236,8 +236,7 @@ pm-opctl-cli list       # one line per process, with its health
 ```
 
 `pm-opctl-cli stop` stops them all again. The next chapter also shows how to
-start just the two or three processes a first trade needs, one terminal each —
-the slow way, and the best way to see what every process does.
+start just the two or three processes a first trade needs, one terminal each: the slow way, and the best way to see what every process does.
 
 !!! note "Browser applications on the Python route"
     The browser applications are web projects of their own and are not part
@@ -276,8 +275,8 @@ switches between the two.
 
 ## Where your data lives
 
-Everything the exchange produces — order books saved between sessions,
-statistics, profit-and-loss records, the audit trail, logs — is an ordinary
+Everything the exchange produces (order books saved between sessions,
+statistics, profit-and-loss records, the audit trail, logs) is an ordinary
 file in one data directory:
 
 | Route | Data directory |

@@ -15,7 +15,7 @@
 ## Overview
 
 EduMatcher maintains a complete, append-only, tamper-evident record of every
-message that passes through the ZeroMQ bus. This is the **audit trail** — a chronological log of
+message that passes through the ZeroMQ bus. This is the **audit trail**: a chronological log of
 every order, fill, trade, cancellation, session transition, and system event
 that occurred during a trading session.
 
@@ -23,8 +23,8 @@ The audit system has two independent components:
 
 | Component | Role | Type |
 |---|---|---|
-| **`pm-audit`** | Subscriber — records every event as one line of a log file, closed day by day | Long-running process |
-| **`pm-audit-cli`** | Query tool — reads audit logs and prints structured output | One-shot CLI |
+| **`pm-audit`** | Subscriber: records every event as one line of a log file, closed day by day | Long-running process |
+| **`pm-audit-cli`** | Query tool: reads audit logs and prints structured output | One-shot CLI |
 
 The recorder and the query tool are completely independent. `pm-audit-cli`
 reads log files directly from disk and works even when `pm-audit` is not
@@ -79,7 +79,7 @@ pm-audit  # writes to $HOME/sessions/morning/audit.log
 
 
 
-## pm-audit — Event Recorder
+## pm-audit: event recorder
 
 `pm-audit` subscribes to all topics on the engine's PUB socket and appends
 every message as a single JSON line to the configured log file. It also binds
@@ -109,14 +109,14 @@ pm-audit [options]
 | `--terminal` / `-t` | off | Also print each entry to stdout (useful during demos) |
 | `--buffer-size N` | `100` | Number of messages to buffer in memory before flushing to disk |
 | `--flush-interval SECONDS` | `10.0` | Maximum seconds to wait before flushing buffer regardless of size |
-| `--max-file-mb MB` | `10` | Close the audit log as a day part when it reaches this size — see [Day parts and archives](#day-parts-and-archives) |
+| `--max-file-mb MB` | `10` | Close the audit log as a day part when it reaches this size: see [Day parts and archives](#day-parts-and-archives) |
 | `--keep-days N` | `0` | Delete daily archives older than N days; `0` keeps them all |
-| `--fsync-interval SECONDS` | `1.0` | Sync the active file to disk at most this often; `0` syncs every flush — see [What can be lost](#what-can-be-lost) |
+| `--fsync-interval SECONDS` | `1.0` | Sync the active file to disk at most this often; `0` syncs every flush: see [What can be lost](#what-can-be-lost) |
 | `--log-level` | `WARNING` | Explicit level: `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG` |
 | `-v` / `--verbose` | off | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`) |
-| `-q` / `--quiet` | off | No-op — the default level is already `WARNING`, so `--quiet` currently sets the same level and has no observable effect |
+| `-q` / `--quiet` | off | No-op: the default level is already `WARNING`, so `--quiet` currently sets the same level and has no observable effect |
 | `--log-target` | `server` | Where this process's own operational log records go (not the audit trail): `server` (auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file PATH` | — | Operational log file path — required when `--log-target file`. Distinct from `--audit-log-file`, which is the audit-trail output |
+| `--log-file PATH` | — | Operational log file path: required when `--log-target file`. Distinct from `--audit-log-file`, which is the audit-trail output |
 | `--log-failover-timeout SECONDS` | `30` | Grace window before falling back to a local log file once `pm-log-srv` becomes unreachable |
 
 `--log-level` takes priority over `-v`/`-q` when both are given.
@@ -216,17 +216,17 @@ Every line is an independent record in this format:
 |---|---|---|
 | `[timestamp]` | `2026-07-08T09:30:00.123+00:00` | UTC ISO-8601 with millisecond precision. This is `pm-audit`'s **receipt** clock, not the publisher's |
 | `[topic]` | `trade.executed` | ZeroMQ topic exactly as broadcast by the engine |
-| `[metadata]` | `seq=42 msg=01J… cause=01J… chain=01J…` | Envelope frames, recorded as `key=value` pairs. Optional — see below |
+| `[metadata]` | `seq=42 msg=01J… cause=01J… chain=01J…` | Envelope frames, recorded as `key=value` pairs. Optional: see below |
 | `{...}` | `{"symbol": "AAPL", ...}` | Full JSON payload of the message, byte-identical to what was published |
 
 **The metadata section**
 
 | Key | Meaning |
 |---|---|
-| `seq` | The publisher's per-topic sequence number. Dense within a run, so a gap means messages were **dropped** — PUB/SUB discards silently once a subscriber falls behind, and this is how you find out |
-| `eseq` | The publisher's count over *all* its messages: one total order of everything the engine published since it started. A gap is a lost message even where `seq` cannot show one — the last message of a topic |
+| `seq` | The publisher's per-topic sequence number. Dense within a run, so a gap means messages were **dropped**: PUB/SUB discards silently once a subscriber falls behind, and this is how you find out |
+| `eseq` | The publisher's count over *all* its messages: one total order of everything the engine published since it started. A gap is a lost message even where `seq` cannot show one: the last message of a topic |
 | `msg` | ULID of this message |
-| `cause` | ULID of the message that caused this one. **Absent means nothing caused it** — a scheduler tick, a circuit-breaker trip — not that the cause is unknown |
+| `cause` | ULID of the message that caused this one. **Absent means nothing caused it** (a scheduler tick, a circuit-breaker trip) not that the cause is unknown |
 | `chain` | ULID shared by every message descending from one original request |
 
 The section is omitted entirely for a message whose publisher stamps no
@@ -235,7 +235,7 @@ correctly, so a mixed archive needs no flag.
 
 **The header line and the engine's start**
 
-Every file — `audit.log` and each day part — begins with one header line
+Every file (`audit.log` and each day part) begins with one header line
 that names the format and the recorder:
 
 ```
@@ -246,14 +246,14 @@ Readers skip it (it does not start with `[`). The first record the engine
 publishes on every start is `system.startup`: its version and source
 commit, the `run_seq` it took, the hashes of the persistence files it is
 about to restore from, and the compiled configuration it runs on,
-verbatim. An audit trail therefore describes its own run — a replay can
+verbatim. An audit trail therefore describes its own run: a replay can
 rebuild the engine from that one message, after the data directory's
 `ref_data/` has been redeployed. Every per-topic `seq` starts again at 1
 after it.
 
 The engine also records every book whole, as `system.book_checkpoint.<SYM>`:
 after startup (what the restore and the seeds made), after each session
-transition, and at shutdown — each resting order in priority order with
+transition, and at shutdown: each resting order in priority order with
 its hidden iceberg quantity, each armed stop with its current trigger, and
 the last prices. A replay can start from any of them, so a day's audit
 file, or an audit that runs across an engine restart, can be checked on
@@ -271,7 +271,7 @@ grep 'chain=01ARZ3NDEKTSV4RRFFQ69G5FAV' data/audit.log
 ```
 
 Lines are appended in arrival order. Within a single session they are
-chronologically monotonic by receipt time — but note that receipt order across
+chronologically monotonic by receipt time, but note that receipt order across
 several publishers is not causal order. `cause` and `chain` are what establish
 causality; the timestamp only establishes when `pm-audit` saw it.
 
@@ -387,9 +387,9 @@ deliver every published message without exception:
 | `system.*` | Gateway auth, symbols, EOD, GTC-restore summary and per-entity restore outcomes, absorbed internal failures |
 | *(all others)* | Admin events, combos, quotes, circuit breaker |
 
-### Audit completeness — every state-changing decision, not just its outcome
+### Audit completeness: every state-changing decision, not just its outcome
 
-`pm-audit` can only ever see what the engine publishes on `:5556` — it is a
+`pm-audit` can only ever see what the engine publishes on `:5556`: it is a
 bare subscriber with no other visibility into the process. Reconstructing
 "what happened and why" from the log is therefore only as complete as the
 publish call sites are, and a few decision points used to publish an outcome
@@ -398,18 +398,18 @@ close those gaps:
 
 | Gap closed | Where it shows up |
 |---|---|
-| Every engine-initiated cancel now states why | `order.cancelled.{GW_ID}`'s `cancel_reason` covers a kill switch (self or admin), a circuit-breaker halt, a gateway disconnect, an admin symbol-level mass cancel, a quote being replaced, and a quote leg cancelled because its sibling filled — in addition to the original `SELF_MATCH_PREVENTED` / `INSUFFICIENT_LIQUIDITY`. Still `null` for a client-requested cancel, which is not the exchange's decision to explain. |
-| Cancels and quote removals join back to the command that caused them | `order.cancelled.{GW_ID}` and `quote.status.{GW_ID}` both carry `command_id` when an admin/kill-switch command caused the event — the same `command_id` echoed on that command's ack and on `admin.action`. `null` when there is no such command (self-match prevention, a participant's own quote cancel, and so on). |
-| A resting order can be told apart from a config-seeded one | `order.ack.{GW_ID}` and `order.fill.{GW_ID}` carry `is_seed` — `true` for an order or quote leg created by `market_maker_quotes`/`market_maker_combos` at startup rather than a live gateway submission (an order's acknowledgement carries it too, and `order.new` itself is in the trail, since the engine echoes every command it is asked to perform before acting on it). The on-demand `order.orders`/`order.price_level_orders` snapshot rows carry it too. Purely observational: nothing in the engine branches on it. |
-| Every combo leg gets an acknowledgement | `order.ack.{GW_ID}` now fires once per child leg when a combo is accepted — live or config-seeded. Previously no combo leg published an ack at all; a subscriber that started after acceptance had no way to learn a leg's symbol, side, price, or qty until it was cancelled, and `order.cancelled`'s minimal shape cannot supply them either. |
-| Startup recovery is on the record | `system.startup_recovery`, published once right after `_restore_gtc()`, reports how many orders were restored, discarded as stale `TIF=DAY`, discarded because the deployed configuration no longer allows them (`discarded_unconfigured_orders`: their symbol or participant is gone, or they are a seed quote the configuration no longer declares), or failed to restore; how many single-leg quote remnants and rebuilt `QuoteIndex` entries resulted; how many GTC combos came back; and for how many symbols the persisted book statistics (`book_stats.json`) were corrupt and skipped (`failed_book_stats`). Previously these counts reached only `log.info`/`log.error`. `system.recovery_item` now accompanies it with one line per entity — `entity_id`, `kind` (`ORDER`/`COMBO`) and `outcome` (`RESTORED`/`DISCARDED_STALE_DAY`/`DISCARDED_UNCONFIGURED`/`FAILED`/`QUOTE_REMNANT`), plus `detail` carrying the exception text for a `FAILED` order and the reason for a `DISCARDED_UNCONFIGURED` one — so a single bad GTC record is a wire fact with a reason attached, not just a decremented count. |
-| Kill-switch and admin sweeps say which ids they hit, not just how many | `risk.kill_switch_ack`, `kill_switch_gateway_ack`, `kill_switch_global_ack`, `symbol_halt_ack`, `cancel_symbol_ack`, `circuit_breaker_halt_all_ack`, `circuit_breaker_resume_all_ack`, and `admin.action`'s `scope` all carry an id list beside every count they already reported — `cancelled_order_ids`, `cancelled_quote_order_ids`, `halted_symbol_ids`, `resumed_symbol_ids`, `affected_gateway_ids`. Previously undoing or auditing the effect of a mass cancel meant re-deriving the affected set from `order.cancelled` lines by `command_id`; the ack now says it directly, and a length mismatch against the count is itself a detectable defect. |
-| Cancellations, expiries and amendments can be filtered by symbol | `order.cancelled`, `order.expired` and `order.amended` all carry `symbol` now. `pm-audit-cli events --topic order.cancelled --symbol AAPL` previously returned nothing for any symbol — the engine had `symbol` at every publish site but never put it on the wire. |
+| Every engine-initiated cancel now states why | `order.cancelled.{GW_ID}`'s `cancel_reason` covers a kill switch (self or admin), a circuit-breaker halt, a gateway disconnect, an admin symbol-level mass cancel, a quote being replaced, and a quote leg cancelled because its sibling filled: in addition to the original `SELF_MATCH_PREVENTED` / `INSUFFICIENT_LIQUIDITY`. Still `null` for a client-requested cancel, which is not the exchange's decision to explain. |
+| Cancels and quote removals join back to the command that caused them | `order.cancelled.{GW_ID}` and `quote.status.{GW_ID}` both carry `command_id` when an admin/kill-switch command caused the event: the same `command_id` echoed on that command's ack and on `admin.action`. `null` when there is no such command (self-match prevention, a participant's own quote cancel, and so on). |
+| A resting order can be told apart from a config-seeded one | `order.ack.{GW_ID}` and `order.fill.{GW_ID}` carry `is_seed`: `true` for an order or quote leg created by `market_maker_quotes`/`market_maker_combos` at startup rather than a live gateway submission (an order's acknowledgement carries it too, and `order.new` itself is in the trail, since the engine echoes every command it is asked to perform before acting on it). The on-demand `order.orders`/`order.price_level_orders` snapshot rows carry it too. Purely observational: nothing in the engine branches on it. |
+| Every combo leg gets an acknowledgement | `order.ack.{GW_ID}` now fires once per child leg when a combo is accepted: live or config-seeded. Previously no combo leg published an ack at all; a subscriber that started after acceptance had no way to learn a leg's symbol, side, price, or qty until it was cancelled, and `order.cancelled`'s minimal shape cannot supply them either. |
+| Startup recovery is on the record | `system.startup_recovery`, published once right after `_restore_gtc()`, reports how many orders were restored, discarded as stale `TIF=DAY`, discarded because the deployed configuration no longer allows them (`discarded_unconfigured_orders`: their symbol or participant is gone, or they are a seed quote the configuration no longer declares), or failed to restore; how many single-leg quote remnants and rebuilt `QuoteIndex` entries resulted; how many GTC combos came back; and for how many symbols the persisted book statistics (`book_stats.json`) were corrupt and skipped (`failed_book_stats`). Previously these counts reached only `log.info`/`log.error`. `system.recovery_item` now accompanies it with one line per entity: `entity_id`, `kind` (`ORDER`/`COMBO`) and `outcome` (`RESTORED`/`DISCARDED_STALE_DAY`/`DISCARDED_UNCONFIGURED`/`FAILED`/`QUOTE_REMNANT`), plus `detail` carrying the exception text for a `FAILED` order and the reason for a `DISCARDED_UNCONFIGURED` one, so a single bad GTC record is a wire fact with a reason attached, not just a decremented count. |
+| Kill-switch and admin sweeps say which ids they hit, not just how many | `risk.kill_switch_ack`, `kill_switch_gateway_ack`, `kill_switch_global_ack`, `symbol_halt_ack`, `cancel_symbol_ack`, `circuit_breaker_halt_all_ack`, `circuit_breaker_resume_all_ack`, and `admin.action`'s `scope` all carry an id list beside every count they already reported: `cancelled_order_ids`, `cancelled_quote_order_ids`, `halted_symbol_ids`, `resumed_symbol_ids`, `affected_gateway_ids`. Previously undoing or auditing the effect of a mass cancel meant re-deriving the affected set from `order.cancelled` lines by `command_id`; the ack now says it directly, and a length mismatch against the count is itself a detectable defect. |
+| Cancellations, expiries and amendments can be filtered by symbol | `order.cancelled`, `order.expired` and `order.amended` all carry `symbol` now. `pm-audit-cli events --topic order.cancelled --symbol AAPL` previously returned nothing for any symbol: the engine had `symbol` at every publish site but never put it on the wire. |
 | Book and depth snapshots carry a clock | `book.{symbol}` and `depth.{symbol}` both gain `ts_ns`, stamped from the same strictly-monotonic clock `trade.executed` uses. Previously a snapshot carried no time field at all, so there was no way to tell from the log alone whether a given snapshot reflects a particular trade. |
-| An operator-driven session transition is distinguishable from a scheduled one | `session.state` gains an optional `command_id`, echoing the `command_id` on the `session.transition` that caused it — present only when an operator (not `pm-scheduler`) requested the transition. Previously the broadcast looked identical either way; telling them apart meant inferring it from what else was on the bus at the time. |
-| Absorbed internal failures are on the record | `system.diagnostic` fires for a maintenance-flush exception, a dispatch-handler crash, an undecodable inbound message, or a message on a topic with no handler — cases the engine deliberately survives so trading is not interrupted, but which previously reached only the process log. Carries `component`, `detail` (the flush name or topic, when there is one), `error` (the exception text, when there is one), and `count` (that component's running occurrence count). The client-facing reject for a crashed order handler still stays generic — see `order.ack`'s `INTERNAL_ERROR` — so `system.diagnostic` is the only wire-visible place the real exception text appears. |
+| An operator-driven session transition is distinguishable from a scheduled one | `session.state` gains an optional `command_id`, echoing the `command_id` on the `session.transition` that caused it: present only when an operator (not `pm-scheduler`) requested the transition. Previously the broadcast looked identical either way; telling them apart meant inferring it from what else was on the bus at the time. |
+| Absorbed internal failures are on the record | `system.diagnostic` fires for a maintenance-flush exception, a dispatch-handler crash, an undecodable inbound message, or a message on a topic with no handler: cases the engine deliberately survives so trading is not interrupted, but which previously reached only the process log. Carries `component`, `detail` (the flush name or topic, when there is one), `error` (the exception text, when there is one), and `count` (that component's running occurrence count). The client-facing reject for a crashed order handler still stays generic (see `order.ack`'s `INTERNAL_ERROR`) so `system.diagnostic` is the only wire-visible place the real exception text appears. |
 | Amendments show the prior price/qty | `order.amended.{GW_ID}` carries `old_price`/`old_qty` alongside the new values, so a post-mortem does not need the preceding `order.new`/`order.amended` to know what changed. |
-| Index corporate actions show the prior divisor | `index.corp_action_ack`, `index.constituent_change_ack`, and `index.rebalance_ack` all carry `old_divisor` alongside `divisor`, mirroring `HistoryRecord.old_divisor` in pm-index's own local archive — a post-mortem no longer needs that archive to see what changed. |
+| Index corporate actions show the prior divisor | `index.corp_action_ack`, `index.constituent_change_ack`, and `index.rebalance_ack` all carry `old_divisor` alongside `divisor`, mirroring `HistoryRecord.old_divisor` in pm-index's own local archive: a post-mortem no longer needs that archive to see what changed. |
 
 ### Refusals made at a gateway
 
@@ -432,7 +432,7 @@ quiet, and the first record of the burst is not.
 Not recorded, on purpose: malformed frames and field-validation refusals
 (missing field, bad value), which the gateways count, and a read-only REST key
 attempting a write. `pm-audit-replay story` narrates a record as *"A request
-from GW01 (10.0.0.5:4411) was refused at the ALF gateway — rate limiting"*.
+from GW01 (10.0.0.5:4411) was refused at the ALF gateway: rate limiting"*.
 
 ### Which clock a line is stamped with
 
@@ -478,7 +478,7 @@ supervisor restarts it, rather than running on without recording.
 
 
 
-## pm-audit-cli — Query Tool
+## pm-audit-cli: query tool
 
 `pm-audit-cli` is a read-only command-line tool for querying audit logs
 without shell pipelines or SQL knowledge. It reads the audit files directly
@@ -511,11 +511,11 @@ These flags are parsed once, before the subcommand:
 | `--log-dir PATH` | (parent of `--log-file`) | Directory holding the `audit/` day parts and archives |
 | `--format table\|json\|csv` | `table` | Output format |
 | `--no-header` | off | Suppress the header row of `table` and `csv` output |
-| `--use-index PATH` | (none) | Answer `events` from this SQLite index; never used unless given — see [`index`](#index-build-or-update-the-sqlite-index) |
+| `--use-index PATH` | (none) | Answer `events` from this SQLite index; never used unless given: see [`index`](#index-build-or-update-the-sqlite-index) |
 
 !!! note "Not every flag applies to every command"
     `--use-index` only affects the `events` command, and not with `--follow`
-    or `--date` — `orders`, `trades`, `topics`, `gateways`, and `timeline`
+    or `--date`: `orders`, `trades`, `topics`, `gateways`, and `timeline`
     always stream the trail's files and never consult the SQLite index.
     `--format`/`--no-header` are also ignored by
     `stats` (its output is a fixed text summary, not a table) and by `index`
@@ -526,7 +526,7 @@ These flags are parsed once, before the subcommand:
 
 | Format | When to use |
 |---|---|
-| `table` | Interactive terminal — aligned columns, human-readable |
+| `table` | Interactive terminal: aligned columns, human-readable |
 | `json` | Automation, scripts, downstream processing |
 | `csv` | Export to spreadsheets or pipelines |
 
@@ -561,7 +561,7 @@ date, are **UTC** (unlike `--date`, which is a session-timezone trading day).
 A bare date in `--from` is its midnight, in `--to` the end of that day, so
 `--from 2026-07-08 --to 2026-07-08` is that whole UTC day.
 
-### `events` — General event search
+### `events`: General event search
 
 Search log entries by topic prefix, gateway, symbol, and time range. This is
 the most flexible command and the right starting point for any investigation.
@@ -577,7 +577,7 @@ pm-audit-cli events [options]
 | `--topic PREFIX` | (all) | Filter by topic prefix, e.g. `order.fill` or `trade.` |
 | `--gateway GW_ID` | (all) | Filter by gateway ID appearing in the payload |
 | `--symbol SYMBOL` | (all) | Filter by instrument symbol |
-| `--date YYYY-MM-DD` | (live trail) | Read this trading day's archive or parts — see [Which files are read](#which-files-are-read) |
+| `--date YYYY-MM-DD` | (live trail) | Read this trading day's archive or parts: see [Which files are read](#which-files-are-read) |
 | `--from ISO_TS` | (none) | Start of time range (inclusive) |
 | `--to ISO_TS` | (none) | End of time range (inclusive) |
 | `--limit N` | `100` | Maximum rows returned |
@@ -673,13 +673,13 @@ A few things behave differently in follow mode:
   `--use-index`. The index is a snapshot as of its last build, so follow
   mode bypasses it rather than showing stale data.
 - **Closing a day is handled automatically.** Each poll re-discovers the
-  live trail, so the midnight close — `audit.log` becoming a day part and a
-  fresh `audit.log` starting — is picked up on the next poll without
+  live trail, so the midnight close (`audit.log` becoming a day part and a
+  fresh `audit.log` starting) is picked up on the next poll without
   restarting the command, and no line is printed twice.
 - **No `seq` requirement.** Resuming after each poll is based on the
   entries' timestamps (and, for entries in the same millisecond, how many
   of them were already printed), not the optional `seq=` field in the log
-  line's metadata section — so `--follow` works identically whether or not
+  line's metadata section, so `--follow` works identically whether or not
   `pm-audit` happens to be stamping envelope metadata. A poll skips lines
   older than its resume point without parsing them, so it costs little
   however long the day's trail is.
@@ -694,7 +694,7 @@ between them. A consumer streaming the output should parse it incrementally
 stream as one JSON value or one CSV table.
 
 
-### `orders` — Order lifecycle investigation
+### `orders`: Order lifecycle investigation
 
 Find all audit events related to specific order IDs or filter by gateway and
 symbol to reconstruct an order's full journey through the engine.
@@ -710,7 +710,7 @@ pm-audit-cli orders [options]
 | `--id ORDER_ID` | (none) | Order ID to find (repeatable; searches `order_id` and `id` fields in payload) |
 | `--gateway GW_ID` | (all) | Filter by gateway ID |
 | `--symbol SYMBOL` | (all) | Filter by symbol |
-| `--date YYYY-MM-DD` | (live trail) | Read this trading day — see [Which files are read](#which-files-are-read) |
+| `--date YYYY-MM-DD` | (live trail) | Read this trading day: see [Which files are read](#which-files-are-read) |
 | `--from ISO_TS` | (none) | Start of time range |
 | `--to ISO_TS` | (none) | End of time range |
 | `--limit N` | `100` | Maximum rows |
@@ -728,7 +728,7 @@ pm-audit-cli orders [options]
 | `qty` | A fill's `fill_qty`; an ack's or amend's `qty`; otherwise the first present of `quantity`, `qty`, `remaining_qty` (a `0` is shown, e.g. the `remaining_qty` of a cancel) |
 | `price` | A fill's `fill_price` (not the order's limit); otherwise `price`, or for `order.new`, which carries only ticks, `price_ticks` in money |
 | `status` | Order status after the event; for an ack `ACCEPTED` or `REJECTED` |
-| `reason` | `reject_code` (from an `order.ack` rejection), `cancel_reason` (from `order.cancelled`), or a generic `reason` string — whichever the event carries |
+| `reason` | `reject_code` (from an `order.ack` rejection), `cancel_reason` (from `order.cancelled`), or a generic `reason` string: whichever the event carries |
 
 **Examples:**
 
@@ -754,7 +754,7 @@ pm-audit-cli --format csv orders --gateway MM_AAPL_01 > mm_orders.csv
 
 
 
-### `trades` — Trade execution search
+### `trades`: Trade execution search
 
 Find `trade.executed` events with precise filtering on both sides of the
 trade, price ranges, and minimum quantities.
@@ -774,7 +774,7 @@ pm-audit-cli trades [options]
 | `--min-price PRICE` | (none) | Minimum trade price (inclusive) |
 | `--max-price PRICE` | (none) | Maximum trade price (inclusive) |
 | `--min-qty QTY` | (none) | Minimum trade quantity (inclusive) |
-| `--date YYYY-MM-DD` | (live trail) | Read this trading day — see [Which files are read](#which-files-are-read) |
+| `--date YYYY-MM-DD` | (live trail) | Read this trading day: see [Which files are read](#which-files-are-read) |
 | `--from ISO_TS` | (none) | Start of time range |
 | `--to ISO_TS` | (none) | End of time range |
 | `--limit N` | `100` | Maximum rows |
@@ -820,7 +820,7 @@ pm-audit-cli --format json trades --gateway MM_AAPL_01
 
 
 
-### `topics` — Topic discovery and statistics
+### `topics`: Topic discovery and statistics
 
 List all topics present in the audit logs with event counts and first/last
 occurrence timestamps. Useful for understanding what happened in a session
@@ -834,7 +834,7 @@ pm-audit-cli topics [options]
 
 | Flag | Default | Description |
 |---|---|---|
-| `--date YYYY-MM-DD` | (live trail) | Read this trading day — see [Which files are read](#which-files-are-read) |
+| `--date YYYY-MM-DD` | (live trail) | Read this trading day: see [Which files are read](#which-files-are-read) |
 | `--from ISO_TS` | (none) | Start of time range |
 | `--to ISO_TS` | (none) | End of time range |
 | `--prefix PREFIX` | (all) | Filter topics by prefix, e.g. `order.` |
@@ -872,7 +872,7 @@ pm-audit-cli topics --prefix trade. --date 2026-07-08
 ```
 
 
-### `gateways` — Gateway activity summary
+### `gateways`: Gateway activity summary
 
 List all gateways seen in the audit logs and show a summary of their
 activity: order submissions, fills, and trades participated in.
@@ -885,7 +885,7 @@ pm-audit-cli gateways [options]
 
 | Flag | Default | Description |
 |---|---|---|
-| `--date YYYY-MM-DD` | (live trail) | Read this trading day — see [Which files are read](#which-files-are-read) |
+| `--date YYYY-MM-DD` | (live trail) | Read this trading day: see [Which files are read](#which-files-are-read) |
 | `--from ISO_TS` | (none) | Start of time range |
 | `--to ISO_TS` | (none) | End of time range |
 | `--min-events N` | (none) | Only show gateways with at least N events |
@@ -902,7 +902,7 @@ pm-audit-cli gateways [options]
 | `first_seen` | First event timestamp |
 | `last_seen` | Last event timestamp |
 
-Results are sorted by total event count descending — the most active gateway
+Results are sorted by total event count descending: the most active gateway
 appears first.
 
 **Examples:**
@@ -930,7 +930,7 @@ pm-audit-cli gateways \
 
 
 
-### `timeline` — Chronological event stream
+### `timeline`: Chronological event stream
 
 Show a raw chronological stream of events for session replay and forensic
 investigation. Unlike `events`, the `timeline` command exposes the full JSON
@@ -999,7 +999,7 @@ pm-audit-cli timeline --follow
 ```
 
 
-### `stats` — Log file statistics
+### `stats`: Log file statistics
 
 Show a health-check summary of the audit log files: total events, file sizes,
 date range, and counts of unique topics and gateways. Run this to confirm
@@ -1063,7 +1063,7 @@ pm-audit-cli --log-file data/audit/audit-2026-07-01.log.zst stats
 
 
 
-### `index` — Build or update the SQLite index
+### `index`: Build or update the SQLite index
 
 For large audit histories or frequent complex queries, `pm-audit-cli` can
 build an optional SQLite index from the live trail. `events --use-index
@@ -1091,7 +1091,7 @@ last indexed entry, including entries of its millisecond that were written
 after the build, so it never adds an entry twice. The index covers the live
 trail (unarchived parts and `audit.log`), not the archives.
 
-**Index schema highlights:**
+**Index schema:**
 
 The index stores one row per log line in a `audit_events` table with
 dedicated columns for `timestamp`, `topic`, `gateway_id`, `symbol`,
@@ -1149,19 +1149,19 @@ pm-audit-cli --use-index /tmp/session_idx.db \
 
     For ad-hoc queries on small logs, streaming the trail is fast enough without the extra disk space.
 
-### `health` — Recorder and log file health
+### `health`: Recorder and log file health
 
 Check that `pm-audit` is alive and actually recording. By default two fast
 checks run:
 
-- **Process** — a `pm-audit` process is running (found with `pgrep`).
-- **ZMQ ping** — `pm-audit` answers a ping on its health socket (port `5562`)
+- **Process**: a `pm-audit` process is running (found with `pgrep`).
+- **ZMQ ping**: `pm-audit` answers a ping on its health socket (port `5562`)
   with its current UTC time. The reply comes from the recorder's own receive
   loop, so it proves the loop is running, not just that the process exists.
 
 The log file check is opt-in with `--extended`. It checks that `--log-file`
 exists and is a regular file, that its last entry is a well-formed audit line
-(an empty log is fine — a freshly started `pm-audit` has written nothing yet),
+(an empty log is fine: a freshly started `pm-audit` has written nothing yet),
 and that the file can be opened for append. Nothing is ever written to the
 log. Only the tail of the file is read, so the check stays fast however large
 the log grows; it is still bounded at 15 seconds so a stalled or
@@ -1222,7 +1222,7 @@ The health socket binds to `127.0.0.1:5562` by default; set
 
 
 
-## Cookbook — Common Audit Workflows
+## Cookbook: common audit workflows
 
 ### Investigate a specific order
 
@@ -1325,7 +1325,7 @@ pm-audit-cli --format json timeline --follow > live_session.json
 | `2` | Argument error (invalid date format, bad `--limit`, conflicting flags) |
 
 Invalid log lines (malformed JSON, truncated writes) are always silently
-skipped — no warning is printed, and there is no global `--verbose` flag on
+skipped: no warning is printed, and there is no global `--verbose` flag on
 `pm-audit-cli` to enable one. (`stats --verbose` is a different, per-command
 flag that only adds a per-file size/count breakdown to the `stats` output.)
 
@@ -1335,13 +1335,13 @@ flag that only adds a per-file size/count breakdown to the `stats` output.)
 
 **In this book:**
 
-- [Persistence](010-persistence.md) — which files each process writes and where they live
-- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) — `pm-stats` and `pm-stats-cli` for structured market data queries
+- [Persistence](010-persistence.md): which files each process writes and where they live
+- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md): `pm-stats` and `pm-stats-cli` for structured market data queries
 
 **Participant Guide:**
 
-- [P&L & Clearing](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md) — `pm-clearing` and `pm-clearing-cli` for trade settlement
+- [P&L & Clearing](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md): `pm-clearing` and `pm-clearing-cli` for trade settlement
 
 **Reference Manual:**
 
-- [Processes — pm-audit](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-audit-event-logger) — startup reference table in the process overview
+- [Processes — pm-audit](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-audit-event-logger): startup reference table in the process overview

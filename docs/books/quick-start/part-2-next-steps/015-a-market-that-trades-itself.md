@@ -41,7 +41,7 @@ form their own (imperfect) view of that value and trade on it, and
     one can run. Stop the exchange before you start the simulation, and the
     other way round. Your data in each one's `data` folder is kept.
 
-## Step 1 — Stop the exchange and install the simulation
+## Step 1: Stop the exchange and install the simulation
 
 ```bash
 cd ~/.edumatcher
@@ -85,7 +85,7 @@ The same `./edumatcher.sh` commands work here (`status`, `urls`, `shell`,
 There is no Configuration GUI in the simulation; the other browser
 applications are on their usual addresses.
 
-## Step 2 — Is the market open?
+## Step 2: Is the market open?
 
 The simulation keeps real trading hours. Outside them everything runs, but
 nothing trades. Ask the simulation itself, as the operator `OPS01`:
@@ -127,7 +127,7 @@ it better than the crowd. Your symbols and numbers will differ.
 
 `./edumatcher.sh speed 1` and a restart return to real trading hours.
 
-## Step 3 — Watch it
+## Step 3: Watch it
 
 Open <http://localhost:8090> (TapeDeck) and <http://localhost:8094> (Order
 Book Viewer) during trading. Prices tick, trades print on the tape and news
@@ -135,7 +135,7 @@ items appear. In the Order Book Viewer the book of a busy symbol changes
 every second or two. The Operator Dashboard at <http://localhost:8095> shows
 how busy the exchange is and whether every process is healthy.
 
-## Step 4 — Trade in it
+## Step 4: Trade in it
 
 Open a shell and a trader console, exactly as before:
 
@@ -165,7 +165,7 @@ You can also log in to the Trading GUI at <http://localhost:8093> with
 `TRADER01`'s key, after you have left the console (`EXIT`): one ID can be
 connected only once at a time.
 
-## Step 5 — Stop it, and go back to the exchange
+## Step 5: Stop it, and go back to the exchange
 
 ```bash
 cd ~/.edumatcher-sim

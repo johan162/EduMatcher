@@ -14,8 +14,8 @@
 ## Overview
 
 `pm-book` is the web companion to the [`pm-viewer`](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-viewer-order-book-viewer)
-terminal application: one symbol's full order book — every price level on both
-sides — the session statistics above it and a trade tape beside it, in a
+terminal application: one symbol's full order book, every price level on both
+sides, the session statistics above it and a trade tape beside it, in a
 browser. Its source code lives in `web-apps/book-gui/`.
 
 Like [TapeDeck](010-trading-info-terminal.md) it is read-only. There is no order
@@ -40,8 +40,8 @@ first listed symbol; press `s` to pick another. It starts with the rest of the
 exchange in the container setup (`./edumatcher.sh start`, or `make up-all`
 from a source checkout).
 
-It reads everything — the book, the trades and the history behind the
-statistics — through the API gateway (`pm-api-gwy`), and the session phase
+It reads everything (the book, the trades and the history behind the
+statistics) through the API gateway (`pm-api-gwy`), and the session phase
 from the market-data gateway (`pm-md-gwy`). Without `pm-stats` the statistics
 cover only the trades seen since the book was opened, and the header says so.
 
@@ -64,19 +64,19 @@ three panels **BIDS**, **ASKS** and **TRADES**, and the footer.
 
 - **`EduMatcher pm-book v<version>`** on the left, as in every EduMatcher web
   application.
-- **The symbol picker** — the current symbol with a drop-down arrow. Click it,
+- **The symbol picker**: the current symbol with a drop-down arrow. Click it,
   or press **`s`** or **`F1`** anywhere on the page.
-- **The session indicator** — the exchange session phase as a coloured badge,
+- **The session indicator**: the exchange session phase as a coloured badge,
   the next phase and the time left to it (`Continuous → Closing Auction in
   03:08`), and the clock in the exchange session timezone, exactly as the
   Trading GUI shows it. The countdown appears only while a transition is
   scheduled; the badge reads `Unknown` until `pm-md-gwy` has reported the
   phase, and whenever it cannot be reached.
 - **Theme** (sun/moon): switches between the dark and the light palette.
-- **Settings** (cog): font size, maximum levels and zebra rows — see
+- **Settings** (cog): font size, maximum levels and zebra rows: see
   [Settings](#settings).
 - **Connection indicator**: `LIVE`, `RECONNECTING` or `OFFLINE`, followed by the
-  `host:port` of the `pm-api-gwy` instance the bridge reads — see
+  `host:port` of the `pm-api-gwy` instance the bridge reads: see
   [Connection states](#connection-states).
 
 ### Choosing a symbol
@@ -88,7 +88,7 @@ works too.
 
 Every book has its own URL: `/book/<SYMBOL>`, for example
 `http://localhost:8094/book/AAPL`. Bookmark it, or open several tabs on different
-symbols — each tab watches one symbol. The bare address `/` opens the book you
+symbols: each tab watches one symbol. The bare address `/` opens the book you
 viewed last in this browser, or the first listed symbol. A URL naming a symbol
 that is not listed shows `<SYMBOL> is not a listed symbol` instead of an empty
 book.
@@ -124,8 +124,8 @@ A thin line under the header shows the session's direction: green when the
 close is above the reference, red when below, grey when level.
 
 !!! note "What `live since HH:MM` means"
-    When the bridge cannot read the session's history — `pm-stats` is not
-    running, or its database does not exist yet — it still shows the book and
+    When the bridge cannot read the session's history (`pm-stats` is not
+    running, or its database does not exist yet) it still shows the book and
     records every trade it sees from then on. The statistics are then correct
     only for that period, and the Basis field says so in amber, with the time
     the recording started. This is the web equivalent of running `pm-viewer`
@@ -133,7 +133,7 @@ close is above the reference, red when below, grey when level.
     timezone also comes from `pm-stats`.
 
 All times, the clock and the date use the exchange session timezone recorded by
-`pm-stats`, not the timezone of the browser — so a viewer in another country
+`pm-stats`, not the timezone of the browser, so a viewer in another country
 reads the same times as the exchange.
 
 ### BIDS and ASKS
@@ -143,22 +143,22 @@ best price at the top of each:
 
 | BIDS columns | | ASKS columns |
 |---|---|---|
-| **Ord** — number of resting orders at the level | | **Depth** — bar, growing outward to the right |
-| **Qty** — total quantity at the level | | **Price** |
+| **Ord**: number of resting orders at the level | | **Depth**: bar, growing outward to the right |
+| **Qty**: total quantity at the level | | **Price** |
 | **Price** | | **Qty** |
-| **Depth** — bar, growing outward to the left | | **Ord** |
+| **Depth**: bar, growing outward to the left | | **Ord** |
 
 The depth bars are scaled to the largest quantity among the levels **on
 screen**, so the largest visible level fills its bar. Prices use each symbol's
 own number of decimals from the reference data.
 
-The ladders show the levels the gateway publishes (aggregated per price — never
+The ladders show the levels the gateway publishes (aggregated per price: never
 individual orders).
 
 ### TRADES
 
 The trade tape, newest first: **Time** (session timezone, to the millisecond),
-**Price** and **Qty**. Each print is coloured by its tick — green when its price
+**Price** and **Qty**. Each print is coloured by its tick: green when its price
 is above the print before it, red when below, grey when equal.
 
 When you open a book the tape already holds the session's earlier trades, read
@@ -168,7 +168,7 @@ the statistics count every trade of the session regardless.
 ### How many levels are shown
 
 The three panels share one row count. By default (**Max levels: Fit**) it is
-whatever fits the window, like `pm-viewer` in a terminal — make the window taller
+whatever fits the window, like `pm-viewer` in a terminal: make the window taller
 to see deeper into the book. The Settings popover can cap it at 10, 20 or 50
 levels, like `pm-viewer --depth`.
 
@@ -177,16 +177,16 @@ scrolls sideways instead.
 
 ### Footer
 
-- **`upstream ACTIVE`** — the state of the bridge's connection to `pm-api-gwy`;
+- **`upstream ACTIVE`**: the state of the bridge's connection to `pm-api-gwy`;
   shown in amber whenever it is anything else.
-- **`bids 12/12 · asks 9/15 levels shown`** — how many of each side's levels are
+- **`bids 12/12 · asks 9/15 levels shown`**: how many of each side's levels are
   on screen, out of how many there are. A truncated ladder is never silent:
   `9/15` means six more ask levels exist below the fold.
-- **`last book 2s ago`** — the age of the most recent book update. It keeps
+- **`last book 2s ago`**: the age of the most recent book update. It keeps
   counting in a quiet market; that is normal, and the book shown is still
   current. `no book yet` means the symbol has not had a book since it was
   opened.
-- **`s / F1 change symbol`** — the keyboard hint.
+- **`s / F1 change symbol`**: the keyboard hint.
 
 ### Settings
 
@@ -219,7 +219,7 @@ when `pm-api-gwy` rejects the key, it shows `upstream DOWN`.
 **No trade is lost across a short outage.** On reconnect the bridge asks
 `pm-api-gwy` to resume each symbol's trades from the last one it saw. If the
 gap is longer than the gateway retains (`market_data_cache_sec`, 60 seconds by
-default — see [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)), the bridge rebuilds that
+default: see [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)), the bridge rebuilds that
 symbol's statistics and tape from history instead, and logs that it did.
 
 
@@ -241,11 +241,11 @@ Problems with starting or configuring the viewer are covered in
 
 ## Related documentation
 
-- [`pm-viewer` — Order Book Viewer](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-viewer-order-book-viewer) — the terminal application this one mirrors
-- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the market-data WebSocket and history endpoints the bridge reads
-- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) — `pm-stats`, which records the history
-- [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md) — the container stack, `.env` and the read-only API key
-- [Trader Information Terminal](010-trading-info-terminal.md) — the sibling read-only display, with which it shares its structure and deployment conventions
-- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — the bridge's optional logging destination
-- `docs-design/EduMatcher-Book-GUI.md` — the design document (repository checkout only)
-- `web-apps/book-gui/README.md` — the implementation's own reference (repository checkout only)
+- [0 — Order Book Viewer](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-viewer-order-book-viewer): the terminal application this one mirrors
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md): the market-data WebSocket and history endpoints the bridge reads
+- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md): `pm-stats`, which records the history
+- [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md): the container stack, `.env` and the read-only API key
+- [Trader Information Terminal](010-trading-info-terminal.md): the sibling read-only display, with which it shares its structure and deployment conventions
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md): the bridge's optional logging destination
+- `docs-design/EduMatcher-Book-GUI.md`: the design document (repository checkout only)
+- `web-apps/book-gui/README.md`: the implementation's own reference (repository checkout only)

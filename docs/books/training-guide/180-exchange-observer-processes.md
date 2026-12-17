@@ -45,7 +45,7 @@ visible from different angles.
 Three of the processes in the table have had a chapter each and are already
 running from the capstone: `pm-audit` (chapter 13), `pm-stats` and
 `pm-stats-cli` (chapter 15) and `pm-clearing` (chapter 12). Do not start
-second copies — two `pm-clearing` processes would record every trade twice.
+second copies: two `pm-clearing` processes would record every trade twice.
 This chapter adds the four live screens, then compares all of them.
 
 ## Exercise 1: Watch One Book with pm-viewer
@@ -101,7 +101,7 @@ A rejected order leaves most columns blank and shows the reason in its status
 
  
 
-## Exercise 3: Launch the Scrolling Ticker
+## Exercise 3: Launch the scrolling ticker
 
 Start the ticker. The book updates it receives are pushed live by the engine;
 `--db-interval` controls only how often it re-reads the daily aggregates from
@@ -123,7 +123,7 @@ gateway.
 
  
 
-## Exercise 4: Launch the Multi-Symbol Board
+## Exercise 4: Launch the multi-symbol board
 
 Start the market board:
 
@@ -139,7 +139,7 @@ more symbols than rows.
 
  
 
-## Exercise 5: Compare the Views
+## Exercise 5: Compare the views
 
 Make one more trade, so every observer has something new to show:
 

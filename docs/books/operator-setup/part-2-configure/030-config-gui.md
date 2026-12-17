@@ -5,8 +5,8 @@
 
     - What the Config Builder GUI is and how it relates to `pm-config-gen`,
       `pm-cverifier`, and the engine itself
-    - Every way to run the application — a single container command, a pre-built
-      image artifact, or a local development setup — and what each one needs
+    - Every way to run the application (a single container command, a pre-built
+      image artifact, or a local development setup) and what each one needs
     - How the interface is organised: the three-pane layout, personas, tabs, and
       the live diagnostics drawer
     - The core exchange concepts each tab configures, with links to the reference
@@ -39,7 +39,7 @@ experts see everything, and a full **round-trip import** of existing configs.
 !!! info "Where it lives"
     The application is a self-contained Node.js/TypeScript project in the
     `web-apps/config-gui/` directory. It is independent of the
-    Python engine and needs no Python to run — with one optional exception, the
+    Python engine and needs no Python to run, with one optional exception, the
     [server-side verification](#optional-server-side-verification) feature.
 
 Its output is held to the same correctness bar as the CLI: a golden-file test
@@ -63,11 +63,11 @@ What you need depends on how you intend to run the application.
 | Requirement | Notes |
 |---|---|
 | **Podman ≥ 4** or **Docker ≥ 24** | Podman is preferred; Docker works equally well. The `make up` target auto-detects which one is installed. |
-| **Compose plugin** | `podman compose` (Podman 5+ built-in, or `podman-compose`) or `docker compose` (the V2 plugin — not the legacy `docker-compose` binary). Verify with `docker compose version` / `podman compose version`. |
+| **Compose plugin** | `podman compose` (Podman 5+ built-in, or `podman-compose`) or `docker compose` (the V2 plugin, not the legacy `docker-compose` binary). Verify with `docker compose version` / `podman compose version`. |
 | **GNU Make** | Only needed for the `Makefile` targets. On macOS, install via Homebrew (`brew install make`) or the Xcode Command Line Tools. |
 | **macOS only** | A Podman machine must be running. `make up` starts it automatically; to do it manually run `podman machine init && podman machine start`. |
 
-No Node.js, npm, or Python is required on the host for the container path — every
+No Node.js, npm, or Python is required on the host for the container path: every
 build step happens inside the image.
 
 ### Local development
@@ -104,7 +104,7 @@ effort. Pick the one that matches your situation.
 | [Pre-built image artifact](#option-2-a-pre-built-image-artifact) | Offline hosts, no repo clone | Podman/Docker only | `http://localhost:8092` |
 | [Local development](#option-3-local-development) | Contributing to the GUI itself | Node.js + npm | `http://127.0.0.1:8192` |
 
-### Option 1 — One command with the container stack
+### Option 1: One command with the container stack
 
 If you have a repository checkout and a container runtime, this is the fastest
 path. From the `web-apps/config-gui/` directory:
@@ -125,11 +125,10 @@ make help     # list every available target
 ```
 
 Prefer to drive the runtime directly? `docker compose up --build` (or
-`podman compose up --build`) does the same thing. Deployment details — the
-image layout, environment variables, and building behind a corporate proxy —
-are covered under [Deployment and operations](#deployment-and-operations).
+`podman compose up --build`) does the same thing. Deployment details (the
+image layout, environment variables, and building behind a corporate proxy) are covered under [Deployment and operations](#deployment-and-operations).
 
-### Option 2 — A pre-built image artifact
+### Option 2: A pre-built image artifact
 
 Every release publishes the image on GHCR, so a host with network access needs
 no archive at all:
@@ -138,7 +137,7 @@ no archive at all:
 podman run -d --name config-gui -p 8092:8092 ghcr.io/johan162/edumatcher-config-gui:latest
 ```
 
-For a host without a repository clone — or to ship a ready-to-run image — the
+For a host without a repository clone, or to ship a ready-to-run image, the
 distributable artifact is a self-contained OCI image archive built with
 `make cdist`:
 
@@ -168,9 +167,9 @@ Pass any [backend environment variable](#backend-environment-variables) with
 
 !!! note "No Node.js or npm required"
     The tar archive is fully self-contained. The host only needs Podman or
-    Docker — no Node.js, no npm, and no repository clone.
+    Docker: no Node.js, no npm, and no repository clone.
 
-### Option 3 — Local development
+### Option 3: Local development
 
 To hack on the GUI, run the two processes (the Fastify **API** and the Vite
 **web** dev server) from a checkout:
@@ -186,8 +185,8 @@ proxies `/api/*` to the backend, so you only ever open the `8192` URL.
 
 For separate logs, run the processes in two terminals with `npm run dev:server`
 and `npm run dev:web` (or `make dev-server` / `make dev-web`). Developer-facing
-details — project layout, tests, and how to keep the GUI in sync with the
-engine — live in the project's
+details (project layout, tests, and how to keep the GUI in sync with the
+engine) live in the project's
 [`config-gui/README.md`](https://github.com/johan162/EduMatcher/blob/main/web-apps/config-gui/README.md).
 
 ## A tour of the interface
@@ -206,22 +205,22 @@ know what to edit, what you are editing, and what still needs attention.
 └───────────────┴─────────────────────────────────┴────────────────────┘
 ```
 
-- **Top bar** — the [persona](#personas) switcher, **Comment defaults** (add
+- **Top bar**: the [persona](#personas) switcher, **Comment defaults** (add
   the commented reference block of every optional field at its default to the
-  exported file — `pm-config-gen --comment-default-config-fields`; the same
+  exported file: `pm-config-gen --comment-default-config-fields`; the same
   setting as the Review tab's toggle), **Import** (load an existing
   YAML file), **New** (start a blank draft, with a confirmation), the light/dark
   **theme toggle** (☾ / ☀), and **Save** (shows a confirmation toast; the draft
   is already autosaved to `localStorage` continuously on every change, so a
-  refresh or crash never loses work — clicking Save doesn't write anything
+  refresh or crash never loses work; clicking Save doesn't write anything
   that wasn't already saved).
-- **Navigation** — the list of [tabs](#the-tabs-at-a-glance). Each carries a
+- **Navigation**: the list of [tabs](#the-tabs-at-a-glance). Each carries a
   status glyph: `✓` valid, `!` has warnings, `✗` has errors, `—` optional and
   untouched. Tabs above your current persona are hidden entirely, not disabled.
-- **Active panel** — the form for the selected tab. Large tabs (Symbols,
+- **Active panel**: the form for the selected tab. Large tabs (Symbols,
   Auxiliary Gateways) use a **master–detail** sub-layout: a list on the left, an
   editor for the selected item on the right.
-- **Diagnostics drawer** — always visible; it lists *every* current issue across
+- **Diagnostics drawer**: always visible; it lists *every* current issue across
   the *whole* configuration, not just the active tab, each with a **Jump →**
   action that navigates to and highlights the offending field(s). See
   [Diagnostics and live validation](#diagnostics-and-live-validation).
@@ -306,7 +305,7 @@ just want to produce a working file quickly, follow the
 The **Basics** tab is the mandatory foundation: at least one **symbol** and one
 **participant** are required before anything can be exported.
 
-- **Locale** — the exchange's **country** (pm-scheduler's holiday calendar)
+- **Locale**: the exchange's **country** (pm-scheduler's holiday calendar)
   and, from Intermediate, its **session time zone** (the IANA zone the
   schedule's times are in and that every process uses to split events into
   trading days). Both are written to the `locale` block, each only when it
@@ -317,7 +316,7 @@ The **Basics** tab is the mandatory foundation: at least one **symbol** and one
   and must be unique.
 - **Participants** are the sessions permitted to connect (the `participants`
   list), each with a
-  **role** — `TRADER`, `MARKET_MAKER`, or `ADMIN`. Roles determine which
+  **role**: `TRADER`, `MARKET_MAKER`, or `ADMIN`. Roles determine which
   commands a session may send; see
   [Role Privileges](010-the-configuration-workflow.md#role-privileges) and the
   [ALF gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) chapter. A `MARKET_MAKER` gateway unlocks the
@@ -326,11 +325,11 @@ The **Basics** tab is the mandatory foundation: at least one **symbol** and one
   [ADMIN-role operator controls](../../operator-market/part-1-open-the-market/040-risk-controls.md#admin-role-operator-controls)).
   Each row also sets the session's **disconnect behaviour** and **SMP** action,
   and a description.
-- **Participant defaults** — an SMP action and a disconnect behaviour applied
+- **Participant defaults**: an SMP action and a disconnect behaviour applied
   to every participant that does not set its own (`participant_defaults`).
 
 At **Expert** persona, each `MARKET_MAKER` gateway row shows a **⚙ Advanced**
-button — see [per-gateway market-maker overrides](#layer-3-per-gateway-per-symbol-overrides).
+button: see [per-gateway market-maker overrides](#layer-3-per-gateway-per-symbol-overrides).
 
 ![The Participants section of the Basics tab.](../../../assets/config-gui/config-basics-participants.png)
 
@@ -348,7 +347,7 @@ Clicking **"+ Add symbol"** on the Basics or Symbols tab opens the
 The mental model is that adding a symbol is like an
 [initial public offering](../../operator-market/part-1-open-the-market/040-risk-controls.md#day-one-ipo-behaviour): on the
 very first tick the engine has no trade history, so you must supply the starting
-prices explicitly — otherwise the collar and circuit-breaker
+prices explicitly: otherwise the collar and circuit-breaker
 [reference prices](../../operator-market/part-1-open-the-market/040-risk-controls.md#rolling-reference-window) have nothing to
 anchor to. The dialog captures a single **reference price** and derives
 everything that must agree with it (last-trade prices, and the market maker's
@@ -364,14 +363,14 @@ The dialog collects:
 | **IPO reference price** | The opening mid-price. Derives `last_buy_price` / `last_sell_price` and becomes the collar's static reference on day one. |
 | **Tick decimals** (Intermediate+) | Price precision (0–8). Defaults to the global value. See [tick size](../../participant-guide/part-2-orders/020-order-types.md). |
 | **Outstanding shares** | Always required to save, with a sensible default pre-filled; matters most if the symbol will be an [index](../../operator-market/part-2-measure-and-close/070-market-index.md) constituent. |
-| **Primary market maker** | Which `MARKET_MAKER` gateway receives the auto-derived opening quote. Shown, and required, whenever at least one `MARKET_MAKER` gateway is configured — at any persona. |
+| **Primary market maker** | Which `MARKET_MAKER` gateway receives the auto-derived opening quote. Shown, and required, whenever at least one `MARKET_MAKER` gateway is configured: at any persona. |
 | **Opening spread (ticks)** | Spread, in ticks, used to auto-derive the primary market maker's opening bid/ask around the reference price. Shown alongside **Primary market maker**. |
 | **Quote size** | Quantity used for the auto-derived primary market maker quote. Shown alongside **Primary market maker**. |
 | **Additional market makers** (Expert) | Extra bid/ask quote rows for MM gateways beyond the primary one. |
 
 If a `MARKET_MAKER` gateway is configured, the primary market-maker quote is
 always auto-derived from **Opening spread** and **Quote size** applied to the
-reference price — it is never left blank. [Mid-range seeding](#quote-seeding-mid-range-vs-explicit)
+reference price: it is never left blank. [Mid-range seeding](#quote-seeding-mid-range-vs-explicit)
 is a separate mechanism that applies when a symbol has no explicit quote at
 all (for example, one added outside the IPO dialog).
 
@@ -475,10 +474,10 @@ default.
 
 The **Symbols** tab (Intermediate+) has three parts, top to bottom.
 
-**Global default** — the global tick decimals and the symbol universe, a list
+**Global default**: the global tick decimals and the symbol universe, a list
 of the symbols with **+ Add symbol** (the [IPO dialog](#symbols-and-the-ipo-dialog)).
 
-**Per-symbol overrides** — one row per symbol, with the per-symbol settings
+**Per-symbol overrides**: one row per symbol, with the per-symbol settings
 most often tuned across many symbols at once: the collar's static and dynamic
 bands, and the reopening auction's ACE switch, corridor and random end. A
 greyed cell inherits the exchange value; typing a value overrides it for that
@@ -495,22 +494,21 @@ overrides** to return them all to the exchange defaults.
 dynamic-band override of 4% (in full colour, marked by the dot); every other cell is
 greyed because it inherits.*
 
-**The editor** — the list of symbols on the left, the selected one on the right,
+**The editor**: the list of symbols on the left, the selected one on the right,
 through sub-tabs:
 
 | Sub-tab | Persona | Contents |
 |---|---|---|
 | **General** | Intermediate | Tick decimals, last buy and last sell prices, outstanding shares |
 | **Collar & Limits** | Intermediate | The assigned risk level, static/dynamic band overrides, and the order limits (max order quantity, max order value) |
-| **Circuit Breaker** | Expert | Per-symbol ladder overrides — see [Circuit breakers](#circuit-breakers) |
+| **Circuit Breaker** | Expert | Per-symbol ladder overrides: see [Circuit breakers](#circuit-breakers) |
 | **Market Maker** | Intermediate | Per-symbol obligation overrides |
 | **MM Quotes** | Intermediate | Explicit opening quotes per MM gateway |
 
 Two conveniences make it easy to check a symbol without losing your place:
 
 - An **👁 eye icon** on each row in the left list opens the read-only
-  [Symbol Overview](#symbol-overview) *without changing* the current selection —
-  so you can peek at any symbol while editing another.
+  [Symbol Overview](#symbol-overview) *without changing* the current selection, so you can peek at any symbol while editing another.
 - An **Overview** button in the detail-pane header opens the same overview for
   the currently selected symbol.
 
@@ -522,9 +520,8 @@ The 👁 icons open any symbol's Overview without changing the selection.*
 
 ### Symbol overview
 
-The **Overview** dialog is read-only and shows the **effective** values — what
-the engine will actually use after all inheritance and merge rules are applied —
-in one compact view, with each value annotated by its source. It consolidates
+The **Overview** dialog is read-only and shows the **effective** values, what
+the engine will actually use after all inheritance and merge rules are applied, in one compact view, with each value annotated by its source. It consolidates
 what is otherwise spread across five sub-tabs and several global defaults.
 
 | Section | What it shows |
@@ -534,7 +531,7 @@ what is otherwise spread across five sub-tabs and several global defaults.
 | **Order limits (effective)** | The max order quantity and value that apply, or that the symbol has none. |
 | **Circuit breaker (effective)** | The resolved reference window and full ladder. **Per-symbol overrides appear in accent colour**; inherited values are shown normally. Below the ladder, the reopening auction (ACE on/off, initial corridor, random end) and how the corridor widens. Flags if CB enforcement is off globally. |
 | **Market maker (effective)** | The resolved obligation (enforce/max-spread/min-qty) with source, any per-gateway overrides, and the effective opening quotes with an origin badge (`explicit`, `seeded`, or `fill in`). |
-| **Memberships** | Which indices and combos reference this symbol — cross-references not otherwise visible from the Symbols tab. |
+| **Memberships** | Which indices and combos reference this symbol: cross-references not otherwise visible from the Symbols tab. |
 
 Use it as a final sanity check before exporting, or to diagnose why a symbol
 behaves unexpectedly in the engine.
@@ -550,8 +547,8 @@ explicit.*
 
 A **collar** rejects orders priced too far from a reference price, protecting the
 book from fat-finger errors. The static band anchors to a session reference; the
-dynamic band tracks near-live prices. The full mechanism — band definitions,
-which orders are checked, and how it differs from circuit breakers — is
+dynamic band tracks near-live prices. The full mechanism (band definitions,
+which orders are checked, and how it differs from circuit breakers) is
 described in [Price collars](../../operator-market/part-1-open-the-market/040-risk-controls.md#price-collars); order-level
 behaviour is covered in [Order Types](../../participant-guide/part-2-orders/020-order-types.md).
 
@@ -560,7 +557,7 @@ On the **Risk & Collars** tab (Intermediate+) you can:
 - Set a **global band**, which creates the `DEFAULT` risk level applied to every
   symbol that does not specify its own.
 - Define **named risk levels** (e.g. `CORE`, `HIGH_BETA`) that symbols reference
-  by name — see
+  by name: see
   [Global level profiles](../../operator-market/part-1-open-the-market/040-risk-controls.md#global-level-profiles-l1l2l3-style)
   and [per-symbol risk-level assignment](010-the-configuration-workflow.md#per-symbol-risk-level-assignment).
 - Toggle **collar enforcement** globally (`enforce_collars`). Because this tab is
@@ -585,22 +582,22 @@ minimum** (how long the auction collects orders at least), or halts for the
 **rest of the day**. Automated Corridor Expansion (ACE) then decides whether
 the auction may end: the symbol reopens only if the indicative price falls
 inside a corridor around the reference price; otherwise the corridor widens
-and another call phase begins. The complete model — the rolling reference
-window, day-one behaviour, and ACE — is in
+and another call phase begins. The complete model (the rolling reference
+window, day-one behaviour, and ACE) is in
 [Circuit breakers](../../operator-market/part-1-open-the-market/040-risk-controls.md#circuit-breakers).
 
 The **Circuit Breakers** tab (Intermediate+) has four parts:
 
-- **Enforcement** — the global `enforce_circuit_breakers` switch, and **Write
+- **Enforcement**: the global `enforce_circuit_breakers` switch, and **Write
   exchange defaults**: off leaves the `circuit_breaker_defaults` block out of
   the file, so a symbol without a circuit-breaker override of its own has no
   circuit breaker at all.
-- **Reference window** — the
+- **Reference window**: the
   [rolling reference window](../../operator-market/part-1-open-the-market/040-risk-controls.md#rolling-reference-window),
   in minutes.
-- **Ladder** — Level, Shift %, Call phase min (min), and Rest of day. At
+- **Ladder**: Level, Shift %, Call phase min (min), and Rest of day. At
   **Expert** persona you can add or remove levels.
-- **Reopening auction (ACE)** — whether ACE is on, the initial corridor (±%),
+- **Reopening auction (ACE)**: whether ACE is on, the initial corridor (±%),
   the random end (seconds), an optional random seed, and the **expansion
   ladder**: how much each further call phase widens the corridor and how long
   it lasts. The last rung repeats indefinitely, so the corridor eventually
@@ -621,14 +618,14 @@ and L3 at 20% for the rest of the day. ACE reopens inside ±10%, widening to ±2
 
 ### Sessions and schedule
 
-A trading day moves through phases — pre-open, opening auction, continuous
-trading, closing auction — driven by the [`pm-scheduler`](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#the-session-scheduler-pm-scheduler)
+A trading day moves through phases (pre-open, opening auction, continuous
+trading, closing auction) driven by the [`pm-scheduler`](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#the-session-scheduler-pm-scheduler)
 process. The **Sessions & Schedule** tab (Beginner) toggles
 [`sessions_enabled`](010-the-configuration-workflow.md#sessions_enabled) and, from Intermediate,
 edits the [phase times](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#configuring-the-schedule).
 
-The GUI enforces that phase times are strictly increasing as you type — the same
-rule the engine applies — so an out-of-order schedule is caught immediately
+The GUI enforces that phase times are strictly increasing as you type, the same
+rule the engine applies, so an out-of-order schedule is caught immediately
 rather than at export. See [Session phases](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#session-phases)
 for what each phase means.
 
@@ -652,22 +649,22 @@ confusion about which value "wins". The engine-side reference is
 [Market Making](../../participant-guide/part-3-market-making/020-market-making.md); obligation enforcement is detailed under
 [MM obligations enforcement](../../participant-guide/part-3-market-making/020-market-making.md#mm-obligations-enforcement).
 
-#### Layer 1 — Global obligation defaults (Market Maker tab)
+#### Layer 1: Global obligation defaults (Market Maker tab)
 
 The **Market Maker tab** holds the exchange-wide defaults applied to every
 symbol and every `MARKET_MAKER` gateway unless overridden:
 
-- **Enforce MM obligations** — whether the engine checks quote-width and size
+- **Enforce MM obligations**: whether the engine checks quote-width and size
   compliance at all.
-- **Max spread (ticks)** — the widest allowed bid–ask spread; wider quotes are
+- **Max spread (ticks)**: the widest allowed bid–ask spread; wider quotes are
   rejected ([spread constraint](../../participant-guide/part-3-market-making/020-market-making.md#spread-constraint)).
-- **Min quantity** — the minimum displayed size on each side
+- **Min quantity**: the minimum displayed size on each side
   ([minimum size constraint](../../participant-guide/part-3-market-making/020-market-making.md#minimum-size-constraint)).
 
 This layer maps to `mm_obligation_defaults` in the YAML
 ([reference](010-the-configuration-workflow.md#market-maker-obligation-defaults)).
 
-#### Layer 2 — Per-symbol obligation overrides (Symbols → Market Maker)
+#### Layer 2: Per-symbol obligation overrides (Symbols → Market Maker)
 
 The Symbols → **Market Maker** sub-tab relaxes or tightens the obligation for one
 instrument. `(inherit)` on a field writes nothing (the global default applies);
@@ -675,20 +672,20 @@ setting a value emits an `mm_obligation_defaults.symbols.<SYM>` entry that
 overrides only that field. Use it when, say, a less liquid symbol needs a wider
 allowed spread. See [per-symbol overrides](../../participant-guide/part-3-market-making/020-market-making.md#per-symbol-overrides).
 
-#### Layer 3 — Per-gateway, per-symbol overrides
+#### Layer 3: Per-gateway, per-symbol overrides
 
 At **Expert** persona, the **⚙ Advanced** dialog on each `MARKET_MAKER` gateway
 row (Basics tab) provides the finest-grained control:
 
-1. **Flat gateway overrides** — `enforce_mm_obligation`, `mm_max_spread_ticks`,
+1. **Flat gateway overrides**: `enforce_mm_obligation`, `mm_max_spread_ticks`,
    `mm_min_qty` for *every symbol this gateway quotes*.
-2. **Per-symbol table** — overrides for specific symbols on this gateway, written
+2. **Per-symbol table** (overrides for specific symbols on this gateway, written
    as `participants[*].mm_obligations.<SYM>` (the nested keys are
-   `max_spread_ticks` / `min_qty`, without the `mm_` prefix — a format quirk the
+   `max_spread_ticks` / `min_qty`, without the `mm_` prefix) a format quirk the
    GUI handles for you).
 
 The dialog also sets the gateway's
-[**quote refresh policy**](../../participant-guide/part-3-market-making/020-market-making.md#quote-refresh-policy) — when seeded
+[**quote refresh policy**](../../participant-guide/part-3-market-making/020-market-making.md#quote-refresh-policy): when seeded
 quotes are inactivated after a fill. The default `INACTIVATE_ON_ANY_FILL` suits
 most scenarios.
 
@@ -713,7 +710,7 @@ Before the engine starts there must be resting quotes in the book (see
 [startup seeding](../../participant-guide/part-3-market-making/020-market-making.md#startup-seeding-pre-loading-quotes-from-config)).
 The GUI offers two ways to supply them, plus an automatic fallback.
 
-**Option A — Explicit quotes (highest precedence).** On the Symbols → **MM
+**Option A: Explicit quotes (highest precedence).** On the Symbols → **MM
 Quotes** sub-tab you enter a specific `bid_price` / `ask_price` / `bid_qty` /
 `ask_qty` for each symbol × MM gateway pair. Every column header has an **(i)**
 help popover; the most-asked-about one is **Seed once**:
@@ -733,7 +730,7 @@ a symbol with no explicit quote simply gets no stub, for a genuinely empty
 book at startup. This maps to `require_mm_seed_quotes` in the YAML (the CLI's
 `--no-mm-seed-quotes` flag turns it off).
 
-**Option B — Global mid-range seeding.** On the Market Maker tab, set a **Seed
+**Option B: Global mid-range seeding.** On the Market Maker tab, set a **Seed
 MM mid-range** (e.g. `100` to `300`). The builder computes one deterministic
 midpoint and applies it to *every* symbol:
 
@@ -751,14 +748,14 @@ ask      = midpoint + 1 tick
 
 Two related switches (Intermediate+) accompany mid-range seeding:
 
-- **Seed last prices from MM** — derives `last_buy_price` / `last_sell_price`
+- **Seed last prices from MM**: derives `last_buy_price` / `last_sell_price`
   from the same midpoint so the collar's static reference matches the opening
   quote. Requires a mid-range.
-- **Seed placeholder last prices** — emits `last_buy_price: null` /
+- **Seed placeholder last prices**: emits `last_buy_price: null` /
   `last_sell_price: null` for instruments whose reference price is managed
   externally.
 
-**Fallback — null stub.** If neither an explicit quote nor a mid-range is
+**Fallback: null stub.** If neither an explicit quote nor a mid-range is
 supplied (and **Require MM seed quotes** is on), the builder emits
 `bid_price: null` / `ask_price: null`. The Quote Stub Review flags this and the
 Review tab blocks export until it is resolved.
@@ -777,13 +774,13 @@ A logical order that avoids rework:
    and plan to enter explicit quotes per symbol.
 4. **Add symbols** with the [IPO dialog](#symbols-and-the-ipo-dialog). If you
    chose explicit quotes, add one MM Quotes row per gateway for each symbol.
-5. **Check the Quote Stub Review** (below) — every row must be green before
+5. **Check the Quote Stub Review** (below): every row must be green before
    export.
 6. **Adjust per symbol** (optional) on the Symbols → Market Maker sub-tab, or
    per gateway in the ⚙ dialog.
 7. **Verify with the Symbol Overview** before exporting.
 
-#### The Quote Stub Review
+#### The quote stub review
 
 The Market Maker tab's **Quote Stub Review** gives a go/no-go status for every
 symbol × MM gateway pair:
@@ -792,8 +789,8 @@ symbol × MM gateway pair:
 |---|---|---|
 | ✓ quote defined | An explicit quote with both prices is set | None |
 | ✓ seeded from mid-range | The mid-range will compute prices at export | None |
-| — no quote written | This gateway has no stub — the symbol's explicit quotes cover a different gateway only, or **Require MM seed quotes** is off | None (this is a normal, intentional state, not an error) |
-| ✗ no prices — fill in before starting the engine | **Require MM seed quotes** is on but neither an explicit quote nor a mid-range supplied one | Add a quote or set a mid-range |
+|: no quote written | This gateway has no stub: the symbol's explicit quotes cover a different gateway only, or **Require MM seed quotes** is off | None (this is a normal, intentional state, not an error) |
+| ✗ no prices: fill in before starting the engine | **Require MM seed quotes** is on but neither an explicit quote nor a mid-range supplied one | Add a quote or set a mid-range |
 
 Export is blocked while any row is unresolved.
 
@@ -824,7 +821,7 @@ value, publish interval and the history and state files show their defaults.*
 
 ### Combos
 
-The **Combos** tab (Expert) builds multi-leg startup seed orders — pairs,
+The **Combos** tab (Expert) builds multi-leg startup seed orders: pairs,
 spreads, hedged entries, and market-maker spreads. Prices are entered as decimal
 display values and converted to ticks per each leg symbol's precision. See
 [Combo Orders](../../participant-guide/part-2-orders/030-combo-and-oco-orders.md) for the strategy background and
@@ -840,17 +837,17 @@ at their opening prices. The legs table scrolls sideways for the stop price and 
 
 The **Auxiliary Gateways** tab (Intermediate+) configures the optional network
 services around the engine, each on its own sub-tab. Two sub-tabs are visible
-at Intermediate; the rest — including the primary **ALF** gateway's own
-advanced tuning — only appear at Expert:
+at Intermediate; the rest, including the primary **ALF** gateway's own
+advanced tuning, only appear at Expert:
 
 | Sub-tab | Persona | Process | Reference |
 |---|---|---|---|
-| ALF | Expert | ALF — the primary text order-entry gateway's own tuning (heartbeat/handshake/idle timeouts, connection and rate limits) | [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) |
-| Post-Trade | Intermediate | RALF — fills, drop-copy, audit | [Post-Trade (RALF)](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) |
-| Market-Data | Intermediate | CALF — top-of-book, trades, index | [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) |
+| ALF | Expert | ALF: the primary text order-entry gateway's own tuning (heartbeat/handshake/idle timeouts, connection and rate limits) | [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) |
+| Post-Trade | Intermediate | RALF: fills, drop-copy, audit | [Post-Trade (RALF)](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) |
+| Market-Data | Intermediate | CALF: top-of-book, trades, index | [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) |
 | BALF | Expert | Binary ALF gateway | [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) |
-| Drop-Copy | Expert | DC1 — a lightweight TCP relay of live fill notifications, independent of RALF | [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) |
-| Log Server | Expert | `pm-log-srv` — the centralized log collector every other process connects to, plus its optional LALF-PS live-distribution socket pair | [Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) |
+| Drop-Copy | Expert | DC1: a lightweight TCP relay of live fill notifications, independent of RALF | [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) |
+| Log Server | Expert | `pm-log-srv`: the centralized log collector every other process connects to, plus its optional LALF-PS live-distribution socket pair | [Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) |
 | API | Expert | REST/WebSocket gateway | [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) |
 
 ![The API sub-tab of Auxiliary Gateways.](../../../assets/config-gui/config-aux-gateways-api.png)
@@ -893,32 +890,30 @@ Each sub-tab (other than ALF, which is always present) has its own **"Write
 `<section>` section"** toggle: off omits that section from the exported file
 entirely, rather than writing it with defaults. Enabling a gateway reveals its
 fields; disabling it keeps your values staged but excludes the section from
-the export. **Ports are collision-checked across every enabled gateway** — the
+the export. **Ports are collision-checked across every enabled gateway**: the
 diagnostics drawer warns if two services would bind the same address and port.
 
 The **Log Server** sub-tab is the largest of the seven: beyond the collector's
-own name/bind/port/database-path/retention/batching settings, a **"LALF-PS —
-log distribution"** section (its own on/off toggle) exposes the ZeroMQ PUB/PULL
+own name/bind/port/database-path/retention/batching settings, a **"LALF-PS, log distribution"** section (its own on/off toggle) exposes the ZeroMQ PUB/PULL
 pair that lets `pm-log-console` and other live viewers subscribe to rows as
-they are written — lease duration, subscriber and backfill limits, and the
+they are written, lease duration, subscriber and backfill limits, and the
 PUB socket's send high-water mark. See [LALF-PS](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)
 for what each setting controls at the protocol level.
 
-At Expert the **Log Server** sub-tab ends with **Log client — every
-process**: the `log_server.client` settings that every *other* process reads —
-how long it waits to connect, how long it keeps trying before writing its log
+At Expert the **Log Server** sub-tab ends with **Log client, every
+process**: the `log_server.client` settings that every *other* process reads, how long it waits to connect, how long it keeps trying before writing its log
 to a local file instead, and where. They are written only when one differs
 from its default.
 
 The **API** sub-tab also takes the instance's **Clearing DB path** (realized
 P&L on position rows), **Market-data cache** (seconds of recent trades kept so
 a reconnecting WebSocket client can resume), and the four **engine and index
-bus addresses** — needed only when the API gateway runs on another host than
+bus addresses**: needed only when the API gateway runs on another host than
 the engine. Each is written only when set.
 
 The **API** sub-tab includes **Order cache retention (s)**
 (`order_retention_sec`, default `3600`), which bounds how long a terminal
-order — `FILLED`, `CANCELLED`, `EXPIRED`, `REJECTED` — stays in the gateway's
+order (`FILLED`, `CANCELLED`, `EXPIRED`, `REJECTED`) stays in the gateway's
 in-memory cache. That cache backs `GET /orders` and the cross-gateway admin
 order table, so the setting decides how far back those views reach. Resting
 orders are never evicted whatever their age. `0` disables eviction entirely,
@@ -929,7 +924,7 @@ letting the cache grow for the lifetime of the process. See
 
 The **Health Monitoring** tab (Intermediate+) edits the `monitor` block read
 by every process (its health beacon) and by `pm-monitor`, which judges each
-process and the exchange from those beacons — see
+process and the exchange from those beacons: see
 [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md).
 
 **Write monitor section** off leaves the block out of the file; monitoring
@@ -954,7 +949,7 @@ the section and switch **Monitoring enabled** off. With the section written:
 one where lower is worse.*
 
 The diagnostics mirror `pm-cverifier`: warn must be below crit (above, for
-**Disk free**, where lower is worse — `M029`); *Hung after* must exceed the
+**Disk free**, where lower is worse: `M029`); *Hung after* must exceed the
 beacon interval (`M030`); a host that cannot reach the bind address is a
 warning (`M031`); and the two ports must differ. pm-monitor's ports join the
 cross-gateway port-collision check even when the section is not written,
@@ -967,22 +962,17 @@ rarely need changing. It mirrors the grouped
 [`engine_tuning`](010-the-configuration-workflow.md#engine_tuning) block and currently
 exposes five fields:
 
-- **Snapshot interval** —
-  [`engine_tuning.snapshot_interval_sec`](010-the-configuration-workflow.md#engine_tuningsnapshot_interval_sec),
+- **Snapshot interval**: [`engine_tuning.snapshot_interval_sec`](010-the-configuration-workflow.md#engine_tuningsnapshot_interval_sec),
   the minimum seconds between published book snapshots for a busy symbol.
-- **Quote history** —
-  [`engine_tuning.quote_history_maxlen`](010-the-configuration-workflow.md#engine_tuningquote_history_maxlen),
+- **Quote history**: [`engine_tuning.quote_history_maxlen`](010-the-configuration-workflow.md#engine_tuningquote_history_maxlen),
   how many recently inactivated quotes per gateway are retained for QLEGS
   RECENT/ALL.
-- **Drop copy buffer** —
-  [`engine_tuning.drop_copy_buffer_size`](010-the-configuration-workflow.md#engine_tuningdrop_copy_buffer_size),
+- **Drop copy buffer**: [`engine_tuning.drop_copy_buffer_size`](010-the-configuration-workflow.md#engine_tuningdrop_copy_buffer_size),
   how many drop-copy events are retained in memory for replay after reconnect.
-- **Recent trades** —
-  [`engine_tuning.recent_trades_maxlen`](010-the-configuration-workflow.md#engine_tuningrecent_trades_maxlen),
+- **Recent trades**: [`engine_tuning.recent_trades_maxlen`](010-the-configuration-workflow.md#engine_tuningrecent_trades_maxlen),
   how many recent trade rows each order book keeps for snapshots and
   diagnostics.
-- **Depth snapshot tolerance** —
-  [`engine_tuning.depth_snapshot_tolerance_ticks`](010-the-configuration-workflow.md#engine_tuningdepth_snapshot_tolerance_ticks),
+- **Depth snapshot tolerance**: [`engine_tuning.depth_snapshot_tolerance_ticks`](010-the-configuration-workflow.md#engine_tuningdepth_snapshot_tolerance_ticks),
   the published depth window around the last trade, measured in ticks.
 
 A separate **Auctions** section holds **Indicative price interval**
@@ -998,11 +988,11 @@ and the reset control returns it to the engine default.
 Every rule runs **live**, on each change, and again before export. Results
 appear in three coordinated places:
 
-- **Field markers** — a red/amber left border, an inline icon, and a tooltip on
+- **Field markers**: a red/amber left border, an inline icon, and a tooltip on
   the offending field.
-- **Tab glyphs** — each tab shows the worst severity it contains (`✗` > `!` >
+- **Tab glyphs**: each tab shows the worst severity it contains (`✗` > `!` >
   `✓` > `—`).
-- **Diagnostics drawer** — the global list of every issue, each with **Jump →**
+- **Diagnostics drawer**: the global list of every issue, each with **Jump →**
   to navigate to and briefly highlight the linked field(s). When a rule links
   two fields (for example a symbol's risk level and the level catalogue), both
   are highlighted together.
@@ -1028,8 +1018,8 @@ worst severity per tab: ✗ on Market Maker, ! on Risk & Collars.*
 can edit it visually. The GUI maps the file directly into its internal model and
 opens the Review tab first, reporting the health of what you loaded.
 
-Anything the GUI does not model — a hand-added section, or a field from a newer
-schema — is preserved verbatim in a per-section **"unmapped YAML" passthrough**
+Anything the GUI does not model (a hand-added section, or a field from a newer
+schema) is preserved verbatim in a per-section **"unmapped YAML" passthrough**
 and re-emitted unchanged on export, so import → edit → export never silently
 drops data. A banner marks any tab that carries unmapped content.
 
@@ -1079,23 +1069,23 @@ default schedule, and the universe is large (both informational).*
 
 The **Review & Export** tab (Beginner) is the final pass:
 
-1. **Diagnostics summary** — the full issue list grouped by tab.
-2. **Output options** — the download filename and the
+1. **Diagnostics summary**: the full issue list grouped by tab.
+2. **Output options**: the download filename and the
    "comment default fields" toggle (emits the full commented reference block,
    matching `pm-config-gen --comment-default-config-fields`; the top bar's
    **Comment defaults** checkbox is the same setting),
    **Separate symbol and participant files** (see below), and **API credentials
    in separate files** (see [Auxiliary gateways](#auxiliary-gateways)).
-3. **YAML preview** — a live, syntax-highlighted, read-only render of exactly
+3. **YAML preview**: a live, syntax-highlighted, read-only render of exactly
    what will be downloaded, with a copy-to-clipboard button. This preview *is*
    the dry-run view. With separate files, buttons above it switch between
    the files.
 4. **Export actions:**
-    - **Download** — writes `engine_config.yaml`, plus the included files when
+    - **Download**: writes `engine_config.yaml`, plus the included files when
       they are separate and any API [credentials file](#auxiliary-gateways)
       (blocked while any error exists; warnings require a one-time
       acknowledgement).
-    - **Verify with pm-cverifier** — optional; see
+    - **Verify with pm-cverifier**: optional; see
       [server-side verification](#optional-server-side-verification).
 
 **Separate symbol and participant files** matches `pm-config-gen --split`.
@@ -1110,7 +1100,7 @@ name other than `symbols.yaml` or `participants.yaml` (the Review tab flags a
 clash as an error). `pm-config-deploy` installs the included files together
 with the main file.
 
-The download is an **authored** `engine_config.yaml` — the file you keep and
+The download is an **authored** `engine_config.yaml`: the file you keep and
 version, not the one the exchange runs. Install it before starting anything:
 
 ```bash
@@ -1129,7 +1119,7 @@ for a first end-to-end run.
 
 ![Review & Export: the summary, output options and YAML preview.](../../../assets/config-gui/config-review-export.png)
 
-*The preview is the exact file that will be downloaded — here with collar enforcement off,
+*The preview is the exact file that will be downloaded: here with collar enforcement off,
 which is the one remaining warning.*
 
 ![The Export actions while a warning is unacknowledged.](../../../assets/config-gui/config-export-gate.png)
@@ -1142,7 +1132,7 @@ is always available.*
 ### Single container (recommended)
 
 For production the Fastify backend can serve the compiled frontend, so the whole
-application runs as **one container on one port** — no reverse-proxy juggling
+application runs as **one container on one port**: no reverse-proxy juggling
 between a static host and an API, and no CORS configuration because everything
 is same-origin. `make up` (or `docker compose up --build`) is the entry point;
 see [Running the application](#option-1-one-command-with-the-container-stack).
@@ -1185,7 +1175,7 @@ All optional, read by the Fastify server:
 ### Building behind a corporate proxy or firewall
 
 The build downloads npm packages from a registry. **The Docker build does not
-inherit your host's npm or proxy settings** — it has its own network and an
+inherit your host's npm or proxy settings**: it has its own network and an
 empty npm config. Behind a proxy or a TLS-intercepting firewall, `npm install`
 may **hang** (the connection is silently dropped) rather than fail fast.
 
@@ -1232,8 +1222,7 @@ pluggable:
   there by design.
 - To enable it, run the backend where `pm-cverifier` is on `PATH`, or set
   `CVERIFIER_COMMAND="poetry run pm-cverifier"`.
-- The backend invokes the tool with a fixed argument array over a temporary file
-  — never a shell string — so no user input is interpolated into a command line.
+- The backend invokes the tool with a fixed argument array over a temporary file, never a shell string, so no user input is interpolated into a command line.
 
 ### Security notes
 
@@ -1275,25 +1264,25 @@ flowchart LR
 
 The application is two processes: a **web** frontend (Vite + React) that in
 development proxies `/api/*` to the backend, and a **server** (Fastify) that
-imports, validates, generates, and — optionally — verifies. In production the
+imports, validates, generates, and, optionally, verifies. In production the
 server can also serve the built UI, collapsing the two into one container.
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| **`docker compose up --build` hangs at `RUN npm install`** | Corporate proxy/firewall blocks the registry; the build does not inherit host settings | Confirm with `docker run --rm node:22-slim sh -c "npm config set fetch-timeout 30000 && npm ping"`, then pass proxy/registry build args — see [Building behind a corporate proxy](#building-behind-a-corporate-proxy-or-firewall). |
+| **`docker compose up --build` hangs at `RUN npm install`** | Corporate proxy/firewall blocks the registry; the build does not inherit host settings | Confirm with `docker run --rm node:22-slim sh -c "npm config set fetch-timeout 30000 && npm ping"`, then pass proxy/registry build args: see [Building behind a corporate proxy](#building-behind-a-corporate-proxy-or-firewall). |
 | **`make up` fails: neither podman nor docker found** | No container runtime on the host | Install Podman or Docker, or use [local development](#option-3-local-development). |
 | **`make up` on macOS: podman machine not running** | The Podman VM is not started | `make up` starts it automatically; otherwise `podman machine init && podman machine start`. |
 | **API calls fail in dev** (`ECONNREFUSED` / 404 on `/api`) | The backend is not running | Start `npm run dev:server`; the web dev server proxies `/api` to `http://127.0.0.1:5192`. |
 | **`"root" option must be an absolute path`** on startup | `STATIC_DIR` is a relative path | Use an absolute path, e.g. `STATIC_DIR="$PWD/apps/web/dist"`. |
 | **Blank page in production**, API works | UI not built or `STATIC_DIR` wrong | Run `npm run build`, then point `STATIC_DIR` at `apps/web/dist`. |
-| **Client route (e.g. `/review`) 404s in production** | Static host without SPA fallback | Let the API serve the UI (`STATIC_DIR`) — it falls back to `index.html`. |
+| **Client route (e.g. `/review`) 404s in production** | Static host without SPA fallback | Let the API serve the UI (`STATIC_DIR`): it falls back to `index.html`. |
 | **"pm-cverifier is not available"** in the Review tab | Verifier not on `PATH` (expected in the default container) | Optional; set `CVERIFIER_COMMAND="poetry run pm-cverifier"` or run where the tool is installed. |
 | **`npm run verify:python` cannot import `edumatcher`** | Python env not installed | Run `poetry install` at the repository root. |
 | **Import rejected as too large** | File exceeds `MAX_IMPORT_BYTES` (1 MB) | Raise the limit via the env var, or trim the file. |
 | **Port already in use** | Another process holds `8192`/`5192`/`8092` | Change `PORT` (API) or `server.port` / proxy target in `web-apps/config-gui/apps/web/vite.config.ts` (web). |
-| **Imported config shows an "unmapped" banner** | The file has sections the GUI does not model | Expected — those sections are preserved read-only and re-emitted unchanged. |
+| **Imported config shows an "unmapped" banner** | The file has sections the GUI does not model | Expected: those sections are preserved read-only and re-emitted unchanged. |
 | **Quote Stub Review shows "! fill in" after import** | No mid-range seeding and no explicit quotes for some symbols | Set a mid-range on the Market Maker tab, or enter explicit bid/ask on each flagged symbol's MM Quotes sub-tab. |
 | **A tab you expected is missing** | It is above the current persona | Raise the [persona](#personas). |
 | **Market Maker tab is greyed out** | No `MARKET_MAKER` gateway is defined yet | Add a `MARKET_MAKER` gateway on the Basics tab. |
@@ -1302,16 +1291,16 @@ server can also serve the built UI, collapsing the two into one container.
 
 **In this book:**
 
-- [Engine Configuration](010-the-configuration-workflow.md) — the `engine_config.yaml` format and the `pm-config-gen` CLI
-- [Config Verifier (`pm-cverifier`)](020-config-verifier.md) — the authoritative validator behind the Verify button
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — collars, circuit breakers, and day-one (IPO) behaviour
-- [Auctions & Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — session phases and `pm-scheduler`
-- [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md) — the Indices tab
-- [Example Engine Configs](040-example-configs.md) — reference configurations to import and study
-- [Running the Engine](../part-3-run/010-running-the-exchange.md) — using the file you exported
+- [Engine Configuration](010-the-configuration-workflow.md): the `engine_config.yaml` format and the `pm-config-gen` CLI
+- [Config Verifier (`pm-cverifier`)](020-config-verifier.md): the authoritative validator behind the Verify button
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): collars, circuit breakers, and day-one (IPO) behaviour
+- [Auctions & Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md): session phases and `pm-scheduler`
+- [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md): the Indices tab
+- [Example Engine Configs](040-example-configs.md): reference configurations to import and study
+- [Running the Engine](../part-3-run/010-running-the-exchange.md): using the file you exported
 
 **Participant Guide:**
 
-- Market Making — obligations, quote lifecycle, and startup seeding
-- Order Types — how orders interact with collars and circuit breakers
-- Combo Orders — the Combos tab
+- Market Making: obligations, quote lifecycle, and startup seeding
+- Order Types: how orders interact with collars and circuit breakers
+- Combo Orders: the Combos tab

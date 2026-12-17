@@ -84,7 +84,7 @@ Nasdaq Stockholm, and their amounts are in SEK:
 
  
 
-## Exercise 1: A First Report
+## Exercise 1: A first report
 
 Print the Tornfalk report, and export it to a file you can reread:
 
@@ -132,7 +132,7 @@ Answer from the report:
        multiple that Tornfalk's own forecast cash flows do not justify. The
        model weights the DCF 70% and the comparables 30%.
 
-## Exercise 2: Where the Value Comes From
+## Exercise 2: Where the value comes from
 
 Read sections 10 (DCF) and 11 (Bridge and fair value) in `tornfalk.md`.
 
@@ -156,7 +156,7 @@ Read sections 10 (DCF) and 11 (Bridge and fair value) in `tornfalk.md`.
     change, so the book pushes the price to the top of the range again. The valuation method
     moved the range; demand chose the price inside it.
 
-## Exercise 3: The What-If Loop
+## Exercise 3: The what-if loop
 
 Start the interview again, so the DCF weight is back to 70%, and press F5 to
 see the base report:
@@ -184,7 +184,7 @@ Which moved more: the offer price, or the first-day pop? Why?
     orders, fewer unfilled investors buy on day one.
     Sentiment shows up in the aftermarket before it shows up in the price.
 
-## Exercise 4: How Sure Are We?
+## Exercise 4: How sure are we?
 
 Run the Monte Carlo simulation (10,000 draws; a few seconds):
 
@@ -250,7 +250,7 @@ Halvard Robotics AB (HALV) — IPO valuation  POSTPONE
     SEK against 2.7 miljarder in the last private round. Raising institutional interest
     does not help (try it): the floor binds before demand does.
 
-## Exercise 6: Save and Hand Out a Case
+## Exercise 6: Save and hand out a case
 
 In the interview, press F9 and save to `halvard-rescue.yaml`. Then write a
 fully specified version for another group:
@@ -267,12 +267,12 @@ its source (`you`, `preset`, `derived`, `default`).
 Why does the short file stay correct if someone later changes a sector
 preset, while the full one does not?
 
-## Exercise 7: Let the Market Decide
+## Exercise 7: Let the market decide
 
 List Tornfalk on your exchange and trade it.
 
-1. Stop the exchange — `Ctrl-C` every `pm-*` program you started by hand;
-   `pm-opctl-cli stop` stops any that `pm-opctl-cli` started — and list the
+1. Stop the exchange, `Ctrl-C` every `pm-*` program you started by hand;
+   `pm-opctl-cli stop` stops any that `pm-opctl-cli` started, and list the
    priced IPO:
 
     ```bash
@@ -313,7 +313,7 @@ out of two?
 
 !!! note "If `--list` refuses"
     The refusals are `pm-new-symbol`'s: the deployed configuration is a bundled
-    example (`--example …`), which is never edited — deploy a copy, as in
+    example (`--example …`), which is never edited: deploy a copy, as in
     Exercise 8; the exchange is still running, the
     data directory holds saved state for TORN from an earlier run (add
     `--discard-saved-state`, as Exercise 8 does), or the
@@ -325,7 +325,7 @@ out of two?
 
  
 
-## Exercise 8: No Market Maker — the Crowd Sets the Price
+## Exercise 8: No market maker, the crowd sets the price
 
 In Exercise 7 a market maker's seed quote (1000 @ 104.90 / 1000 @ 105.10)
 framed the opening around the offer price. A real IPO has no such anchor:
@@ -420,7 +420,7 @@ does your opening auction in Exercise 7 say?
 
 ## See Also
 
-- IPO Valuation — Operator's Guide — every key, field format, report section and option
-- Listing a New Symbol — what `--list` does to the configuration, and the IPO-day checklist
-- Auctions & Scheduling — how the opening price is found
-- Market Index — the index inclusion the report predicts
+- IPO Valuation, Operator's Guide, every key, field format, report section and option
+- Listing a New Symbol: what `--list` does to the configuration, and the IPO-day checklist
+- Auctions & Scheduling: how the opening price is found
+- Market Index: the index inclusion the report predicts

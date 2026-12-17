@@ -22,13 +22,13 @@ trade history for analysis and reporting.
 
 `pm-stats` subscribes to trade and book events and records them in a SQLite
 database at `$EDUMATCHER_DATA_DIR/stats.db` (this resolves relative to
-whatever data directory you configured in Chapter 00 — it is **not** a fixed
+whatever data directory you configured in Chapter 00: it is **not** a fixed
 `data/stats.db` path in the current working directory). The `pm-stats-cli`
 tool lets you query this data without writing SQL.
 
  
 
-## Exercise 1: Start the Statistics Service
+## Exercise 1: Start the statistics service
 
 ```bash
 pm-stats -v
@@ -52,7 +52,7 @@ earlier chapters are not in it.
 
  
 
-## Exercise 2: Generate Some Trading Activity
+## Exercise 2: Generate some trading activity
 
 Ensure `pm-mm-bot` (or AI traders) is quoting **both AAPL and MSFT** (the third
 order below is a MSFT order; without a MSFT quote it is cancelled with
@@ -66,8 +66,8 @@ pm-mm-bot --symbol MSFT --gap 0.16 --qty 300 --initial_min 419 --initial_max 421
 ```
 
 (Both need their market-maker gateway, `MM_AAPL_01` and `MM_MSFT_01`, in the
-configuration — you are back on your own configuration since the end of
-chapter 14 — and no console connected as it. Each bot adopts the seed quote
+configuration, you are back on your own configuration since the end of
+chapter 14, and no console connected as it. Each bot adopts the seed quote
 the engine placed for it.) Execute a few manual trades:
 
 ```
@@ -82,7 +82,7 @@ the engine placed for it.) Execute a few manual trades:
 
 ## Exercise 3: Query the Daily OHLCV Summary
 
-`pm-stats-cli` has no per-minute bar query — the closest built-in views are
+`pm-stats-cli` has no per-minute bar query: the closest built-in views are
 `daily` (one OHLCV row per symbol per trading day) and `snapshots` (periodic
 intraday price points, recorded at the interval set by
 `pm-stats --snapshot-interval`, default 15 minutes). For today's daily
@@ -114,7 +114,7 @@ pm-stats-cli snapshots --symbol AAPL
 
  
 
-## Exercise 4: Query and Export the Trade Log
+## Exercise 4: Query and export the trade log
 
 ```bash
 pm-stats-cli trades --symbol AAPL --limit 20
@@ -129,7 +129,7 @@ copy that cursor to read the next page, or narrow the range with
 `--from <ISO timestamp>` to start at the recent trades. `trade_id` is a
 durable `run_seq-counter` string such as `000042-000000001`.
 `aggressor_side` is `BUY` or `SELL` for a continuous match, and `AUCTION` for
-an uncross print — so you can classify trades by which side crossed the
+an uncross print, so you can classify trades by which side crossed the
 spread.
 
 Export the same rows as CSV, for Excel or a Jupyter notebook:
@@ -144,7 +144,7 @@ pm-stats-cli --format csv trades --symbol AAPL > aapl_trades.csv
 
  
 
-## Exercise 5: Multi-Symbol Summary
+## Exercise 5: Multi-symbol summary
 
 There is no dedicated `summary` verb. Omit `--symbol` on `daily` to get one
 row per symbol instead of filtering to one:
@@ -155,7 +155,7 @@ pm-stats-cli daily
 
 Each row shows, per symbol: `open_price`, `high_price`, `low_price`,
 `close_price`, `volume`, `trade_count`, and `vwap` for the day. This does
-**not** include current spread (best bid/ask) — for that, use `snapshots`
+**not** include current spread (best bid/ask): for that, use `snapshots`
 (most recent row per symbol) or query the live book directly with
 `BOOK|SYM=<symbol>` in the operator console (`pm-admin`).
 
@@ -163,7 +163,7 @@ Each row shows, per symbol: `open_price`, `high_price`, `low_price`,
 
  
 
-## What Gets Recorded
+## What gets recorded
 
 `pm-stats` writes to four tables (see
 [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
@@ -171,13 +171,13 @@ for the full column reference):
 
 | Table | Stored Fields |
 |-------|--------------|
-| `trade_log` | `ts`, `trade_id`, `symbol`, `price`, `quantity`, `buy_gateway_id`, `sell_gateway_id` — one row per trade, no aggregation |
-| `price_snapshots` | `ts`, `symbol`, `mid_price`, `best_bid`, `best_ask`, `pct_change` — periodic intraday snapshots at `--snapshot-interval` (default 15 min) |
-| `daily_stats` | `date`, `symbol`, `open/high/low/close_price`, `volume`, `trade_count`, `vwap`, plus open/close bid-ask and largest-trade fields — one row per symbol per day |
-| `order_events` | Per-gateway private order lifecycle events (`ACK`, `FILL`, `AMEND`, `CANCEL`, etc.) — see `pm-stats-cli order-events` |
+| `trade_log` | `ts`, `trade_id`, `symbol`, `price`, `quantity`, `buy_gateway_id`, `sell_gateway_id`: one row per trade, no aggregation |
+| `price_snapshots` | `ts`, `symbol`, `mid_price`, `best_bid`, `best_ask`, `pct_change`: periodic intraday snapshots at `--snapshot-interval` (default 15 min) |
+| `daily_stats` | `date`, `symbol`, `open/high/low/close_price`, `volume`, `trade_count`, `vwap`, plus open/close bid-ask and largest-trade fields: one row per symbol per day |
+| `order_events` | Per-gateway private order lifecycle events (`ACK`, `FILL`, `AMEND`, `CANCEL`, etc.): see `pm-stats-cli order-events` |
 
 There is no separate table tracking session-phase transitions
-(`PRE_OPEN`→`CONTINUOUS`, etc.) — `pm-stats` records market data and order
+(`PRE_OPEN`→`CONTINUOUS`, etc.): `pm-stats` records market data and order
 lifecycle events only.
 
  

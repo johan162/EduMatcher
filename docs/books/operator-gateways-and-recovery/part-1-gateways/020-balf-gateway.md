@@ -1,4 +1,4 @@
-# BALF Gateway — Binary Order Entry
+# BALF Gateway: Binary Order Entry
 
 <a id="pm-balf-gwy-balf-tcp-gateway"></a>
 
@@ -21,8 +21,8 @@ frame layouts, byte offsets, and encoding rules.
 ## What this process is
 
 `pm-balf-gwy` is the **BALF TCP gateway**.  BALF (Binary ALF) is a
-fixed-width binary protocol that carries the same trading semantics as ALF —
-identical order types, TIF values, SMP rules, and gateway authentication — but
+fixed-width binary protocol that carries the same trading semantics as ALF (
+identical order types, TIF values, SMP rules, and gateway authentication) but
 is designed for low-latency programmatic clients.
 
 ```mermaid
@@ -57,7 +57,7 @@ flowchart TB
 |----------|-------------------|---------------------|
 | Wire format | Human-readable text lines | Fixed-width binary frames |
 | Parsing | `\|`-delimiter split + float parsing | Known byte offsets, no scanning |
-| Frame size known upfront | No — scan for `\n` | Yes — `msg_type` byte determines size |
+| Frame size known upfront | No: scan for `\n` | Yes: `msg_type` byte determines size |
 | Sequence numbers | None | Explicit `u32` per direction |
 | Price encoding | ASCII decimal string | `i64` scaled by 10⁸ |
 | Best for | Python scripts, operators, simple bots | Latency-sensitive algos, C/Rust/C++ clients |
@@ -112,7 +112,7 @@ balf_gateway:
 ```
 
 The gateway reads gateway roles and disconnect behaviour from the existing
-`participants` list — no separate credentials block is needed.  Any gateway ID
+`participants` list: no separate credentials block is needed.  Any gateway ID
 listed in `participants` can connect to `pm-balf-gwy`.
 
 | Field | Default | Description |
@@ -165,7 +165,7 @@ CLI override options:
 | `-q` / `--quiet` | off | Explicit WARNING log level (the default) |
 | `--version` | — | Print the installed `pm-balf-gwy` version and exit |
 | `--log-target` | auto | Where operational log records go: `server` (default, auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file PATH` | — | Operational log file path — required when `--log-target file` |
+| `--log-file PATH` | — | Operational log file path: required when `--log-target file` |
 | `--log-failover-timeout SECONDS` | `30` | Grace window before falling back to a local log file once `pm-log-srv` becomes unreachable |
 
 **Config file location**
@@ -274,7 +274,7 @@ sequenceDiagram
     Note over G: flushes pending frames, closes TCP
 ```
 
-### Step 1 — Send LOGON
+### Step 1: Send LOGON
 
 The **first frame** must be a `LOGON` (msg_type `0x01`, 32 bytes total):
 
@@ -294,7 +294,7 @@ connection immediately.
 See [LOGON frame layout](../../protocols-and-clients/part-2-specifications/020-balf.md#logon-0x01-client-server) in
 the protocol reference.
 
-### Step 2 — Receive LOGON_ACK
+### Step 2: Receive LOGON_ACK
 
 The gateway authenticates with the engine, asks it for the symbol list, and
 only then replies with `LOGON_ACK` (msg_type `0x02`, 92 bytes). The accepted
@@ -310,7 +310,7 @@ before the gateway knows it.
 | `0x01` | Gateway ID not configured in engine |
 | `0x02` | Gateway ID already connected |
 | `0x03` | Protocol version mismatch |
-| `0xFF` | Other — see `msg` field |
+| `0xFF` | Other: see `msg` field |
 
 `0xFF` with `msg = SYMBOLS_UNAVAILABLE` means the engine accepted the
 connection but never answered `system.symbols_request` within
@@ -323,7 +323,7 @@ on failure.
 See [LOGON_ACK frame layout](../../protocols-and-clients/part-2-specifications/020-balf.md#logon_ack-0x02-server-client)
 for the exact body structure.
 
-### Step 3 — Send order messages
+### Step 3: Send order messages
 
 After `accepted = 1`, the client may send `NEW_ORDER`, `CANCEL_ORDER`,
 `AMEND_ORDER`, `HEARTBEAT`, `HEARTBEAT_ACK`, and `LOGOUT`.
@@ -334,13 +334,13 @@ or a repeat closes the connection at once (logged as
 `BALF sequence error … expected N, got M`). After a new `LOGON` the client
 starts again at `1`.
 
-### Step 4 — Receive server messages
+### Step 4: Receive server messages
 
 Server-initiated messages arrive asynchronously and out-of-band relative to
 client messages.  The client must always be able to read them.  See
 [Server-initiated messages](#server-initiated-messages) below.
 
-### Step 5 — Disconnect
+### Step 5: Disconnect
 
 Send `LOGOUT` (msg_type `0x40`, 8 bytes, header only) for a graceful close.
 The gateway notifies the engine at once, so the gateway ID can log on again
@@ -454,15 +454,15 @@ When `ORDER_ACK.accepted = 0`, the `reject_code` byte classifies the rejection.
 | `0x04` | Market is closed |
 | `0x05` | ATO order outside opening auction |
 | `0x06` | ATC order outside closing auction |
-| `0x07` | Halt rejection (MARKET / FOK / IOC while the symbol is halted, by a circuit breaker or by an administrator — BALF has one code for both) |
+| `0x07` | Halt rejection (MARKET / FOK / IOC while the symbol is halted, by a circuit breaker or by an administrator: BALF has one code for both) |
 | `0x08` | Session-phase rejection |
-| `0x09` | Trailing stop — no prior trade price and no explicit STOP= |
+| `0x09` | Trailing stop: no prior trade price and no explicit STOP= |
 | `0x0A` | Insufficient liquidity |
 | `0x0B` | Price collar rejection |
 | `0x0C` | Invalid field / gateway validation failure |
-| `0x0D` | Rate limited — more than `max_messages_per_second`; resend later |
-| `0x0E` | Risk limit — maximum order quantity or value, position limit, or an active kill switch |
-| `0xFF` | Other — read the `reason` field for the engine detail text |
+| `0x0D` | Rate limited: more than `max_messages_per_second`; resend later |
+| `0x0E` | Risk limit: maximum order quantity or value, position limit, or an active kill switch |
+| `0xFF` | Other: read the `reason` field for the engine detail text |
 
 The `reason` field (25 bytes, ASCII) always contains the authoritative engine
 text, regardless of `reject_code`.  Use `reason` for logging and `reject_code`
@@ -475,11 +475,11 @@ in the protocol reference.
 ## Annotated wire-frame examples
 
 These byte-level examples show exactly how messages look on the wire. Every frame
-starts with a 4-byte header — magic `BA`, version `01`, message type, flags — then a
+starts with a 4-byte header (magic `BA`, version `01`, message type, flags) then a
 little-endian `seq_no`, then the fixed-width body. (For the normative frame layouts
 and field offsets, see the [BALF Protocol Reference](../../protocols-and-clients/part-2-specifications/020-balf.md).)
 
-**NEW_ORDER — LIMIT BUY 100 AAPL @ 150.25 (60 bytes):**
+**NEW_ORDER: LIMIT BUY 100 AAPL @ 150.25 (60 bytes):**
 
 ```text
 Header:
@@ -552,7 +552,7 @@ The exchange allows only **one live connection per participant ID**, whichever
 process holds it. If another process already holds the ID at the engine, the
 engine refuses the connect and the `LOGON` is answered with
 `LOGON_ACK(accepted=0, reject_code=0x01)` carrying the message
-`Gateway already connected: <ID> — if that session is gone, the ID is freed
+`Gateway already connected: <ID, if that session is gone, the ID is freed
 within <N> s`, counted from the holder's last heartbeat.
 
 To make sure a process that dies silently cannot keep its ID locked, `pm-balf-gwy`
@@ -586,9 +586,9 @@ event).
 
 A `CANCEL_ACK` may arrive because:
 
-1. **Client cancel confirmed** — the engine processed a `CANCEL_ORDER` request
-2. **Cancel rejected** — `CANCEL_ORDER` failed (e.g. order not found); `accepted = 0`
-3. **Exchange-originated cancel** — the exchange cancelled the order; `cancel_reason` says why
+1. **Client cancel confirmed**: the engine processed a `CANCEL_ORDER` request
+2. **Cancel rejected**: `CANCEL_ORDER` failed (e.g. order not found); `accepted = 0`
+3. **Exchange-originated cancel**: the exchange cancelled the order; `cancel_reason` says why
 
 | `cancel_reason` | Meaning |
 |-----------------|---------|
@@ -609,8 +609,8 @@ A `CANCEL_ACK` may arrive because:
 
 A `AMEND_ACK` may arrive because:
 
-1. **Amend confirmed** — `accepted = 1`; `new_price`, `new_quantity`, `remaining_qty`, and `priority_reset` reflect the post-amend state
-2. **Amend rejected** — `accepted = 0`; `AMEND_ORDER` failed (e.g. unknown order, or the amended price fails the tick grid or a price collar)
+1. **Amend confirmed**: `accepted = 1`; `new_price`, `new_quantity`, `remaining_qty`, and `priority_reset` reflect the post-amend state
+2. **Amend rejected**: `accepted = 0`; `AMEND_ORDER` failed (e.g. unknown order, or the amended price fails the tick grid or a price collar)
 
 !!! note "Cancel and amend correlation"
     The gateway correlates `CANCEL_ORDER` and `AMEND_ORDER` requests with the
@@ -908,7 +908,7 @@ EOF
 |---------|--------------|-----|
 | `Connection refused` | Gateway not started or wrong port | Confirm `pm-balf-gwy` is running; check `balf_gateway.port` |
 | Connection accepted but LOGON_ACK never arrives | Engine not running or ZMQ link lost | Start `pm-engine`; check gateway logs |
-| `LOGON_ACK accepted=0, code=0x01` | Gateway ID not in `participants` — or, when the message reads `Gateway already connected`, another process holds the ID at the engine | Add the ID under `participants` and restart engine; or stop the other process (if it was killed, the engine frees the ID within 3 minutes) |
+| `LOGON_ACK accepted=0, code=0x01` | Gateway ID not in `participants`, or, when the message reads `Gateway already connected`, another process holds the ID at the engine | Add the ID under `participants` and restart engine; or stop the other process (if it was killed, the engine frees the ID within 3 minutes) |
 | `LOGON_ACK accepted=0, code=0x02` | Same gateway ID already connected | Disconnect the other session, or use `duplicate_session_policy: EVICT_OLD` |
 | `LOGON_ACK accepted=0, code=0x03` | `proto_version` byte is not `1` | Fix the LOGON frame builder |
 | `LOGON_ACK accepted=0, code=0xFF, msg=SYMBOLS_UNAVAILABLE` | Engine accepted the connection but never answered `system.symbols_request` | Check `pm-engine` health, then log on again |
@@ -926,14 +926,14 @@ EOF
 
 **In this book:**
 
-- [ALF TCP Gateway](010-alf-gateway.md) — text-protocol alternative for Python/any-language clients where binary parsing is not required
-- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — `balf_gateway:` section and `participants` allowlist
+- [ALF TCP Gateway](010-alf-gateway.md): text-protocol alternative for Python/any-language clients where binary parsing is not required
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): `balf_gateway:` section and `participants` allowlist
 
 **Reference Manual:**
 
-- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-balf-gwy-balf-tcp-gateway) — process topology and ZMQ message tables
+- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-balf-gwy-balf-tcp-gateway): process topology and ZMQ message tables
 
 **Protocols and Clients:**
 
-- [Appendix: BALF Protocol Reference](../../protocols-and-clients/part-2-specifications/020-balf.md) — normative frame layouts, byte offsets, encoding rules, and worked hex examples
-- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) — protocol comparison and selection guide
+- [Appendix: BALF Protocol Reference](../../protocols-and-clients/part-2-specifications/020-balf.md): normative frame layouts, byte offsets, encoding rules, and worked hex examples
+- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md): protocol comparison and selection guide

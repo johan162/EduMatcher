@@ -208,10 +208,10 @@ it is unavailable.
   under a stable alias for the report, with no reserve or refill data and
   no other gateway's records. It is a reviewed extract: only an ADMIN key
   can run it.
-- **Teaching clips:** SVG frame strips of the notable episodes, each with
+- Teaching clips: SVG frame strips of the notable episodes, each with
   the snapshot id and the Recorded badge. They are teaching material, not
   evidence.
-- **The simulator's true value:** only with simulator context and for a
+- The simulator's true value: only with simulator context and for a
   finished session (one that ended with the engine's shutdown), on the
   simulator's clock.
 
@@ -318,10 +318,10 @@ line, below which the panes follow it. It has three parts:
 
 Three modes keep their labels:
 
-- **Recorded:** the above alone.
-- **Reproduced:** a `rerun` job, with its verdict and first divergence
+- Recorded: the above alone.
+- Reproduced: a `rerun` job, with its verdict and first divergence
   placed against the cursor.
-- **Queue explanation:** a `queue` job for the order under the cursor: its
+- Queue explanation: a `queue` job for the order under the cursor: its
   place in its level after every change, shares ahead and by whom.
 
 A divergence is a banner. Past it the queue reads "not determinable", and
@@ -340,18 +340,18 @@ measured, or, when it is, the frames are not built yet.
 
 **Illustrate** plays the window on the same cursor:
 
-- **Queue ladder:** the recorded level bars, the queue order not
+- Queue ladder: the recorded level bars, the queue order not
   determinable. **Reproduce the queue order** runs a whole-book `queue`
   job and draws a block per order in priority order.
 - **Layering** and **Momentum path:** one gateway's orders against the
   book, and the trades with their aggressors.
-- **Domino chain:** stops linked to the trade that fired them. A dashed
+- Domino chain: stops linked to the trade that fired them. A dashed
   link is inferred.
-- **Price corridor:** the engine's halts with its own corridor, and the
+- Price corridor: the engine's halts with its own corridor, and the
   thresholds of the recorded configuration.
-- **Auction curves:** demand and supply from the call's book; the
+- Auction curves: demand and supply from the call's book; the
   indicative price alone without one.
-- **SMP collision:** the resting orders, the incoming order and the
+- SMP collision: the resting orders, the incoming order and the
   cancel, with the policy.
 
 Each illustration has two views. **Animated** follows the Replay cursor,
@@ -515,7 +515,7 @@ that has since been removed.
 **Export** in the basket runs an `export` job in the worker and offers its
 zip archive for download:
 
-- **Evidence bundle:** this snapshot's basket items. It holds the pinned
+- Evidence bundle: this snapshot's basket items. It holds the pinned
   descriptor, one file per item with its content and the API request that
   answers it again, and a Markdown summary. A behavioural candidate is
   stated as the rule's candidate, with what it does not establish (intent,

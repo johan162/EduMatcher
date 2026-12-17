@@ -9,7 +9,7 @@
     - How time-in-force controls order lifetime across session phases
     - How combo and OCO orders manage multi-leg strategy risk
 
-    **Prerequisite**: [The Order Book](../part-1-trading-basics/020-the-order-book.md) — you should understand
+    **Prerequisite**: [The Order Book](../part-1-trading-basics/020-the-order-book.md): you should understand
     price-time priority before diving into order type mechanics.
 
 !!! tip "Key point: priority is not keyed on the order's timestamp"
@@ -47,7 +47,7 @@ and a *How traders use it* subsection.
 | I want to…                                                   | Use                                   | What I give up                                         |
 |--------------------------------------------------------------|---------------------------------------|--------------------------------------------------------|
 | Get in or out *now*, whatever the price                      | [MARKET](#market)                     | Price certainty (slippage)                             |
-| Get in or out now, but never worse than a price              | [IOC](#ioc-immediate-or-cancel)       | Guaranteed completion — the rest is cancelled          |
+| Get in or out now, but never worse than a price              | [IOC](#ioc-immediate-or-cancel)       | Guaranteed completion: the rest is cancelled          |
 | Trade a whole size or nothing                                | [FOK](#fok-fill-or-kill)              | Partial fills                                          |
 | Name my price and wait                                       | [LIMIT](#limit)                       | Execution certainty and queue position                 |
 | Work a large size without showing it                         | [ICEBERG](#iceberg)                   | Speed; the replenished peak joins the back of the queue |
@@ -69,7 +69,7 @@ with `UNSUPPORTED_FIELD`, never silently dropped.
 |-----------------|-----------------------|----------|------------------------------------------------------------|
 | `MARKET`        | —                     | —        | Any `PRICE=` / `STOP=` is refused                          |
 | `LIMIT`         | `PRICE`               | —        |                                                            |
-| `STOP`          | `STOP`                | —        | `PRICE=` is refused — use `STOP_LIMIT` for a limit         |
+| `STOP`          | `STOP`                | —        | `PRICE=` is refused: use `STOP_LIMIT` for a limit         |
 | `STOP_LIMIT`    | `STOP`, `PRICE`       | —        |                                                            |
 | `FOK`           | `PRICE`               | —        |                                                            |
 | `IOC`           | `PRICE`               | —        | A priceless IOC is not supported; use `MARKET`             |
@@ -84,7 +84,7 @@ all single orders.
 
 | Type                                  | Continuous trading        | Auction / pre-open (no matching)                             | Symbol halted                                         |
 |---------------------------------------|---------------------------|--------------------------------------------------------------|-------------------------------------------------------|
-| `MARKET`, `IOC`, `FOK`                | Match on arrival          | **Rejected** `SESSION_NOT_PERMITTED` — they cannot rest      | **Rejected** `INSTRUMENT_HALTED` / `CIRCUIT_BREAKER_ACTIVE` |
+| `MARKET`, `IOC`, `FOK`                | Match on arrival          | **Rejected** `SESSION_NOT_PERMITTED`: they cannot rest      | **Rejected** `INSTRUMENT_HALTED` / `CIRCUIT_BREAKER_ACTIVE` |
 | `LIMIT`, `ICEBERG`                    | Match, then rest          | Rest and are collected for the uncross (an iceberg's hidden quantity takes part, ranked behind its visible slice) | Rest without matching |
 | `STOP`, `STOP_LIMIT`, `TRAILING_STOP` | Armed, or fired at once if already breached | Stored; evaluated after the uncross print | Stored |
 
@@ -126,7 +126,7 @@ electronic books, brokers executed "at market" instructions on exchange
 floors by taking the best immediately available quote.
 
 In modern matching engines, MARKET remains the purest urgency-driven order:
-it prioritizes immediacy over price certainty.
+it gives up price certainty for immediacy.
 
 ### Motivation
 
@@ -140,7 +140,7 @@ Use MARKET when:
 
 - Sweeps the opposite side of the book (consumes resting orders from best
   price outward) as far as needed
-- Partial fills are accepted — the unfilled remainder is **discarded** (not rested)
+- Partial fills are accepted: the unfilled remainder is **discarded** (not rested)
 - Takes no `PRICE=`; supplying one is rejected (`UNSUPPORTED_FIELD`)
 - Trades at each *resting* order's price, so a sweep produces one fill per
   price level touched and an average price worse than the best quote
@@ -149,19 +149,19 @@ The discarded remainder is not silently dropped. The order is *accepted*, and
 what could not be filled arrives as a cancellation carrying
 `CANCEL_REASON=INSUFFICIENT_LIQUIDITY` (`cancel_reason` on REST). A `MARKET`
 order into an empty book is therefore an accepted order that immediately
-cancels in full — **not** a rejection, and worth distinguishing when you write
+cancels in full: **not** a rejection, and worth distinguishing when you write
 a client:
 
 !!! note "Where you see the reason"
     `pm-alf-console` prints it on the cancel line:
     `CANCELLED <order-id> reason=INSUFFICIENT_LIQUIDITY`. Over the ALF TCP
     gateway (`pm-alf-gwy`) it is the `CANCEL_REASON` field, and over REST the
-    `cancel_reason` field — see [ALF TCP Gateway — Unsolicited cancels](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#unsolicited-cancels).
+    `cancel_reason` field: see [ALF TCP Gateway — Unsolicited cancels](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#unsolicited-cancels).
 
 | Situation | What you receive |
 |---|---|
 | Book runs out during continuous trading | `ACK ACCEPTED=TRUE`, any `FILL`s, then `CANCELLED` with `INSUFFICIENT_LIQUIDITY` |
-| Symbol halted, or the session is not matching | `ACK ACCEPTED=FALSE` with `INSTRUMENT_HALTED`, `CIRCUIT_BREAKER_ACTIVE` or `SESSION_NOT_PERMITTED` — rejected before the book is touched |
+| Symbol halted, or the session is not matching | `ACK ACCEPTED=FALSE` with `INSTRUMENT_HALTED`, `CIRCUIT_BREAKER_ACTIVE` or `SESSION_NOT_PERMITTED`: rejected before the book is touched |
 
 `IOC` behaves identically for its own remainder. `FOK` differs: it is
 all-or-nothing, so an unfillable `FOK` is *rejected* with
@@ -173,7 +173,7 @@ all-or-nothing, so an unfillable `FOK` is *rejected* with
 NEW|SYM=AAPL|SIDE=BUY|TYPE=MARKET|QTY=100
 ```
 
-### Example — a market buy walks the book
+### Example: a market buy walks the book
 
 Asks: `50 @ 150.10`, `30 @ 150.20`, `100 @ 150.50`. You send the order above.
 
@@ -190,7 +190,7 @@ Had the book held only 80 shares, you would receive three fills for 80 and a
 
 **Educational note**: Market orders **guarantee execution but not price**. In a
 thin book (few resting orders, so liquidity is low), a large market order can
-move the price significantly — this is called **slippage** (the difference
+move the price significantly: this is called **slippage** (the difference
 between expected execution price and actual average fill price).
 
 ### How traders use it
@@ -202,7 +202,7 @@ between expected execution price and actual average fill price).
   level, a market order costs one half-spread and nothing else.
 - **Don't** send large market orders into a thin book or just after an
   announcement, when the spread is widest. Prefer an [IOC](#ioc-immediate-or-cancel)
-  with a limit a few ticks through the touch — a *protected market order* that
+  with a limit a few ticks through the touch: a *protected market order* that
   takes what is there but refuses a runaway price.
 - Market orders never rest, so they are the one type you cannot send during an
   auction call phase; use a marketable `LIMIT` there.
@@ -272,7 +272,7 @@ current market price.
   do (see [Market Making](../part-3-market-making/020-market-making.md)).
 - **Queue position matters.** At one price, earlier `arrival_seq` fills
   first. Joining the best bid early beats improving the price by one tick
-  late — but reducing quantity keeps your place, while a price change or a
+  late, but reducing quantity keeps your place, while a price change or a
   quantity increase sends you to the back (see [Amendment](#order-amendment-amend)).
 - **Price discipline.** A buy limit under the market is a patient entry; a
   sell limit above the market is a take-profit target. With `TIF=GTC` it
@@ -316,10 +316,10 @@ Takes `STOP=` only; `PRICE=` is rejected. While dormant the order is in no
 price level and appears in no depth, and it can be cancelled but not amended.
 Full trigger rules are in [Stop Trigger Logic](#stop-trigger-logic).
 
-**Educational note**: Once triggered, a STOP becomes a MARKET order — execution price
+**Educational note**: Once triggered, a STOP becomes a MARKET order: execution price
 is not guaranteed, especially in fast markets.
 
-### Example — protective sell stop
+### Example: protective sell stop
 
 You bought 100 AAPL at 150.00 and will accept a 2-dollar loss. Last trade is
 150.30.
@@ -331,11 +331,11 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=STOP|QTY=100|STOP=148.00|TIF=GTC
 Nothing happens while trades print above 148.00. When a trade prints at
 148.00 or lower, the order becomes `MARKET SELL 100` and hits the best bids.
 If bids are `60 @ 147.90` and `200 @ 147.50`, you sell 60 @ 147.90 and 40 @
-147.50 — an average of 147.74, below the 148.00 you chose.
+147.50: an average of 147.74, below the 148.00 you chose.
 
 If you place a sell stop at or above the last trade price (say `STOP=151.00`
 with the last trade at 150.30) it is **already breached and fires
-immediately** — a stop is not a resting limit order at that price.
+immediately**: a stop is not a resting limit order at that price.
 
 ### How traders use it
 
@@ -387,7 +387,7 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=STOP_LIMIT|QTY=100|STOP=148.00|PRICE=147.50
 against market impact. If the market falls through 147.50 before the order fills, it remains
 unexecuted as a resting limit.
 
-### Example — gap through the limit
+### Example: gap through the limit
 
 Last trade 150.00. You hold 100 AAPL and place the sell above, `STOP=148.00`,
 `PRICE=147.50`. Overnight news moves the market and the next trade prints at
@@ -440,7 +440,7 @@ Use FOK when:
 - Checks total available quantity at the given price before executing
 - The pre-check includes hidden iceberg reserve quantity (not just the
   displayed peak) and **excludes** same-gateway resting liquidity that
-  self-match prevention would skip — so a FOK can reject even when the
+  self-match prevention would skip, so a FOK can reject even when the
   book's *displayed* total looks sufficient, if most of it belongs to your
   own gateway
 - If `available_qty < order_qty` → rejected entirely (no partial fills ever)
@@ -453,7 +453,7 @@ Use FOK when:
 NEW|SYM=AAPL|SIDE=BUY|TYPE=FOK|QTY=100|PRICE=150.00
 ```
 
-**Educational note**: FOK is used when partial fills are unacceptable — e.g. algorithmic
+**Educational note**: FOK is used when partial fills are unacceptable: e.g. algorithmic
 strategies needing an exact block to execute a multi-leg trade atomically.
 
 How a failed FOK is reported depends on why it failed:
@@ -466,18 +466,18 @@ How a failed FOK is reported depends on why it failed:
 
 With `SMP=CANCEL_RESTING` or `CANCEL_BOTH` the same-gateway resting orders in
 the FOK's path are cancelled even when the FOK itself is then rejected for
-lack of liquidity — a FOK is not a free way to test a book you share with
+lack of liquidity: a FOK is not a free way to test a book you share with
 yourself.
 
 ### Examples
 
 Asks: `60 @ 150.00`, `50 @ 150.10`, `100 @ 150.30`.
 
-- `BUY FOK 100 @ 150.10` — only 110 are available at or below 150.10, so the
+- `BUY FOK 100 @ 150.10`: only 110 are available at or below 150.10, so the
   order fills as 60 @ 150.00 + 40 @ 150.10, in one go. **FILLED.**
-- `BUY FOK 200 @ 150.10` — only 110 available. **Rejected**, no trade; the
+- `BUY FOK 200 @ 150.10`: only 110 available. **Rejected**, no trade; the
   book is untouched.
-- `BUY FOK 100 @ 150.00` — only 60 available at that price. **Rejected**,
+- `BUY FOK 100 @ 150.00`: only 60 available at that price. **Rejected**,
   although more is offered one tick higher; widen `PRICE=` to include it.
 
 ### How traders use it
@@ -486,8 +486,7 @@ Asks: `60 @ 150.00`, `50 @ 150.10`, `100 @ 150.30`.
   eight thousand is not "most of the trade", it is a position you didn't
   want.
 - **Strict liquidity test.** A FOK either gets the whole size at your price
-  or tells you immediately, with no market footprint, that it isn't there —
-  unlike an IOC, which takes whatever it can and signals your interest.
+  or tells you immediately, with no market footprint, that it isn't there: unlike an IOC, which takes whatever it can and signals your interest.
 - **A leg that must not be partial.** When one leg's fill triggers another
   trade, partial execution leaves unhedged exposure.
 - **Price it deliberately.** A FOK limited to the best ask only succeeds if
@@ -521,18 +520,18 @@ Use ICEBERG when:
 - Once the visible peak is fully consumed, a **new peak** is replenished from the hidden quantity
 - Each new peak gets a **new `arrival_seq`** → goes to the back of the queue at
   that price level (because the book uses price-time priority: among orders at
-  the same price, the order with the lowest `arrival_seq` — i.e. the one the
-  engine admitted first — gets filled first; a fresh `arrival_seq` means this
+  the same price, the order with the lowest `arrival_seq`, i.e. the one the
+  engine admitted first, gets filled first; a fresh `arrival_seq` means this
   peak waits behind all other orders already resting at that price)
 - The total hidden size is **never visible** to other market participants
 - An **incoming** iceberg that crosses the book trades its **full** quantity
-  immediately, like a LIMIT — one execution per resting counterparty, not
+  immediately, like a LIMIT: one execution per resting counterparty, not
   one per peak. Only the remainder that rests is hidden: it rests with a full
   peak of `min(VISIBLE, remaining)`
 
 !!! info "Priority is keyed on `arrival_seq`, not the order's `timestamp`"
     `arrival_seq` is a monotonic counter the **engine** assigns when it
-    admits an order into the book — it is not the client-supplied
+    admits an order into the book: it is not the client-supplied
     `timestamp` field on the order. See [Priority Rules](#priority-rules)
     below and [Order Amendment — AMEND](../../protocols-and-clients/part-2-specifications/010-alf.md#priority-rules)
     for the full explanation of why this distinction matters.
@@ -545,15 +544,15 @@ NEW|SYM=AAPL|SIDE=BUY|TYPE=ICEBERG|QTY=1000|PRICE=150.00|VISIBLE=100
 ```
 
 **Educational note**: This is how large institutional orders are worked into the market
-without telegraphing their full size. Watch the book viewer as the iceberg refills — the
+without telegraphing their full size. Watch the book viewer as the iceberg refills: the
 qty at that price level resets to 100 after each 100-lot fill. The order ID stays the
-same, but its `arrival_seq` is refreshed (new `arrival_seq` = new queue position — the
+same, but its `arrival_seq` is refreshed (new `arrival_seq` = new queue position: the
 order's original client `timestamp` does not change).
 
 `VISIBLE` must be smaller than `QTY` (an iceberg showing everything is just a
 LIMIT) and both `PRICE=` and `VISIBLE=` are required.
 
-### Example — working 1,000 shares with a 100-share peak
+### Example: working 1,000 shares with a 100-share peak
 
 Bids: `300 @ 150.00` (other traders, ahead of you in the queue).
 
@@ -567,14 +566,13 @@ NEW|SYM=AAPL|SIDE=BUY|TYPE=ICEBERG|QTY=1000|PRICE=150.00|VISIBLE=100
    your 50 of the peak. Your peak now has 50 left showing.
 3. **Peak exhausted.** Meanwhile another trader has bid 70 @ 150.00. A
    `SELL 50` takes your last 50. The peak is replenished to 100 shown, **at
-   the back of the queue** — behind that 70 — and the book now shows
+   the back of the queue**, behind that 70, and the book now shows
    `170 @ 150.00`, with 900 of your 1,000 still to trade.
 4. Repeat until all 1,000 have traded. `FILL` messages report each execution
    against the same order ID.
 
 If the same order had instead arrived while 150 shares were offered at
-150.00, it would first trade those 150 in full — as any limit order does —
-and rest only the remaining 850, behind a fresh 100 peak.
+150.00, it would first trade those 150 in full, as any limit order does, and rest only the remaining 850, behind a fresh 100 peak.
 
 An iceberg can be [amended](#order-amendment-amend). A price change or a
 quantity increase refills the peak and loses priority; a quantity decrease
@@ -620,17 +618,17 @@ Use COMBO when:
 - You want coordinated child lifecycle and automatic cascade-cancel.
 - You need operational safety against partial strategy completion.
 
-- Each leg is posted to its own symbol's book as an ordinary order — a
+- Each leg is posted to its own symbol's book as an ordinary order: a
   `LIMIT` unless `LEG<i>.TYPE=` says otherwise (see below)
 - 2 to 10 legs, each on a **different** symbol
 - All legs are tracked together under a parent combo ID
 - If any leg is cancelled or expires, all remaining legs are automatically
-  **cascade-cancelled** (unfilled quantities only — fills already executed
+  **cascade-cancelled** (unfilled quantities only: fills already executed
   are not reversed)
 - The combo is considered MATCHED only when **all** legs are fully filled
 
 
-**Educational note**: COMBO is not a synthetic construct built on top of regular orders — it is a first-class order type with native engine support for multi-leg lifecycle management and cascade cancellation.
+**Educational note**: COMBO is not a synthetic construct built on top of regular orders: it is a first-class order type with native engine support for multi-leg lifecycle management and cascade cancellation.
 
 ### Gateway Syntax
 
@@ -689,12 +687,12 @@ Cancels all unfilled legs. Fills already executed are irrevocable.
 **Educational note**: Combos enable relative-value strategies (pairs trades,
 hedged entries, statistical arbitrage) where the profit depends on the
 *relationship* between instruments, not on any single instrument's direction.
-Without combos, submitting legs separately exposes you to **leg risk** — one
+Without combos, submitting legs separately exposes you to **leg risk**: one
 side fills while the other does not, leaving you with unintended directional
 exposure. See the [Combo Orders](030-combo-and-oco-orders.md) page for full details, examples,
 and the implied orders mechanism.
 
-### Example — a pairs trade
+### Example: a pairs trade
 
 You think MSFT is rich relative to AAPL. You want to sell 100 MSFT at 415.00
 and buy 200 AAPL at 210.00, and you want both or neither:
@@ -753,7 +751,7 @@ Use TIF to align execution intent with horizon:
 
 | Value | Meaning |
 |-------|----------|
-| `DAY` (default) | Valid for the current trading session only. **Not** discarded at engine shutdown — it is persisted (alongside GTC orders) and restored on the next startup. True expiry happens when the session transitions to `CLOSED`, or, if the engine was down over the close, at the next day's `PRE_OPEN`. |
+| `DAY` (default) | Valid for the current trading session only. **Not** discarded at engine shutdown: it is persisted (alongside GTC orders) and restored on the next startup. True expiry happens when the session transitions to `CLOSED`, or, if the engine was down over the close, at the next day's `PRE_OPEN`. |
 | `GTC` | Good-Till-Cancelled. Persisted to `data/gtc_orders.json` at shutdown and reloaded next session. Survives across trading days. |
 | `ATO` | At-The-Open. Only accepted during the `OPENING_AUCTION` phase. Automatically expired when the opening auction ends (transition to CONTINUOUS). |
 | `ATC` | At-The-Close. Only accepted during the `CLOSING_AUCTION` phase. Automatically expired when the closing auction ends (transition to CLOSED). |
@@ -788,8 +786,7 @@ ends and never reaches continuous trading.
 
 ### How traders use it
 
-- **`DAY` for tactical orders.** Anything whose reason lapses at the close —
-  a bid placed on today's news, a quote-chasing order — should expire with
+- **`DAY` for tactical orders.** Anything whose reason lapses at the close (a bid placed on today's news, a quote-chasing order) should expire with
   the session so it cannot trade tomorrow on stale information.
 - **`GTC` for standing instructions.** Take-profit targets, protective stops
   and trailing stops should outlive the session; they are saved at shutdown and
@@ -797,7 +794,7 @@ ends and never reaches continuous trading.
   after corporate events or gaps.
 - **`ATO` to trade the open.** A limit order priced generously for its side
   (a high bid, a low offer) ranks first when the uncross allocates volume and
-  trades at the single equilibrium price — never worse than your limit, and
+  trades at the single equilibrium price, never worse than your limit, and
   often better. If the auction is imbalanced on your side, you may still be
   filled only in part.
 - **`ATC` to hit the benchmark.** Funds and index trackers are measured
@@ -806,7 +803,7 @@ ends and never reaches continuous trading.
 
 
 
-## Stop Trigger Logic
+## Stop trigger logic
 
 [Back to Contents](#contents)
 
@@ -838,11 +835,11 @@ The rules below pin down the cases the overview leaves open. They hold for
 
 - **On entry.** A stop whose condition is *already* met by the last trade
   price when it arrives triggers immediately instead of waiting for the next
-  trade. (While the market is not matching — pre-open, an auction call, a
-  halt — the entry check is skipped and the stop is simply stored; it is
+  trade. (While the market is not matching (pre-open, an auction call, a
+  halt) the entry check is skipped and the stop is simply stored; it is
   evaluated after the next trade, normally the uncross print.)
 - **Once per incoming order.** Stops are evaluated after the incoming order
-  has finished matching, against the price of its **last** execution — not
+  has finished matching, against the price of its **last** execution: not
   after each individual print of a multi-level sweep. This matters for a
   trailing stop: it ratchets once, to the sweep's final price.
 - **Several at once.** When one evaluation triggers several stops they
@@ -854,9 +851,9 @@ The rules below pin down the cases the overview leaves open. They hold for
 
 **Why does a BUY STOP trigger at a price *higher* than the stop?**
 
-It seems backwards — normally you want to buy *low*. The key is that a BUY
+It seems backwards: normally you want to buy *low*. The key is that a BUY
 STOP is not a value-buying tool; it is a *momentum confirmation* tool. The
-stop price acts as a breakout threshold: the trader is saying "I don't want
+stop price is a breakout threshold: the trader is saying "I don't want
 to buy unless the market proves it can trade at or above this level."
 
 Common use cases:
@@ -864,7 +861,7 @@ Common use cases:
 - **Breakout entry**: A stock has been consolidating below $150 (resistance).
   A trader places a BUY STOP at $150.01. If the price breaks through and
   prints at or above that level, it signals that sellers are exhausted and
-  momentum is upward — the trader enters only after that confirmation.
+  momentum is upward: the trader enters only after that confirmation.
 - **Short-squeeze protection**: A trader is short and places a BUY STOP above
   the current price as an automated exit. If the market rises against their
   position past the stop, the buy triggers to close (cover) the short before
@@ -877,7 +874,7 @@ The counterpart, SELL STOP (`last_trade_price <= stop_price`), is the more
 intuitive stop-loss: trigger a sell when the market falls to or through a
 floor price. BUY STOP is simply the mirror image applied to the upside.
 
-### Lifecycle After Trigger
+### Lifecycle after trigger
 
 1. The stop leaves its dormant container (`_buy_stops`, `_sell_stops`, or
    `_trailing_stops`).
@@ -887,7 +884,7 @@ floor price. BUY STOP is simply the mirror image applied to the upside.
    - `TRAILING_STOP` -> `MARKET` (using current ratcheted `stop_price` for trigger only)
 3. The converted order is re-processed through normal matching logic.
 4. It is treated as new from that moment: a `STOP_LIMIT` whose limit rests
-   gets a fresh `arrival_seq` (queue position) when it does — it does not
+   gets a fresh `arrival_seq` (queue position) when it does: it does not
    inherit any priority from when it was placed. A dormant stop has none,
    since it is not on the visible book.
 
@@ -918,7 +915,7 @@ books can accelerate directional momentum.
 
 ### Worked Scenarios
 
-#### Scenario A — SELL STOP trigger and slippage
+#### Scenario A: SELL STOP trigger and slippage
 
 Gateway message:
 
@@ -933,7 +930,7 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=STOP|QTY=100|STOP=148.00
 Trigger check: `147.20 <= 148` -> true, so order converts to MARKET SELL.
 Fill can occur below 148 depending on available bids (slippage).
 
-#### Scenario B — STOP_LIMIT trigger without fill
+#### Scenario B: STOP_LIMIT trigger without fill
 
 Gateway message:
 
@@ -948,7 +945,7 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=STOP_LIMIT|QTY=100|STOP=148.00|PRICE=147.50
 Order converts to LIMIT SELL at 147.50 and rests unfilled until a buyer
 meets that price.
 
-#### Scenario C — Multiple stops fire on one print
+#### Scenario C: Multiple stops fire on one print
 
 Gateway messages (three separate dormant orders):
 
@@ -966,8 +963,8 @@ All convert in sequence and are processed as active orders.
 ### Practical Notes
 
 - Trigger is binary; `stop_price` is not an execution guarantee.
-- STOP prioritizes fill certainty over price certainty.
-- STOP_LIMIT prioritizes price control over fill certainty.
+- STOP favours fill certainty over price certainty.
+- STOP_LIMIT favours price control over fill certainty.
 - TRAILING_STOP adds adaptive trigger movement but still converts to MARKET on trigger.
 
 
@@ -1001,18 +998,18 @@ Use IOC when:
   acceptable, but a resting order is not.
 
 **IOC vs LIMIT**: A `LIMIT` order rests on the book if it does not fill
-immediately. An `IOC` order never rests — the unfilled portion is
+immediately. An `IOC` order never rests: the unfilled portion is
 cancelled before control returns to the caller.
 
 **IOC vs FOK**: `FOK` (Fill-Or-Kill) requires the *entire* quantity to fill
 immediately or it is rejected. `IOC` accepts partial fills, cancelling only
 what could not be filled.
 
-### How It Works
+### How it works
 
 1. The engine receives the `IOC` order.
 2. If the session is in a non-matching phase (auction), the order is
-   **rejected** immediately — IOC cannot rest on the book.
+   **rejected** immediately: IOC cannot rest on the book.
 3. During continuous trading, the engine sweeps the opposite side of the
    book, filling against resting orders at progressively worse prices up to
    the IOC limit price.
@@ -1024,7 +1021,7 @@ what could not be filled.
 
 ### Examples
 
-#### Example 1 — Full fill
+#### Example 1: Full fill
 
 Gateway message:
 
@@ -1044,7 +1041,7 @@ Result:
 - IOC order: FILLED
 - No resting order added to the book
 
-#### Example 2 — Partial fill, remainder cancelled
+#### Example 2: Partial fill, remainder cancelled
 
 Gateway message:
 
@@ -1064,7 +1061,7 @@ Result:
 - IOC order: remaining 5 units **CANCELLED**
 - 5 asks at 101.00 remain on the book
 
-#### Example 3 — No fill, entire order cancelled
+#### Example 3: No fill, entire order cancelled
 
 Gateway message:
 
@@ -1078,7 +1075,7 @@ Result:
 - No trade
 - IOC order: all 10 units **CANCELLED** immediately
 
-#### Example 4 — Multi-level sweep
+#### Example 4: Multi-level sweep
 
 Gateway message:
 
@@ -1106,28 +1103,27 @@ Result:
 NEW|SYM=AAPL|SIDE=BUY|TYPE=IOC|QTY=100|PRICE=150.00
 ```
 
-An IOC never rests, so `TIF=DAY` and `TIF=GTC` make no difference to it — it
+An IOC never rests, so `TIF=DAY` and `TIF=GTC` make no difference to it: it
 is always immediate-or-cancel by definition. `TIF=ATO` / `TIF=ATC` are *not*
 ignored, though: the session-window check still applies, and an IOC that
 carries one is rejected with `SESSION_NOT_PERMITTED` (in continuous trading
 because the window is closed, in the auction itself because IOC cannot rest).
 Leave `TIF=` off.
 
-### Edge Cases and Gotchas
+### Edge cases and gotchas
 
 | Scenario | Behaviour |
 |----------|-----------|
-| Submitted during opening/closing auction | **REJECTED** `SESSION_NOT_PERMITTED` — IOC cannot rest |
+| Submitted during opening/closing auction | **REJECTED** `SESSION_NOT_PERMITTED`: IOC cannot rest |
 | Symbol halted | **REJECTED** `INSTRUMENT_HALTED` or `CIRCUIT_BREAKER_ACTIVE` |
 | Self-match (same gateway on both sides) | SMP rule applies to the IOC fill attempt |
-| Price limit not specified | **REJECTED** `MISSING_FIELD` — IOC requires a `PRICE=` |
+| Price limit not specified | **REJECTED** `MISSING_FIELD`: IOC requires a `PRICE=` |
 | Unfilled remainder | `CANCELLED` with `CANCEL_REASON=INSUFFICIENT_LIQUIDITY` (the order itself was accepted) |
 
 ### How traders use it
 
 - **Protected market order.** `BUY IOC 500 @ best_ask + 3 ticks` takes
-  everything up to three ticks through the touch and refuses worse prices —
-  a market order with a seat belt.
+  everything up to three ticks through the touch and refuses worse prices: a market order with a seat belt.
 - **Taking a visible quote without leaving a footprint.** If a displayed
   offer is attractive but may be gone in a millisecond, an IOC at that price
   takes what is still there and leaves nothing for others to see or trade
@@ -1138,7 +1134,7 @@ Leave `TIF=` off.
   next one from the fill; any residue is reported at once instead of lingering
   as stale interest.
 - **Retry loop.** After a partial fill you decide what to do with the
-  remainder — re-price an IOC, rest a LIMIT, or stop — rather than hoping a
+  remainder (re-price an IOC, rest a LIMIT, or stop) rather than hoping a
   resting order catches up.
 - **IOC vs FOK.** Choose IOC when a partial fill is useful and FOK when it is
   not.
@@ -1152,7 +1148,7 @@ Leave `TIF=` off.
 ### Background
 
 A trailing stop is a stop order whose trigger price automatically moves
-in the trader's favour as the market moves favourably — but *never*
+in the trader's favour as the market moves favourably, but *never*
 moves against the trader. It was popularised by retail brokerages in
 the 1990s and 2000s as a way to "let profits run while cutting losses".
 
@@ -1167,7 +1163,7 @@ magnitude occurs.
 Use a trailing stop when:
 
 - You want to protect a profit without capping the upside. A regular stop
-  is static — once set at, say, $98, it stays at $98 even if the stock
+  is static: once set at, say, $98, it stays at $98 even if the stock
   rallies to $130. A trailing stop at $2 behind would move up to $128
   automatically.
 - You are managing a position and cannot monitor it continuously.
@@ -1184,7 +1180,7 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=TRAILING_STOP|QTY=100|TRAIL=2.00|STOP=98.00
 ```
 
 
-### How It Works
+### How it works
 
 The trailing stop maintains two values:
 
@@ -1220,7 +1216,7 @@ If there is no last trade and no explicit `STOP=`, the order is **rejected**.
 
 ### Examples
 
-#### Example 1 — SELL trailing stop: price rallies then drops
+#### Example 1: SELL trailing stop: price rallies then drops
 
 Gateway message:
 
@@ -1240,7 +1236,7 @@ Trade at 102  →  102 $\leq$ 108?  YES  →  TRIGGERED → MARKET SELL
 The trailing stop locked in a floor of 108 as the stock rallied to 110.
 When the stock dropped back to 102, the stop fired.
 
-#### Example 2 — SELL trailing stop: stop never moves down
+#### Example 2: SELL trailing stop: stop never moves down
 
 Gateway message:
 
@@ -1259,9 +1255,9 @@ Note that the trade at 95 did *not* move the stop down to 93: the candidate
 (95 − 2 = 93) is lower than the current stop, so the ratchet leaves it at
 104, and 95 ≤ 104 triggers. The market gapped from 106 to 95 without
 printing near 104, so the resulting MARKET SELL goes out well below the stop
-level — **slippage on the stop trigger**.
+level: **slippage on the stop trigger**.
 
-#### Example 3 — BUY trailing stop: price falls then rises
+#### Example 3: BUY trailing stop: price falls then rises
 
 Gateway message:
 
@@ -1280,7 +1276,7 @@ Trade at 44   →  44 ≥ 43?  YES  →  TRIGGERED → MARKET BUY
 The stop followed the price down from 53 to 43. When the price started
 recovering and crossed 43, the buy was triggered.
 
-#### Example 4 — Cancelling a trailing stop before trigger
+#### Example 4: Cancelling a trailing stop before trigger
 
 ```
 CANCEL|ID=<order_id>|RTAG=trail-cxl-001
@@ -1292,7 +1288,7 @@ A trailing stop can be cancelled at any time before trigger using its
 list the next time the list is evaluated (lazy deletion). A trailing stop
 cannot be amended.
 
-#### Example 5 — Trailing stop that starts from the last trade
+#### Example 5: Trailing stop that starts from the last trade
 
 ```
 NEW|SYM=AAPL|SIDE=SELL|TYPE=TRAILING_STOP|QTY=100|TRAIL=2.00
@@ -1317,18 +1313,18 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=TRAILING_STOP|QTY=100|TRAIL=2.00|STOP=148.00
 NEW|SYM=AAPL|SIDE=SELL|TYPE=TRAILING_STOP|QTY=100|TRAIL=2.00
 ```
 
-### Edge Cases and Gotchas
+### Edge cases and gotchas
 
 | Scenario | Behaviour |
 |----------|-----------|
 | No `TRAIL=` supplied | **REJECTED** |
 | No `STOP=` and no prior trade | **REJECTED** (engine cannot compute initial stop) |
-| Submitted during auction phase | **Accepted** — rests until the auction uncroses, then evaluated on next trade |
+| Submitted during auction phase | **Accepted**: rests until the auction uncroses, then evaluated on next trade |
 | Large `trail_offset` relative to price | Stop may never trigger if the market doesn't move that far |
 | Triggered by the uncross print | Converted to MARKET and executed after the uncross, not inside it |
 | Multiple trailing stops on the same symbol | All are evaluated after every trade in O(t) time (t = number of trailing stops) |
 | Several prints in one sweep | Evaluated once per incoming order, against the sweep's **last** price: the stop ratchets once, to that price |
-| Amend | **Rejected** — cancel and re-enter instead |
+| Amend | **Rejected**: cancel and re-enter instead |
 
 ### How traders use it
 
@@ -1360,7 +1356,7 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=TRAILING_STOP|QTY=100|TRAIL=2.00
 Order amendment (also called **modify** or **cancel/replace** in FIX protocol
 terminology) allows a trader to change the price or quantity of a resting
 order without explicitly cancelling and re-submitting it. This is a
-fundamental operation on every real exchange — CME, NYSE, Eurex, LSE, and
+fundamental operation on every real exchange: CME, NYSE, Eurex, LSE, and
 NASDAQ all support in-place amendment.
 
 In FIX Protocol, this is `MsgType=G` (Order Cancel/Replace Request). The key
@@ -1373,9 +1369,9 @@ EduMatcher implements the same priority rules used by most lit exchanges:
 
 | Amendment Type                           | Priority                                                              |
 |------------------------------------------|-------------------------------------------------------------------------|
-| Quantity decrease only (price unchanged) | **Preserved** — order keeps its original `arrival_seq`                  |
-| Price change (any direction)             | **Lost** — order is assigned a new `arrival_seq` and moves to the back of the queue at the new price |
-| Quantity increase (price unchanged)      | **Lost** — order is assigned a new `arrival_seq` and moves to the back of the queue |
+| Quantity decrease only (price unchanged) | **Preserved**: order keeps its original `arrival_seq`                  |
+| Price change (any direction)             | **Lost**: order is assigned a new `arrival_seq` and moves to the back of the queue at the new price |
+| Quantity increase (price unchanged)      | **Lost**: order is assigned a new `arrival_seq` and moves to the back of the queue |
 | Price change + quantity change           | **Lost**                                                              |
 
 **Rationale**: A quantity decrease cannot disadvantage other participants at
@@ -1386,21 +1382,21 @@ the order more opportunity to fill without having competed for that position
 
 !!! important "Priority is keyed on `arrival_seq`, not on the order's `timestamp`"
     It is tempting to think of price-time priority as being governed by the
-    order's timestamp — and colloquially that is a fine mental model. But the
+    order's timestamp, and colloquially that is a fine mental model. But the
     field that actually determines queue position is the engine-assigned
     **`arrival_seq`**, a monotonic counter incremented every time the engine
     admits an order (or a re-priced/re-queued order) into the book.
 
     The order's `timestamp` field, by contrast, is **client-supplied** at
     submission time (see [ALF Protocol](../../protocols-and-clients/part-2-specifications/010-alf.md) and the
-    [message reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md#ordernew)) — it records when
+    [message reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md#ordernew)): it records when
     the client says it built the order, and a back-dated or clock-skewed
     value **cannot** be used to jump the queue. Only the engine's own
     `arrival_seq`, assigned the moment the order (or amendment) is accepted,
     decides fill order among orders resting at the same price.
 
     In outbound order snapshots (`order.orders.{GW_ID}`) and in the `AMENDED`
-    event, watch `arrival_seq` — not `timestamp` — to see whether an order
+    event, watch `arrival_seq`, not `timestamp`, to see whether an order
     kept or lost its place in the queue.
 
 ### AMEND vs. Cancel+New
@@ -1410,16 +1406,16 @@ the order more opportunity to fill without having competed for that position
 | Order ID                 | Preserved                                                   | New ID assigned                                           |
 | Message count            | 1 inbound + 1 response                                      | 2 inbound + 2 responses                                   |
 | Priority on qty decrease | Preserved                                                   | **Lost** (new order gets current timestamp)               |
-| Atomicity                | Guaranteed — no gap where the order is absent from the book | Non-atomic — brief window with no resting order           |
+| Atomicity                | Guaranteed: no gap where the order is absent from the book | Non-atomic: brief window with no resting order           |
 | Fill risk during gap     | None                                                        | Another order could fill the opposite side during the gap |
-| Filled quantity tracking | Continuous — partial fills before amendment are preserved   | Resets to zero on the new order                           |
+| Filled quantity tracking | Continuous: partial fills before amendment are preserved   | Resets to zero on the new order                           |
 | Gateway state            | Single cache entry updated                                  | Old entry cancelled + new entry created                   |
 
 **When to use Cancel+New instead**: If you need to change the order's side,
-symbol, order type, or TIF, you must cancel and resubmit — amendment only
+symbol, order type, or TIF, you must cancel and resubmit: amendment only
 modifies price and/or quantity of an existing resting order.
 
-### Supported Order Types
+### Supported order types
 
 Only **LIMIT** and **ICEBERG** orders can be amended. Other order types either
 cannot rest on the book (MARKET, IOC, FOK) or have trigger semantics that
@@ -1470,12 +1466,12 @@ AMEND|ID=abc123...|QTY=60|RTAG=amd-partial-001
 `priority_reset=true` means the engine assigned the order a new `arrival_seq`
 (the order fell to the back of the queue at its price level). It says nothing
 about the order's `timestamp` field, which is client-supplied and unrelated to
-queue position — see [Priority Rules](#priority-rules).
+queue position: see [Priority Rules](#priority-rules).
 
 ### A price amend can trigger an immediate fill
 
-If a price amend makes the order **marketable** — the new price crosses the
-current best opposite price — the engine does not simply leave it resting at
+If a price amend makes the order **marketable**, the new price crosses the
+current best opposite price, the engine does not simply leave it resting at
 the new price. It pulls the resting copy, re-processes it through the normal
 matching path as if it were a fresh aggressive order, and publishes any
 resulting `order.fill.{GW}`/`trade.executed` events before the order (or its
@@ -1490,31 +1486,31 @@ AMEND|ID=<order-id>|PRICE=150.50|RTAG=amd-cross-001
 # → FILL: ...                    (the amend crossed the book and filled immediately)
 ```
 
-Quantity-only amends never trigger this path — only a price change (with or
+Quantity-only amends never trigger this path: only a price change (with or
 without an accompanying quantity change) can make an order marketable. If the
 symbol is halted or the session phase is non-continuous, the amend still
 applies to the resting order but cannot cross, even if the new price would
 otherwise be marketable.
 
-### Edge Cases and Gotchas
+### Edge cases and gotchas
 
 | Scenario                          | Behaviour                                                                              |
 |-----------------------------------|----------------------------------------------------------------------------------------|
-| Order not found (wrong ID)        | **REJECTED** `ORDER_NOT_FOUND` — "Order not found"                                     |
-| Order owned by another gateway    | **REJECTED** — "Cannot amend an order owned by another gateway"                        |
-| Order already filled, cancelled or expired | **REJECTED** `ORDER_NOT_FOUND` — "Order not found": a finished order has left the book |
-| MARKET / STOP / FOK order         | **REJECTED** — e.g. `"Cannot amend STOP orders"` (message names the actual order type) |
-| Session state is `CLOSED`         | **REJECTED** — "Market is closed"                                                      |
-| New price violates the symbol's collar | **REJECTED** — same collar-rejection reason a `NEW` order at that price would get |
+| Order not found (wrong ID)        | **REJECTED** `ORDER_NOT_FOUND`: "Order not found"                                     |
+| Order owned by another gateway    | **REJECTED**: "Cannot amend an order owned by another gateway"                        |
+| Order already filled, cancelled or expired | **REJECTED** `ORDER_NOT_FOUND`: "Order not found": a finished order has left the book |
+| MARKET / STOP / FOK order         | **REJECTED**: e.g. `"Cannot amend STOP orders"` (message names the actual order type) |
+| Session state is `CLOSED`         | **REJECTED**: "Market is closed"                                                      |
+| New price violates the symbol's collar | **REJECTED**: same collar-rejection reason a `NEW` order at that price would get |
 | `QTY=` is not a whole number      | Refused by the console before sending (`Parse error: QTY= is not a whole number: '1.5'`); the engine answers a direct client with "Amend quantity must be an integer" |
-| New QTY $\leq$ already filled qty | **REJECTED** — "New quantity must exceed already-filled quantity"                      |
-| New QTY = 0 or negative           | **REJECTED** — "Quantity must be positive"                                             |
-| New PRICE $\leq$ 0                | **REJECTED** — "Price must be positive"                                                |
-| Neither PRICE nor QTY supplied    | **REJECTED** — "Amend requires at least PRICE or QTY"                                  |
-| Iceberg order amended             | Supported — a price change or qty increase refills the peak to `visible_qty` (priority lost); a qty decrease never enlarges the current peak, only shrinks it to the new remaining |
-| Combo child order amended         | Allowed — the child is a normal resting order                                          |
-| OCO leg amended                   | Allowed — does not affect the OCO linkage                                              |
-| Amend during auction phase        | Allowed (any non-`CLOSED` state accepts amends) — see note above about crossing amends  |
+| New QTY $\leq$ already filled qty | **REJECTED**: "New quantity must exceed already-filled quantity"                      |
+| New QTY = 0 or negative           | **REJECTED**: "Quantity must be positive"                                             |
+| New PRICE $\leq$ 0                | **REJECTED**: "Price must be positive"                                                |
+| Neither PRICE nor QTY supplied    | **REJECTED**: "Amend requires at least PRICE or QTY"                                  |
+| Iceberg order amended             | Supported: a price change or qty increase refills the peak to `visible_qty` (priority lost); a qty decrease never enlarges the current peak, only shrinks it to the new remaining |
+| Combo child order amended         | Allowed: the child is a normal resting order                                          |
+| OCO leg amended                   | Allowed: does not affect the OCO linkage                                              |
+| Amend during auction phase        | Allowed (any non-`CLOSED` state accepts amends): see note above about crossing amends  |
 
 !!! warning "QTY means *total* quantity"
     `QTY=` in an `AMEND` command sets the **new total order size**, not the
@@ -1546,7 +1542,7 @@ preventing the trader from accidentally doubling their position.
 Use OCO when:
 
 - You want to protect a position with *either* a profit target *or* a
-  stop-loss — whichever happens first — without needing to manually cancel
+  stop-loss, whichever happens first, without needing to manually cancel
   the other leg.
 - You want to implement a "bracket" strategy: entry fills, then
   simultaneously a take-profit limit and a stop-loss stop are live.
@@ -1559,7 +1555,7 @@ at the engine level.
 
 **OCO vs COMBO**: A COMBO (All-Or-Nothing) executes multiple legs
 simultaneously on a single triggering event. An OCO has two legs that
-compete — only one can survive.
+compete, only one can survive.
 
 **Educational note**: OCO is a powerful risk management tool that automates the lifecycle coupling of two related orders. It is essential for any strategy that relies on mutually exclusive outcomes, such as profit-taking vs stop-loss scenarios.
 
@@ -1571,7 +1567,7 @@ compete — only one can survive.
   enters whichever way the market leaves the range, and only one side.
   See Example 5.
 - **Two-sided entry.** A buy limit below the market and a sell limit above
-  it work as "buy the dip *or* sell the rip" — one position at most, never
+  it work as "buy the dip *or* sell the rip": one position at most, never
   both.
 - **Exit with a ratchet.** A LIMIT target plus a TRAILING_STOP lets a winner
   run while keeping a ceiling and a floor. See Example 6.
@@ -1587,7 +1583,7 @@ compete — only one can survive.
   cancel the pair (`CANCEL|OCO_ID=`) if you do not want that.
 
 
-### How It Works
+### How it works
 
 1. The gateway sends an OCO request with two **leg definitions** (side,
    type, price/stop) plus a shared quantity and `oco_id`.
@@ -1609,7 +1605,7 @@ compete — only one can survive.
 
 ### Examples
 
-#### Example 1 — Classic take-profit + stop-loss bracket (SELL side)
+#### Example 1: Classic take-profit + stop-loss bracket (SELL side)
 
 You are long 100 AAPL at $150. You want to:
 - Sell at $160 (take profit) if the stock rallies, **or**
@@ -1638,7 +1634,7 @@ Engine: OCO group BRACKET1 — sibling limit cancelled
 oco.cancelled.TRADER01 published (cancelled_order_id = limit order)
 ```
 
-#### Example 2 — Two limit orders (buy-side bracket)
+#### Example 2: Two limit orders (buy-side bracket)
 
 You are short 100 AAPL at $150. Cover at $140 (profit) or at $160 (stop).
 
@@ -1650,7 +1646,7 @@ NEW|TYPE=OCO|OCO_ID=SHORT_BRACKET|SYM=AAPL|QTY=100|TIF=GTC|
 
 Whichever price is touched first fills; the other is auto-cancelled.
 
-#### Example 3 — Explicit cancellation of the entire OCO pair
+#### Example 3: Explicit cancellation of the entire OCO pair
 
 Before either leg fills:
 
@@ -1661,7 +1657,7 @@ CANCEL|OCO_ID=BRACKET1
 Both legs are cancelled atomically. The engine publishes `order.cancelled`
 for each leg and removes the OCO group.
 
-#### Example 4 — A malformed OCO is refused whole
+#### Example 4: A malformed OCO is refused whole
 
 A leg with a missing or unsupported field never reaches the book. Here leg 1
 is a `LIMIT` with no price:
@@ -1675,7 +1671,7 @@ as `LEG1_PRICE=INVALID` is refused the same way, as `INVALID_VALUE`). Neither
 leg is created. If the pair reaches the engine and fails there, you receive
 `oco.ack` with `accepted=false` and a `reason`, again with neither leg posted.
 
-#### Example 5 — Breakout bracket (range trading)
+#### Example 5: Breakout bracket (range trading)
 
 The stock is coiled between 148 and 152 and you have no view on direction,
 only that it will leave the range. You want to be in on whichever side it
@@ -1689,9 +1685,9 @@ If a trade prints at 152.00 or higher the buy stop fires, you are long, and
 the sell stop is cancelled. If the stock instead breaks down through 148.00
 the sell stop fires and the buy is cancelled. A stop that is *already*
 breached when the pair is placed fires on entry and cancels its sibling at
-once — place the legs on the correct side of the last trade price.
+once: place the legs on the correct side of the last trade price.
 
-#### Example 6 — Trailing protection with a profit target
+#### Example 6: Trailing protection with a profit target
 
 You are long 100 AAPL. Take profit at 160, otherwise let a trailing stop
 follow the price up:
@@ -1740,7 +1736,7 @@ CANCEL|OCO_ID=TPS
 | `order.fill.{GW}`                 | Each leg is an independent order; fill events are per-leg |
 | `order.cancelled.{GW}`            | Published for each leg on explicit CANCEL\|OCO_ID=        |
 
-### Edge Cases and Gotchas
+### Edge cases and gotchas
 
 !!! note "OCO_ID must be unique among your live pairs"
     Submitting an `OCO_ID` that one of your own pairs still holds is refused
@@ -1754,19 +1750,19 @@ single order (`LEG<n>_PRICE`, `LEG<n>_STOP`, `LEG<n>_TRAIL`). `ICEBERG` is not
 allowed (an OCO leg has no `VISIBLE`). Both legs are on the same symbol and
 share the quantity and `TIF`. An OCO takes no `SMP=`; both legs use the
 gateway's configured default. Only a resting or dormant leg can usefully wait
-for its sibling — a `MARKET`, `IOC` or `FOK` leg trades or dies on entry and so
+for its sibling: a `MARKET`, `IOC` or `FOK` leg trades or dies on entry and so
 ends the pair at once.
 
 | Scenario                                         | Behaviour                                                                              |
 |--------------------------------------------------|----------------------------------------------------------------------------------------|
-| OCO_ID already in use                            | **REJECTED** with `oco.ack accepted=false` — neither leg is created                     |
+| OCO_ID already in use                            | **REJECTED** with `oco.ack accepted=false`: neither leg is created                     |
 | Unknown symbol or gateway                        | **REJECTED** with `oco.ack accepted=false`                                             |
 | LIMIT leg missing `LEG1_PRICE=` or `LEG2_PRICE=` | **REJECTED**                                                                           |
 | STOP leg missing `LEG1_STOP=` or `LEG2_STOP=`    | **REJECTED**                                                                           |
-| Partial fill of one leg                          | Does NOT cancel the sibling — only a terminal state (FILLED, CANCELLED, REJECTED) does |
+| Partial fill of one leg                          | Does NOT cancel the sibling: only a terminal state (FILLED, CANCELLED, REJECTED) does |
 | Both legs fill simultaneously                    | First fill to be processed cancels the second; race resolved by event order            |
-| A leg ends while an order is matching            | Filled, cancelled by self-match prevention, an IOC leg's unfilled rest, or a stop leg short of liquidity: the sibling is pulled at once, before any stop that order triggers can trade with it — even a stop leg already triggered and waiting its turn. Its `oco.cancelled` is still published *after* the fills of that match, and is the sibling's only end message |
-| A leg would trade with its own sibling           | Never happens. A leg that is executing (a triggered stop, or leg 2 entering across leg 1) pulls its resting sibling — `oco.cancelled`, reason "OCO sibling … crossed it" — and trades on against other orders, whatever the gateway's SMP setting. In an auction, where neither leg is executing, two crossing legs are both cancelled |
+| A leg ends while an order is matching            | Filled, cancelled by self-match prevention, an IOC leg's unfilled rest, or a stop leg short of liquidity: the sibling is pulled at once, before any stop that order triggers can trade with it, even a stop leg already triggered and waiting its turn. Its `oco.cancelled` is still published *after* the fills of that match, and is the sibling's only end message |
+| A leg would trade with its own sibling           | Never happens. A leg that is executing (a triggered stop, or leg 2 entering across leg 1) pulls its resting sibling (`oco.cancelled`, reason "OCO sibling … crossed it") and trades on against other orders, whatever the gateway's SMP setting. In an auction, where neither leg is executing, two crossing legs are both cancelled |
 | A `FOK` meets both legs of a pair                | Only the first leg it meets counts as available: once that leg fills, the other is gone |
 | Leg 1 fills, is cancelled or rejected on entry   | Leg 2 is acknowledged, then cancelled with `oco.cancelled`; it never reaches the book  |
 | Symbol halted                                    | Legs rest without matching, as ordinary limit orders do. A `MARKET`, `IOC` or `FOK` leg cannot rest and is rejected with `INSTRUMENT_HALTED` (or `CIRCUIT_BREAKER_ACTIVE`); outside continuous trading, with `SESSION_NOT_PERMITTED` |
@@ -1776,15 +1772,15 @@ ends the pair at once.
 
 **In this book:**
 
-- [Combos](030-combo-and-oco-orders.md) — multi-symbol multi-leg strategies with cascade cancellation
-- [ALF Console](010-the-trader-console.md) — the full command syntax for submitting these order types
+- [Combos](030-combo-and-oco-orders.md): multi-symbol multi-leg strategies with cascade cancellation
+- [ALF Console](010-the-trader-console.md): the full command syntax for submitting these order types
 
 **Operator's Guide:**
 
-- Auctions & Scheduling — which order types are accepted in each session phase
-- Persistence — how GTC orders survive engine restarts
-- Risk Controls — how collars and halts affect order admission
+- Auctions & Scheduling: which order types are accepted in each session phase
+- Persistence: how GTC orders survive engine restarts
+- Risk Controls: how collars and halts affect order admission
 
 **Protocols and Clients:**
 
-- ALF Protocol Reference — formal grammar for all order fields
+- ALF Protocol Reference: formal grammar for all order fields

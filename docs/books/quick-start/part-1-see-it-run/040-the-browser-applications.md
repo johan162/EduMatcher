@@ -19,18 +19,18 @@ run the `pm-*` commands below directly instead of through
 ## Eight windows on one exchange
 
 All eight applications talk to the same running exchange, so anything you do
-in one — or in a `pm-alf-console` — shows up in the others within a second.
+in one, or in a `pm-alf-console`, shows up in the others within a second.
 
 | Address | Application | Read-only? | Use it to… |
 |---|---|---|---|
-| <http://localhost:8090> | **TapeDeck** (`pm-terminal`) | yes | watch prices, trades, auctions and halts across all symbols — a classroom wallboard |
+| <http://localhost:8090> | **TapeDeck** (`pm-terminal`) | yes | watch prices, trades, auctions and halts across all symbols, a classroom wallboard |
 | <http://localhost:8094> | **Order Book Viewer** (`pm-book`) | yes | see every price level of one symbol's book, its statistics and its trade tape |
 | <http://localhost:8093> | **Trading GUI** (`pm-trading-ui`) | no | trade, quote or operate the exchange through screens instead of commands |
 | <http://localhost:8091> | **Log Operator Console** (`pm-log-ui`) | yes | read what every process is doing, and why something was rejected |
 | <http://localhost:8092> | **Configuration GUI** (`config-gui`) | — | build an exchange configuration with forms instead of YAML |
 | <http://localhost:8095> | **Operator Dashboard** (`pm-dash`) | yes | see at a glance whether every part of the exchange is healthy, and how busy it is |
-| <http://localhost:8096> | **Clearing GUI** (`pm-clearing-ui`) | yes | see your positions, P&L, trades and end-of-day settlement — or, with an ADMIN key, the whole venue's |
-| <http://localhost:8097> | **Audit GUI** (`pm-audit-ui`) | yes | review what the exchange recorded: where liquidity sat, how each order lived and ended and its story, the replay's findings, behavioural detector candidates and review cases — with an ADMIN key |
+| <http://localhost:8096> | **Clearing GUI** (`pm-clearing-ui`) | yes | see your positions, P&L, trades and end-of-day settlement, or, with an ADMIN key, the whole venue's |
+| <http://localhost:8097> | **Audit GUI** (`pm-audit-ui`) | yes | review what the exchange recorded: where liquidity sat, how each order lived and ended and its story, the replay's findings, behavioural detector candidates and review cases, with an ADMIN key |
 
 The read-only displays need no login, except the Clearing GUI, which shows
 each participant only its own records and so asks for the gateway's key. The
@@ -116,12 +116,10 @@ switch. Log in as `MM01` for the market maker's quote management.
 
 ## Where to go next
 
-Each application has its own chapter in the Participant Guide —
-[TapeDeck](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md),
+Each application has its own chapter in the Participant Guide ([TapeDeck](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md),
 the [Trading GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md)
 the [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md)
-and the [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md)
-— and the Operator's Guide covers the
+and the [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md)) and the Operator's Guide covers the
 [Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md),
 the [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md)
 and the [Configuration GUI](../../operator-setup/part-2-configure/030-config-gui.md).

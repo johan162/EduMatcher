@@ -3,7 +3,7 @@
 ## Objective
 
 Practice the two targeted exchange-operator controls the earlier chapters
-did not use — `KICK` and `QCANCEL` — and combine them with `CANCEL_SYM` (used
+did not use, `KICK` and `QCANCEL`, and combine them with `CANCEL_SYM` (used
 since chapter 08) into a short incident runbook, in both the console and the
 one-shot CLI.
 
@@ -119,7 +119,7 @@ intervention without relying on the MM terminal.
 
  
 
-## Exercise 3: Run an Incident Micro-Runbook
+## Exercise 3: Run an incident micro-runbook
 
 Simulate a short incident response sequence:
 

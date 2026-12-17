@@ -26,27 +26,27 @@ state across restart scenarios.
 EduMatcher stores persistent runtime data under `EDUMATCHER_DATA_DIR`. Common
 files include:
 
-- `gtc_orders.json` — resting `GTC` orders (any age) **and** resting `DAY`
+- `gtc_orders.json`: resting `GTC` orders (any age) **and** resting `DAY`
   orders from the current business day, including MM quote legs. Written on
   every checkpoint and at clean shutdown; read back at the next startup.
-- `book_stats.json` — each symbol's reference and last-trade prices, and any
+- `book_stats.json`: each symbol's reference and last-trade prices, and any
   halt in force. An operator's `HALT_SYM` survives a restart (the engine logs
   `Restored the operator halt on <SYM>`); a circuit-breaker halt is ended
   instead.
-- `stats.db` — SQLite database written by `pm-stats`.
-- `audit.log` — event log if `pm-audit` writes to disk.
+- `stats.db`: SQLite database written by `pm-stats`.
+- `audit.log`: event log if `pm-audit` writes to disk.
 
 !!! note "A restart is not a day boundary"
     Despite its name, `gtc_orders.json` also carries
     resting `TIF=DAY` orders across an **engine restart** within their
     session. The
-    day-vs-restart distinction is the subject of Exercise 3 below — see
+    day-vs-restart distinction is the subject of Exercise 3 below: see
     [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change)
     for the full rule.
 
  
 
-## Exercise 1: Locate the Data Directory
+## Exercise 1: Locate the data directory
 
 ```bash
 echo "$EDUMATCHER_DATA_DIR"
@@ -81,20 +81,20 @@ resting:
 
  
 
-## Exercise 3: Restart the Engine
+## Exercise 3: Restart the engine
 
-GTC persistence in EduMatcher is unconditional — there is no config flag to
-enable/disable it — but it only works correctly under these conditions:
+GTC persistence in EduMatcher is unconditional, there is no config flag to
+enable/disable it, but it only works correctly under these conditions:
 
 - **Prefer a clean stop** (`Ctrl+C` / SIGINT) over `kill -9`. The engine
   writes `gtc_orders.json` in its graceful shutdown handler. A hard kill skips
   that write, but the engine *also* checkpoints GTC state periodically while
   running, so a `kill -9` loses only the orders placed since the last
-  checkpoint — not all of them.
+  checkpoint, not all of them.
 - **Restart with the same `EDUMATCHER_DATA_DIR`** (and thus the same
-  `gtc_orders.json` path) used in Exercise 2 — a different data directory has
+  `gtc_orders.json` path) used in Exercise 2: a different data directory has
   nothing to restore from.
-- **Restart with a config that still lists the same symbol** — on restore,
+- **Restart with a config that still lists the same symbol**: on restore,
   the engine skips any persisted GTC order whose symbol is no longer in
   `engine_config.yaml`.
 
@@ -126,7 +126,7 @@ order came back because the restart did not cross a business-day boundary.
 :material-checkbox-blank-outline: **Checkpoint:** both the GTC and the DAY order survived a same-day restart.
 
 !!! note "Two separate ways a DAY order disappears"
-    Don't confuse these — they are driven by different things:
+    Don't confuse these: they are driven by different things:
 
     - **Session close** (`pm-scheduler` transitioning to `CLOSED`, or you
       forcing it with `SESSION|STATE=CLOSED`): every resting DAY order is
@@ -142,7 +142,7 @@ order came back because the restart did not cross a business-day boundary.
       [Persistence — Impact of a Business-Day Change](../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#impact-of-a-business-day-change).
 
     If you want to see the second case instead of the first, you would need
-    to actually cross a calendar date between shutdown and restart — not
+    to actually cross a calendar date between shutdown and restart: not
     practical to demonstrate live in this exercise, so take it as read from
     the Operator's Guide.
 
@@ -170,7 +170,7 @@ You now understand:
 
 A resting `DAY` order and a live MM quote leg both now survive an engine
 restart within their session, restored from `gtc_orders.json` exactly
-like a `GTC` order would — only the end of the session ends them: the close,
+like a `GTC` order would, only the end of the session ends them: the close,
 or the next day's opening if the engine missed the close. Why does it make
 sense to key this off the *trading day*, rather than off the number of times
 the engine process has

@@ -4,7 +4,7 @@
     After reading this page you will understand:
 
     - Why a second tool reads the same audit trail `pm-audit-cli` already reads
-    - The four-layer model — Event, Fact, Episode, Narrative — and what each adds
+    - The four-layer model (Event, Fact, Episode, Narrative) and what each adds
     - Why this is a tool for debugging **the exchange**, not for trading on it
     - Every subcommand and option, and which combinations are refused
     - The anomaly codes and what each one indicates
@@ -22,7 +22,7 @@ thing to read.
 
 A single limit order that partially fills produces an `order.new`, an
 `order.ack`, an `order.fill` for each side, a `trade.executed`, a
-`drop_copy.fill`, and a `book` snapshot — six to eight lines, interleaved with
+`drop_copy.fill`, and a `book` snapshot: six to eight lines, interleaved with
 everything else the exchange was doing in the same millisecond. Answering
 *"why did this order not fill?"* from that file means reconstructing, by hand
 and by eye, facts the log contains but does not state:
@@ -35,7 +35,7 @@ and by eye, facts the log contains but does not state:
   claimed
 
 `pm-audit-cli` answers *"which lines match this filter?"*. `pm-audit-replay`
-answers *"what happened, in order, and why?"* — it reconstructs the causal
+answers *"what happened, in order, and why?"*: it reconstructs the causal
 structure the trail records and then narrates it in English.
 
 Both read the same files, read-only, and neither needs the other. The
@@ -45,7 +45,7 @@ recorder does not have to be running.
     Every other chapter in this guide describes something a participant, an
     operator, or a student uses to run or observe a market. This one does not.
     `pm-audit-replay` exists to answer questions about **the exchange's own
-    correctness** — did the matching engine publish what it should have, in
+    correctness**: did the matching engine publish what it should have, in
     the order it should have, with the quantities it should have.
 
     Its audience is whoever is changing the engine, the gateways, or the
@@ -75,9 +75,9 @@ flowchart TB
 
 | Layer | Adds | Example |
 |---|---|---|
-| **Event** | Nothing — the line as `pm-audit` wrote it | `[..] [order.fill.TRADER01] {...}` |
+| **Event** | Nothing: the line as `pm-audit` wrote it | `[..] [order.fill.TRADER01] {...}` |
 | **Fact** | Resolved units, clocks and wildcard topics. Removes ambiguity; adds no information | `price_ticks: 7569` → `75.69`, `order.fill.TRADER01` → kind `order.fill`, actor `TRADER01` |
-| **Episode** | Grouping. One order, one trade, one quote, one command — with its outcome and its derived facts | "order `4f2c9a…`, PARTIAL, 150 of 200 filled, VWAP 74.80" |
+| **Episode** | Grouping. One order, one trade, one quote, one command, with its outcome and its derived facts | "order `4f2c9a…`, PARTIAL, 150 of 200 filled, VWAP 74.80" |
 | **Narrative** | Wording. A pure function of the episode graph | "TRADER01 submitted buy limit 200 AAPL @ 75.69" |
 
 ### Where the causality comes from
@@ -85,7 +85,7 @@ flowchart TB
 Every message the exchange publishes carries a **causal envelope**: a `msg_id`
 (a ULID), the `causation_id` of the message that caused it, and a
 `correlation_id` naming the whole chain. So in the common case the tool does
-not infer causality — it *reads* it.
+not infer causality: it *reads* it.
 
 Where an envelope is absent (an archived log from before the envelope landed)
 the resolver falls back through four tiers, and every link it produces carries
@@ -96,7 +96,7 @@ a confidence:
 | `RECORDED` | The publisher stated it, via `causation_id` |
 | `CERTAIN` | A structural identity in the payload, e.g. `trade_ids` naming the trade |
 | `STRONG` | An unambiguous match on ids and time |
-| `HEURISTIC` | A plausible match. Always hedged in the prose — never stated as fact |
+| `HEURISTIC` | A plausible match. Always hedged in the prose: never stated as fact |
 
 `pm-audit-replay stats` reports the mix. On a log captured since the envelope
 landed, `RECORDED` and `CERTAIN` should account for essentially all of it.
@@ -133,7 +133,7 @@ and tagged `LATE_ARRIVAL` rather than silently misplaced.
 
 ### The episode index
 
-The reports — `stream`, `episodes`, `digest`, `anomalies` and `stats` —
+The reports (`stream`, `episodes`, `digest`, `anomalies` and `stats`)
 reconstruct their window straight off the log and never build or read an
 index. Only `story` needs random access to the trail: the SQLite index at
 `data/audit_replay.db` materialises the episode model so that `story` can find
@@ -143,13 +143,13 @@ one order without re-reading the log. `index` builds it ahead of time.
 |---|---|
 | Used by | `story` and `index` only |
 | Built | When `story` or `index` finds it absent, or built under other reconstruction rules, another schema or other detection settings; and on `--rebuild` |
-| Trail grown since | `story` answers from the index as it stands and says on stderr how far it reaches (`covered_to`) and that `--rebuild` includes the rest; `index` rebuilds. A trail that is not the one indexed — another `--date`, a day archived since — is rebuilt |
-| Covers | The whole log, always — never the window of the query that built it |
-| Incremental | **No.** A rebuild reads the whole trail — see AR-3.4 in the design |
+| Trail grown since | `story` answers from the index as it stands and says on stderr how far it reaches (`covered_to`) and that `--rebuild` includes the rest; `index` rebuilds. A trail that is not the one indexed (another `--date`, a day archived since) is rebuilt |
+| Covers | The whole log, always: never the window of the query that built it |
+| Incremental | **No.** A rebuild reads the whole trail: see AR-3.4 in the design |
 | Size | About 2.8× the log (it keeps every payload, which is what makes it a complete substitute): 708 MB for one 256 MB simulation part |
 | Build rate | About 6 000–7 000 lines/s: 54 s for one simulation part (375 000 lines) |
 | Written | To a scratch file beside it, moved into place when complete: a reader sees the old index or the new one, and an interrupted build leaves the old one |
-| Discarded | When its schema version is not current — no migration, by design |
+| Discarded | When its schema version is not current: no migration, by design |
 | Refused | A `--db` that names a file which is not an episode index (another tool's database, a text file) is refused with exit 2 and left untouched |
 
 !!! warning "A simulation day is large"
@@ -161,8 +161,8 @@ one order without re-reading the log. `index` builds it ahead of time.
 
 !!! tip "Why the index ignores the window"
     A cache may not depend on the question that populated it. Narrowing the
-    build by `--from`/`--to` produced an index whose currency check — a
-    source-file fingerprint — could not see the window it was built to, so a
+    build by `--from`/`--to` produced an index whose currency check (a
+    source-file fingerprint) could not see the window it was built to, so a
     later, wider query was answered from a truncated model and said nothing
     about it. Putting the window into that check would be worse: `--last` is
     relative, so it moves, and almost every call would rebuild.
@@ -171,8 +171,8 @@ one order without re-reading the log. `index` builds it ahead of time.
 
 `anomalies`, `digest --top N` and `stats` keep the findings, the N most
 significant episodes or a set of counters, so their memory does not grow with
-the window. `episodes`, and `digest` without `--top`, keep one row per episode
-— its columns, findings and figures, never its facts. `stream` and `story`
+the window. `episodes`, and `digest` without `--top`, keep one row per episode:
+its columns, findings and figures, never its facts. `stream` and `story`
 narrate across episodes (a sentence names the counterparty's order) and hold
 their whole window: about 6.5 KB a line, so 2.5 GB for one simulation part.
 Narrow a `stream` to the minutes, symbols or gateways you need.
@@ -206,7 +206,7 @@ Exactly one is required.
 | `--combo COMBO_ID` | A combo and its legs |
 | `--command COMMAND_ID` | A risk or admin command and its effects |
 | `--client-tag TAG` | Whatever carries the client's own tag |
-| `--chain ULID` | A whole causal chain — the complete descent, no `--depth` needed |
+| `--chain ULID` | A whole causal chain: the complete descent, no `--depth` needed |
 | `--msg ULID` | One message and what it caused |
 
 `--depth N` (default 2) bounds link-following for every selector except
@@ -234,7 +234,7 @@ Every option below is accepted by every subcommand, as are `-h`/`--help`.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--log-file PATH` | `<DATA_DIR>/audit.log` | The trail to read: the live trail — every not-yet-archived day part, then this file. An archive or day part named here is read alone |
+| `--log-file PATH` | `<DATA_DIR>/audit.log` | The trail to read: the live trail: every not-yet-archived day part, then this file. An archive or day part named here is read alone |
 | `--db PATH` | `<DATA_DIR>/audit_replay.db` | The episode index `story` and `index` use. The reports never open it; they name it in the `story` commands they suggest |
 | `--rebuild` | off | `story`, `index`: rebuild the index first. Refused by every other subcommand |
 
@@ -257,7 +257,7 @@ Every option below is accepted by every subcommand, as are `-h`/`--help`.
 
 `--date` cannot be combined with `--from`/`--to`, with `--last`, or with an
 archive given as `--log-file`; `--last` cannot be combined with `--from`/`--to`.
-`--from`, `--to` and `--last` are UTC, which is what the trail records —
+`--from`, `--to` and `--last` are UTC, which is what the trail records:
 `--tz` changes what is displayed, never what is selected. Yesterday replays
 from its archive with `--date`; today replays by default, across the midnight
 close, with no event repeated or missing. The episode index follows the file
@@ -328,7 +328,7 @@ Three ways to end up plain, and two of them need no flag:
 That last rule is a guess at what is on the other end of the pipe, and there
 is one common case where it guesses wrong: a pager. `less` ends at a terminal
 the tool cannot see, so the colour is switched off exactly when it would have
-been most useful — a long `stream` is the output most worth paging.
+been most useful: a long `stream` is the output most worth paging.
 
 `--force-color` overrides the guess. `less` needs `-R` to render the escapes
 rather than print them:
@@ -340,20 +340,20 @@ pm-audit-replay anomalies --severity warn --force-color | less -R
 
 Set `LESS=-R` in your shell profile and the `-R` becomes unnecessary.
 
-`--force-color` beats `NO_COLOR` in the environment — a flag you typed is a
+`--force-color` beats `NO_COLOR` in the environment: a flag you typed is a
 more specific instruction than a default you may not remember setting. It
 cannot be combined with `--no-color`; asking for both is an argument error
 rather than a silent winner.
 
-What gets a hue is what a reader scans for, and nothing else — a report where
+What gets a hue is what a reader scans for, and nothing else: a report where
 every column is coloured is one where no column stands out:
 
 | Where | What |
 |---|---|
 | Every narrated line | The clock is dimmed: findable when scanned for, out of the way when not |
-| `-v` and above | The annotation lines beneath a sentence are dimmed as a group — they are supporting evidence, and reading a page of them at full weight is what makes `-vvv` unreadable |
+| `-v` and above | The annotation lines beneath a sentence are dimmed as a group: they are supporting evidence, and reading a page of them at full weight is what makes `-vvv` unreadable |
 | `anomalies` | `ERROR` red, `WARN` yellow, `INFO` cyan; the code in bold; the `->` story suggestion dimmed |
-| `episodes` | The outcome column — `REJECTED`/`DENIED` red, `CANCELLED`/`EXPIRED` yellow, `FILLED` green, `OPEN`/`UNKNOWN` dim |
+| `episodes` | The outcome column: `REJECTED`/`DENIED` red, `CANCELLED`/`EXPIRED` yellow, `FILLED` green, `OPEN`/`UNKNOWN` dim |
 | `digest` | The anchor in bold, the derived numbers dimmed, a finding line red or yellow by its worst severity |
 | `stats` | Section headings in bold |
 
@@ -363,7 +363,7 @@ They are formats something else reads.
 !!! tip "Colour is applied after the layout, never before"
     `episodes` pads each cell to a column width and paints afterwards. The
     other order pads to the wrong width, because an escape code is characters
-    the terminal never shows — the table would look ragged by exactly the
+    the terminal never shows: the table would look ragged by exactly the
     length of the codes.
 
 ### Detection
@@ -407,19 +407,19 @@ reader should look at, **info** is something expected at a window edge.
 |---|---|---|
 | `ACK_MISSING` | warn | An `order.new` with no `order.ack` inside the window |
 | `ACK_DUPLICATE` | error | One order accepted twice |
-| `FILL_BEFORE_ACK` | warn | A fill whose canonical key precedes its ack — a genuine inversion, not a reorder artefact |
+| `FILL_BEFORE_ACK` | warn | A fill whose canonical key precedes its ack: a genuine inversion, not a reorder artefact |
 | `FILL_AFTER_TERMINAL` | error | A fill for an order the trail has already ended, within the reorder window of its end (see below) |
 | `ILLEGAL_STATUS_TRANSITION` | error | A status change outside `NEW → PARTIAL → FILLED \| CANCELLED \| REJECTED \| EXPIRED`, within the reorder window of the order's end |
 | `TERMINAL_MISSING` | info | An order still open when the window ends |
 | `CANCEL_UNSOLICITED` | warn | `order.cancelled` with no recorded cause (`causation_id`), no request in its episode and no `cancel_reason`. An OCO's or a quote's legs cancelled by an `order.oco_cancel` or `quote.cancel` name that request as their cause |
 | `CANCEL_UNMATCHED` | warn | `order.cancel` with nothing coming back. A cancel that lost the race to a fill, and its `ORDER_NOT_FOUND` refusal, join the order's episode and are not reported |
-| `FILL_STATUS_DISAGREE` | error | An `order.fill` whose `status` and `remaining_qty` contradict each other — `FILLED` with quantity left, or `PARTIAL` with none |
+| `FILL_STATUS_DISAGREE` | error | An `order.fill` whose `status` and `remaining_qty` contradict each other: `FILLED` with quantity left, or `PARTIAL` with none |
 
 ### Quantity and price conservation
 
 | Code | Severity | Condition |
 |---|---|---|
-| `QTY_MISMATCH` | error | `Σ fill_qty ≠ quantity − remaining_qty` — the tool's own tally against the engine's; a late fill counts only within the reorder window of the order's end |
+| `QTY_MISMATCH` | error | `Σ fill_qty ≠ quantity − remaining_qty`: the tool's own tally against the engine's; a late fill counts only within the reorder window of the order's end |
 | `REMAINING_NOT_MONOTONIC` | error | `remaining_qty` rose across fills of one order |
 | `TRADE_LEG_MISSING` | error | A `trade.executed` with fewer than two `order.fill` legs naming it |
 | `FILL_WITHOUT_TRADE` | error | An `order.fill` whose `trade_ids` name no `trade.executed` in the window |
@@ -428,10 +428,10 @@ reader should look at, **info** is something expected at a window edge.
 | `PRINT_QTY_DISAGREE` | error | A non-coalesced leg whose `fill_qty` is not the trade's printed `quantity`. Two equally wrong legs agree with each other; neither can argue with the tape |
 | `PRINT_PRICE_DISAGREE` | error | The same for `fill_price` against the trade's `price` |
 | `TRADE_LEG_UNKNOWN` | error | A leg whose `order_id` is neither the trade's `buy_order_id` nor its `sell_order_id` |
-| `LIQUIDITY_FLAG_DISAGREE` | error | A `liquidity_flag` that contradicts the trade's `aggressor_side`. A billing invariant — maker and taker fees invert on it |
+| `LIQUIDITY_FLAG_DISAGREE` | error | A `liquidity_flag` that contradicts the trade's `aggressor_side`. A billing invariant: maker and taker fees invert on it |
 | `DROP_COPY_DISAGREE` | error | A drop copy whose `fill_qty`, `fill_price` or `symbol` differs from the `order.fill` it copies |
 | `DROP_COPY_MISSING` | warn | A trade that did not produce two drop copies, one per counterparty. Silent when the window holds no drop-copy feed at all |
-| `PRICE_THROUGH_LIMIT` | error | A fill outside its order's limit — a buy above it or a sell below it |
+| `PRICE_THROUGH_LIMIT` | error | A fill outside its order's limit: a buy above it or a sell below it |
 | `PRICE_OUTSIDE_CORRIDOR` | warn | A print outside the circuit-breaker corridor in force for its symbol |
 
 !!! note "How far after an order's end a late fill is seen"
@@ -456,8 +456,8 @@ reader should look at, **info** is something expected at a window edge.
 
 | Code | Severity | Condition |
 |---|---|---|
-| `SEQ_GAP` | error | A gap in a topic's dense per-topic `seq` — a **proof** that messages are missing from the trail |
-| `ESEQ_GAP` | error | A gap in the engine publisher's socket-wide `eseq` — messages are missing across the stream, including a topic's last message |
+| `SEQ_GAP` | error | A gap in a topic's dense per-topic `seq`: a **proof** that messages are missing from the trail |
+| `ESEQ_GAP` | error | A gap in the engine publisher's socket-wide `eseq`: messages are missing across the stream, including a topic's last message |
 | `ESEQ_DISCONTINUITY` | error | A repeated or decreasing `eseq` without a `system.startup` boundary |
 | `TRADE_COUNTER_GAP` | error | A gap in the per-run trade counter. Redundant with `SEQ_GAP`, kept because it localises the loss to the trade stream |
 | `MSG_ID_DUPLICATE` | error | Two messages with the same `msg_id`. Should be impossible; would mean a ULID generator shared unsafely across threads |
@@ -465,7 +465,7 @@ reader should look at, **info** is something expected at a window edge.
 | `CAUSE_NOT_FOUND` | warn | A `causation_id` naming a `msg_id` nowhere in the window. Usually the window starts too late |
 | `CLOCK_SKEW` | warn | The engine's own clock and `pm-audit`'s receipt clock differ by more than `--clock-skew-warn` |
 | `LATE_ARRIVAL` | info | A fact arrived after its reorder window had closed |
-| `CLIENT_CLOCK_ABSURD` | info | An `order.new` client clock more than an hour from receipt. Harmless — priority is `arrival_seq` — but worth knowing |
+| `CLIENT_CLOCK_ABSURD` | info | An `order.new` client clock more than an hour from receipt. Harmless (priority is `arrival_seq`) but worth knowing |
 | `DROP_COPY_SEQ_GAP` | error | A gap **or a repeat** in the drop-copy feed's own payload `seq`, tracked independently per gateway. Not covered by `SEQ_GAP`, which reads the audit metadata's per-topic sequence |
 | `ARRIVAL_SEQ_REUSED` | error | A repeated or decreasing `arrival_seq` within one run: two orders claiming one queue position. Always reported, unlike the gap below |
 | `ARRIVAL_SEQ_GAP` | info | A gap in `arrival_seq` within one run. Expected whenever the window omits another gateway's orders, so `--strict` only |
@@ -483,7 +483,7 @@ reader should look at, **info** is something expected at a window edge.
 | `RESUME_WITHOUT_HALT` | warn | A resume for a symbol with no halt on record |
 | `HALT_UNRESUMED` | info | A halt with no resume by the time its episode retired |
 
-### Coverage — the tool admitting what it does not know
+### Coverage: the tool admitting what it does not know
 
 | Code | Severity | Condition |
 |---|---|---|
@@ -492,7 +492,7 @@ reader should look at, **info** is something expected at a window edge.
 | `TICK_SCALE_UNKNOWN` | warn | A tick-scaled price with no `tick_decimals` for its symbol anywhere in the window. The price is reported **in ticks and labelled as ticks** rather than guessed |
 | `UNKNOWN_ENUM` | warn | An enum value with no lexicon entry. The value is printed verbatim in backticks rather than guessed at or dropped. It is a renderer annotation, not a finding in the `anomalies` report or an NDJSON `anomaly` object |
 | `ORPHAN_EVENT` | info | A fact the resolver could not attach to anything |
-| `CONFIG_NOT_RECORDED` | warn | A `system.startup` with no compiled config: the engine ran from a YAML file, so the trail does not hold the limits, collars and tick sizes it ran on. Deploy with `pm-config-deploy` for any run that must stand as evidence |
+| `CONFIG_NOT_RECORDED` | warn | A `system.startup` with no compiled config: the engine ran from a YAML file, so the trail does not hold the limits, collars and tick sizes it ran on. Deploy with `pm-config-deploy` for any run that must count as evidence |
 
 ### What a clean run does not prove
 
@@ -503,7 +503,7 @@ because the trail does not carry what they read:
 | Check | Why it is dormant |
 |---|---|
 | `DROP_COPY_SEQ_GAP`, `DROP_COPY_DISAGREE`, `DROP_COPY_MISSING` | The drop-copy feed is published on its own socket (`DROP_COPY_PUB_ADDR`, default `:5557`); `pm-audit` subscribes only to the engine event socket (`ENGINE_PUB_ADDR`, default `:5556`). No drop copy reaches a trail recorded by `pm-audit`, so these checks cannot fire on that trail |
-| `ARRIVAL_SEQ_REUSED`, `ARRIVAL_SEQ_GAP` | `order.new` is the command as the engine received it and `arrival_seq` is stamped when the book accepts the order, so the recorded field is `0` — "unassigned" — on every order |
+| `ARRIVAL_SEQ_REUSED`, `ARRIVAL_SEQ_GAP` | `order.new` is the command as the engine received it and `arrival_seq` is stamped when the book accepts the order, so the recorded field is `0` ("unassigned") on every order |
 
 Both are properties of what is recorded rather than of the checks. They fire
 the moment a trail carries the fields, which is why they are implemented
@@ -521,7 +521,7 @@ rather than deferred.
     the engine's and the recorder's clocks drift apart by more than
     `--clock-skew-warn`, and findings at a window edge: `RESUME_WITHOUT_HALT`
     for a halt that began before `--from` (or in an earlier part read alone),
-    and — the one at error — `TRADE_LEG_MISSING` with 0 legs for a trade at
+    and (the one at error) `TRADE_LEG_MISSING` with 0 legs for a trade at
     the very start of the window, because the engine publishes a match's
     fills just *before* its trade and they fell outside. On one 21-minute part of a simulation day
     (375 000 lines) those were the only findings at warn: 135 `CLOCK_SKEW`
@@ -565,7 +565,7 @@ pm-audit-replay story --order 4f2c9a -v --explain
 ```
 
 Every link states its confidence and the evidence behind it. *"the publisher
-recorded that nothing caused this"* is a declared origin — different from
+recorded that nothing caused this"* is a declared origin: different from
 *"no cause was found"*, and never rendered as one.
 
 ### What did the exchange do in the last fifteen minutes?
@@ -785,12 +785,12 @@ trail.
 
 ### Detail levels
 
-Detail is one axis, and raising it only ever reveals — nothing shown at a
+Detail is one axis, and raising it only ever reveals: nothing shown at a
 lower level disappears at a higher one.
 
 | Level | Flag | Adds |
 |---|---|---|
-| 0 | `-q` | Episode outcomes only — one line per episode |
+| 0 | `-q` | Episode outcomes only: one line per episode |
 | 1 | *(default)* | Business lifecycle: submissions, acks, fills, trades, cancels, halts, session changes, commands |
 | 2 | `-v` | Counterparty detail, derived facts (VWAP, price improvement, timings), rejection reasoning, link confidence |
 | 3 | `-vv` | Market-data context (`book`, `depth`, `index.update`), drop copy, clock skew, `arrival_seq` |
@@ -811,7 +811,7 @@ switches added indented beneath it.
 
 ### `--format ndjson`
 
-One JSON object per line — the reconstructed model, not the raw log. Four
+One JSON object per line: the reconstructed model, not the raw log. Four
 object types:
 
 | Type | One per | Carries |
@@ -875,8 +875,8 @@ it.
 
 ### `--format json`
 
-The same objects in one document, with a header — the window, the source
-files, the rules version and per-type counts — for a consumer that prefers
+The same objects in one document, with a header (the window, the source
+files, the rules version and per-type counts) for a consumer that prefers
 one read to a stream.
 
 ### `--format markdown`
@@ -893,15 +893,15 @@ read episode by episode.
 
 | Subcommand | text | ndjson | json | markdown | csv |
 |---|---|---|---|---|---|
-| `stream` | ✅ | ✅ | ✅ | ✅ | — |
-| `story` | ✅ | ✅ | ✅ | ✅ | — |
-| `anomalies` | ✅ | ✅ | ✅ | — | — |
-| `digest` | ✅ | — | — | — | — |
-| `episodes` | ✅ | — | — | — | ✅ |
-| `stats` | ✅ | — | — | — | — |
+| `stream` | yes | yes | yes | yes | — |
+| `story` | yes | yes | yes | yes | — |
+| `anomalies` | yes | yes | yes | — | — |
+| `digest` | yes | — | — | — | — |
+| `episodes` | yes | — | — | — | yes |
+| `stats` | yes | — | — | — | — |
 
 A combination outside that table is **refused** with exit 2 rather than
-quietly ignored. A tool that accepts `--format json` and prints a table has
+ignored without a warning. A tool that accepts `--format json` and prints a table has
 told the caller something untrue, and a script finds out only by failing to
 parse it.
 
@@ -939,7 +939,7 @@ that is the level that proves otherwise.
 
 **Prices are never guessed.** A tick-scaled price whose `tick_decimals` the
 window does not contain is printed *in ticks and labelled as ticks*, with a
-`TICK_SCALE_UNKNOWN` finding — never silently rescaled. `--show-units` shows
+`TICK_SCALE_UNKNOWN` finding: never silently rescaled. `--show-units` shows
 where each scale came from.
 
 **`--tz` is for reading, never for filtering.** `--from`/`--to`/`--last` are
@@ -955,7 +955,7 @@ two formats disagree about when something happened.
     findings are about the run you meant.
 
 **Page a long narrative with `--force-color | less -R`.** Piping switches
-colour off, because a pipe is not a terminal — and a pager is the one pipe
+colour off, because a pipe is not a terminal, and a pager is the one pipe
 that is. Without the `-R`, `less` prints the escape codes instead of acting
 on them.
 
@@ -972,14 +972,14 @@ EduMatcher tool.
 
 **In this book:**
 
-- [Audit Trail](020-audit-trail.md) — `pm-audit` and `pm-audit-cli`, the trail this tool reads
-- [Persistence](010-persistence.md) — which files each process writes, and where
+- [Audit Trail](020-audit-trail.md): `pm-audit` and `pm-audit-cli`, the trail this tool reads
+- [Persistence](010-persistence.md): which files each process writes, and where
 
 **Reference Manual:**
 
-- [Processes — pm-audit](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-audit-event-logger) — where `pm-audit` sits among the runtime processes
-- [Known Limitations & Bugs](../../reference-manual/90-backmatter/020-known-limitations.md) — what is known not to work yet
+- [Processes — pm-audit](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-audit-event-logger): where `pm-audit` sits among the runtime processes
+- [Known Limitations & Bugs](../../reference-manual/90-backmatter/020-known-limitations.md): what is known not to work yet
 
 **Protocols and Clients:**
 
-- [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — the wire contract every finding is stated against
+- [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md): the wire contract every finding is stated against

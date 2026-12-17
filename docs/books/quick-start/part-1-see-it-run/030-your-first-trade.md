@@ -12,19 +12,19 @@
 
 **Time:** about 30 minutes. **You need:** the exchange from
 [Install and Start](020-install-and-start.md) and three terminal windows. No
-trading knowledge is assumed — every term is explained where it first
+trading knowledge is assumed: every term is explained where it first
 appears.
 
 !!! tip "Two ideas before you start"
     An **order book** is the list of everyone currently willing to buy a
     symbol (the *bids*) and everyone willing to sell it (the *asks*), best
     price first. An order **rests** in the book until an order from the other
-    side arrives at a price that crosses it — then the two **match** and a
+    side arrives at a price that crosses it, then the two **match** and a
     trade happens. If you would like a fuller picture first, read
     [The Order Book](../../participant-guide/part-1-trading-basics/020-the-order-book.md)
     in the Participant Guide; it takes ten minutes.
 
-## Step 1 — Prepare an empty market
+## Step 1: Prepare an empty market
 
 To see your own orders clearly, start from a market with no other orders in
 it: no seeded quotes and no market-maker bot. The bundled configuration
@@ -69,7 +69,7 @@ Then open two terminals with the same `EDUMATCHER_DATA_DIR`.
     same, except Step 7's `pm-clearing-cli`, which needs the `pm-clearing`
     recorder running *before* you trade.
 
-## Step 2 — Connect two traders
+## Step 2: Connect two traders
 
 In the first terminal, connect as `TRADER01`; in the second, as `TRADER02`:
 
@@ -92,8 +92,8 @@ Tab=complete  ↑↓=history  Ctrl-A/E=line start/end
 [TRADER01]>
 ```
 
-Everything the engine sends back to you — acknowledgements, fills,
-rejections — appears in the same window with a `[HH:MM:SS.mmm]` timestamp.
+Everything the engine sends back to you (acknowledgements, fills,
+rejections) appears in the same window with a `[HH:MM:SS.mmm]` timestamp.
 Type `HELP` at any time to list the commands.
 
 !!! warning "Leaving a console cancels your orders"
@@ -105,7 +105,7 @@ Type `HELP` at any time to list the commands.
     second console as `TRADER01` (or logging in to the Trading GUI with its
     key) is refused with *Gateway already connected*.
 
-## Step 3 — See what you can trade
+## Step 3: See what you can trade
 
 At the `[TRADER01]>` prompt, type:
 
@@ -130,7 +130,7 @@ particular `Min Qty` is a market-maker quoting rule, not a minimum for your
 orders, so the 50- and 30-share orders in later steps are fine. Every example
 below uses `AAPL`.
 
-## Step 4 — Place a buy order that rests
+## Step 4: Place a buy order that rests
 
 A **limit order** says: *"I want to buy (or sell) this many shares, but only
 at this price or better."* At the `[TRADER01]>` prompt:
@@ -168,7 +168,7 @@ the best bid. If you have the container route, look at AAPL in the Order Book
 Viewer (<http://localhost:8094>) or on TapeDeck (<http://localhost:8090>): a
 bid of 100 at 150.00 has appeared where there was nothing.
 
-## Step 5 — Sell into it
+## Step 5: Sell into it
 
 Switch to the `[TRADER02]>` window and offer to sell at the same price:
 
@@ -180,7 +180,7 @@ TRADER01 is willing to pay 150.00 and TRADER02 is willing to accept 150.00:
 the prices **cross**, so the engine matches the two orders at once instead of
 letting the sell order rest.
 
-## Step 6 — Read the fill confirmation
+## Step 6: Read the fill confirmation
 
 Both windows receive a `FILL` line the moment the trade happens. In
 `TRADER01`'s window:
@@ -212,7 +212,7 @@ Drop copy is the independent copy of fills that a firm's risk and compliance
 staff receive. The Participant Guide covers it in
 [The Trader Console](../../participant-guide/part-2-orders/010-the-trader-console.md).
 
-## Step 7 — Check your position and P&L
+## Step 7: Check your position and P&L
 
 Your **position** is how many shares you hold: positive after buying (*long*),
 negative after selling shares you did not have (*short*). At the
@@ -237,7 +237,7 @@ would make by closing the position at the last price) is zero. TRADER02 is
 short 100, also at zero. Nothing is **realized** yet, because neither has
 closed a position.
 
-## Step 8 — Close the position at a profit
+## Step 8: Close the position at a profit
 
 TRADER01 now offers the shares back at a higher price. From `[TRADER01]>`:
 
@@ -287,7 +287,7 @@ TRADER02   | AAPL   | -200         | 0              | -200      | 0       | 152 
     not match `POS`. That is why the process manager starts the recorders
     before the engine.
 
-## Step 9 — Cancel a resting order
+## Step 9: Cancel a resting order
 
 Post a bid that will not trade straight away. From `[TRADER01]>`:
 
@@ -324,7 +324,7 @@ CANCEL|ID=a129aadacb20eaf85c4eef86386be6e9
     terminal window the `ORDERS` table shortens the ID column (`a129aa…`);
     widen the window, or copy the ID from the `ACK` line instead.
 
-## Step 10 — Amend a resting order
+## Step 10: Amend a resting order
 
 Sometimes you want to change an order rather than withdraw it. Post a new bid,
 note its ID, and then change its price to 149.00 and its quantity to 30:
@@ -339,7 +339,7 @@ AMEND|ID=<the new order's ID>|PRICE=149.00|QTY=30
 ```
 
 `(priority reset)` matters. Orders at the same price trade in the order they
-arrived — **price-time priority** — and an amendment can cost you your place
+arrived, **price-time priority**, and an amendment can cost you your place
 in that queue, just as on real exchanges:
 
 - **a price change** always sends the order to the back of the queue at its
@@ -353,7 +353,7 @@ Here the price changed, so the order lost its priority.
 The amended bid (30 at 149.00) is still resting in the book; you leave it
 there for the next step.
 
-## Step 11 — Send a market order
+## Step 11: Send a market order
 
 A **market order** has no price: it says *"buy (or sell) now, at the best
 prices available"*. First give it something to trade against. From
@@ -374,7 +374,7 @@ NEW|SYM=AAPL|SIDE=BUY|TYPE=MARKET|QTY=100
 [09:36:51.703] FILL      53d7d9eae488049000d4131a1729cd07  qty=100 @151.00  remaining=0  [FILLED]
 ```
 
-It filled at 151.00 — the resting seller's price, not one you chose. A market
+It filled at 151.00, the resting seller's price, not one you chose. A market
 order trades certainty of execution for control over the price. In a thin
 book that can be an expensive trade, which is why the Participant Guide's
 [Order Types](../../participant-guide/part-2-orders/020-order-types.md)
@@ -415,11 +415,8 @@ chapter spends some time on it.
 
 ## Where to go next
 
-- [The Browser Applications](040-the-browser-applications.md) — the same
+- [The Browser Applications](040-the-browser-applications.md): the same
   market through the trading screen and the market displays.
-- [Order Types](../../participant-guide/part-2-orders/020-order-types.md) —
-  every order type, with its exact behavior.
-- [The Trader Console](../../participant-guide/part-2-orders/010-the-trader-console.md)
-  — every command you can type at the `[TRADER01]>` prompt.
-- The Training Guide's [The First Trade](../../training-guide/030-the-first-trade.md)
-  — the same ground as exercises with checkpoints.
+- [Order Types](../../participant-guide/part-2-orders/020-order-types.md): every order type, with its exact behavior.
+- [The Trader Console](../../participant-guide/part-2-orders/010-the-trader-console.md): every command you can type at the `[TRADER01]>` prompt.
+- The Training Guide's [The First Trade](../../training-guide/030-the-first-trade.md): the same ground as exercises with checkpoints.

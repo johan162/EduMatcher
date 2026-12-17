@@ -35,7 +35,7 @@ a 1-lot bid at 0.01) is left over from an earlier exercise: clear it with
 
  
 
-## Exercise 1: Start Clearing
+## Exercise 1: Start clearing
 
 In a new terminal, start the clearing process before you trade:
 
@@ -45,7 +45,7 @@ pm-clearing --print-every 1
 
 `pm-clearing` subscribes to executed trades, updates per-gateway positions and
 P&L, and writes batched results to `clearing.db` (SQLite) in the data
-directory — not a CSV file. It starts silent: there is nothing to show until
+directory, not a CSV file. It starts silent: there is nothing to show until
 the first trade. `--print-every 1` makes it print its P&L summary table after
 every trade; by default it prints none. (Use
 `pm-clearing-cli --format csv ...` afterwards if you want a CSV export.) Leave
@@ -60,7 +60,7 @@ every trade; by default it prints none. (Use
 
  
 
-## Exercise 2: Buy at Market — Lift the Ask
+## Exercise 2: Buy at market, lift the ask
 
 From `TRADER01`, send a market buy order for AAPL:
 
@@ -69,7 +69,7 @@ From `TRADER01`, send a market buy order for AAPL:
 ```
 
 Expected output: the engine first accepts the order, then reports the fill.
-The fill line gives the order ID, quantity, price and remaining/status — not
+The fill line gives the order ID, quantity, price and remaining/status: not
 the symbol or side, since you already know those from the order you just sent:
 
 ```
@@ -94,17 +94,16 @@ Chapter 02 configured `MM_AAPL_01` with `quote_refresh_policy:
 INACTIVATE_ON_ANY_FILL`: the moment either side of its quote is hit, the
 engine **pulls the other side** and marks the quote inactive, while the
 remaining 400 on the hit side keep resting. This protects a market maker from
-being hit again before it has had time to reprice — and it means AAPL now has
+being hit again before it has had time to reprice, and it means AAPL now has
 no bid at all.
 
 :material-checkbox-blank-outline: **Checkpoint:** you received a fill confirmation and can see the trade in `pm-clearing`.
 
  
 
-## Exercise 3: Sell at Market — Hit the Bid
+## Exercise 3: Sell at market, hit the bid
 
-With no bid in the book, a market sell would have nothing to trade against —
-try it and the order is accepted and immediately `CANCELLED`. So let the
+With no bid in the book, a market sell would have nothing to trade against: try it and the order is accepted and immediately `CANCELLED`. So let the
 market maker re-quote first, as a real one would after a fill:
 
 ```
@@ -132,9 +131,9 @@ This time the market maker's **ask** is pulled, and 400 shares remain bid at
 
  
 
-## Exercise 4: Place a Limit Buy Order
+## Exercise 4: Place a limit buy order
 
-Place a buy order below the current bid — it should rest on the book:
+Place a buy order below the current bid: it should rest on the book:
 
 ```
 [TRADER01]> NEW|SYM=AAPL|SIDE=BUY|TYPE=LIMIT|QTY=200|PRICE=149.80|TIF=DAY
@@ -143,7 +142,7 @@ Place a buy order below the current bid — it should rest on the book:
 Expected: `ACK <order id>  order accepted`. The order rests, because its
 price is below the best ask (it is not marketable).
 
-Verify in the **operator console** — a trader cannot see the whole book. (It
+Verify in the **operator console**: a trader cannot see the whole book. (It
 reads the current book from the engine each time you ask, however long the
 console has been open.)
 
@@ -152,13 +151,13 @@ console has been open.)
 ```
 
 You should see two bids: the market maker's 400 at 149.95 on top, and your
-200 at 149.80 below it — the book is sorted best price first.
+200 at 149.80 below it: the book is sorted best price first.
 
 :material-checkbox-blank-outline: **Checkpoint:** limit order visible in the book.
 
  
 
-## Exercise 5: Place a Limit Sell and Get a Fill
+## Exercise 5: Place a limit sell and get a fill
 
 Now from `TRADER02` (open a second gateway if not already):
 
@@ -171,7 +170,7 @@ pm-alf-console --id TRADER02
 ```
 
 TRADER02 will sell 450 shares at 149.80 *or better*. The engine fills it
-against the best bids first — **price priority**:
+against the best bids first: **price priority**:
 
 - 400 shares at **149.95** against the market maker, a better price than
   TRADER02 asked for (this is *price improvement*);
@@ -179,14 +178,14 @@ against the best bids first — **price priority**:
 
 TRADER01 receives a partial fill (200 → 150 remaining). TRADER02's console
 reports the whole order filled at the average price, shown to the symbol's
-two decimals: `qty=450 @149.93` — (400 × 149.95 + 50 × 149.80) / 450 =
+two decimals: `qty=450 @149.93`: (400 × 149.95 + 50 × 149.80) / 450 =
 149.9333…
 
 :material-checkbox-blank-outline: **Checkpoint:** cross-gateway fill confirmed on both sides.
 
  
 
-## Exercise 6: Check Order State
+## Exercise 6: Check order state
 
 From TRADER01, inspect the partially filled order:
 
@@ -203,7 +202,7 @@ in the list as well, with status `FILLED`.
 
  
 
-## Key Concepts Learned
+## Key concepts learned
 
 - **Market orders** execute immediately against the best available price.
 - **Limit orders** rest on the book until a matching counterparty arrives.

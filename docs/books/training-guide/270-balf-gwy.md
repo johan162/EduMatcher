@@ -61,7 +61,7 @@ In this chapter, the most important operational ideas are:
 
  
 
-## Exercise 1: Generate a Config That Enables `pm-balf-gwy`
+## Exercise 1: Generate a config that enables `pm-balf-gwy`
 
 Generate `engine_config.yaml` with the `balf_gateway:` section enabled:
 
@@ -76,7 +76,7 @@ pm-config-gen \
   --output engine_config.yaml --force
 ```
 
-!!! note "Back up, check, deploy — then restart"
+!!! note "Back up, check, deploy: then restart"
     This chapter starts from a fresh configuration (its operator is `OPS01`),
     and `--force` replaces your `engine_config.yaml`: save a copy first if you
     want to come back to it (`cp engine_config.yaml engine_config.before-ch28.yaml`).
@@ -135,7 +135,7 @@ proves the port answers.
 
  
 
-## Exercise 3: Manual Binary `LOGON` Probe with Python
+## Exercise 3: Manual binary `LOGON` probe with Python
 
 Because BALF is binary, use a short Python probe instead of `nc` or `telnet`.
 This verifies the full auth lifecycle with no client framework.
@@ -344,8 +344,7 @@ Expected behavior:
 ## Exercise 4B: Amend an Order and Receive Fills
 
 Exercise 4 sent an order and cancelled it. The other half of order entry is
-what comes back when the order trades. This exercise uses two sessions —
-`TRADER01` rests a bid, amends it, and `TRADER02` sells into it — and decodes
+what comes back when the order trades. This exercise uses two sessions (`TRADER01` rests a bid, amends it, and `TRADER02` sells into it) and decodes
 the `AMEND_ACK` and both sides' `EXECUTION_REPORT`. AAPL's book must be empty
 (the configuration from Exercise 1 has no seed quotes). The market is open:
 this configuration has `sessions_enabled: false`, so there are no session
@@ -443,7 +442,7 @@ Read it against the [BALF specification](../protocols-and-clients/part-2-specifi
   here). Both sides then get their own `EXECUTION_REPORT`; the `client_order_id`
   in each is the number that session chose (1 and 7). The 80 shares left on the
   bid would stay on the book until you cancel them with `CANCEL_ORDER`, as in
-  Exercise 4 — but the script ends and closes both connections, and a closing
+  Exercise 4, but the script ends and closes both connections, and a closing
   session has its resting orders cancelled by the engine, so the book is empty
   again and you can run the script a second time with the same result.
 
@@ -499,7 +498,7 @@ passes; the optional C self-test also passes when a compiler is available.
 
  
 
-## Exercise 6: Duplicate Session Policy and Heartbeat Behaviour
+## Exercise 6: Duplicate session policy and heartbeat behaviour
 
 Set `duplicate_session_policy` in `balf_gateway:` and observe behaviour by
 connecting two clients using the same gateway ID.
@@ -525,7 +524,7 @@ Also verify heartbeat handling:
 
  
 
-## Exercise 7: Error Conditions and Operational Interpretation
+## Exercise 7: Error conditions and operational interpretation
 
 Trigger representative reject conditions and map them to remediation:
 
@@ -547,7 +546,7 @@ Use this mapping:
 | `ORDER_ACK` | `0x07` | Symbol halted |
 | `ORDER_ACK` | `0x08` | Rejected by the current session phase |
 | `ORDER_ACK` | `0x0B` | Rejected by a price collar |
-| `ORDER_ACK` | `0x0C` | Invalid field — bad quantity, or a LIMIT order with no price |
+| `ORDER_ACK` | `0x0C` | Invalid field: bad quantity, or a LIMIT order with no price |
 | `ORDER_ACK` | `0xFF` | Other error; inspect reason string |
 
 The full code list is in
@@ -560,12 +559,12 @@ about the *gateway*, and a bad **symbol** is `0x03`.
 
  
 
-## Support Libraries and Example Clients
+## Support libraries and example clients
 
 Reference implementations used in this training chapter:
 
-- `docs/examples/balf/balf_parser.py` — Python BALF frame parser and decode helpers
-- `docs/examples/balf/balf_parser.c` — C BALF frame parser and decode helpers
+- `docs/examples/balf/balf_parser.py`: Python BALF frame parser and decode helpers
+- `docs/examples/balf/balf_parser.c`: C BALF frame parser and decode helpers
 
 Use these as wire-format references when building clients in Python, C, C++,
 or Rust.
@@ -613,8 +612,8 @@ can stop them and start fresh for the next chapter.
 
 ## Further Reading
 
-- [BALF TCP Gateway](../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) — configuration, lifecycle, and troubleshooting
-- [BALF Protocol Reference](../protocols-and-clients/part-2-specifications/020-balf.md) — formal frame layouts and enum/reference tables
-- [The Configuration Workflow](../operator-setup/part-2-configure/010-the-configuration-workflow.md) — `balf_gateway:` generation with `pm-config-gen`
+- [BALF TCP Gateway](../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md): configuration, lifecycle, and troubleshooting
+- [BALF Protocol Reference](../protocols-and-clients/part-2-specifications/020-balf.md): formal frame layouts and enum/reference tables
+- [The Configuration Workflow](../operator-setup/part-2-configure/010-the-configuration-workflow.md): `balf_gateway:` generation with `pm-config-gen`
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)

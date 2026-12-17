@@ -5,7 +5,7 @@
 
     - What the Trading GUI is for, how it differs from TapeDeck, and which of
       the three roles it will route you to after login
-    - How the browser talks to the exchange — which REST calls and which of the
+    - How the browser talks to the exchange, which REST calls and which of the
       three WebSockets each role opens, and what happens on a reconnect
     - How to open the app, and what must be running before you can log in
     - How API-key login and role detection work, where to find keys, and what a
@@ -16,8 +16,7 @@
       and the full TRADER, MARKET_MAKER and ADMIN surfaces
     - Every order type the ticket supports and every field it can show,
       including SMP and the client tag
-    - What submitting, amending, replacing and cancelling an order each do —
-      including what queue priority you keep or lose
+    - What submitting, amending, replacing and cancelling an order each do, including what queue priority you keep or lose
     - How to place, watch and cancel OCO and Combo groups
     - How a market maker submits, monitors, re-quotes and cancels a two-sided
       quote, and how to diagnose one that looks wrong
@@ -56,7 +55,7 @@ full per-screen matrix.
 
 The app connects to exactly one upstream service,
 [`pm-api-gwy`](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md), over REST and WebSocket. There is no
-separate bridge process — the browser talks to the API gateway directly
+separate bridge process: the browser talks to the API gateway directly
 (through a Vite dev proxy in development, or a same-origin reverse proxy /
 built-in proxy in production).
 
@@ -112,8 +111,8 @@ powers Trade History, the daily rollup, the chart's history and the Order
 Detail timeline, which otherwise show an explanatory notice. `pm-audit`, also
 optional, powers the ADMIN cross-gateway order drill-down.
 
-How to install, start and configure it — on its own, as a development server,
-or as a production build — is in the Operator's Guide chapter
+How to install, start and configure it (on its own, as a development server,
+or as a production build) is in the Operator's Guide chapter
 [Deploying the Trading GUI](../../operator-setup/part-1-install-and-deploy/050-deploying-the-trading-gui.md).
 
 ## Logging in
@@ -125,10 +124,10 @@ The Trading GUI has no user database of its own. It authenticates against
 in `engine_config.yaml`, which the gateway loads at startup. Entering a key
 and clicking **Connect** does three things in order:
 
-1. `GET /api/v1/status` with the typed key — the gateway validates it,
+1. `GET /api/v1/status` with the typed key: the gateway validates it,
    authenticates the bound gateway id against `pm-engine`, and returns the
    `gateway_role` (`TRADER`, `MARKET_MAKER`, `ADMIN`, or `READ_ONLY`).
-2. `GET /api/v1/bootstrap/{role}` — hydrates every store (symbols, reference
+2. `GET /api/v1/bootstrap/{role}`: hydrates every store (symbols, reference
    data, session phase, halts, positions, orders) *before* any socket opens.
 3. Only then is the key committed to the in-memory auth store, which is what
    opens the WebSockets and unblocks the app shell.
@@ -148,8 +147,7 @@ api_gateways:
         gateway_id: OPS01                # role: ADMIN
 ```
 
-`engine_config.yaml` lives in the EduMatcher session data directory —
-by default `~/.local/share/edumatcher/ref_data/engine_config.yaml`, or
+`engine_config.yaml` lives in the EduMatcher session data directory: by default `~/.local/share/edumatcher/ref_data/engine_config.yaml`, or
 wherever `EDUMATCHER_DATA_DIR` points. Keep one credential per persona in
 your config so you can switch roles by reconnecting with a different key.
 
@@ -164,7 +162,7 @@ your config so you can switch roles by reconnecting with a different key.
 !!! note "The key never touches disk"
     The API key is held in memory for the tab only (`useAuthStore`), never
     written to `localStorage` or `sessionStorage`. Reloading the page returns
-    you to the login screen — expected for a classroom system running on
+    you to the login screen: expected for a classroom system running on
     localhost, not a bug.
 
 ## Roles and access rights
@@ -195,8 +193,7 @@ may visit.
 | Monitor Log | – | – | ✓ |
 
 !!! important "Where the restriction actually lives"
-    The sidebar and the route guard are a **presentation-layer** convenience —
-    they keep you out of screens your key has no business on. The real
+    The sidebar and the route guard are a **presentation-layer** convenience: they keep you out of screens your key has no business on. The real
     enforcement is server-side, in two places:
 
     - **`pm-api-gwy`** gates every `/admin/*` endpoint on the ADMIN role
@@ -218,28 +215,28 @@ Every authenticated screen shares the same chrome.
 
 Left to right:
 
-- **About** (ⓘ) and the **wordmark** — `MarketSim pm-trader v<version>`, the
+- **About** (ⓘ) and the **wordmark**: `MarketSim pm-trader v<version>`, the
   version being the release the app was built from. About shows the release
   and what the app is.
-- **Session-phase badge** — colour-coded: Pre-Open (slate), Opening/Closing
+- **Session-phase badge**: colour-coded: Pre-Open (slate), Opening/Closing
   Auction (amber), Continuous (green), Closed (red), and Unknown (grey) until
   the first session state has arrived after login. It animates on change. The
   other EduMatcher GUIs show the same badge, clock and countdown.
-- **Phase clock** — a countdown to the next scheduled transition
+- **Phase clock**: a countdown to the next scheduled transition
   (`→ Continuous in 04:12`) when the schedule provides one, or *elapsed time
   in phase* when it does not, so a venue with sessions disabled or a partial
   schedule still gets a useful clock rather than a blank one.
-- **Exchange clock** — wall time, `HH:MM:SS` (hidden on narrow windows).
-- **Connection health** — `Connected` / `Reconnecting` / `Disconnected` with
+- **Exchange clock**: wall time, `HH:MM:SS` (hidden on narrow windows).
+- **Connection health**: `Connected` / `Reconnecting` / `Disconnected` with
   an icon; hover for the per-socket breakdown
   (`events: … · market-data: … · monitor: …`).
-- **"Updated HH:MM:SS"** — when the screen's data was last refreshed from the
+- **"Updated HH:MM:SS"**: when the screen's data was last refreshed from the
   gateway, so a frozen board is obvious (shown on the screens that poll).
 - **Command palette** (magnifier, `Ctrl+K`).
 - **Notification bell** with an unread count badge (`99+` above 99).
-- **Settings** (gear) — cancellation confirmations, font size and the symbol
+- **Settings** (gear): cancellation confirmations, font size and the symbol
   picker; see [Settings](#settings).
-- **Theme switch** (sun / moon) — toggles between the dark and light palettes.
+- **Theme switch** (sun / moon): toggles between the dark and light palettes.
   The icon shows the theme you would switch *to*; the choice is remembered in
   this browser.
 - **Help** (`Ctrl+/`).
@@ -254,7 +251,7 @@ every role; below a divider, the role-specific screens from the matrix above.
 
 A thin strip appears under the top bar whenever the live connection degrades:
 amber *"Reconnecting to the exchange… live data is paused."* or red
-*"Disconnected from the exchange — is pm-api-gwy / the engine running? Live
+*"Disconnected from the exchange: is pm-api-gwy / the engine running? Live
 prices and events are stale until the connection returns."* It makes a stalled
 gateway visible everywhere rather than leaving individual screens silently
 stale.
@@ -280,8 +277,8 @@ at a time; `Escape` closes whichever is open.
 *Each entry has its kind badge (`CB`, `FILL`, `CANCEL`), its time, a title and a detail line. The chips at the top offer only the kinds present; the arrow on a fill opens that order's detail.*
 
 A right-edge sheet listing this session's notifications, newest first, capped
-at 500 entries. Each row carries a coloured kind badge — `ACK`, `FILL`,
-`REJECT`, `CANCEL`, `CB`, `SESSION`, `SYSTEM` — a timestamp, a title and a
+at 500 entries. Each row carries a coloured kind badge (`ACK`, `FILL`,
+`REJECT`, `CANCEL`, `CB`, `SESSION`, `SYSTEM`) a timestamp, a title and a
 detail line. Opening the sheet marks everything read and clears the bell
 badge. Filter chips at the top narrow to one kind (only kinds actually
 present are offered), **Clear** empties the list, and any entry that carries
@@ -289,7 +286,7 @@ an order id is clickable straight through to the Order Detail drawer.
 
 The Event Center is deliberately not a duplicate of the toast stream: the
 order ticket surfaces its own synchronous accept/reject verdict, and the
-event bridge covers the *later* outcomes — fills, cancels, expiries, and OCO
+event bridge covers the *later* outcomes: fills, cancels, expiries, and OCO
 / combo group events.
 
 ### Command palette
@@ -298,10 +295,10 @@ event bridge covers the *later* outcomes — fills, cancels, expiries, and OCO
 
 `Ctrl+K` opens a keyboard-first fuzzy search over two groups:
 
-- **Symbols** (up to 8 matches) — showing the live last price, with a star
+- **Symbols** (up to 8 matches): showing the live last price, with a star
   that toggles watchlist membership without leaving the palette. Selecting a
   symbol sets it active and opens Symbol Detail.
-- **Actions** — every navigation target for your role, plus Flatten All
+- **Actions**: every navigation target for your role, plus Flatten All
   (TRADER/MM), the Event Center, Help and the shortcut card. Rows show their
   keyboard shortcut where one exists.
 
@@ -324,7 +321,7 @@ the same table as the standalone `?` dialog, so the two can never drift apart.
 
 The routed screen is wrapped in an error boundary keyed on the URL. If one
 screen throws, it degrades to an inline message while the top bar, sidebar and
-overlays stay usable — and navigating away clears it.
+overlays stay usable, and navigating away clears it.
 
 ## Screens available to every role
 
@@ -346,8 +343,8 @@ The reference board, available regardless of role. Columns:
 | Status | `HALT` / `HALT <level>` badge, or an `AUCTION` badge with the indicative uncross price during a call phase |
 
 Live prices come from an always-on broad book/trades subscription; the derived
-columns come from the polled rollup and **degrade gracefully** — if the stats
-database is unavailable you get *"Daily rollup unavailable — Chg %/Volume
+columns come from the polled rollup and **degrade gracefully**, if the stats
+database is unavailable you get *"Daily rollup unavailable, Chg %/Volume
 hidden"* in the header and blank cells, not a broken table.
 
 The table is paged (10, 30, 50 or 100 rows, or all) and virtualised, so a few
@@ -357,7 +354,7 @@ box narrows by symbol substring, and **Refresh** re-fetches `/symbols` and the
 rollup on demand.
 
 **Clicking a row opens the Symbol Detail overlay** and sets that symbol as the
-app-wide **active symbol** — which the Trading Workspace, the order ticket and
+app-wide **active symbol**, which the Trading Workspace, the order ticket and
 the focused market-data subscription then follow. The ☆ star toggles the
 watchlist without selecting the row.
 
@@ -366,8 +363,8 @@ Two badges are worth reading carefully:
 - **`HALT`** with no level is an *administrative* halt (an ADMIN triggered it
   with no ladder level); `HALT L2` names the circuit-breaker level that fired.
 - **`AUCTION`** shows the engine's equilibrium price, with a trailing `~`
-  while the value is still indicative. `no cross` is a real reading — the book
-  would not cross at any price — not a missing value.
+  while the value is still indicative. `no cross` is a real reading, the book
+  would not cross at any price, not a missing value.
 
 ### Watchlist
 
@@ -384,7 +381,7 @@ starring a symbol is how you get full depth on it without making it active.
 The active symbol leads the set so it survives if the set hits
 `VITE_MAX_FOCUS_SYMBOLS`.
 
-The watchlist is client-only and lives in memory for the tab — it is not
+The watchlist is client-only and lives in memory for the tab: it is not
 persisted between sessions.
 
 ### News
@@ -420,10 +417,10 @@ running.
 | Tab | Contents |
 |---|---|
 | **Chart** | Candlestick or line chart. Timeframes `1m`, `5m`, `1h`, `1D`, `All`. Intraday frames are built from trade prints and **append live** as trades arrive; `1D`/`All` render the daily rollup and do not live-append. |
-| **Depth** | The full depth ladder — see below. |
+| **Depth** | The full depth ladder: see below. |
 | **Trades** | The last 50 prints, seeded from `/history/trades` and topped with the live tape, de-duplicated by trade id. Price is green when a buyer was the aggressor, red when a seller, grey `A` for an auction print. |
 | **Stats** | Today's OHLCV grid: Open, High, Low, Close/Last, Volume, Trade Count, VWAP, Largest Trade, Last Buy, Last Sell. |
-| **Auction** | The engine's indicative uncross (or the most recent completed result): equilibrium price, matched quantity, imbalance side and quantity — plus a **cumulative supply/demand curve** derived from the resting book, with the equilibrium price marked. |
+| **Auction** | The engine's indicative uncross (or the most recent completed result): equilibrium price, matched quantity, imbalance side and quantity, plus a **cumulative supply/demand curve** derived from the resting book, with the equilibrium price marked. |
 | **Company** | The company behind the symbol, from the venue's company database: its name (highlighted), sector, industry, headquarters and purpose, then **Valuation** (market cap, P/E, P/S, dividend yield, debt/equity, credit rating), **Financials** for the last fiscal year (revenue and its growth, net income, net and operating margin, free cash flow, in millions of USD), **Position** (key market, market position, competitors, key risk), **Management** (CEO and tenure, years in the industry, employees) and **History** (founded, IPO, origin, founder story). Without a company database the tab says so. |
 
 ![The Auction tab during continuous trading: no cross, and the cumulative supply and demand curves of the resting book.](../../../assets/trader-gui/trader-symbol-auction.png)
@@ -454,16 +451,16 @@ price, and ring-highlighting the suggested side button).
 
 
 The default TRADER landing screen and cockpit. Four panels, all bound to one
-active symbol chosen with the symbol picker in the header — a dropdown, or a
+active symbol chosen with the symbol picker in the header: a dropdown, or a
 type-to-filter search box on an exchange with many symbols (see
 [Symbol picker](#symbol-picker)):
 
-- **Chart** (top-left, spanning two columns) — the same chart component as
+- **Chart** (top-left, spanning two columns): the same chart component as
   Symbol Detail.
-- **Depth ladder** (right, full height) — click-to-trade into the ticket.
-- **Order ticket** (below the chart) — in **compact** mode with the symbol
+- **Depth ladder** (right, full height): click-to-trade into the ticket.
+- **Order ticket** (below the chart): in **compact** mode with the symbol
   **locked** to the active symbol and the client tag field hidden.
-- **Compact blotter** (bottom strip) — this symbol's *working* orders only
+- **Compact blotter** (bottom strip): this symbol's *working* orders only
   (terminal rows are filtered out), with an inline cancel per row. It reads
   the same live order store as the full blotter, so it needs no polling.
 
@@ -475,13 +472,13 @@ show; with no symbols at all it says so and points at `pm-api-gwy`.
 
 ![Order Entry: the full ticket on LIMIT, with the reference price as the price's placeholder.](../../../assets/trader-gui/trader-order-entry.png)
 
-The standalone full ticket, with the symbol picker **unlocked** — choosing a
+The standalone full ticket, with the symbol picker **unlocked**: choosing a
 symbol here also sets the app-wide active symbol. Below it, under
 **Advanced**, the **OCO** and **Combo** buttons each open their sub-form;
 neither is open by default, so a first classroom session stays simple.
 
 The eight single-leg order type tabs are always shown flat above the ticket
-fields — every single-leg type is one click away. Only OCO and Combo sit
+fields: every single-leg type is one click away. Only OCO and Combo sit
 under Advanced.
 
 #### Ticket fields
@@ -497,15 +494,14 @@ is self-documenting in a classroom.
 | **Stop price** | STOP, STOP_LIMIT | The trigger price. |
 | **Visible qty** | ICEBERG | The slice shown on the book. Must be strictly less than the total quantity. |
 | **Trail offset** | TRAILING_STOP | Distance the stop trails behind the price. |
-| **TIF** | All types except IOC | DAY / GTC / ATO / ATC — gated by session phase, see below. |
+| **TIF** | All types except IOC | DAY / GTC / ATO / ATC: gated by session phase, see below. |
 | **SMP** | Always | Self-match prevention action. |
 | **Client Tag** | Order Entry only (hidden in the compact Workspace ticket) | Optional, up to 64 characters: your own label for the order (`client_tag`), carried on its events and in its history. It is not an id: tags may repeat. |
 
 **SMP (self-match prevention)** deserves a note, because the default is not
 `NONE`. The selector offers *Gateway default*, `NONE`, `CANCEL_AGGRESSOR`,
 `CANCEL_RESTING` and `CANCEL_BOTH`. Leaving it on **Gateway default** omits
-the field entirely, which lets `pm-api-gwy` apply its own configured policy —
-that is deliberately *different* from explicitly choosing `NONE`, which
+the field entirely, which lets `pm-api-gwy` apply its own configured policy: that is deliberately *different* from explicitly choosing `NONE`, which
 disables SMP for this one order. Leave it alone unless you are demonstrating a
 specific policy.
 
@@ -518,7 +514,7 @@ the rest are shown greyed as `(n/a this phase)`:
 | `OPENING_AUCTION` | DAY, GTC, **ATO** |
 | `CONTINUOUS` | DAY, GTC |
 | `CLOSING_AUCTION` | DAY, GTC, **ATC** |
-| `CLOSED` | *(none — no orders accepted)* |
+| `CLOSED` | *(none: no orders accepted)* |
 
 If the phase changes while you have an illegal TIF selected, the ticket
 auto-corrects to the first allowed value rather than letting you submit
@@ -528,13 +524,13 @@ something the engine will reject.
 
 | Type | Price | Stop price | Visible qty | Trail offset | TIF | Rests on the book? |
 |---|:---:|:---:|:---:|:---:|:---:|---|
-| **MARKET** | – | – | – | – | ✓ | Never — sweeps the opposite side, unfilled remainder is discarded |
-| **LIMIT** | ✓ | – | – | – | ✓ | Yes — fills at price-or-better, remainder rests |
+| **MARKET** | – | – | – | – | ✓ | Never: sweeps the opposite side, unfilled remainder is discarded |
+| **LIMIT** | ✓ | – | – | – | ✓ | Yes: fills at price-or-better, remainder rests |
 | **STOP** | – | ✓ | – | – | ✓ | Dormant until `stop_price` triggers, then becomes a MARKET order |
 | **STOP_LIMIT** | ✓ | ✓ | – | – | ✓ | Dormant until `stop_price` triggers, then becomes a LIMIT order |
-| **FOK** (fill-or-kill) | ✓ | – | – | – | ✓ | Never — all-or-nothing, rejected immediately if it can't fill in full |
-| **ICEBERG** | ✓ | – | ✓ | – | ✓ | Yes — a LIMIT order that only shows `visible_qty` at a time; each replenished slice gets a new queue timestamp |
-| **IOC** (immediate-or-cancel) | ✓ | – | – | – | *(hidden — always immediate)* | Never — fills what it can now, cancels the remainder |
+| **FOK** (fill-or-kill) | ✓ | – | – | – | ✓ | Never: all-or-nothing, rejected immediately if it can't fill in full |
+| **ICEBERG** | ✓ | – | ✓ | – | ✓ | Yes: a LIMIT order that only shows `visible_qty` at a time; each replenished slice gets a new queue timestamp |
+| **IOC** (immediate-or-cancel) | ✓ | – | – | – | *(hidden: always immediate)* | Never: fills what it can now, cancels the remainder |
 | **TRAILING_STOP** | – | – | – | ✓ | ✓ | Dormant; `stop_price` ratchets by `trail_offset` as the market moves, then becomes a MARKET order on trigger |
 
 Notes worth knowing before you place an order:
@@ -547,10 +543,10 @@ Notes worth knowing before you place an order:
   stop requires STOP= or a prior trade price"*.
 - **FOK**'s pre-check for "can this fill in full right now" counts the
   hidden reserve of resting icebergs but excludes any same-gateway liquidity
-  that self-match prevention would filter out — so a FOK can reject with
+  that self-match prevention would filter out, so a FOK can reject with
   *"Insufficient liquidity"* even when the visible book total looks
   sufficient, if much of it is your own.
-- **IOC requires a price** — it isn't a bare sweep like MARKET, it's a
+- **IOC requires a price**: it isn't a bare sweep like MARKET, it's a
   price-limited immediate execution with no resting remainder.
 - **MARKET, FOK and IOC are the "cannot rest" types**, and that single fact
   explains most of their special-casing: they are rejected outright outside
@@ -566,9 +562,8 @@ Notes worth knowing before you place an order:
 
 ![The OCO form under Advanced: a generated OCO id, the shared symbol, quantity and TIF, and the first leg.](../../../assets/trader-gui/trader-order-entry-oco.png)
 
-**OCO (one-cancels-other)** links two legs — each its own order, same
-symbol, opposite or same side as you configure, one LIMIT or STOP each —
-under a shared `oco_id`. The form carries a shared symbol, quantity and TIF
+**OCO (one-cancels-other)** links two legs (each its own order, same
+symbol, opposite or same side as you configure, one LIMIT or STOP each) under a shared `oco_id`. The form carries a shared symbol, quantity and TIF
 (DAY or GTC), plus a per-leg side and type; an OCO id is generated for you
 (`oco-<base36>`) but stays editable, and a fresh one is generated after each
 successful submit.
@@ -576,7 +571,7 @@ successful submit.
 When either leg reaches a **terminal state** (filled, cancelled, or rejected),
 the engine automatically cancels the other, with reason *"OCO sibling
 `{id}` reached `{STATUS}`"*, and the Event Center logs an `oco.cancelled`
-entry. A **partial** fill on one leg does *not* trigger the cascade — only a
+entry. A **partial** fill on one leg does *not* trigger the cascade, only a
 terminal state does.
 
 #### Combo orders
@@ -593,7 +588,7 @@ from this GUI.
 Combos from this GUI are always all-or-none (`AON`): the combo is only
 considered matched once every leg has fully filled. If any leg cancels or
 expires, the engine cascade-cancels the remaining unfilled quantity on the
-other legs — legs that already filled are **not** reversed. A leg rejected at
+other legs: legs that already filled are **not** reversed. A leg rejected at
 submission takes the whole combo down with a reason naming the offending leg
 (*"Leg 2 (MSFT) …"*).
 
@@ -602,8 +597,8 @@ submission takes the whole combo down with a reason naming the offending leg
 #### Groups in the blotter
 
 Both OCO and Combo legs show up as ordinary rows in the Active Orders
-blotter — each has its own order id, its own status, and its own Amend /
-Replace / Cancel buttons — with a **Group** badge linking them together, and
+blotter (each has its own order id, its own status, and its own Amend /
+Replace / Cancel buttons) with a **Group** badge linking them together, and
 a separate **Groups** panel above the main blotter. Each group row shows its
 kind (amber `OCO`, blue `COMBO`), id, member symbols, an aggregate status
 (`1 live / 1 cancelled`, or just `filled` when uniform) and a live/total
@@ -616,13 +611,13 @@ Pick a type tab, fill in the fields it shows, and press the **Buy** or
 **Sell** button (or the `B` / `S` shortcut, ignored while typing in a form
 field). Before anything is sent, the ticket checks:
 
-- The market isn't `CLOSED` (blocked client-side with *"Market is closed — no
+- The market isn't `CLOSED` (blocked client-side with *"Market is closed: no
   orders accepted"*).
 - MARKET, FOK, and IOC aren't being submitted outside continuous trading or
   on a halted symbol (the ticket disables those tabs; the reason shown is
   *"`{TYPE}` not accepted outside continuous trading"* or *"`{SYMBOL}` is
-  halted — `{TYPE}` orders not accepted"*).
-- Every required field for the selected type is present and valid — see
+  halted: `{TYPE}` orders not accepted"*).
+- Every required field for the selected type is present and valid: see
   [Errors and how to read them](#errors-and-how-to-read-them) for the exact
   messages.
 
@@ -631,21 +626,21 @@ gateway to hold the HTTP response open until the first acknowledgement comes
 back, so you get a synchronous accepted/rejected answer rather than having to
 watch the blotter to find out:
 
-- **Accepted** — a success toast (*"`{side} {qty} {symbol}` accepted"*) and
+- **Accepted**: a success toast (*"`{side} {qty} {symbol}` accepted"*) and
   an `ACK` entry in the Event Center; the order appears in Active Orders with
   status `NEW`.
-- **Rejected** — an error toast (*"REJECTED: `{reason}`"*, using whatever
+- **Rejected**: an error toast (*"REJECTED: `{reason}`"*, using whatever
   reason string the engine returned) and a `REJECT` entry in the Event
   Center; no row appears in the blotter, since a rejected order was never
   accepted onto the book.
-- **Timed out waiting for the ack** — this is the one case that is *not* a
+- **Timed out waiting for the ack**: this is the one case that is *not* a
   rejection: the order reached the engine, but the synchronous ack didn't
-  return in time. The ticket shows *"`{side} {symbol}` submitted — awaiting
+  return in time. The ticket shows *"`{side} {symbol}` submitted: awaiting
   confirmation (check blotter)"*; check Active Orders a moment later to see
   whether it landed.
 
 On a successful submit, the ticket keeps your symbol, quantity, and price so
-you can immediately submit the other side of a two-sided view — only the
+you can immediately submit the other side of a two-sided view, only the
 client tag field clears.
 
 ### Active Orders
@@ -655,7 +650,7 @@ client tag field clears.
 *The Groups panel lists TRADER01's OCO bracket and its two-symbol combo, with their aggregate status and Cancel group. In the blotter, working orders (`NEW`, `PARTIAL`) have their Amend, Cancel-Replace and Cancel buttons; filled ones stay a while, greyed. The market order shows `—` for its price.*
 
 
-The full live blotter, driven by the order store — seeded from the
+The full live blotter, driven by the order store: seeded from the
 `orders.snapshot` frame and folded forward from live `order.*` events, so it
 never polls. The header shows the order count and a "reconciled HH:MM:SS"
 stamp; **Refresh** performs an explicit `GET /orders` reconcile against the
@@ -673,7 +668,7 @@ gateway, merging rows without resurrecting anything already terminal locally.
 | Group | The `oco_group_id` or `combo_parent_id` badge, or `—` |
 | Status | Coloured status pill |
 | Updated | `HH:MM:SS.mmm` |
-| *(actions)* | Amend (pencil), Cancel-Replace (repeat), Cancel (×) — all greyed for terminal rows |
+| *(actions)* | Amend (pencil), Cancel-Replace (repeat), Cancel (×): all greyed for terminal rows |
 
 Every column except the checkbox, Group and the action cell is sortable.
 
@@ -684,15 +679,15 @@ range; **Ctrl/⌘-click** toggles one row without clearing the rest; the header
 checkbox selects every *cancellable* row. Terminal orders (filled, cancelled,
 rejected, expired) can never be selected.
 
-The blotter is also fully keyboard-driveable — click a row once (or Tab into
+The blotter is also fully keyboard-driveable: click a row once (or Tab into
 the table) and then:
 
 | Key | Effect |
 |---|---|
 | `↑` / `↓` | Move between rows. This moves the **focus outline only** and deliberately leaves the selection alone, so you can arrow through a busy blotter without disturbing a multi-row selection you have already built up. It stops at the first and last row rather than wrapping. |
-| `Ctrl+A` / `⌘+A` | Select every cancellable row — the keyboard equivalent of the header checkbox. Terminal rows are skipped. |
+| `Ctrl+A` / `⌘+A` | Select every cancellable row: the keyboard equivalent of the header checkbox. Terminal rows are skipped. |
 | `Enter` | Open the Order Detail drawer for the focused row (same as double-click) |
-| `Delete` / `Backspace` | Cancel the current selection, or — when nothing is selected — the focused row |
+| `Delete` / `Backspace` | Cancel the current selection, or, when nothing is selected, the focused row |
 
 The combination worth learning is `↑`/`↓` to the order you want, then
 `Delete`: because `Delete` falls back to the focused row when no row is
@@ -700,7 +695,7 @@ selected, that is the fastest way to pull a single order without touching the
 mouse.
 
 !!! note "Terminal orders stay visible for a while"
-    The blotter does not immediately drop a filled or cancelled order — the
+    The blotter does not immediately drop a filled or cancelled order: the
     row remains with a terminal pill and greyed action buttons so you can see
     what happened. Up to 200 terminal orders are retained (oldest dropped
     first); a fresh `orders.snapshot` on reconnect removes the ones the
@@ -731,7 +726,7 @@ Which change you make matters for your place in the queue:
 
 In other words: a same-price size reduction is the only amendment that keeps
 your place in line. Anything else re-queues the order behind resting orders
-at the same price — the engine assigns a fresh arrival sequence — even though
+at the same price, the engine assigns a fresh arrival sequence, even though
 the order id itself doesn't change. If a price amendment makes the order
 marketable (it now crosses the book), the engine fills it immediately as part
 of processing the amend: you'll see an `order.amended` event followed by one
@@ -744,8 +739,8 @@ semantics once amended, so the engine rejects the attempt with *"Cannot amend
 
 !!! tip "You cannot amend down to exactly what has filled"
     The new quantity must **exceed** the filled quantity, not merely reach it.
-    Amending a 100-lot with 40 filled down to 40 is refused — the dialog stops
-    it with *"Quantity must exceed the 40 already filled — cancel the order
+    Amending a 100-lot with 40 filled down to 40 is refused, the dialog stops
+    it with *"Quantity must exceed the 40 already filled, cancel the order
     instead"*, which is also precisely what the engine would have answered. If
     your intent is to stop trading the remainder, cancel the order; the 40
     already filled are yours either way.
@@ -760,7 +755,7 @@ was not sent.
 ![The Replace dialog: the replacement starts at the quantity still open.](../../../assets/trader-gui/trader-replace.png)
 
 Click the replace icon to open **Replace**, which lets you change price, stop
-price, and quantity for a resting order, same as Amend — but the mechanism is
+price, and quantity for a resting order, same as Amend, but the mechanism is
 different: Replace atomically cancels the resting order and submits a
 brand-new one with your changes, rather than modifying the existing order in
 place. Symbol, side, type and TIF are inherited and shown read-only.
@@ -768,17 +763,17 @@ place. Symbol, side, type and TIF are inherited and shown read-only.
 **Priority is always lost**, regardless of what you changed, since the
 replacement is a new order with a fresh timestamp. Use Replace when you want a
 genuinely new order (for example, increasing size well beyond the original),
-and Amend when a same-price size reduction is enough — Amend is the only path
+and Amend when a same-price size reduction is enough: Amend is the only path
 that preserves your queue position.
 
 On success you get *"Replaced `{old}` → `{new}`"*, naming both order ids.
 
 A Replace can fail in two ways, and the dialog stays open and says which:
 
-- *"Replace refused: `{reason}` — nothing was sent."* The engine refused to
+- *"Replace refused: `{reason}`: nothing was sent."* The engine refused to
   cancel the original, typically because it filled first. No replacement was
   submitted.
-- *"The cancel was not confirmed and no replacement was sent — check the
+- *"The cancel was not confirmed and no replacement was sent: check the
   blotter: the original may still be working."* The cancel's outcome did not
   come back in time. The gateway never sends a replacement for an unconfirmed
   cancel, so you cannot end up with two orders, but the original may still be
@@ -791,20 +786,19 @@ A Replace can fail in two ways, and the dialog stays open and says which:
 Click the × icon on a row, or select it and press `Delete`/`Backspace`, to
 cancel a single order. With **Confirm cancellations** on (the default), a
 confirmation dialog appears first. With it off, the cancel fires immediately
-and you get an undo toast instead — **Undo** resubmits an equivalent order at
+and you get an undo toast instead: **Undo** resubmits an equivalent order at
 the *remaining* quantity, but as a brand-new order id with no priority
 carried over (the toast says so explicitly: *"Undo re-submits an equivalent
 order (priority not preserved)"*). If nothing remained, the undo is a no-op
 and says so rather than sending a zero-size order.
 
-The same behaviour applies to the compact blotter in the Trading Workspace —
-both use the same shared cancel path, so power-user mode behaves identically
+The same behaviour applies to the compact blotter in the Trading Workspace: both use the same shared cancel path, so power-user mode behaves identically
 in either place.
 
 **Bulk cancel**: select multiple rows and use the **Cancel all selected**
 button that appears, or press `Delete` with a selection active. This confirms
 once for the whole batch (*"…This cannot be undone."*), then cancels each
-selected order individually — it is not a single mass-cancel call, so a very
+selected order individually: it is not a single mass-cancel call, so a very
 large selection sends one request per order.
 
 **Group cancel**: the Groups panel above the blotter has a one-click cancel
@@ -829,7 +823,7 @@ Every order has one of these statuses, shown as a coloured pill:
 | `EXPIRED` | TIF elapsed (e.g. a DAY order at session close) | Yes |
 | `PENDING` | Submitted, ack not yet received (transient, client-side only) | No |
 
-`NEW` and `PARTIAL` are the two "resting" states — the order is still working
+`NEW` and `PARTIAL` are the two "resting" states: the order is still working
 and its Amend / Replace / Cancel buttons are active. The four terminal
 statuses grey out those buttons and can't be selected for bulk cancel.
 
@@ -838,8 +832,7 @@ statuses grey out those buttons and can't be selected for bulk cancel.
 For the full chronological picture of one order, click its **Order ID**,
 double-click its row, or press `Enter` with it focused, to open the **Order
 Detail drawer**. Its header
-repeats the symbol, short order id, status pill, side, type, TIF, quantity and
-— when present — the client tag and any OCO / combo group id.
+repeats the symbol, short order id, status pill, side, type, TIF, quantity and, when present, the client tag and any OCO / combo group id.
 
 ![The Order Detail drawer: the order's header, and its acknowledgement and fill.](../../../assets/trader-gui/trader-order-detail.png)
 
@@ -849,7 +842,7 @@ timestamp and a detail line (`120 @ 150.25 · 80 left`, `price 151.00 · qty
 200 · priority reset`, and so on). It is **seeded from the durable history**
 in `pm-stats` and **appended live** for the rest of your session, with live
 entries flagged; the two together stay accurate even when the history endpoint
-lags the live stream. Without `pm-stats` you get *"History unavailable — the
+lags the live stream. Without `pm-stats` you get *"History unavailable: the
 stats database is not running. Live events below still update."*
 
 The same drawer is opened from Trade History order ids and from Event Center
@@ -869,7 +862,7 @@ Price, Remaining, Trade ID and Order ID. A fill that swept several price
 levels shows the first trade id with a `+N` badge for the rest. Clicking the
 Order ID opens the Order Detail drawer.
 
-Without `pm-stats` the page shows *"Could not load fills — is the stats DB
+Without `pm-stats` the page shows *"Could not load fills: is the stats DB
 available?"*; live fills for the current session still appear.
 
 ### Positions and Flatten
@@ -892,7 +885,7 @@ Each column header's ⓘ explains it:
 | MTD P&L / YTD P&L | Realized gain or loss since the first of the month / of January, today included |
 | Action | **Flatten** |
 
-**Flatten** submits a MARKET closing order for the whole position — a SELL for
+**Flatten** submits a MARKET closing order for the whole position: a SELL for
 a long, a BUY for a short, at `abs(net_qty)`. **Flatten All** does the same
 for every non-zero position.
 
@@ -904,7 +897,7 @@ Confirmation behaviour differs between the two on purpose:
 
 - **Flatten (per row)** honours the power-user setting: confirm dialog by
   default, or fire-immediately with an **Undo** toast when confirmations are
-  off. That undo is best-effort — it cancels the just-submitted MARKET order,
+  off. That undo is best-effort: it cancels the just-submitted MARKET order,
   which does nothing if it already filled.
 - **Flatten All** *always* confirms, regardless of the setting, and names how
   many positions it will close.
@@ -924,7 +917,7 @@ gateway, so each card shows at most one.
 
 A card with an active quote shows:
 
-- A **state badge** — `ACTIVE` (green), `INACTIVE_BID_FILLED` /
+- A **state badge**: `ACTIVE` (green), `INACTIVE_BID_FILLED` /
   `INACTIVE_ASK_FILLED` (amber), `PENDING` (slate), or
   `CANCELLED` / `MISSING`.
 - A **BID row** and an **ASK row**, each with `price × qty`, a
@@ -976,11 +969,11 @@ a two-field edit rather than a re-entry.
 
 Quote lifecycle events arrive on the `/ws/private` socket and drive three things:
 
-- **`quote.ack`** — a rejected quote raises an error toast
+- **`quote.ack`**: a rejected quote raises an error toast
   (*"Quote `{symbol}` rejected: `{reason}`"*) and a `REJECT` entry; an accepted
-  one is recorded quietly as an `ACK`.
-- **`quote.status`** — when a leg fills, the quote goes inactive on that side
-  and you get a success toast, *"`{symbol}` `BID`|`ASK` filled — quote
+  one is recorded as an `ACK`.
+- **`quote.status`** (when a leg fills, the quote goes inactive on that side
+  and you get a success toast, *"`{symbol}` `BID`|`ASK` filled) quote
   inactive"*, carrying a **Re-quote** action.
 - Either event, plus every `orders.snapshot` (so, on connect and every
   reconnect), invalidates the bootstrap and legs caches so the cards resync to
@@ -997,7 +990,7 @@ takes **both resting legs** at once.
 
 !!! important "Quote cancels always confirm"
     Unlike a single-order cancel, the quote cancel **always** shows a
-    confirmation dialog — the power-user *Confirm cancellations* setting does
+    confirmation dialog: the power-user *Confirm cancellations* setting does
     not apply to it, and there is no undo toast. A quote cancel removes two
     resting orders at once, so it is treated as a high-impact action.
 
@@ -1005,7 +998,7 @@ The outcome arrives as a notification: *"Quote `{symbol}` cancelled"*, or
 *"Cancel of quote `{symbol}` refused"* with the engine's reason (for example
 when there was no live quote).
 
-### Quote Bootstrap & Legs
+### Quote bootstrap & legs
 
 ![Quote Bootstrap & Legs: the active quotes, and their legs two per quote.](../../../assets/trader-gui/trader-quote-bootstrap.png)
 
@@ -1022,7 +1015,7 @@ id, side, price, qty, remaining, filled, leg status and quote status.
 This endpoint is deliberately dual-shaped, and understanding that is the point
 of the screen. On an engine round-trip it returns full per-leg records. But
 immediately after a quote event lands, the gateway serves it from its live
-cache, which carries only **quote-level** ack/status information — so those
+cache, which carries only **quote-level** ack/status information, so those
 rows come back with the per-leg columns blank. When any such row is present
 the page prints an explanatory note pointing you back at the bootstrap table
 for authoritative per-side price and quantity. It is a degraded shape, not a
@@ -1031,7 +1024,7 @@ bug and not lost data.
 ### Positions
 
 The same Position Summary Panel as TRADER, with the same Flatten / Flatten All
-behaviour — see [Positions and Flatten](#positions-and-flatten) above.
+behaviour: see [Positions and Flatten](#positions-and-flatten) above.
 
 ## The ADMIN role
 
@@ -1039,7 +1032,7 @@ behaviour — see [Positions and Flatten](#positions-and-flatten) above.
 
 ![The System Dashboard: the four KPI cards, the per-symbol summary with its halts, and Recent Events.](../../../assets/trader-gui/trader-admin-dashboard.png)
 
-The ADMIN landing screen — a read-only overview fed by the
+The ADMIN landing screen: a read-only overview fed by the
 `/api/v1/ws/admin/monitor` WebSocket (cross-gateway orders and events) plus the
 shared live market stores.
 
@@ -1058,26 +1051,25 @@ reconnecting/disconnected"* note appears next to the page title.
 
 ![Index Administration: the venue's index, EDU50, selected.](../../../assets/trader-gui/trader-admin-indexes.png)
 
-Read-only. Configured indexes (id, description, base value, constituent count
-— hover for the full list) from `GET /reference/indexes`, and, for the index
+Read-only. Configured indexes (id, description, base value, constituent count: hover for the full list) from `GET /reference/indexes`, and, for the index
 you select by clicking its row, its recent recorded daily levels (Date, Open, High, Low, Close,
 Session) from `GET /history/index-daily`.
 
 Rebalancing **does** exist at the API level
 (`POST /admin/indexes/{id}/rebalance`, via the live `pm-index` bridge) but is
-deliberately not surfaced as a UI control in this read-only phase — a
+deliberately not surfaced as a UI control in this read-only phase: a
 corporate-action rebalance UI is out of scope. Use
 [`pm-index-admin-cli`](../../operator-market/part-2-measure-and-close/080-index-administration.md) for write operations.
 
 Without the stats database the history table shows *"Index history
-unavailable — the stats database is not running."*
+unavailable: the stats database is not running."*
 
 ### Session Control
 
 ![Session Control during continuous trading: Closing Auction and Closed are offered.](../../../assets/trader-gui/trader-admin-session.png)
 
 The current phase as a badge, and a button for **each transition that is
-currently legal** — illegal ones are never offered:
+currently legal**: illegal ones are never offered:
 
 | From | Offered transitions |
 |---|---|
@@ -1091,7 +1083,7 @@ Each button confirms first (*"…This affects every participant."*), then posts
 `/admin/session/transition`. **The REST response is authoritative** for
 success or rejection; the resulting phase also arrives app-wide a moment later
 over the live `session.state` broadcast. The engine has the final say and may
-still reject — most commonly *"Sessions are not enabled on this engine"* or
+still reject: most commonly *"Sessions are not enabled on this engine"* or
 *"Invalid session transition: …"*, surfaced as *"Transition rejected: …"*.
 
 ### Risk Controls
@@ -1100,14 +1092,14 @@ still reject — most commonly *"Sessions are not enabled on this engine"* or
 
 Read-only views of the resolved static configuration, in three tables:
 
-1. **Risk Levels** — each named level's static and dynamic collar bands, with
+1. **Risk Levels**: each named level's static and dynamic collar bands, with
    the default level badged.
-2. **Collar Settings (per symbol)** — the *effective* collar for each symbol
+2. **Collar Settings (per symbol)**: the *effective* collar for each symbol
    plus a **Profile** column naming where it came from: `symbol` when the
    symbol defines its own, otherwise the name of the risk level it inherits
    from. It also shows each symbol's tick decimals, circuit-breaker level
    count, and live best bid and ask.
-3. **Circuit Breaker Ladder (per symbol)** — level name, price shift %, and
+3. **Circuit Breaker Ladder (per symbol)**: level name, price shift %, and
    halt duration, striped per symbol.
 
 The two per-symbol tables share one filter and pager: filter by symbol and
@@ -1116,7 +1108,7 @@ choose 15, 30 or 50 symbols per page (15 by default).
 Nothing here is editable; risk configuration is loaded from
 `engine_config.yaml`. To list a new symbol, use `pm-new-symbol` (`pm-ipo`) and
 redeploy. Note the standing rule printed on the page: every halt
-reopens via a call auction — there is no per-level resumption mode.
+reopens via a call auction: there is no per-level resumption mode.
 
 ### Circuit Breakers
 
@@ -1133,9 +1125,9 @@ channel.
 symbol's *own* configured ladder (the selector is disabled when the symbol has
 no ladder). The distinction matters:
 
-- **With a level** — runs the real breaker for that level, including its
+- **With a level**: runs the real breaker for that level, including its
   configured halt duration and **auto-resume**.
-- **Without a level** (*"Indefinite (no level)"*) — halts the symbol until an
+- **Without a level** (*"Indefinite (no level)"*): halts the symbol until an
   explicit clear.
 
 Either way it is the real breaker, not a simulation, and it confirms first.
@@ -1146,11 +1138,10 @@ confirms and then resumes trading.
 
 !!! note "Blank trigger/reference prices are expected"
     Those two columns populate only for halts your session *observed live* on
-    the `circuit_breaker` channel. Rows restored from the bootstrap snapshot —
-    for instance a halt that fired before you logged in — leave them blank
+    the `circuit_breaker` channel. Rows restored from the bootstrap snapshot, for instance a halt that fired before you logged in, leave them blank
     until the symbol halts again. The halt itself is real regardless.
 
-### Participants, Kill and Mass Cancel
+### Participants, kill and mass cancel
 
 ![Participants: the Mass Cancel panel and the roster, with the count connected.](../../../assets/trader-gui/trader-admin-participants.png)
 
@@ -1164,7 +1155,7 @@ Above the table, **Find ID** (part of an ID, any case) and the role filter
 narrow the whole roster, not just the page on show; the count beside them reads
 *"N participants of M"* while a filter is on. The pager on the right shows
 *Page N/M* with previous/next and 10, 30 (default), 50, 100 or all rows per
-page — the same controls as the Participants row in `pm-dash`. The browser
+page: the same controls as the Participants row in `pm-dash`. The browser
 remembers the rows-per-page choice.
 
 Clicking a row opens the **participant drawer**: role, description, working
@@ -1188,12 +1179,11 @@ quotes cancelled"*).
 | **By Participant** (**Cancel orders only**) | Cancels everything belonging to one gateway; unlike **Kill**, the gateway stays connected and may re-submit |
 | **Global** | Cancels everything for every gateway, reporting the affected gateway count |
 
-The **Global** scope additionally requires typing `CONFIRM` before it will
+The **Global** scope also requires typing `CONFIRM` before it will
 run, since it is a full-market emergency stop.
 
 !!! warning "Mass Cancel cancels; it does not halt"
-    Mass Cancel scopes remove exposure. They do **not** stop trading —
-    participants can immediately submit new orders. To stop trading, use a
+    Mass Cancel scopes remove exposure. They do **not** stop trading: participants can immediately submit new orders. To stop trading, use a
     circuit-breaker halt or a session transition.
 
 ### Monitor Log
@@ -1205,8 +1195,8 @@ feed. Columns: Time (`HH:MM:SS.mmm`), Seq, Type, Order / Gateway, Symbol,
 Details. The header reports `shown / total` events and a reconciled timestamp,
 and flags a degraded feed.
 
-Filter by **Event Type** — `ALL`, `ACK`, `FILL`, `CANCEL`, `AMEND`, `REJECT`,
-`EXPIRE`, `SESSION`, `CB`, `ADMIN` — and by substring on **Symbol** and
+Filter by **Event Type** (`ALL`, `ACK`, `FILL`, `CANCEL`, `AMEND`, `REJECT`,
+`EXPIRE`, `SESSION`, `CB`, `ADMIN`) and by substring on **Symbol** and
 **Gateway**. **Export CSV** downloads exactly the rows currently visible under
 your filters.
 
@@ -1224,7 +1214,7 @@ drill-down.
 
 #### Cross-gateway order drill-down
 
-Clicking an order id — here, on the Dashboard, or in the participant drawer — opens a modal showing that
+Clicking an order id (here, on the Dashboard, or in the participant drawer) opens a modal showing that
 order's full audited lifecycle: timestamp, topic, gateway id and a compact
 payload summary per event.
 
@@ -1236,7 +1226,7 @@ gateways' orders. It therefore needs `pm-audit` running **and** its index
 built by hand with `pm-audit-cli index`. The index is a snapshot: an order
 newer than its last build has no audited events until it is built again.
 
-- Without the index, the modal says *"Audit trail unavailable — pm-audit is
+- Without the index, the modal says *"Audit trail unavailable: pm-audit is
   not running or its index has not been built."*
 - For an unknown id it says *"No audited events for this order."*
 
@@ -1249,26 +1239,26 @@ recently added. As of this writing:
 | Capability | Status |
 |---|---|
 | Session transition, gateway roster + kick, halts snapshot | Fully live |
-| Circuit-breaker manual trigger with a specific level, and resume/clear | Fully live — the level selector is functional, not disabled |
-| Kill switch — by symbol, by gateway, and global | Fully live |
+| Circuit-breaker manual trigger with a specific level, and resume/clear | Fully live: the level selector is functional, not disabled |
+| Kill switch: by symbol, by gateway, and global | Fully live |
 | Cross-gateway order drill-down | Live, but requires `pm-audit` |
-| Symbol add/edit | Read-only — no runtime add-symbol engine command; edit `engine_config.yaml` and restart `pm-engine` |
-| Index rebalance | Read-only in this UI — the API endpoint exists, but is intentionally not surfaced here; use `pm-index-admin-cli` |
+| Symbol add/edit | Read-only: no runtime add-symbol engine command; edit `engine_config.yaml` and restart `pm-engine` |
+| Index rebalance | Read-only in this UI: the API endpoint exists, but is intentionally not surfaced here; use `pm-index-admin-cli` |
 
 ## Errors and how to read them
 
 Errors in this app fall into five distinct classes. Telling them apart is the
-single most useful diagnostic skill here — in particular, **class C is not a
+single most useful diagnostic skill here: in particular, **class C is not a
 rejection**, and treating it as one leads to duplicate orders.
 
-### Class A — client-side validation
+### Class A: client-side validation
 
 Checked in the browser before anything is sent, so they appear instantly under
 the relevant field. Nothing reached the gateway.
 
 | Message | When it appears |
 |---|---|
-| "Symbol required" | No symbol entered (Order Entry only — the Workspace ticket has the symbol locked) |
+| "Symbol required" | No symbol entered (Order Entry only: the Workspace ticket has the symbol locked) |
 | "Quantity must be a positive integer" | Quantity is blank, zero, negative, or not a whole number |
 | "Price required for this order type" | LIMIT, FOK, IOC, or STOP_LIMIT with no price |
 | "Stop price required" | STOP or STOP_LIMIT with no stop price |
@@ -1276,15 +1266,15 @@ the relevant field. Nothing reached the gateway.
 | "Visible qty must be less than total qty" | ICEBERG visible quantity ≥ total quantity |
 | "Trail offset required" | TRAILING_STOP with no trail offset |
 | "Price required for a LIMIT leg" / "Stop price required for a STOP leg" | OCO or Combo leg missing its required price field |
-| "Market is closed — no orders accepted" | Submitting while the phase is `CLOSED` |
-| "`{TYPE}` not accepted outside continuous trading" / "`{SYMBOL}` is halted — `{TYPE}` orders not accepted" | MARKET / FOK / IOC in pre-open, an auction, or on a halted symbol |
+| "Market is closed: no orders accepted" | Submitting while the phase is `CLOSED` |
+| "`{TYPE}` not accepted outside continuous trading" / "`{SYMBOL}` is halted: `{TYPE}` orders not accepted" | MARKET / FOK / IOC in pre-open, an auction, or on a halted symbol |
 | "Price must be a positive number" | Amend dialog, non-numeric or non-positive price |
 | "Quantity must be a positive integer" | Amend dialog, blank / zero / negative / fractional quantity |
-| "Quantity must exceed the `{filled}` already filled — cancel the order instead" | Amend dialog; mirrors the engine's `qty > filled` rule exactly, including the boundary |
+| "Quantity must exceed the `{filled}` already filled: cancel the order instead" | Amend dialog; mirrors the engine's `qty > filled` rule exactly, including the boundary |
 | "No changes to submit" | Amend dialog with nothing edited |
 | "Ask price must be strictly greater than bid price" | New Quote form, crossed or locked quote |
 
-### Class B — engine rejections
+### Class B: engine rejections
 
 The order reached `pm-engine` and was refused. You get an error toast
 *"REJECTED: `{reason}`"* and a `REJECT` entry in the Event Center; no row
@@ -1311,21 +1301,21 @@ Amend and cancel have their own rejection set:
 | `Order not found` | The id is unknown, or the order has already filled, been cancelled or expired and so left the book |
 | `Cannot amend {TYPE} orders` | Only LIMIT and ICEBERG are amendable |
 | `Cannot amend an order owned by another gateway` / `Cannot cancel an order owned by another gateway` | Cross-gateway attempt |
-| `Amend requires at least PRICE or QTY` | Empty amend — normally caught locally first |
-| `Amend quantity must be an integer` | Non-integer quantity — normally caught locally first |
+| `Amend requires at least PRICE or QTY` | Empty amend: normally caught locally first |
+| `Amend quantity must be an integer` | Non-integer quantity: normally caught locally first |
 | `New quantity must exceed already-filled quantity` | Normally caught locally first; see the tip under [Amending an order](#amending-an-order) |
 | A collar breach | A price amend is collar-checked exactly like a new order |
 
 The last three are the engine's wording for rules the Amend dialog also
 enforces client-side, so in practice you meet the dialog's phrasing rather
-than these. They are listed because the engine remains the authority — a
+than these. They are listed because the engine remains the authority: a
 direct API client, or a race against a fill that changes the filled quantity
 under you, can still produce them.
 
 OCO cascades are not errors: *"OCO sibling `{id}` reached `{STATUS}`"* is the
 expected cancel reason on the surviving leg.
 
-### Class C — timeouts, which are **not** rejections
+### Class C: timeouts, which are **not** rejections
 
 A late acknowledgement means the command reached the engine but its
 acknowledgement did not come back in time. The action may well have
@@ -1337,11 +1327,11 @@ wording:
 
 | Action | Message |
 |---|---|
-| Order submit | *"`{side} {symbol}` submitted — awaiting confirmation (check blotter)"* |
-| Session transition | *"Transition submitted — awaiting engine confirmation"* |
-| CB halt | *"Halt submitted for `{symbol}` — awaiting confirmation"* |
-| CB resume | *"Resume submitted for `{symbol}` — awaiting confirmation"* |
-| Mass cancel | *"Mass cancel submitted — awaiting engine confirmation"* |
+| Order submit | *"`{side} {symbol}` submitted: awaiting confirmation (check blotter)"* |
+| Session transition | *"Transition submitted: awaiting engine confirmation"* |
+| CB halt | *"Halt submitted for `{symbol}`: awaiting confirmation"* |
+| CB resume | *"Resume submitted for `{symbol}`: awaiting confirmation"* |
+| Mass cancel | *"Mass cancel submitted: awaiting engine confirmation"* |
 
 Amend, cancel, group and quote cancels, and Flatten don't wait: the gateway
 answers at once and the outcome arrives in the blotter. Any error on them,
@@ -1354,9 +1344,9 @@ Refresh), or check the relevant admin screen, and act on what you actually
 see.
 
 Cancel-Replace has its own wording, because the gateway never sends a
-replacement for an unconfirmed cancel — see [Cancel-Replace](#cancel-replace).
+replacement for an unconfirmed cancel: see [Cancel-Replace](#cancel-replace).
 
-### Class D — gateway and HTTP errors
+### Class D: gateway and HTTP errors
 
 Anything else that comes back from `pm-api-gwy` is shown as
 *"`{CODE}`: `{message}`"*. The codes you are most likely to meet:
@@ -1375,27 +1365,27 @@ Anything else that comes back from `pm-api-gwy` is shown as
 | `ENGINE_UNAVAILABLE` | 503 | The gateway could not hand the command to the engine; nothing was sent, retry |
 | `SYMBOLS_NOT_READY` | 503 | The symbol's reference data has not reached the gateway yet; nothing was sent, retry |
 | `REPLACE_REJECTED` | 409 | The engine refused a Replace's cancel; see [Cancel-Replace](#cancel-replace) |
-| `STATS_DB` | 503 | `pm-stats` unavailable — history endpoints only |
-| `AUDIT_INDEX_UNAVAILABLE` | 503 | No audit index (`pm-audit-cli index` builds it) — admin order drill-down only |
+| `STATS_DB` | 503 | `pm-stats` unavailable: history endpoints only |
+| `AUDIT_INDEX_UNAVAILABLE` | 503 | No audit index (`pm-audit-cli index` builds it): admin order drill-down only |
 | `UNKNOWN_ORDER` | 404 | No audited events for that order id |
 
-### Class E — degraded data, not errors
+### Class E: degraded data, not errors
 
 Several panels can legitimately have nothing to show, and say so in plain
 language rather than failing:
 
 | Where | Message | Cause |
 |---|---|---|
-| Market Overview | *"Daily rollup unavailable — Chg %/Volume hidden"* | No stats database; live prices unaffected |
-| Order Detail drawer | *"History unavailable — the stats database is not running. Live events below still update."* | No stats database |
-| Trade History | *"Could not load fills — is the stats DB available?"* | No stats database |
+| Market Overview | *"Daily rollup unavailable: Chg %/Volume hidden"* | No stats database; live prices unaffected |
+| Order Detail drawer | *"History unavailable: the stats database is not running. Live events below still update."* | No stats database |
+| Trade History | *"Could not load fills: is the stats DB available?"* | No stats database |
 | Stats tab | *"No daily statistics for `{symbol}` yet"* | No trade has printed this session |
 | Auction tab | *"The engine has not published an indicative uncross for this symbol yet."* | Call phase just started |
 | Company tab | *"The company database is not available on this venue (pm-compdb-cli init builds it)."* | No `companies.db` where `pm-api-gwy` looks for it |
 | Company tab | *"No company profile for `{symbol}`."* | The company database has no row for this symbol |
 | Auction badge / panel | `no cross` | A real reading: the book would not cross at any price |
 | Quote Bootstrap | The degraded-leg note | The gateway served `/quotes/legs` from its warm cache |
-| Index Administration | *"Index history unavailable — the stats database is not running."* | No stats database |
+| Index Administration | *"Index history unavailable: the stats database is not running."* | No stats database |
 | Admin order drill-down | *"Audit trail unavailable…"* | No audit index: `pm-audit-cli index` builds it |
 | Connection banner | *"Reconnecting…"* / *"Disconnected…"* | A live socket is down; screens are stale, not wrong |
 
@@ -1405,27 +1395,27 @@ language rather than failing:
 
 1. **Log in** with a TRADER-role API key; you land on the **Trading
    Workspace**, already showing a default symbol.
-2. **Check the market** — glance at Market Overview or star a few symbols to
+2. **Check the market**: glance at Market Overview or star a few symbols to
    the Watchlist (which also subscribes them to full depth), then click a row
    to open Symbol Detail and set the active symbol the ticket and chart follow.
-3. **Read the book** — the depth ladder shows live bid/ask levels for the
+3. **Read the book**: the depth ladder shows live bid/ask levels for the
    active symbol; clicking a level pre-fills the ticket's price and
    highlights the matching side.
-4. **Place a LIMIT order** — enter quantity and price, leave TIF at DAY, and
+4. **Place a LIMIT order**: enter quantity and price, leave TIF at DAY, and
    press Buy or Sell (or `B`/`S`). You get an immediate accepted/rejected
    answer; an accepted order shows up in the compact blotter as `NEW`.
-5. **Watch it rest** — a partial fill flips the status to `PARTIAL`, drops a
+5. **Watch it rest**: a partial fill flips the status to `PARTIAL`, drops a
    fill toast, and flashes the Remaining column; press `F4` to go to the full
    **Active Orders** screen for more room.
-6. **Amend if the market moves** — reduce the order's size at the same price
+6. **Amend if the market moves**: reduce the order's size at the same price
    to keep queue priority, or open Replace if you need a genuinely different
    price or a larger size (accepting the loss of priority).
-7. **Cancel or let it fill** — cancel what's left if you've changed your
+7. **Cancel or let it fill**: cancel what's left if you've changed your
    mind, or let it run to `FILLED`. Either way it goes terminal: the row stays
    in the blotter with a terminal pill and greyed buttons until the gateway
    evicts it, and its full story stays available in the Order Detail drawer
    and Trade History.
-8. **Check the result** — **Positions** (`F3`) shows your updated net position
+8. **Check the result**: **Positions** (`F3`) shows your updated net position
    and last price; **Flatten** it with one click if you want to close out
    (MARKET order, only available during continuous trading). **Trade
    History** has the durable fill record, filterable by symbol/side/date.
@@ -1434,56 +1424,56 @@ language rather than failing:
 
 1. **Log in** with a MARKET_MAKER-role API key; you land on **Quote
    Management**, a card per configured symbol.
-2. **Enter a two-sided quote** — press `F2` (or click New Quote on a card)
+2. **Enter a two-sided quote**: press `F2` (or click New Quote on a card)
    to open the quote form for the active symbol: quote id, bid price/qty, ask
    price/qty, and TIF. Watch the spread indicator as you type; the form won't
    let the ask price sit at or below the bid.
-3. **Watch the legs** — each card shows a fill-progress bar per side as the
+3. **Watch the legs**: each card shows a fill-progress bar per side as the
    market trades against your quote.
-4. **React to a fill** — when a leg fills, the quote goes inactive on that
+4. **React to a fill**: when a leg fills, the quote goes inactive on that
    side and you get a toast with a **Re-quote** button; clicking it re-opens
    the New Quote form pre-filled with your previous price and size so you
    can decide whether to hold the same market or adjust before resubmitting.
-5. **Cancel and replace as needed** — cancel a quote from its card (always
+5. **Cancel and replace as needed**: cancel a quote from its card (always
    confirms; removes both legs at once, and a symbol carries one active quote
    per gateway) and submit a fresh one when your view of the market changes.
-6. **Diagnose if something looks off** — **Quote Bootstrap & Legs** shows the
+6. **Diagnose if something looks off**: **Quote Bootstrap & Legs** shows the
    raw active-quote snapshot alongside the per-leg table, with **Resync** and
    a note flagging rows that came back in the degraded quote-level shape.
-7. **Check the result** — the same **Positions** screen used by TRADER shows
+7. **Check the result**: the same **Positions** screen used by TRADER shows
    your net exposure across symbols, with the same Flatten / Flatten All
    available during continuous trading.
 
 ### An ADMIN session
 
 1. **Log in** with an ADMIN-role API key; you land on the **System
-   Dashboard** — session phase, active orders across every gateway,
+   Dashboard**: session phase, active orders across every gateway,
    connected-gateway count, and active circuit-breaker halts at a glance,
    plus a live cross-gateway events feed.
-2. **Monitor for trouble** — the per-symbol summary table and the events
+2. **Monitor for trouble**: the per-symbol summary table and the events
    feed are where an unusual halt, a gateway drop, or a burst of rejects
    would first show up; click any event row carrying an order id for the full
    audited lifecycle.
-3. **Respond to a circuit-breaker halt** — on **Circuit Breakers**, active
+3. **Respond to a circuit-breaker halt**: on **Circuit Breakers**, active
    halts show trigger price, reference price, estimated resume time and
    source. Clear one with the **Clear** button on its row. To halt a symbol
    yourself, pick it, then either pick a level from its configured ladder (the
    real breaker, with auto-resume) or leave the level blank for an indefinite
    halt, and confirm.
-4. **Use Mass Cancel in an emergency** — on **Participants**, the
+4. **Use Mass Cancel in an emergency**: on **Participants**, the
    **Mass Cancel** panel cancels resting orders and quotes by symbol, by
    gateway, or globally. All three scopes always confirm, and the global scope
-   additionally requires typing `CONFIRM`. Remember it cancels exposure but
+   also requires typing `CONFIRM`. Remember it cancels exposure but
    does *not* stop trading.
-5. **Manage the session** — on **Session Control**, only the phase
+5. **Manage the session**: on **Session Control**, only the phase
    transitions that are currently legal are offered as buttons; confirm
    to transition, and watch the resulting phase arrive over the live session
    broadcast a moment later.
-6. **Kill a misbehaving gateway** — from the gateway roster, **Kill**
+6. **Kill a misbehaving gateway** (from the gateway roster, **Kill**
    disconnects it and, as a side effect, cancels its resting orders and
-   quotes — useful if a bot or a stuck session needs to be forcibly cleared
+   quotes) useful if a bot or a stuck session needs to be forcibly cleared
    without waiting for a broader halt.
-7. **Review afterward** — **Monitor Log** gives a filterable, exportable tail
+7. **Review afterward**: **Monitor Log** gives a filterable, exportable tail
    of everything that happened across every gateway, with the same
    order-lifecycle drill-down used on the Dashboard; a `GAP` row marks any
    stretch the feed couldn't replay after a reconnect, worth noting before
@@ -1529,7 +1519,7 @@ A few behavioural notes:
 - `Escape` inside the order ticket also clears the ticket's error messages and
   blurs the focused field.
 - The five **blotter** keys (`↑`, `↓`, `Ctrl+A`, `Enter`, `Delete`) need a row
-  to have focus first — click one, or Tab into the table. `↑`/`↓` move focus
+  to have focus first: click one, or Tab into the table. `↑`/`↓` move focus
   without changing the selection, and `Ctrl+A` selects only *cancellable*
   rows; see [Selecting rows and moving around](#selecting-rows-and-moving-around).
 
@@ -1548,12 +1538,12 @@ them is reversible with an undo:
 
 - Bulk cancel (multiple selected orders)
 - OCO / Combo group cancel
-- **Quote cancel** — it removes two resting legs at once
+- **Quote cancel**: it removes two resting legs at once
 - Flatten All
 - Session transition
 - Circuit-breaker halt and clear
 - Gateway Kill
-- Kill switch, all three scopes — and Global additionally requires typing
+- Kill switch, all three scopes, and Global also requires typing
   `CONFIRM`
 
 ## Settings
@@ -1571,8 +1561,7 @@ The **settings** popover (gear icon, top bar) holds three settings:
 
 ### Font size
 
-Scales the whole application — text, tables, panels and charts together —
-from XS (the most compact) to XXL, for a large monitor, a projector, or a
+Scales the whole application (text, tables, panels and charts together) from XS (the most compact) to XXL, for a large monitor, a projector, or a
 reader who wants bigger type. M is the default. The choice is stored in this
 browser's `localStorage`, so it survives a reload and a logout, but another
 browser starts at M again.
@@ -1582,13 +1571,13 @@ browser starts at M again.
 Chooses the widget the [Trading Workspace](#trading-workspace) uses to select
 its active symbol:
 
-- **Dropdown** — a plain list of every symbol. Quickest with a handful of
+- **Dropdown**: a plain list of every symbol. Quickest with a handful of
   symbols.
-- **Search** — a text box that narrows the list as you type: any symbol
+- **Search**: a text box that narrows the list as you type: any symbol
   *containing* what you typed matches. **↑**/**↓** move through the matches,
   **Enter** picks one, **Esc** closes the list. Better with dozens or
   hundreds of symbols, where a dropdown becomes a long scroll.
-- **Auto** (default) — Dropdown while the exchange lists fewer symbols than the
+- **Auto** (default): Dropdown while the exchange lists fewer symbols than the
   **Auto threshold** (20 by default), Search once it lists that many or more.
   A classroom exchange with three books gets a dropdown and one with thirty
   gets a search box, with nothing to set.
@@ -1602,23 +1591,23 @@ and return to Auto / 20 when the page is reloaded.
 |---|---|---|
 | Login fails with "Invalid API key" | The key is missing, mistyped, or not present in `engine_config.yaml` | Check `api_gateways.<name>.credentials` and confirm the key you pasted matches exactly |
 | Login fails with "`ROLE_UNSUPPORTED`: Unsupported role: READ_ONLY" | The key is a read-only credential (`gateway_id: null`) | Use a key bound to a `gateway_id`; read-only keys are for observer tools like TapeDeck |
-| Login fails with "`ENGINE_AUTH`: …" | The key is valid but `pm-engine` refused its gateway id | Confirm the `gateway_id` exists under `participants` in `engine_config.yaml`. "Gateway already connected" means another client holds that id — a bot, a console, or `pm-api-gwy` itself, which keeps every id it has authenticated for as long as it runs. An ADMIN can free it with **Kill** on [Participants](#participants-kill-and-mass-cancel) (this cancels the gateway's orders and quotes) |
+| Login fails with "`ENGINE_AUTH`: …" | The key is valid but `pm-engine` refused its gateway id | Confirm the `gateway_id` exists under `participants` in `engine_config.yaml`. "Gateway already connected" means another client holds that id: a bot, a console, or `pm-api-gwy` itself, which keeps every id it has authenticated for as long as it runs. An ADMIN can free it with **Kill** on [Participants](#participants-kill-and-mass-cancel) (this cancels the gateway's orders and quotes) |
 | Login fails with "Gateway reached, but the engine did not answer. Is pm-engine running?" | `pm-api-gwy` is up but cannot reach the matching engine | Confirm `pm-engine` is running and the gateway's connection to it is healthy |
 | "Cannot reach the API gateway. Is pm-api-gwy running?" | The browser's `fetch()` to `pm-api-gwy` failed outright | Confirm `pm-api-gwy` is running and reachable at `VITE_API_BASE` (dev) or behind your reverse proxy (production) |
 | Connection banner shows "Reconnecting…" or "Disconnected" after a successful login | The events/market-data WebSocket dropped | Confirm `pm-api-gwy` is still running; the banner clears automatically once the socket reconnects, and `orders.snapshot` resyncs the blotter |
 | Change % and Volume columns are blank on Market Overview | The daily stats rollup is unavailable | Check that the stats database used by `pm-api-gwy`'s `/history/daily` endpoint is reachable; live prices are unaffected |
-| Trade History, the chart's history, or the Order Detail timeline is empty | Same cause — no `pm-stats` | Live fills and live events still appear; only the durable record is missing |
+| Trade History, the chart's history, or the Order Detail timeline is empty | Same cause: no `pm-stats` | Live fills and live events still appear; only the durable record is missing |
 | The blotter looks stale or disagrees with the engine | A missed event or a long reconnect | Press **Refresh** on Active Orders for an explicit `GET /orders` reconcile |
-| An order I submitted isn't in the blotter and I got no rejection | The ack timed out (`ack_timeout`) | Do **not** resubmit — press Refresh and look again; see [class C errors](#class-c-timeouts-which-are-not-rejections) |
-| MARKET / FOK / IOC tabs are disabled | The phase is not `CONTINUOUS`, or the symbol is halted | Expected — those three cannot rest, so the engine refuses them whenever it is not matching |
-| Flatten and Flatten All are disabled | The phase is not `CONTINUOUS` | Expected — flatten submits MARKET orders |
+| An order I submitted isn't in the blotter and I got no rejection | The ack timed out (`ack_timeout`) | Do **not** resubmit: press Refresh and look again; see [class C errors](#class-c-timeouts-which-are-not-rejections) |
+| MARKET / FOK / IOC tabs are disabled | The phase is not `CONTINUOUS`, or the symbol is halted | Expected: those three cannot rest, so the engine refuses them whenever it is not matching |
+| Flatten and Flatten All are disabled | The phase is not `CONTINUOUS` | Expected: flatten submits MARKET orders |
 | A quote was rejected with "Quotes are only allowed for MARKET_MAKER participants" | The key's gateway is not a market maker | Use a `MARKET_MAKER` credential |
 | Quote Bootstrap legs show blank per-leg columns | The gateway served `/quotes/legs` from its warm cache | Expected; use the Active Quotes table above for authoritative per-side price/qty, or press **Resync** |
 | Circuit-breaker Level selector is empty for a symbol | That symbol has no configured CB ladder | Check `circuit_breaker.levels` for the symbol in `engine_config.yaml`; an empty ladder is valid, just leaves only the indefinite-halt option |
 | Active halts show blank Trigger/Reference price | The halt was restored from the bootstrap, not observed live | Expected; the halt is real, the prices populate only for halts seen on the live `circuit_breaker` channel |
 | Admin order drill-down says "Audit trail unavailable" | `pm-audit` is not running, or its index has not been built | Start `pm-audit` and run `pm-audit-cli index` (again, for orders newer than the last build); the Monitor Log tail itself is unaffected |
 | A red `GAP` row in the Monitor Log | The monitor feed could not replay a stretch after a reconnect, or the gateway dropped events under load | Expected after a disconnect or a load burst; treat the log as incomplete for that window (working orders are resynced automatically) |
-| Reloading the page returns to the login screen | Expected — the API key is held in memory only, never in browser storage | Re-enter the key; this is by design for a localhost classroom system |
+| Reloading the page returns to the login screen | Expected: the API key is held in memory only, never in browser storage | Re-enter the key; this is by design for a localhost classroom system |
 
 ## About the screenshots
 
@@ -1630,27 +1619,26 @@ occasion. `tools/trader_gui_screenshots.py` takes them again.
 
 ## Related documentation
 
-- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the REST + WebSocket surface the
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md): the REST + WebSocket surface the
   Trading GUI is built entirely on
-- [Order Types](../part-2-orders/020-order-types.md) — the engine-level reference for every
+- [Order Types](../part-2-orders/020-order-types.md): the engine-level reference for every
   type the ticket offers, including amendment priority rules
-- [Combo Orders](../part-2-orders/030-combo-and-oco-orders.md) — the engine's multi-leg semantics
-- [Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — the phases Session
+- [Combo Orders](../part-2-orders/030-combo-and-oco-orders.md): the engine's multi-leg semantics
+- [Session Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md): the phases Session
   Control transitions between
-- [Market Making](../part-3-market-making/020-market-making.md) — quoting obligations and the engine's
+- [Market Making](../part-3-market-making/020-market-making.md): quoting obligations and the engine's
   quote model
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — the collar and circuit-breaker
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): the collar and circuit-breaker
   concepts shown read-only in the ADMIN Risk Controls screen
-- [Index Administration (`pm-index-admin-cli`)](../../operator-market/part-2-measure-and-close/080-index-administration.md) — the write path for index
+- [Index Administration (`pm-index-admin-cli`)](../../operator-market/part-2-measure-and-close/080-index-administration.md): the write path for index
   rebalancing, which this UI deliberately does not expose
-- [Audit](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) — the trail behind the ADMIN cross-gateway order
+- [Audit](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md): the trail behind the ADMIN cross-gateway order
   drill-down
-- [Trader Information Terminal ("TapeDeck")](010-trading-info-terminal.md) —
-  the sibling read-only market display; use it for a classroom wallboard or
+- [Trader Information Terminal ("TapeDeck")](010-trading-info-terminal.md): the sibling read-only market display; use it for a classroom wallboard or
   observer view instead of the Trading GUI
-- `docs-design/EduMatcher-Trading-GUI.md` — the full design document,
+- `docs-design/EduMatcher-Trading-GUI.md`: the full design document,
   including the backend capability matrix (§6) and complete screen
   specifications (repository checkout only)
-- `web-apps/trader-gui/README.md` — the implementation's own record of setup,
+- `web-apps/trader-gui/README.md`: the implementation's own record of setup,
   environment variables, and phase-by-phase implementation status
   (repository checkout only)

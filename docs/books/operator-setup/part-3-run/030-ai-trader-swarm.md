@@ -28,8 +28,7 @@ one event loop:
 - **Market data** comes straight from the engine's PUB socket, one subscription
   per worker shared by its agents.
 
-Every agent is a *preset* — strategy × execution style × tempo × risk limits —
-and the swarm's *composition* says how many agents get which preset. `pm-ai-trader`
+Every agent is a *preset*, strategy × execution style × tempo × risk limits, and the swarm's *composition* says how many agents get which preset. `pm-ai-trader`
 runs one agent on its own.
 
 ```text
@@ -72,7 +71,7 @@ maker anchored to the true values (`pm-mm-bot --anchor-sim 0.3`), plus
 [`pm-market-sim`](../../operator-market/part-2-measure-and-close/090-market-model.md) and
 `pm-ai-swarm --count 20 --budget 40 --symbols-per-agent 1000`. The `ai-sim`
 profile runs the swarm matching `EDUMATCHER_SIM_TRADERS` (100 by default)
-and is what the `edumatcher-ai-sim` container image starts — see
+and is what the `edumatcher-ai-sim` container image starts: see
 [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md).
 The bundled sizes are 100, 150, 200, 250 and 300. Set
 `EDUMATCHER_SIM_TRADERS` to the same size as the deployed `s300-sim-N`
@@ -194,7 +193,7 @@ AI participants). Workers get 10 seconds before they are killed.
 `pm-scheduler --daily --speed F` runs the trading calendar F times faster
 (see [Compressed mode](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#compressed-mode)).
 At `--speed 1200` a trading day takes about a minute of wall time, so 30
-trading days — weekends and holidays included — pass in under an hour:
+trading days, weekends and holidays included, pass in under an hour:
 
 ```bash
 pm-scheduler --daily --speed 1200 --start 2026-12-07T08:55 -v

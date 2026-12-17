@@ -5,8 +5,8 @@
 !!! note "Learning objectives"
     After reading this page you will understand:
 
-    - The three ways to run the exchange — containers, `pm-opctl-cli`, or one
-      terminal per process — and which one fits what you are doing
+    - The three ways to run the exchange (containers, `pm-opctl-cli`, or one
+      terminal per process) and which one fits what you are doing
     - How to prepare a session before the first process starts
     - Why the deployed configuration artifact is the operational source of truth
     - Which processes to start for a minimum session, a recorded session, a
@@ -54,8 +54,7 @@ where they live.
 ¹ The curl installer's `./edumatcher.sh start` brings up all seven web
 applications unconditionally. From a source checkout, `make up-all` starts
 the six GUIs that talk to a running exchange (`terminal-gui`, `log-gui`,
-`trader-gui`, `book-gui`, `dash-gui`, `clearing-gui`); `config-gui` — which needs no running exchange —
-is opt-in via `make up-all CONFIG_GUI=1`. See
+`trader-gui`, `book-gui`, `dash-gui`, `clearing-gui`); `config-gui`, which needs no running exchange, is opt-in via `make up-all CONFIG_GUI=1`. See
 [Installation](../part-1-install-and-deploy/010-installation.md).
 
 **If you want a running exchange**, use the containers. That is
@@ -75,7 +74,7 @@ each process exists and what it depends on.
     Inside the container it is `pm-opctl-cli` starting the same `pm-*`
     processes, reading the same deployed artifact, writing the same databases
     into a directory on your own disk. Every operator command, CLI and
-    troubleshooting step in this chapter works there too — `make shell`, or
+    troubleshooting step in this chapter works there too: `make shell`, or
     `./edumatcher.sh shell`, puts you at a prompt inside it.
 
 
@@ -126,8 +125,7 @@ directory differ.
 | First setup | `pm-setup` | Usually none, but deployment is still recommended | Done by the entrypoint on first start |
 
 Throughout this chapter commands are shown in installed form. In developer mode,
-prefix each `pm-*` command with `poetry run`. In a container, run them inside it
-— `make shell` or `./edumatcher.sh shell` — where they are already on `PATH`
+prefix each `pm-*` command with `poetry run`. In a container, run them inside it, `make shell` or `./edumatcher.sh shell`, where they are already on `PATH`
 and `EDUMATCHER_DATA_DIR` is already `/data`.
 
 
@@ -161,7 +159,7 @@ For the complete file map, see
 
 !!! note "Where this is in a container install"
     `EDUMATCHER_DATA_DIR` is `/data` inside the container, bind-mounted from a
-    directory on your disk — `~/.edumatcher/data` for a released install,
+    directory on your disk: `~/.edumatcher/data` for a released install,
     `deployment/docker/data` from a checkout. Everything in the table above is
     therefore a real file you can open, back up and delete with your own tools;
     `./edumatcher.sh mounts` (or `make mounts`) prints which host directory is
@@ -265,7 +263,7 @@ directory. What is left is shorter:
 
 | Check | Command | Why it matters |
 |---|---|---|
-| The right configuration is deployed | `make config-show` (or `./edumatcher.sh shell` then `pm-config-show`) | `EM_CONFIG` picks a bundled example; `EM_CONFIG_FILE` overrides it. `./edumatcher.sh config <name>` *selects* a configuration and requires an argument — it does not show what is currently deployed |
+| The right configuration is deployed | `make config-show` (or `./edumatcher.sh shell` then `pm-config-show`) | `EM_CONFIG` picks a bundled example; `EM_CONFIG_FILE` overrides it. `./edumatcher.sh config <name>` *selects* a configuration and requires an argument: it does not show what is currently deployed |
 | Every process came up | `./edumatcher.sh status` or `make status` | Runs `pm-opctl-cli list` inside the container |
 | It is *your* exchange on those ports | `./edumatcher.sh mounts` or `make mounts` | A released and a source-built stack use the same container names and host ports |
 | The applications answer | open 8090, 8091, 8093, 8094, 8095, 8096, 8097 | The two-phase start can succeed for the backend and still leave a GUI unhealthy |
@@ -335,8 +333,8 @@ fill requires a crossing order or resting liquidity on the other side.
 
 Starting eight to fourteen processes by hand, in the right order, is exactly
 the kind of thing that goes wrong five minutes before a class.
-`pm-opctl-cli` does it for you. It is not a container tool — it works the same
-on the host — and it is what the container itself runs internally.
+`pm-opctl-cli` does it for you. It is not a container tool, it works the same
+on the host, and it is what the container itself runs internally.
 
 ```bash
 pm-opctl-cli start          # start the 'default' profile
@@ -355,7 +353,7 @@ reported as such, so it is safe to re-run after adding one by hand.
 |---|---|---|
 | `micro` | `pm-log-srv`, `pm-engine` | The smallest thing that can match an order |
 | `mini` | `micro` plus `pm-monitor`, `pm-stats`, `pm-scheduler`, `pm-md-gwy`, `pm-api-gwy` (desk), `pm-alf-gwy`, `pm-ralf-gwy`, `pm-dc-gwy` | A trading-capable venue with external access, without clearing or audit |
-| `default` | `mini` plus `pm-audit`, `pm-clearing`, `pm-index`, `pm-balf-gwy` and the second `pm-api-gwy` instance (`dashboards`) | Everything — the operational baseline below |
+| `default` | `mini` plus `pm-audit`, `pm-clearing`, `pm-index`, `pm-balf-gwy` and the second `pm-api-gwy` instance (`dashboards`) | Everything: the operational baseline below |
 | `mm-demo` | `default` plus one `pm-mm-bot` (`passive` strategy, gateway `MM01`, every symbol of the deployed configuration) | Showing students a market maker at work; the default of the `deployment/curl` installer |
 | `ai-swarm` | `mm-demo` with its market maker anchored to the model (`--anchor-sim 0.3`), plus `pm-market-sim` and `pm-ai-swarm --count 20 --budget 40 --symbols-per-agent 1000` (AI traders `AI001`–`AI020`, every built-in preset, each on every symbol) | A market with background flow and news; needs a config that registers `AI001`–`AI020` and ships a `market_sim.yaml` (the `s150` examples, `s300-load`) |
 | `ai-sim` | `ai-swarm` on the `s300-sim` example (100 AI traders by default; configurable up to 500 in steps of 50), a symmetric market maker, quieter logs and bounded statistics | The long-running simulation of the [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md) book and the `edumatcher-ai-sim` image |
@@ -383,12 +381,12 @@ Each entry in a profile is a `name`, a `command`, and optionally a
   up to 10 s to accept connections, and when the profile also starts the
   engine, `pm-audit` must pass its health check within 10 s or `pm-engine` is
   not started at all, so no event goes unrecorded. Nothing else is waited
-  for — for a slow first start, check `pm-opctl-cli list` before inviting
+  for, so if the first start is slow, check `pm-opctl-cli list` before inviting
   participants in.
 - **A process table.** `list` reports each process as `running`, `not
   responding` (the PID is alive but its check failed) or `dead`. A
   `healthcheck` outranks a `tcp` probe, because a TCP connect to a ZeroMQ
-  socket proves only that libzmq's I/O thread is accepting — not that the
+  socket proves only that libzmq's I/O thread is accepting, not that the
   application is still processing messages.
 - **Log files instead of scrollback.** Combined stdout and stderr are appended
   to `<DATA_DIR>/emo/<name>.log`, with PID files beside them. A PID file holds
@@ -405,7 +403,7 @@ Each entry in a profile is a `name`, a `command`, and optionally a
   mention `pm-`).
 
 `pm-opctl-cli` does not start the browser applications. Those are containers
-(`make up-all`) or a local dev server — see
+(`make up-all`) or a local dev server: see
 [Installation](../part-1-install-and-deploy/010-installation.md).
 
 !!! tip "In a container, use the Makefile wrappers"
@@ -424,7 +422,7 @@ production-like rehearsal.
 
 This baseline *is* the `default` profile: `pm-opctl-cli start` and a container
 start both perform this sequence. Read this section to understand why the order
-is what it is — and follow it by hand when you want to watch each process come
+is what it is, and follow it by hand when you want to watch each process come
 up, or when you are debugging one of them.
 
 The ordering has two principles:
@@ -452,8 +450,8 @@ flowchart TD
 | Order | Process | Typical command | Required options | Why here |
 |---:|---|---|---|---|
 | 0 | Preflight | `pm-config-deploy --check engine_config.yaml` then `pm-config-deploy engine_config.yaml` | `EDUMATCHER_DATA_DIR` set consistently | Every later process reads the deployed artifact; do this before anything long-running starts. |
-| 1 | `pm-log-srv` | `pm-log-srv` | Optional `--host`, `--port`, `--db`; usually none | Operational logs should have somewhere to go before other long-running services start. No process fails to start without it — each one queues log records and falls back to a local log file after a 30-second grace window — but starting it first keeps every process's logs centralized instead of scattered on disk. |
-| 2 | `pm-monitor` | `pm-monitor` | None; everything comes from the deployed config's `monitor` section | Health collector. After the log server so it can log, before the engine so the engine's first beacons are received. Nothing depends on it: every process sends its beacon without waiting, and without `pm-monitor` the beacons are simply dropped. Check it with `pm-monitor-cli health`, and the whole exchange with `pm-monitor-cli status` — see [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md). |
+| 1 | `pm-log-srv` | `pm-log-srv` | Optional `--host`, `--port`, `--db`; usually none | Operational logs should have somewhere to go before other long-running services start. No process fails to start without it, each one queues log records and falls back to a local log file after a 30-second grace window, but starting it first keeps every process's logs centralized instead of scattered on disk. |
+| 2 | `pm-monitor` | `pm-monitor` | None; everything comes from the deployed config's `monitor` section | Health collector. After the log server so it can log, before the engine so the engine's first beacons are received. Nothing depends on it: every process sends its beacon without waiting, and without `pm-monitor` the beacons are simply dropped. Check it with `pm-monitor-cli health`, and the whole exchange with `pm-monitor-cli status`: see [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md). |
 | 3 | `pm-audit` | `pm-audit --terminal` | Optional `--audit-log-file`; use `--terminal` when watching live | Audit is the durable event trail. Start it before the engine so initial session, seed and trade events are not missed. |
 | 4 | `pm-stats` | `pm-stats` | Optional `--snapshot-interval`; the session timezone comes from the deployed config's `locale.session_timezone` | Statistics powers reports, history and many displays. Start it before trades so OHLCV and history are complete. |
 | 5 | `pm-clearing` | `pm-clearing` | Reads the same `locale.session_timezone` as `pm-stats` from the deployed config, so the two always agree | Clearing records trades, positions and P&L. Start it before trading; daily reconciliation depends on timezone consistency. |
@@ -466,7 +464,7 @@ flowchart TD
 | 12 | `pm-alf-gwy` | `pm-alf-gwy` | Optional `--bind`, `--port`, `--engine-host`; gateway IDs come from client `HELLO` and config | The ALF TCP gateway has no process-level `--id`. Start after the engine is healthy, then external text clients can connect. |
 | 13 | `pm-balf-gwy` | `pm-balf-gwy` | Optional `--bind`, `--port`, `--engine-host`; identity is configured/client-provided | Optional binary order-entry gateway. Start only for BALF client exercises or integrations. |
 | 14 | `pm-index` | `pm-index` | Index definitions in deployed config | Started last in the `default` profile; index publications depend on the engine and its own configured indices, not on any other process here. |
-| 15 | Web applications | `cd deployment/docker && make up-all` | None — `up-all` resolves the read-only API key and the backend hostname itself | TapeDeck needs `pm-md-gwy` for live data and `pm-api-gwy` for history; the order book viewer needs `pm-api-gwy` for everything; the log console needs `pm-log-srv`; the operator dashboard needs `pm-monitor`. Starting them last is why `up-all` runs in two phases. |
+| 15 | Web applications | `cd deployment/docker && make up-all` | None: `up-all` resolves the read-only API key and the backend hostname itself | TapeDeck needs `pm-md-gwy` for live data and `pm-api-gwy` for history; the order book viewer needs `pm-api-gwy` for everything; the log console needs `pm-log-srv`; the operator dashboard needs `pm-monitor`. Starting them last is why `up-all` runs in two phases. |
 
 This order is approximate for independent consumers, but not arbitrary. The
 recorders can safely wait for the engine to appear, so starting them first is a
@@ -478,9 +476,9 @@ depend on the services underneath them.
     `make up-all` starts the backend *and* the applications as one container
     stack, which is the simplest thing when nothing else is running. To point
     the applications at an exchange you started by hand instead, run them from
-    `web-apps/<app>/` — see
+    `web-apps/<app>/` (see
     [The Development Loop](../../architecture-and-development/part-4-developing/020-development-workflow.md), whose "hybrid" setup
-    is exactly this case — or, without a checkout, install the released GUI
+    is exactly this case) or, without a checkout, install the released GUI
     containers alone with `install.sh --guis`
     ([Web applications with a pipx exchange](../part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange)).
 
@@ -668,7 +666,7 @@ remote display servers and troubleshooting, and
 session statistics and a trade tape, in `web-apps/book-gui/`. Press `s` or
 `F1` to switch symbol, as in `pm-viewer`. It depends on:
 
-- `pm-api-gwy` with the read-only API key, for **all** of its data — the live
+- `pm-api-gwy` with the read-only API key, for **all** of its data: the live
   book and trades over the `/api/v1/ws/market-data` WebSocket, and the session's
   earlier trades and the previous close from the history endpoints
 - `pm-stats`, which records those history endpoints' data; without it the
@@ -678,7 +676,7 @@ session statistics and a trade tape, in `web-apps/book-gui/`. Press `s` or
 The container stack starts it with the other applications and hands it the
 key; open <http://localhost:8094>. Against an exchange you started by hand, run
 it from `web-apps/book-gui/` with `PM_BOOK_API_KEY` and `API_GATEWAY_URL` set
-exactly as for TapeDeck above — unlike TapeDeck it shows nothing without the
+exactly as for TapeDeck above: unlike TapeDeck it shows nothing without the
 key, so its `make up` refuses to start without one. See
 [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) for the details.
 
@@ -866,7 +864,7 @@ responding` row means the same thing there as on the host.
 | `pm-log-cli diagnose` | Operational log diagnosis when log server data exists |
 | Log Operator Console (log-gui) | Browsing, searching and acknowledging centralized logs in a browser |
 | `make status` / `./edumatcher.sh status` | The container process table, without opening a shell |
-| `make logs` / `./edumatcher.sh logs` | The container's own entrypoint output — startup and deployment problems |
+| `make logs` / `./edumatcher.sh logs` | The container's own entrypoint output: startup and deployment problems |
 | `make proc-logs P=engine` | Follow one process log from `data/emo/` |
 
 ### Common operator queries
@@ -1080,8 +1078,8 @@ TapeDeck runbook.
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | A GUI shows data from an exchange you did not start | Another install's containers own these names and ports | `./edumatcher.sh mounts` or `make mounts` names the host directory behind each container path. Stop the other stack first |
-| The stack starts but the terminal's history panels are empty | The read-only API key was not resolved — the configuration has no credential with `gateway_id: null` | Add one under `api_gateways` and redeploy. The live feed does not need it; history does |
-| `make status` is all green but a sibling container cannot connect | A listener was narrowed to loopback inside the container | Check `EDUMATCHER_GATEWAY_BIND_HOST` and any `bind_address:` in your configuration — see [Installation](../part-1-install-and-deploy/010-installation.md#what-0000-does-and-does-not-expose) |
+| The stack starts but the terminal's history panels are empty | The read-only API key was not resolved: the configuration has no credential with `gateway_id: null` | Add one under `api_gateways` and redeploy. The live feed does not need it; history does |
+| `make status` is all green but a sibling container cannot connect | A listener was narrowed to loopback inside the container | Check `EDUMATCHER_GATEWAY_BIND_HOST` and any `bind_address:` in your configuration: see [Installation](../part-1-install-and-deploy/010-installation.md#what-0000-does-and-does-not-expose) |
 | A source change has no effect | The image was not rebuilt | `make build` for the backend, `make build-guis` for a web app |
 | No entries in the Log Operator Console's live tab | `pm-log-srv`'s ZeroMQ sockets are not published | Only matters when running the app outside the stack; inside it, nothing needs publishing |
 
@@ -1118,8 +1116,8 @@ Before restarting:
 5. Wait for clean shutdown messages.
 6. Start the engine, then restart or verify dependent processes.
 
-On clean shutdown, the engine persists resting order state — both GTC and DAY
-orders — to disk and publishes end-of-day style events. A DAY order is not
+On clean shutdown, the engine persists resting order state, both GTC and DAY
+orders, to disk and publishes end-of-day style events. A DAY order is not
 discarded at shutdown; it is only dropped on the *next* startup if the
 business day has since moved on (a shutdown mid-session is not itself a day
 boundary).
@@ -1173,8 +1171,7 @@ For a container:
 ```
 
 The container stops the processes and exits; the data directory is on your disk
-and survives untouched, so `start` resumes the same exchange. `make clean-data`
-— and only that — throws the exchange state away.
+and survives untouched, so `start` resumes the same exchange. `make clean-data`, and only that, throws the exchange state away.
 
 
 ## Appendix: operator playbooks

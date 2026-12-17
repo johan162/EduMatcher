@@ -20,7 +20,7 @@ consumption, heartbeats, replay checkpoints, and recovery/error behavior.
 - Chapters 01-23 completed.
 - Engine running and producing market activity.
 - `pm-md-gwy` running and reachable on TCP (default 5570).
-- `pm-calf-spy` installed (ships with the `edumatcher` package — no separate
+- `pm-calf-spy` installed (ships with the `edumatcher` package: no separate
   build step).
 - Support libraries and clients available in `docs/examples/calf`:
   - calf_parser.py, calf_subscriber.py
@@ -91,7 +91,7 @@ pm-config-gen \
   --output engine_config.yaml --force
 ```
 
-!!! note "Back up, check, deploy — then restart"
+!!! note "Back up, check, deploy: then restart"
     This chapter starts from a fresh configuration (its operator is `OPS01`),
     and `--force` replaces your `engine_config.yaml`: save a copy first if you
     want to come back to it (`cp engine_config.yaml engine_config.before-ch24.yaml`).
@@ -116,8 +116,7 @@ With `-v` the gateway ends its startup with `listening on 127.0.0.1:5570
 
 ## Exercise 2: Use the Python Example as a TOP/TRADE Consumer
 
-From the example directory. `calf_subscriber.py` has no `--channels` flag —
-it always subscribes to the Cartesian product of `{TOP, TRADE, STATE, DEPTH}`
+From the example directory. `calf_subscriber.py` has no `--channels` flag: it always subscribes to the Cartesian product of `{TOP, TRADE, STATE, DEPTH}`
 (filtered down to whatever `WELCOME|CH_SUPPORTED=` actually advertises) for
 the symbols you pass:
 
@@ -132,7 +131,7 @@ python3 calf_subscriber.py \
 Then make a trade. Observe:
 
 - a baseline for each stream first: `TOP AAPL …`, and `STATE session ->
-  CONTINUOUS` — the subscriber also adds a session-wide `SUB|CH=STATE|SYM=*`
+  CONTINUOUS`: the subscriber also adds a session-wide `SUB|CH=STATE|SYM=*`
   (pass `--no-state-wildcard` to skip it)
 - then, live, `TOP`, `DEPTH` and `TRADE` lines; each trade carries its
   durable trade ID (`TRADE AAPL     000019-000000001     40 @     150.00 (BUY)`)
@@ -172,7 +171,7 @@ Expected behavior:
 - `SYMBOLS|COUNT=2|SYMBOLS=AAPL,MSFT|REF=AAPL:2,MSFT:2` after SYMBOLS
 - live `MD` and `TRADE` once market activity occurs
 
-`REF=SYM:DEC` is each symbol's display precision (`tick_decimals`) — the one
+`REF=SYM:DEC` is each symbol's display precision (`tick_decimals`): the one
 piece of reference data a market-data client cannot discover from the
 prices themselves. It rides the handshake rather than every line.
 
@@ -210,12 +209,12 @@ parses, and prints live CALF events.
 
  
 
-## Exercise 3B: `pm-calf-spy` — the Read-Only Diagnostic CLI
+## Exercise 3B: `pm-calf-spy`, the Read-Only Diagnostic CLI
 
 `calf_subscriber.py`/`.c` are example *libraries* to build on; `pm-calf-spy`
 is a ready-made, read-only diagnostic client for watching the wire directly,
-with no code to write. It runs fully passively — no reconnect, no
-auto-recovery, no local state rebuild — so what you see is exactly what the
+with no code to write. It runs fully passively (no reconnect, no
+auto-recovery, no local state rebuild) so what you see is exactly what the
 gateway sent, nothing injected or inferred on your behalf.
 
 ```bash
@@ -264,11 +263,10 @@ so:
 
  
 
-## Exercise 4: Auction Results and Circuit-Breaker Detail
+## Exercise 4: Auction results and circuit-breaker detail
 
-Two channels extend the original five: `AUCTION` (auction uncross results —
-no baseline `SNAP`, `SYM=*` allowed, mirrors `TRADE`) and `CB`
-(circuit-breaker halt/resume detail — cached baseline `SNAP`, `SYM=*` **not**
+Two channels extend the original five: `AUCTION` (auction uncross results (no baseline `SNAP`, `SYM=*` allowed, mirrors `TRADE`) and `CB`
+(circuit-breaker halt/resume detail) cached baseline `SNAP`, `SYM=*` **not**
 allowed, mirrors `DEPTH`/`INDEX`). `calf_subscriber.py` does not drive these
 two channels, so exercise them manually with `nc`, alongside `STATE` for
 comparison:
@@ -287,21 +285,20 @@ Expected behavior:
 
 - immediate `SNAP|CH=CB|SYM=AAPL|STATUS=ACTIVE|...` on subscribe (or
   `STATUS=HALTED` plus detail if already halted; if the gateway was started
-  after the halt, the detail is only `LEVEL`, `RESUMEAT` and `SRC`) —
-  `AUCTION` gets no `SNAP`, same as `TRADE`
+  after the halt, the detail is only `LEVEL`, `RESUMEAT` and `SRC`): `AUCTION` gets no `SNAP`, same as `TRADE`
 - an `AUCTION|...` line the next time AAPL's auction uncrosses (open, close,
   or a re-opening auction after a halt), carrying `EQPX`/`EQQTY`/`TRADES`
   and, if a residual exists, `IMBSIDE`/`IMBQTY`, plus a `REASON` of
   `SCHEDULED` (leaving an auction/other non-matching phase), `REOPEN` (a
   halted symbol reopening), or `RECOVERY` (GTC orders restored at engine
-  startup) — without `REASON` the three would be indistinguishable on the
+  startup), without `REASON` the three would be indistinguishable on the
   wire
 - a `CB|...` line on the next halt (`STATUS=HALTED` with `LEVEL` and `SRC`;
   a breaker halt adds `TRIGGERPX`, `REFPX` and `RESUMEAT`) and a matching
-  one on resume (`STATUS=ACTIVE` with `SRC`) — `SRC` is `CB` for an
+  one on resume (`STATUS=ACTIVE` with `SRC`): `SRC` is `CB` for an
   automatic breaker trigger or `ADMIN` for an operator halt; it says what
   caused the halt, not how it will resume
-- a `STATE|...` line for the same halt/resume, independently — compare the
+- a `STATE|...` line for the same halt/resume, independently: compare the
   two: `STATE` gives you the simple `SESSION=HALTED`/`SESSION=CONTINUOUS`
   flag, `CB` gives you the operational detail behind it. They fire
   independently, not in a guaranteed order relative to each other
@@ -320,7 +317,7 @@ CB|CH=CB|SYM=AAPL|SEQ=3|STATUS=ACTIVE|SRC=ADMIN
 
 The resume runs a reopening auction, which had nothing to cross. Then send
 `SUB|CH=CB|SYM=*` and confirm it is rejected with
-`ERR|CODE=INVALID_SYMBOL|SYM=*` — unlike `AUCTION`, `TOP`, `TRADE`, and
+`ERR|CODE=INVALID_SYMBOL|SYM=*`: unlike `AUCTION`, `TOP`, `TRADE`, and
 `STATE`, `CB` never accepts a wildcard symbol.
 
 :material-checkbox-blank-outline: Checkpoint: you can explain why `AUCTION` has no `SNAP` but `CB` does, why `CB` rejects `SYM=*` while `AUCTION` accepts it, and what each `AUCTION|REASON=` value tells you that the rest of the fields don't.
@@ -331,7 +328,7 @@ The resume runs a reopening auction, which had nothing to cross. Then send
 
 While an opening or closing auction's call phase is running, the gateway
 publishes a repeated *indicative* uncross price on the same `AUCTION`
-channel — a different message type, `INDIC`, not a preview of `AUCTION`
+channel: a different message type, `INDIC`, not a preview of `AUCTION`
 itself. It says what would happen if the phase ended right now, not what did
 happen.
 
@@ -349,11 +346,11 @@ auction from the operator console (`SESSION|STATE=CLOSING_AUCTION`), then
 observe:
 
 - repeated `INDIC|CH=AUCTION|SYM=AAPL|...` lines during the call phase, on a
-  fixed interval (`auction_indicative_interval_sec`, default 1s) — every
+  fixed interval (`auction_indicative_interval_sec`, default 1s): every
   reading republishes, even unchanged ones, so a client can tell a stable
   indicative from a stalled feed
 - `INDICQTY` and `IMBQTY` always present; `INDICPX` omitted when the book
-  would not cross at all — that omission is a reading ("nothing would
+  would not cross at all: that omission is a reading ("nothing would
   trade"), not a gap
 - exactly one final `AUCTION|...` line when the call phase ends. An uncross
   with no crossing interest is reported too, as `EQQTY=0|TRADES=0`; you will see
@@ -375,7 +372,7 @@ observe:
     (`CORRLO`..`CORRHI`), the halt is extended: `CB` sends another
     `STATUS=HALTED` with `EXP` one higher, a later `RESUMEAT`, a wider
     corridor and the `INDICPX`/`INDICQTY`/`IMB` that failed. No `STATE` line
-    goes with it — the symbol was halted before and after. A halt still
+    goes with it: the symbol was halted before and after. A halt still
     running at the close ends with `STATUS=ACTIVE|REASON=CLOSING_BACKSTOP|CLAMPED=1|PRINTPX=…`:
     the exchange printed at the corridor's edge, not at a price the book
     found. This needs a breaker and a lopsided book to see live; the
@@ -427,7 +424,7 @@ RESUME|CH=TOP|SYM=AAPL|LASTSEQ=<saved_seq>|EPOCH=<saved_epoch>
 ```
 
 `RESUME` is a command in its own right, sent after `WELCOME`, and
-repeatable — send one per stream you were following. `EPOCH` names the
+repeatable: send one per stream you were following. `EPOCH` names the
 gateway run your `LASTSEQ` came from: sequences begin again at 1 when
 `pm-md-gwy` restarts, so a `RESUME` with an old run's epoch is answered
 `REPLAY_MISS`, however far the new run's stream has got. Restart `pm-md-gwy`
@@ -440,7 +437,7 @@ Observe replay behavior:
   (`--market-data-replay-window-sec 30`), so do steps 1–4 promptly; a
   `RESUME|CH=TOP|…` for events older than that is answered with `REPLAY_MISS`
   (try `LASTSEQ=1` after a minute to see it) and `TRADE` shows how a replay hit looks
-- REPLAY_MISS plus a SNAP baseline when outside the replay window — but on
+- REPLAY_MISS plus a SNAP baseline when outside the replay window, but on
   `TOP`/`STATE`/`INDEX`/`DEPTH`/`CB` only. On `TRADE` and `AUCTION` no SNAP
   follows, because there is no snapshot of a print that already happened.
 
@@ -448,8 +445,7 @@ Observe replay behavior:
    messages behind. Count the prints you receive against the ones you had
    already seen.
 
-The reply carries **everything** past `LASTSEQ`, not just what you missed —
-including the message that revealed the gap. Work out what a tape would
+The reply carries **everything** past `LASTSEQ`, not just what you missed, including the message that revealed the gap. Work out what a tape would
 look like if the client rendered them all, then read how
 `docs/examples/calf/calf_subscriber.py` avoids it.
 
@@ -457,7 +453,7 @@ look like if the client rendered them all, then read how
 
  
 
-## Exercise 7: Error Conditions and Operational Interpretation
+## Exercise 7: Error conditions and operational interpretation
 
 Test typical protocol errors with malformed lines:
 
@@ -486,7 +482,7 @@ Map observed ERR codes to operator action:
 - RATE_LIMITED: client is sending commands too fast; throttle it
 - SUB_LIMIT: too many subscriptions on one session; subscribe more narrowly
 - SLOW_CLIENT: the consumer could not keep up; its backlog was dropped and
-  the session closed — reconnect and use `RESUME` (Exercise 6)
+  the session closed: reconnect and use `RESUME` (Exercise 6)
 
 A session the gateway ends for inactivity gets `EXIT|REASON=idle_timeout`
 before the socket closes.
@@ -495,7 +491,7 @@ before the socket closes.
 
  
 
-## Support Libraries and Example Clients
+## Support libraries and example clients
 
 Reference implementations used in this training chapter:
 
@@ -504,13 +500,12 @@ Reference implementations used in this training chapter:
 - docs/examples/calf/calf_parser.h
 - docs/examples/calf/calf_parser.c
 - docs/examples/calf/calf_subscriber.c
-- `pm-calf-spy` (installed CLI — no source to read, but the fastest way to
+- `pm-calf-spy` (installed CLI: no source to read, but the fastest way to
   point at a running gateway and see the wire)
 
 Use these to bootstrap both quick lab subscribers and production-like
 integration test harnesses. Note that `calf_subscriber.py`/`.c` only drive
-`TOP`, `TRADE`, `STATE`, and `DEPTH` (filtered by `WELCOME|CH_SUPPORTED=`) —
-they do not touch `AUCTION`, `INDIC`, or `CB`. Reach for `pm-calf-spy` or a
+`TOP`, `TRADE`, `STATE`, and `DEPTH` (filtered by `WELCOME|CH_SUPPORTED=`): they do not touch `AUCTION`, `INDIC`, or `CB`. Reach for `pm-calf-spy` or a
 manual `nc` session for those, as this chapter's exercises do.
 
  
@@ -544,7 +539,7 @@ dissemination: TOP/TRADE/state channels). Before moving on, answer this
 synthesis question:
 
 If you were building a downstream system, which protocol would you consume
-and why — a **risk system that needs to know every fill as it happens**, a
+and why: a **risk system that needs to know every fill as it happens**, a
 **market-data terminal displaying live top-of-book**, and a **compliance
 archive that reconstructs the day's activity after the fact**? For each of
 those three consumers, state whether it needs RALF, CALF, or both, and

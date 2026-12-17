@@ -18,7 +18,7 @@
 
 In real exchanges, a trading day is not a single uninterrupted period of
 continuous matching.  Instead it is divided into **session phases**, two of
-which are dedicated **auction periods** — one at the open and one at the
+which are dedicated **auction periods**: one at the open and one at the
 close.
 
 An auction collects orders over a fixed time window without executing any of
@@ -26,16 +26,16 @@ them.  When the window ends the exchange computes a single **equilibrium
 price** and fills every **crossable** order at that price in one atomic event
 called the **uncross**.  ("Crossable" means orders that overlap in price: a
 buy order priced at or above the equilibrium and a sell order priced at or
-below it — they can trade because the buyer is willing to pay at least what
+below it: they can trade because the buyer is willing to pay at least what
 the seller demands.)
 
 ### Why auctions exist
 
 | Problem | How auctions help |
 |---|---|
-| **Opening price discovery** | Overnight news creates uncertainty.  An opening auction lets all participants express interest simultaneously, producing a fair opening price that reflects the balance of supply and demand — rather than letting the first few aggressive orders set the tone. |
+| **Opening price discovery** | Overnight news creates uncertainty.  An opening auction lets all participants express interest simultaneously, producing a fair opening price that reflects the balance of supply and demand, rather than letting the first few aggressive orders set the tone. |
 | **Closing price quality** | The official closing price is used by fund managers to value portfolios (NAV = Net Asset Value), by index providers to rebalance index compositions, and by clearinghouses for end-of-day settlement.  A closing auction concentrates end-of-day liquidity into a single price, reducing the impact of last-second volatility. |
-| **Reduced information asymmetry** | In continuous trading a fast participant can exploit outdated ("stale") resting orders before the slower participant has time to update them — for example, news breaks and a high-frequency trader buys shares from a resting sell order whose owner hasn't yet cancelled it.  Because auctions execute everything at once, speed advantages are neutralised during these windows. |
+| **Reduced information asymmetry** | In continuous trading a fast participant can exploit outdated ("stale") resting orders before the slower participant has time to update them: for example, news breaks and a high-frequency trader buys shares from a resting sell order whose owner hasn't yet cancelled it.  Because auctions execute everything at once, speed advantages are neutralised during these windows. |
 | **Maximised fill quantity** | The equilibrium algorithm explicitly maximises the number of shares that can trade, giving more participants a fill than a sequence of bilateral matches would. |
 
 !!! note "Day one: the IPO reference stands in for price discovery"
@@ -76,8 +76,8 @@ cycle runs. It is the unit every daily figure in EduMatcher is bucketed by:
 The trading date is deliberately **not** the UTC date, and **not** the date on
 the clock of whichever machine happens to be running a process. An exchange's
 daily rollup has to describe the session its participants actually traded. A
-venue whose session runs into the evening — or any venue whose session
-straddles 00:00 UTC — would otherwise have a single trading session split
+venue whose session runs into the evening (or any venue whose session
+straddles 00:00 UTC) would otherwise have a single trading session split
 across two dates, and every daily summary, P&L statement and index close would
 describe half a day.
 
@@ -122,7 +122,7 @@ the database records.
 
     Since both processes read the same compiled config, this can only happen
     by redeploying the config with a changed `session_timezone` between
-    restarts — set it once and leave it alone. If your exchange runs in UTC,
+    restarts: set it once and leave it alone. If your exchange runs in UTC,
     set `session_timezone: UTC`.
 
 ### Relationship to `locale.country`
@@ -144,7 +144,7 @@ should also be recording with `locale.session_timezone: Europe/Stockholm`
 ### Trading days are not always 24 hours
 
 On a daylight-saving transition the trading date spans 23 or 25 hours, and the
-query tooling accounts for this — a `--date` filter resolves to the instant
+query tooling accounts for this: a `--date` filter resolves to the instant
 range between local midnight and the *next* local midnight, whatever its
 length. Nothing needs configuring for this to work.
 
@@ -190,24 +190,24 @@ intended spacing between phases.
 
 ¹ This check is not actually phase-specific: a TRAILING_STOP order is rejected
   in **any** session phase (including CONTINUOUS) if no `STOP=` is given and
-  no prior trade has established a `last_trade_price` for the symbol — the
+  no prior trade has established a `last_trade_price` for the symbol: the
   engine needs one of the two to compute an initial stop price.  In practice
   this almost always bites during PRE_OPEN/auction phases, since that is
   before the symbol's first trade of the day.
 
 MARKET, FOK, and IOC orders are always rejected outside CONTINUOUS because they
-cannot rest on the book — they require immediate execution.
+cannot rest on the book: they require immediate execution.
 
 ### Transition side-effects
 
 When the engine transitions **into a matching phase, or into `CLOSED` from
 `CLOSING_AUCTION`** (i.e. when the new state has matching enabled and the old
-one did not, or the transition is the end-of-day close — including the
+one did not, or the transition is the end-of-day close, including the
 `PRE_OPEN → CONTINUOUS` shortcut):
 
-1. **Uncross** — the equilibrium price algorithm runs on every symbol book
+1. **Uncross**: the equilibrium price algorithm runs on every symbol book
    and executes all crossable interest at the equilibrium price.
-2. **TIF expiry** — ATO orders are expired when leaving `OPENING_AUCTION`;
+2. **TIF expiry**: ATO orders are expired when leaving `OPENING_AUCTION`;
    ATC orders are expired when leaving `CLOSING_AUCTION`.  Expired orders
    receive an `order.expired` event on the PUB socket.
 
@@ -242,7 +242,7 @@ PRE_OPEN)`), logs it, and publishes no `session.state` change.
 
 The scheduler is a standalone process that sends `session.transition`
 messages to the engine at configured wall-clock times over a ZeroMQ PUSH
-socket. It only does so on days that resolve to a schedule — see
+socket. It only does so on days that resolve to a schedule: see
 [Bank holidays and weekends](#bank-holidays-and-weekends) below.
 
 With `sessions_enabled: false` in the deployed config the engine has no
@@ -289,7 +289,7 @@ poetry run pm-scheduler
 | `--speed F`              | off                 | Compressed mode (needs `--daily`): simulated time runs F times faster than the wall clock; see [Compressed mode](#compressed-mode) |
 | `--start YYYY-MM-DDTHH:MM` | now               | Compressed mode: local time the simulated clock starts at                    |
 | `--no-confirm`           | off                 | Do not ask the engine its state, confirm transitions on its `session.state` broadcast, or follow an engine restart (see [If the engine restarts](#if-the-engine-restarts)) |
-| `--on-close COMMAND`     | off                 | Start `COMMAND` after each day's `CLOSED` transition and once at start-up; detached, one at a time (a trigger while it runs starts it once more afterwards), output in the scheduler log. Typically `"pm-eod run --pending"` — see [Closing the Day](../part-2-measure-and-close/100-closing-the-day.md) |
+| `--on-close COMMAND`     | off                 | Start `COMMAND` after each day's `CLOSED` transition and once at start-up; detached, one at a time (a trigger while it runs starts it once more afterwards), output in the scheduler log. Typically `"pm-eod run --pending"`: see [Closing the Day](../part-2-measure-and-close/100-closing-the-day.md) |
 | `--on-close-delay SECONDS` | `30`              | Wait this long after `CLOSED` before starting `--on-close`, so `pm-clearing` has saved its close snapshot |
 | `--log-level {CRITICAL,ERROR,WARNING,INFO,DEBUG}` | `WARNING` | Explicit logging level override                                    |
 | `--verbose` / `-v`       | off (WARNING)       | Increase log verbosity; repeatable (`-v` = INFO, `-vv` = DEBUG)              |
@@ -309,8 +309,8 @@ while it was down):
 pm-scheduler --daily --on-close "pm-eod run --pending"
 ```
 
-The command runs in a separate process — the scheduler does not wait for it, so
-a slow or failing command can never delay tomorrow's timetable — and only one
+The command runs in a separate process (the scheduler does not wait for it, so
+a slow or failing command can never delay tomorrow's timetable) and only one
 runs at a time. A close that comes while the command is still running (for
 example the start-up run, still busy) starts it once more when it finishes,
 so no closed day is left waiting for a trigger that may never come. A
@@ -324,7 +324,7 @@ snapshot first. What `pm-eod` does is explained, from scratch, in
 An engine with sessions enabled always starts `CLOSED`. When `pm-engine`
 restarts during the day (a crash, a watchdog, an operator), a running
 `pm-scheduler` notices and brings it back to the phase the schedule says is
-current — after a restart at 10:00 the engine is reopened through
+current: after a restart at 10:00 the engine is reopened through
 `PRE_OPEN` and `OPENING_AUCTION` to `CONTINUOUS` within a second or so, and
 the day closes as scheduled:
 
@@ -357,27 +357,27 @@ on the way.
 
 With `--no-confirm` the scheduler hears nothing from the engine: it neither
 confirms transitions nor follows a restart, and it cannot tell where the
-engine is when it starts. It then assumes `CLOSED` — before the open it
+engine is when it starts. It then assumes `CLOSED`: before the open it
 sends the transitions due so far, after the close it sends nothing.
 
 ### Configuring the schedule
 
-A `schedule` section resolves to one schedule per day of the week — Monday
-through Sunday — plus an optional override for bank holidays. Each day (or
+A `schedule` section resolves to one schedule per day of the week (Monday
+through Sunday) plus an optional override for bank holidays. Each day (or
 the holidays entry) is either a block of all five transition times, or
 unconfigured, which means **CLOSED** that day: no transitions are sent and
 the market never leaves `CLOSED`.
 
 Two shortcuts avoid repeating the same five times for every day:
 
-- `weekdays:` — applies to Monday-Friday, for any of the five that isn't
+- `weekdays:`: applies to Monday-Friday, for any of the five that isn't
   individually overridden by a `mon:`..`fri:` block.
-- `weekend:` — applies to Saturday and Sunday, for either that isn't
+- `weekend:`: applies to Saturday and Sunday, for either that isn't
   individually overridden by `sat:`/`sun:`. `weekend:` and `sat:`/`sun:` are
-  **mutually exclusive** — specify one or the other, not both.
+  **mutually exclusive**: specify one or the other, not both.
 
-Every block that *is* present — `weekdays`, `weekend`, an individual
-`mon`..`sun`, or `holidays` — MUST define all five transition times
+Every block that *is* present (`weekdays`, `weekend`, an individual
+`mon`..`sun`, or `holidays`) MUST define all five transition times
 (`pre_open`, `opening_auction_start`, `continuous_start`,
 `closing_auction_start`, `closing_auction_end`). There is no per-key
 fallback: a partial block is a config error, not a partially-applied
@@ -485,8 +485,8 @@ transition times.
 
 Times are `HH:MM` in `locale.session_timezone` (default `Europe/Stockholm`).
 Naive `--start` values use this timezone too; an explicit UTC offset is converted
-to the session timezone. Any day left with no resolved schedule —
-not covered by `weekdays`/`weekend` and not individually specified —
+to the session timezone. Any day left with no resolved schedule (
+not covered by `weekdays`/`weekend` and not individually specified)
 defaults to **CLOSED**, exactly like an omitted `holidays:` block. See
 [Bank holidays and weekends](#bank-holidays-and-weekends) below for how the
 `holidays:` entry and the `locale.country` key interact.
@@ -504,7 +504,7 @@ sessions_enabled: true
    are rejected outside order-accepting session states.
 - `false`: session handling is disabled, `session.transition` messages are
    ignored by the engine, and the engine starts (and remains) in `CONTINUOUS`
-   state — all order types are accepted and matched immediately. This is also the
+   state: all order types are accepted and matched immediately. This is also the
    effective value when **no** config file is present at all (unrestricted mode).
 
 Use `sessions_enabled: false` when you want an always-open simulation without
@@ -523,11 +523,11 @@ decided in two steps, using the
 [`python-holidays`](https://pypi.org/project/holidays/) package:
 
 1. If the day is a bank holiday for the configured `locale.country`, the
-   `holidays:` entry applies — or CLOSED, if no `holidays:` block is
+   `holidays:` entry applies, or CLOSED, if no `holidays:` block is
    configured.
 2. Otherwise, the day's own entry from the weekly table applies (`mon`..`sun`,
    already resolved from `weekdays`/`weekend`/individual overrides as
-   described above) — or CLOSED, if that day has no resolved entry.
+   described above), or CLOSED, if that day has no resolved entry.
 
 ```yaml
 locale:
@@ -537,12 +537,12 @@ locale:
 - `locale.country` accepts either a country name (`"Sweden"`) or an ISO
   3166-1 alpha-2 code (`"SE"`).
 - `locale.country` selects the **holiday calendar** only. It does not set the
-  session timezone used to bucket daily statistics — that is
+  session timezone used to bucket daily statistics, that is
   `locale.session_timezone`, described under
   [The trading date](#the-trading-date).
 - If omitted, or if the value is not a country `python-holidays` recognizes,
   it **falls back to `"Sweden"`** and logs a warning.
-- Weekends are no longer forced CLOSED — a `weekend:` or `sat:`/`sun:` block
+- Weekends are no longer forced CLOSED: a `weekend:` or `sat:`/`sun:` block
   gives Saturday and/or Sunday their own schedule, the same as any weekday.
   Only a day with no resolved entry at all (weekday, weekend day, or holiday)
   is CLOSED.
@@ -551,9 +551,9 @@ Behavior when today resolves to CLOSED depends on the run mode:
 
 | Mode                     | Behavior on a CLOSED day                                                             |
 |---------------------------|---------------------------------------------------------------------------------------------|
-| Single-shot (default)     | Sends no transitions and exits immediately — today's schedule is skipped entirely.         |
+| Single-shot (default)     | Sends no transitions and exits immediately: today's schedule is skipped entirely.         |
 | `--daily`                 | Skips today, then sleeps through to the **next day that resolves to a schedule** (not just the next calendar day) before running the schedule again. |
-| `--now`                   | Unaffected — `--now` ignores wall-clock scheduling (and therefore schedule resolution) entirely, since it's intended for testing/demos. |
+| `--now`                   | Unaffected: `--now` ignores wall-clock scheduling (and therefore schedule resolution) entirely, since it's intended for testing/demos. |
 
 ```yaml
 locale:
@@ -570,15 +570,15 @@ locale:
 !!! note "Why this matters for `--daily`"
     Before per-day schedules existed, a scheduler left running continuously
     with `--daily` would happily drive `CLOSED → PRE_OPEN → … → CLOSED` on a
-    Sunday or on Christmas Day. A day with no resolved schedule — a weekend
+    Sunday or on Christmas Day. A day with no resolved schedule (a weekend
     with no `weekend:`/`sat:`/`sun:` block, or a bank holiday with no
-    `holidays:` block — is skipped, and the engine simply stays `CLOSED`
+    `holidays:` block) is skipped, and the engine simply stays `CLOSED`
     until the next day that does resolve to a schedule.
 
 ### Wall-clock re-checking
 
-Long waits — whether counting down to a scheduled transition time or sleeping
-overnight between trading days under `--daily` — are never slept out in a
+Long waits (whether counting down to a scheduled transition time or sleeping
+overnight between trading days under `--daily`) are never slept out in a
 single call. Instead, `pm-scheduler` wakes every **half second** and
 re-derives the remaining wait from the current local wall-clock time. This
 means a server time adjustment (NTP sync, manual clock change, DST) made
@@ -636,7 +636,7 @@ them, and a transition it did not apply is logged as a warning instead.
 poetry run pm-scheduler --now --delay 2 -v
 ```
 
-`-v` is needed to see the transition log below — like every other `pm-`
+`-v` is needed to see the transition log below: like every other `pm-`
 process, `pm-scheduler` is quiet by default (`WARNING` and above only); `-v`
 raises the level to `INFO`.
 
@@ -663,7 +663,7 @@ Output:
 `--daily --speed F` runs the scheduler on a simulated local clock that starts
 at `--start` (default: now) and runs F times faster than the wall clock. The
 schedule, weekends and bank holidays are resolved in simulated time, so a
-month of trading days passes in minutes — this is how the AI-trader swarm is
+month of trading days passes in minutes: this is how the AI-trader swarm is
 soak-tested. With `--speed 600`, a 09:00–16:05 day takes about 43 seconds and
 a 5-minute auction half a second.
 
@@ -683,14 +683,14 @@ minimising the leftover imbalance.
 
 Imagine plotting two curves:
 
-- **Cumulative demand** — for each candidate price $P$, how many shares are
+- **Cumulative demand**: for each candidate price $P$, how many shares are
   buyers willing to buy at $P$ or higher?  (Sum of all bid quantities where
   $\text{bid price} \geq P$.)
-- **Cumulative supply** — for each candidate price $P$, how many shares are
+- **Cumulative supply**: for each candidate price $P$, how many shares are
   sellers willing to sell at $P$ or lower?  (Sum of all ask quantities where
   $\text{ask price} \leq P$.)
 
-The equilibrium price sits where these two curves cross — the point where
+The equilibrium price sits where these two curves cross: the point where
 the most shares can change hands.
 
 ### Algorithm
@@ -698,7 +698,7 @@ the most shares can change hands.
 The engine computes the equilibrium price in $O(p)$ time, where $p$ is the
 number of distinct price levels on the book.
 
-#### Step 1 — Build cumulative quantity arrays
+#### Step 1: Build cumulative quantity arrays
 
 Let $B = \{b_1, b_2, \ldots\}$ be the set of distinct bid prices sorted
 **descending** (highest first), and $A = \{a_1, a_2, \ldots\}$ the set of
@@ -718,7 +718,7 @@ Because bids are sorted highest-first, $\text{cum\_buy}[b_i]$ gives the
 total bid quantity at prices $\geq b_i$.  Symmetrically,
 $\text{cum\_sell}[a_i]$ gives total ask quantity at prices $\leq a_i$.
 
-#### Step 2 — Evaluate every candidate price
+#### Step 2: Evaluate every candidate price
 
 The set of candidate prices is $C = B \cup A$ (every distinct price level on
 either side), sorted ascending.
@@ -741,7 +741,7 @@ $$
 \text{surplus}(P) = \bigl|\text{buy\_qty}(P) - \text{sell\_qty}(P)\bigr|
 $$
 
-#### Step 3 — Select the best price
+#### Step 3: Select the best price
 
 $$
 P^* = \arg\max_{P \in C} \text{exec\_qty}(P)
@@ -757,7 +757,7 @@ If multiple prices yield the same maximum $\text{exec\_qty}$, break ties by:
 If $\text{exec\_qty}(P^*) = 0$, there is no crossable interest and no
 uncross takes place.
 
-#### Step 4 — Determine imbalance
+#### Step 4: Determine imbalance
 
 At the chosen $P^*$:
 
@@ -812,10 +812,10 @@ Once the equilibrium price $P^*$ is determined, the engine sweeps the book:
 3. Repeat until no more crossable interest remains.
 4. Any remaining orders whose prices do NOT cross $P^*$ (surplus orders)
    stay on the book and participate in the next phase (typically continuous
-   trading).  They are not expired or cancelled — they simply did not get
+   trading).  They are not expired or cancelled: they simply did not get
    matched in the auction.
 
-All fills occur at the single equilibrium price — there is no price
+All fills occur at the single equilibrium price: there is no price
 improvement or slippage during the uncross.
 
 ### Published events
@@ -836,7 +836,7 @@ When an uncross completes, the engine publishes:
 
 This short walkthrough uses two terminals with `sessions_enabled: true` and an
 empty AAPL book (a `-nomm` example such as `s3-nominal-nomm`). Terminal 1
-runs `pm-admin --id OPS01` (a gateway configured with `role: ADMIN`) — the
+runs `pm-admin --id OPS01` (a gateway configured with `role: ADMIN`): the
 `SESSION|STATE=` command that advances the session is only available there, not
 in `pm-alf-console`.
 
@@ -865,7 +865,7 @@ expired if they did *not* fill.
     With only one bid (150.00) and one ask (149.50), both candidate prices
     (149.50 and 150.00) achieve the same maximum `exec_qty` (100) with the
     same surplus (0).  Per the tie-break rule (Step 3 above), the algorithm
-    picks the **lowest** of the tied candidate prices — 149.50 — not the
+    picks the **lowest** of the tied candidate prices (149.50) not the
     midpoint between the bid and ask.  EduMatcher's uncross always settles
     at one of the resting order prices, never an interpolated value.
 
@@ -873,19 +873,19 @@ expired if they did *not* fill.
 
 **In this book:**
 
-- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#session-schedule) — `schedule:` YAML keys, `locale.country`, and `sessions_enabled`
-- [Running the Engine](../../operator-setup/part-3-run/010-running-the-exchange.md) — the `--now` shortcut for rapid session cycling
-- [Risk Controls](040-risk-controls.md) — circuit-breaker resumption modes that re-use the uncross algorithm
-- [Closing the Day](../part-2-measure-and-close/100-closing-the-day.md) — settlement, statements and housekeeping after `CLOSED`
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#session-schedule): `schedule:` YAML keys, `locale.country`, and `sessions_enabled`
+- [Running the Engine](../../operator-setup/part-3-run/010-running-the-exchange.md): the `--now` shortcut for rapid session cycling
+- [Risk Controls](040-risk-controls.md): circuit-breaker resumption modes that re-use the uncross algorithm
+- [Closing the Day](../part-2-measure-and-close/100-closing-the-day.md): settlement, statements and housekeeping after `CLOSED`
 
 **Participant Guide:**
 
-- [Order Types](../../participant-guide/part-2-orders/020-order-types.md) — ATO and ATC time-in-force explained
+- [Order Types](../../participant-guide/part-2-orders/020-order-types.md): ATO and ATC time-in-force explained
 
 **Reference Manual:**
 
-- [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — how to start and configure `pm-scheduler`
+- [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): how to start and configure `pm-scheduler`
 
 **Protocols and Clients:**
 
-- [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — `session.state`, `auction.result`, and `order.expired` message formats
+- [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md): `session.state`, `auction.result`, and `order.expired` message formats

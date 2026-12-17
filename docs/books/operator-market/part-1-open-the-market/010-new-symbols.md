@@ -242,7 +242,7 @@ unchanged, and exits with code 1 (a usage error exits with 2).
     `pm-new-symbol` refuses in all of these cases. Run it again with
     `--discard-saved-state` (the engine must be stopped): once the edited
     file has passed validation, it removes exactly this symbol's saved state
-    and says what it removed — its entry in `book_stats.json`, its resting
+    and says what it removed: its entry in `book_stats.json`, its resting
     orders, and every resting combo with a leg in it, together with that
     combo's legs in other symbols (a combo is one order). Nothing else is
     touched. The heavy alternative, `pm-opctl-cli clear --state`, also

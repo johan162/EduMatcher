@@ -47,14 +47,14 @@ top-level keys. An unknown key, at any depth, is a `pm-cverifier` error
 reaches a running process. `pm-config-show -a` also lists unrecognised
 top-level keys of the file it shows.
 
-## Which Process Reads What
+## Which process reads what
 
 `engine_config.yaml` is one shared ref-data file, but no single process uses
 all of it. `pm-config-deploy` validates the whole file and runs each section's
 loader once, writing the resolved result to
 `<DATA_DIR>/ref_data/engine_config.json`; every process then reads only its own
 section(s) of that compiled file at startup. `pm-engine` is the only process
-that uses most of it — the gateway-specific blocks (`market_data_gateway`,
+that uses most of it: the gateway-specific blocks (`market_data_gateway`,
 `balf_gateway`, `post_trade_gateway`, `dc_gateway`, `log_server`,
 `alf_gateway`, `api_gateways`) are never touched by the engine itself. The
 loader modules in the table below are the ones `pm-config-deploy` runs for each
@@ -72,13 +72,13 @@ section.
 | `pm-monitor` | `monitor/config.py` | `monitor`, `locale.session_timezone`, `log_server.db_path` | Bind address and ports, health-judgement timings, retention and thresholds; the session timezone that defines "today"; the log database whose size it reports. Every beaconing process also reads `monitor` (`enabled`, `host`, `pull_port`, `beacon_interval_sec`) to know where and how often to send |
 | `pm-api-gwy` | `api_gateway/config.py` | `api_gateways` | Named REST/WebSocket gateway instances, API credentials, rate limits, and timeouts |
 | `pm-index` | `index/config_loader.py` (wraps `engine/config_loader.py`) | `indices`, `symbols.<SYM>.outstanding_shares`, `symbols.<SYM>.last_buy_price` / `last_sell_price` | Index definitions (constituents, base value, publish interval) and the per-constituent share counts / reference prices needed to seed each index at startup |
-| `pm-scheduler` | `scheduler/main.py` | `schedule`, `locale.country` | Session-phase transition times — re-reads the same block `pm-engine` reads, but as an independent process so the schedule can be driven or tested externally — plus the country used to skip weekends and bank holidays |
+| `pm-scheduler` | `scheduler/main.py` | `schedule`, `locale.country` | Session-phase transition times (re-reads the same block `pm-engine` reads, but as an independent process so the schedule can be driven or tested externally) plus the country used to skip weekends and bank holidays |
 
 !!! note "Tooling reads everything"
     `pm-cverifier` and `pm-config-show` are the exceptions: the linter parses
     and cross-validates the whole file, and the viewer displays all of it,
     including sections no runtime process consumes on its own. Neither is a
-    "reader" in the operational sense above — see
+    "reader" in the operational sense above: see
     [Verify Configs with `pm-cverifier`](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#verify-configs-with-pm-cverifier) and
     [Inspect Configs with `pm-config-show`](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show).
 
@@ -293,7 +293,7 @@ If you prefer to generate this block instead of writing it by hand,
 `pm-engine`; it is consumed by the BALF binary TCP gateway process.
 
 Gateway identities and disconnect behaviour are read from the existing
-`participants` list — no separate credentials block is needed.
+`participants` list: no separate credentials block is needed.
 
 Minimal example:
 
@@ -323,7 +323,7 @@ balf_gateway:
 | `port` | `5560` | TCP listen port |
 | `heartbeat_interval_sec` | `1` | Seconds between server-initiated `HEARTBEAT` frames when no other outbound traffic |
 | `heartbeat_timeout_sec` | `5` | Disconnect session if no inbound traffic arrives within this window |
-| `idle_timeout_sec` | `30` | Accepted but currently unused by the gateway runtime — only `heartbeat_timeout_sec` drives idle-session disconnects. Reserved for future use. |
+| `idle_timeout_sec` | `30` | Accepted but currently unused by the gateway runtime, only `heartbeat_timeout_sec` drives idle-session disconnects. Reserved for future use. |
 | `auth_timeout_sec` | `10` | Hard-close unauthenticated connections if `LOGON` is not completed within this window |
 | `max_connections` | `64` | Maximum simultaneous TCP connections |
 | `max_client_queue` | `10000` | Per-client outbound frame buffer depth before `SLOW_CLIENT` disconnect |
@@ -343,7 +343,7 @@ client-facing documentation.
 `pm-dc-gwy` reads an optional top-level `dc_gateway` block from the same
 `engine_config.yaml` file. This block is not consumed by `pm-engine`; it is
 consumed by the drop-copy TCP relay process itself. Gateway identities and
-roles are read from the existing `participants` list — no separate
+roles are read from the existing `participants` list: no separate
 credentials block is needed. This block has no `enabled` key.
 
 Minimal example (every value shown is the default):
@@ -371,7 +371,7 @@ dc_gateway:
 
 The drop-copy source address the gateway relays from (`tcp://127.0.0.1:5557`,
 the engine's drop-copy `PUB` socket) is **not** configurable through this
-block — use `pm-dc-gwy --engine-dc-pub` to point at a non-default engine
+block: use `pm-dc-gwy --engine-dc-pub` to point at a non-default engine
 address for one run.
 
 If you prefer to generate this block instead of writing it by hand,
@@ -548,19 +548,19 @@ log_server:
 
 | Field | Default | Description |
 |-------|---------|-------------|
-| `enabled` | `true` | Master switch — lets `pm-log-srv` refuse to accept connections when set to `false` |
+| `enabled` | `true` | Master switch: lets `pm-log-srv` refuse to accept connections when set to `false` |
 | `name` | `log-srv01` | Server name echoed in the LALF `WELCOME.SRV` field |
 | `bind_address` | `0.0.0.0` | TCP listen interface (`127.0.0.1` for loopback-only) |
 | `port` | `5600` | TCP listen port for LALF clients |
 | `db_path` | `data/log.db` | SQLite database path where `log_events`/`processes`/`server_stats` are stored |
 | `retention_days` | `30` | Prune `log_events` rows older than this many days, once per hour; `null` (or `--retention-days 0`) means unbounded retention |
-| `max_message_bytes` | `65536` | Maximum `LOG` payload size before truncation — oversized messages are truncated and stored, never dropped |
+| `max_message_bytes` | `65536` | Maximum `LOG` payload size before truncation: oversized messages are truncated and stored, never dropped |
 | `max_client_queue` | `10000` | Uncommitted-row backlog above which the server stops reading from clients (TCP backpressure); also caps one client's unread replies |
 | `write_batch_size` | `50` | Maximum rows per SQLite transaction in the background writer thread |
 | `write_batch_interval_ms` | `100` | Maximum time between writer-thread flushes, whichever comes first with `write_batch_size` |
 | `heartbeat_interval_sec` | `5` | How often a connected client must send something (`LOG` or `HB`) to stay alive; the server disconnects after 2× this interval of silence and advertises the value to clients in `WELCOME.HBINT` (the server itself never sends `HB`). Doubles as the publish interval for the LALF-PS `log.server_state` tick |
 
-### LALF-PS fields — the ZeroMQ log-distribution interface
+### LALF-PS fields: the ZeroMQ log-distribution interface
 
 Everything above configures how logging gets *in* to `pm-log-srv`. The
 fields below configure how it gets back *out*: `pm-log-srv` also binds a
@@ -601,8 +601,8 @@ log_server:
 | `max_pending_rows` | `20000` | Per-subscription stream buffer cap. A subscriber that is alive but too slow loses its oldest buffered rows rather than growing the server without bound |
 | `pub_sndhwm` | `10000` | ZeroMQ send high-water mark on the `PUB` socket |
 
-`pm-log-srv` therefore occupies a contiguous three-port block —
-`5600`/`5601`/`5602` by default — and all three must be different. It
+`pm-log-srv` therefore occupies a contiguous three-port block (
+`5600`/`5601`/`5602` by default) and all three must be different. It
 refuses to start otherwise, and `pm-cverifier` reports the condition as
 `S102` before you ever get there. `pm-cverifier` also cross-checks the two
 LALF-PS ports against every other configured listener (`M018`) and rejects
@@ -611,16 +611,16 @@ a `max_lease_sec` below `lease_sec` (`S103`).
 Every CLI flag on `pm-log-srv` (`--host`, `--port`, `--db`,
 `--retention-days`, `--max-message-bytes`, `--pub-port`, `--pull-port`,
 `--lease-sec`, `--no-pubsub`) overrides the corresponding config field for
-that invocation only — the same CLI-flag-over-config precedence every other
+that invocation only: the same CLI-flag-over-config precedence every other
 `pm-*` process uses.
 
 If you prefer to generate this block instead of writing it by hand,
 `pm-config-gen` can emit it with `--log-server` and the associated
-`--log-server-*` options — see "Log server options" and "Log server LALF-PS
+`--log-server-*` options: see "Log server options" and "Log server LALF-PS
 options" in
 [Generate Configs with pm-config-gen](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#generate-configs-with-pm-config-gen).
 
-### `log_server.client` — read by every other process
+### `log_server.client`: read by every other process
 
 The optional `client` mapping inside `log_server` is not read by `pm-log-srv`
 itself but by every other `pm-*` process, to configure how it ships its own
@@ -685,12 +685,12 @@ monitor:
 (`M029` band order, `M030` `hung_after_sec` above the interval, `M031` `host`
 reaching `bind_address`) and the two ports against every other listener
 (`M018`, counted even when the block is absent). `pm-config-gen` writes the
-block with `--monitor` and the `--monitor-*` options — see "Monitor options"
+block with `--monitor` and the `--monitor-*` options: see "Monitor options"
 in
 [Generate Configs with pm-config-gen](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#generate-configs-with-pm-config-gen).
 
 
-## Engine Behavior Flags
+## Engine behavior flags
 
 ### `sessions_enabled`
 
@@ -915,8 +915,8 @@ participants:
       ALF console, or the REST API gateway each carry their own optional
       per-order `SMP=` field (see the `NEW` command in
       [ALF Protocol](../../protocols-and-clients/part-2-specifications/010-alf.md)). If the client sends an
-      explicit `SMP=` — including `SMP=NONE`, a deliberate request to allow
-      self-trades — that value is always honoured as-is. Only when the
+      explicit `SMP=` (including `SMP=NONE`, a deliberate request to allow
+      self-trades) that value is always honoured as-is. Only when the
       client omits `SMP=` entirely does the engine fall back to this
       gateway's `smp_action` (or the inherited `participant_defaults.smp_action`),
       and finally to `NONE` if neither is configured.
@@ -960,7 +960,7 @@ flat-field names `mm_max_spread_ticks` and `mm_min_qty` there.
 gateways can send exchange-wide circuit-breaker halt/resume commands.
 
 
-## Market-Maker Obligation Defaults
+## Market-maker obligation defaults
 
 `mm_obligation_defaults` defines quote-quality policy inherited by market-maker
 gateways.
@@ -1012,7 +1012,7 @@ Only symbols declared under `symbols` are accepted by the configured engine.
     Treat each symbol as an **initial listing (IPO)**: you set its opening
     reference price, issued shares, and (when a market maker is configured) its
     opening quote up front, and those values seed the book and both risk-control
-    references. The symbol universe is fixed at startup — the engine does
+    references. The symbol universe is fixed at startup: the engine does
     **not** support adding symbols intra-day. See
     [Adding or Removing Symbols](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#adding-or-removing-symbols) and
     [Risk Controls - Day one (IPO) behaviour](../../operator-market/part-1-open-the-market/040-risk-controls.md#day-one-ipo-behaviour).
@@ -1044,26 +1044,26 @@ null.
 ### Mandatory Fields
 
 None of `tick_decimals`, `level`, `last_buy_price`, `last_sell_price`, `collar`,
-or `circuit_breaker` are ever mandatory — each has a built-in default or is
+or `circuit_breaker` are ever mandatory: each has a built-in default or is
 simply left inactive when omitted. Two fields become mandatory, but only under
 specific conditions:
 
-- **`market_maker_quotes`** — becomes mandatory (must be a non-empty list) for
+- **`market_maker_quotes`**: becomes mandatory (must be a non-empty list) for
   *every* symbol as soon as any `participants` entry has `role: MARKET_MAKER`,
   unless the top-level `require_mm_seed_quotes` is explicitly set to `false`
   (default `true`). With `require_mm_seed_quotes: false`, a `MARKET_MAKER`
   gateway may exist with no `market_maker_quotes` entries at all. If no
   `MARKET_MAKER` gateway is configured, this field can be omitted for every
   symbol regardless of `require_mm_seed_quotes`.
-- **`outstanding_shares`** — becomes mandatory (must be a positive integer)
+- **`outstanding_shares`**: becomes mandatory (must be a positive integer)
   only for symbols listed in an `indices[].constituents` entry (see
   [Configuring `pm-index`](#configuring-pm-index)). A symbol not referenced by
   any index does not need `outstanding_shares`.
 
-### Collar Reference Price Selection
+### Collar reference price selection
 
 When a symbol ends up with an active collar (via `symbols.<SYMBOL>.collar`,
-its `level`, or `risk_controls.default_level` — see
+its `level`, or `risk_controls.default_level`: see
 [Risk Controls and Collars](#risk-controls-and-collars)), the engine derives
 the collar's static-band `reference_price` at startup as follows:
 
@@ -1079,10 +1079,10 @@ the collar's static-band `reference_price` at startup as follows:
 4. Otherwise, fall back to the config file's `last_buy_price`.
 5. Otherwise, fall back to the config file's `last_sell_price`.
 6. If none of the above are set, the collar is still parsed but is **not**
-   activated for that symbol — no collar check runs for it at all, even
+   activated for that symbol: no collar check runs for it at all, even
    though `enforce_collars: true` and a `collar`/`level` section are present.
 
-In short: **persisted `book_stats.json` prices always take precedence over the
+**Persisted `book_stats.json` prices always take precedence over the
 `last_buy_price` / `last_sell_price` seed values in `engine_config.yaml`**, so
 the collar tracks the most recently known trading price instead of a
 config value that may go stale as the session progresses. This uses the same
@@ -1100,7 +1100,7 @@ Symbol not configured: UNKNOWN
 ```
 
 
-## Risk Controls and Collars
+## Risk controls and collars
 
 `risk_controls` defines reusable collar levels.
 
@@ -1265,8 +1265,8 @@ Validation rules:
 - `reference_window_ns` is converted to integer nanoseconds
 
 A halt has no resumption setting, and deliberately so. The halt period *is* a
-reopening auction's call phase — LIMIT orders are accepted and rest, market
-and immediate-or-cancel orders are rejected, and no matching runs — so every
+reopening auction's call phase (LIMIT orders are accepted and rest, market
+and immediate-or-cancel orders are rejected, and no matching runs) so every
 halt ends in an uncross at the equilibrium price. Resuming without one would
 restart continuous matching on a book that had been accumulating crossed
 interest for the whole halt.
@@ -1297,7 +1297,7 @@ Circuit breakers may appear under `circuit_breaker_defaults` or under
 | `levels.<LEVEL>.halt_duration_ns` |                           No | Positive integer nanoseconds or null | Null                                               |
 
 
-## Market-Maker Quote Seeds
+## Market-maker quote seeds
 
 `market_maker_quotes` create linked bid/ask quote legs at engine startup and at
 every `PRE_OPEN`. The configured prices are the first day's: once the symbol
@@ -1342,12 +1342,12 @@ restored on the next start. `seed_once: true` skips injection when the gateway
 already has a restored live quote on the symbol; a quote that was fully traded
 away or expired is not restored, so its seed fires again. `seed_once: false`
 injects on every startup, replacing any restored quote. At every `PRE_OPEN` the
-engine seeds again each pair with no live quote — typically the `DAY` quotes the
-close ended — and leaves a live quote alone whatever `seed_once` says. See
+engine seeds again each pair with no live quote (typically the `DAY` quotes the
+close ended) and leaves a live quote alone whatever `seed_once` says. See
 [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md).
 
 
-## Startup Market-Maker Combo Seeds
+## Startup market-maker combo seeds
 
 `market_maker_combos` inject combo orders at startup and at every `PRE_OPEN`
 (unless the seed combo is still live), through the same combo path used by live
@@ -1399,7 +1399,7 @@ Leg fields:
 Combo leg values are passed to `ComboLeg.from_dict()`, so these are the only leg
 fields used by current config parsing. Unlike quote seeds, combo legs do not
 include a `gateway_id`; startup combo ownership is assigned by the engine's combo
-seed path — that combo-level `gateway_id` is what an omitted `smp_action` falls
+seed path, that combo-level `gateway_id` is what an omitted `smp_action` falls
 back through.
 
 Prefer `tif: DAY` for repeatable demo seeds. `GTC` combo seeds can interact with
@@ -1431,13 +1431,13 @@ schedule:
 |-------------|---------:|------------------------------------------------|
 | `weekdays`  |       No | Monday-Friday, for any day not overridden below |
 | `mon`..`fri`|       No | One weekday, overriding `weekdays` for that day |
-| `weekend`   |       No | Saturday and Sunday — mutually exclusive with `sat`/`sun` |
+| `weekend`   |       No | Saturday and Sunday: mutually exclusive with `sat`/`sun` |
 | `sat`, `sun`|       No | One weekend day, overriding `weekend` for that day |
 | `holidays`  |       No | Bank holidays for the configured `locale.country` |
 
 Every block that is present MUST define all five transition times
 (`pre_open`, `opening_auction_start`, `continuous_start`,
-`closing_auction_start`, `closing_auction_end`) — there is no per-key
+`closing_auction_start`, `closing_auction_end`): there is no per-key
 fallback for a partial block. A day with nothing resolved for it (not
 `weekdays`/`weekend` and not individually specified) is CLOSED. If no usable
 `schedule` section is present at all, `pm-scheduler` uses built-in defaults
@@ -1461,10 +1461,10 @@ locale:
 
 `locale` is a top-level key, a sibling of `schedule`, grouping the two facts
 about where this exchange is: its country and its session timezone. Both
-sub-fields are optional and independent of each other — setting one does not
+sub-fields are optional and independent of each other: setting one does not
 change the other's default or validation.
 
-`locale.country` — `pm-scheduler` uses it to decide, for a given calendar
+`locale.country`: `pm-scheduler` uses it to decide, for a given calendar
 day, whether the `holidays:` block applies (see the table above), using the
 [`python-holidays`](https://pypi.org/project/holidays/) package to resolve
 the holiday calendar.
@@ -1474,7 +1474,7 @@ the holiday calendar.
 | Accepted forms | Country name (`"Sweden"`) or ISO 3166-1 alpha-2 code (`"SE"`) |
 | Default when omitted | `"Sweden"` |
 | Behavior on an unrecognized value | Falls back to `"Sweden"` and logs a warning |
-| Weekends | No longer forced CLOSED — `weekend:`/`sat:`/`sun:` can give them their own schedule, same as any weekday |
+| Weekends | No longer forced CLOSED: `weekend:`/`sat:`/`sun:` can give them their own schedule, same as any weekday |
 
 Under `--daily`, a CLOSED day is skipped and the scheduler sleeps through to
 the next day that resolves to a schedule, rather than the next calendar day.
@@ -1483,7 +1483,7 @@ no transitions and exits if today is CLOSED. See
 [Session Scheduling → Bank holidays and weekends](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#bank-holidays-and-weekends)
 for the full behavior breakdown by run mode.
 
-`locale.session_timezone` — the IANA timezone (e.g. `"Europe/Stockholm"`,
+`locale.session_timezone`: the IANA timezone (e.g. `"Europe/Stockholm"`,
 `"UTC"`) used to decide which calendar date, in that timezone, a
 UTC-timestamped event falls into. `pm-stats` and `pm-clearing` both read it
 from the *compiled* config to bucket events into trading days; neither takes
@@ -1493,7 +1493,7 @@ a `--timezone` CLI flag any more.
 |---|---|
 | Accepted forms | `"UTC"` or any IANA timezone name recognized by `zoneinfo` |
 | Default when omitted | `"Europe/Stockholm"` |
-| Behavior on an unrecognized value | Rejected — the process refuses to start |
+| Behavior on an unrecognized value | Rejected: the process refuses to start |
 
 Both `pm-stats` and `pm-clearing` persist the timezone name they first run
 with and refuse to start if the configured value later contradicts what is
@@ -1570,7 +1570,7 @@ Ranges use mathematical interval notation: `(a, b)` is open (exclusive),
 
 ---
 
-### `participants[]` — gateway entry fields
+### `participants[]`: gateway entry fields
 
 | Field                   | Type        | Required | Default                                                           | Allowed values / range                                                  | Constraint                                 |
 |-------------------------|-------------|---------:|-------------------------------------------------------------------|-------------------------------------------------------------------------|--------------------------------------------|
@@ -1627,7 +1627,7 @@ Ranges use mathematical interval notation: `(a, b)` is open (exclusive),
 |----------|---------|---------:|---------|------------------------|----------------------------------------------------------|
 | `collar` | mapping |       No | `{}`    | See collar fields      | Must be a mapping; `circuit_breaker` sub-key is rejected |
 
-### Collar fields — in `risk_controls.levels.<LEVEL>.collar` or `symbols.<SYMBOL>.collar`
+### Collar fields: in `risk_controls.levels.<LEVEL>.collar` or `symbols.<SYMBOL>.collar`
 
 | Field              | Type  | Required | Default | Allowed values / range | Constraint                                                          |
 |--------------------|-------|---------:|---------|------------------------|---------------------------------------------------------------------|
@@ -1646,7 +1646,7 @@ Ranges use mathematical interval notation: `(a, b)` is open (exclusive),
 
 ### `circuit_breaker_defaults.reopening` and `symbols.<SYMBOL>.circuit_breaker.reopening` fields
 
-Governs how a circuit-breaker halt ends — see
+Governs how a circuit-breaker halt ends: see
 [Risk Controls - Automated Corridor Expansion](../../operator-market/part-1-open-the-market/040-risk-controls.md#automated-corridor-expansion-ace).
 
 | Field | Type | Required | Default | Allowed values / range | Constraint |
@@ -1692,7 +1692,7 @@ symbol has no breaker):
 | `circuit_breaker` | mapping | No | — | See circuit-breaker fields | `levels` subkey merged over defaults; other keys replace |
 | `market_maker_quotes` | list | No | `[]` | List of quote seed mappings | Required (non-empty) if any `MARKET_MAKER` gateway is configured, unless `require_mm_seed_quotes: false` (see [Mandatory Fields](#mandatory-fields)) |
 | `outstanding_shares` | int | No | `null` | Positive integer | Required if the symbol is listed in an `indices[].constituents` entry (see [Mandatory Fields](#mandatory-fields)) |
-| `order_limits` | mapping | No | — | See below | Rejected at `risk_controls.levels.<LEVEL>` — set per symbol only |
+| `order_limits` | mapping | No | — | See below | Rejected at `risk_controls.levels.<LEVEL>`: set per symbol only |
 
 ### `symbols.<SYMBOL>.order_limits` fields
 
@@ -1769,7 +1769,7 @@ individual `mon`..`sun` key) is:
 | `closing_auction_start` | str | Yes, if the block is present | — | `"HH:MM"` (local server time) |
 | `closing_auction_end` | str | Yes, if the block is present | — | `"HH:MM"` (local server time) |
 
-A day block with any of the five keys missing is rejected — there is no
+A day block with any of the five keys missing is rejected: there is no
 per-key default once a block is present at all. A day (or `holidays`) with no
 block resolved for it is CLOSED. `weekend` and an individual `sat`/`sun` key
 present together is also rejected.

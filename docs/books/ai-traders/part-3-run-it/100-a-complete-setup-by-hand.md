@@ -6,8 +6,8 @@
     - Run the whole simulation straight on your machine, without containers
     - Name every process it runs and what each one is for
     - Find every file it reads and writes
-    - Make your own variant of the simulation — other symbols, other traders,
-      another market model — and run it
+    - Make your own variant of the simulation (other symbols, other traders,
+      another market model) and run it
 
     **Prerequisites**: Python 3.14 and `pipx`
     ([Quick Start: Install and Start](../../quick-start/part-1-see-it-run/020-install-and-start.md)
@@ -56,7 +56,7 @@ pm-opctl-cli list
 ```
 
 prints one row per process; all should be `running` within half a minute.
-If `mm-bot` shows `dead`, it started before the engine was ready — answer
+If `mm-bot` shows `dead`, it started before the engine was ready: answer
 `y` when `list` offers to restart it (the container does this by itself).
 
 !!! note "Time zone"
@@ -189,8 +189,7 @@ pm-opctl-cli init          # writes $EDUMATCHER_DATA_DIR/emo-config.yaml
 ```
 
 In `emo-config.yaml`, find the `ai-sim` profile's `ai-swarm` entry and
-change its `--swarm` path to `~/my-sim/swarm.yaml` (spelled out in full —
-`/home/you/my-sim/swarm.yaml`). From now on `pm-opctl-cli` uses that file's
+change its `--swarm` path to `~/my-sim/swarm.yaml` (spelled out in full as `/home/you/my-sim/swarm.yaml`). From now on `pm-opctl-cli` uses that file's
 profiles instead of the built-in ones; the market maker's flags, the
 retention of `pm-stats` and everything else are yours to edit there too.
 

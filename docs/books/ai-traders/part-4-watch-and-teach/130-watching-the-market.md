@@ -55,8 +55,7 @@ Pick a symbol and watch for a minute:
 Students log in with their desk keys
 ([Ten-Minute Start](../part-1-start-here/020-ten-minute-start.md#open-the-browser-applications))
 and trade like any participant: their orders meet the AI traders' orders in
-the same books. Logged in as `OPS01` you get the operator's screens —
-session control, halts, the kill switch — the same as on any exchange. Use
+the same books. Logged in as `OPS01` you get the operator's screens (session control, halts, the kill switch) the same as on any exchange. Use
 them carefully on a market that is meant to keep running: a halted symbol
 stays halted until you resume it.
 
@@ -226,5 +225,5 @@ refused.
   [the Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md),
   [the Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md),
   [the Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md)
-- [AI Traders & News](../../training-guide/140-ai-traders.md) — classroom exercises
-- [Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md#logs-and-daily-summaries) — the swarm's logs and summaries in full
+- [AI Traders & News](../../training-guide/140-ai-traders.md): classroom exercises
+- [Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md#logs-and-daily-summaries): the swarm's logs and summaries in full

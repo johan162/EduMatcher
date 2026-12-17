@@ -12,7 +12,7 @@
     - Which traders need the market model (`pm-market-sim`) and why
 
     **Prerequisites**: [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md),
-    [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — AI
+    [ALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md): AI
     traders log on through `pm-alf-gwy` like any ALF client, so their IDs must
     be participants in the deployed configuration.
 
@@ -23,7 +23,7 @@
 | Process | Purpose |
 |---|---|
 | `pm-ai-trader` | One AI trader, logged on as one participant |
-| `pm-ai-swarm` | Many AI traders — tens to hundreds — in a few worker processes, each trader logged on as its own participant |
+| `pm-ai-swarm` | Many AI traders, tens to hundreds, in a few worker processes, each trader logged on as its own participant |
 
 An AI trader is a participant like a student desk. It logs on to
 `pm-alf-gwy` with its own ID (`AI001`, `AI002`, …, role `TRADER`), sends its
@@ -98,7 +98,7 @@ TRAILING_STOP, OCO, COMBO; DAY, GTC, ATO, ATC.
 The `value` and `news` strategies trade on what
 [`pm-market-sim`](../../operator-market/part-2-measure-and-close/090-market-model.md)
 publishes: a hidden *true value* per symbol, and news. Without it running,
-`value-investor`, `institutional` and `news-trader` stand idle — they log on
+`value-investor`, `institutional` and `news-trader` stand idle: they log on
 but send nothing. The true values never reach students: only the AI traders,
 `pm-mm-bot --anchor-sim` and ADMIN keys see them. The headlines are public.
 
@@ -199,16 +199,16 @@ one line a minute:
 `actions` counts new orders and cancels. A trader whose orders keep being
 refused pauses itself for a few seconds (the *reject breaker*); a cancel that
 lost the race with a fill, or an order that was still in flight when the market
-closed, an auction ended or a halt began, does not count. After each close the swarm writes a summary per trader — orders,
-fills, position, P&L — see the runbook.
+closed, an auction ended or a halt began, does not count. After each close the swarm writes a summary per trader (orders,
+fills, position, P&L) see the runbook.
 
 ---
 
 ## See also
 
-- [How the AI Traders Decide](020-how-the-bots-decide.md) — strategies, execution styles, tempo and risk in detail
-- [Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md) — the operator's runbook
-- [The Market Model (`pm-market-sim`)](../../operator-market/part-2-measure-and-close/090-market-model.md) — true values and news
-- [The Market-Maker Bot (`pm-mm-bot`)](../part-3-market-making/030-the-market-maker-bot.md) — liquidity for the AI traders to trade against
+- [How the AI Traders Decide](020-how-the-bots-decide.md): strategies, execution styles, tempo and risk in detail
+- [Running the AI-Trader Swarm](../../operator-setup/part-3-run/030-ai-trader-swarm.md): the operator's runbook
+- [The Market Model (`pm-market-sim`)](../../operator-market/part-2-measure-and-close/090-market-model.md): true values and news
+- [The Market-Maker Bot (`pm-mm-bot`)](../part-3-market-making/030-the-market-maker-bot.md): liquidity for the AI traders to trade against
 - [Order Types](../part-2-orders/020-order-types.md)
-- [AI Traders & News](../../training-guide/140-ai-traders.md) — classroom exercises
+- [AI Traders & News](../../training-guide/140-ai-traders.md): classroom exercises

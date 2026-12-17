@@ -1,4 +1,4 @@
-# Trader Information Terminal — "TapeDeck" (`pm-terminal`)
+# Trader Information Terminal: "TapeDeck" (`pm-terminal`)
 
 !!! note "Learning objectives"
     After reading this page you will understand:
@@ -45,8 +45,8 @@ API gateway (`pm-api-gwy`) for charts, previous close, index history, company
 profiles and recorded news. With only the first, live prices tick but this
 REST-backed content is unavailable.
 
-How to install, start and configure TapeDeck — on its own, on a separate
-display server, or for development — is in the Operator's Guide chapter
+How to install, start and configure TapeDeck (on its own, on a separate
+display server, or for development) is in the Operator's Guide chapter
 [Deploying TapeDeck](../../operator-setup/part-1-install-and-deploy/040-deploying-tapedeck.md).
 
 ## A tour of the interface
@@ -59,11 +59,11 @@ shows the symbol and halt counts, CALF connection and last-tick age.*
 
 ### Top bar
 
-A single row (not a collapsible sidebar — seven destinations is small enough
+A single row (not a collapsible sidebar: seven destinations is small enough
 for one row, and a data-dense terminal wants its horizontal space for
 numbers, not navigation chrome) holding:
 
-- **`MarketSim pm-terminal v<version>`** — the app name and the release it
+- **`MarketSim pm-terminal v<version>`**: the app name and the release it
   was built from.
 - The seven view tabs: **Overview**, **Symbol**, **Index**, **Tape**,
   **Movers**, **Session**, **News**.
@@ -77,10 +77,10 @@ numbers, not navigation chrome) holding:
   reduced four-column Overview, while Standard and Dense show the full
   columns. Every route remains available. It persists to the browser's
   `localStorage`, so a different browser or profile starts on **Standard**.
-- A **theme** toggle (dark by default — the working default for a trading
-  screen — with a full light palette for bright rooms and projectors).
-- A **settings** cog holding **Font size** — XS, S, M, L, XL or XXL, XS by
-  default — which scales the whole page, for a projector or a screen read
+- A **theme** toggle (dark by default, the working default for a trading
+  screen, with a full light palette for bright rooms and projectors).
+- A **settings** cog holding **Font size** (XS, S, M, L, XL or XXL, XS by
+  default) which scales the whole page, for a projector or a screen read
   from across a room. It is independent of density, persists to the
   browser's `localStorage`, and (as the popover says) works in Chrome and
   Safari only.
@@ -96,7 +96,7 @@ and **the age of the last market-data tick**. The session phase, next
 scheduled phase and exchange-local clock are shown separately in the top bar.
 
 !!! note "Connection state and data age are two different readings, on purpose"
-    "CALF connected" only says the pipe is open — it says nothing about
+    "CALF connected" only says the pipe is open: it says nothing about
     whether anything is actually coming down it, and a feed that has gone
     silent behind a healthy socket is exactly the failure a reader most needs
     to catch. The status strip shows both: connection state, and separately,
@@ -115,39 +115,38 @@ Key behaviors:
 
 - **Auto-paging.** Rows are split into pages sized to fit the viewport
   (`⚙` control offers 3s/5s/8s/15s/30s dwell times, or a density-based
-  default), so the grid never needs to scroll — useful for an unattended
+  default), so the grid never needs to scroll: useful for an unattended
   display with no mouse. Hovering the grid, sorting a column, or typing in
   the symbol search **suspends** auto-advance (a reader who is actively
   interacting with the board should not have it slide out from under them);
   the manual `‹`/`›`/pause controls keep working regardless.
 - **Every row stays live on every page.** Paging is purely a rendering
-  concern — the bridge already holds one wildcard subscription covering
+  concern: the bridge already holds one wildcard subscription covering
   every symbol, so there is no per-page subscribe/unsubscribe to do, and
   numbers on a page you are not currently viewing never go stale.
-- **Sortable columns** and a **type-ahead symbol search** — both narrow/order
+- **Sortable columns** and a **type-ahead symbol search**: both narrow/order
   what is shown without touching the underlying subscription.
 - **Watchlist.** Click the `☆` next to any symbol to pin it; the
   `All`/`☆ Watchlist` toggle switches the grid between paging through every
   symbol and paging through only pinned ones. This is client-only,
-  `localStorage`-persisted state — there is no server-side watchlist and
+  `localStorage`-persisted state: there is no server-side watchlist and
   nothing to log into.
 - **Quick symbol inspection.** Click a row to open its order-book drawer:
   the Overview tab shows the current quote and today's trading activity; the
   Company tab shows the company's profile, valuation and financials. Use
   **Symbol detail** for the full chart and optional depth ladder.
-- **A row fades after a configurable silence threshold** (`fade …` control —
-  choices from 1 minute to 1 hour, or off). The right value is a property of
+- **A row fades after a configurable silence threshold** (`fade …` control: choices from 1 minute to 1 hour, or off). The right value is a property of
   the exchange, not of the terminal: a busy, liquid book and a thin classroom
   exchange want very different thresholds, so it is exposed rather than
   hardcoded.
 - **During a call auction phase**, the quote columns (`Bid`/`Ask`) are
   replaced by auction-indicative columns (indicative uncross price/quantity,
-  imbalance) for symbols currently in an opening or closing auction — a call
+  imbalance) for symbols currently in an opening or closing auction: a call
   phase is a different kind of market, not a display preference, so the grid
   follows it automatically rather than offering a toggle.
 - **Not-executable banners.** When the whole board is outside continuous
   trading (closed, or in a call auction), a banner says so explicitly rather
-  than merely dimming the numbers — the prices and volumes shown remain an
+  than merely dimming the numbers: the prices and volumes shown remain an
   accurate record, they are just not currently tradable. A separate banner
   appears if the previous-close lookup failed (percentage change is then
   measured from today's open instead, and marked with a small `*`) or if the
@@ -167,8 +166,7 @@ is separate from the live CALF quote stream.*
 ### Symbol Detail
 
 The deep-dive view for one instrument: a candlestick + midpoint chart, a
-values table, and an optional depth ladder. Large-screen only, by design —
-there is no responsive mobile layout.
+values table, and an optional depth ladder. Large-screen only, by design: there is no responsive mobile layout.
 
 ![Symbol Detail for MSFT on the 1D preset, with the Depth toggle on.](../../../assets/terminal-gui/terminal-symbol-detail.png)
 
@@ -186,7 +184,7 @@ distance from the touch, which shows at a glance that the levels around
 - **Chart.** Time-window presets (`1D`/`5D`/`1M`/`3M`/`YTD`/`All`/`Live`),
   free-form drag-zoom, and two independently toggleable series: OHLC
   candlesticks (built from historical bars, with the live-forming bar updated
-  in place from CALF `TRADE` prints) and a spliced midpoint line — a coarser,
+  in place from CALF `TRADE` prints) and a spliced midpoint line: a coarser,
   15-minute-resolution historical segment giving way to a tick-by-tick live
   segment from CALF `TOP`, drawn in a slightly muted style where it is the
   coarser data. A reference line for the previous close is always drawn, and
@@ -198,7 +196,7 @@ distance from the touch, which shows at a glance that the levels around
   imbalance) that distinguishes an opening/closing auction, a
   circuit-breaker **reopening** auction, and a startup/recovery uncross by
   name, rather than calling all three "auction uncrossed." A halted symbol
-  expands to show the circuit-breaker detail — trigger level, trigger and
+  expands to show the circuit-breaker detail: trigger level, trigger and
   reference price, and a **corridor bar** showing the price band the symbol
   may reopen inside, with the last indicative price marked against it. This
   is the visual explanation of *why* a halt is still running: if the marker
@@ -209,23 +207,22 @@ distance from the touch, which shows at a glance that the levels around
   the toggle on. It is off by default on purpose: unlike `OHLC`/`Midpoint`,
   which reuse subscriptions the bridge already holds for every symbol,
   turning Depth on causes the bridge to open a brand-new per-symbol CALF
-  subscription — so it is opt-in per viewer, a heavier,
+  subscription, so it is opt-in per viewer, a heavier,
   deliberately-requested data stream.
 
 ### Depth-of-Book
 
-A Level 2 ladder (aggregated quantity per price level — never per-order
+A Level 2 ladder (aggregated quantity per price level, never per-order
 identity, which CALF does not carry at any version) for whichever symbol
 currently has the Depth toggle on in Symbol Detail. It is not its own
 navigation tab.
 
-Columns run outward from the touch in both directions —
-`Cum | Qty | # | Bid ‖ Ask | # | Qty | Cum` — so the two best prices meet in
+Columns run outward from the touch in both directions, `Cum | Qty | # | Bid ‖ Ask | # | Qty | Cum`, so the two best prices meet in
 the middle and the cumulative totals sit at the outer edges, where the eye
 ends up after scanning inward. Two things worth calling out:
 
 - **The `#` column** is the count of individual resting orders aggregated
-  into that price level — genuinely useful context a bare quantity doesn't
+  into that price level: genuinely useful context a bare quantity doesn't
   convey (1,400 shares from one order reads very differently than the same
   1,400 split across four), and it costs nothing extra since `COUNT` is
   already on the CALF wire.
@@ -248,13 +245,12 @@ Headline level and a historical chart for a configured exchange index (see
 [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md)).
 
 The headline level, change, and session badge always come from the **live**
-CALF `INDEX` stream, never from a historical REST row for the current date —
-`/history/index-daily`'s `close_level` is only guaranteed final once the
+CALF `INDEX` stream, never from a historical REST row for the current date: `/history/index-daily`'s `close_level` is only guaranteed final once the
 session for that date has actually closed, so quoting it live for *today*
 would risk showing a figure that is still moving. Open/High/Low are safe to
 read from the REST row even intraday, since those are running-so-far values
 that only get more accurate as the day progresses. Switching indexes (when
-more than one is configured) costs nothing upstream — the bridge holds a
+more than one is configured) costs nothing upstream: the bridge holds a
 standing subscription for every configured index regardless of which one a
 given tab is currently viewing. If the exchange has no index configured at
 all, the tab still exists and shows an explicit empty state rather than
@@ -267,7 +263,7 @@ classroom exchanges.
 come from the API Gateway. Daily figures are blank in this capture because
 the new session has not yet produced a daily index row.*
 
-### Trade Tape / Time & Sales
+### Trade tape / time & sales
 
 The most recent prints on the exchange, newest first, filterable by symbol.
 The browser retains up to 500 prints and displays at most 200 at a time; it is
@@ -298,13 +294,12 @@ are not an archive.
 
 ### Movers
 
-A different ranking over the same data the Overview grid already computes —
-no new subscriptions.
+A different ranking over the same data the Overview grid already computes: no new subscriptions.
 
 Three tabs: **Gainers** and **Losers** rank by percentage change from the
 previous close (falling back to today's open, and labelled as such, when no
 previous close is available); **Active** ranks by session turnover (value
-traded) instead — a common third view on real market boards, and cheap here
+traded) instead: a common third view on real market boards, and cheap here
 since Overview already computes turnover per symbol. Each row's bar is
 scaled relative to the largest value currently shown on that tab.
 
@@ -313,7 +308,7 @@ scaled relative to the largest value currently shown on that tab.
 *The board reuses Overview's calculated rows; switching rankings does not
 open another market-data subscription.*
 
-### Session & Halt Status Board
+### Session & halt status board
 
 Three panels in one view: the exchange-wide session phase, every symbol
 currently halted with its full circuit-breaker detail, and recent auctions
@@ -345,14 +340,14 @@ Auction results can be filtered by symbol, reason and whether they crossed.*
   halt, or `Manual` for one that only ends on an explicit operator action),
   and how long it has been halted.
 - **Recent auction results** is a client-side ring buffer of up to 200
-  uncrosses received since this browser connected — not a durable audit trail
+  uncrosses received since this browser connected, not a durable audit trail
   (that is `pm-index`'s own structural log, surfaced separately via the Index
   View's "Recent changes" strip). Filter by symbol, auction reason, or
   crossed-only; an omitted equilibrium price is labelled `(no cross)` rather
   than shown as a blank.
 - Opening this view is itself one of the two triggers for the bridge to hold
   a per-symbol `CB` subscription (the other is opening that symbol's own
-  Symbol Detail view) — closing the tab releases every subscription it was
+  Symbol Detail view): closing the tab releases every subscription it was
   the sole reason for.
 
 ### News
@@ -384,8 +379,8 @@ reading down a page. A chip such as **4 new** counts what arrived since then,
 and clicking it goes back to page 1.
 
 CALF carries no news, so this view reads it through the bridge's
-`/api/news` proxy to `pm-api-gwy`'s `GET /api/v1/news` — the same read-only
-key as the charts — every 20 seconds while it is open. Without `pm-api-gwy`
+`/api/news` proxy to `pm-api-gwy`'s `GET /api/v1/news`, the same read-only
+key as the charts, every 20 seconds while it is open. Without `pm-api-gwy`
 it says the news is unavailable; if `pm-market-sim` has never run, the list
 is empty.
 
@@ -410,15 +405,15 @@ Problems with starting or configuring TapeDeck are covered in
 
 ## Related documentation
 
-- [CALF Gateway — Market Data](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — the protocol
+- [CALF Gateway — Market Data](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md): the protocol
   TapeDeck's bridge speaks upstream
-- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the REST history endpoints the bridge
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md): the REST history endpoints the bridge
   proxies
-- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — the bridge's optional
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md): the bridge's optional
   operational-logging destination
-- [Configuration GUI (`config-gui`)](../../operator-setup/part-2-configure/030-config-gui.md) — the sibling
+- [Configuration GUI (`config-gui`)](../../operator-setup/part-2-configure/030-config-gui.md): the sibling
   application TapeDeck shares its monorepo shape and deployment conventions
   with
-- `docs-design/EduMatcher-Terminal-GUI.md` — the full design document (repository checkout only)
-- `web-apps/terminal-gui/README.md` — the implementation's own record of every
+- `docs-design/EduMatcher-Terminal-GUI.md`: the full design document (repository checkout only)
+- `web-apps/terminal-gui/README.md`: the implementation's own record of every
   deviation from that design document (repository checkout only)

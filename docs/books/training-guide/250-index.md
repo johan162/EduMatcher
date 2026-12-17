@@ -32,7 +32,7 @@ You will practice:
   stop the processes of chapter 25 first.
 - Every constituent symbol must have `outstanding_shares` set in `symbols:`.
 - For Exercise 8 (level/EOD queries via `pm-stats-cli`), `pm-stats` must
-  also be running (see [Chapter 15](150-statistics-reporting.md)) — it needs to
+  also be running (see [Chapter 15](150-statistics-reporting.md)): it needs to
   be up *before* the trades happen so it can capture the `index.update` ticks
   live.
 
@@ -48,7 +48,7 @@ Recommended startup order for this chapter:
 
 ## Background
 
-`pm-index` is a **standalone** process — it never sends commands to the engine.
+`pm-index` is a **standalone** process: it never sends commands to the engine.
 It subscribes to trade events published by `pm-engine` on port 5556 and
 recomputes configured indices in real time.
 
@@ -76,18 +76,18 @@ on the PULL socket (port 5559).
 
 !!! note "Two different history stores"
     `pm-index` writes a JSONL file per index, but it only records
-    **structural/audit events** — `INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`,
+    **structural/audit events**: `INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`,
     `DELIST`. It does **not** write intraday level ticks or end-of-day OHLC
     records to that file. Those are captured instead by `pm-stats`, which
     subscribes to the live `index.update` broadcast and records every tick
     (plus the EOD-forced publish) into its own SQLite database. This means
     `pm-stats` must be **running** while trades occur for level/EOD history to
-    exist later — unlike the JSONL file, which `pm-index-cli` can read at any
+    exist later: unlike the JSONL file, which `pm-index-cli` can read at any
     time, even offline.
 
  
 
-## Exercise 1: Configure an Index
+## Exercise 1: Configure an index
 
 Generate a complete config with one index, three constituents, and outstanding
 shares. `pm-index` also needs a reference price for every constituent, and
@@ -115,7 +115,7 @@ pm-config-gen \
   --output engine_config.yaml --force
 ```
 
-!!! note "Back up, check, deploy — then restart"
+!!! note "Back up, check, deploy: then restart"
     This chapter starts from a fresh configuration (its operator is `OPS01`),
     and `--force` replaces your `engine_config.yaml`: save a copy first if you
     want to come back to it (`cp engine_config.yaml engine_config.before-ch26.yaml`).
@@ -184,7 +184,7 @@ cat "$EDUMATCHER_DATA_DIR/indexes/EDU100_history.jsonl"
 
  
 
-## Exercise 3: Query the Live Index Level
+## Exercise 3: Query the live index level
 
 Connect your TRADER01 gateway and run the `INDEX` command:
 
@@ -194,7 +194,7 @@ Connect your TRADER01 gateway and run the `INDEX` command:
 
 `pm-index` publishes a level when a constituent trades (and once at the end of
 the day), not on a timer. Until the first trade, `INDEX` answers
-`No index data received yet. Is pm-index running?` — that does not mean
+`No index data received yet. Is pm-index running?`: that does not mean
 `pm-index` is down. Come back to this exercise's output after Exercise 4's first
 trade. Expected response (close to 1000, because the market maker quotes
 around the seeded reference prices the index started from):
@@ -225,10 +225,9 @@ so it is a spot check, not a list of constituents or of indices.
 
  
 
-## Exercise 4: Watch the Index Move
+## Exercise 4: Watch the index move
 
-Move the session into `CONTINUOUS` (if the scheduler hasn't already done so —
-from `CLOSED` that is `PRE_OPEN` first, then `CONTINUOUS`). The books start
+Move the session into `CONTINUOUS` (if the scheduler hasn't already done so: from `CLOSED` that is `PRE_OPEN` first, then `CONTINUOUS`). The books start
 empty (`--no-mm-seed-quotes`), so connect `pm-alf-console --id MM01` and give
 each symbol a market, with prices near the seeded ones (print the seeded
 prices with `grep -E "last_(buy|sell)_price" engine_config.yaml`), for example
@@ -254,23 +253,22 @@ recalculated on every trade but published at most once per second (the
 `publish_interval_sec` throttle).
 
 !!! tip
-    Run `INDEX` several times in quick succession to see the throttle in action —
-    the level updates, but the published timestamp advances at most once per second.
+    Run `INDEX` several times in quick succession to see the throttle in action: the level updates, but the published timestamp advances at most once per second.
 
 :material-checkbox-blank-outline: **Checkpoint:** index level changed after trades; querying `INDEX` shows the new value.
 
  
 
-## Exercise 5: Apply a Stock Split
+## Exercise 5: Apply a stock split
 
 Suppose AAPL announces a 2-for-1 stock split. Without adjustment, the index
-would drop by ~50% when AAPL's price halves — which is wrong because no value
+would drop by ~50% when AAPL's price halves, which is wrong because no value
 was destroyed.
 
 !!! note "No gateway command for corporate actions"
     Unlike `INDEX|HISTORY` (Exercise 10), corporate actions and constituent
     changes have **no** `pm-alf-console` command, no `pm-admin`/`pm-admin-cli`
-    subcommand, and no ALF/CALF wire message — there is no `CORP_ACTION|...`
+    subcommand, and no ALF/CALF wire message: there is no `CORP_ACTION|...`
     line you can type at a gateway prompt. Instead, use the dedicated
     [`pm-index-admin-cli`](../operator-market/part-2-measure-and-close/080-index-administration.md) tool, which
     talks directly to `pm-index`'s PULL socket (port 5559). See
@@ -284,7 +282,7 @@ pm-index-admin-cli --id OPS01 split \
 ```
 
 You'll be shown a confirmation prompt before the command is sent. Add `-y` to
-skip it, or `--dry-run` to preview the payload without sending — both are
+skip it, or `--dry-run` to preview the payload without sending: both are
 options of the tool itself, so they go **before** the sub-command
 (`pm-index-admin-cli --id OPS01 -y split …`). The command
 blocks for the `index.corp_action_ack.OPS01` response and prints the result.
@@ -308,7 +306,7 @@ You should see `old_divisor` and `new_divisor` in the record, and the two
 values should be **approximately equal** (differing only by integer-rounding
 of the new share count). This is expected: a split doubles AAPL's outstanding
 shares *and* halves AAPL's price, so AAPL's contribution to the aggregate cap
-(`shares × price`) is unchanged — no divisor adjustment is needed to keep the
+(`shares × price`) is unchanged: no divisor adjustment is needed to keep the
 index level continuous. Contrast this with `ADD`/`DELIST` (Exercise 7), where
 the aggregate cap genuinely changes and the divisor must move to compensate.
 
@@ -322,7 +320,7 @@ the aggregate cap genuinely changes and the divisor must move to compensate.
     The exchange itself knows nothing of the split: `MM01` still quotes the
     old price, and the next AAPL trade at that price makes the index jump
     by about half of AAPL's weight (+54% here). On a real exchange the
-    market reopens at the adjusted price. Do the same — re-quote AAPL at
+    market reopens at the adjusted price. Do the same: re-quote AAPL at
     half before anyone trades it (for a seeded 348.83, about 173.92 / 174.92):
 
     ```
@@ -332,16 +330,16 @@ the aggregate cap genuinely changes and the divisor must move to compensate.
     A trade at the new price leaves the level where it was.
 
 :material-checkbox-blank-outline: **Checkpoint:** compare the `level` field of the `CORP_ACTION`
-record to the `INDEX` reading you took just before applying the split — the
+record to the `INDEX` reading you took just before applying the split: the
 absolute difference should be at most a few cents (rounding only), never a
 ~50% jump. `CORP_ACTION` record confirmed written to history, and AAPL
 re-quoted at its post-split price.
 
  
 
-## Exercise 6: Apply a Cash Dividend
+## Exercise 6: Apply a cash dividend
 
-Apply a $2.50 cash dividend for MSFT — same `pm-index-admin-cli` mechanism
+Apply a $2.50 cash dividend for MSFT: same `pm-index-admin-cli` mechanism
 as Exercise 5, no gateway command:
 
 ```
@@ -385,10 +383,9 @@ is adjusted to compensate so the index level is preserved.
 
  
 
-## Exercise 7: Add and Remove a Constituent
+## Exercise 7: Add and remove a constituent
 
-Constituent changes also use [`pm-index-admin-cli`](../operator-market/part-2-measure-and-close/080-index-administration.md)
-— no gateway command exists for these either.
+Constituent changes also use [`pm-index-admin-cli`](../operator-market/part-2-measure-and-close/080-index-administration.md): no gateway command exists for these either.
 
 ### Add AMZN to the index
 
@@ -412,7 +409,7 @@ Nobody trades AMZN in this chapter, so its price stays at the reference price
 you gave until it trades; it contributes to the cap at `195.00`. (`delist`
 needs no price.) A symbol the exchange is not configured to trade is refused
 (`REJECTED  AMZN is not a configured symbol`), so a typo cannot become a
-constituent that never moves — which is why Exercise 1 configured AMZN.
+constituent that never moves, which is why Exercise 1 configured AMZN.
 
 ### Remove TSLA from the index
 
@@ -427,21 +424,21 @@ and run `INDEX` again: the level should be the same as before the change.
 
  
 
-## Exercise 8: Query History with `pm-index-cli` and `pm-stats-cli`
+## Exercise 8: Query history with `pm-index-cli` and `pm-stats-cli`
 
 Two tools cover two different slices of index history:
 
 - `pm-index-cli` reads the JSONL structural/audit file directly from
-  disk — `pm-index` does **not** need to be running. It only knows about
+  disk: `pm-index` does **not** need to be running. It only knows about
   `INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, and `DELIST` records.
 - `pm-stats-cli` reads level ticks and end-of-day OHLC rollups from
   `pm-stats`' SQLite database. Those rows only exist if `pm-stats` was
-  **running** while the ticks happened — it captures them live from the
+  **running** while the ticks happened: it captures them live from the
   `index.update` broadcast, it does not replay history after the fact.
 
 If you started `pm-stats` back in the Prerequisites step, it has been
 recording every `EDU100` tick since. If you skipped that step, go start it
-now — `pm-stats-cli` will simply return no rows for anything that happened
+now: `pm-stats-cli` will simply return no rows for anything that happened
 before it was running.
 
 ### List configured indices
@@ -477,8 +474,7 @@ pm-stats-cli index-ids
 
 ### View EOD records
 
-`pm-index` no longer writes an end-of-day record to its own JSONL file —
-that file is structural/audit only now. Instead, `pm-stats` treats the
+`pm-index` no longer writes an end-of-day record to its own JSONL file: that file is structural/audit only now. Instead, `pm-stats` treats the
 EOD-forced publish like any other tick and rolls the day's ticks up into
 one daily OHLC row. Query it with `pm-stats-cli index-daily`:
 
@@ -562,7 +558,7 @@ rows for `EDU100`; the CSV and JSON exports contain the same data.
 
  
 
-## Exercise 9: Two Indices
+## Exercise 9: Two indices
 
 Configure a second, narrower index alongside `EDU100`:
 
@@ -618,7 +614,7 @@ first trade right after the restart may only reach `EDU100`), then run
 [12:02:31.131] TECH2 501.47 +0.00 +0.00% O=501.47 H=501.47 L=501.47 CONTINUOUS
 ```
 
-You see one line, for whichever index published last — `TECH2` here, `EDU100`
+You see one line, for whichever index published last: `TECH2` here, `EDU100`
 just as often (both publish after an MSFT trade, `TECH2` at most every 2
 seconds). `INDEX` is not a multi-index listing; use `pm-index-cli indices` to list both indices
 and `pm-stats-cli index-daily` to verify recorded daily data. On startup,
@@ -639,7 +635,7 @@ pm-stats-cli index-daily
 
 `pm-index-cli indices` always shows every index in the config. `pm-stats-cli
 index-daily` with no `--index-id` filter shows the daily rollup for every
-index `pm-stats` has recorded — useful here to confirm both `EDU100` and
+index `pm-stats` has recorded: useful here to confirm both `EDU100` and
 `TECH2` are being tracked. `pm-stats-cli index-snapshots`, by contrast,
 requires an explicit `--index-id` (it returns raw ticks, not a summary, so a
 single-index scope keeps the output meaningful).
@@ -663,8 +659,8 @@ both log on as `OPS01`, and the engine takes one connection per ID. Without a pr
 that console it answers `INDEX|HISTORY requires INDEX=<id> or prior index.update.`,
 so a console you have just started needs the index named:
 `INDEX|HISTORY|INDEX=EDU100`. With one, it returns the last 30 days of
-**structural/audit records** — `INIT`,
-`CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST` — for whichever index you last
+**structural/audit records** (`INIT`,
+`CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`) for whichever index you last
 saw an `INDEX` update for (or pass `INDEX=<id>` explicitly, e.g.
 `INDEX|HISTORY|INDEX=EDU100`).
 
@@ -680,7 +676,7 @@ day. Exact timestamp bounds on the history request are inclusive.
 
 !!! warning "No level or EOD ticks here"
     `INDEX|HISTORY` never returns intraday level ticks or end-of-day OHLC
-    rows — only the same four structural/audit record types you saw in
+    rows, only the same four structural/audit record types you saw in
     Exercise 8's `pm-index-cli events` output. For level and EOD history,
     use `pm-stats-cli index-snapshots` / `pm-stats-cli index-daily` instead;
     the gateway command has no equivalent for that data.
@@ -689,9 +685,9 @@ day. Exact timestamp bounds on the history request are inclusive.
     The gateway `INDEX|HISTORY` command is convenient for a quick structural
     lookup in the operator terminal without leaving your session. For richer
     filtering, multi-index queries, CSV/JSON export, or scripting workflows,
-    use `pm-index-cli` instead — it reads the structural/audit JSONL file
+    use `pm-index-cli` instead: it reads the structural/audit JSONL file
     directly without going through the network. For level and EOD
-    time-series data, neither of those tools applies — use `pm-stats-cli`.
+    time-series data, neither of those tools applies: use `pm-stats-cli`.
 
 :material-checkbox-blank-outline: **Checkpoint:** `INDEX|HISTORY` returns structural/audit records only; date-range filter works.
 
@@ -704,8 +700,8 @@ day. Exact timestamp bounds on the history request are inclusive.
 | Start index process | `pm-index` |
 | Re-initialise from scratch | `pm-index --reset` |
 | Live level query | `INDEX` (any gateway) |
-| Structural/audit history query (gateway) | `INDEX\|HISTORY`, `INDEX\|HISTORY\|FROM=…\|TO=…` — INIT/CORP_ACTION/ADD_CONSTITUENT/DELIST only |
-| Stock split (no gateway command — use `pm-index-admin-cli`) | `pm-index-admin-cli --id ID split --index IDX --sym SYM --ratio N:M` |
+| Structural/audit history query (gateway) | `INDEX\|HISTORY`, `INDEX\|HISTORY\|FROM=…\|TO=…`: INIT/CORP_ACTION/ADD_CONSTITUENT/DELIST only |
+| Stock split (no gateway command: use `pm-index-admin-cli`) | `pm-index-admin-cli --id ID split --index IDX --sym SYM --ratio N:M` |
 | Cash dividend | `pm-index-admin-cli --id ID dividend --index IDX --sym SYM --amount …` |
 | Shares issuance / buy-back | `pm-index-admin-cli --id ID shares --index IDX --sym SYM --new-shares …` (or `--delta …`) |
 | Add constituent | `pm-index-admin-cli --id ID add --index IDX --sym SYM --shares … --price …` |
@@ -732,16 +728,16 @@ types?
 
 **In this book:**
 
-- [Chapter 15 — Statistics & Reporting](150-statistics-reporting.md) — starting `pm-stats` and querying its SQLite database
+- [Chapter 15 — Statistics & Reporting](150-statistics-reporting.md): starting `pm-stats` and querying its SQLite database
 
 **Operator's Guide:**
 
-- Market Index — Operator's Guide — full reference for config fields, formulas, and history record types
-- Index Admin CLI — full `pm-index-admin-cli` subcommand reference, `--dry-run`, and confirmation-prompt behaviour
-- pm-index-cli reference — `events`/`indices` subcommands, column descriptions, and output-format options
-- Statistics and Reporting — `pm-stats-cli index-daily` / `index-snapshots` / `index-ids` reference
-- Engine Configuration — `indices:` YAML field reference
+- Market Index, Operator's Guide, full reference for config fields, formulas, and history record types
+- Index Admin CLI: full `pm-index-admin-cli` subcommand reference, `--dry-run`, and confirmation-prompt behaviour
+- pm-index-cli reference: `events`/`indices` subcommands, column descriptions, and output-format options
+- Statistics and Reporting: `pm-stats-cli index-daily` / `index-snapshots` / `index-ids` reference
+- Engine Configuration: `indices:` YAML field reference
 
 **Reference Manual:**
 
-- Process Reference — pm-index — socket layout and message types
+- Process Reference, pm-index, socket layout and message types

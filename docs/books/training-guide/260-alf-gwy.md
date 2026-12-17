@@ -70,7 +70,7 @@ In this chapter, the most important operational ideas are:
 ## Exercise 1: Generate a Config That Enables pm-alf-gwy
 
 Unlike `post_trade_gateway`, `market_data_gateway`, `api_gateways`, and
-`balf_gateway`, `pm-config-gen` has **no `--alf-gateway*` flags** — there is
+`balf_gateway`, `pm-config-gen` has **no `--alf-gateway*` flags**: there is
 no CLI generator support for the `alf_gateway:` section. Generate the base
 config (`--no-mm-seed-quotes` because `MM01` is a market maker and the generator
 would otherwise emit price-less seed stubs that `pm-config-deploy` refuses),
@@ -104,10 +104,10 @@ grep -A10 '^alf_gateway:' engine_config.yaml
 ```
 
 See [ALF TCP Gateway → Configuration](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#configuration)
-for the full field reference and defaults (the section is optional — omitting
+for the full field reference and defaults (the section is optional: omitting
 it entirely still works, using every default shown there).
 
-!!! note "Back up, check, deploy — then restart"
+!!! note "Back up, check, deploy: then restart"
     This chapter starts from a fresh configuration (its operator is `OPS01`),
     and `--force` replaces your `engine_config.yaml`: save a copy first if you
     want to come back to it (`cp engine_config.yaml engine_config.before-ch27.yaml`).
@@ -171,9 +171,9 @@ Both commands should show a process bound to `*:5565` or `127.0.0.1:5565`.
 
 If no output appears:
 
-- the gateway is not running or failed to start — check logs
+- the gateway is not running or failed to start: check logs
 - `alf_gateway.enabled` may be `false` in the config
-- the port may differ from what you expect — re-run `grep -A5 'alf_gateway:' engine_config.yaml`
+- the port may differ from what you expect: re-run `grep -A5 'alf_gateway:' engine_config.yaml`
 - `pm-engine` must be running before `pm-alf-gwy` can complete its ZMQ handshake
 
 **Container:** the image has none of these tools, and on your computer they
@@ -188,7 +188,7 @@ check, and the `HELLO` of the next exercise proves the port answers.
 ## Exercise 3: Manual Handshake Probe with nc
 
 Use `nc` (netcat) to open a raw TCP connection and type ALF lines by hand.
-This verifies the full session lifecycle — HELLO, auth, WELCOME, SYMBOLS — with
+This verifies the full session lifecycle (HELLO, auth, WELCOME, SYMBOLS) with
 no code.
 
 ```bash
@@ -234,11 +234,11 @@ telnet 127.0.0.1 5565
 ```
 
 Type `HELLO|CLIENT=test|PROTO=ALF1|ID=TRADER01` and press Enter. `telnet`
-echoes characters locally so the line looks doubled in the terminal — the
+echoes characters locally so the line looks doubled in the terminal: the
 `WELCOME` response confirms the gateway accepted it. Press `Ctrl-]`, then
 type `quit` to close.
 
-**Non-interactive probe — useful in scripts or CI pipelines:**
+**Non-interactive probe: useful in scripts or CI pipelines:**
 
 ```bash
 printf 'HELLO|CLIENT=ci|PROTO=ALF1|ID=TRADER01\nSYMBOLS\nEXIT\n' | nc -N 127.0.0.1 5565
@@ -294,14 +294,14 @@ those durable public trade IDs with the order record: a swept order can contain
 several, in match order, and they join the private fill to the public trade
 tape, CALF, and drop copy without matching on price or time.
 
-`FILL` also carries `LIQUIDITY=<MAKER|TAKER|AUCTION>` — whether this order
+`FILL` also carries `LIQUIDITY=<MAKER|TAKER|AUCTION>`: whether this order
 supplied liquidity by resting on the book (`MAKER`) or removed it by crossing
 the spread (`TAKER`); both sides of an auction uncross say `AUCTION`. If `MM01` filled your order immediately, expect `TAKER`;
 if you place a resting `LIMIT` and a later order crosses it, that later
 `FILL` (for the counterparty) says `TAKER` while yours says `MAKER`. It is
 the same attribution the drop-copy `DC_FILL` line has always reported (see
 [Exercise 8 → DC](#exercise-8-control-commands-and-the-kill-switch) below,
-or [Market Data & Drop Copy](130-market-data-drop-copy.md)) — you no longer
+or [Market Data & Drop Copy](130-market-data-drop-copy.md)): you no longer
 need drop copy just to find out which side of a trade you were on.
 
 Cancel the resting order using the UUID from the `ACK` and a request tag:
@@ -328,7 +328,7 @@ later TCP response belongs to.
 
  
 
-## Exercise 5: Use the Python Interactive Client
+## Exercise 5: Use the Python interactive client
 
 `alf_client.py` provides a `pm-alf-console`-style interactive session over
 TCP, with tab-completion, background event display, and local P&L tracking.
@@ -371,7 +371,7 @@ python3 alf_client.py --host 10.0.0.5 --port 5565 --id TRADER01
 
  
 
-## Exercise 6: Use the Python Library Directly
+## Exercise 6: Use the Python library directly
 
 `alf_parser.py` exposes `parse_alf_line`, `build_alf_line`, and the
 `AlfSession` high-level class for use in scripts.
@@ -430,7 +430,7 @@ The container image does not include `make`, a C compiler, or readline
 development headers. Skip this exercise there; Exercise 5's Python interactive
 client provides the same gateway workflow.
 
-**macOS** — install Homebrew readline for full callback support if not already present:
+**macOS**: install Homebrew readline for full callback support if not already present:
 
 ```bash
 brew install readline
@@ -482,7 +482,7 @@ shows `WELCOME`, and a `NEW` order returns an `ACK`.
 
  
 
-## Exercise 8: Control Commands and the Kill-Switch
+## Exercise 8: Control commands and the kill-switch
 
 ### PING / PONG
 
@@ -497,7 +497,7 @@ PING
 
 Expected: `PONG|TS=<ISO-8601-timestamp>`.
 
-### QBOOT — quote bootstrap state (MARKET_MAKER role)
+### QBOOT: quote bootstrap state (MARKET_MAKER role)
 
 Open a second terminal and connect with the MM01 identity:
 
@@ -523,7 +523,7 @@ Expected: `QBOOT|COUNT=1` with one active `QUOTE|...` line, then `END|TYPE=QBOOT
 (If `MM01` still had a quote on AAPL from an earlier chapter you also see a
 `CANCELLED|…|CANCEL_REASON=QUOTE_REPLACED` line for the old one.)
 
-### KILL — cancel all resting orders and active quotes
+### KILL: cancel all resting orders and active quotes
 
 ```text
 KILL
@@ -565,7 +565,7 @@ Expected: only the MSFT order remains.
 
  
 
-## Exercise 9: Error Conditions and Operational Interpretation
+## Exercise 9: Error conditions and operational interpretation
 
 Test typical protocol errors. Start a fresh `nc` session and send each line before
 completing the `HELLO` handshake, or with invalid content:
@@ -607,14 +607,14 @@ client can correlate the failure.
 
  
 
-## Support Libraries and Example Clients
+## Support libraries and example clients
 
 Reference implementations used in this training chapter:
 
-- `docs/examples/alf/python/alf_parser.py` — protocol library: `parse_alf_line`, `build_alf_line`, `AlfSession`
-- `docs/examples/alf/python/alf_client.py` — interactive client with tab-completion, event display, and P&L tracking
-- `docs/examples/alf/c/alf_parser.h` / `alf_parser.c` — C protocol library: `alf_parse_line`, `alf_build_line`, `alf_get_field`
-- `docs/examples/alf/c/alf_client.c` — interactive C client using `select()` + readline
+- `docs/examples/alf/python/alf_parser.py`: protocol library: `parse_alf_line`, `build_alf_line`, `AlfSession`
+- `docs/examples/alf/python/alf_client.py`: interactive client with tab-completion, event display, and P&L tracking
+- `docs/examples/alf/c/alf_parser.h` / `alf_parser.c`: C protocol library: `alf_parse_line`, `alf_build_line`, `alf_get_field`
+- `docs/examples/alf/c/alf_client.c`: interactive C client using `select()` + readline
 
 Use these to bootstrap ALF clients in any language that can open a TCP socket
 and read newline-delimited text. The Python parser/session and C parser
@@ -657,7 +657,7 @@ following:
    lower latency overhead and why?
 
 2. A compliance team needs read-only access to every fill for **all** gateway
-   IDs — not just their own. Can they use `pm-alf-gwy` for this? If not, which
+   IDs, not just their own. Can they use `pm-alf-gwy` for this? If not, which
    gateway process should they consume instead and with what role?
 
 3. After a network interruption, an ALF bot reconnects and sends `ORDERS` to
@@ -678,8 +678,8 @@ chapter.
 
 ## Further Reading
 
-- [ALF TCP Gateway](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — configuration, session lifecycle, command reference, and troubleshooting
-- [ALF Protocol Reference](../protocols-and-clients/part-2-specifications/010-alf.md) — formal wire syntax and full field/enum definitions
-- [ALF Console (pm-alf-console)](../participant-guide/part-2-orders/010-the-trader-console.md) — interactive command reference for `pm-alf-console`
+- [ALF TCP Gateway](../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md): configuration, session lifecycle, command reference, and troubleshooting
+- [ALF Protocol Reference](../protocols-and-clients/part-2-specifications/010-alf.md): formal wire syntax and full field/enum definitions
+- [ALF Console (pm-alf-console)](../participant-guide/part-2-orders/010-the-trader-console.md): interactive command reference for `pm-alf-console`
 - [Protocol Support Library Examples](../protocols-and-clients/part-4-writing-clients/030-example-libraries.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)

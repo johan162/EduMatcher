@@ -29,14 +29,14 @@ see how a breakthrough and a factory fire move two rival chipmakers.
 
 Three processes make the AI market:
 
-- **`pm-market-sim`** — the market model. Every symbol gets a *true value*
+- **`pm-market-sim`**: the market model. Every symbol gets a *true value*
   that moves like a company's value does: with the market, with its sector,
   on its own, and now and then in a jump. Students never see it. It also
   publishes **news**: headlines that move the values.
-- **`pm-ai-swarm`** — runs many AI traders, each logged on through
+- **`pm-ai-swarm`**: runs many AI traders, each logged on through
   `pm-alf-gwy` as its own participant (`AI001`, `AI002`, …) exactly like a
   student desk. `pm-ai-trader` runs a single one.
-- **`pm-news`** — the instructor's news desk: publish a headline now, or play
+- **`pm-news`**: the instructor's news desk: publish a headline now, or play
   a timed scenario.
 
 Each AI trader is a *preset*: what it trades on (its strategy), how it places
@@ -75,8 +75,8 @@ pm-config-deploy --example s150-nominal
 ```
 
 This **replaces** the configuration you have built since chapter 01. From here
-on the participants are the ones the example defines — `TRADER01`–`TRADER10`,
-the instructor `OPS01` (ADMIN), `MM01`, and `AI001`–`AI020` — so `GW_ADMIN`,
+on the participants are the ones the example defines (`TRADER01`–`TRADER10`,
+the instructor `OPS01` (ADMIN), `MM01`, and `AI001`–`AI020`) so `GW_ADMIN`,
 `TRADER03`, `MM_AAPL_01` and the other gateways of your own configuration no
 longer exist. Stop the consoles and bots that use them. To return to your own
 configuration later, deploy `engine_config.yaml` again.
@@ -152,7 +152,7 @@ pm-ai-swarm --swarm "$EX/ref_data/s150-nominal-setup/swarm.yaml" -v
 ```
 
 `swarm.yaml` gives the twenty traders `AI001`–`AI020` a mix of every preset
-(`per_agent: 150` — every agent trades every symbol, not a slice of them),
+(`per_agent: 150`: every agent trades every symbol, not a slice of them),
 and sets a budget of about 40 order actions a second for the whole swarm.
 Once a minute the swarm logs a status line:
 
@@ -164,7 +164,7 @@ Once a minute the swarm logs a status line:
 
  
 
-## Exercise 4: Price and Value
+## Exercise 4: Price and value
 
 The instructor can see what the students cannot:
 
@@ -186,7 +186,7 @@ symbols at the top change, and large gaps rarely last.
 
  
 
-## Exercise 5: An Earnings Surprise
+## Exercise 5: An earnings surprise
 
 Every student opens a news display: the **News** screen of the trading GUI,
 the News view of TapeDeck, `pm-ticker`, or simply
@@ -221,12 +221,12 @@ Compare your fill with the AAPL price a minute later.
 
  
 
-## Exercise 6: A Rumour That Turns Out True
+## Exercise 6: A rumour that turns out true
 
 First stop the market maker (Ctrl+C on `pm-mm-bot`; its quotes are
 withdrawn). It quotes around the true values, and a rumour changes no value:
 it would sell to every rumour buyer at the old price, and the rumour would
-leave no trace. Without it, prices are what the traders believe — the AI
+leave no trace. Without it, prices are what the traders believe: the AI
 traders' resting orders keep the books two-sided.
 
 ```bash
@@ -234,7 +234,7 @@ pm-news --id OPS01 play "$EX/news/rumour-confirmed.yaml"
 ```
 
 At 60 seconds a rumour says JPM is a takeover target, credibility 50%.
-Nothing has happened to JPM's value — any move now is traders betting on the
+Nothing has happened to JPM's value: any move now is traders betting on the
 rumour. Discuss before the next step: buy now, or wait? At 240 seconds the
 bid is confirmed and the value jumps about 12%.
 
@@ -242,7 +242,7 @@ bid is confirmed and the value jumps about 12%.
 
  
 
-## Exercise 7: A Rumour That Is Retracted
+## Exercise 7: A rumour that is retracted
 
 ```bash
 pm-news --id OPS01 play "$EX/news/rumour-retracted.yaml"
@@ -251,14 +251,14 @@ pm-news --id OPS01 play "$EX/news/rumour-retracted.yaml"
 At 60 seconds a rumour says energy producers face a new windfall tax: a
 *sector* headline, so every ENERGY symbol (`XOM`, `CVX`, …) is concerned. The
 values do not move; prices dip only because traders believe it. At 240
-seconds it is retracted — in the GUIs the rumour is now struck through — and
+seconds it is retracted, in the GUIs the rumour is now struck through, and
 prices drift back to where the values are.
 
 :material-checkbox-blank-outline: **Checkpoint:** ENERGY symbols dip after the rumour and are back near their earlier prices a few minutes after the retraction.
 
  
 
-## Exercise 8: A Breakthrough and a Fire
+## Exercise 8: A breakthrough and a fire
 
 Not all news is earnings. *Events* (a fire at a factory, a research
 breakthrough, a big new contract, a product recall) go one way only, and
@@ -286,7 +286,7 @@ Restart the market maker afterwards (the command from Exercise 1).
 
  
 
-## Exercise 9: Stop the Swarm
+## Exercise 9: Stop the swarm
 
 Ctrl+C on `pm-ai-swarm` stops every worker; each closes its traders'
 sessions, which cancels their orders. Stop `pm-market-sim` with Ctrl+C too:
@@ -318,7 +318,7 @@ The engine places the chapter 02 seed quotes again.
 - Your own headlines need no scenario:
   `pm-news --id OPS01 inject --symbol TSLA --kind PRODUCT --sentiment -0.6 --impact -0.05`.
   A rumour you inject (`--rumour --credibility 0.4`) waits for your
-  `pm-news --id OPS01 confirm N7` or `retract N7` — the id is printed when
+  `pm-news --id OPS01 confirm N7` or `retract N7`: the id is printed when
   you inject it.
 - `pm-market-sim` also generates news on its own, a handful a day. Set the
   rates in `market_sim.yaml` to `0` for a class where only your headlines
@@ -351,7 +351,7 @@ what you did on the AMD rumour?
 - [Running the AI-Trader Swarm](../operator-setup/part-3-run/030-ai-trader-swarm.md)
 - [The Market Model (`pm-market-sim`)](../operator-market/part-2-measure-and-close/090-market-model.md)
 - [The Market-Maker Bot (`pm-mm-bot`)](../participant-guide/part-3-market-making/030-the-market-maker-bot.md)
-- [AI Traders and Market Simulation](../ai-traders/00-front/010-how-to-use-this-book.md) — a simulated market that runs for weeks, with the AI traders and news on all the time
+- [AI Traders and Market Simulation](../ai-traders/00-front/010-how-to-use-this-book.md): a simulated market that runs for weeks, with the AI traders and news on all the time
 
  
 

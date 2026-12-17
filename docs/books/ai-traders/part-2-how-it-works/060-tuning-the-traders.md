@@ -4,8 +4,8 @@
     After reading this chapter you will be able to:
 
     - Find every setting that changes how the simulated market behaves
-    - Predict what a change does — to volume, spreads, volatility and how
-      closely prices follow the values — before you make it
+    - Predict what a change does (to volume, spreads, volatility and how
+      closely prices follow the values) before you make it
     - Make the market calmer, wilder, better or worse informed, more or less
       news-driven, and check that the change worked
 
@@ -24,8 +24,8 @@ The market you see is the sum of four things, each with its own file:
 | **The presets** | How each kind of trader trades | preset YAML files | `pm-ai-swarm` |
 | **The market maker** | How tight and deep the quotes are, how fast they follow the value | its command-line flags in the process profile | `pm-mm-bot` |
 
-and the exchange underneath — symbols, tick sizes, trading hours, the
-market maker's obligations — in `engine_config.yaml`.
+and the exchange underneath (symbols, tick sizes, trading hours, the
+market maker's obligations) in `engine_config.yaml`.
 
 How to deploy your own copy of each:
 
@@ -108,7 +108,7 @@ institutional, 5 news); 65 trade on prices alone.
 | Give more weight to | And the market gets |
 |---|---|
 | `value-investor`, `institutional` | Prices closer to the values; quicker recovery after noise; less volatility than the values themselves |
-| `news-trader` | Faster, sharper reactions to headlines — including rumours that turn out false |
+| `news-trader` | Faster, sharper reactions to headlines, including rumours that turn out false |
 | `noise-retail` | More volume and depth near the touch; prices that wander further from the values |
 | `patient-liquidity` | Deeper books: more price levels behind the best prices, and moves that run into resting size |
 | `trend-follower`, `scalper` | Momentum: moves run further than the value justifies, then snap back; fatter tails |
@@ -117,7 +117,7 @@ institutional, 5 news); 65 trade on prices alone.
 | `iceberg-seller` | Hidden size: books look thinner than they trade |
 | `auction-player` | Busier opening and closing auctions |
 
-A market of only informed traders hardly trades — they agree with each
+A market of only informed traders hardly trades, they agree with each
 other about the value, give or take their 1 % errors. A market of only noise
 traders trades a lot and finds nothing. Real markets, and good teaching
 markets, are in between.
@@ -146,7 +146,7 @@ What each lever does:
 |---|---|---|
 | `urgency` | all | crosses the spread more often (and sooner reaches `urgency_cross`) |
 | `strength` | trend, reversion | follows its signal more consistently instead of half at random |
-| `sample` | trend, reversion, value | looks at more symbols per decision and picks the strongest signal — a sharper eye, more concentrated trading |
+| `sample` | trend, reversion, value | looks at more symbols per decision and picks the strongest signal, a sharper eye, more concentrated trading |
 | `threshold` | value | waits for a bigger gap before trading: fewer, larger corrections, prices further from the values |
 | `bias_std` | value | is more wrong about the value: more disagreement, more trading among value traders, a noisier consensus |
 | `redraw` | value | changes its mind more often |
@@ -275,9 +275,8 @@ noise.
 | **Auction lesson** | composition: `auction-player: 20` | Opening auction volume +28 % (25,500 shares against 19,900), and 296 of 300 symbols open with a cross instead of 281; continuous trading unchanged |
 | **Thin market** | `per_agent: 5`; `--qty 100` | 3,800 trades a minute, half the default; 201 symbols trade in a minute instead of 286, 267 to 275 in five minutes. Prices 0.35 % from the values |
 
-After a change, give the market a full trading day — the budget needs a
-few minutes, and each kind of trader needs its own symbols to warm up —
-before you judge it.
+After a change, give the market a full trading day (the budget needs a
+few minutes, and each kind of trader needs its own symbols to warm up) before you judge it.
 
 ## Measuring a change
 

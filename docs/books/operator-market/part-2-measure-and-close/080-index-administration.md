@@ -36,7 +36,7 @@ flowchart LR
 ```
 
 Under the hood, `pm-index-admin-cli` is built directly on the same
-`ExchangeCommandClient` class `pm-admin-cli` uses for engine commands —
+`ExchangeCommandClient` class `pm-admin-cli` uses for engine commands:
 specifically its `index_corp_action()`, `index_delist()`,
 `index_add_constituent()`, and `index_history()` methods. No engine-side or
 `pm-index`-side code changes were needed to add this tool; it is a pure
@@ -46,7 +46,7 @@ client addition.
 ## Why not `pm-index-cli`?
 
 [`pm-index-cli`](../../operator-setup/part-3-run/020-admin-console-and-commands.md) already exists as a **read-only** query
-tool over `pm-index`'s history/state JSONL files — it never touches the live
+tool over `pm-index`'s history/state JSONL files: it never touches the live
 ZMQ bus. Corporate actions are a live, mutating operation against a running
 process, which is a different responsibility, so it lives in a separate
 binary rather than a write mode bolted onto `pm-index-cli`. This mirrors the
@@ -61,11 +61,11 @@ obvious from the binary name alone.
 
 Unlike `pm-admin-cli`, which authenticates against the engine's PUSH/PULL
 socket (`system.gateway_connect` → `system.gateway_auth`) before running a
-command, `pm-index-admin-cli` sends directly — there is no handshake.
+command, `pm-index-admin-cli` sends directly: there is no handshake.
 
 `pm-index`'s PULL socket (port `5559`) has no authentication of any kind: no
 ZAP/CURVE, no gateway allowlist, and no role check. It only verifies that the
-`gateway_id` field on an inbound message is non-empty before processing it —
+`gateway_id` field on an inbound message is non-empty before processing it:
 the field is used purely as an ack-routing key (which SUB topic to reply on),
 never as an identity or permission check. This is documented in
 [Exchange Commands — PUSH socket has no authentication](../../operator-setup/part-3-run/020-admin-console-and-commands.md) for
@@ -73,13 +73,13 @@ the engine's own socket, and the index socket has even less: it doesn't even
 have the engine's payload-level `role: ADMIN` check.
 
 Practically, this means `--id` on `pm-index-admin-cli` is a free-text label,
-not a credential — any non-empty value is accepted by `pm-index`, though
+not a credential: any non-empty value is accepted by `pm-index`, though
 using a real gateway ID makes acks easier to correlate in logs. Any process
 that can reach `tcp://127.0.0.1:5559` (localhost-only by default) can already
 apply corporate actions, whether through this CLI or a hand-written script;
 this tool does not change that exposure. The confirmation-prompt-by-default
 behaviour described below is a safeguard against accidental or scripted
-mistakes, not against malicious use — appropriate for a learning system
+mistakes, not against malicious use: appropriate for a learning system
 running on localhost.
 
 
@@ -99,7 +99,7 @@ practice you will normally have both up since `pm-index` itself depends on
 
 | Flag | Default | Description |
 |---|---|---|
-| `--id` | *(required)* | Ack-routing label. Not authenticated — see above. |
+| `--id` | *(required)* | Ack-routing label. Not authenticated: see above. |
 | `--push` | `tcp://127.0.0.1:5559` | `pm-index` PULL socket address |
 | `--sub` | `tcp://127.0.0.1:5558` | `pm-index` PUB socket address |
 | `--timeout` | `3000` | Ack timeout in milliseconds |
@@ -113,7 +113,7 @@ practice you will normally have both up since `pm-index` itself depends on
 |---|---|
 | `0` | Accepted by `pm-index` (or `--dry-run` validated cleanly) |
 | `1` | Rejected by `pm-index`, ack timeout, or the confirmation prompt was declined |
-| `2` | Usage error — bad flags or a client-side validation failure |
+| `2` | Usage error: bad flags or a client-side validation failure |
 
 
 ## Unknown index ID fails fast
@@ -149,7 +149,7 @@ Under the hood, this is implemented as an `error_prefix` parameter on
 matching reply raises `CommandError` (a new exception distinct from
 `CommandTimeoutError`) with the error payload attached. `pm-index-admin-cli`
 catches `CommandError` in `main()` and reports it exactly like a normal
-`accepted=False` rejection. This is a client-library-level fix — it applies
+`accepted=False` rejection. This is a client-library-level fix: it applies
 to any caller of `index_corp_action()`, `index_delist()`,
 `index_add_constituent()`, or `index_history()`, not just this CLI.
 
@@ -178,7 +178,7 @@ prints a description of the action and asks `Continue? [y/N]` before sending
 anything. `-y`/`--yes` skips the prompt for scripted use. If stdin is not a
 TTY and `--yes` was not passed, the tool prints the prompt followed by
 `REJECTED  stdin is not a TTY; pass --yes/-y to confirm non-interactively.` to
-stderr and exits `1` rather than hanging — this matters for CI/cron use.
+stderr and exits `1` rather than hanging: this matters for CI/cron use.
 
 `--dry-run` prints the exact outbound topic and JSON payload and exits `0`
 without sending the command or prompting (the payload carries no `command_id`;
@@ -203,7 +203,7 @@ DRY RUN — would send topic='index.corp_action'
 
 ## Subcommand reference
 
-### `split` — Apply a stock split
+### `split`: Apply a stock split
 
 ```bash
 pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1
@@ -213,7 +213,7 @@ pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1
 |---|---|---|
 | `--index` | Yes | Index ID |
 | `--sym` | Yes | Constituent symbol |
-| `--ratio` | Yes | `N:M` split ratio, e.g. `4:1` for a 4-for-1 split, `1:10` for a 1-for-10 reverse split. Both components must be positive integers — validated locally before anything is sent. |
+| `--ratio` | Yes | `N:M` split ratio, e.g. `4:1` for a 4-for-1 split, `1:10` for a 1-for-10 reverse split. Both components must be positive integers: validated locally before anything is sent. |
 
 ```bash
 $ pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1
@@ -221,7 +221,7 @@ This will apply a SPLIT (4:1) to AAPL in index TECH10. Continue? [y/N] y
 SPLIT OK   TECH10  AAPL  ratio=4:1  new_level=8452.17  new_divisor=118.3352
 ```
 
-### `dividend` — Apply a cash dividend
+### `dividend`: Apply a cash dividend
 
 ```bash
 pm-index-admin-cli --id OPS01 dividend --index TECH10 --sym MSFT --amount 0.75
@@ -238,7 +238,7 @@ $ pm-index-admin-cli --id OPS01 --yes dividend --index TECH10 --sym MSFT --amoun
 REJECTED  Dividend would make price non-positive
 ```
 
-### `shares` — Set shares outstanding (issuance or buy-back)
+### `shares`: Set shares outstanding (issuance or buy-back)
 
 ```bash
 pm-index-admin-cli --id OPS01 shares --index TECH10 --sym AAPL --new-shares 15200000000
@@ -251,11 +251,11 @@ pm-index-admin-cli --id OPS01 shares --index TECH10 --sym AAPL --new-shares 1520
 | `--new-shares` | One of these two | New absolute total shares outstanding |
 | `--delta` | One of these two | Signed change to the current share count (negative for a buy-back, positive for an issuance); not `0` |
 
-`pm-index` has no dedicated `BUYBACK` action — only `SHARES_ISSUANCE`, which
+`pm-index` has no dedicated `BUYBACK` action, only `SHARES_ISSUANCE`, which
 takes either an absolute share count or a signed delta (see
 [Market Index — Supported corporate actions](070-market-index.md#supported-corporate-actions)).
 With `--delta`, `pm-index` applies the change to the share count it holds at
-that moment — after any split, rebalance or earlier issuance — and the reply
+that moment (after any split, rebalance or earlier issuance) and the reply
 reports the resulting count. A delta that would leave zero or fewer shares is
 rejected and changes nothing.
 
@@ -265,7 +265,7 @@ This will change shares_outstanding of AAPL in index TECH10 by -800,000,000 (a b
 SHARES_ISSUANCE OK   TECH10  AAPL  shares_outstanding=15,200,000,000  new_level=8401.09  new_divisor=118.1187
 ```
 
-### `add` — Add a constituent
+### `add`: Add a constituent
 
 ```bash
 pm-index-admin-cli --id OPS01 add --index TECH10 --sym NVDA --shares 2470000000 --price 118.50
@@ -282,11 +282,11 @@ pm-index-admin-cli --id OPS01 add --index TECH10 --sym NVDA --shares 2470000000 
     `pm-index` refuses to add a symbol the exchange is not configured to
     trade (`REJECTED  APPL is not a configured symbol`), so a typo cannot
     become a constituent that never moves. A change made this way lives in
-    `pm-index`'s state file and survives restarts, but not `--reset` — see
+    `pm-index`'s state file and survives restarts, but not `--reset`: see
     [Market Index — State file](070-market-index.md#state-file) for keeping
     the config in step.
 
-### `delist` — Remove a constituent
+### `delist`: Remove a constituent
 
 ```bash
 pm-index-admin-cli --id OPS01 delist --index TECH10 --sym XYZ
@@ -306,10 +306,10 @@ REJECTED  Delisting last constituent would make aggregate cap zero
 ```
 
 `delist` has no undo. Re-adding a delisted symbol requires supplying
-`--shares`/`--price` again via `add` — the confirmation prompt calls this
+`--shares`/`--price` again via `add`: the confirmation prompt calls this
 out explicitly.
 
-### `history` — Show recent structural/corp-action history
+### `history`: Show recent structural/corp-action history
 
 ```bash
 pm-index-admin-cli --id OPS01 history --index TECH10 --limit 20
@@ -321,7 +321,7 @@ pm-index-admin-cli --id OPS01 history --index TECH10 --limit 20
 | `--from` | No | `--to` minus 24 h | Start of range, as a Unix timestamp (seconds) |
 | `--to` | No | now | End of range, as a Unix timestamp (seconds) |
 | `--types` | No | all | Comma-separated filter: `INIT`, `CORP_ACTION`, `DELIST`, `ADD_CONSTITUENT`, `REBALANCE` |
-| `--limit` | No | `50` | Maximum rows shown — the newest `N` of the matching records, listed oldest first |
+| `--limit` | No | `50` | Maximum rows shown: the newest `N` of the matching records, listed oldest first |
 
 This is the same underlying `index.history_request` used by
 `INDEX|HISTORY` in `pm-alf-console` (see
@@ -352,7 +352,7 @@ pm-index-admin-cli --id OPS01 --format json history --index TECH10 --limit 3
 
 Default (`--format table`) output is a single-line
 `<COMMAND> OK   <fields>` summary on success, or a `REJECTED  <reason>` line
-on failure — the same convention `pm-admin-cli` uses. `new_level` and
+on failure: the same convention `pm-admin-cli` uses. `new_level` and
 `new_divisor` are printed exactly as `pm-index` computed them (unrounded
 floats). `--format json` prints the raw ack payload (or, for `history`, a JSON
 array of records) instead, for scripting:
@@ -411,9 +411,9 @@ pm-index-admin-cli --id BATCH01 --yes dividend --index TECH10 --sym MSFT --amoun
 
 ## Further Reading
 
-- [Market Index](070-market-index.md) — `pm-index` process, corporate-action
+- [Market Index](070-market-index.md): `pm-index` process, corporate-action
   semantics, divisor math, and the state/history file formats this tool
   writes to
-- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md) — `pm-admin-cli`, `ExchangeCommandClient`,
+- [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md): `pm-admin-cli`, `ExchangeCommandClient`,
   and the sibling `pm-index-cli` read-only query tool
-- [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — full process/command reference table
+- [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): full process/command reference table

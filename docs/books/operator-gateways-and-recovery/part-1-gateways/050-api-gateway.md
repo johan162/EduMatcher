@@ -161,7 +161,7 @@ Useful options:
 | `-v` / `--verbose`   |                             off          | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`) |
 | `-q` / `--quiet`     |                             off          | Explicit WARNING log level (the default) |
 | `--log-target`       |                             auto         | Where this process's own operational log records go: `server` (default, auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file PATH`    |                             —            | Operational log file path — required when `--log-target file` |
+| `--log-file PATH`    |                             —            | Operational log file path: required when `--log-target file` |
 | `--log-failover-timeout SECONDS` | `30`             | Grace window before falling back to a local log file once `pm-log-srv` becomes unreachable |
 
 Uvicorn writes access and application logs to stdout/stderr. Redirect them with
@@ -345,10 +345,10 @@ For strict endpoint-by-endpoint access rules, see
 | `READ_ONLY` | `403` | A `gateway_id: null` credential called a trading-only endpoint |
 | `ROLE_DENIED` | `403` | Credential's gateway lacks the `ADMIN` role on an `/admin/*` call (or `MARKET_MAKER` on `/bootstrap/mm`) |
 | `RATE_LIMIT` | `429` | Per-key write rate limit exceeded |
-| `VALIDATION` | `400` | Malformed request body, query parameter or history filter (date, cursor, `event_type`); `field` names it. Includes a price that is not on the instrument's tick grid, which carries `reject_code: TICK_VIOLATION` — see [Tick precision](#tick-precision) |
-| `SYMBOLS_NOT_READY` | `503` | An order-entry request arrived before the engine's symbol metadata reached this gateway. Carries `reject_code: SYMBOL_NOT_READY`; retry shortly — see [Tick precision](#tick-precision) |
+| `VALIDATION` | `400` | Malformed request body, query parameter or history filter (date, cursor, `event_type`); `field` names it. Includes a price that is not on the instrument's tick grid, which carries `reject_code: TICK_VIOLATION`: see [Tick precision](#tick-precision) |
+| `SYMBOLS_NOT_READY` | `503` | An order-entry request arrived before the engine's symbol metadata reached this gateway. Carries `reject_code: SYMBOL_NOT_READY`; retry shortly: see [Tick precision](#tick-precision) |
 | `STATS_DB` | `503` | `pm-stats`' SQLite file doesn't exist yet |
-| `AUDIT_INDEX_UNAVAILABLE` | `503` | No `pm-audit` index — only affects `GET /admin/orders/{order_id}/audit` |
+| `AUDIT_INDEX_UNAVAILABLE` | `503` | No `pm-audit` index, only affects `GET /admin/orders/{order_id}/audit` |
 | `NOT_FOUND` | `404` | No such path |
 | `UNKNOWN_ORDER` | `404` | Order id unknown to this gateway (`GET /orders/{id}`), or no audited events for it (`GET /admin/orders/{id}`) |
 | `METHOD_NOT_ALLOWED` | `405` | The path exists, but not for this method |
@@ -593,7 +593,7 @@ about.
   in one step, at the natural equilibrium or an operator price; run it with
   `dry_run` first to see the indicative print.
 - **Live risk state.** `/admin/risk/state` shows where each symbol's collar
-  and circuit breaker actually stand (reference, trigger, corridor) — unlike
+  and circuit breaker actually stand (reference, trigger, corridor): unlike
   `/reference/risk` (the static definitions) and `/halts` (only what is halted).
 
 ### Index administration (`pm-index` bridge)
@@ -752,7 +752,7 @@ created and populated the configured database.
 2. Confirm each non-null `gateway_id` appears in only one API gateway entry
 3. Start `pm-engine`, `pm-stats`, then `pm-api-gwy --instance NAME`
 4. Open `/docs` if Swagger is enabled
-5. Test `GET /api/v1/healthz` (no auth required) — returns `200 {"ok": true}` when the engine listener is running, `503 {"ok": false}` otherwise
+5. Test `GET /api/v1/healthz` (no auth required): returns `200 {"ok": true}` when the engine listener is running, `503 {"ok": false}` otherwise
 6. Test `GET /api/v1/status` with a bearer token
 7. Connect `/api/v1/ws/private` before submitting orders if you want async outcomes
 8. Use `/history/*` only when `pm-stats` is running and writing `stats.db`
@@ -862,7 +862,7 @@ curl -s http://127.0.0.1:8080/api/v1/healthz
 ```
 
 `ok` reflects whether the gateway is `enabled` in config **and** whether its
-own engine-event listener thread is alive — it does **not** confirm that
+own engine-event listener thread is alive: it does **not** confirm that
 `pm-engine` is actually up. The listener starts at process boot regardless of
 whether a peer is listening on the other end of the ZMQ socket, so `/healthz`
 can report `{"ok": true}` even before `pm-engine` has ever been started; it
@@ -908,7 +908,7 @@ curl -v --no-buffer \
 | History endpoints return empty or stale results | `pm-stats` is not running (the database exists but is not being written), or `stats_db` points at another exchange's file | Start `pm-stats`; check the `stats_db` path |
 | `GET /admin/orders/{order_id}/audit` returns `503 AUDIT_INDEX_UNAVAILABLE` | `pm-audit` not deployed, or its index not built | Start `pm-audit` and run `pm-audit-cli index`; check `audit_db`. Every other endpoint is unaffected |
 | `GET /admin/orders/{order_id}/audit` returns `404 UNKNOWN_ORDER` for an order you know exists | The order is newer than the index's last build (the message names how far it reaches) | Run `pm-audit-cli index --incremental`, or schedule it |
-| An order vanished from `GET /admin/orders` | It reached a terminal status more than `order_retention_sec` ago | Expected — that view is current state. Use `GET /admin/orders/{order_id}/audit` for its history |
+| An order vanished from `GET /admin/orders` | It reached a terminal status more than `order_retention_sec` ago | Expected, that view is current state. Use `GET /admin/orders/{order_id}/audit` for its history |
 | `GET /admin/orders` grows without bound | `order_retention_sec: 0` disables eviction | Set a positive value |
 | WebSocket closes with code `1008` | No `api_key` frame within 5 s, an unknown key, a read-only key on `/ws/private` or an admin socket, the engine refused the gateway id (an `error` frame says why), or the key is not ADMIN on an admin socket | Fix the key or its role; an `error` frame before the close names the reason. WebSockets have no rate limit |
 | WebSocket closes with code `1013` | The engine did not answer in time while the gateway built `/ws/private`'s opening snapshot, or confirmed the role on an admin socket | Transient: the client reconnects with backoff. If it repeats, check that `pm-engine` is running and responsive |

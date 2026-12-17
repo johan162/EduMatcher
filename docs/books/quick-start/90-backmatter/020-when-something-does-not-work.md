@@ -147,14 +147,14 @@ A report that someone else can act on has six parts:
    version (`pm-help (EduMatcher) v0.92.0`); add the route (containers,
    simulation or `pipx`), your operating system, and the configuration
    (`./edumatcher.sh shell pm-config-show` shows it).
-2. **What you did** — the exact commands, copied from your terminal, or the
+2. **What you did**: the exact commands, copied from your terminal, or the
    chapter and step of this guide.
-3. **What happened** — the output or error message, copied as text, not a
+3. **What happened**: the output or error message, copied as text, not a
    photo of the screen. Give the time, in UTC if you can.
 4. **What you expected**, and why: for example, "the Quick Start, Step 6,
    shows a FILL line here".
 5. **Whether it happens again** when you repeat it.
-6. **The supporting logs** — any relevant log files, container logs, or output from `pm-opctl-cli health`. Use `pm-submit-bug` to collect them if possible.
+6. **The supporting logs**: any relevant log files, container logs, or output from `pm-opctl-cli health`. Use `pm-submit-bug` to collect them if possible.
 
 The start-up output is often useful: `./edumatcher.sh logs` on the container
 route, or the files in `emo/` in the data directory on the `pipx` route.

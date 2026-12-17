@@ -80,7 +80,7 @@ measured. To use less disk, lower the swarm's `budget`
 ([Tuning the Traders](../part-2-how-it-works/060-tuning-the-traders.md#the-swarm))
 or the audit's `--keep-days`.
 
-**Disk at a faster calendar.** The exchange's work — and so the growth — is
+**Disk at a faster calendar.** The exchange's work, and so the growth, is
 per wall-clock second, not per trading day. At `EM_SPEED=24` a trading day
 writes a twenty-fourth of what a real one does, but 24 of them pass in a day,
 and the share of the wall-clock time spent trading is the same at any speed
@@ -157,7 +157,7 @@ tar czf sim-backup-$(date +%F).tgz data
 ./edumatcher.sh start
 ```
 
-The market is closed at night and at weekends — a good time. To restore,
+The market is closed at night and at weekends, which is a good time to back up. To restore,
 stop, replace `data` with the backup's, start.
 
 ## Upgrading during a run

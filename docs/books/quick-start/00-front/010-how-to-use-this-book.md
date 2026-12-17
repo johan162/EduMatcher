@@ -47,7 +47,7 @@ nothing in a later chapter is needed to finish an earlier one.
 
 ## The EduMatcher library
 
-This guide is one of twelve books. You do not have to read them all — most
+This guide is one of twelve books. You do not have to read them all; most
 people read this one, then one or two others that match their role.
 
 ```mermaid
@@ -92,7 +92,7 @@ flowchart TD
 | **Protocols and Clients** | connect your own program to the exchange | client and tool developers |
 | **Architecture and Developer Guide** | understand or change how EduMatcher is built | contributors |
 | **Reference Manual** | look up one command, option, configuration field or term | everyone, mid-task |
-| **AI Traders and Market Simulation** | run a simulated market — AI traders, hidden values, news — for a class, for days or weeks | instructors, curious students |
+| **AI Traders and Market Simulation** | run a simulated market (AI traders, hidden values, news) for a class, for days or weeks | instructors, curious students |
 
 [Choose Your Next Book](../part-2-next-steps/030-choose-your-book.md) at the
 end of this guide gives a reading path for each role.

@@ -16,7 +16,7 @@ When the market closes for the day, the exchange adds up how each trader did
 and writes you a short **statement**, like the one your bank sends you. It tells
 you three things:
 
-1. **How much you gained or lost today** — and so whether *you owe the exchange*
+1. **How much you gained or lost today**, and so whether *you owe the exchange*
    or *the exchange owes you*.
 2. **What you still hold** when the market closed.
 3. **Every trade you made** that day.
@@ -62,10 +62,10 @@ Bob Berg (GW_BOB) <bob@example.org>
 
 ### The heading and your name
 
-`Statement for 2026-11-03` is the **trading date** — the day this statement is
+`Statement for 2026-11-03` is the **trading date**: the day this statement is
 about. `GW_BOB` is your **gateway**, the name your trading program connects
 with. If your name is not listed, the statement shows only the gateway name and
-adds *"This gateway is not in the roster"* — tell your instructor.
+adds *"This gateway is not in the roster"*: tell your instructor.
 
 ### The headline sentence
 
@@ -75,7 +75,7 @@ There are exactly three possible sentences:
 |---|---|
 | **The exchange owes you 30.00.** | You gained 30.00 today. Think of it as 30.00 *added* to your account. |
 | **You owe the exchange 30.00.** | You lost 30.00 today. 30.00 is *taken* from your account. |
-| **Nothing to pay or receive today.** | Your gain for the day was exactly zero — which is also what you get if you took no part in the market and held nothing. |
+| **Nothing to pay or receive today.** | Your gain for the day was exactly zero, which is also what you get if you took no part in the market and held nothing. |
 
 ### Today's result and your balance
 
@@ -119,18 +119,17 @@ It is the price the exchange uses to put a value on what you hold overnight
 
 Each line is one trade you made: the time (in **UTC**, a worldwide reference
 time that may differ from your local clock), the symbol, whether you bought
-(**BUY**) or sold (**SELL**) — or **SELF** if both sides of the trade were yours —
-how many shares, and at what price.
+(**BUY**) or sold (**SELL**), or **SELF** if both sides of the trade were yours, how many shares, and at what price.
 
 ## Where today's number comes from
 
 Your result is **the change in the value of your account since the previous
 trading day's close** (on a Monday, that is usually Friday's). Two kinds of profit go into it:
 
-- **Unrealized profit or loss** — on paper, for shares you still hold. If you
+- **Unrealized profit or loss**: on paper, for shares you still hold. If you
   bought 100 shares at 10.00 and the closing price is 10.50, you are 100 × 0.50 =
   **50.00 up on paper**.
-- **Realized profit or loss** — locked in because you closed part of a position.
+- **Realized profit or loss**: locked in because you closed part of a position.
   Buy at 10.00, later sell at 10.30: you realized 0.30 per share.
 
 Add both together and subtract what the total was at the previous close. That
@@ -145,7 +144,7 @@ difference is today's result.
       lost 150 × (10.20 − 10.0667) = **20.00**. (A short position *loses* when
       the price is above what you sold at.)
     - At the previous close he was **0.00** down.
-    - Today he is 20.00 down instead of 0.00 — a change of **−20.00**. That is
+    - Today he is 20.00 down instead of 0.00: a change of **−20.00**. That is
       exactly the 20.00 the statement says he owes the exchange.
 
     His balance is −20.00 because this is his first non-zero day. If the price
@@ -170,7 +169,7 @@ shares is still a bet on the price.
 **Does a negative balance mean I am out of the game?**
 No. It has no effect on whether you can trade.
 
-**The price on my statement has two decimals — is that all of it?**
+**The price on my statement has two decimals: is that all of it?**
 Prices are shown with the precision of the symbol (two decimals for most
 symbols). Amounts of money always have two decimals.
 

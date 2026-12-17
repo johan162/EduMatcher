@@ -24,17 +24,17 @@ breakers, symbol halts, and the kill switch. You will use both the interactive
 
 Risk controls prevent erroneous or manipulative orders from distorting the market:
 
-- **Price collars** — reject orders outside static/dynamic price bands.
-- **Circuit breakers** — auto-halt a symbol after violent price moves.
-- **Symbol halt** — manually halt trading on one instrument.
-- **Exchange halt** — halt all trading.
-- **Kill switch** — cancel all orders for a specific gateway.
+- **Price collars**: reject orders outside static/dynamic price bands.
+- **Circuit breakers**: auto-halt a symbol after violent price moves.
+- **Symbol halt**: manually halt trading on one instrument.
+- **Exchange halt**: halt all trading.
+- **Kill switch**: cancel all orders for a specific gateway.
 
 Administrative controls can be sent through an admin gateway session, but the
 preferred operator tools are:
 
-- `pm-admin --id GW_ADMIN` — interactive admin console with tab completion.
-- `pm-admin-cli --id ADMIN_CLI <command>` — one command, one response,
+- `pm-admin --id GW_ADMIN`: interactive admin console with tab completion.
+- `pm-admin-cli --id ADMIN_CLI <command>`: one command, one response,
   useful for scripts, demos, and operational runbooks.
 
 Both require a gateway configured with `role: ADMIN`. The chapter 01
@@ -44,7 +44,7 @@ only one live connection per participant ID.
 
  
 
-## Exercise 1: Configure Price Collars
+## Exercise 1: Configure price collars
 
 Collars are configured per symbol under `symbols.<SYM>.collar` (a direct
 override) or inherited from a named `risk_controls.levels` profile via
@@ -62,21 +62,21 @@ symbols:
       dynamic_band_pct: 0.05
 ```
 
-Both fields are fractions in `(0, 1)`, not whole percentages — `0.10` means
+Both fields are fractions in `(0, 1)`, not whole percentages: `0.10` means
 10%. A field you leave out of a `collar:` block gets a built-in default
 (`static_band_pct: 0.20`, `dynamic_band_pct: 0.02`). Leave the whole `collar:` section out and the symbol gets **no
-collar at all** — not a default one. `enforce_collars` (top-level, defaults to
+collar at all**, not a default one. `enforce_collars` (top-level, defaults to
 `true`) must also not be set to `false`.
 
 !!! warning "A collar needs a reference price to compare against"
     The engine only registers a collar for a symbol once a reference price
-    resolves — from `last_buy_price`/`last_sell_price` in the configuration, or
+    resolves: from `last_buy_price`/`last_sell_price` in the configuration, or
     from persisted `book_stats.json`. If those are unset, the collar is
     silently never enforced and the rejection below will not fire. Chapter 01's
     configuration seeds them; if you generated yours with `pm-config-gen`, pass
     `--seed-last-prices-from-mm` or set the two fields by hand.
 
-Deploy the change, then restart the engine — editing the YAML alone changes
+Deploy the change, then restart the engine: editing the YAML alone changes
 nothing, because every process reads the compiled artifact:
 
 ```bash
@@ -86,8 +86,8 @@ pm-config-deploy engine_config.yaml
 The collar and circuit-breaker exercises compare prices with the symbol's
 reference price and recent trades. After chapter 10 the engine remembers the
 last trades of those labs, so start from a clean slate. Stop every `pm-*`
-program you started — `pm-engine`, the consoles, any `pm-mm-bot`, and
-`pm-clearing` if it still runs from chapter 03 (`Ctrl-C` in each) — then
+program you started (`pm-engine`, the consoles, any `pm-mm-bot`, and
+`pm-clearing` if it still runs from chapter 03 (`Ctrl-C` in each)) then
 clear the exchange's working state:
 
 ```bash
@@ -105,7 +105,7 @@ again, from your configuration.
 
  
 
-## Exercise 2: Trigger a Static Collar Rejection
+## Exercise 2: Trigger a static collar rejection
 
 Place an order far outside the allowed range:
 
@@ -124,7 +124,7 @@ ticks of 0.01).
 
  
 
-## Exercise 3: Configure Circuit Breakers
+## Exercise 3: Configure circuit breakers
 
 Circuit-breaker trigger percentages and halt durations come from a global
 ladder, `circuit_breaker_defaults`, applied to every symbol unless a symbol
@@ -144,7 +144,7 @@ circuit_breaker_defaults:
 `enforce_circuit_breakers` (top-level, defaults to `true`) must also not be
 set to `false`.
 
-Deploy the change, then restart the engine — editing the YAML alone changes
+Deploy the change, then restart the engine: editing the YAML alone changes
 nothing, because every process reads the compiled artifact:
 
 ```bash
@@ -157,11 +157,11 @@ Then restart `pm-engine`.
 
  
 
-## Exercise 4: Trigger a Circuit Breaker
+## Exercise 4: Trigger a circuit breaker
 
 A circuit breaker does not compare a trade with the previous one. It compares
 it with the **average price of the trades in the last `reference_window_ns`**
-(5 minutes here) — on a fresh start, the opening reference price of 150.00.
+(5 minutes here): on a fresh start, the opening reference price of 150.00.
 A gradual climb therefore has to go further than 5% before it trips, while
 the 5% dynamic collar from Exercise 1 stops any single jump of more than 5%.
 Walk the price up in steps.
@@ -173,7 +173,7 @@ clear AAPL so no market-maker quote trades in between:
 [GW_ADMIN|ADMIN]> CANCEL_SYM|SYM=AAPL
 ```
 
-Then, for each price in turn — 154.00, 158.00, 161.00, 164.50 — let TRADER02
+Then, for each price in turn (154.00, 158.00, 161.00, 164.50) let TRADER02
 offer 100 shares and TRADER01 buy them:
 
 ```
@@ -205,13 +205,13 @@ reopen 30–60 s after the halt.
 
 Verification drill, while the halt lasts:
 
-1. Send a market order — it is rejected with `code=CIRCUIT_BREAKER_ACTIVE`:
+1. Send a market order: it is rejected with `code=CIRCUIT_BREAKER_ACTIVE`:
 
     ```
     [TRADER01]> NEW|SYM=AAPL|SIDE=BUY|TYPE=MARKET|QTY=100
     ```
 
-2. Send a limit order — it is accepted and rests, waiting for the reopening:
+2. Send a limit order: it is accepted and rests, waiting for the reopening:
 
     ```
     [TRADER01]> NEW|SYM=AAPL|SIDE=BUY|TYPE=LIMIT|QTY=100|PRICE=160.00|TIF=DAY
@@ -233,7 +233,7 @@ Verification drill, while the halt lasts:
 
  
 
-## Exercise 5: Manual Symbol Halt and Resume
+## Exercise 5: Manual symbol halt and resume
 
 From the `pm-admin` console:
 
@@ -277,8 +277,7 @@ pm-admin-cli --id ADMIN_CLI halt
 ```
 
 It prints `HALTED  3 symbol(s), <n> quote leg(s) cancelled` and exits. All
-symbols stop matching, but the session phase does not change —
-`pm-admin-cli --id ADMIN_CLI session-status` still says `CONTINUOUS`. A halt
+symbols stop matching, but the session phase does not change: `pm-admin-cli --id ADMIN_CLI session-status` still says `CONTINUOUS`. A halt
 is per symbol, not a session state. Prove it is in force by sending a
 `MARKET` order from `TRADER01` on any symbol: it is rejected. Then resume:
 
@@ -318,9 +317,9 @@ pm-admin-cli --id ADMIN_CLI resume-sym --sym TSLA
 
  
 
-## Exercise 8: Kill Switch
+## Exercise 8: Kill switch
 
-Give `TRADER02` something to lose first — three resting sells that will not
+Give `TRADER02` something to lose first: three resting sells that will not
 trade:
 
 ```
@@ -350,7 +349,7 @@ pm-admin-cli --id ADMIN_CLI kill --gw TRADER02 --sym AAPL
 
  
 
-## Exercise 9: Named Risk Levels — One Policy, Many Symbols
+## Exercise 9: Named risk Levels, one policy, many symbols
 
 Exercise 1 gave each symbol its own inline `collar:`. With 150 symbols that is
 150 copies of the same numbers. A **risk level** is a named collar profile that
@@ -405,11 +404,11 @@ only the *static* band is being tested:
 | Order | Band that applies | Result |
 |---|---|---|
 | AAPL 143.00 | L2 (default), ±5% of 150 = 142.50–157.50 | accepted |
-| AAPL 142.00 | same | `COLLAR_BREACH` — price 14200 ticks is outside [14250, 15750] |
+| AAPL 142.00 | same | `COLLAR_BREACH`: price 14200 ticks is outside [14250, 15750] |
 | MSFT 300.00 | L1, ±30% of 420 = 294–546 | accepted |
-| MSFT 290.00 | same | `COLLAR_BREACH` — outside [29399, 54600] |
+| MSFT 290.00 | same | `COLLAR_BREACH`: outside [29399, 54600] |
 | TSLA 240.00 | L2 (default), ±5% of 250 = 237.50–262.50 | accepted |
-| TSLA 237.00 | same | `COLLAR_BREACH` — outside [23750, 26250] |
+| TSLA 237.00 | same | `COLLAR_BREACH`: outside [23750, 26250] |
 
 MSFT's 290.00 would have been rejected under L2 as well, and AAPL's 142.00 would
 have passed under L1: the level is the whole difference. An inline `collar:` on
@@ -430,7 +429,7 @@ before sending the orders, and can say which symbols the single line
 
  
 
-## Risk Control Summary
+## Risk control summary
 
 | Control | Scope | Trigger | Effect |
 |---------|-------|---------|--------|

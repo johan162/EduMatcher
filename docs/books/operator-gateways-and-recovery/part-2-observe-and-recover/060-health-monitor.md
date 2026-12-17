@@ -7,8 +7,8 @@
     After reading this page you will understand:
 
     - What a health beacon is and which processes send one
-    - How `pm-monitor` judges each process — HEALTHY, DEGRADED, HUNG,
-      SILENT, DEAD, MISSING, STOPPED — and the exchange as a whole
+    - How `pm-monitor` judges each process (HEALTHY, DEGRADED, HUNG,
+      SILENT, DEAD, MISSING, STOPPED) and the exchange as a whole
     - How to start `pm-monitor`, configure it, and where `metrics.db` lives
     - What the thresholds watch and how breaches and events are reported
     - Every `pm-monitor-cli` command, its options and exit codes
@@ -33,9 +33,9 @@ snapshot once a second.
 | Component | Role | Type |
 |---|---|---|
 | **Health beacon** | Sent by a background thread in every long-running process to `pm-monitor` (ZeroMQ PUSH to port `5610`) | Built into each process |
-| **`pm-monitor`** | Collector — judges health, computes rates, evaluates thresholds, stores history, publishes `health.snapshot` and `health.event` on port `5611` | Long-running process |
+| **`pm-monitor`** | Collector: judges health, computes rates, evaluates thresholds, stores history, publishes `health.snapshot` and `health.event` on port `5611` | Long-running process |
 | **`metrics.db`** | History: samples, 1-minute roll-ups, daily totals, events | SQLite file in the data directory |
-| **`pm-monitor-cli`** | Query tool — health, exchange status, event log | One-shot CLI |
+| **`pm-monitor-cli`** | Query tool: health, exchange status, event log | One-shot CLI |
 | **[Operator Dashboard](070-operator-dashboard.md)** | The browser view of the same snapshot and history (`pm-dash`) | Web app |
 
 ```mermaid
@@ -55,7 +55,7 @@ flowchart LR
     CLI -->|"read-only"| DB
 ```
 
-The beacon is sent from a background thread, not the main loop — that is the
+The beacon is sent from a background thread, not the main loop, that is the
 point. When a main loop hangs, the thread keeps reporting with a growing
 *loop age*, so `pm-monitor` can tell a hung loop (beacons arrive, loop stuck)
 from a stuck interpreter (no beacons, process alive) from a dead process (no
@@ -73,7 +73,7 @@ counted. Starting the exchange without `pm-monitor` costs nothing.
 `pm-audit`, `pm-clearing`, `pm-scheduler`, `pm-index`, `pm-market-sim`,
 `pm-monitor` itself, and the participant bots `pm-mm-bot` and `pm-ai-swarm`
 (shown in their own group; they never affect the exchange status).
-Short-lived tools — the CLIs, consoles, viewers — do not.
+Short-lived tools (the CLIs, consoles, viewers) do not.
 
 ## Starting `pm-monitor`
 
@@ -97,22 +97,22 @@ deployed configuration ([Configuration](#configuration)). It binds
 out) by default, subscribes to the engine bus, and opens
 `<data dir>/metrics.db`.
 
-At start-up it logs, at INFO, the session timezone it judges "today" by —
+At start-up it logs, at INFO, the session timezone it judges "today" by:
 the engine's `locale.session_timezone`, exactly as `pm-stats` does, so
 "orders today" here and the statistics' daily rollup always agree.
 
 It exits with code 1 when it cannot bind its ports, or in two cases when it
 cannot use `metrics.db`:
 
-- **Another `pm-monitor` already writes this `metrics.db`** — one
+- **Another `pm-monitor` already writes this `metrics.db`**: one
   `pm-monitor` per data directory; two would each add their own counts to the
   same daily totals.
-- **`metrics.db` was recorded with another session timezone** — its daily
+- **`metrics.db` was recorded with another session timezone**: its daily
   totals would mean two different things. Put
   `locale.session_timezone` back, or move `metrics.db` aside to start a new
   history.
 
-Any other failure to open `metrics.db` — a read-only or full data directory —
+Any other failure to open `metrics.db` (a read-only or full data directory)
 costs history, not monitoring: `pm-monitor` logs the error and runs on
 without history, and the `metrics_store_errors` rule (below) shows it
 DEGRADED until it is restarted with a usable data directory. A write that
@@ -149,7 +149,7 @@ Every second `pm-monitor` judges each process. The first matching rule wins:
 | **MISSING** | Expected but never seen | The active `pm-opctl-cli` profile runs it, and it has not sent a beacon since `pm-monitor` started (judged once `pm-monitor` has run for one silence period, 6 s by default) |
 | **DEAD** | Gone | No beacon for `silent_after_beacons` × its beacon interval (6 s by default), and its process no longer exists. For a process on another host, which cannot be checked, after twice that |
 | **SILENT** | Stuck, still there | No beacon for that long, but the process still exists: the whole interpreter is stuck, or beacons cannot reach `pm-monitor` |
-| **HUNG** | Main loop stuck | Beacons arrive, but the main loop has not completed an iteration for more than `hung_after_sec` (5 s). While a process is still starting up (its loop has not run once yet) it gets 120 s instead. Time the whole process stood still — reported SILENT, after a `kill -STOP` or a suspended host — does not count |
+| **HUNG** | Main loop stuck | Beacons arrive, but the main loop has not completed an iteration for more than `hung_after_sec` (5 s). While a process is still starting up (its loop has not run once yet) it gets 120 s instead. Time the whole process stood still (reported SILENT, after a `kill -STOP` or a suspended host) does not count |
 | **DEGRADED** | Working, but something is off | A threshold on this process is in breach, for example `loop_age_ms` or `loop_lag_ms` (its loop more than 1 s late), `rss_growth_pct_1h` or `engine_handle_p99_us`. The `PROCESS_STATUS` event names the breach(es) |
 | **HEALTHY** | — | None of the above |
 
@@ -158,12 +158,12 @@ host) shows a *restarted* badge for ten minutes. A process killed or stopped
 by hand that the profile does not expect is forgotten after an hour without
 a beacon.
 
-**Exchange status** — the one-line answer:
+**Exchange status**: the one-line answer:
 
 | Status | When |
 |---|---|
 | **DOWN** | No `pm-engine` is running: it is DEAD, SILENT, HUNG, MISSING or STOPPED, or `pm-monitor` has never heard of one |
-| **IMPAIRED** | Another expected exchange process is DEAD, SILENT, HUNG or MISSING — or STOPPED while the active profile expects it |
+| **IMPAIRED** | Another expected exchange process is DEAD, SILENT, HUNG or MISSING, or STOPPED while the active profile expects it |
 | **DEGRADED** | An exchange process is DEGRADED, or a threshold that belongs to no process (host CPU, memory or disk, the reject ratio, a book) is in breach |
 | **OPERATIONAL** | Otherwise |
 
@@ -179,20 +179,20 @@ and nothing is MISSING.
 | `host_mem_pct` (total − available) | `host` | > 80 % | > 92 % |
 | `disk_free_pct` (data directory) | `host` | < 15 % | < 5 % |
 | `engine_handle_p99_us` | the engine | > 5 000 µs | > 20 000 µs |
-| `reject_pct_5m` — rejected over all inbound requests (orders, cancels, amends, quotes), judged from 20 requests in 5 min; `MARKET_CLOSED` rejects are left out (see below) | `exchange` | > 10 % | > 30 % |
-| `rss_growth_pct_1h` — judged once a process has been watched for 10 min, only when the hour added at least 100 MB and each quarter of the hour (15 min) added at least a tenth of that growth. A leak grows across the whole hour; a step, such as memory filling over the first quarter of an hour of continuous trading, grows in one part of it and is not a leak. The percentage is of the RSS an hour ago, so a leak that goes on for hours shows a falling figure and eventually clears: watch the RSS chart, not only the alarm | a process | > 50 % | > 100 % |
-| `heap_bloat_ratio` — a book's heap size over the size compaction tolerates; 1 is the limit | a symbol | > 1.5 | > 3 |
-| `engine_queue_p99_ms` — how long orders waited before the engine began handling them, from the time their gateway sent them, 99th percentile over the engine's last minute | the engine | > 500 ms | > 2 000 ms |
-| `stats_feed_lag_ms` — how far `pm-stats` runs behind the engine: the age of the oldest message it recorded since its previous beacon | `pm-stats` | > 10 000 ms | > 30 000 ms |
-| `loop_age_ms` (fixed) — time since the main loop last ticked | a process | > 1 000 ms | (HUNG) |
-| `loop_lag_ms` (fixed) — the longest gap between two ticks since the previous beacon | a process | > 1 000 ms | — |
+| `reject_pct_5m`: rejected over all inbound requests (orders, cancels, amends, quotes), judged from 20 requests in 5 min; `MARKET_CLOSED` rejects are left out (see below) | `exchange` | > 10 % | > 30 % |
+| `rss_growth_pct_1h`: judged once a process has been watched for 10 min, only when the hour added at least 100 MB and each quarter of the hour (15 min) added at least a tenth of that growth. A leak grows across the whole hour; a step, such as memory filling over the first quarter of an hour of continuous trading, grows in one part of it and is not a leak. The percentage is of the RSS an hour ago, so a leak that goes on for hours shows a falling figure and eventually clears: watch the RSS chart, not only the alarm | a process | > 50 % | > 100 % |
+| `heap_bloat_ratio`: a book's heap size over the size compaction tolerates; 1 is the limit | a symbol | > 1.5 | > 3 |
+| `engine_queue_p99_ms`: how long orders waited before the engine began handling them, from the time their gateway sent them, 99th percentile over the engine's last minute | the engine | > 500 ms | > 2 000 ms |
+| `stats_feed_lag_ms`: how far `pm-stats` runs behind the engine: the age of the oldest message it recorded since its previous beacon | `pm-stats` | > 10 000 ms | > 30 000 ms |
+| `loop_age_ms` (fixed): time since the main loop last ticked | a process | > 1 000 ms | (HUNG) |
+| `loop_lag_ms` (fixed): the longest gap between two ticks since the previous beacon | a process | > 1 000 ms | — |
 | `slow_client_disconnects`, `api_dropped_events`, `api_throttled`, `stats_feed_gaps` (fixed) | a process | any increase in 5 min | — |
-| `audit_archive_errors` (fixed) — `pm-audit`'s archiver exited with an error | `pm-audit` | any increase in 5 min | — |
-| `md_bus_gaps` (fixed) — engine or `pm-index` messages that never reached `pm-md-gwy` (dropped at its receive buffer), so no CALF client saw them; `md.bus_gaps` counts them by topic family | `pm-md-gwy` | any increase in 5 min | — |
-| `dc_feed_gaps` (fixed) — fills of a watched participant that never reached `pm-dc-gwy` (dropped at its receive buffer), so its DC1 clients saw a `SEQ` gap; `gwy.feed_gaps` counts them | `pm-dc-gwy` | any increase in 5 min | — |
-| `ralf_bus_gaps` (fixed) — trades or end-of-day messages that never reached `pm-ralf-gwy` (dropped at its receive buffer); RALF numbers the lines it emits, so no client's `SEQ` shows the loss; `gwy.bus_gaps` counts them by engine topic | `pm-ralf-gwy` | any increase in 5 min | — |
-| `audit_write_errors` (fixed) — `pm-audit` could not write the trail (disk full, I/O error); the lines wait in memory and are retried every 300 ms | `pm-audit` | any increase in 5 min | — |
-| `metrics_store_errors` (fixed) — history `pm-monitor` could not write | `pm-monitor` | any increase in 5 min | — |
+| `audit_archive_errors` (fixed): `pm-audit`'s archiver exited with an error | `pm-audit` | any increase in 5 min | — |
+| `md_bus_gaps` (fixed): engine or `pm-index` messages that never reached `pm-md-gwy` (dropped at its receive buffer), so no CALF client saw them; `md.bus_gaps` counts them by topic family | `pm-md-gwy` | any increase in 5 min | — |
+| `dc_feed_gaps` (fixed): fills of a watched participant that never reached `pm-dc-gwy` (dropped at its receive buffer), so its DC1 clients saw a `SEQ` gap; `gwy.feed_gaps` counts them | `pm-dc-gwy` | any increase in 5 min | — |
+| `ralf_bus_gaps` (fixed): trades or end-of-day messages that never reached `pm-ralf-gwy` (dropped at its receive buffer); RALF numbers the lines it emits, so no client's `SEQ` shows the loss; `gwy.bus_gaps` counts them by engine topic | `pm-ralf-gwy` | any increase in 5 min | — |
+| `audit_write_errors` (fixed): `pm-audit` could not write the trail (disk full, I/O error); the lines wait in memory and are retried every 300 ms | `pm-audit` | any increase in 5 min | — |
+| `metrics_store_errors` (fixed): history `pm-monitor` could not write | `pm-monitor` | any increase in 5 min | — |
 
 `reject_pct_5m` does not count requests the engine refused as
 `MARKET_CLOSED`: neither the reject nor the request it answers is in the
@@ -228,7 +228,7 @@ A breach that holds while its value is already back inside the limit reads
 `host_cpu_pct WARN clearing (6.5)`; a rule that stops judging (it declined,
 or the process went away) clears as `cleared (no longer judged; last …)`.
 
-**Events** — the event log `pm-monitor-cli events` shows:
+**Events**: the event log `pm-monitor-cli events` shows:
 
 | Kind | From | Subject · detail |
 |---|---|---|
@@ -246,13 +246,13 @@ Processes report counters as totals since they started; `pm-monitor` turns
 them into increments, so a process restart neither loses nor double-counts
 (a value that drops means a restart). For orders and trades it shows:
 
-- **today** — the sum since local midnight in the session timezone;
-- **per minute now** — the last 60 seconds;
-- **average per minute** — the last 60 minutes;
-- **average per hour** — today divided by the hours since the session opened
+- **today**: the sum since local midnight in the session timezone;
+- **per minute now**: the last 60 seconds;
+- **average per minute**: the last 60 minutes;
+- **average per hour**: today divided by the hours since the session opened
   today (else since midnight). After a restart the opening time comes from
   today's `SESSION` event in `metrics.db`;
-- **average per day** — the mean daily total over the last 7 trading days
+- **average per day**: the mean daily total over the last 7 trading days
   with data.
 
 When `pm-monitor` restarts on the same trading date it resumes from
@@ -297,7 +297,7 @@ ORDER BY ts DESC LIMIT 10;
 ```
 
 Sources are process keys (`pm-api-gwy/desk@host`) or `host`. A labelled
-series — one per participant, symbol, channel or core — is kept by the minute
+series (one per participant, symbol, channel or core) is kept by the minute
 only. Of the engine's, only those the dashboard reads are kept (orders,
 rejects and the other request counters, fills, trades and traded value,
 resting orders, and the books' resting orders, memory and heap bloat, plus
@@ -321,7 +321,7 @@ is the minute rows of the per-symbol and per-participant series; a shorter
 ## Configuration
 
 The optional top-level `monitor` block of `engine_config.yaml`; an absent
-block means all defaults, with monitoring on. Every process reads it — the
+block means all defaults, with monitoring on. Every process reads it: the
 beaconing processes for where and how often to send, `pm-monitor` for
 everything.
 
@@ -393,7 +393,7 @@ pm-monitor-cli health [-q] [--extended] [-v]
 ```
 
 Healthy when a snapshot arrives within `--timeout`. Snapshots come from
-`pm-monitor`'s main loop, so this proves the loop runs — the same guarantee
+`pm-monitor`'s main loop, so this proves the loop runs: the same guarantee
 the recorders' health pings give, without a port of its own.
 
 - `-q` prints nothing; exit 0 when healthy, 1 otherwise, as without it
@@ -492,11 +492,11 @@ pm-monitor-cli --format json status | jq '.processes[] | {key, state}'
 
 ## See also
 
-- [Operator Dashboard (`pm-dash`)](070-operator-dashboard.md) — the same
+- [Operator Dashboard (`pm-dash`)](070-operator-dashboard.md): the same
   snapshot and history in a browser
-- [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md) — `pm-opctl-cli` profiles
-- [Centralized Log Server](040-log-server.md) — where `pm-monitor`'s
+- [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md): `pm-opctl-cli` profiles
+- [Centralized Log Server](040-log-server.md): where `pm-monitor`'s
   breach and state-change lines go
-- [Config Verifier](../../operator-setup/part-2-configure/020-config-verifier.md) — `S124`–`S131`, `M029`–`M031`
-- [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — `health.beacon`, `health.snapshot`, `health.event`
-- [SQLite Schemas](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md) — `metrics.db` in full
+- [Config Verifier](../../operator-setup/part-2-configure/020-config-verifier.md): `S124`–`S131`, `M029`–`M031`
+- [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md): `health.beacon`, `health.snapshot`, `health.event`
+- [SQLite Schemas](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md): `metrics.db` in full

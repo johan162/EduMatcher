@@ -50,7 +50,7 @@ There are three ways to issue exchange commands, suited to different workflows:
 
 | Tool                    | What it is                                       | Best for                                               |
 |-------------------------|--------------------------------------------------|--------------------------------------------------------|
-| `pm-admin`              | Interactive REPL with tab completion and history | Human operator — incident response, market supervision |
+| `pm-admin`              | Interactive REPL with tab completion and history | Human operator: incident response, market supervision |
 | `pm-admin-cli`          | Single-shot CLI command, exits with code 0/1     | Scripting, CI/CD, automation pipelines                 |
 | `ExchangeCommandClient` | Python API class                                 | Custom operator tooling, integration tests             |
 
@@ -91,18 +91,18 @@ Single-word commands (no arguments) need no pipes.
 
 | Command | Syntax | Notes |
 |---|---|---|
-| `HALT` | `HALT` | Exchange-wide circuit-breaker halt — requires ADMIN |
-| `RESUME` | `RESUME` | Lift the exchange-wide halt — requires ADMIN |
-| `HALT_SYM` | `HALT_SYM\|SYM=AAPL` | Halt trading on a single symbol — requires ADMIN |
-| `RESUME_SYM` | `RESUME_SYM\|SYM=AAPL` | Resume a single halted symbol — requires ADMIN |
-| `CANCEL_SYM` | `CANCEL_SYM\|SYM=AAPL` | Cancel **all** resting orders for a symbol across every gateway — requires ADMIN |
-| `REOPEN` | `REOPEN\|SYM=AAPL\|DRY_RUN=1` or `REOPEN\|SYM=AAPL\|PRICE=100.00\|NOTE=manual open` | Force a halted symbol to uncross and clear the halt in one step — requires ADMIN |
+| `HALT` | `HALT` | Exchange-wide circuit-breaker halt: requires ADMIN |
+| `RESUME` | `RESUME` | Lift the exchange-wide halt: requires ADMIN |
+| `HALT_SYM` | `HALT_SYM\|SYM=AAPL` | Halt trading on a single symbol: requires ADMIN |
+| `RESUME_SYM` | `RESUME_SYM\|SYM=AAPL` | Resume a single halted symbol: requires ADMIN |
+| `CANCEL_SYM` | `CANCEL_SYM\|SYM=AAPL` | Cancel **all** resting orders for a symbol across every gateway: requires ADMIN |
+| `REOPEN` | `REOPEN\|SYM=AAPL\|DRY_RUN=1` or `REOPEN\|SYM=AAPL\|PRICE=100.00\|NOTE=manual open` | Force a halted symbol to uncross and clear the halt in one step: requires ADMIN |
 | `KILL` | `KILL\|GW=TRADER01` or `KILL\|GW=TRADER01\|SYM=AAPL` | Cancel all orders/quotes for a gateway (optional: scope to one symbol) |
 | `KICK` | `KICK\|GW=TRADER01` or `KICK\|GW=TRADER01\|REASON=Compliance hold` | Forcefully disconnect a gateway |
 | `QCANCEL` | `QCANCEL\|GW=MM01\|SYM=AAPL` | Cancel an MM's active quote on one symbol |
 | `BOOK` | `BOOK\|SYM=AAPL` | Print L1/L2 order-book snapshot |
 | `ORDERS` | `ORDERS\|GW=TRADER01` | List resting orders for a gateway |
-| `LEVEL` | `LEVEL\|SYM=AAPL` or `LEVEL\|SYM=AAPL\|PRICE=189.50` | Show every resting order making up a symbol, or one price level, across every gateway — requires ADMIN |
+| `LEVEL` | `LEVEL\|SYM=AAPL` or `LEVEL\|SYM=AAPL\|PRICE=189.50` | Show every resting order making up a symbol, or one price level, across every gateway: requires ADMIN |
 | `SYMBOLS` | `SYMBOLS` | List all instruments configured in the engine |
 | `POSITION` | `POSITION\|GW=MM_AAPL_01` or `POSITION\|GW=MM_AAPL_01\|SYM=AAPL,MSFT` | Net position, average cost, and live bid/ask/spread/mid per symbol for any gateway (optional: narrow to one or more symbols) |
 | `SESSION` | `SESSION\|STATE=CONTINUOUS` | Advance session phase |
@@ -240,9 +240,9 @@ connection) and **2** on a usage error.  This makes it safe to use in
 | `--push ADDR` | `tcp://127.0.0.1:5555` | Engine PULL socket address |
 | `--sub ADDR` | `tcp://127.0.0.1:5556` | Engine PUB socket address |
 | `--timeout MS` | `3000` | Ack wait timeout in milliseconds (at least 1) |
-| `--format {text,json}` | `text` | Output format — `text` is the human-readable form shown throughout this page; `json` prints the same result as machine-readable JSON to stdout instead |
+| `--format {text,json}` | `text` | Output format: `text` is the human-readable form shown throughout this page; `json` prints the same result as machine-readable JSON to stdout instead |
 
-`--format json` works identically for **every** subcommand below — it is a
+`--format json` works identically for **every** subcommand below: it is a
 global flag handled once in the shared `execute_command` dispatcher, not a
 per-command option. This is useful for scripting: pipe the output through
 `jq` rather than parsing the text tables. `orders` and `position` print an
@@ -256,7 +256,7 @@ pm-admin-cli --id ADMIN_CLI --format json volume | jq '.total_qty'
 
 ### Subcommands
 
-#### `halt` — Exchange-wide halt
+#### `halt`: Exchange-wide halt
 
 ```bash
 pm-admin-cli --id ADMIN_CLI halt
@@ -268,7 +268,7 @@ Requires `role: ADMIN`.  Exit code 0 if accepted, 1 if rejected.
 
 
 
-#### `resume` — Lift the exchange-wide halt
+#### `resume`: Lift the exchange-wide halt
 
 ```bash
 pm-admin-cli --id ADMIN_CLI resume
@@ -280,7 +280,7 @@ Requires `role: ADMIN`.
 
 
 
-#### `halt-sym` — Halt trading on a single symbol
+#### `halt-sym`: Halt trading on a single symbol
 
 ```bash
 pm-admin-cli --id ADMIN_CLI halt-sym --sym AAPL
@@ -298,7 +298,7 @@ until `resume-sym` is called.  Requires `role: ADMIN`.
 
 
 
-#### `resume-sym` — Resume a single halted symbol
+#### `resume-sym`: Resume a single halted symbol
 
 ```bash
 pm-admin-cli --id ADMIN_CLI resume-sym --sym AAPL
@@ -315,7 +315,7 @@ trigger.  Requires `role: ADMIN`.
 
 
 
-#### `cancel-sym` — Cancel all resting orders for a symbol
+#### `cancel-sym`: Cancel all resting orders for a symbol
 
 ```bash
 pm-admin-cli --id ADMIN_CLI cancel-sym --sym AAPL
@@ -324,7 +324,7 @@ pm-admin-cli --id ADMIN_CLI cancel-sym --sym AAPL
 CANCEL_SYM OK  AAPL  orders=12  quotes=2
 ```
 Cancels **every** resting order and active quote for `AAPL` across all
-connected gateways.  This is an emergency book-clearing command — unlike
+connected gateways.  This is an emergency book-clearing command: unlike
 `kill`, which targets a single gateway, `cancel-sym` clears the entire
 order book for one symbol regardless of who placed the orders.  The symbol
 remains in its current halt state; no halt or resume is triggered.
@@ -336,7 +336,7 @@ Requires `role: ADMIN`.
 
 
 
-#### `reopen` — Force a single symbol to uncross now
+#### `reopen`: Force a single symbol to uncross now
 
 ```bash
 # Peek the indicative print WITHOUT changing any state:
@@ -360,7 +360,7 @@ pm-admin-cli --id ADMIN_CLI reopen --sym AAPL --price 100.00 --note "manual open
 REOPEN OK  AAPL  printed=100.00 x 500  (indicative was no cross)
 ```
 Force-uncrosses one symbol and **clears any halt in the same step**. This is
-the hands-on recovery for a failed auction — one that discovered no price and
+the hands-on recovery for a failed auction: one that discovered no price and
 left the symbol closed with its orders untouched (see the recovery recipe
 below). Whatever crosses at the chosen price executes with normal price-time
 priority; residual interest stays resting.
@@ -371,7 +371,7 @@ priority; residual interest stays resting.
 - Pass `--price` to assert an operator opening price when a failed auction
   discovered none. Whatever crosses at that price trades; the rest stays put.
 - `--dry-run` peeks the indicative print via a read-only calculation and
-  **mutates nothing** — no halt is cleared and no uncross runs. It is the
+  **mutates nothing**: no halt is cleared and no uncross runs. It is the
   on-demand way to see what would print for a halted or closed symbol, whose
   `auction.indicative` feed is otherwise silent. With `--price`, the peek
   reports the quantity that would cross at that asserted price.
@@ -387,7 +387,7 @@ Requires `role: ADMIN`.
 
 
 
-#### `kill` — Cancel all orders/quotes for a gateway
+#### `kill`: Cancel all orders/quotes for a gateway
 
 ```bash
 # All symbols
@@ -414,7 +414,7 @@ with nothing cancelled. On your own gateway it is the self-service
 
 
 
-#### `kick` — Forcefully disconnect a gateway
+#### `kick`: Forcefully disconnect a gateway
 
 ```bash
 pm-admin-cli --id ADMIN_CLI kick --gw TRADER01
@@ -442,7 +442,7 @@ disconnects nothing. What happens to the target's orders depends on its
 
 
 
-#### `qcancel` — Cancel a market-maker's active quote on one symbol
+#### `qcancel`: Cancel a market-maker's active quote on one symbol
 
 ```bash
 pm-admin-cli --id ADMIN_CLI qcancel --gw MM01 --sym AAPL
@@ -458,7 +458,7 @@ refused with exit code 1.
 
 
 
-#### `book` — Print the order-book snapshot for a symbol
+#### `book`: Print the order-book snapshot for a symbol
 
 ```bash
 pm-admin-cli --id ADMIN_CLI book --sym AAPL
@@ -477,7 +477,7 @@ pm-admin-cli --id ADMIN_CLI book --sym AAPL
 
 
 
-#### `orders` — List resting orders for a gateway
+#### `orders`: List resting orders for a gateway
 
 ```bash
 pm-admin-cli --id ADMIN_CLI orders --gw TRADER01
@@ -496,7 +496,7 @@ pm-admin-cli --id ADMIN_CLI orders --gw TRADER01   # should print 'No resting or
 
 
 
-#### `level` — Show per-order price-level composition
+#### `level`: Show per-order price-level composition
 
 ```bash
 # Every resting order for the symbol, across every gateway
@@ -516,8 +516,8 @@ pm-admin-cli --id ADMIN_CLI level --sym AAPL --price 149.50
 ```
 
 Unlike `book`, which only ever reports the aggregate `{price, qty, count}`
-per level, `level` lists every order that makes up the level — its id,
-owning gateway, side, and remaining quantity — ordered by price and then by
+per level, `level` lists every order that makes up the level (its id,
+owning gateway, side, and remaining quantity) ordered by price and then by
 arrival sequence within a price level, so time priority is visible directly.
 Requires `role: ADMIN`; any other caller gets a `REJECTED` line instead of a
 table.
@@ -529,7 +529,7 @@ table.
 
 
 
-#### `symbols` — List all configured instruments
+#### `symbols`: List all configured instruments
 
 ```bash
 pm-admin-cli --id ADMIN_CLI symbols
@@ -548,7 +548,7 @@ pm-admin-cli --id ADMIN_CLI symbols
 
 
 
-#### `session` — Request a session-phase transition
+#### `session`: Request a session-phase transition
 
 ```bash
 pm-admin-cli --id ADMIN_CLI session --state CONTINUOUS
@@ -569,7 +569,7 @@ also announced to everyone by the `session.state` broadcast.
 
 
 
-#### `session-status` — Show current session state (read-only)
+#### `session-status`: Show current session state (read-only)
 
 ```bash
 pm-admin-cli --id ADMIN_CLI session-status
@@ -583,7 +583,7 @@ monitoring scripts that need to know the exchange state before taking action.
 
 
 
-#### `schedule` — Show the session-transition schedule
+#### `schedule`: Show the session-transition schedule
 
 ```bash
 pm-admin-cli --id ADMIN_CLI schedule
@@ -608,7 +608,7 @@ scheduling is disabled.
 
 
 
-#### `gateways` — List all configured gateways
+#### `gateways`: List all configured gateways
 
 ```bash
 pm-admin-cli --id ADMIN_CLI gateways
@@ -629,7 +629,7 @@ somehow connected will not appear (it would have been rejected during auth).
 
 
 
-#### `volume` — Show daily traded volume
+#### `volume`: Show daily traded volume
 
 ```bash
 pm-admin-cli --id ADMIN_CLI volume
@@ -646,14 +646,14 @@ pm-admin-cli --id ADMIN_CLI volume
 │ TOTAL      │        9,300 │     1,601,000.00 │       25 │
 └────────────┴──────────────┴──────────────────┴──────────┘
 ```
-Counters reset automatically at the start of each trading day — on
-the transition into `PRE_OPEN` — as well as when the engine restarts, so a
+Counters reset automatically at the start of each trading day, on
+the transition into `PRE_OPEN`, as well as when the engine restarts, so a
 multi-day run (auto-scheduling or manual `SESSION|STATE=PRE_OPEN`) reports
 each day's volume separately rather than an ever-growing cumulative total.
 
 
 
-#### `position` — Show a gateway's net position and live quote
+#### `position`: Show a gateway's net position and live quote
 
 ```bash
 pm-admin-cli --id ADMIN_CLI position --gw MM_AAPL_01
@@ -672,11 +672,10 @@ logged-off gateway's stored position follows the line `X is not connected
 
 Combines two independent engine queries into one row per symbol:
 
-- **Position** — signed net quantity and volume-weighted average cost,
+- **Position**: signed net quantity and volume-weighted average cost,
   from the engine's own fill ledger (`_gateway_positions`/`_gateway_avg_cost`
-  in `engine/main.py`). Works for **any** gateway, not just a market maker —
-  a `TRADER` or `MM` gateway ID is equally valid.
-- **Quote** — the gateway's live resting bid/ask, if it currently has an
+  in `engine/main.py`). Works for **any** gateway, not just a market maker: a `TRADER` or `MM` gateway ID is equally valid.
+- **Quote**: the gateway's live resting bid/ask, if it currently has an
   active two-sided quote on that symbol, plus the derived spread and mid.
   A gateway with a position but no active quote (e.g. a `TRADER` that
   bought via limit orders) shows `(no active quote)` for that line.
@@ -714,8 +713,7 @@ pm-admin-cli --id ADMIN_CLI --format json position --gw MM_AAPL_01
 This is the same `system.position_request`/`system.position_snapshot.{GW}`
 message pair used by `POS|GW=<gateway_id>` on
 [`pm-alf-console` and `pm-alf-gwy`](../../participant-guide/part-2-orders/010-the-trader-console.md#posgwgateway_id-query-another-gateways-position)
-and by `GET /api/v1/admin/gateways/{gateway_id}/positions` on the [REST API](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md) —
-all four surfaces agree on the position figures, since they all read the
+and by `GET /api/v1/admin/gateways/{gateway_id}/positions` on the [REST API](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md): all four surfaces agree on the position figures, since they all read the
 same engine ledger. The bid/ask/spread/mid addition here is specific to
 `pm-admin-cli`'s `position` command.
 
@@ -786,11 +784,11 @@ pm-admin-cli $ID reopen --sym AAPL --price 100.00 --note "manual open"
 
 
 
-## `pm-index-cli` — Index Structural/Audit History Query Tool
+## `pm-index-cli`: Index structural/audit history query tool
 
 `pm-index-cli` is a read-only command-line tool for querying the structural/
 corporate-action audit JSONL files written by `pm-index`. It reads files
-directly from disk — no running `pm-index` process is required. The one
+directly from disk: no running `pm-index` process is required. The one
 exception is [`health`](#health-process-and-index-file-health), which pings
 the running `pm-index` to confirm it is alive.
 
@@ -843,7 +841,7 @@ The `events` subcommand accepts:
 | `ts`          | UTC timestamp                                                     |
 | `index_id`    | Index identifier                                                  |
 | `type`        | Event type: `INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`, or `REBALANCE` |
-| `symbol`      | Affected symbol (empty for `INIT` and `REBALANCE` — a rebalance's affected symbol list isn't surfaced by this column in any `--format`) |
+| `symbol`      | Affected symbol (empty for `INIT` and `REBALANCE`: a rebalance's affected symbol list isn't surfaced by this column in any `--format`) |
 | `detail`      | Human-readable summary (e.g. `SPLIT 2:1`, `ref_price=195.0`)      |
 | `old_divisor` | Divisor before adjustment (empty for `INIT`)                      |
 | `new_divisor` | Divisor after adjustment (empty for `INIT`)                       |
@@ -923,13 +921,13 @@ pm-index-cli --format table --data-dir /var/edumatcher/indexes events \
   --days 30
 ```
 
-### `health` — Process and index file health
+### `health`: Process and index file health
 
 Check that `pm-index` is alive and actually processing messages. By default
 two fast checks run:
 
-- **Process** — a `pm-index` process is running (found with `pgrep`).
-- **ZMQ ping** — `pm-index` answers a ping on its health socket (port `5564`)
+- **Process**: a `pm-index` process is running (found with `pgrep`).
+- **ZMQ ping**: `pm-index` answers a ping on its health socket (port `5564`)
   with its current UTC time. The reply comes from the index process's own poll
   loop, so it proves the loop is running, not just that the process exists.
 
@@ -937,9 +935,9 @@ The file check is opt-in with `--extended`. It loads the configuration the
 same way `events` does (`--config`, or the deployed compiled configuration),
 then checks every configured index:
 
-- **State file** — exists, is a JSON object, belongs to that index (its
+- **State file**: exists, is a JSON object, belongs to that index (its
   `index_id` matches), and can be opened for writing.
-- **History file** — exists, its last record is a well-formed structural
+- **History file**: exists, its last record is a well-formed structural
   record (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST` or `REBALANCE`
   with an integer `ts_ns`), and it can be opened for append. An empty history
   is fine.
@@ -993,7 +991,7 @@ Index files:
 ```
 
 The exit code is `0` when healthy and `1` otherwise. With `--quiet` nothing is
-printed — not even a configuration error under `--extended` — and the exit
+printed, not even a configuration error under `--extended`, and the exit
 code is the same. `--format json`
 prints the same report as a JSON object; `csv` prints the same text as
 `table`.
@@ -1015,10 +1013,10 @@ The health socket binds to `127.0.0.1:5564` by default, on the same
 
 !!! tip "Looking for the write-side tool?"
     `pm-index-cli` is read-only. To *apply* corporate actions or constituent
-    changes to a running `pm-index` process, use `pm-index-admin-cli` — see
+    changes to a running `pm-index` process, use `pm-index-admin-cli`: see
     the next section.
 
-Level/EOD history is not in `pm-index-cli` — pull it from `pm-stats-cli`
+Level/EOD history is not in `pm-index-cli`: pull it from `pm-stats-cli`
 instead:
 
 ```python
@@ -1046,13 +1044,13 @@ plt.savefig("edu100_history.png", dpi=150)
 
 
 
-## `pm-index-admin-cli` — Index Corporate Action / Constituent Change CLI
+## `pm-index-admin-cli`: Index Corporate Action / Constituent Change CLI
 
 `pm-index-admin-cli` is a one-shot command-line tool for applying corporate
 actions (splits, cash dividends, share issuance/buy-backs) and constituent
 changes (add/delist) to a running `pm-index` process. It talks directly to
 `pm-index`'s PUSH/SUB sockets (default `tcp://127.0.0.1:5559` /
-`tcp://127.0.0.1:5558`) — no `pm-engine` connection or `connect()`/auth
+`tcp://127.0.0.1:5558`): no `pm-engine` connection or `connect()`/auth
 handshake is involved, since `pm-index`'s socket has no authentication.
 
 ```bash
@@ -1065,16 +1063,14 @@ pm-index-admin-cli --id OPS01 COMMAND [options]
 |------------|-----------------------------------------------------------------|
 | `split`    | Apply a stock split (`--index`, `--sym`, `--ratio N:M`)          |
 | `dividend` | Apply a cash dividend (`--index`, `--sym`, `--amount`)           |
-| `shares`   | Set shares outstanding — issuance or buy-back (`--index`, `--sym`, then `--new-shares` or `--delta`) |
+| `shares`   | Set shares outstanding: issuance or buy-back (`--index`, `--sym`, then `--new-shares` or `--delta`) |
 | `add`      | Add a constituent (`--index`, `--sym`, `--shares`, `--price`)    |
 | `delist`   | Remove a constituent (`--index`, `--sym`)                        |
 | `history`  | Show recent structural/corp-action history for an index          |
 
 Every mutating subcommand (`split`, `dividend`, `shares`, `add`, `delist`)
 takes `--index` and `--sym`; `history` takes `--index` but no `--sym` (it has
-its own `--from`/`--to`/`--types`/`--limit`). The global options below —
-`--id`, `--format`, `--dry-run`, `--yes`, `--push`, `--sub`, `--timeout` —
-belong to `pm-index-admin-cli` itself and must be given **before** the
+its own `--from`/`--to`/`--types`/`--limit`). The global options below (`--id`, `--format`, `--dry-run`, `--yes`, `--push`, `--sub`, `--timeout`) belong to `pm-index-admin-cli` itself and must be given **before** the
 subcommand name:
 
 ```bash
@@ -1085,7 +1081,7 @@ pm-index-admin-cli --id OPS01 --yes split --index EDU100 --sym AAPL --ratio 2:1
 
 | Flag          | Default                | Description                                            |
 |---------------|-------------------------|----------------------------------------------------------|
-| `--id`        | *(required)*            | Ack-routing label — not a credential; see the full chapter |
+| `--id`        | *(required)*            | Ack-routing label: not a credential; see the full chapter |
 | `--push`      | `tcp://127.0.0.1:5559` | `pm-index` PULL socket address                          |
 | `--sub`       | `tcp://127.0.0.1:5558` | `pm-index` PUB socket address                           |
 | `--timeout`   | `3000`                  | Ack timeout in milliseconds                             |
@@ -1099,10 +1095,10 @@ pm-index-admin-cli --id OPS01 --yes split --index EDU100 --sym AAPL --ratio 2:1
 |------|------------------------------------------------------------------------------|
 | `0`  | Accepted by `pm-index` (or `--dry-run` validated cleanly)                 |
 | `1`  | Rejected by `pm-index`, ack timeout, or confirmation prompt declined       |
-| `2`  | Usage error — bad flags or a client-side validation failure               |
+| `2`  | Usage error: bad flags or a client-side validation failure               |
 
 Under the hood this tool is built on the same `ExchangeCommandClient` class
-described below — specifically its `index_corp_action()`, `index_delist()`,
+described below: specifically its `index_corp_action()`, `index_delist()`,
 `index_add_constituent()`, and `index_history()` methods. For the full
 subcommand reference, worked examples, and the confirmation-prompt/`--dry-run`
 behaviour, see [Index Administration (`pm-index-admin-cli`)](../../operator-market/part-2-measure-and-close/080-index-administration.md).
@@ -1122,14 +1118,14 @@ Each command method sends a two-frame ZMQ multipart message over the PUSH
 socket and blocks on the SUB socket until the matching ack topic arrives or
 the timeout elapses.  On timeout the method raises `CommandTimeoutError`.
 
-`ExchangeCommandClient` is a **context manager** — use `with` to ensure
+`ExchangeCommandClient` is a **context manager**: use `with` to ensure
 sockets are closed on exit.
 
 ### Constructor parameters
 
 | Parameter    | Default                | Description                                                                |
 |--------------|------------------------|----------------------------------------------------------------------------|
-| `gw_id`      | *(required)*           | Gateway ID to authenticate as — must be configured in `engine_config.yaml` |
+| `gw_id`      | *(required)*           | Gateway ID to authenticate as: must be configured in `engine_config.yaml` |
 | `push_addr`  | `tcp://127.0.0.1:5555` | Engine PULL socket address                                                 |
 | `pub_addr`   | `tcp://127.0.0.1:5556` | Engine PUB socket address                                                  |
 | `index_pull_addr` | `tcp://127.0.0.1:5559` | `pm-index` PULL socket address, used by the `index_*` methods        |
@@ -1178,7 +1174,7 @@ with ExchangeCommandClient("GW_ADMIN") as client:
 | `book_depth(symbol)`            | symbol                        | Any connected GW | `book.snapshot_request`           | `book.{SYMBOL}`                            |
 | `order_list(target)` / `orders_reply(target)` | target GW ID  | Any connected GW | `order.orders_request`            | `order.orders.{target}`                    |
 | `price_level_orders(sym, price?)` | symbol, optional price      | **ADMIN**         | `order.price_level_orders_request` | `order.price_level_orders.{GW}`           |
-| `symbol_list()` / `tick_decimals(symbol)` | — / symbol      | Any connected GW | `system.symbols_request`          | `system.symbols.{GW}`                      |
+| `symbol_list()` / `tick_decimals(symbol)` |: / symbol      | Any connected GW | `system.symbols_request`          | `system.symbols.{GW}`                      |
 | `session_advance(state)`        | target state string           | Any connected GW | `session.transition`              | `session.transition_ack.{GW}`              |
 | `session_status()`              | —                             | Any connected GW | `system.session_state_request`    | `system.session_status.{GW}`               |
 | `session_schedule()`            | —                             | Any connected GW | `system.session_schedule_request` | `system.session_schedule.{GW}`             |
@@ -1193,12 +1189,12 @@ with ExchangeCommandClient("GW_ADMIN") as client:
 | `kill_switch_global(note?)`     | optional note                 | **ADMIN**        | `risk.kill_switch_global`         | `risk.kill_switch_global_ack.{GW}`         |
 | `reference_reload()`            | —                             | **ADMIN**        | `system.reference_reload`         | `system.reference_reload_ack.{GW}`         |
 | `quote_bootstrap(target, symbol?)` | target GW ID, optional symbol | Any connected GW | `system.quote_bootstrap_request` | `system.quote_bootstrap.{target}`        |
-| `index_history(index, from, to, types?)` | index ID, time range, optional type filter | — (no auth on `pm-index`'s socket) | `index.history_request` | `index.history.{GW}` |
+| `index_history(index, from, to, types?)` | index ID, time range, optional type filter |: (no auth on `pm-index`'s socket) | `index.history_request` | `index.history.{GW}` |
 | `index_corp_action(index, action, symbol, ...)` | index ID, action, symbol, action params | — | `index.corp_action` | `index.corp_action_ack.{GW}` |
 | `index_delist(index, symbol)`   | index ID, symbol              | —                | `index.constituent_change`        | `index.constituent_change_ack.{GW}`        |
 | `index_add_constituent(index, symbol, shares, price)` | index ID, symbol, shares, price | — | `index.constituent_change` | `index.constituent_change_ack.{GW}` |
 
-`mass_cancel(target, symbol)` is a convenience alias for `kill_switch(target, symbol=symbol)` — same message and ack, not a separate command.
+`mass_cancel(target, symbol)` is a convenience alias for `kill_switch(target, symbol=symbol)`: same message and ack, not a separate command.
 `kill_switch`, `mass_cancel` and `quote_cancel` are the participant's own
 self-service messages: an operator acting on *another* gateway uses
 `kill_switch_gateway` (with `symbol=` / `quotes_only=True`), which the engine
@@ -1216,10 +1212,10 @@ subscribed for the client's whole life; one keyed by a symbol or a target
 idle client never queues market data. Every request first drops whatever
 queued since the last one.
 
-The four `index_*` methods talk to `pm-index`'s PUSH/PUB pair (ports 5559/5558), not the engine's — see [Index Admin CLI — Why there is no connect() step](../../operator-market/part-2-measure-and-close/080-index-administration.md#why-there-is-no-connect-authentication-step) for why they carry no auth.
+The four `index_*` methods talk to `pm-index`'s PUSH/PUB pair (ports 5559/5558), not the engine's: see [Index Admin CLI — Why there is no connect() step](../../operator-market/part-2-measure-and-close/080-index-administration.md#why-there-is-no-connect-authentication-step) for why they carry no auth.
 
 !!! warning "PUSH socket has no authentication"
-    The engine does not verify *who* placed a message on the PUSH socket — it
+    The engine does not verify *who* placed a message on the PUSH socket: it
     only checks the `gateway_id` field inside the payload.  ADMIN enforcement
     (halt/resume) is a role check inside the engine handler, not a transport-
     level control.  This is appropriate for a learning system running on
@@ -1230,7 +1226,7 @@ The four `index_*` methods talk to `pm-index`'s PUSH/PUB pair (ports 5559/5558),
 
 ## Command details
 
-### `halt_all` — Exchange-wide circuit-breaker halt
+### `halt_all`: Exchange-wide circuit-breaker halt
 
 ```
 Frame 0:  b"risk.circuit_breaker_halt_all"
@@ -1266,7 +1262,7 @@ While halted:
 
 
 
-### `resume_all` — Lift the exchange-wide halt
+### `resume_all`: Lift the exchange-wide halt
 
 ```
 Frame 0:  b"risk.circuit_breaker_resume_all"
@@ -1290,7 +1286,7 @@ and MM quote obligations resume immediately after the ack is received.
 
 
 
-### `kill_switch` — Cancel all exposure for a gateway
+### `kill_switch`: Cancel all exposure for a gateway
 
 ```
 Frame 0:  b"risk.kill_switch"
@@ -1318,7 +1314,7 @@ result = client.kill_switch("TRADER01")
 
 
 
-### `mass_cancel` — Cancel exposure for one symbol
+### `mass_cancel`: Cancel exposure for one symbol
 
 ```
 Frame 0:  b"risk.kill_switch"
@@ -1338,7 +1334,7 @@ for `TRADER01` on `AAPL` are affected.
 
 
 
-### `quote_cancel` — Cancel a market-maker's quote for one symbol
+### `quote_cancel`: Cancel a market-maker's quote for one symbol
 
 ```
 Frame 0:  b"quote.cancel"
@@ -1356,7 +1352,7 @@ also remove non-quote limit orders.
 
 
 
-### `gateway_kick` — Forcefully disconnect a gateway
+### `gateway_kick`: Forcefully disconnect a gateway
 
 ```
 Frame 0:  b"risk.gateway_kick"
@@ -1389,7 +1385,7 @@ ADMIN.
 
 
 
-### `book_depth` — L1 / L2 order-book snapshot
+### `book_depth`: L1 / L2 order-book snapshot
 
 ```
 Frame 0:  b"book.snapshot_request"
@@ -1427,7 +1423,7 @@ a pre-trade sanity check.
 
 
 
-### `order_list` — Inspect a gateway's resting orders
+### `order_list`: Inspect a gateway's resting orders
 
 ```
 Frame 0:  b"order.orders_request"
@@ -1450,7 +1446,7 @@ returns the whole reply instead: `gateway_id`, `orders` and the engine's
 
 
 
-### `price_level_orders` — Per-order price-level composition
+### `price_level_orders`: Per-order price-level composition
 
 ```
 Frame 0:  b"order.price_level_orders_request"
@@ -1477,16 +1473,16 @@ for o in result["orders"]:
 ```
 
 `book_depth` aggregates every order at a price into one `{price, qty,
-count}` row — it cannot say *whose* orders make up that quantity, or in what
+count}` row: it cannot say *whose* orders make up that quantity, or in what
 order they would fill. `price_level_orders` answers exactly that: it returns
 one record per resting order, across every gateway (not just the caller's
-own — this is the one query in the table above that is ADMIN-restricted for
+own: this is the one query in the table above that is ADMIN-restricted for
 that reason), sorted by price and then by `arrival_seq` within a price level
 so time priority reads directly off the list.
 
 Omit `price` to return every resting order for the symbol, across all price
 levels, in the same price-then-arrival order. A `price` that matches no
-resting order returns `{"rejected": False, "orders": []}` — an empty result
+resting order returns `{"rejected": False, "orders": []}`: an empty result
 is not the same as a rejection.
 
 For a non-ADMIN caller or an unknown symbol, the engine replies with
@@ -1501,12 +1497,12 @@ result = client.price_level_orders("AAPL")   # called as a non-ADMIN gateway
 !!! tip "Where this comes from"
     This command exists to answer "what actually makes up this price level"
     when the aggregate `book.{SYMBOL}` view isn't enough to diagnose an
-    anomaly — e.g. distinguishing a market maker's seeded quote leg from an
+    anomaly: e.g. distinguishing a market maker's seeded quote leg from an
     ordinary trader's resting limit order sitting at the same price.
 
 
 
-### `symbol_list` — Discover configured instruments
+### `symbol_list`: Discover configured instruments
 
 ```
 Frame 0:  b"system.symbols_request"
@@ -1524,7 +1520,7 @@ drive iteration over all instruments (e.g. request a book snapshot for each).
 
 
 
-### `session_advance` — Manually drive the trading day
+### `session_advance`: Manually drive the trading day
 
 ```
 Frame 0:  b"session.transition"
@@ -1552,12 +1548,12 @@ stateDiagram-v2
 
 Two transitions skip a phase on purpose: `PRE_OPEN → CONTINUOUS` (no
 opening auction) and `CONTINUOUS → CLOSED` (no closing auction). And
-`CLOSED` is not terminal — `CLOSED → PRE_OPEN` starts the next trading day,
+`CLOSED` is not terminal: `CLOSED → PRE_OPEN` starts the next trading day,
 which is how a multi-day auto-scheduled run (and the daily volume-counter
 reset above) keeps going without restarting the engine.
 
 An **accepted** transition is confirmed by the `session.state` broadcast,
-which carries the *actual* new state — check `result["state"]` to verify it.
+which carries the *actual* new state: check `result["state"]` to verify it.
 An **invalid** transition (one not allowed from the current state) publishes
 no `session.state` broadcast. The legacy `session_advance()` client does not
 request an addressed acknowledgement, so it blocks until `--timeout` and
@@ -1624,7 +1620,7 @@ To add a new command:
 
 1. **Define the raw message** in `src/edumatcher/models/message.py` (a
    `make_<command>_msg` helper and an ack helper).
-2. **Handle it in the engine** (`src/edumatcher/engine/main.py`) — add a
+2. **Handle it in the engine** (`src/edumatcher/engine/main.py`): add a
    `_handle_<command>` method and wire it into the dispatch `elif` chain.
 3. **Add the ack topic prefix** to `_ACK_SUB_PREFIXES` at the top of
    `src/edumatcher/commands/client.py`.
@@ -1639,14 +1635,14 @@ To add a new command:
 
 **In this book:**
 
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — how halt state affects order matching
-- [Configuration — Role Privileges](../part-2-configure/010-the-configuration-workflow.md#role-privileges) — the permissions matrix
-- [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md) — valid session-state transitions
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): how halt state affects order matching
+- [Configuration — Role Privileges](../part-2-configure/010-the-configuration-workflow.md#role-privileges): the permissions matrix
+- [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md): valid session-state transitions
 
 **Participant Guide:**
 
-- [The Trader Console (`pm-alf-console`)](../../participant-guide/part-2-orders/010-the-trader-console.md) — participant-facing CLI commands (TRADER / MM role)
+- [The Trader Console (`pm-alf-console`)](../../participant-guide/part-2-orders/010-the-trader-console.md): participant-facing CLI commands (TRADER / MM role)
 
 **Protocols and Clients:**
 
-- Messages — raw frame format for every message
+- Messages: raw frame format for every message

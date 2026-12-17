@@ -23,7 +23,7 @@ observe how auction orders are collected and matched in a single uncrossing even
 ## Background
 
 Auctions concentrate liquidity at a single price. All orders are collected
-during the auction phase, then matched at the **equilibrium price** — the price
+during the auction phase, then matched at the **equilibrium price**: the price
 that maximises the quantity traded.
 
 Key properties:
@@ -34,11 +34,11 @@ Key properties:
 
  
 
-## Exercise 1: Set Up for an Opening Auction
+## Exercise 1: Set up for an opening auction
 
 Stop the scheduler and use manual phase control instead (see
 [06 — Freeze/Advance Procedure](060-time-in-force-sessions.md#freezeadvance-procedure-deterministic-session-control)).
-You want to be sitting in `OPENING_AUCTION` — **not** `PRE_OPEN` — before
+You want to be sitting in `OPENING_AUCTION`, **not** `PRE_OPEN`, before
 sending the `TIF=ATO` orders below: the engine only accepts `ATO` orders
 while the session state is exactly `OPENING_AUCTION` and rejects them during
 `PRE_OPEN` even though `PRE_OPEN` accepts orders generally. `PRE_OPEN` can only
@@ -48,8 +48,7 @@ be entered from `CLOSED`, so first check where you are:
 [GW_ADMIN|ADMIN]> SESSION_STATUS
 ```
 
-Chapter 06 left the market in `CONTINUOUS`. From there, close the day first —
-`SESSION|STATE=CLOSING_AUCTION`, then `SESSION|STATE=CLOSED` (`CLOSED` alone is
+Chapter 06 left the market in `CONTINUOUS`. From there, close the day first: `SESSION|STATE=CLOSING_AUCTION`, then `SESSION|STATE=CLOSED` (`CLOSED` alone is
 also accepted from `CONTINUOUS`; a request for
 `PRE_OPEN` from `CONTINUOUS` is refused, and the console prints
 `SESSION  REJECTED  Invalid transition CONTINUOUS → PRE_OPEN (allowed: CLOSED, CLOSING_AUCTION)`).
@@ -62,7 +61,7 @@ From `CLOSED` go on:
 Before the auction starts, empty the AAPL book. The market-maker quotes from
 chapter 02 would otherwise take part in the auction too, and the calculation
 in Exercise 2 assumes only the four orders below. Stop any `pm-mm-bot` and AI
-traders, then cancel everything resting on AAPL — orders and quotes — and
+traders, then cancel everything resting on AAPL, orders and quotes, and
 check the book is empty:
 
 ```
@@ -85,7 +84,7 @@ From two gateways, enter orders while in `OPENING_AUCTION`:
 [TRADER02]> NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=100|PRICE=150.30|TIF=ATO
 ```
 
-Add one order that cannot cross, for Exercise 3 — a bid for MSFT far below any
+Add one order that cannot cross, for Exercise 3: a bid for MSFT far below any
 offer (the MSFT market maker, when it is quoting, asks about 420):
 
 ```
@@ -96,10 +95,10 @@ offer (the MSFT market maker, when it is quoting, asks about 420):
 
  
 
-## Exercise 2: Trigger the Auction Uncrossing
+## Exercise 2: Trigger the auction uncrossing
 
 When the session leaves OPENING_AUCTION for CONTINUOUS, all crossing orders
-match at the equilibrium price. Nothing has traded yet — the orders from
+match at the equilibrium price. Nothing has traded yet: the orders from
 Exercise 1 are collected, not matched. Work out the result by hand first, then
 fire the uncrossing:
 
@@ -121,8 +120,7 @@ Maximum matched quantity is 400, tied between 149.80 and 150.20 with equal
 surplus (100). The engine scans candidate prices from lowest to highest and
 only replaces the current best on a **strict** improvement, so the **first**
 price reached with the best (qty, surplus) pair wins. That means the
-equilibrium price here is **149.80** — the lower of the two tied prices —
-not a value in between.
+equilibrium price here is **149.80**, the lower of the two tied prices, not a value in between.
 
 Expected: all fills print execution price `149.80`, for a total matched
 quantity of 400 shares. TRADER01's second order fills 100 of its 200 shares
@@ -145,13 +143,13 @@ EXPIRED   <MSFT order id>    (Opening auction ended)
 
  
 
-## Exercise 3: Unfilled Auction Orders
+## Exercise 3: Unfilled auction orders
 
 An ATO order that does not cross expires when the auction ends, instead of
 carrying on into continuous trading. You entered one in Exercise 1: the MSFT
-bid at 400.00. The uncrossing in Exercise 2 left it unfilled — no MSFT seller
+bid at 400.00. The uncrossing in Exercise 2 left it unfilled (no MSFT seller
 was anywhere near 400 (the day's market-maker quotes were gone after chapter
-06's close, and a quote at about 420 would be far above 400 anyway) — and the
+06's close, and a quote at about 420 would be far above 400 anyway)) and the
 console reported it `EXPIRED` in the same burst as the AAPL fills. Confirm it:
 
 ```
@@ -165,7 +163,7 @@ reads *Opening auction ended*, identifying why the `ATO` order expired.)
 
  
 
-## Exercise 4: Closing Auction
+## Exercise 4: Closing auction
 
 Move the session to the closing auction:
 
@@ -219,7 +217,7 @@ and uncross:
 
 Both consoles report `FILL … qty=50 @150.00 [FILLED]`: the GTC bid, placed
 before the auction began, was matched in it. The same holds in the closing
-auction — rest a GTC bid during `CONTINUOUS`, send an `ATC` sell at the same
+auction: rest a GTC bid during `CONTINUOUS`, send an `ATC` sell at the same
 price after `SESSION|STATE=CLOSING_AUCTION`, and they trade when the session
 moves to `CLOSED`.
 
@@ -230,17 +228,17 @@ starts.
 
  
 
-## Equilibrium Price Rules
+## Equilibrium price rules
 
 The auction algorithm scans candidate prices from lowest to highest and
 selects the price that:
 
-1. **Maximises traded volume** — most shares can match.
-2. **Minimises surplus** — least shares left unexecuted at that price.
-3. **Ties resolved by scan order** — if multiple prices tie on both volume
+1. **Maximises traded volume**: most shares can match.
+2. **Minimises surplus**: least shares left unexecuted at that price.
+3. **Ties resolved by scan order**: if multiple prices tie on both volume
    and surplus, the engine keeps the first (lowest) one it found, since it
    only replaces the current best on a strict improvement. There is no
-   separate "nearest to last trade" tie-break — the tie always resolves to
+   separate "nearest to last trade" tie-break: the tie always resolves to
    the lower of the tied candidate prices.
 
 !!! note "How real exchanges break the tie"
@@ -251,7 +249,7 @@ selects the price that:
     the price closest to a reference price, such as the last trade. In this
     chapter's example the surplus is on the buy side, so a typical exchange
     would uncross at 150.20, not 149.80. EduMatcher keeps the simpler rule so
-    the result is easy to compute by hand — a good discussion point for the
+    the result is easy to compute by hand: a good discussion point for the
     Reflection below.
 
  

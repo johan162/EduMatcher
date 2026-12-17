@@ -17,9 +17,9 @@
     - How to bootstrap a fresh exchange with no existing book data
     - How to keep a bot's parameters in a version-controlled `--config` file
 
-    **Prerequisites**: [Market Making](020-market-making.md) — understand the `QUOTE` command,
+    **Prerequisites**: [Market Making](020-market-making.md): understand the `QUOTE` command,
     `quote_refresh_policy`, and `disconnect_behaviour` before using the bot.
-    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — each bot instance needs a pre-registered
+    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): each bot instance needs a pre-registered
     `MARKET_MAKER` gateway in the engine config.
 
 ---
@@ -36,7 +36,7 @@ symbol it covers, and automatically reprices each one when:
 - The session state changes (e.g. entering or leaving an auction phase)
 
 A single instance can quote **one symbol or several** from the same process,
-behind the same gateway ID — nothing on the engine side ties a
+behind the same gateway ID: nothing on the engine side ties a
 `MARKET_MAKER` gateway to a single symbol (the engine's `QuoteIndex` keys
 every active quote by `(gateway_id, symbol)` and tracks a *set* of such keys
 per gateway). Each symbol progresses through its own copy of the bot's state
@@ -61,7 +61,7 @@ pm-mm-bot --config mm_tech.yaml
 
 Running one instance per symbol (as separate processes) is still fully
 supported and is the right choice when you want independent OS-level
-failure domains — a crash in one symbol's process cannot affect another's:
+failure domains: a crash in one symbol's process cannot affect another's:
 
 ```bash
 pm-mm-bot --symbol AAPL &
@@ -69,7 +69,7 @@ pm-mm-bot --symbol MSFT &
 pm-mm-bot --symbol TSLA &
 ```
 
-Multiple instances can also compete on the same symbol — they appear as
+Multiple instances can also compete on the same symbol: they appear as
 independent market makers in the book (use `--id-suffix` to distinguish them).
 
 | Feature | Manual `QUOTE` | `pm-mm-bot` |
@@ -82,17 +82,17 @@ independent market makers in the book (use `--id-suffix` to distinguish them).
 | Different settings per symbol | N/A | Built-in (see [Per-symbol settings](#per-symbol-settings)) |
 | Multiple instances per symbol | Possible | Built-in (`--id-suffix`) |
 
-!!! note "One process vs. several — which to use"
+!!! note "One process vs. several: which to use"
     Both are legitimate, for different scenarios. One process is the right
     default: it is the only way to get a genuinely shared process (one
     PUSH/SUB connection, one auth handshake, one gateway identity) across
-    symbols, and each symbol can still be tuned individually — spread,
+    symbols, and each symbol can still be tuned individually: spread,
     size, strategy and timers are all per-symbol settings. One process per
     symbol is the right choice when you want a separate **OS-level** failure
     domain per symbol, or when the scenario specifically calls for several
     independently-attributable market-maker identities (for example when
     teaching self-match prevention). Note that a multi-symbol bot already
-    isolates a *failing* symbol without a separate process — see
+    isolates a *failing* symbol without a separate process: see
     [Per-symbol failure isolation](#per-symbol-failure-isolation).
 
 ---
@@ -154,7 +154,7 @@ to or removed from the configuration. `--label` and `--gateway-id` still
 override it.
 
 `--label` exists because `MM_<SYMBOL>_<nn>` has no natural multi-symbol form
-once the symbol list grows — a five-symbol gateway ID built by joining every
+once the symbol list grows: a five-symbol gateway ID built by joining every
 symbol is legal but unwieldy in logs and `pm-admin`. Pick a short label (e.g.
 a sector or desk name) once the symbol list stops being self-describing at a
 glance.
@@ -167,7 +167,7 @@ console (`pm-admin`), and the order book viewer (`pm-board`).
 ## Architecture
 
 Each `pm-mm-bot` instance is a standalone process that communicates with the
-engine using the same ZMQ PUSH/SUB pattern as all other participants — one
+engine using the same ZMQ PUSH/SUB pattern as all other participants: one
 PUSH/SUB pair per process regardless of how many symbols that process quotes:
 
 ```mermaid
@@ -184,8 +184,7 @@ flowchart LR
     E -- "book, fills, status → SUB" --> B2
 ```
 
-Here `B1` and `B2` are two separate processes, each quoting one symbol —
-the same diagram describes a single `--symbols AAPL,MSFT` process just as
+Here `B1` and `B2` are two separate processes, each quoting one symbol: the same diagram describes a single `--symbols AAPL,MSFT` process just as
 well by collapsing `B1`/`B2` into one box `MM_AAPL_MSFT_01` with two QUOTE
 streams into the same PUSH socket instead of two sockets.
 
@@ -217,19 +216,19 @@ stateDiagram-v2
 
 ### Startup sequence
 
-1. Open ZMQ sockets (PUSH and SUB) — once per process, not once per symbol
-2. Send `gateway_connect` and wait for `gateway_auth` ACK — once per process
+1. Open ZMQ sockets (PUSH and SUB): once per process, not once per symbol
+2. Send `gateway_connect` and wait for `gateway_auth` ACK: once per process
 3. Request the symbol list (tick sizes, MM obligations) and verify every
-   symbol exists — no reply within 3 s is a startup failure, since every
+   symbol exists: no reply within 3 s is a startup failure, since every
    tick size would otherwise be a guess
-4. Send one `QBOOT` for the whole gateway — any symbol whose quote is still
-   active is adopted instead of being quoted twice — and one `QLEGS` to
+4. Send one `QBOOT` for the whole gateway, any symbol whose quote is still
+   active is adopted instead of being quoted twice, and one `QLEGS` to
    check each adopted quote's legs
 5. Ask the engine for the gateway's current position
    (`system.position_request`) and start each symbol's tracked position from
    it, so `inventory_skew` does not restart flat
 6. Wait for `session.state` event (fail fast if not received within
-   timeout) — once per process, since session state applies to the whole
+   timeout): once per process, since session state applies to the whole
    exchange rather than to one symbol
 7. For each symbol still active: resolve its initial reference price and
    begin quoting
@@ -244,13 +243,13 @@ aborting the whole process, as long as at least one other symbol succeeds.
 A `--symbols` bot does not treat a startup problem with one symbol as fatal
 to the others. If, say, `AAPL`'s `--gap` violates an enforced `mm_max_spread_ticks`
 obligation while `MSFT`'s does not, the bot logs `AAPL` as excluded and
-continues quoting `MSFT` — the process only exits with a startup failure if
+continues quoting `MSFT`: the process only exits with a startup failure if
 *every* symbol fails its checks (exactly the single-symbol behavior, applied
 to the whole symbol set rather than to one symbol). The same isolation
 applies to any other per-symbol startup failure: an unknown symbol, an
 invalid strategy/gap/tick combination, or no reference price available.
 
-This is a startup-time check only — once a symbol is quoting, a runtime
+This is a startup-time check only: once a symbol is quoting, a runtime
 problem specific to that symbol (a rejected quote, a circuit-breaker halt)
 already only affects that symbol's own state, the same way it always has;
 see [Session state handling](#session-state-handling) and
@@ -282,7 +281,7 @@ The bot tracks the current mid-price from the order book:
 
 The `symmetric` and `inventory_skew` strategies apply this to the whole
 book, including the bot's own quote. The `passive` strategy applies it to
-other traders' orders only — see [The passive strategy](#the-passive-strategy).
+other traders' orders only: see [The passive strategy](#the-passive-strategy).
 
 ### Quote placement
 
@@ -294,14 +293,14 @@ Given the mid-price and `--gap` (total spread), the bot places:
 A minimum spread of 2 ticks is always guaranteed, even after rounding.
 
 This is the `symmetric` placement. `passive` treats it as the *home* price
-and may quote further out — see [The passive strategy](#the-passive-strategy).
+and may quote further out: see [The passive strategy](#the-passive-strategy).
 
 ### Drift detection
 
 After posting a quote, the bot records the mid at the time of posting. On each
 book update, it checks whether the mid has moved by more than `--drift-ticks`
 ticks. If so, it cancels and reissues at the new mid. (`passive` uses its
-own, per-side re-quote rules — see
+own, per-side re-quote rules: see
 [When the bot re-quotes](#when-the-bot-re-quotes).)
 
 ---
@@ -323,7 +322,7 @@ own, per-side re-quote rules — see
 
 After a fill, the bot waits `--reissue-delay-ms` (default: 200 ms) before
 reissuing. If multiple fills arrive in quick succession, the timer resets on
-each fill — resulting in exactly one reissue after the burst settles.
+each fill: resulting in exactly one reissue after the burst settles.
 
 ### Cancel timeout guard
 
@@ -337,11 +336,11 @@ clearing local quote IDs and sending a fresh `quote.new`.
 ZMQ delivery is best-effort, so the bot is built to recover if an engine reply
 is ever lost:
 
-- **Dropped `quote.ack`** — after sending a quote the bot waits for the ack to
+- **Dropped `quote.ack`**: after sending a quote the bot waits for the ack to
   confirm it. If the ack never arrives, the heartbeat guard notices it holds no
   live quote and, once a full `--heartbeat-interval-sec` has elapsed since the
   last quote was sent (so an in-flight ack is never pre-empted), it reissues.
-- **Periodic QLEGS reconciliation** — every `--qlegs-reconcile-interval-sec` the
+- **Periodic QLEGS reconciliation**: every `--qlegs-reconcile-interval-sec` the
   bot requests a fresh quote-leg snapshot (`QLEGS`). The request is
   non-blocking: the reply is processed in the normal event loop, so fills and
   status updates are never missed while the snapshot is outstanding. If the
@@ -356,13 +355,13 @@ The bot respects the exchange session lifecycle:
 
 | Session State              | Bot Behaviour                       |
 |----------------------------|-------------------------------------|
-| `PRE_OPEN`                 | Wait — do not quote                 |
+| `PRE_OPEN`                 | Wait: do not quote                 |
 | `OPENING_AUCTION`          | Cancel any live quote; wait         |
 | `CONTINUOUS`               | Post and maintain a two-sided quote |
 | `CLOSING_AUCTION`          | Cancel any live quote; wait         |
 | `CLOSED`                   | Cancel any live quote; wait         |
 
-A circuit-breaker halt is **not** a `session.state` value — it arrives on a
+A circuit-breaker halt is **not** a `session.state` value: it arrives on a
 separate, per-symbol `circuit_breaker.halt.<SYMBOL>` topic (and clears on the
 matching `circuit_breaker.resume.<SYMBOL>` topic), independent of the session
 state. On a halt for one of its symbols, the bot cancels that symbol's live
@@ -382,13 +381,13 @@ automatically.
 When the exchange starts fresh (no existing book or trades), the bot needs an
 initial reference price. It resolves one using this priority:
 
-1. **QBOOT** — active quote from a previous session (restart recovery)
-2. **Book mid / last trade** — the current book mid if another participant has
+1. **QBOOT**: active quote from a previous session (restart recovery)
+2. **Book mid / last trade**: the current book mid if another participant has
    posted orders, otherwise the most recent `trade.executed` price
-3. **Market model** — with `--anchor-sim`, pm-market-sim's value for the
+3. **Market model**, with `--anchor-sim`, pm-market-sim's value for the
    symbol, when one arrived during start-up
-4. **Bootstrap quote** — inactive quote prices from QBOOT
-5. **Random range** — `--initial_min` to `--initial_max` (configurable)
+4. **Bootstrap quote**: inactive quote prices from QBOOT
+5. **Random range**: `--initial_min` to `--initial_max` (configurable)
 
 If no source is available and no random range is configured, the bot exits with
 a clear error message.
@@ -463,7 +462,7 @@ Rules:
   flags. It cannot be combined with `--symbol`.
 - Naming the same symbol twice on one command line is a usage error.
 - A gateway-wide flag typed after a `--symbol` still applies to the whole
-  process (it is logged as a warning so nobody is misled) — this is what
+  process (it is logged as a warning so nobody is misled): this is what
   keeps every pre-existing single-symbol command line working unchanged.
 
 !!! tip "Long command lines belong in a file"
@@ -478,7 +477,7 @@ Rules:
 |------------------------------------|--------------|------------------------|--------------------------------------------------------------------|
 | `--config PATH`                    | gateway      | *unset*                | YAML config file (see [Config file](#config-file))                 |
 | `--symbol SYM`                     | *required¹*  | —                      | Instrument to make a market in; repeatable, and opens a scope for the per-symbol flags that follow it |
-| `--symbols SYM1,SYM2,...`          | *required¹*  | —                      | Comma-separated symbols sharing one set of settings — mutually exclusive with `--symbol` |
+| `--symbols SYM1,SYM2,...`          | *required¹*  | —                      | Comma-separated symbols sharing one set of settings: mutually exclusive with `--symbol` |
 | `--all-symbols`                    | *required¹*  | off                    | Quote every symbol in the currently deployed configuration, all with the same settings; gateway ID defaults to `MM_ALL_<nn>`. Mutually exclusive with `--symbol`, `--symbols` and a config-file `symbols:` block |
 | `--label NAME`                     | gateway      | *derived*              | Override the gateway-ID symbol segment (default: the single symbol, or every symbol joined with `_`) |
 | `--id-suffix NN`                   | gateway      | `01`                   | Running number for gateway ID (`MM_AAPL_01`)                       |
@@ -489,7 +488,7 @@ Rules:
 | `--shutdown-timeout-sec F`         | gateway      | `2.0`                  | Max wait for cancel on SIGINT/SIGTERM                              |
 | `--strategy NAME`                  | per-symbol   | `symmetric`            | Pricing strategy: `symmetric`, `inventory_skew` or `passive` (see [Pricing strategies](#pricing-strategies)) |
 | `--gap PRICE`                      | per-symbol   | `0.10`                 | Total spread (bid at mid−gap/2, ask at mid+gap/2)                  |
-| `--max-position N`                 | per-symbol   | *unset*                | Net position at which inventory skewing saturates — required with `--strategy inventory_skew`, rejected otherwise |
+| `--max-position N`                 | per-symbol   | *unset*                | Net position at which inventory skewing saturates: required with `--strategy inventory_skew`, rejected otherwise |
 | `--qty N`                          | per-symbol   | `500`                  | Quote size on each leg                                             |
 | `--drift-ticks N`                  | per-symbol   | `3`                    | Reprice when mid moves by more than this many ticks (`passive`: when a side's target price does) |
 | `--anchor-sim W`                   | per-symbol   | `0` (off)              | Quote around [`pm-market-sim`](../../operator-market/part-2-measure-and-close/090-market-model.md#anchoring-a-market-maker)'s true value: each model step closes `W` (0–1) of the gap, and the book stops setting the mid |
@@ -654,7 +653,7 @@ symbols: [AAPL, MSFT, TSLA]
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `label` | string | derived from the symbols | Gateway ID becomes `MM_<label>_<id_suffix>` |
-| `id_suffix` | string | `"01"` | **Quote it** — unquoted `01` is the number `1` to YAML, and is rejected |
+| `id_suffix` | string | `"01"` | **Quote it**: unquoted `01` is the number `1` to YAML, and is rejected |
 | `gateway_id` | string | derived | Exact gateway ID; when set, `label` and `id_suffix` are ignored |
 | `engine_pull` | string | `tcp://127.0.0.1:5555` | Engine PUSH/PULL address |
 | `engine_pub` | string | `tcp://127.0.0.1:5556` | Engine PUB address |
@@ -719,8 +718,7 @@ Gateway-wide settings use the simpler ladder: the CLI flag, then the file's
 !!! important "A per-symbol file value beats a gateway-wide flag"
     Rank 2 sits above rank 3 deliberately. If `symbols.TSLA.gap: 0.50` is
     written into a reviewed config file, a throwaway `--gap 0.10` on the
-    command line widens the symbols that were *not* individually tuned —
-    it does not silently un-tune TSLA. To override one symbol from the
+    command line widens the symbols that were *not* individually tuned: it does not silently un-tune TSLA. To override one symbol from the
     command line, name it: `--symbol TSLA --gap 0.10`.
 
 A gap chosen at *any* of ranks 1–4 counts as an explicit choice, so the bot
@@ -760,12 +758,12 @@ and list the symbols under `symbols:`.
 bot uses to compute bid/ask from the tracked mid-price. Three strategies
 ship today:
 
-- **`symmetric`** (the default) — quote symmetrically around mid at a fixed
+- **`symmetric`** (the default): quote symmetrically around mid at a fixed
   `--gap`, described in [Pricing logic](#pricing-logic) above.
-- **`inventory_skew`** — quote asymmetrically to lean the book toward
+- **`inventory_skew`**: quote asymmetrically to lean the book toward
   flattening whatever position the bot has accumulated, described in
   [Inventory skewing](#inventory-skewing) below.
-- **`passive`** — act as a backstop: quote at home when nobody else is
+- **`passive`**: a backstop: quote at home when nobody else is
   there, step behind other traders when they are, and back off briefly
   after a fill. Described in [The passive strategy](#the-passive-strategy)
   below.
@@ -780,7 +778,7 @@ bot's state machine, ZMQ handling, or CLI plumbing.
 A market maker that always quotes symmetrically around mid has no opinion
 about the position it is carrying. If the bot has been repeatedly lifted on
 its ask (selling to takers), it accumulates a growing short position while
-continuing to offer the exact same bid and ask it always did — nothing
+continuing to offer the exact same bid and ask it always did: nothing
 about its quoting nudges the market back toward flattening that position.
 In a real market this matters because holding inventory is risk: the
 longer the bot stays short (or long), the more exposed it is to an adverse
@@ -793,17 +791,16 @@ starts, then kept up to date from its own fills) and shifting where it places
 its bid and ask relative to mid:
 
 - **Long** (net_position > 0, the bot has bought more than it's sold): the
-  effective mid shifts *down*. Both the bid and the ask come down —
-  the ask becomes more attractive to lift (encouraging someone to buy from
+  effective mid shifts *down*. Both the bid and the ask come down: the ask becomes more attractive to lift (encouraging someone to buy from
   the bot, reducing the long) and the bid becomes less attractive to hit
   (discouraging the bot from buying still more).
-- **Short** (net_position < 0): the shift is the mirror image — both
+- **Short** (net_position < 0): the shift is the mirror image: both
   quotes move *up*, encouraging the bot to buy back what it's short and
   discouraging it from selling further.
-- **Flat** (net_position == 0): identical to `symmetric` — no shift at all.
+- **Flat** (net_position == 0): identical to `symmetric`: no shift at all.
 
 The shift scales linearly with how large the position is relative to
-`--max-position` (required for this strategy — there is no meaningful
+`--max-position` (required for this strategy: there is no meaningful
 "unbounded" skew to normalize against):
 
 ```
@@ -814,14 +811,14 @@ effective_mid = tracked_mid + skew
 
 The bid and ask are then computed from `effective_mid` exactly as
 `symmetric` computes them from the tracked mid (same tick-rounding, same
-2-tick minimum spread) — inventory skewing only changes *where* the quote
+2-tick minimum spread): inventory skewing only changes *where* the quote
 is centred, never the rules for how it's rounded or how wide it can get.
 
 **Worked example.** AAPL, `--gap 0.10`, `--max-position 1000`, tracked mid
 = `150.00`. At `net_position = +500` (half of max_position, long):
 `fraction = 0.5`, `skew = -0.5 × 0.05 = -0.025`, `effective_mid = 149.975`.
 The bid and ask (still `±0.05` from that effective mid, then tick-rounded)
-come out at `149.92` / `150.02` — both about three cents lower than the
+come out at `149.92` / `150.02`: both about three cents lower than the
 flat-position quote of `149.95` / `150.05`, making the ask cheaper to lift
 and the bid less attractive to hit. (The rounded values land three cents,
 not the two-and-a-half the raw `149.975 ± 0.05` arithmetic suggests, because
@@ -831,23 +828,23 @@ rounds down a tick.)
 **What happens when `--max-position` is reached?** The bot does **not**
 stop quoting. `fraction` is clamped to `±1.0`, so once `|net_position| >=
 max_position` the skew simply stays pinned at its maximum (the full
-`±gap/2` shift) — the spread stays maximally lopsided in the direction that
+`±gap/2` shift): the spread stays maximally lopsided in the direction that
 favors flattening, and further fills past the cap do not skew it any
 further, but the bot keeps posting a live two-sided quote throughout. This
 is a deliberate choice: pulling quotes entirely at the position cap would
 leave the symbol with no MM liquidity at exactly the moment the bot most
 needs fills to flatten, which defeats the purpose. If you want the bot to
 stop trading altogether at some limit, that is a different, not-yet-built
-feature (a hard risk cutoff) — `--max-position` here only ever affects how
+feature (a hard risk cutoff): `--max-position` here only ever affects how
 the quote is skewed, never whether one is sent.
 
 `inventory_skew` accepts `--gap`, `--drift-ticks`, and all the other
-`symmetric` flags unchanged — only the price-computation step differs.
+`symmetric` flags unchanged, only the price-computation step differs.
 
 ### The passive strategy
 
 `symmetric` and `inventory_skew` both centre their quote on the mid of the
-*whole* book — including the bot's own quote — and always quote at
+*whole* book, including the bot's own quote, and always quote at
 `mid ± gap/2`. On a quiet book that makes the bot the best bid and the best
 offer almost all the time: it re-quotes 200 ms after every fill, so
 whenever a trader wants to trade immediately the bot is the one that gets
@@ -857,15 +854,15 @@ filled first.
 Real market makers are not obliged to be the *best* price. Their
 obligation is to be *present*: quote both sides, within a maximum spread,
 for most of the session. Being at the top of the book is a business
-choice. `--strategy passive` models that: the bot acts as a **backstop**.
+choice. `--strategy passive` models that: the bot is a **backstop**.
 It makes the market when nobody else does, and steps back behind other
 traders when they are already providing liquidity.
 
 The strategy combines two behaviours:
 
-- **Step behind** — when other traders already quote near the bot's price,
+- **Step behind**: when other traders already quote near the bot's price,
   the bot moves its quote *behind* theirs, so their orders trade first.
-- **Fade** — after one of its legs is filled, the bot quotes that side a
+- **Fade**: after one of its legs is filled, the bot quotes that side a
   little further out for a few seconds, instead of immediately
   re-offering the same price.
 
@@ -897,7 +894,7 @@ The rules are easiest to follow with four terms. The examples use a
                         100.00
 ```
 
-#### Step 1 — the mid comes from other traders only
+#### Step 1: the mid comes from other traders only
 
 Before pricing anything the bot removes its own legs from every book
 snapshot. It knows where they rest (it sent them) and how much of each is
@@ -919,7 +916,7 @@ it was.
     quantity subtracted. The next snapshot corrects any leftover
     difference.
 
-#### Step 2 — place each side
+#### Step 2: place each side
 
 Each side is priced independently. For the bid:
 
@@ -948,7 +945,7 @@ Three consequences follow from the clamp:
   the mid doesn't make the bot step back; the bot is still the market
   between the mid and that order.
 
-#### Step 3 — fade after a fill
+#### Step 3: fade after a fill
 
 When a leg is filled, that side is pushed `fade_ticks` further out, still
 clamped to the band, for `fade_sec` seconds. The other side is unchanged.
@@ -1032,7 +1029,7 @@ defaults below, and are **ignored by every strategy except `passive`**.
 
 | Knob | CLI flag | Default | Range | Effect | Turn it up to… | Turn it down to… |
 |---|---|---|---|---|---|---|
-| `gap` | `--gap` | `0.10` | > 0 | Width of the home quote — the tightest the bot ever quotes | Quote less aggressively when alone | Make a tighter market when alone |
+| `gap` | `--gap` | `0.10` | > 0 | Width of the home quote: the tightest the bot ever quotes | Quote less aggressively when alone | Make a tighter market when alone |
 | `retreat_ticks` | `--retreat-ticks` | `5` | ≥ 0 | How far out each side may step back. `0` disables stepping behind (and fading) | Yield to traders further from the mid | Stay close to home; `0` = never yield |
 | `behind_ticks` | `--behind-ticks` | `1` | ≥ 1 | How many ticks behind others' best price a covered side sits | Leave a visible gap behind other traders | Sit right behind them |
 | `min_cover_qty` | `--min-cover-qty` | `1` | ≥ 1 | Total quantity others must show inside the band before the bot yields | Keep a small order from pushing the bot away | Yield to any order at all |
@@ -1112,7 +1109,7 @@ symbols:
 ### Querying a bot's position
 
 Whether or not `inventory_skew` is in use, an operator can ask any running
-gateway — including an MM bot — what it is currently holding, from
+gateway, including an MM bot, what it is currently holding, from
 `pm-alf-console`:
 
 ```
@@ -1123,12 +1120,12 @@ This sends `system.position_request` for that `gateway_id` and prints
 whatever the engine's own per-gateway position ledger reports back on
 `system.position_snapshot.MM_AAPL_01`: net quantity and average cost, per
 symbol, for every symbol the bot has a non-zero position in. `POS` with no
-`GW=` is unchanged — it still shows the console's own local fills and P&L.
+`GW=` is unchanged: it still shows the console's own local fills and P&L.
 
 This does not require any special support from the MM bot itself: the
 engine tracks a signed net position and volume-weighted average cost for
 every gateway from its own fill records, and answers `system.
-position_request` for any `gateway_id`, not just the requester's own — a
+position_request` for any `gateway_id`, not just the requester's own: a
 console (or another script) can query about a bot the same way it would
 query its own position. The bot's own position tracking (used for skewing,
 described above) starts from that same ledger when the bot starts and then
@@ -1137,17 +1134,16 @@ reachable remotely via `POS|GW=`. If the engine does not answer the bot's
 position request at start-up, the bot logs a warning and starts from zero.
 
 The same query is available over REST for an admin-role caller, via
-[`GET /api/v1/admin/gateways/MM_AAPL_01/positions`](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md#get-apiv1admingatewaysgateway_idpositions)
-— useful for a dashboard or a script that wants to watch a bot's position
+[`GET /api/v1/admin/gateways/MM_AAPL_01/positions`](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md#get-apiv1admingatewaysgateway_idpositions): useful for a dashboard or a script that wants to watch a bot's position
 without an interactive console session. It reads the same
 `system.position_request`/`system.position_snapshot` pair `POS|GW=` uses,
 so both surfaces always agree.
 
 A fourth surface,
 [`pm-admin-cli position --gw MM_AAPL_01`](../../operator-setup/part-3-run/020-admin-console-and-commands.md#position-show-a-gateways-net-position-and-live-quote),
-adds the bot's **live quote** to the same net-position figures — bid, ask,
+adds the bot's **live quote** to the same net-position figures (bid, ask,
 spread, and mid derived from its currently resting quote order, alongside
-`net_qty`/`avg_cost` — in one command, with a `--format json` option for
+`net_qty`/`avg_cost`) in one command, with a `--format json` option for
 scripting. Handy for confirming that inventory skewing is actually doing
 something: watch `spread`/`mid` shift as `net_qty` moves away from zero.
 
@@ -1157,7 +1153,7 @@ something: watch `spread`/`mid` shift as `net_qty` moves away from zero.
 
 ### Gateway registration
 
-Each bot instance — whether it quotes one symbol or several — must be
+Each bot instance, whether it quotes one symbol or several, must be
 pre-registered as a single gateway entry in `engine_config.yaml`:
 
 ```yaml
@@ -1180,7 +1176,7 @@ participants:
 ```
 
 A `pm-mm-bot --symbols AAPL,MSFT --label TECH` process registers as *one*
-gateway entry the same way — nothing in `participants:` names which symbols a
+gateway entry the same way: nothing in `participants:` names which symbols a
 `MARKET_MAKER` gateway quotes, since that's the bot's own `--symbol`/
 `--symbols` choice, not an engine-config concept:
 
@@ -1197,25 +1193,25 @@ participants:
 ```
 
 One easy-to-miss consequence: the per-symbol `market_maker_quotes` seed
-(needed to bootstrap a fresh exchange — see
+(needed to bootstrap a fresh exchange: see
 [Bootstrap](#bootstrap-starting-with-an-empty-book)) is required on **every**
 symbol once **any** `MARKET_MAKER` gateway exists in the config, regardless
 of which gateway is meant to quote which symbol (`pm-cverifier`'s check
 `M001` enforces this). So `MM_TECH_01`'s config needs a seed under both
 `symbols.AAPL.market_maker_quotes` and `symbols.MSFT.market_maker_quotes`,
-each referencing `MM_TECH_01` — `pm-config-gen --seed-mm-mid-range` generates
+each referencing `MM_TECH_01`: `pm-config-gen --seed-mm-mid-range` generates
 these automatically for every symbol, so this is only a concern when writing
 `engine_config.yaml` by hand.
 
 ### Recommended settings
 
-- **`disconnect_behaviour: CANCEL_QUOTES_ONLY`** — ensures stale quotes are
+- **`disconnect_behaviour: CANCEL_QUOTES_ONLY`**: ensures stale quotes are
   removed if the bot crashes or restarts
-- **`quote_refresh_policy: INACTIVATE_ON_ANY_FILL`** — the engine cancels the
+- **`quote_refresh_policy: INACTIVATE_ON_ANY_FILL`**: the engine cancels the
   remaining leg when either side fills, triggering an immediate reissue
-- **`smp_action`** — self-match-prevention default for this gateway (`NONE`
+- **`smp_action`**: self-match-prevention default for this gateway (`NONE`
   if unset). Since `mm_bot` only ever submits `QUOTE`s (no plain `NEW`/combo
-  orders), this is the *only* SMP control it has — quote legs have no
+  orders), this is the *only* SMP control it has: quote legs have no
   per-request `SMP=` field of their own, so a bid/ask leg sweeping into a
   resting order from the *same* gateway id (e.g. a stale leg left over from
   a prior quote) is always handled per this gateway-level setting instead of
@@ -1244,17 +1240,17 @@ engine's symbol list carries the participant's `mm_max_spread_ticks` and
 Defaulting rules:
 
 - An explicitly supplied `--gap` (in either the `--gap 0.10` or `--gap=0.10`
-  form) is always respected for every symbol — it is only validated against
+  form) is always respected for every symbol: it is only validated against
   each symbol's obligation, never overridden.
 - If `--gap` is not provided and an enforced `mm_max_spread_ticks` applies to
   a symbol, that symbol's gap defaults to half its max spread:
   `(mm_max_spread_ticks / 2) * tick_size`. On a `--symbols` bot this can
-  differ per symbol — `AAPL` and `MSFT` need not end up with the same
+  differ per symbol: `AAPL` and `MSFT` need not end up with the same
   effective gap.
 - Otherwise that symbol uses the standard `0.10` default.
 
 A symbol whose gap or quantity violates its own enforced obligation is
-excluded from quoting rather than failing the whole process — see
+excluded from quoting rather than failing the whole process: see
 [Per-symbol failure isolation](#per-symbol-failure-isolation) above.
 
 ---
@@ -1350,7 +1346,7 @@ Every log line has the standard EduMatcher format
 itself emits is further prefixed with its own gateway ID in brackets, e.g.
 `[MM_AAPL_01] <message>`. At true default verbosity (no `-v`/`-q`/`--log-level`
 flag at all) the bot's own lifecycle messages are logged at `INFO`, but the
-default logging level is `WARNING` — so **none of them are visible** unless
+default logging level is `WARNING`, so **none of them are visible** unless
 something goes wrong: a startup failure or an excluded symbol
 (`startup warning: …`), a quote the engine refuses (`quote REJECTED: …`) or a
 missing position snapshot is logged at `WARNING`. Pass `-v` to see the
@@ -1371,7 +1367,7 @@ dedicated `--verbose` sections below):
 The `starting:` line names the gateway and every symbol the process covers,
 followed by **one line per symbol** reporting that symbol's resolved
 settings. This is the confirmation that a long command line or a config file
-resolved the way you intended — read it first when a bot is not quoting the
+resolved the way you intended: read it first when a bot is not quoting the
 way you expected. Every per-symbol log line thereafter carries an additional
 `[SYMBOL]` tag ahead of the message. In this run the gateway's obligation is
 enforced (`enforce_mm_obligation: true`, `mm_max_spread_ticks: 10`), so
@@ -1393,17 +1389,16 @@ AAPL's 0.20 gap is too wide:
 
 Note that a symbol excluded during startup (as `AAPL` is here) never reaches
 the point of sending a `QUOTE` to the engine, so there is no engine-side
-`quote REJECTED` for it — the `startup failed:`/`excluded from quoting:`
+`quote REJECTED` for it: the `startup failed:`/`excluded from quoting:`
 pair above is the complete picture for that symbol.
 
 Here `AAPL` failed its gap-vs-obligation check at startup (see
 [Per-symbol failure isolation](#per-symbol-failure-isolation)) and was
-excluded, while `MSFT` continued on its own — the `running symbols=[...]`
+excluded, while `MSFT` continued on its own: the `running symbols=[...]`
 line always reports exactly which symbols made it into the main quoting
 loop.
 
-With `--verbose` (`-v`), the bot additionally logs routine quoting activity —
-symbol/session updates, every quote sent, every fill, and every repricing
+With `--verbose` (`-v`), the bot also logs routine quoting activity: symbol/session updates, every quote sent, every fill, and every repricing
 decision:
 
 ```
@@ -1423,7 +1418,7 @@ every other line above is per-symbol and always carries one, even when the
 bot is only quoting a single symbol.)
 
 `-v` also raises the underlying log level and enables the bot's own debug
-prints together — it is not just a "print more" switch, it also turns on
+prints together: it is not just a "print more" switch, it also turns on
 low-level flow tracing (e.g. `book mid=...`, `session: OLD -> NEW`, and
 `state: OLD -> NEW` transitions of the bot's own state machine). Prices are
 printed at the symbol's tick precision; a mid, which can fall between two
@@ -1447,7 +1442,7 @@ ticks, with one more digit (`book mid=150.520`).
 | `[SYM] quote REJECTED: <reason>` (WARNING) | The engine refused the quote; the reason says why (an obligation changed since start-up, a halt, a closed market) | Fix the cause the reason names. The bot logs each reason once at WARNING (repeats at DEBUG) and retries with a delay that doubles up to `--heartbeat-interval-sec`; an accepted quote resets both |
 | Bot quotes but prices look wrong | Tick size mismatch | Check symbol `tick_size` in engine config |
 | `passive` bot never steps back behind other traders | Their orders are outside the band, below `--min-cover-qty`, or the band was narrowed to `0` by the MM spread obligation (look for `retreat_ticks ... narrowed to 0` at startup) | Raise `--retreat-ticks`, lower `--min-cover-qty`, or narrow `--gap` so the obligation leaves room |
-| `passive` bot still gets hit first after a trader joins its price | The bot was at that price first, so it has time priority until its cancel/replace goes through | Expected briefly — the bot steps back as soon as it processes the book update |
+| `passive` bot still gets hit first after a trader joins its price | The bot was at that price first, so it has time priority until its cancel/replace goes through | Expected briefly: the bot steps back as soon as it processes the book update |
 | `[SYM] behind_ticks must be >= 1` (or similar) | A `passive` knob is out of range | See the range column in [The control knobs](#the-control-knobs) |
 | Bot stops quoting for a while, then resumes on its own | An engine reply (`quote.ack`/`quote.status`) was dropped | Expected self-healing; the heartbeat and QLEGS reconciliation recover automatically. Lower `--heartbeat-interval-sec` for faster recovery |
 
@@ -1457,14 +1452,14 @@ ticks, with one more digit (`book mid=150.520`).
 
 **In this book:**
 
-- [Market Making](020-market-making.md) — the `QUOTE` command, the MM obligations framework, and Market-Maker Protection (MMP)
-- [AI Traders](../part-4-automated-trading/010-ai-traders.md) — the `pm-ai-trader` and `pm-ai-swarm` processes
+- [Market Making](020-market-making.md): the `QUOTE` command, the MM obligations framework, and Market-Maker Protection (MMP)
+- [AI Traders](../part-4-automated-trading/010-ai-traders.md): the `pm-ai-trader` and `pm-ai-swarm` processes
 
 **Operator's Guide:**
 
-- [Configuration](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — engine and gateway configuration
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — the kill switch
+- [Configuration](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): engine and gateway configuration
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): the kill switch
 
 **Reference Manual:**
 
-- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — architecture overview of all EduMatcher processes
+- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): architecture overview of all EduMatcher processes

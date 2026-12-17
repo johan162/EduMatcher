@@ -1,4 +1,4 @@
-# RALF Gateway — Post-Trade Dissemination
+# RALF Gateway: Post-Trade Dissemination
 
 <a id="pm-ralf-gwy-post-trade-dissemination-gateway"></a>
 
@@ -53,7 +53,7 @@ flowchart TB
 Responsibilities of `pm-ralf-gwy`:
 
 - translates engine events into RALF lines per channel
-- assigns **per-channel sequence numbers** — one counter per channel,
+- assigns **per-channel sequence numbers**: one counter per channel,
   shared across every symbol on that channel
 - keeps a **time-bounded replay journal** so reconnecting clients can recover
   missed messages without reprocessing raw engine logs
@@ -133,7 +133,7 @@ pm-ralf-gwy --bind 127.0.0.1 --port 5580 --engine-pub tcp://127.0.0.1:5556
 | `-v` / `--verbose` | off | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`) |
 | `-q` / `--quiet` | off | Explicit `WARNING` log level (the default) |
 | `--log-target` | auto | Where operational log records go: `server` (default, auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file PATH` | — | Operational log file path — required when `--log-target file` |
+| `--log-file PATH` | — | Operational log file path: required when `--log-target file` |
 | `--log-failover-timeout SECONDS` | `30` | Grace window before falling back to a local log file once `pm-log-srv` becomes unreachable |
 
 
@@ -189,7 +189,7 @@ The gateway exposes three channels.  Each targets a different class of external
 consumer.  A client's `ROLE` (declared in `HELLO`) determines which channels it
 may subscribe to.
 
-### Channel `CLEARING` — post-trade clearing data
+### Channel `CLEARING`: post-trade clearing data
 
 `CLEARING` carries one `EXEC` line per matched trade plus an `EOD` line for
 each symbol when the engine stops (see [What `EOD` means](#what-eod-means)).
@@ -213,7 +213,7 @@ EOD|CH=CLEARING|SYM=AAPL|SEQ=3|TS=2026-06-30T16:00:00.000Z|TRADE_COUNT=2|EXEC_CO
 
 ---
 
-### Channel `DROP_COPY` — fill events for risk monitoring
+### Channel `DROP_COPY`: fill events for risk monitoring
 
 `DROP_COPY` carries the same `EXEC` events as `CLEARING` but is aimed at
 risk and compliance subscribers who need a real-time feed of all fills across
@@ -234,7 +234,7 @@ EXEC|CH=DROP_COPY|SYM=AAPL|SEQ=1|TS=2026-06-30T09:30:01.100Z|EXEC_ID=E001|MATCH_
 
 ---
 
-### Channel `AUDIT` — full audit trail
+### Channel `AUDIT`: full audit trail
 
 `AUDIT` carries all post-trade events and is intended for audit and surveillance
 consumers.  A client with `ROLE=AUDIT` may subscribe to any channel.
@@ -257,7 +257,7 @@ EOD|CH=AUDIT|SYM=AAPL|SEQ=2|TS=2026-06-30T16:00:00.000Z|TRADE_COUNT=1|EXEC_COUNT
 ### What `EOD` means
 
 `EOD` is derived from the engine's `system.eod` broadcast, which `pm-engine`
-sends in its shutdown sequence — whenever it stops, mid-session included —
+sends in its shutdown sequence (whenever it stops, mid-session included)
 not at a fixed end of the trading day. One `EOD` per symbol is sent on each
 of the three channels. Read its fields with that in mind:
 
@@ -284,7 +284,7 @@ the REST API.
 | `AUDIT`     | `EXEC`, `EOD`  | Yes              | Yes               | Audit, surveillance |
 
 
-## When to use RALF — protocol comparison
+## When to use RALF: protocol comparison
 
 EduMatcher offers several ways to obtain market and post-trade data.
 
@@ -321,7 +321,7 @@ sequenceDiagram
     C->>G: EXIT
 ```
 
-### Step 1 — Send `HELLO`
+### Step 1: Send `HELLO`
 
 ```text
 HELLO|CLIENT=ext01|PROTO=RALF1|ROLE=CLEARING|LASTSEQ=0
@@ -329,24 +329,24 @@ HELLO|CLIENT=ext01|PROTO=RALF1|ROLE=CLEARING|LASTSEQ=0
 
 `CLIENT` is a free-text identifier used in gateway logs (the gateway
 applies no length limit beyond the 4096-byte line).
-`PROTO` must be exactly `RALF1`.  `ROLE` declares your access tier —
+`PROTO` must be exactly `RALF1`.  `ROLE` declares your access tier:
 `CLEARING`, `DROP_COPY`, or `AUDIT`.  `LASTSEQ=0` means start from the current
 live position (no replay).  The gateway replies with `WELCOME` or closes the
 connection on protocol or entitlement error.
 
 A connection that sends no `HELLO` within 5 seconds receives
-`EXIT|REASON=auth_timeout` and is closed — the same deadline in all three
+`EXIT|REASON=auth_timeout` and is closed: the same deadline in all three
 line gateways (`pm-md-gwy`, `pm-ralf-gwy`, `pm-dc-gwy`). Lines a client sends after the one that
 ended its session (a `HELLO` pipelined behind a refused first line, for
 example) are ignored.
 
 The `REPLAY` field in `WELCOME` tells you the journal retention window in
-seconds — use it to decide how far back you can safely request on reconnect.
+seconds: use it to decide how far back you can safely request on reconnect.
 `EPOCH` names this run of `pm-ralf-gwy`: keep it with your last `SEQ`, because
 a reconnect that asks for replay must send both (see
 [Gap detection and replay](#gap-detection-and-replay)).
 
-### Step 2 — Subscribe
+### Step 2: Subscribe
 
 ```text
 SUB|CH=CLEARING|SYM=*
@@ -362,15 +362,15 @@ The subscription is the Cartesian product of channels × symbols.  A client may
 only subscribe to channels that match its declared role, except `AUDIT` clients
 who may subscribe to any channel.  Multiple `SUB` lines are cumulative.
 
-### Step 3 — Receive the snapshot
+### Step 3: Receive the snapshot
 
 For each `SUB` line, the gateway sends **one** immediate `SNAP` covering the
 whole requested channel/symbol set (not one per `(channel, symbol)` pair).
-Store the `SEQ` — it is your baseline sequence number for that channel. When
+Store the `SEQ`: it is your baseline sequence number for that channel. When
 the `HELLO` carried a checkpoint, the replay for that `SUB` comes just before
 its `SNAP` (see [Gap detection and replay](#gap-detection-and-replay)).
 
-### Step 4 — Cancel subscriptions
+### Step 4: Cancel subscriptions
 
 ```text
 UNSUB|CH=DROP_COPY|SYM=AAPL
@@ -379,7 +379,7 @@ UNSUB|CH=DROP_COPY|SYM=AAPL
 `UNSUB` removes exactly the `(channel, symbol)` pairs it names and is
 idempotent; it cannot narrow a `SYM=*` subscription to exclude one symbol.
 
-### Step 5 — Handle heartbeats
+### Step 5: Handle heartbeats
 
 Every `HBINT` seconds the gateway sends `HB|TS=...` to every authenticated
 client, whether or not other lines were sent in between.  You can
@@ -395,7 +395,7 @@ A client that stops reading is dropped too. When its outbound queue exceeds
 connection. Either final line is delivered if the client is still reading;
 the connection is closed after at most 5 seconds whether or not it was.
 
-### Step 6 — Disconnect
+### Step 6: Disconnect
 
 ```text
 EXIT
@@ -413,7 +413,7 @@ crash or a network failure.
 ## Gap detection and replay
 
 Every **channel** has an independent, monotonically increasing `SEQ` starting
-at 1 — shared across all symbols on that channel, not scoped per symbol.
+at 1: shared across all symbols on that channel, not scoped per symbol.
 On a subscription to every symbol (`SYM=*`), track `last_seq[CH]` on every
 received message and check:
 
@@ -423,7 +423,7 @@ gap detected when:  received_seq != last_seq + 1
 
 With a symbol filter (`SYM=AAPL`) the check does not work: every trade in
 another symbol moves the channel's `SEQ` too, so a jump is normal. Keep the
-last `SEQ` as your checkpoint all the same — replay works on it for filtered
+last `SEQ` as your checkpoint all the same: replay works on it for filtered
 subscriptions as well.
 
 Losses before the gateway (engine messages that never reached
@@ -431,7 +431,7 @@ Losses before the gateway (engine messages that never reached
 the lines it emits; the operator sees them as `gwy.bus_gaps` (see
 [Operational notes](#operational-notes)).
 
-**Recovery option 1 — replay within window**
+**Recovery option 1: replay within window**
 
 Reconnect with a non-zero `LASTSEQ` in `HELLO`, and the `EPOCH` from the
 `WELCOME` of the session that `LASTSEQ` came from:
@@ -445,13 +445,13 @@ A `LASTSEQ` above 0 without `EPOCH` is refused with `ERR|CODE=BAD_MESSAGE`.
 Nothing is replayed yet: `HELLO` only records the checkpoint. Each `SUB` you
 send then replays the journal events with `SEQ > 1200` that it subscribes and
 your earlier `SUB` lines did not, still inside the retention window
-(`replay_retention_sec`, default 86400 s — one full trading day), then sends
+(`replay_retention_sec`, default 86400 s: one full trading day), then sends
 its `SNAP` and continues live. Trades that happen between `WELCOME` and your
 `SUB` are part of that replay, so it does not matter how long you take to
 subscribe. A long replay is not cut off as a slow client: the
 `max_client_queue` limit counts only what is queued beyond it.
 
-**Recovery option 2 — replay miss**
+**Recovery option 2: replay miss**
 
 If the checkpoint is from another run of `pm-ralf-gwy` (its `EPOCH` differs:
 sequences start again at 1 after a gateway restart), or the requested
@@ -475,8 +475,8 @@ Use `nc` (or `telnet`) to validate the line protocol from the command line
 before writing any code:
 
 !!! tip "Prefer a ready-made client?"
-    [`pm-ralf-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-ralf.md) does everything below for you —
-    handshake, subscribe, and pretty-print every line — without
+    [`pm-ralf-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-ralf.md) does everything below for you (
+handshake, subscribe, and pretty-print every line) without
     hand-typing protocol messages: `pm-ralf-spy --role CLEARING`.
 
 ```bash
@@ -492,8 +492,8 @@ SUB|CH=CLEARING|SYM=*
 
 Expected response pattern:
 
-1. `WELCOME|PROTO=RALF1|GW=ralf-gwy01|...` — session open
-2. `SNAP|CH=CLEARING|SYM=*|SEQ=...|TS=...` — baseline snapshot
+1. `WELCOME|PROTO=RALF1|GW=ralf-gwy01|...`: session open
+2. `SNAP|CH=CLEARING|SYM=*|SEQ=...|TS=...`: baseline snapshot
 3. `EXEC|...` when a trade executes
 4. `EOD|...` when the engine stops
 5. `HB|...` every `HBINT` seconds
@@ -795,7 +795,7 @@ Outcomes:
 
 **In this book:**
 
-- [Market Data Feed (CALF)](030-calf-gateway.md) — pre-trade streaming market data
+- [Market Data Feed (CALF)](030-calf-gateway.md): pre-trade streaming market data
 
 **Reference Manual:**
 
@@ -803,7 +803,7 @@ Outcomes:
 
 **Protocols and Clients:**
 
-- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) — ALF, BALF, CALF, RALF at a glance
-- [Appendix — RALF Protocol](../../protocols-and-clients/part-2-specifications/040-ralf.md) — normative wire format and field tables
-- [RALF Protocol Spy (pm-ralf-spy)](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-ralf.md) — read-only CLI for watching the raw feed, human-readable or JSON
+- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md): ALF, BALF, CALF, RALF at a glance
+- [Appendix — RALF Protocol](../../protocols-and-clients/part-2-specifications/040-ralf.md): normative wire format and field tables
+- [RALF Protocol Spy (pm-ralf-spy)](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-ralf.md): read-only CLI for watching the raw feed, human-readable or JSON
 - [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)

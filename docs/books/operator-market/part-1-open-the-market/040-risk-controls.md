@@ -34,13 +34,13 @@ disorderly markets.  EduMatcher implements six complementary mechanisms:
 | **Kill switch** | Any authenticated gateway | — | Cancels all resting orders for that gateway |
 | **Self-Match Prevention (SMP)** | Per order/quote, or a gateway-level default | Incoming order would trade against a resting order from the *same* gateway | Cancel aggressor, resting order, both, or allow the trade |
 
-The first four — instrument halt, price collar, order size / notional limits,
-and circuit breaker — act on the **order admission path**, *before* an order
+The first four (instrument halt, price collar, order size / notional limits,
+and circuit breaker) act on the **order admission path**, *before* an order
 enters the book. The kill
 switch is different: it acts on orders that are **already resting**,
 cancelling a gateway's own exposure on demand. SMP is different again: it acts
 **during matching**, at the instant a specific incoming order would otherwise
-cross against a specific resting order — see
+cross against a specific resting order: see
 [Self-Match Prevention (SMP)](#self-match-prevention-smp) below.
 
 The following diagram shows the order admission path through those four
@@ -80,14 +80,14 @@ flowchart TD
     Unlike collars and circuit breakers, order limits are turned off by simply
     not setting them on a symbol: an absent cap is not enforced. There is
     deliberately no `enforce_order_limits` flag, no risk-level tier and no
-    built-in fallback number — a limit that exists only in code and not in the
+    built-in fallback number: a limit that exists only in code and not in the
     configuration file is not auditable as a requirement.
 
 !!! note "Global on/off switches"
     Collar and circuit-breaker enforcement can each be disabled engine-wide
     with the top-level `enforce_collars` / `enforce_circuit_breakers` boolean
     config fields (both default to `true`). These are blunt, engine-startup
-    switches intended for tests, not per-symbol controls — see
+    switches intended for tests, not per-symbol controls: see
     [Configuration - Engine Behavior Flags](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#engine-behavior-flags).
 
 
@@ -119,18 +119,18 @@ class InstrumentState(str, Enum):
 
 but the halt/resume request path does not read this enum at all. What
 actually gates order and quote acceptance is `self._halted_symbols: dict[str,
-bool]` on the engine — a plain boolean flag per symbol, checked with
+bool]` on the engine: a plain boolean flag per symbol, checked with
 `.get(symbol)`. A symbol can appear in the dictionary with value `False` (an
 operator resumed it, but the entry was never removed) as well as be absent
 entirely; both read as `ACTIVE`. Only the boolean value is ever consulted, so
-the distinction is invisible to a client — but a reader inspecting engine
+the distinction is invisible to a client, but a reader inspecting engine
 state directly should not expect "key present" to mean "halted."
 
 ### Halt behaviour by order type
 
 When the engine receives a new order for a halted symbol:
 
-- **MARKET / FOK / IOC** — rejected immediately.  These order types require
+- **MARKET / FOK / IOC**: rejected immediately.  These order types require
   immediate execution and cannot be held on the book.
 
     The `reject_code` says **which kind of halt** you hit, because the two are
@@ -144,7 +144,7 @@ When the engine receives a new order for a halted symbol:
 
     A symbol with no circuit breaker configured can only be halted by an
     administrator, so it always answers `INSTRUMENT_HALTED`.
-- **LIMIT / ICEBERG** — accepted and placed on the book but the engine
+- **LIMIT / ICEBERG**: accepted and placed on the book but the engine
   suppresses the continuous-matching sweep.  The order will rest until the
   symbol is resumed, at which point it participates in the reopening.
 
@@ -165,7 +165,7 @@ matching phase at that moment (pre-open, an auction call), the resume only
 lifts the halt, and the session's own auction uncrosses the book.
 
 When the engine receives a new quote for a halted symbol, the entire quote is
-rejected (both sides) with reason `"<SYMBOL> is halted — quotes rejected
+rejected (both sides) with reason `"<SYMBOL> is halted: quotes rejected
 during circuit breaker halt"`.
 
 Quote eligibility by participant role (for example, `MARKET_MAKER` vs
@@ -321,7 +321,7 @@ The reference price for the static band is resolved at engine startup,
 preferring a persisted last price from `book_stats.json`, then the configured
 `last_buy_price`, then `last_sell_price` (converted to ticks).  The circuit
 breaker seeds its reference from the same resolved value, so both controls agree
-at the open — see [Day one (IPO) behaviour](#day-one-ipo-behaviour).
+at the open: see [Day one (IPO) behaviour](#day-one-ipo-behaviour).
 
 The static reference then holds for the whole trading day. At each close
 (the transition to `CLOSED`) it moves to the day's last trade price, the next
@@ -346,7 +346,7 @@ stock trades. Two independent caps close that gap.
     adds a zero to the size field.
 
 `max_order_value`
-:   The largest notional — `quantity × price`, in display money — a single
+:   The largest notional (`quantity × price`, in display money) a single
     order may carry. Catches the same error expressed as a plausible-looking
     size on an expensive instrument.
 
@@ -359,7 +359,7 @@ never silently reduced to fit.
 `max_order_qty` applies to **every** order type. `max_order_value` needs a
 price, so it is skipped for orders that carry none: **MARKET** orders, and an
 **IOC** sent without `PRICE=`. A priced IOC (its price is the sweep limit) is
-checked like any limit order — the same split the collar's price bands make.
+checked like any limit order: the same split the collar's price bands make.
 
 Both caps are re-checked on `order.amend`, against the amended quantity and
 price. Without that, the control would be trivially bypassed by entering a
@@ -413,16 +413,16 @@ pm-config-gen --symbols AAPL MSFT --participants TRADER01 \
 **Order limits are configured per symbol and nowhere else.** There is no
 risk-level tier and no global default, so the rule is simply:
 
-1. `symbols.<symbol>.order_limits.<cap>` — the cap applies
-2. absent — the cap is **not enforced**
+1. `symbols.<symbol>.order_limits.<cap>`: the cap applies
+2. absent: the cap is **not enforced**
 
 Note how this differs from collars. A collar can be defined once on a
 `risk_controls` level and shared by every symbol that references it, because a
 percentage band means the same thing on a $10 stock and a $1,000 one. A size or
 notional cap does not: the right number depends on the individual instrument's
 price and typical trade size, so there is nothing useful for a shared profile to
-say. `risk_controls.levels.<L>.order_limits` is therefore **rejected** — by the
-engine loader at startup and by `pm-cverifier` as check `S117` — rather than
+say. `risk_controls.levels.<L>.order_limits` is therefore **rejected** (by the
+engine loader at startup and by `pm-cverifier` as check `S117`) rather than
 silently accepted and ignored.
 
 Each cap is independent: `TSLA` above caps quantity while leaving notional
@@ -442,7 +442,7 @@ collar:
 }
 ```
 
-A symbol that sets neither cap omits `order_limits` entirely — see
+A symbol that sets neither cap omits `order_limits` entirely: see
 [REST API reference](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md).
 
 
@@ -467,14 +467,14 @@ top. EduMatcher does not yet implement index-level circuit-breaker triggers, so
 its current circuit-breaker logic is symbol-linked: each symbol evaluates its
 own rolling trade reference and can halt independently.
 
-### How it works — step by step
+### How it works: step by step
 
 1. **Every trade is recorded.**  When the engine publishes a fill, it calls
    `record_trade(price, now)` on the circuit breaker for that symbol.
 
 2. **Reference price is computed from history.**  The engine looks back over a
    rolling time window (`reference_window_ns`) and averages the prices of trades
-   that occurred within that window — *excluding the new trade being evaluated*.
+   that occurred within that window: *excluding the new trade being evaluated*.
    This ensures the check is "does this trade deviate from where the market has
    been?" rather than including the potentially erroneous trade in its own
    reference.  On day one, before any real trade exists, this history is
@@ -528,7 +528,7 @@ stateDiagram-v2
 
 The reference window is a sliding time window.  Any trade older than
 `now - reference_window_ns` is discarded before computing the average.  This
-means the reference tracks recent price behaviour — a slow steady trend will
+means the reference tracks recent price behaviour: a slow steady trend will
 not accumulate stale data that masks a sudden move.
 
 ```
@@ -563,10 +563,10 @@ trade history yet, only the opening reference price established during listing
 the risk controls are active from the very first order rather than lying dormant
 until trades accumulate:
 
-- **Collar reference** — the static band anchors on the resolved opening price
+- **Collar reference**: the static band anchors on the resolved opening price
   (persisted `book_stats.json` if present, otherwise the configured
   `last_buy_price`, then `last_sell_price`).
-- **Circuit-breaker reference** — the breaker's rolling history is pre-seeded
+- **Circuit-breaker reference**: the breaker's rolling history is pre-seeded
   with a single synthetic baseline point at that **same** resolved opening
   price.  The first continuous trade is therefore evaluated against the IPO
   reference, so a violent first print can trip the breaker on day one. Auction
@@ -588,17 +588,17 @@ Notes and edge cases:
   `last_buy_price` nor `last_sell_price` set), there is nothing to seed: the
   collar stays inactive and the circuit breaker has no reference until trades
   build up.  This is why an opening reference price is required when listing a
-  symbol — see
+  symbol: see
   [Configuration - Symbol Universe](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#symbol-universe).
 
 ### Why a halt always reopens with an uncross
 
-A halt is not a pause with the book frozen — it is the **call phase of a
+A halt is not a pause with the book frozen: it is the **call phase of a
 reopening auction**. While a symbol is halted the engine accepts LIMIT orders
 and rests them, rejects MARKET/FOK/IOC, and runs no matching. When the halt
 ends, `_flush_circuit_breakers()` publishes the resume event and calls
-`_run_uncross()` for that symbol — the same equilibrium-price algorithm used
-for scheduled auctions — which publishes an `auction.result.{symbol}`
+`_run_uncross()` for that symbol (the same equilibrium-price algorithm used
+for scheduled auctions) which publishes an `auction.result.{symbol}`
 carrying `reason: "REOPEN"`.
 
 For a timed (circuit-breaker or level-named operator) halt this is
@@ -611,7 +611,7 @@ finds no equilibrium price and the uncross is a no-op, indistinguishable from
 an immediate continuous resume.
 
 Earlier versions exposed a per-level `resumption_mode` (`AUCTION` or
-`CONTINUOUS`). It never changed engine behaviour — both values uncrossed —
+`CONTINUOUS`). It never changed engine behaviour (both values uncrossed)
 and has been removed. The halt and resume payloads now carry `halt_source`
 (`CB` or `ADMIN`) instead, which says what caused the halt; whether it ends
 by itself is already expressed by the presence of `resume_at_ns`.
@@ -628,8 +628,8 @@ far from any price the market would sustain. Printing it turns a protective
 halt into the cause of an erroneous execution.
 
 **Problem two: the reopen instant is a target.** If everyone knows the exact
-nanosecond the uncross runs, the last order in — placed with full sight of the
-book, too late for anyone to react — is strictly advantaged. This is why real
+nanosecond the uncross runs, the last order in (placed with full sight of the
+book, too late for anyone to react) is strictly advantaged. This is why real
 venues randomise the end of a call phase.
 
 ACE Is modelled after the Deusche Börse Xetra. The mechanism is publically described 
@@ -646,7 +646,7 @@ cannot move the target mid-halt. The corridor is that reference plus and minus
 `initial_band_pct` of it.
 
 At the end of every call phase the engine runs `compute_equilibrium()` as a
-**dry run** — it computes the price the symbol *would* reopen at without
+**dry run**: it computes the price the symbol *would* reopen at without
 executing anything:
 
 - **Inside the corridor** → the symbol reopens.
@@ -665,7 +665,7 @@ rather than exploding.
 **The last rung repeats indefinitely.** This is the design's terminating
 argument, and it is why there is no maximum-extensions setting. Because the
 corridor grows without bound, it eventually contains any finite price, so the
-symbol always reopens on its own — the only question is when. A cap would
+symbol always reopens on its own: the only question is when. A cap would
 force a choice between printing outside the corridor (defeating the purpose)
 and never reopening at all.
 
@@ -674,14 +674,14 @@ and never reopening at all.
 `halt_duration_ns` on the triggered level is the **minimum** length of the
 first call phase, not its exact length. `min_duration_ns` plays the same role
 for each extension. On top of the minimum the engine adds a delay drawn
-uniformly from `[0, random_end_max_ns]`, so no call phase — initial or
-extended — ends at a time anyone can predict.
+uniformly from `[0, random_end_max_ns]`, so no call phase (initial or
+extended) ends at a time anyone can predict.
 
 The generator is engine-wide (`EngineProcess._reopening_rng`). Leave
 `random_seed` unset for OS entropy, which is what an operating venue wants.
 Set it to an integer for reproducible teaching demos and tests. Setting
 `random_end_max_ns: 0` disables the random end entirely, making reopen times
-exactly predictable — useful in a classroom, wrong in production.
+exactly predictable: useful in a classroom, wrong in production.
 
 #### Worked example
 
@@ -716,12 +716,12 @@ instead fall somewhere in 13:35:00–13:35:30, 13:37:00–13:37:30 and
 
 #### End of day: the closing auction as backstop
 
-ACE widens indefinitely, so on its own it never terminates — a symbol whose
+ACE widens indefinitely, so on its own it never terminates: a symbol whose
 indicative price runs away could in principle extend past the close. The end
 of the trading day supplies the terminating condition.
 
 On the transition to `CLOSED`, `_run_closing_backstop()` forces every halted symbol
-that has a circuit breaker configured to resolve — except an operator halt
+that has a circuit breaker configured to resolve, except an operator halt
 without a level (`ADMIN_SYMBOL`, `ADMIN_ALL`), which is the operator's to lift
 and stays halted into the next trading day, breaker or not (it is listed by
 `halt_status` with `halt_source: "ADMIN"`):
@@ -735,7 +735,7 @@ and stays halted into the next trading day, breaker or not (it is listed by
 
 Step 3 is the only place in the engine where a price is **imposed rather than
 discovered**, and it is deliberate. A clamped print can leave the book
-crossed — bids and asks beyond the boundary do not trade. That is the intended
+crossed: bids and asks beyond the boundary do not trade. That is the intended
 outcome: that interest survives to the next session rather than executing at a
 price the corridor was built to reject.
 
@@ -771,7 +771,7 @@ On the wire, `circuit_breaker.halt.{symbol}` and the new
 `circuit_breaker.extend.{symbol}` both carry `corridor_low`, `corridor_high`
 and `expansion`; `extend` adds `indicative_price`, `indicative_qty`,
 `imbalance_side` and the next `resume_at_ns`. On `extend` the three corridor
-fields are always present — the event is published by the widening itself. On
+fields are always present: the event is published by the widening itself. On
 `halt` all three are **omitted** when the halt has no corridor: either ACE is
 disabled, or the halt began with no reference price to centre one on, or it is
 an operator halt. A backstop resume carries `reason: "CLOSING_BACKSTOP"`,
@@ -836,18 +836,18 @@ The highest level where `price_shift >= price_shift_pct` fires.
 | `reopening.expansions[].widen_pct` | float | required | Added to the corridor half-width, in `(0, 1)`. Additive on the reference, not compounding |
 | `reopening.expansions[].min_duration_ns` | int | required | Minimum length of that extension's call phase, `> 0` |
 | `reopening.random_end_max_ns` | int | `30_000_000_000` | Upper bound of the uniform random tail on every call phase. `0` disables it |
-| `reopening.random_seed` | int or null | `null` | Engine-wide. **Only valid in `circuit_breaker_defaults`** — setting it per symbol is an error (`S110`) |
+| `reopening.random_seed` | int or null | `null` | Engine-wide. **Only valid in `circuit_breaker_defaults`**: setting it per symbol is an error (`S110`) |
 
 Two of these are exchange-wide and rejected on a symbol: `random_seed` (`S110`)
 and `expansions` (`S112`). The split is deliberate. `initial_band_pct` answers
-*how volatile is this instrument normally* — a thin small-cap legitimately
+*how volatile is this instrument normally*: a thin small-cap legitimately
 needs a wider reopening corridor than a liquid blue chip, so it varies per
 symbol. The ladder answers *how quickly does the exchange stop protecting the
 price and let it through*, which is venue policy rather than an instrument
 property; keeping it uniform is what makes halt durations comparable across the
 book.
 
-The line is not perfect — `min_duration_ns` lives in the ladder and is
+The line is not perfect: `min_duration_ns` lives in the ladder and is
 arguably instrument-shaped, since a thin name may need longer call phases for
 liquidity to arrive. Real venues disagree on where to draw it: Nasdaq varies
 nothing per security (the collar rule is universal; only the reference price
@@ -965,7 +965,7 @@ later session's rolling reference has settled at 10100 when a limit buy at
 
 !!! note "Reference price is an integer-tick rolling average"
     `CircuitBreakerState.record_trade()` computes the reference as
-    `sum(prices in window) // len(prices in window)` — floor (`//`) integer
+    `sum(prices in window) // len(prices in window)`: floor (`//`) integer
     division, consistent with all prices being stored as integer ticks. The
     reference used for a given trade always excludes that trade itself; it is
     only added to the rolling history *after* the deviation check.
@@ -1043,7 +1043,7 @@ payload: {
 
 !!! note "This detail is also on the CALF market-data wire"
     `pm-md-gwy` (the CALF gateway) exposes this same payload to external
-    clients on a dedicated `CB` channel — `trigger_price`, `reference_price`,
+    clients on a dedicated `CB` channel: `trigger_price`, `reference_price`,
     `level`, `resume_at_ns`, and `halt_source` all reach the wire,
     alongside the coarse `SESSION=HALTED` transition CALF's `STATE` channel
     already carried. See
@@ -1082,8 +1082,8 @@ See [Role Privileges](../../operator-setup/part-2-configure/010-the-configuratio
 for the full permissions matrix.
 
 !!! note "Not available from the ALF terminal"
-    The ALF console (`pm-alf-console`) only exposes `KILL` for risk actions —
-    it has no `HALT`/`RESUME`/`CANCEL_SYM` command. To trigger an exchange-wide
+    The ALF console (`pm-alf-console`) only exposes `KILL` for risk actions:
+it has no `HALT`/`RESUME`/`CANCEL_SYM` command. To trigger an exchange-wide
     halt, a per-symbol halt/resume, or a symbol-level mass cancel, use the ADMIN
     operator console `pm-admin --id GW_ADMIN` (`HALT`, `RESUME`,
     `HALT_SYM|SYM=`, `RESUME_SYM|SYM=`, `CANCEL_SYM|SYM=`,
@@ -1092,7 +1092,7 @@ for the full permissions matrix.
     symbol-level mass cancel are also reachable over REST (see
     [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)); the **exchange-wide**
     `risk.circuit_breaker_halt_all` / `risk.circuit_breaker_resume_all` have
-    no REST endpoint — `pm-admin` or a raw ZMQ frame are the only ways to
+    no REST endpoint: `pm-admin` or a raw ZMQ frame are the only ways to
     reach them.
 
 
@@ -1127,7 +1127,7 @@ What the engine does:
 2. Collects every known symbol (order books, circuit-breaker state, engine
    configuration).
 3. Marks each symbol `HALTED` with `halt_source = "ADMIN"` (no auto-resume
-   timer; the close does not lift it either — resume with
+   timer; the close does not lift it either: resume with
    `risk.circuit_breaker_resume_all` or per symbol).
 4. Cancels all outstanding market-maker quote legs for every symbol.
 5. Publishes one `circuit_breaker.halt.<SYMBOL>` event per symbol on the PUB
@@ -1283,7 +1283,7 @@ circuit-breaker levels (e.g. `"L1"`). The halt then runs through the same state
 machine as a price-triggered halt: it gets a timed call phase and ACE corridor,
 `halt_source` stays `ADMIN`, and it ends with a reopening uncross. Without
 `level` the halt is indefinite (`ADMIN_SYMBOL`) and is cleared only by an
-explicit resume — the close does not lift it, so it is still in force at the
+explicit resume: the close does not lift it, so it is still in force at the
 next day's open. Extra rejects for `level`: `"<SYMBOL> has no circuit breaker
 configured"` and `"Unknown circuit-breaker level for <SYMBOL>: <LEVEL>"`.
 
@@ -1303,7 +1303,7 @@ What the engine does:
    "cancelled_quote_order_ids": [<the cancelled legs' order ids>]}`.
 
 `risk.symbol_resume` mirrors this (note that an operator resume does **not** run
-an uncross — use `REOPEN` in `pm-admin` to uncross and clear the halt in one
+an uncross: use `REOPEN` in `pm-admin` to uncross and clear the halt in one
 step): it requires `ADMIN` role (rejecting with
 `"Per-symbol resume is only allowed for ADMIN participants"`), rejects with
 `"<SYMBOL> is not halted"` if the symbol isn't currently halted, otherwise
@@ -1312,14 +1312,14 @@ clears the halt, deactivates the circuit breaker state, publishes
 `risk.symbol_resume_ack.<GW_ADMIN>` with `{"accepted": true, "symbol": "AAPL", "reason": ""}`.
 
 Both `symbol_halt` and `symbol_resume` also reject with `"symbol required"`
-if the `symbol` field is missing, and `symbol_halt` additionally rejects with
+if the `symbol` field is missing, and `symbol_halt` also rejects with
 `"Unknown symbol: <SYMBOL>"` if the engine has an allowlist of symbols and
 the requested symbol isn't in it.
 
 ### Symbol-level mass cancel
 
 `risk.cancel_symbol` cancels every resting order and quote leg for one symbol,
-**across all gateways** — not just the sender's own exposure like the kill
+**across all gateways**, not just the sender's own exposure like the kill
 switch. It does not halt the symbol; trading continues immediately with an
 empty book (aside from any order that arrives afterward). It is `ADMIN`-only
 and is the command behind the `/api/v1/admin/symbols/{symbol}/cancel-orders` REST endpoint
@@ -1417,7 +1417,7 @@ payload: {
 
 !!! note "Cross-gateway kill switches need ADMIN"
     A gateway's own kill switch targets only that gateway.  An `ADMIN`
-    gateway can additionally cancel another gateway's exposure with
+    gateway can also cancel another gateway's exposure with
     `risk.kill_switch_gateway` (REST: `POST /api/v1/admin/gateways/{gateway_id}/kill-switch`),
     or every resting order and quote on the exchange with
     `risk.kill_switch_global` (REST: `POST /api/v1/admin/market/kill-switch`);
@@ -1435,7 +1435,7 @@ payload: {
 ### Motivation
 
 A single trading firm often runs several independent strategies or bots
-against the same market, each connected through its own gateway session — or
+against the same market, each connected through its own gateway session, or
 sometimes several sessions sharing one `gateway_id`. Without a safeguard,
 one of that firm's aggressive orders can cross against another resting order
 from the *same* firm. The trade prints, generates real fees and settlement
@@ -1453,13 +1453,13 @@ matter how similar the strategies behind them are.
 
 `SmpAction` is a four-value enum shared by every order-entry path in the
 system (`NEW`, `COMBO`, and the REST API carry it explicitly per request;
-`QUOTE` always inherits it from the gateway default — see
+`QUOTE` always inherits it from the gateway default: see
 [Which paths carry an explicit per-request `SMP=`](#which-paths-carry-an-explicit-per-request-smp-and-which-only-have-the-gateway-default)
 below):
 
 | Value | Aggressor (incoming order) | Resting order | Net effect |
 |---|---|---|---|
-| `NONE` | Trades normally | Trades normally | Self-trade is **allowed** — this is "SMP off" |
+| `NONE` | Trades normally | Trades normally | Self-trade is **allowed**: this is "SMP off" |
 | `CANCEL_AGGRESSOR` | Cancelled, no fill against this resting order | Untouched, stays on the book | The incoming order backs off; existing resting interest is preserved |
 | `CANCEL_RESTING` | Continues matching against the next eligible resting order | Cancelled | The older resting order is cleared out of the way; the aggressor's intent to trade is honoured against other participants |
 | `CANCEL_BOTH` | Cancelled | Cancelled | Both sides of the would-be self-match are pulled from the book |
@@ -1471,17 +1471,17 @@ engages at the levels where the gateway IDs actually collide.
 
 ### What the client sees
 
-Every order SMP cancels — aggressor, resting order, or both — is reported as a
+Every order SMP cancels (aggressor, resting order, or both) is reported as a
 cancellation carrying `CANCEL_REASON=SELF_MATCH_PREVENTED` on ALF, or
 `cancel_reason` on the REST WebSocket. It is **not** a rejection: the order was
 accepted, it may already have traded against other participants at better price
 levels, and only the part that would have self-matched is pulled.
 
 Without that field an SMP cancel is indistinguishable from a kill switch or a
-halt cascade, which matters most under `CANCEL_RESTING` — where the order that
+halt cascade, which matters most under `CANCEL_RESTING`, where the order that
 disappears is one you placed earlier and were not thinking about.
 
-### Where SMP is checked — the matching-engine mechanics
+### Where SMP is checked: the matching-engine mechanics
 
 SMP is enforced inside the order book's price-time sweep, immediately after
 the price-limit check and before a fill is generated. This applies uniformly
@@ -1508,17 +1508,17 @@ check rather than a pre-trade validation:
 
 - **`CANCEL_AGGRESSOR` and `CANCEL_BOTH` stop the sweep outright.** If the
   aggressor had already filled against other participants at better price
-  levels before reaching the self-match, those earlier fills stand — only the
+  levels before reaching the self-match, those earlier fills stand, only the
   remainder is cancelled. The order can therefore end up `PARTIAL` +
   `CANCELLED`, exactly like a normal IOC/FOK partial-then-cancel outcome.
 - **`CANCEL_RESTING` lets the sweep continue.** The resting order that would
   have caused the self-match is removed from the book, and the aggressor
-  keeps walking the book — it may still fill fully against other
+  keeps walking the book: it may still fill fully against other
   participants deeper in the book.
 - **A resting `ICEBERG` meets SMP when its displayed peak reaches the front
   of the queue**, the same price-time unit any other order competes with.
-  `CANCEL_RESTING`/`CANCEL_BOTH` then cancel the **whole** iceberg — peak and
-  hidden reserve — as one order with one `order.cancelled` message; the
+  `CANCEL_RESTING`/`CANCEL_BOTH` then cancel the **whole** iceberg (peak and
+  hidden reserve) as one order with one `order.cancelled` message; the
   hidden reserve is not replenished into a new peak.
 - **SMP applies in an auction uncross and its indicative quantity.** Both
   orders are resting, so the bid is treated as the aggressor for policy
@@ -1533,11 +1533,11 @@ check rather than a pre-trade validation:
   step by step: *Order Book Deep Dive*, "Self-Match Prevention in an Auction
   Uncross".
 
-### `FOK` — self-match liquidity is excluded before the pre-check
+### `FOK`: self-match liquidity is excluded before the pre-check
 
 `FOK` (Fill-Or-Kill) is the one order type that resolves SMP *before* the
 sweep starts, because it needs to know up front whether the book has enough
-**eligible** liquidity to fill the whole order — same-gateway resting
+**eligible** liquidity to fill the whole order: same-gateway resting
 quantity that SMP would skip or cancel does not count as eligible liquidity:
 
 1. The engine walks the opposite side **in priority order**, the way the
@@ -1549,12 +1549,12 @@ quantity that SMP would skip or cancel does not count as eligible liquidity:
    its price, where its replenished peaks queue.
 2. If that filtered total is still less than the FOK's quantity, the order
    cannot fill completely. SMP is then resolved the same way a sweep would
-   have resolved it — `CANCEL_RESTING`/`CANCEL_BOTH` cancel the conflicting
-   resting orders; `CANCEL_AGGRESSOR`/`CANCEL_BOTH` cancel the FOK itself —
-   and the FOK is finalised as `CANCELLED` (`SELF_MATCH_PREVENTED`) only for
-   `CANCEL_AGGRESSOR`/`CANCEL_BOTH` with a same-gateway conflict; otherwise —
-   including `CANCEL_RESTING`, and a genuine shortfall with no same-gateway
-   liquidity involved — it is `REJECTED`.
+   have resolved it: `CANCEL_RESTING`/`CANCEL_BOTH` cancel the conflicting
+   resting orders; `CANCEL_AGGRESSOR`/`CANCEL_BOTH` cancel the FOK itself,
+and the FOK is finalised as `CANCELLED` (`SELF_MATCH_PREVENTED`) only for
+   `CANCEL_AGGRESSOR`/`CANCEL_BOTH` with a same-gateway conflict; otherwise (
+including `CANCEL_RESTING`, and a genuine shortfall with no same-gateway
+   liquidity involved) it is `REJECTED`.
 3. Only if eligible liquidity is sufficient does the FOK proceed into the
    normal sweep, which then also enforces SMP level by level as above (a
    defensive safety net; the pre-check should already guarantee the sweep
@@ -1567,7 +1567,7 @@ never cause a partial fill.
 
 When SMP cancels a resting order, that order transitions to `CANCELLED` like
 any other cancellation and the owning gateway receives a normal
-`order.cancelled.{GW_ID}` message — there is no separate SMP-specific wire
+`order.cancelled.{GW_ID}` message: there is no separate SMP-specific wire
 message. On the binary BALF protocol, an exchange-originated cancel is delivered
 as a `CANCEL_ACK` whose `cancel_reason` names the cause: `1` for self-match
 prevention, `254` for an expiry, `255` when the engine gave none (see the
@@ -1579,12 +1579,12 @@ WebSocket clients receive a `cancel_reason` field (see above).
 
 SMP can be set in two places, and they serve different purposes:
 
-1. **Per order or per combo leg** — the `SMP=` field on a `NEW`/`COMBO`
+1. **Per order or per combo leg**: the `SMP=` field on a `NEW`/`COMBO`
    command (ALF, BALF), the `smp_action` field on the REST `OrderRequest` /
    `ComboRequest` payload (API Gateway), or the `smp_action` key on a
    `market_maker_combos[].legs[]` seed entry in `engine_config.yaml`. This is
    the client expressing "for *this* order, do X on self-match."
-2. **`participants[].smp_action`** — a per-gateway default in
+2. **`participants[].smp_action`**: a per-gateway default in
    `engine_config.yaml`, applied by the engine when an order or leg does
    **not** specify `SMP=` at all. This is the operator expressing "for
    *this gateway*, when nobody says otherwise, do X."
@@ -1598,7 +1598,7 @@ participants:
 
 | Field | Location | Required | Values | Default |
 |---|---|---|---|---|
-| `SMP=` | `NEW`/`COMBO` command (ALF), `smp` byte (BALF), `smp_action` (REST) | No | `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH` | *(unspecified — falls back, see below)* |
+| `SMP=` | `NEW`/`COMBO` command (ALF), `smp` byte (BALF), `smp_action` (REST) | No | `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH` | *(unspecified: falls back, see below)* |
 | `participants[].smp_action` | `engine_config.yaml` | No | `NONE`, `CANCEL_AGGRESSOR`, `CANCEL_RESTING`, `CANCEL_BOTH` | `NONE` |
 
 ### Precedence: why "omitted" and "explicit `NONE`" are not the same thing
@@ -1613,11 +1613,11 @@ by clients who never intended to override anything (a real safety gap). So
 the engine treats them as genuinely different values:
 
 - Internally, `smp_action` on an `Order` or `ComboLeg` is typed as
-  *optional* — `None` means "not specified," and is distinct from the
+  *optional*: `None` means "not specified," and is distinct from the
   concrete enum member `SmpAction.NONE`, which means "specified as off."
 - Client-facing processes (`pm-alf-gwy`, `pm-alf-console`, the API Gateway)
   preserve that distinction all the way from the wire request into the
-  internal order object — an omitted field parses to `None`, not to
+  internal order object: an omitted field parses to `None`, not to
   `SmpAction.NONE`.
 - The engine resolves the final, concrete `smp_action` exactly once, at the
   point an order or combo leg is accepted (`Engine._handle_new_order`,
@@ -1633,7 +1633,7 @@ the engine treats them as genuinely different values:
 ```
 
 By the time an order reaches the order book's matching logic, `smp_action`
-is always a concrete value — the book itself never sees the "unspecified"
+is always a concrete value: the book itself never sees the "unspecified"
 state and needs no special-casing for it.
 
 ```mermaid
@@ -1655,21 +1655,21 @@ Not every order-entry path exposes its own `SMP=` field:
 | Path | Explicit per-request `SMP=`? | Effective SMP source |
 |---|---|---|
 | ALF `NEW` (single order) | Yes | Explicit value, else gateway default, else `NONE` |
-| ALF `NEW\|TYPE=COMBO` | Yes — but **one `SMP=` value for the whole combo**, applied identically to every leg (no `LEG<i>.SMP`) | Explicit value applied to all legs, else gateway default applied to all legs, else `NONE` |
-| BALF `NEW_ORDER` | Yes (`smp` byte is mandatory in the fixed frame — see note below) | Always the value on the wire — see [BALF Protocol Reference — `NEW_ORDER`](../../protocols-and-clients/part-2-specifications/020-balf.md#new_order-0x10-client-server) |
+| ALF `NEW\|TYPE=COMBO` | Yes, but **one `SMP=` value for the whole combo**, applied identically to every leg (no `LEG<i>.SMP`) | Explicit value applied to all legs, else gateway default applied to all legs, else `NONE` |
+| BALF `NEW_ORDER` | Yes (`smp` byte is mandatory in the fixed frame: see note below) | Always the value on the wire: see [BALF Protocol Reference — `NEW_ORDER`](../../protocols-and-clients/part-2-specifications/020-balf.md#new_order-0x10-client-server) |
 | REST `OrderRequest` / `ComboRequest` | Yes (JSON field, optional; on a `ComboRequest` it is **one top-level `smp_action` for the whole combo**, applied to every leg) | Explicit value, else gateway default, else `NONE` |
-| Market-maker `QUOTE` (both `pm-mm-bot` and the REST quoting endpoint) | **No** — quotes have no per-request SMP field | Always `participants[].smp_action`, else `NONE` |
-| OCO (`order.oco`, every gateway) | **No** — the OCO has no SMP field | Always `participants[].smp_action`, else `NONE`, applied to both legs — including a stop leg that triggers later |
-| `market_maker_combos[].legs[]` config-seeded combo | Optional `smp_action` key, settable **per leg** | Explicit per-leg value, else gateway default, else `NONE` — resolved independently per leg |
+| Market-maker `QUOTE` (both `pm-mm-bot` and the REST quoting endpoint) | **No**: quotes have no per-request SMP field | Always `participants[].smp_action`, else `NONE` |
+| OCO (`order.oco`, every gateway) | **No**: the OCO has no SMP field | Always `participants[].smp_action`, else `NONE`, applied to both legs, including a stop leg that triggers later |
+| `market_maker_combos[].legs[]` config-seeded combo | Optional `smp_action` key, settable **per leg** | Explicit per-leg value, else gateway default, else `NONE`: resolved independently per leg |
 
 !!! note "BALF's `smp` byte is mandatory, not omittable"
-    BALF is a fixed-width binary protocol — the `smp` byte at offset 51 of
+    BALF is a fixed-width binary protocol: the `smp` byte at offset 51 of
     `NEW_ORDER` is always present on the wire (`0x00`–`0x03`; see
     [BALF Protocol Reference — `NEW_ORDER`](../../protocols-and-clients/part-2-specifications/020-balf.md#new_order-0x10-client-server)).
     There is no wire representation of "the client didn't send this field."
     A BALF client that wants the gateway default to apply must send `0x00`
     and rely on `participants[].smp_action` being configured to something
-    other than `NONE` — sending `0x00` is indistinguishable from an
+    other than `NONE`: sending `0x00` is indistinguishable from an
     explicit `SMP=NONE` and does **not** fall back to the gateway default.
     This is a deliberate scope decision: extending the None/omitted
     distinction into the binary frame would require a wire format change
@@ -1680,13 +1680,13 @@ exists at all: a `QUOTE` submits two legs (bid and ask) in one call with no
 room for a per-leg `SMP=`, yet a market maker's own stale bid and fresh ask
 can easily cross each other after a quote refresh. Configuring
 `participants[<mm-gateway>].smp_action: CANCEL_RESTING` is the *only* way to
-protect a quoting gateway from this — see
+protect a quoting gateway from this: see
 [Market-Maker Bot — Recommended settings](../../participant-guide/part-3-market-making/030-the-market-maker-bot.md#recommended-settings)
 for the concrete example.
 
 ### Worked examples
 
-**Example 1 — omitted `SMP=`, gateway has a configured default.**
+**Example 1: omitted `SMP=`, gateway has a configured default.**
 
 ```yaml
 participants:
@@ -1703,7 +1703,7 @@ If `TRADER01` already has a resting `SELL 100 @ 150.00`, that resting order
 is cancelled and the incoming buy continues matching against other
 participants (or rests itself, if none remain).
 
-**Example 2 — explicit `SMP=NONE` overrides a non-`NONE` gateway default.**
+**Example 2: explicit `SMP=NONE` overrides a non-`NONE` gateway default.**
 
 ```text
 [TRADER01]> NEW|SYM=AAPL|SIDE=BUY|TYPE=LIMIT|QTY=100|PRICE=150.00|SMP=NONE
@@ -1712,10 +1712,10 @@ participants (or rests itself, if none remain).
 Even though `TRADER01`'s gateway default is `CANCEL_RESTING`, the explicit
 `SMP=NONE` wins: the order is allowed to trade against `TRADER01`'s own
 resting sell, producing a genuine self-trade. This is the "I meant it"
-escape hatch — useful for, e.g., internal cross facilitation the firm has
+escape hatch: useful for, e.g., internal cross facilitation the firm has
 separately reconciled for.
 
-**Example 3 — quote leg, no gateway default configured.**
+**Example 3: quote leg, no gateway default configured.**
 
 ```yaml
 participants:
@@ -1724,14 +1724,14 @@ participants:
     # no smp_action set
 ```
 
-A `QUOTE` from `MM_AAPL_02` has no `SMP=` field to omit or specify — it
+A `QUOTE` from `MM_AAPL_02` has no `SMP=` field to omit or specify: it
 always falls back to the gateway default, which here is unset, so it
 resolves to `SmpAction.NONE`. A stale leg from a prior quote can self-trade
 against the fresh replacement leg. This is the exact gap
-`participants[].smp_action` closes when configured — see Example 1's
+`participants[].smp_action` closes when configured: see Example 1's
 pattern applied to a market maker.
 
-**Example 4 — combo on the ALF text protocol: one `SMP=` value for every leg.**
+**Example 4: combo on the ALF text protocol: one `SMP=` value for every leg.**
 
 ```text
 [TRADER01]> NEW|TYPE=COMBO|COMBO_ID=spread-1|COMBO_TYPE=AON|TIF=DAY|LEG_COUNT=2|
@@ -1740,11 +1740,11 @@ pattern applied to a market maker.
 ```
 
 On the ALF text protocol there is a single combo-level `SMP=` field, not a
-per-leg `LEG<i>.SMP` — the parsed value (or, if `SMP=` is omitted entirely,
+per-leg `LEG<i>.SMP`: the parsed value (or, if `SMP=` is omitted entirely,
 the `None` sentinel) is applied identically to every leg's `ComboLeg`. Here
 `CANCEL_BOTH` applies to both `LEG0` and `LEG1`.
 
-**Example 5 — combo submitted via REST: combo-level `smp_action`.**
+**Example 5: combo submitted via REST: combo-level `smp_action`.**
 
 The REST `ComboRequest` carries a single top-level `smp_action` (legs have no
 `smp_action` field; the schema rejects unknown keys), applied to every leg. Only
@@ -1781,8 +1781,8 @@ would ever be reached, since none of those orders get as far as the sweep.
 |---|---|---|
 | Trigger | Automatic, at match time, when both sides share a `gateway_id` | Explicit command from the gateway |
 | Scope | One aggressor vs. one resting order at a time | All of a gateway's resting orders (optionally one symbol) |
-| Configurable outcome | Yes — 4 actions | No — always cancels |
-| Can a gateway opt out | Yes — `SMP=NONE` (explicit) or an unconfigured/`NONE` gateway default | No |
+| Configurable outcome | Yes: 4 actions | No: always cancels |
+| Can a gateway opt out | Yes: `SMP=NONE` (explicit) or an unconfigured/`NONE` gateway default | No |
 
 ### Configuration reference
 
@@ -1799,7 +1799,7 @@ reference: [ALF Console — `NEW`](../../participant-guide/part-2-orders/010-the
 
 ##  Market-maker interaction
 
-When any halt fires — whether triggered by a circuit breaker, a per-symbol operator halt, or the exchange-wide ADMIN halt — **all outstanding market-maker quote legs for the affected symbols are cancelled immediately**, including the unfilled remainder of a quote that a fill already inactivated (`INACTIVATE_ON_ANY_FILL`), as `CANCEL_SYM` and the kill switches do. This protects market makers from having stale quotes executed against them during a disorderly market. The cancellation reason included in the `order.cancelled` message distinguishes the halt source:
+When any halt fires (whether triggered by a circuit breaker, a per-symbol operator halt, or the exchange-wide ADMIN halt) **all outstanding market-maker quote legs for the affected symbols are cancelled immediately**, including the unfilled remainder of a quote that a fill already inactivated (`INACTIVATE_ON_ANY_FILL`), as `CANCEL_SYM` and the kill switches do. This protects market makers from having stale quotes executed against them during a disorderly market. The cancellation reason included in the `order.cancelled` message distinguishes the halt source:
 
 | Halt source              | Cancellation reason text        |
 |--------------------------|---------------------------------|
@@ -1815,20 +1815,20 @@ When a symbol resumes, market makers are expected to submit fresh quotes at upda
 
 **In this book:**
 
-- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — full `engine_config.yaml` reference including collar, CB ladder, and `smp_action` config
-- [Auctions & Session Scheduling](030-sessions-and-scheduling.md) — the equilibrium-price uncross algorithm that timed circuit-breaker resumption always runs
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): full `engine_config.yaml` reference including collar, CB ladder, and `smp_action` config
+- [Auctions & Session Scheduling](030-sessions-and-scheduling.md): the equilibrium-price uncross algorithm that timed circuit-breaker resumption always runs
 
 **Participant Guide:**
 
-- [Order Types](../../participant-guide/part-2-orders/020-order-types.md) — how different order types behave under halt, and how SMP interacts with each type's sweep
-- [ALF Console](../../participant-guide/part-2-orders/010-the-trader-console.md) — `KILL` command for triggering the kill switch via the ALF terminal, and the `NEW`/`COMBO` `SMP=` field
-- [Combos](../../participant-guide/part-2-orders/030-combo-and-oco-orders.md) — per-leg `SMP=` on multi-leg orders
-- [Market-Maker Bot](../../participant-guide/part-3-market-making/030-the-market-maker-bot.md) — why quoting gateways rely entirely on the `smp_action` gateway default
+- [Order Types](../../participant-guide/part-2-orders/020-order-types.md): how different order types behave under halt, and how SMP interacts with each type's sweep
+- [ALF Console](../../participant-guide/part-2-orders/010-the-trader-console.md): `KILL` command for triggering the kill switch via the ALF terminal, and the `NEW`/`COMBO` `SMP=` field
+- [Combos](../../participant-guide/part-2-orders/030-combo-and-oco-orders.md): per-leg `SMP=` on multi-leg orders
+- [Market-Maker Bot](../../participant-guide/part-3-market-making/030-the-market-maker-bot.md): why quoting gateways rely entirely on the `smp_action` gateway default
 
 **Reference Manual:**
 
-- [Configuration Spec](../../reference-manual/part-3-configuration/030-formal-specification.md) — normative schema for `participants[].smp_action` and `ComboLegSpec.smp_action`
+- [Configuration Spec](../../reference-manual/part-3-configuration/030-formal-specification.md): normative schema for `participants[].smp_action` and `ComboLegSpec.smp_action`
 
 **Protocols and Clients:**
 
-- [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md) — how fill events are forwarded to risk systems
+- [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md): how fill events are forwarded to risk systems

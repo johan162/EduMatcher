@@ -28,18 +28,18 @@ provide liquidity, generate trades, trigger a risk event, inspect
 P&L/statistics, and verify persistence.
 
 This chapter rebuilds the configuration from scratch rather than continuing
-from Chapter 16's. That is deliberate — an operator should be able to stand a
-venue up from nothing — but it means Exercise 1 re-declares every gateway the
+from Chapter 16's. That is deliberate, an operator should be able to stand a
+venue up from nothing, but it means Exercise 1 re-declares every gateway the
 earlier chapters introduced, so nothing you learned to use disappears.
 
  
 
-## Exercise 1: Generate a Fresh Config
+## Exercise 1: Generate a fresh config
 
 !!! warning "`--force` overwrites the configuration you have been building"
     This command replaces `engine_config.yaml` outright. Everything you added
-    by hand in earlier chapters — `TRADER03` from Chapter 10, the collars,
-    circuit breaker and risk levels from Chapter 11 — is gone unless the
+    by hand in earlier chapters (`TRADER03` from Chapter 10, the collars,
+    circuit breaker and risk levels from Chapter 11) is gone unless the
     command below re-creates it.
 
     Back it up first so you can compare, or return to it afterwards:
@@ -70,7 +70,7 @@ pm-config-gen \
 have a seeded market-maker quote once a `MARKET_MAKER` gateway exists (the
 **M001** rule from Chapter 02); this flag records
 `require_mm_seed_quotes: false` instead, so the venue starts with **empty
-books** and your market makers open them by hand in Exercise 5 — the way a
+books** and your market makers open them by hand in Exercise 5: the way a
 venue is stood up from nothing. Seeding random prices with
 `--seed-mm-mid-range` would not work here: the hand-typed quotes below assume
 AAPL near 150, MSFT near 420 and TSLA near 250, and seeded prices elsewhere
@@ -92,10 +92,9 @@ makers, `require_mm_seed_quotes: false`, and no `market_maker_quotes`.
 
  
 
-## Exercise 2: Verify and Deploy
+## Exercise 2: Verify and deploy
 
-A generated file is not a running configuration. Verify it, then install it —
-this is the step that makes everything after it possible:
+A generated file is not a running configuration. Verify it, then install it: this is the step that makes everything after it possible:
 
 ```bash
 pm-cverifier engine_config.yaml       # expect: 0 ERRORS
@@ -109,7 +108,7 @@ quote. The engine arms a symbol's static collar only when it starts with a
 reference price (from the configuration, or from the previous run's
 `book_stats.json`), so here the collars take effect from the *next* engine
 start after the first trades, not from the first trades. If `pm-cverifier`
-reports an error, fix it before deploying — a refused deploy leaves the
+reports an error, fix it before deploying: a refused deploy leaves the
 *previous* configuration running, which is the confusing case where the
 exchange starts but has the wrong gateways.
 
@@ -118,11 +117,10 @@ errors and `pm-config-deploy` completes.
 
  
 
-## Exercise 3: Start the Exchange Stack
+## Exercise 3: Start the exchange stack
 
 Stop every process still running from the earlier chapters, then empty the
-data directory's working state — orders, prices, statistics and clearing —
-so the venue really starts from nothing:
+data directory's working state (orders, prices, statistics and clearing) so the venue really starts from nothing:
 
 ```bash
 pm-opctl-cli clear --state --yes
@@ -150,7 +148,7 @@ time of day.
 
  
 
-## Exercise 4: Connect Gateways
+## Exercise 4: Connect gateways
 
 Open gateway terminals:
 
@@ -181,7 +179,7 @@ configured identities, and the six consoles you opened authenticate.
 
  
 
-## Exercise 5: Open the Market and Provide Liquidity
+## Exercise 5: Open the market and provide liquidity
 
 Open the trading day from the operator console. You could stop in the opening
 auction on the way; here, go straight to continuous trading:
@@ -205,7 +203,7 @@ Verify with `QLEGS|SHOW=ALL` on each MM gateway (trader console) and `BOOK|SYM=.
 
  
 
-## Exercise 6: Generate Trades and Amendments
+## Exercise 6: Generate trades and amendments
 
 From `TRADER01`:
 
@@ -216,8 +214,8 @@ From `TRADER01`:
 [TRADER01]> AMEND|ID=<msft_order_id>|PRICE=419.95|RTAG=CAP-AMD-001
 ```
 
-The amendment improves TRADER01's bid to 419.95 — inside the market maker's
-419.90 / 420.10 spread — so it is now the **best bid**. From `TRADER02`, sell
+The amendment improves TRADER01's bid to 419.95, inside the market maker's
+419.90 / 420.10 spread, so it is now the **best bid**. From `TRADER02`, sell
 at that price; it trades with TRADER01, not with the market maker, whose bid
 is lower:
 
@@ -240,7 +238,7 @@ pm-ai-trader --id AI003 --preset noise-retail  --duration 300
 rest of the capstone and short enough that you are not chasing runaway
 processes later. They print nothing unless you add `-v`; check that they are
 connected with `GATEWAYS` (`AI001`–`AI003` now show `YES`) and watch
-`pm-viewer` — the book should get noticeably busier.
+`pm-viewer`: the book should get noticeably busier.
 
 :material-checkbox-blank-outline: **Checkpoint:** you have at least one market
 fill, one amended order, one cross-trader fill, and a visible stream of AI
@@ -248,7 +246,7 @@ trades in `pm-viewer` and `pm-audit`.
 
  
 
-## Exercise 7: Trigger an Operator Action
+## Exercise 7: Trigger an operator action
 
 From the admin gateway:
 
@@ -261,7 +259,7 @@ also pulled `MM_TSLA_01`'s quote. Send a market order for TSLA from a trader
 gateway (`NEW|SYM=TSLA|SIDE=BUY|TYPE=MARKET|QTY=10`) and confirm it is
 rejected (`code=INSTRUMENT_HALTED`); a limit order would be accepted and rest,
 unmatched, until the resume. Then resume, and let the
-market maker quote again — the halt did not leave it a quote to come back
+market maker quote again: the halt did not leave it a quote to come back
 to:
 
 ```
@@ -286,8 +284,7 @@ pm-stats-cli daily
 traders running there are more, and the output ends with a notice giving the
 `--after` cursor for the next page.)
 
-(`daily` with no `--symbol` filter gives one OHLCV summary row per symbol —
-see [15 — Statistics & Reporting](150-statistics-reporting.md) for the full
+(`daily` with no `--symbol` filter gives one OHLCV summary row per symbol: see [15 — Statistics & Reporting](150-statistics-reporting.md) for the full
 `pm-stats-cli` verb reference; there is no separate `summary` verb.)
 
 Explain what each observer showed:
@@ -301,7 +298,7 @@ Explain what each observer showed:
 
  
 
-## Exercise 9: Persistence Check
+## Exercise 9: Persistence check
 
 Place a GTC order, restart the engine, and confirm whether it restores:
 
@@ -321,7 +318,7 @@ trading), restart your consoles, then run:
 
  
 
-## Final Review Questions
+## Final review questions
 
 Answer these without looking at earlier chapters:
 

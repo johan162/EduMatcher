@@ -40,8 +40,7 @@ You will practice:
 - Optional: `pm-audit` running, if you want to see a populated reply instead of
   `AUDIT_INDEX_UNAVAILABLE` from the audited order-lifecycle call in Exercise 10.
 - This chapter is a hands-on tour of the normative
-  [REST and WebSocket API Reference](../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md) —
-  keep it open alongside this chapter for the full endpoint-by-endpoint
+  [REST and WebSocket API Reference](../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md): keep it open alongside this chapter for the full endpoint-by-endpoint
   contract (arguments, replies, and error codes) behind every call made here.
 
 Recommended startup order:
@@ -86,7 +85,7 @@ private session and event state owned by one API gateway process. Read-only
 Every REST and WebSocket call carries one bearer token:
 `Authorization: Bearer <api_key>`. The gateway looks the key up in its own
 credential table and resolves it to a session holding just `api_key`,
-`gateway_id`, and `description` — nothing more. Three access levels follow
+`gateway_id`, and `description`: nothing more. Three access levels follow
 directly from that one resolved `gateway_id`:
 
 | Resolved `gateway_id` | Access |
@@ -99,7 +98,7 @@ The important detail is the third row: the API gateway does **not** store an
 "is admin" flag on the credential itself. It asks the *engine* what role the
 resolved `gateway_id` has, and only accepts `ADMIN` for admin endpoints. This
 is why `OPS01:ADMIN` in Exercise 1 configures the role on the **ALF gateway**,
-not on the API key — the key is only a pointer to that gateway identity.
+not on the API key: the key is only a pointer to that gateway identity.
 
 See [Appendix: REST API Reference — Auth and roles](../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md#auth-and-roles)
 for the normative statement of this model, including how keys are provisioned.
@@ -135,7 +134,7 @@ pm-config-gen \
   --output engine_config.yaml --force
 ```
 
-!!! note "Back up, check, deploy — then restart"
+!!! note "Back up, check, deploy: then restart"
     This chapter starts from a fresh configuration (its operator is `OPS01`),
     and `--force` replaces your `engine_config.yaml`: save a copy first if you
     want to come back to it (`cp engine_config.yaml engine_config.before-ch25.yaml`).
@@ -207,7 +206,7 @@ Expected behavior:
 
  
 
-## Exercise 3: Explore Swagger with a Bearer Key
+## Exercise 3: Explore Swagger with a bearer key
 
 Open Swagger in a browser:
 
@@ -273,7 +272,7 @@ Expected behavior:
   was sent, and the engine's verdict follows on the private WebSocket
   (Exercise 9). Add `?wait=ack` to the URL to wait for it instead
   (`"status": "ACKED"`, `"accepted": true`). A request the gateway can check
-  itself — a price off the tick grid, say — is refused at once with `400`
+  itself (a price off the tick grid, say) is refused at once with `400`
 - a valid cancel request targets the authenticated credential's `gateway_id`
 - `request_tag` is echoed on the cancel response/event and identifies this
   request, not the original order
@@ -286,11 +285,11 @@ Expected behavior:
 
  
 
-## Exercise 5: Query Reference Data
+## Exercise 5: Query reference data
 
 Reference-data endpoints expose compiled, mostly-static configuration: tick
 sizes, risk bands, index definitions, and the session schedule. They change
-only when an admin reloads the reference bundle (Exercise 10) — never per
+only when an admin reloads the reference bundle (Exercise 10), never per
 trade or per order.
 
 Fetch the full bundle in one call:
@@ -316,7 +315,7 @@ curl -H "Authorization: Bearer $KEY_RO" \
   http://127.0.0.1:8080/api/v1/reference/config-version
 ```
 
-Every reference reply carries `config_version` — a content hash of the
+Every reference reply carries `config_version`: a content hash of the
 compiled bundle. Compare the value returned by `/reference/config-version`
 against the one embedded in `/reference/symbols`; they must match. A client
 can poll this one small value instead of every field to notice a config
@@ -376,11 +375,10 @@ the running API gateway with a configured key.
 
  
 
-## Exercise 8: Query Order and Trade History
+## Exercise 8: Query order and trade history
 
 History endpoints read from `pm-stats`'s database, so `pm-stats` must be
-running and must have been running while your orders and trades happened —
-it cannot reconstruct events from before it started.
+running and must have been running while your orders and trades happened: it cannot reconstruct events from before it started.
 
 Submit and fill an order (repeat Exercise 4 with a marketable price, or cross
 `TRADER01` against `TRADER02`), then query its lifecycle with a trading key:
@@ -424,7 +422,7 @@ traffic, not your new order, and `/history/daily` totals include everything
 Expected behavior:
 
 - `/history/orders` and `/history/fills` are scoped to the caller's own
-  gateway — `TRADER01`'s key never sees `TRADER02`'s orders
+  gateway: `TRADER01`'s key never sees `TRADER02`'s orders
 - `/history/trades` and `/history/daily` are public and show both sides
 - every page carries `next_cursor`: a string while `"has_more": true` (pass it
   back unchanged as `after` for the next page) and `null` on the last page
@@ -437,7 +435,7 @@ Expected behavior:
 
  
 
-## Exercise 9: Observe WebSocket Events
+## Exercise 9: Observe WebSocket events
 
 Connect to private events before submitting new orders:
 
@@ -511,18 +509,18 @@ Expected behavior:
 - stale or unknown bearer keys are rejected
 - every event carries `topic` and a per-topic `seq`; a jump in `seq` for a
   topic means your client read too slowly and events were dropped
-- `session`, `circuit_breaker` and `news` arrive whether or not you subscribed — the
+- `session`, `circuit_breaker` and `news` arrive whether or not you subscribed: the
   ack lists them under `always`
 - an `order.fill` event's `data.liquidity_flag` tells you whether *your*
   order supplied liquidity (`MAKER`, it was resting) or removed it
   (`TAKER`, it crossed the spread); a fill from an auction uncross is
-  `AUCTION` on both sides — no join against another feed required
+  `AUCTION` on both sides: no join against another feed required
 
 :material-checkbox-blank-outline: Checkpoint: you can explain when to use REST responses versus WebSocket events for order outcomes.
 
  
 
-## Exercise 10: Admin REST — Session Control, Risk, and Cross-Gateway Orders
+## Exercise 10: Admin REST, Session Control, Risk, and Cross-Gateway Orders
 
 Confirm the resolved role first, with `OPS01`'s key from Exercise 1:
 
@@ -539,7 +537,7 @@ curl -i -H "Authorization: Bearer $KEY_TRADER" \
   http://127.0.0.1:8080/api/v1/admin/gateways
 ```
 
-Expect `403 ROLE_DENIED` — a trading key is never accepted on `/admin/*`,
+Expect `403 ROLE_DENIED`: a trading key is never accepted on `/admin/*`,
 regardless of which gateway it is bound to.
 
 Trigger and resume a circuit-breaker halt with the ADMIN key. The symbol is
@@ -591,7 +589,7 @@ curl -H "Authorization: Bearer $KEY_OPS" \
 
 This is the only endpoint that shows every gateway's resting orders in one
 call; a trading key never sees this. Note the `retention_sec` field in the
-reply — filled/cancelled/expired orders are evicted from this view after
+reply: filled/cancelled/expired orders are evicted from this view after
 `order_retention_sec` (default one hour, configurable per `api_gateways`
 instance), while resting orders are never evicted regardless of age.
 
@@ -604,7 +602,7 @@ curl -i -H "Authorization: Bearer $KEY_OPS" \
 
 This endpoint is optional: it depends on a separate `pm-audit` index that
 this gateway only *reads*, never writes. If `pm-audit` has not built one,
-expect `503 AUDIT_INDEX_UNAVAILABLE` — every other admin endpoint keeps
+expect `503 AUDIT_INDEX_UNAVAILABLE`: every other admin endpoint keeps
 working normally.
 
 Finally, cancel resting exposure with the kill-switch family:
@@ -625,7 +623,7 @@ Expected behavior:
 
 - a trading key gets `403 ROLE_DENIED` on every `/admin/*` path
 - halting a symbol the engine does not know returns `409 HALT_REJECTED` with
-  `message: "Unknown symbol: ..."` — the engine refused, your role is fine
+  `message: "Unknown symbol: ..."`: the engine refused, your role is fine
 - `/admin/session/transition` blocks for the engine's verdict: applied, or
   `409 TRANSITION_REJECTED` naming the phases that are allowed
 - `/admin/orders` returns orders from every gateway, not just `OPS01`'s
@@ -751,7 +749,7 @@ Expected behavior:
 
  
 
-## Support Libraries and Example Clients
+## Support libraries and example clients
 
 Reference examples used in this training chapter:
 
@@ -795,5 +793,5 @@ trusted a role embedded directly in the key?
 
 Before starting [26 — Market Index (pm-index)](250-index.md), you can stop
 `pm-api-gwy`; it is not required there. Keep `pm-engine` and `pm-stats`
-running if you want to reuse the same session, or start fresh — Chapter 26
+running if you want to reuse the same session, or start fresh: Chapter 26
 generates its own config with `pm-config-gen`.

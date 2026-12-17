@@ -25,7 +25,7 @@ profit, and using the trading screens. It is written from the trader's seat.
 
 ## Where to start
 
-- **New to trading:** read Part I in order — especially
+- **New to trading:** read Part I in order: especially
   [The Order Book](../part-1-trading-basics/020-the-order-book.md). Everything
   else builds on it.
 - **Comfortable with markets:** start at
@@ -37,7 +37,7 @@ profit, and using the trading screens. It is written from the trader's seat.
   explanations.
 
 !!! tip "Who configures what"
-    Many rules you meet as a trader — price collars, order-size limits,
-    circuit breakers, the trading timetable, market-maker obligations — are
+    Many rules you meet as a trader (price collars, order-size limits,
+    circuit breakers, the trading timetable, market-maker obligations) are
     set by the operator in the exchange's configuration. This book explains
     how they affect you; the Operator's Guide explains how they are set.

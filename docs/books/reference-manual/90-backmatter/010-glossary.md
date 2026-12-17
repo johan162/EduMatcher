@@ -9,8 +9,8 @@ market vocabulary.
 
 **ADMIN / MARKET_MAKER / TRADER (roles):** The three participant roles. A
 `TRADER` sends orders; a `MARKET_MAKER` may also send two-sided quotes and
-carries quoting obligations; an `ADMIN` operates the exchange — session
-control, halts, kill switch — through `pm-admin`. The role is set per
+carries quoting obligations; an `ADMIN` operates the exchange (session
+control, halts, kill switch) through `pm-admin`. The role is set per
 participant in the configuration.
 
 **ALF, BALF, CALF, RALF, LALF, DC1:** EduMatcher's protocols: ALF ("Almost
@@ -43,7 +43,7 @@ rather than from the first message of the day.
 
 **Central pool:** How `pm-eod` settles. Every trader settles with the exchange itself (acting as the one counterparty to everybody) rather than with other traders: a gain is *owed by the exchange* to the trader, a loss is *owed by the trader to the exchange*. The amounts of a day sum to exactly zero. See [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md).
 
-**Close snapshot:** The copy of every position — quantity, cumulative realized and unrealized P&L and the closing mark — that `pm-clearing` saves into `position_close_snapshot` when the session reaches `CLOSED` (or, if no `CLOSED` was ever announced, at the engine's graceful shutdown). Settlement is the difference between two consecutive close snapshots. View it with `pm-clearing-cli snapshots`.
+**Close snapshot:** The copy of every position (quantity, cumulative realized and unrealized P&L and the closing mark) that `pm-clearing` saves into `position_close_snapshot` when the session reaches `CLOSED` (or, if no `CLOSED` was ever announced, at the engine's graceful shutdown). Settlement is the difference between two consecutive close snapshots. View it with `pm-clearing-cli snapshots`.
 
 **Data directory (`EDUMATCHER_DATA_DIR`):** The one directory in which an
 exchange instance keeps its deployed configuration, databases, logs and saved
@@ -92,8 +92,8 @@ health snapshot and history: every process's state, trading activity,
 participants, order books and events, live and over time. See
 [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md).
 
-**Participant:** Anyone configured to connect to the exchange — a student, a
-bot or the operator — with an ID and a role. Listed under `participants:` in
+**Participant:** Anyone configured to connect to the exchange (a student, a
+bot or the operator) with an ID and a role. Listed under `participants:` in
 the configuration. A participant is deliberately one combined gateway, session
 and user login. Real exchanges usually split this into several levels (member,
 then trader or user, with connectivity as a separate session layer, and
@@ -111,7 +111,7 @@ records: `pm-stats` (prices and volumes), `pm-clearing` (positions and P&L) and
 `pm-audit` (the full event log). A recorder only captures what happens while
 it is running.
 
-**Roster:** `ref_data/roster.yaml` — the optional list that connects gateway identifiers to a trader's name, email and opening balance for the statements. Never used to send anything.
+**Roster:** `ref_data/roster.yaml`: the optional list that connects gateway identifiers to a trader's name, email and opening balance for the statements. Never used to send anything.
 
 **Seed quote:** A market maker's starting quote, defined per symbol under
 `market_maker_quotes` in the configuration and injected by the engine at
@@ -139,8 +139,8 @@ timestamp.
 
 **Adverse Selection:** The risk a market maker faces when their quote is hit by a counterparty who has superior information about where prices are heading, causing the market maker to trade at a price that will quickly move against them. A market maker who is repeatedly adversely selected will lose money even while quoting at "correct" prices. MMP exists specifically to limit adverse selection damage.
 
-**Aggressive order:** (also called a **taker**) — an incoming order that immediately
-trades against resting orders. It "sweeps" the book.
+**Aggressive order:** An incoming order that immediately
+trades against resting orders. It "sweeps" the book. Also called a **taker**.
 
 **Aggressor / Taker:** The participant whose incoming order triggered a match by crossing the spread to meet a resting order. The aggressor "takes" liquidity that was already available. Contrast with *Maker*, the participant whose resting order was already in the book.
 
@@ -174,10 +174,10 @@ risk. See [Known Limitations](020-known-limitations.md).
 
 **Bear Market:** A sustained decline of 20% or more from a recent market peak. Originates from the image of a bear swiping its paws downward. Contrast with *Bull Market*.
 
-**Best Ask:** The lowest resting sell price in the order book — the price at which a buyer
+**Best Ask:** The lowest resting sell price in the order book: the price at which a buyer
 can trade immediately.
 
-**Best Bid:** The highest resting buy price in the order book — the price at which a seller
+**Best Bid:** The highest resting buy price in the order book: the price at which a seller
 can trade immediately.
 
 **Best Execution:** The regulatory obligation for brokers and investment firms to take all reasonable steps to achieve the best possible result for their clients when executing orders. "Best" considers price, execution costs, speed, likelihood of execution, and market impact simultaneously, not just the quoted price in isolation. Mandated by MiFID II in the EU and the SEC's duty of best execution in the US. Best execution is the regulatory foundation that makes smart order routing (SOR) necessary: brokers must demonstrate their routing decisions genuinely serve clients' interests, not just the broker's economics.
@@ -188,7 +188,7 @@ can trade immediately.
 
 **Blue Chip:** A large, financially sound, well-established company, the most prestigious tier of the equity market. The term originates from poker, where blue chips represent the highest denomination.
 
-**Bond:** A standardised debt instrument. The issuing company borrows money and promises to pay periodic interest (coupon payments) and return the face value (principal) at maturity. Bondholders are creditors, not owners, and are paid before equity holders in a bankruptcy. Bonds trade on secondary markets after issuance, allowing investors to exit before maturity. The financial term "bond" traces its roots back to the 14th century from the Old English word bindan and band, which eventually evolved into the standard English word "bind". The word was originally used to describe something that literally ties, fastens, or holds things together. Because a financial bond fundamentally operates as a formal, legally binding contract where an issuer promises to repay a loan with interest, the term stuck.
+**Bond:** A standardised debt instrument. The issuing company borrows money and promises to pay periodic interest (coupon payments) and return the face value (principal) at maturity. Bondholders are creditors, not owners, and are paid before equity holders in a bankruptcy. Bonds trade on secondary markets after issuance, allowing investors to exit before maturity. The financial term "bond" traces its roots back to the 14th century from the Old English word bindan and band, which eventually evolved into the standard English word "bind". The word was originally used to describe something that literally ties, fastens, or holds things together. Because a financial bond is a formal, legally binding contract where an issuer promises to repay a loan with interest, the term stuck.
 
 **Book Depth:** The total volume (quantity of shares) resting near the top of the order book. A deep book absorbs large orders without significant price impact. A thin (or shallow) book moves quickly on even moderate order flow.
 
@@ -211,7 +211,7 @@ stop-loss STOP, typically implemented as an OCO pair. See [OCO](../../participan
 
 **Calendar Spread:** A derivatives strategy involving the simultaneous purchase and sale of contracts on the same underlying instrument but with different expiry dates, for example, buy the March futures contract, sell the June futures contract. Used to profit from expected changes in the price difference (the "spread") between contract months. Requires cross-symbol coordination in the matching engine.
 
-**Call auction:**  Synonym for auction — "call" refers to the fact that all participants are "called" to submit orders before a single price is determined.
+**Call auction:**  Synonym for auction: "call" refers to the fact that all participants are "called" to submit orders before a single price is determined.
 
 **Capital Appreciation:** An increase in the market price of a share (or other asset) above the price paid. The primary way equity investors generate returns.
 
@@ -332,7 +332,7 @@ price by trading. Shallow books are easier to move.
 
 **Front Running:** Acting on advance knowledge of a pending client order to trade for one's own account before executing the client's order, then profiting from the price movement the client's order causes. Illegal under market manipulation regulations and a serious breach of fiduciary duty. Front running is detected by surveillance systems that flag cases where a participant's own trades immediately precede large client executions in the same direction.
 
-**Futures Contract:** A standardised agreement to buy or sell a specified quantity of an underlying asset (commodity, index, currency, interest rate) at a predetermined price on a specified future date. Obligations are legally binding. Futures are exchange-traded, margined, and marked-to-market daily. Unlike equity ownership, futures do not represent ownership of an underlying asset, they represent an obligation about a future transaction.
+**Futures Contract:** A standardised agreement to buy or sell a specified quantity of an underlying asset (commodity, index, currency, interest rate) at a predetermined price on a specified future date. Obligations are legally binding. Futures are exchange-traded, margined, and marked-to-market daily. Unlike equity ownership, futures do not represent ownership of an underlying asset, they are an obligation about a future transaction.
 
 
 ### G
@@ -407,7 +407,7 @@ rests on the book. See [Order Types](../../participant-guide/part-2-orders/020-o
 
 **Kernel Bypass:** Technology that allows a network application to communicate directly with network hardware, bypassing the operating system kernel and reducing latency from microseconds to sub-microsecond.
 
-**Kill Switch:** An emergency control that immediately cancels all resting orders and quotes for a specific participant. Industry kill switches often also mark the gateway inactive until reconnection and re-authentication; EduMatcher's does not — `risk.kill_switch`/`KILL` cancels exposure only and the gateway connection stays usable, so a disconnect-and-block effect has to come from the gateway's own `disconnect_behaviour` (see *Mass Cancel*) rather than from the kill switch itself. Triggered by the participant (emergency self-halt) or the exchange operator (`pm-admin`'s `KILL`). Mandatory under most exchange regulations including MiFID II.
+**Kill Switch:** An emergency control that immediately cancels all resting orders and quotes for a specific participant. Industry kill switches often also mark the gateway inactive until reconnection and re-authentication; EduMatcher's does not: `risk.kill_switch`/`KILL` cancels exposure only and the gateway connection stays usable, so a disconnect-and-block effect has to come from the gateway's own `disconnect_behaviour` (see *Mass Cancel*) rather than from the kill switch itself. Triggered by the participant (emergency self-halt) or the exchange operator (`pm-admin`'s `KILL`). Mandatory under most exchange regulations including MiFID II.
 
 
 ### L
@@ -430,7 +430,7 @@ rests on the book. See [Order Types](../../participant-guide/part-2-orders/020-o
 
 **Level 2 Data (Market Depth):** The full order book, all price levels and their quantities.
 
-**Limit Order:** An order with a price constraint. A buy limit order at $150.30 will only execute at $150.30 or lower — the buyer is setting the maximum price they will pay. A sell limit order at $150.35 will only execute at $150.35 or higher. Limit orders that cannot immediately match rest in the book.
+**Limit Order:** An order with a price constraint. A buy limit order at $150.30 will only execute at $150.30 or lower: the buyer is setting the maximum price they will pay. A sell limit order at $150.35 will only execute at $150.35 or higher. Limit orders that cannot immediately match rest in the book.
 
 **Limit Up-Limit Down (LULD):** A US regulatory circuit breaker mechanism that pauses trading in an individual stock if its price moves outside a percentage band (the "price band") calculated from a reference price. The bands are tighter for liquid large-cap stocks and wider for smaller, more volatile ones. If the best offer falls below the lower band or the best bid rises above the upper band, trading pauses for 15 seconds; if the imbalance persists, a 5-minute trading halt begins. Implemented across all US equity exchanges.
 
@@ -471,9 +471,9 @@ as a positive number in EduMatcher's P&L ledger.
 **Market Microstructure:** The study of how trading mechanisms, order types, and market rules affect
 price formation and liquidity. EduMatcher is designed to demonstrate core microstructure concepts.
 
-**Market Order:** An order that attempts immediate execution against available liquidity at the best obtainable prices. It prioritises execution certainty over price certainty, but execution is still subject to exchange state, available liquidity, price collars, and risk controls. A market order submitted during a halt, against an empty book, or rejected by a pre-trade risk check will not fill.
+**Market Order:** An order that attempts immediate execution against available liquidity at the best obtainable prices. It favours execution certainty over price certainty, but execution is still subject to exchange state, available liquidity, price collars, and risk controls. A market order submitted during a halt, against an empty book, or rejected by a pre-trade risk check will not fill.
 
-**Mass Cancel:** A participant-initiated message type that cancels multiple resting orders simultaneously, all orders for a symbol, all orders of a given type, or all orders system-wide. The gateway connection remains active after a mass cancel; the participant can submit new orders immediately — in EduMatcher, this is the same behaviour as a *Kill Switch*, since neither action by itself disconnects the gateway. A gateway is only shut out by an explicit disconnect (`pm-admin`'s `KICK`, or a `disconnect_behaviour` of `CANCEL_ALL`/`CANCEL_QUOTES_ONLY` firing when the gateway drops on its own).
+**Mass Cancel:** A participant-initiated message type that cancels multiple resting orders simultaneously, all orders for a symbol, all orders of a given type, or all orders system-wide. The gateway connection remains active after a mass cancel; the participant can submit new orders immediately: in EduMatcher, this is the same behaviour as a *Kill Switch*, since neither action by itself disconnects the gateway. A gateway is only shut out by an explicit disconnect (`pm-admin`'s `KICK`, or a `disconnect_behaviour` of `CANCEL_ALL`/`CANCEL_QUOTES_ONLY` firing when the gateway drops on its own).
 
 **Matching Engine:** The core software that manages order books and matches buy and sell orders to produce trades.
 
@@ -487,7 +487,7 @@ Often used as a reference price when the spread is non-zero.
 
 **Midpoint Peg Order:** An order whose price continuously tracks the current mid price (the average of the best bid and best ask). Executes only when a counterparty arrives whose order is also willing to trade at the midpoint. The mid is a *better* price for both parties than the quoted bid or ask, the buyer pays less than the ask, the seller receives more than the bid; the spread is shared rather than fully paid. Provides price improvement at the cost of uncertain execution timing: there is no guarantee a counterparty will appear. Common in dark pools; also supported on IEX on the lit market. Never competes in the regular price-time priority queue, maintained as a separate midpoint matching layer.
 
-**Minor unit:** The smallest division of a currency (the cent, the penny). Amounts are kept as whole numbers of minor units — 12.34 is stored as 1234 — so sums are exact. `pm-eod` uses two decimals.
+**Minor unit:** The smallest division of a currency (the cent, the penny). Amounts are kept as whole numbers of minor units (12.34 is stored as 1234) so sums are exact. `pm-eod` uses two decimals.
 
 **MMP Threshold:** The fill count and time window that together trigger Market Maker Protection. For example, "5 fills within 1 second." If this threshold is exceeded, the exchange automatically cancels all of the market maker's resting quotes. The threshold is negotiated per market maker, per symbol, and finding the right value is a key parameter of market making strategy.
 
@@ -501,7 +501,7 @@ Often used as a reference price when the spread is non-zero.
 
 **NBBO (National Best Bid and Offer):** The best available bid and ask prices aggregated across all US exchanges, as required by Regulation NMS. Brokers must offer clients execution at or better than the NBBO.
 
-**NAV (Net Asset Value):** The total value of a fund's holdings divided by the number of shares outstanding. For mutual funds, NAV is computed daily using the official **closing price** of each holding — one reason the closing price matters so much.
+**NAV (Net Asset Value):** The total value of a fund's holdings divided by the number of shares outstanding. For mutual funds, NAV is computed daily using the official **closing price** of each holding: one reason the closing price matters so much.
 
 **Netting:** Combining many obligations into one. All of a trader's gains and losses in a day are combined into a single amount to pay or receive.
 
@@ -604,9 +604,9 @@ position. Once realized, it cannot be reversed by subsequent price moves.
 
 **Reserve Refresh Priority:** The queue position rule for iceberg replenishment. Most exchanges place a newly replenished iceberg peak at the back of the queue at its price level, equivalent to a brand-new arrival, rather than preserving the original queue position.
 
-**Resting order:** (also called a **passive order**) — an order that has been accepted
+**Resting order:** An order that has been accepted
 by the exchange and is sitting in the book waiting for a counterparty. It does not
-execute immediately.
+execute immediately. Also called a **passive order**.
 
 **Retained Earnings:** Profits kept within the business rather than distributed to shareholders. A source of self-funding for company growth.
 
@@ -635,7 +635,7 @@ execute immediately.
 
 **Shadow Replication / Shadow Mode:** An architectural pattern for high-availability exchange systems. The secondary site receives and processes all input messages in parallel with the primary, maintaining an up-to-date copy of the order book, but does not publish outputs or accept participant connections. If the primary fails, the secondary's in-memory state is already current and it can begin accepting inputs and publishing outputs with minimal failover time. More common in production than true active-active matching.
 
-**Share / Stock:** A single unit of equity ownership in a company. Each share represents a fractional claim on the company's assets, earnings, and votes.
+**Share / Stock:** A single unit of equity ownership in a company. Each share is a fractional claim on the company's assets, earnings, and votes.
 
 **Short Position:** Selling shares you do not own (borrowed from a broker). You profit if the
 price falls. Expressed as a negative number in EduMatcher's P&L ledger.
@@ -672,7 +672,7 @@ orders in thin books experience more slippage.
 
 **Stop-Loss:** A sell stop order used to automatically exit a losing long position if the price falls to a specified level.
 
- **Surplus:**  The absolute difference between cumulative buy and sell quantity at the equilibrium price — the quantity that cannot be matched.
+ **Surplus:**  The absolute difference between cumulative buy and sell quantity at the equilibrium price: the quantity that cannot be matched.
 
 **Sweeping:** The process of an aggressive order filling against resting orders at successive price levels.
 

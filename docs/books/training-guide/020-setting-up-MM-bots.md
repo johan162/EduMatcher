@@ -4,7 +4,7 @@
 
 Configure market-maker gateways and use manual `QUOTE` commands to provide
 two-sided liquidity for all three symbols. You will also compare this manual
-workflow with `pm-mm-bot`, which automates the same lifecycle — including how
+workflow with `pm-mm-bot`, which automates the same lifecycle, including how
 to quote several symbols from one process on different terms each, and how to
 drive the whole desk from a committed config file instead of a long CLI
 invocation.
@@ -114,16 +114,16 @@ These are the prices and sizes the manual `QUOTE` commands below use too, so
 the quote you send replaces a seed that looks exactly the same.
 
 !!! warning "Skip the seeds and the deploy is refused"
-    Without them the verifier raises **M001 (ERROR)** — *"Symbol 'AAPL' has no
+    Without them the verifier raises **M001 (ERROR)** (*"Symbol 'AAPL' has no
     market_maker_quotes entry for MARKET_MAKER gateway(s) MM_AAPL_01, MM_MSFT_01,
-    MM_TSLA_01"* — and
+    MM_TSLA_01"*) and
     `pm-config-deploy` refuses to install a configuration with any error. This
     is the verifier doing its job: a market maker with nothing to quote is a
     configuration mistake, not a runtime one.
 
 !!! tip "pm-config-gen can generate the seeds instead of hand-writing them"
     `pm-config-gen` (Chapter 01) will emit a `market_maker_quotes` stub for
-    every `MARKET_MAKER` gateway automatically — you don't have to hand-write
+    every `MARKET_MAKER` gateway automatically: you don't have to hand-write
     the block above. Two ways to use it:
 
     ```bash
@@ -158,16 +158,16 @@ the quote you send replaces a seed that looks exactly the same.
     value (null).`), and `pm-config-deploy` refuses the file until they are
     set. `pm-config-gen` says so as it writes the file
     (`[HINT] Fill all market_maker_quotes bid_price/ask_price values:
-    pm-config-deploy refuses the file until they are set …`) — that is the
+    pm-config-deploy refuses the file until they are set …`): that is the
     moment to either fill the prices in by hand or rerun with
     `--seed-mm-mid-range` instead.
 
     If you never want seeded quotes at all (a deliberately empty book for a
     symbol), `--no-mm-seed-quotes` sets `require_mm_seed_quotes: false` and
-    suppresses M001 for that config entirely — no stub is emitted and no
+    suppresses M001 for that config entirely: no stub is emitted and no
     price is expected.
 
-Check, deploy, then restart the engine — editing the YAML alone changes
+Check, deploy, then restart the engine: editing the YAML alone changes
 nothing, because every process reads the compiled artifact:
 
 ```bash
@@ -255,16 +255,16 @@ Submit quotes:
 
  
 
-## Exercise 4: Verify Liquidity from the Operator Console
+## Exercise 4: Verify liquidity from the operator console
 
-From the **operator console** (`pm-admin`) — a trader cannot inspect the whole book:
+From the **operator console** (`pm-admin`): a trader cannot inspect the whole book:
 
 ```
 [GW_ADMIN|ADMIN]> BOOK|SYM=AAPL
 ```
 
 You should see a two-sided book with the MM's bid and ask (the prices are the same
-as the seed's, so the book looks the same as before — what changed is who owns
+as the seed's, so the book looks the same as before: what changed is who owns
 the quote). Repeat for MSFT and TSLA.
 
 ```
@@ -295,16 +295,15 @@ Interpretation guide:
 
 - `Rem` is open quantity still resting in the book.
 - `Filled` is already executed quantity on that leg.
-- `Leg status` is one of `NEW`, `PARTIAL`, `FILLED`, `CANCELLED`, `EXPIRED`, or `PENDING` — a resting, untouched leg shows `NEW`, not `RESTING`.
+- `Leg status` is one of `NEW`, `PARTIAL`, `FILLED`, `CANCELLED`, `EXPIRED`, or `PENDING`: a resting, untouched leg shows `NEW`, not `RESTING`.
 
 :material-checkbox-blank-outline: **Checkpoint:** QLEGS shows both quote legs for each symbol.
 
  
 
-## Exercise 6: Run the Equivalent Bot Workflow (Optional)
+## Exercise 6: Run the equivalent bot workflow (optional)
 
-The manual quote sequence above can be automated with one bot per symbol —
-independent processes, each free to crash, restart, or be tuned without
+The manual quote sequence above can be automated with one bot per symbol: independent processes, each free to crash, restart, or be tuned without
 touching the others. (Exercise 8 below shows the alternative: one process
 covering several symbols at once, each on its own terms.)
 
@@ -334,13 +333,13 @@ The bot connects using the gateway ID `MM_<SYMBOL>_<id-suffix>` (default
 suffix `01`), quotes symmetrically around the current mid-price at `--gap`,
 reissues after fills, and reprices when the mid drifts. It also runs a
 `QBOOT` request at startup so it can adopt an already-active quote of its own
-gateway — the engine's seed quote, for instance, when no console is holding the
-ID — instead of creating a duplicate, and periodically re-runs `QLEGS` to
+gateway (the engine's seed quote, for instance, when no console is holding the
+ID) instead of creating a duplicate, and periodically re-runs `QLEGS` to
 reconcile leg state in case an engine reply was ever dropped.
 
 !!! note "The 20-tick limit on `--gap`"
     Every symbol has a maximum quoted spread, `mm_max_spread_ticks`, which is
-    **20 ticks** unless you configure otherwise — the `Max Spread` column of
+    **20 ticks** unless you configure otherwise: the `Max Spread` column of
     `SYMBOLS` in Chapter 01. At `tick_decimals: 2` that is 0.20. It binds only
     when the gateway has `enforce_mm_obligation: true`; the entries above leave
     it off, so the engine accepts any spread and so does the bot. With it on,
@@ -349,7 +348,7 @@ reconcile leg state in case an engine reply was ever dropped.
     `excluded from quoting: --gap exceeds mm_max_spread_ticks obligation`.
 
 !!! warning "Gateway ID must already exist in your config"
-    `pm-mm-bot` does not create a gateway — it connects under the ID it
+    `pm-mm-bot` does not create a gateway: it connects under the ID it
     computes (`MM_AAPL_01`, `MM_MSFT_01`, `MM_TSLA_01` by default) and expects
     that ID to already be present in `engine_config.yaml` from Exercise 1. If
     your config used different gateway IDs, either rename them to match this
@@ -372,7 +371,7 @@ interval, and similar) that this chapter deliberately leaves out.
 
  
 
-## Exercise 7: Drive the Bot from a Config File (Optional)
+## Exercise 7: Drive the bot from a config file (optional)
 
 A bot's whole configuration can live in a version-controlled YAML file
 instead of a long command line. Create `mm_aapl.yaml`:
@@ -411,14 +410,14 @@ learning:
 
 | Block       | Holds                                              | Can it differ per symbol? |
 |-------------|----------------------------------------------------|---------------------------|
-| `gateway:`  | Gateway identity and the two engine socket addresses | **No** — one process, one gateway, one pair of sockets |
-| `logging:`  | Log level and destination                          | **No** — one process, one log stream |
+| `gateway:`  | Gateway identity and the two engine socket addresses | **No**: one process, one gateway, one pair of sockets |
+| `logging:`  | Log level and destination                          | **No**: one process, one log stream |
 | `defaults:` | Quoting settings applied to every symbol           | These *are* the defaults |
-| `symbols:`  | Which symbols to quote, and each one's overrides    | **Yes** — see Exercise 8 |
+| `symbols:`  | Which symbols to quote, and each one's overrides    | **Yes**: see Exercise 8 |
 
 A symbol's block holds its overrides: here only the start range, so AAPL is
 quoted on the house defaults. A symbol with nothing to override is written
-`AAPL: {}` — the empty braces are required YAML, not decoration, because the
+`AAPL: {}`: the empty braces are required YAML, not decoration, because the
 value of a symbol key is its override block.
 
 An explicit CLI flag still overrides the file, so you can keep one committed
@@ -437,7 +436,7 @@ nor the file provides a symbol, rather than silently picking a default.
     needed) quotes symmetrically around the tracked mid at `gap`.
     `strategy: inventory_skew` instead shifts both quotes to work an
     accumulated position back toward flat, and requires a `max_position:`
-    alongside it — the net position at which the skew saturates.
+    alongside it: the net position at which the skew saturates.
     `strategy: passive` keeps its quotes behind other traders' orders instead
     of in front of them (see the
     [passive strategy](../participant-guide/part-3-market-making/030-the-market-maker-bot.md#the-passive-strategy)).
@@ -452,7 +451,7 @@ nor the file provides a symbol, rather than silently picking a default.
     ```
 
     Putting a real key in the wrong block gets its own message rather than
-    "unknown key" — try moving `gap:` into `gateway:` and see what it says.
+    "unknown key": try moving `gap:` into `gateway:` and see what it says.
 
 !!! tip "Quote the `id_suffix`"
     `id_suffix: 01` without quotes is the *number* 1 to YAML, which would
@@ -465,16 +464,16 @@ CLI value won.
 
  
 
-## Exercise 8: One Bot, Three Symbols, Three Sets of Terms (Optional)
+## Exercise 8: One bot, three symbols, three sets of terms (optional)
 
 Exercise 6 ran three separate `pm-mm-bot` processes, one per symbol. But
 nothing on the engine side requires a `MARKET_MAKER` gateway to quote only
 one symbol: the engine's `QuoteIndex` keys every active quote by
 `(gateway_id, symbol)` and tracks a *set* of such keys per gateway, so one
 gateway can hold AAPL's quote and MSFT's quote and TSLA's quote at the same
-time — and each of those symbols can be quoted on its own terms.
+time, and each of those symbols can be quoted on its own terms.
 
-Stop the three bots from Exercise 6 if you ran them (Ctrl+C each — a bot cancels
+Stop the three bots from Exercise 6 if you ran them (Ctrl+C each: a bot cancels
 its own quote when it exits) and register one gateway that will quote all three symbols
 instead:
 
@@ -491,9 +490,8 @@ participants:
     `pm-cverifier`'s **M001** check fires for a symbol that has *no*
     `market_maker_quotes` entry at all; it does not check which gateway is meant
     to quote it. The seeds from Exercise 1 therefore already satisfy it, and the
-    configuration verifies clean without a seed for `MM_TECH_01`. Add one anyway
-    — a second item in each symbol's `market_maker_quotes` list, naming
-    `MM_TECH_01` — because a seed is also what gives a bot something to start
+    configuration verifies clean without a seed for `MM_TECH_01`. Add one anyway (a second item in each symbol's `market_maker_quotes` list, naming
+    `MM_TECH_01`) because a seed is also what gives a bot something to start
     from (next paragraph). If you regenerate with `pm-config-gen`, pass
     `--participants ... MM_TECH_01:MARKET_MAKER` and it seeds all three symbols
     against it.
@@ -535,7 +533,7 @@ pm-mm-bot --verbose --symbols AAPL,MSFT,TSLA --label TECH --gap 0.10 --qty 500
 
 `--label TECH` is what makes the gateway ID `MM_TECH_01` instead of the
 default `MM_AAPL_MSFT_TSLA_01` the bot would otherwise derive by joining
-every symbol — useful once the symbol list is longer than a couple of
+every symbol: useful once the symbol list is longer than a couple of
 entries.
 
 Watch the log output. The startup lines report the gateway, the symbol list,
@@ -552,11 +550,11 @@ A little further down, each symbol reports
 `adopted existing quote SEED-MM_TECH_01-AAPL-2 …` (and the same for MSFT and TSLA):
 the bot found its own seed quote through `QBOOT` and took it over instead of
 quoting afresh. Every per-symbol decision afterwards (a quote sent, a fill, a
-reprice) is tagged `[AAPL]`, `[MSFT]`, or `[TSLA]` — one process, three
+reprice) is tagged `[AAPL]`, `[MSFT]`, or `[TSLA]`: one process, three
 independent quoting lifecycles.
 
 !!! note "A bot needs a reference price to start"
-    Stop the bot with Ctrl+C and its quotes are cancelled — the books are
+    Stop the bot with Ctrl+C and its quotes are cancelled: the books are
     empty again. Start it once more and it exits with
     `startup failed: no reference price available`. A bot prices around a
     reference: the book's mid, the last trade, a quote of its own gateway that
@@ -583,7 +581,7 @@ pm-mm-bot --verbose --label TECH --qty 500 \
 
 Flags **before** the first `--symbol` (here `--label` and `--qty 500`) are the
 defaults for everything; flags **after** one apply to that symbol alone. The
-startup lines now differ per symbol — check them against what you typed:
+startup lines now differ per symbol: check them against what you typed:
 
 ```text
 [MM_TECH_01] [AAPL] strategy=symmetric gap=0.1 qty=500 tif=DAY drift_ticks=3
@@ -634,7 +632,7 @@ pm-mm-bot --verbose --config mm_tech.yaml
 ```
 
 Compare the startup lines with the CLI version above: the same three spreads
-and sizes, expressed as a file instead of a command line — plus a per-symbol
+and sizes, expressed as a file instead of a command line, plus a per-symbol
 `strategy` for TSLA that would have made the command line longer still.
 
 !!! tip "Worked examples ship with the docs"
@@ -671,7 +669,7 @@ pm-mm-bot --verbose --config mm_tech.yaml --symbol TSLA --gap 0.18
 
 A value someone deliberately wrote into a reviewed file for one symbol is
 not un-tuned by a throwaway gateway-wide flag. Overriding it is still one
-short command — you just have to say which symbol you mean.
+short command: you just have to say which symbol you mean.
 
 Confirm the books from the operator console:
 
@@ -681,18 +679,18 @@ Confirm the books from the operator console:
 [GW_ADMIN|ADMIN]> BOOK|SYM=TSLA
 ```
 
-The spreads should now differ visibly between the three symbols — 0.10, 0.16
-and 0.20 — that is the per-symbol `gap` reaching the book. (If you adopted the
+The spreads should now differ visibly between the three symbols (0.10, 0.16
+and 0.20) that is the per-symbol `gap` reaching the book. (If you adopted the
 seeds instead of starting from a range, the first spreads are the seeds' own;
 force the bot to quote on its own terms with
-`QCANCEL|GW=MM_TECH_01|SYM=AAPL` — the bot notices the cancel and reissues at
+`QCANCEL|GW=MM_TECH_01|SYM=AAPL`: the bot notices the cancel and reissues at
 its configured gap.)
 
 !!! tip "A struggling symbol doesn't take the others down with it"
     If one symbol fails a startup check (it is not listed by the exchange, its
     `gap` violates an enforced `mm_max_spread_ticks` obligation, it has no
     reference price), that symbol alone is excluded from quoting while the rest
-    of `MM_TECH_01`'s symbols keep quoting normally — the whole process only
+    of `MM_TECH_01`'s symbols keep quoting normally: the whole process only
     exits if *every* symbol fails. Try it: add a symbol the exchange does not
     list to `mm_tech.yaml`'s `symbols:` block (`NVDA: {}`) and restart the bot.
     Its log says
@@ -760,8 +758,7 @@ letting students discover an empty book on their own?
 
 `pm-config-gen`'s stub `market_maker_quotes` entry (no `--seed-mm-mid-range`)
 passes `pm-cverifier` with 0 errors, yet still fails at `pm-config-deploy`.
-Why do you think the verifier and the compile-time loader disagree here —
-what would it take for the verifier to catch a `null` bid/ask price itself,
+Why do you think the verifier and the compile-time loader disagree here: what would it take for the verifier to catch a `null` bid/ask price itself,
 and can you think of a reason the two checks are allowed to diverge like
 this rather than the verifier being made strict enough to catch everything
 `pm-config-deploy` would?
@@ -773,7 +770,7 @@ longer requires per-symbol processes, what's actually left driving the choice
 between "one process, many symbols" and "one process per symbol" in a real
 deployment? Think about failure blast radius, whether the scenario needs the
 symbols to be *independently attributable* to different market makers, and
-process/operational overhead — is there a symbol count where you'd expect to
+process/operational overhead: is there a symbol count where you'd expect to
 switch from one pattern to the other?
 
 The precedence table in Exercise 8 puts a per-symbol *file* value above a

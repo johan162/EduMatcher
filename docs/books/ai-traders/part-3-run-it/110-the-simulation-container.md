@@ -19,9 +19,9 @@
 | `ghcr.io/johan162/edumatcher` | The exchange. Starts the `s10-basic` example with the `default` profile unless told otherwise |
 | `ghcr.io/johan162/edumatcher-ai-sim` | The same image with different defaults: the `s300-sim` example, the `ai-sim` profile, Stockholm time, dead processes restarted |
 
-Both are built from the same `Dockerfile` (`deployment/docker/`) — the
+Both are built from the same `Dockerfile` (`deployment/docker/`; the
 simulation is its last stage, a handful of environment variables on top of
-the exchange — and published together with every release, for `amd64` and
+the exchange) and published together with every release, for `amd64` and
 `arm64`, tagged with the release version and `latest`. Nothing in the
 simulation image is a fork: every program in it is the ordinary
 `edumatcher` package.
@@ -40,7 +40,7 @@ ENV EM_CONFIG=s300-sim \
 
 The image's entry point (`entrypoint.sh`) does five things:
 
-1. **Deploys the configuration** into `/data` — the `EM_CONFIG` example, or
+1. **Deploys the configuration** into `/data`, the `EM_CONFIG` example, or
    your own file if `EM_CONFIG_FILE` is set. On later starts it keeps what is
    deployed, unless `EM_CONFIG` names a different example than last time.
 2. **Sets the clock**: with `EM_SPEED` other than 1, or `EM_START`, it
@@ -48,7 +48,7 @@ The image's entry point (`entrypoint.sh`) does five things:
    `EDUMATCHER_SCHEDULER_START`).
 3. **Starts the profile** with `pm-opctl-cli start ai-sim`. The profile's
    scheduler runs `pm-eod run --pending` half a minute after every close, so
-   each simulated day is settled and written up on its own — see
+   each simulated day is settled and written up on its own, see
    [End of day](#end-of-day) below.
 4. **Watches it**: once a minute it restarts any process of the profile that
    has died (it only looks for a running process; it does not connect to the
@@ -65,7 +65,7 @@ The image's entry point (`entrypoint.sh`) does five things:
    process of the profile, which takes up to a minute.
 
 The image's health check asks whether the engine accepts connections, so
-`docker ps` shows `healthy` once the exchange is up — whether or not the
+`docker ps` shows `healthy` once the exchange is up, whether or not the
 market is open.
 
 ## `compose.ai-sim.yaml`
@@ -347,7 +347,7 @@ From the install directory (`cd ~/.edumatcher-sim`):
 | Remove it | `./edumatcher.sh uninstall` (`--data` to delete the data too) |
 
 The script is a wrapper around `docker compose` and `docker exec`; anything it
-does you can do by hand — `docker compose -f compose.ai-sim.yaml up -d`,
+does you can do by hand: `docker compose -f compose.ai-sim.yaml up -d`,
 `docker exec edumatcher-sim pm-opctl-cli list --no-restart`,
 `docker logs -f edumatcher-sim`.
 
@@ -381,7 +381,7 @@ configuration of your own runs the default swarm of 100 AI traders
 (`AI001`–`AI100`), whatever count the bundled simulation used, so it must
 register at least those participants. To run more, change the swarm in the
 process profile (below). If the configuration is refused, the container log
-says why (`./edumatcher.sh logs edumatcher`) — check it first with
+says why (`./edumatcher.sh logs edumatcher`). Check it first with
 `./edumatcher.sh shell pm-cverifier /config/engine_config.yaml`.
 
 A deployed configuration stays deployed: clearing `EM_CONFIG_FILE` alone does
@@ -433,7 +433,7 @@ can reach the exchange. To let students in from the local network, set
   web ports if the network is not yours.
 - **Mind the order gateways.** The API (8080) checks a key; the order
   gateways (5560, 5565) identify a participant by its ID alone, so anyone who
-  reaches them can log on as any participant — an AI trader included, which
+  reaches them can log on as any participant, an AI trader included, which
   then loses its session. Publish them only on a network you trust, or take
   their lines out of the compose file's `ports` and let students trade
   through the API and trader-gui.

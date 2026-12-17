@@ -11,16 +11,16 @@
     - Why Market-Maker Protection (MMP) is a data model today, not an enforced engine feature
     - How `disconnect_behaviour` determines what happens to your quotes if your gateway drops
 
-    **Prerequisites**: [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — you need a gateway configured
+    **Prerequisites**: [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): you need a gateway configured
     with `role: MARKET_MAKER` before the engine accepts quotes.
-    [ALF Console](../part-2-orders/010-the-trader-console.md) — understand how to connect a gateway terminal.
+    [ALF Console](../part-2-orders/010-the-trader-console.md): understand how to connect a gateway terminal.
 
 ---
 
 ## What is a market maker?
 
 In a real exchange, **market makers** are specialist participants who commit to
-continuously posting a two-sided market — a price at which they will buy
+continuously posting a two-sided market: a price at which they will buy
 (**bid**) and a price at which they will sell (**ask**). In return for this
 commitment, they often receive reduced transaction fees or regulatory benefits.
 
@@ -60,7 +60,7 @@ rejection: `Quotes are only allowed for MARKET_MAKER participants`.
 
 A quote is a single atomic operation that posts **one bid order and one ask
 order** under a shared `QUOTE_ID`. Both legs are ordinary `LIMIT` orders in the
-book — the only difference is that they are tracked together for lifecycle
+book: the only difference is that they are tracked together for lifecycle
 management.
 
 ```
@@ -86,7 +86,7 @@ The engine rejects a quote if:
 | Symbol is halted                                                                    | `{SYMBOL} is halted — quotes rejected during circuit breaker halt` |
 | Spread exceeds `mm_max_spread_ticks`                                                | `Spread {n} ticks exceeds max {m}`                                 |
 | Either side below `mm_min_qty`                                                      | `Quote size must be >= {n}`                                        |
-| Sending a new quote replaces any existing quote for the same (gateway, symbol) pair | *(no rejection; the existing quote is cancelled with an ordinary `quote.status CANCELLED` event — see [Quote lifecycle](#quote-lifecycle) below)* |
+| Sending a new quote replaces any existing quote for the same (gateway, symbol) pair | *(no rejection; the existing quote is cancelled with an ordinary `quote.status CANCELLED` event: see [Quote lifecycle](#quote-lifecycle) below)* |
 
 ### Quote acknowledgement
 
@@ -142,7 +142,7 @@ The `quote_refresh_policy` config key controls **what triggers inactivation**:
 |---------------------------|-------------------------------------------------------------|-----------------------------------------------------------|
 | `INACTIVATE_ON_ANY_FILL`  | Any partial or full fill on either leg                      | Conservative; re-quote after every fill event             |
 | `INACTIVATE_ON_FULL_FILL` | Only when a leg is **completely** filled                    | Allows partial fills to accumulate before re-quoting      |
-| `NEVER_INACTIVATE`        | Never — both legs stay in the book until manually cancelled | High-volume automated MMs that manage their own inventory |
+| `NEVER_INACTIVATE`        | Never: both legs stay in the book until manually cancelled | High-volume automated MMs that manage their own inventory |
 
 ```mermaid
 flowchart TD
@@ -169,14 +169,14 @@ flowchart TD
 
 !!! warning "`NEVER_INACTIVATE` plus GTC persistence is a durable steady-state across restarts"
     Under `NEVER_INACTIVATE`, a partially-filled leg is never cancelled by a
-    fill — it just keeps resting with reduced quantity. Combined with quote
+    fill: it just keeps resting with reduced quantity. Combined with quote
     persistence (this page, above), a `TIF=GTC` quote's remaining inventory
     now survives indefinitely across engine restarts, not just for one
     continuous run: restart the engine as many times as you like and a
     `NEVER_INACTIVATE` quote's partially-filled leg comes back with whatever
     quantity was left when it was last saved. This is very likely what you
     want if you're using `NEVER_INACTIVATE` to model an MM that manages its
-    own inventory across sessions — but if you're using it for a classroom
+    own inventory across sessions, but if you're using it for a classroom
     exercise and expect each session to start from the full configured
     quantity, restart discipline alone will not reset it; delete
     `gtc_orders.json` in the data directory (see the testing tip under
@@ -191,11 +191,11 @@ the **hit leg's own remaining quantity** on a *partial* fill, because the
 answer is the same across all three policies and is easy to get wrong by
 assuming the fill and the cancellation happen together. They do not.
 
-**A partial fill never cancels the leg that was hit — under any policy.**
+**A partial fill never cancels the leg that was hit: under any policy.**
 The exchange's order book only removes a leg from its indexes once that
 leg reaches `remaining_qty == 0` (status `FILLED`). A `PARTIAL` fill leaves
 the hit leg resting at its original price with its reduced quantity,
-exactly like any ordinary partially-filled order — it is genuine, live,
+exactly like any ordinary partially-filled order: it is genuine, live,
 matchable liquidity, not a stale artifact. A second, independent taker can
 still trade against that same remainder before the MM does anything else.
 This is true whether or not `quote_refresh_policy` decides to inactivate
@@ -204,19 +204,19 @@ the *quote* as a bookkeeping concept:
 | Policy                    | On a **partial** fill of the hit leg                                                                  | When is the hit leg's remainder actually cancelled?                                   |
 |---------------------------|---------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
 | `INACTIVATE_ON_ANY_FILL`  | Quote is inactivated immediately; **sibling** is cancelled; **hit leg's remainder keeps resting**       | Only when the MM's next `QUOTE_CANCEL` or replacement `QUOTE` for this symbol arrives    |
-| `INACTIVATE_ON_FULL_FILL` | Quote stays active; no cancellation of either leg; hit leg's remainder keeps resting                    | Same as above — cancellation is never automatic until a full fill happens, or the MM acts |
+| `INACTIVATE_ON_FULL_FILL` | Quote stays active; no cancellation of either leg; hit leg's remainder keeps resting                    | Same as above: cancellation is never automatic until a full fill happens, or the MM acts |
 | `NEVER_INACTIVATE`        | Quote stays active; no cancellation of either leg; hit leg's remainder keeps resting                    | Only when the MM explicitly cancels or replaces                                          |
 
 In other words: **the "inactivation" a policy decides on is a statement
 about the *sibling* leg and about whether the engine considers the quote
-slot still active — it is never a statement that the hit leg's own
+slot still active: it is never a statement that the hit leg's own
 remainder disappears.** That remainder is cleaned up by exactly one
 mechanism, common to all three policies: the engine's **replace-in-slot
 logic**, which runs whenever a `QUOTE_CANCEL`, a new `QUOTE` or a startup
 seed quote arrives for that `(gateway_id, symbol)`. That logic cancels *every* order it can still
-find resting for this gateway's quote on this symbol — the untouched
+find resting for this gateway's quote on this symbol (the untouched
 sibling if one is still there, and the hit leg's own partial remainder if
-one is still there — before installing the new quote (or, for
+one is still there) before installing the new quote (or, for
 `QUOTE_CANCEL`, before confirming the cancel). This holds even when the
 engine's own bookkeeping for "which quote was this" has already been
 cleared by an earlier fill-driven inactivation (`INACTIVATE_ON_ANY_FILL`):
@@ -231,7 +231,7 @@ consequence.
     Never assume "the quote is inactive" means "nothing from that quote is
     resting anymore." After any partial fill, run `QLEGS|SYM=<symbol>|SHOW=ALL`
     if you want to see exactly what is still on the book before you decide
-    how much to quote next — or simply trust that your next `QUOTE` or
+    how much to quote next, or simply trust that your next `QUOTE` or
     `QUOTE_CANCEL` for that symbol will clean up whatever is left, because
     the engine's replace-in-slot logic guarantees it.
 
@@ -277,7 +277,7 @@ more lenient on illiquid ones, all from a single config file.
 
 !!! note "Field names differ inside `mm_obligations`"
     Inside a gateway's `mm_obligations.<SYM>` block the size/spread fields are
-    named `max_spread_ticks` and `min_qty` — **without** the `mm_` prefix used
+    named `max_spread_ticks` and `min_qty`: **without** the `mm_` prefix used
     everywhere else in the config. This is intentional in the current schema,
     not a typo.
 
@@ -300,7 +300,7 @@ participants:
 
 ---
 
-## Market-Maker Protection (MMP) — data model only, not enforced by the engine
+## Market-Maker Protection (MMP): data model only, not enforced by the engine
 
 Real market makers are exposed to **adverse selection**: a rapid stream of fills
 on one side can mean an informed trader is hitting their price while they cannot
@@ -313,9 +313,8 @@ automatic pause when fill activity exceeds a threshold.
     and `max_requote_delay_ns` (default 500,000,000 ns) as dataclass fields,
     and a companion `MMPState` class implements the fill-counting and
     requote-deadline logic (`record_fill` / `activate_mmp` / `reset_mmp`).
-    However, **none of this is read from `engine_config.yaml`** —
-    `config_loader.py` never parses `mmp_fill_count`, `mmp_window_ns`, or
-    `max_requote_delay_ns` from any config section — and **`MMPState` is never
+    However, **none of this is read from `engine_config.yaml`** (`config_loader.py` never parses `mmp_fill_count`, `mmp_window_ns`, or
+    `max_requote_delay_ns` from any config section) and **`MMPState` is never
     instantiated anywhere in `engine/main.py`**. There is no automatic pause,
     no requote deadline, and no "MMP breach" flag in the running engine today.
     A burst of fills on a quote leg behaves exactly like any other fill: it is
@@ -336,7 +335,7 @@ event with state `CANCELLED`.
 
 ---
 
-## Startup seeding — pre-loading quotes from config
+## Startup seeding: pre-loading quotes from config
 
 A live market maker's first action after connecting is to post a quote. In a
 classroom or demo environment it is useful to have quotes already in the book
@@ -353,15 +352,15 @@ price discovery can begin from a known starting point.
     gateways are configured (set require_mm_seed_quotes: false to allow an
     empty book)")` and the engine refuses to start. Set `require_mm_seed_quotes:
     false` at the top level of `engine_config.yaml` to opt out and allow a
-    MARKET_MAKER-configured symbol to start with an empty book — see
+    MARKET_MAKER-configured symbol to start with an empty book: see
     [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) for this flag. Each seed's
     `gateway_id` must also reference a gateway that is actually configured
-    with `role: MARKET_MAKER` — a seed pointing at a `TRADER` gateway is
+    with `role: MARKET_MAKER`: a seed pointing at a `TRADER` gateway is
     rejected at load time too.
 
 !!! note "Seed quotes are the symbol's IPO opening quote"
     A `market_maker_quotes` seed is the day-one **opening quote** for a newly
-    listed symbol — the exchange equivalent of an IPO. It should straddle the
+    listed symbol: the exchange equivalent of an IPO. It should straddle the
     symbol's opening reference price (`last_buy_price` / `last_sell_price`) so
     the book and both risk-control references agree at the open. With
     `seed_once: true` (the default) the MM effectively “takes over” from day 2
@@ -390,7 +389,7 @@ symbols:
 The engine injects these quotes during `_load_config()`, which runs at every
 startup after GTC orders are restored. Each entry creates a linked bid/ask pair
 in the order book exactly as if the market-maker gateway had sent a `QUOTE`
-command — the only difference is that no live gateway connection is needed.
+command: the only difference is that no live gateway connection is needed.
 
 If the MM gateway later connects and sends a new `QUOTE` command for the same
 symbol, the seed is silently replaced (same behaviour as any re-quote).
@@ -406,7 +405,7 @@ The `seed_once` field controls whether a seed is a **one-off primer** or a
 | `false` | On **every startup**, regardless of whether a quote already exists for this gateway/symbol | Demo setups where a specific spread must always be the opening quote |
 
 Either way, at every `PRE_OPEN` the engine seeds again each pair that has no
-live quote — typically the `DAY` quotes the close ended — so each trading day
+live quote, typically the `DAY` quotes the close ended, so each trading day
 opens with a quote. A seed placed after the symbol has traded keeps its
 configured spread and sizes but is centred on the last trade price.
 
@@ -416,9 +415,9 @@ shutdown (see [Cross-session behaviour](#what-happens-on-subsequent-days)
 below) and rebuilds its in-memory `QuoteIndex` from them, *before* deciding
 whether to inject config seeds. `seed_once: true` skips injection only when
 this specific `(gateway_id, symbol)` pair already has an active entry in that
-index — i.e. a quote is genuinely resting in the book right now. A symbol
+index: i.e. a quote is genuinely resting in the book right now. A symbol
 that has traded before, but whose quote later got fully hit through (or
-expired as a stale `TIF=DAY` order — see
+expired as a stale `TIF=DAY` order: see
 [Choosing `tif` for seed quotes](#choosing-tif-for-seed-quotes) below), is
 correctly treated as having **no** active quote, so the seed fires again on
 the next startup rather than leaving the book with no MM presence.
@@ -445,15 +444,15 @@ flowchart TD
     prints it; and, if you also want prior trade
     history and reference prices gone, `book_stats.json`) before
     starting the engine. With no persisted quote to restore, every
-    `seed_once: true` seed fires again on the next startup — this is the
+    `seed_once: true` seed fires again on the next startup: this is the
     standard way to reset a demo exchange to day-one state.
 
 ### Seeding and the startup order
 
-Seed quotes are injected *after* GTC/DAY resting orders — including any
-restored quote legs — are restored. This means a resting order from a
+Seed quotes are injected *after* GTC/DAY resting orders, including any
+restored quote legs, are restored. This means a resting order from a
 previous session, GTC or DAY alike, may immediately cross against a seed
-quote — that trade fires at startup, before any gateway connects:
+quote: that trade fires at startup, before any gateway connects:
 
 ```mermaid
 sequenceDiagram
@@ -472,7 +471,7 @@ sequenceDiagram
 ```
 
 A restored quote leg can also cross a freshly-seeded quote from a *different*
-gateway — e.g. gateway A's restored quote only partially survived (§6.3 of
+gateway: e.g. gateway A's restored quote only partially survived (§6.3 of
 `docs-design/EduMatcher-Revised-Quote-Persistence.md`), so `seed_once` still
 allows gateway B's seed to fire, and gateway B's seed happens to cross
 gateway A's surviving leg. This is the same startup-crossing behaviour as
@@ -482,13 +481,13 @@ maker.
 !!! warning "Startup trades fire before any gateway is connected"
     If a GTC or same-day DAY sell order rests at a price that a seed bid
     would cross, the trade executes at startup. Fill events are published to
-    the bus — `pm-clearing` and `pm-stats` record them — but no participant
+    the bus, `pm-clearing` and `pm-stats` record them, but no participant
     terminal is connected yet. The MM gateway's inbox will have the fill
     event waiting when it connects.
 
 ### What happens on subsequent days?
 
-A process exit — clean or otherwise — is **not** a day boundary. Quote legs
+A process exit, clean or otherwise, is **not** a day boundary. Quote legs
 persist across a restart by the same rule as any other order: `TIF=GTC`
 unconditionally, `TIF=DAY` until its session ends (at the close or, if the
 engine was down over the close, at the next day's `PRE_OPEN`, where the seed
@@ -501,12 +500,12 @@ the full session-boundary behaviour:
 | GTC combo parent state                        | Yes → `gtc_combos.json`  | Restored; parent-child links rebuilt                                       |
 | Book stats (OHLCV, last prices)                | Yes → `book_stats.json`  | Restored; used for `last_buy_price`/`last_sell_price`/`prev_close` only    |
 | DAY participant orders                        | Yes → `gtc_orders.json`  | Restored into book before seed injection; if the engine missed their close, expired at the next day's `PRE_OPEN` |
-| MM quote legs (any `tif`)                     | Yes → `gtc_orders.json`, `QuoteIndex` rebuilt | Restored as a live, quote-managed quote — no re-seed if `seed_once: true`; a `DAY` quote whose close was missed expires at the next day's `PRE_OPEN` and the seed fires then |
+| MM quote legs (any `tif`)                     | Yes → `gtc_orders.json`, `QuoteIndex` rebuilt | Restored as a live, quote-managed quote: no re-seed if `seed_once: true`; a `DAY` quote whose close was missed expires at the next day's `PRE_OPEN` and the seed fires then |
 | MM seed quotes (`seed_once: true`, no active quote restored) | — | Injected fresh                                                             |
 | MM seed quotes (`seed_once: false`)            | —                        | Re-injected on every startup regardless of what was restored               |
 
 Note that a symbol's `book_stats.json` entry no longer has anything to do
-with whether a `seed_once: true` seed fires — see
+with whether a `seed_once: true` seed fires: see
 [Controlling when seeds are applied](#controlling-when-seeds-are-applied-seed_once)
 above. It continues to drive `last_buy_price`/`last_sell_price`/`prev_close`
 and the price-collar/circuit-breaker reference price, which is unrelated to
@@ -531,7 +530,7 @@ quote seeding.
 | `GTC`                          | Quote survives an ATC/session reset within the same engine run    | Survives every restart unconditionally, regardless of business day                                 |
 
 Both values now behave the same as an ordinary participant order at the same
-`tif` — quotes are no longer a special case for persistence. Choose `DAY`
+`tif`: quotes are no longer a special case for persistence. Choose `DAY`
 (the default) for a quote that should reset with the trading day like a real
 IPO opening quote; choose `GTC` only if you deliberately want the seed's
 resting inventory to carry over indefinitely across business-day boundaries
@@ -620,7 +619,7 @@ participants:
 
 ### Scope
 
-The rest of this chapter explains exactly how EduMatcher represents a market-maker quote,
+The rest of this chapter explains exactly how EduMatcher models a market-maker quote,
 how a quote is mapped to its two child orders, how the MM can identify that a
 fill belongs to the currently active quote, and what the MM must do to cancel
 or re-issue a quote.
@@ -698,7 +697,7 @@ Automatic **sibling** cancellation depends on `quote_refresh_policy`:
 
 The `quote_refresh_policy` is set per gateway in `engine_config.yaml` under `participants[].quote_refresh_policy`.
 
-!!! note "This is about the sibling leg — not the leg that was actually hit"
+!!! note "This is about the sibling leg, not the leg that was actually hit"
     None of these three policies ever automatically cancels the *hit* leg's
     own remaining quantity on a partial fill; that remainder rests, live and
     tradeable, until the MM's own next `QUOTE`/`QUOTE_CANCEL` for that symbol
@@ -864,7 +863,7 @@ If neither leg matches on insert, the MM sees:
 2. `quote.status ACTIVE`
 3. later, when a leg trades and the policy inactivates the quote: the
    sibling's `order.cancelled` and `quote.status INACTIVE_*`, and the hit
-   leg's `order.fill` — the fill often arriving **last**, because the engine
+   leg's `order.fill`: the fill often arriving **last**, because the engine
    pulls the sibling at the moment of the fill, before anything else that
    order causes is matched
 
@@ -872,13 +871,13 @@ If neither leg matches on insert, the MM sees:
 
 If a leg crosses the book as it arrives, the order is the same:
 `quote.ack accepted=true`, `quote.status ACTIVE`, and only then the fill's
-messages — for example `quote.status INACTIVE_BID_FILLED`, the bid's
+messages: for example `quote.status INACTIVE_BID_FILLED`, the bid's
 `order.fill`, and `order.cancelled` (`QUOTE_LEG_FILLED`) for an ask that never
 reached the book.
 
 Practical consequence for the MM: by the time any fill arrives, `quote.ack`
 has already delivered the leg IDs, but the MM must not infer causation from
-arrival order — a `quote.status INACTIVE_*` can precede the `order.fill` that
+arrival order: a `quote.status INACTIVE_*` can precede the `order.fill` that
 caused it.
 
 #### Explicit cancel case
@@ -900,22 +899,21 @@ On a new `QUOTE` for the same `(gateway_id, symbol)`, the engine looks up
 the active `QuoteIndex` entry for that slot. What happens next depends on
 whether one is still there:
 
-**If an active `QuoteIndex` entry is found** (the ordinary case — no fill
+**If an active `QuoteIndex` entry is found** (the ordinary case: no fill
 has inactivated this quote since it was last (re)issued):
 
 1. the engine removes that `QuoteIndex` entry
 2. cancels the old quote's two tracked legs (whichever of them are still
-   resting — one may already be gone from an earlier fill or cancel)
+   resting: one may already be gone from an earlier fill or cancel)
 3. emits old-quote `quote.status CANCELLED`, with per-leg fill/cancel
    detail attached
 4. creates new legs
 5. eventually emits new-quote `quote.ack accepted=true`
 6. emits new-quote `quote.status ACTIVE`
 
-**If no active `QuoteIndex` entry is found** — most commonly because
+**If no active `QuoteIndex` entry is found**, most commonly because
 `INACTIVATE_ON_ANY_FILL` already inactivated this quote at fill time (see
-[the table above](#what-happens-to-the-hit-leg-itself-not-just-the-sibling)) —
-there is nothing left in the `QuoteIndex` bookkeeping to replace, but there
+[the table above](#what-happens-to-the-hit-leg-itself-not-just-the-sibling)), there is nothing left in the `QuoteIndex` bookkeeping to replace, but there
 can still be a genuinely resting order on the book: the hit leg's own
 partial remainder, which that earlier fill deliberately left in place. The
 engine handles this with a fallback: it looks up the gateway's own resting
@@ -925,9 +923,9 @@ cancels anything it finds there too, **before** creating the new legs. See
 [Guided Tour — Market-Maker Quotes](../../architecture-and-development/part-1-architecture/020-guided-tour.md#market-maker-quotes-two-orders-one-obligation)
 for exactly how that index is kept in sync and why it exists alongside
 `QuoteIndex` rather than replacing it. No `quote.status CANCELLED` is emitted for this
-fallback cancellation — the quote was already announced
+fallback cancellation (the quote was already announced
 `INACTIVE_BID_FILLED`/`INACTIVE_ASK_FILLED` at fill time, so there is no
-quote-level status left to transition — but an ordinary `order.cancelled`
+quote-level status left to transition) but an ordinary `order.cancelled`
 is still published for the cancelled leg, exactly as for any other engine-
 initiated cancellation. Then:
 
@@ -937,11 +935,11 @@ initiated cancellation. Then:
 
 Either way, the practical guarantee for the MM is the same: **sending a new
 `QUOTE` for a symbol you already have a quote on always leaves at most that
-one new quote's two legs resting for your gateway on that symbol** — never
+one new quote's two legs resting for your gateway on that symbol**: never
 a leftover from whatever came before, regardless of which policy or which
 fill pattern produced that leftover.
 
-Again, the lifecycle is not simply “ack first, status second” across all paths.
+Again, the lifecycle is not simply "ack first, status second" across all paths.
 
 ### ALF interaction examples
 
@@ -977,7 +975,7 @@ At this point the MM must persist:
 
 #### Later the bid leg is hit
 
-Suppose another participant sells 100 into the MM's 500-quantity bid — a
+Suppose another participant sells 100 into the MM's 500-quantity bid: a
 **partial** fill, chosen deliberately for this example because it is the
 case that is easy to get wrong (a full fill collapses the nuance below,
 since there is no remainder left to reason about). The MM may see:
@@ -1012,15 +1010,14 @@ Under `INACTIVATE_ON_ANY_FILL`, the engine already did both of these things:
 The `order.cancelled` and `quote.status INACTIVE_BID_FILLED` messages are the
 observable confirmation of that automatic cleanup.
 
-**But notice what is conspicuously absent from that list: `B1A8C2D4` itself
-— the leg that was actually hit.** Its `remaining=400` is not cancelled by
+**But notice what is conspicuously absent from that list: `B1A8C2D4` itself: the leg that was actually hit.** Its `remaining=400` is not cancelled by
 this fill. It stays resting on the book, at `209.80`, as genuine tradeable
-liquidity, for as long as the MM takes to react — a slow MM, or one that
+liquidity, for as long as the MM takes to react: a slow MM, or one that
 never re-quotes at all, leaves that 400 quantity live indefinitely. This is
 correct, documented engine behavior, not a bug: `INACTIVATE_ON_ANY_FILL`'s
 job is to protect the MM from the untouched *sibling* leg going stale, not
 to instantly zero out a leg's own inventory the moment it starts trading.
-The MM does not need to send anything to clean up `B1A8C2D4` — sending its
+The MM does not need to send anything to clean up `B1A8C2D4`: sending its
 replacement `QUOTE` (next section) does that automatically as a side effect
 of the engine's replace-in-slot logic, described in [Replace-by-new-quote
 case](#replace-by-new-quote-case) above. Until that replacement `QUOTE`
@@ -1104,7 +1101,7 @@ immediately replacing the quote with another quote on the same symbol.
 
 ### Example 4: a quote that trades as it arrives
 
-Suppose the bid is marketable as soon as it is inserted — a seller already
+Suppose the bid is marketable as soon as it is inserted: a seller already
 rests at 209.80. The MM sees:
 
 ```text
@@ -1139,7 +1136,7 @@ Important display behavior:
 - `CANCELLED` shows the full cancelled child order ID
 - `QUOTE INACTIVE_*` and `QUOTE CANCELLED` show the `quote_id`
 
-The gateway prints full order IDs (32-character hex strings) — it does not
+The gateway prints full order IDs (32-character hex strings): it does not
 truncate them. So a human operator correlates events using:
 
 - `quote_id` for the logical quote instance
@@ -1162,7 +1159,7 @@ multiple event lines.
     events it has received **during the current connection**. It does not
     send any request to the engine. If the gateway just (re)connected and
     missed earlier events, or if `SHOW=RECENT`/`SHOW=ALL` is requested,
-    `QLEGS` can only show what this session has observed — it is not a
+    `QLEGS` can only show what this session has observed: it is not a
     guaranteed-authoritative snapshot of engine state.
 
     For an authoritative, engine-side view of currently active quotes, use
@@ -1174,7 +1171,7 @@ multiple event lines.
 
     `QBOOT` sends a `system.quote_bootstrap_request` to the engine and prints
     the reply (`system.quote_bootstrap.<gateway_id>`), which is built directly
-    from the engine's own `QuoteIndex` — the same `QuoteEntry` records
+    from the engine's own `QuoteIndex`: the same `QuoteEntry` records
     described earlier in this chapter. Each row shows `quote_id`, `state`,
     `bid`/`ask` price, and `BidRem`/`AskRem` (remaining quantity per leg).
     This is the right tool to run right after connecting or reconnecting, to
@@ -1182,7 +1179,7 @@ multiple event lines.
     original `quote.ack`.
 
 A programmatic MM should keep the full IDs from the message payload. A human
-operator using the terminal sees those same full IDs printed — the shortened
+operator using the terminal sees those same full IDs printed: the shortened
 IDs in the examples below (e.g. `7c4a91e2`) stand in for the full 32-character
 order ID for readability.
 
@@ -1272,17 +1269,17 @@ Typical terminal output:
 
 Operator interpretation:
 
-- the bid leg traded, but only partially — `7c4a91e2` still has 400 quantity
+- the bid leg traded, but only partially: `7c4a91e2` still has 400 quantity
   resting at its original price, live and tradeable, right now
 - the engine automatically cancelled the sibling ask leg (`be2170fd`)
 - the quote is no longer active as a bookkeeping concept, but `7c4a91e2`'s
-  remaining 400 is **not** cancelled by this — it keeps resting until the
+  remaining 400 is **not** cancelled by this: it keeps resting until the
   operator's next `QUOTE` or `QUOTE_CANCEL` for this symbol arrives
 - the operator may now prepare and submit a replacement quote
 
 Operator action:
 
-- no manual `QUOTE_CANCEL` is needed — the next `QUOTE` for this symbol
+- no manual `QUOTE_CANCEL` is needed: the next `QUOTE` for this symbol
   will cancel `7c4a91e2`'s leftover 400 automatically as part of its
   ordinary replace-in-slot handling, alongside installing the new legs
 - compute the new bid/ask and send a fresh `QUOTE`
@@ -1629,8 +1626,8 @@ sequenceDiagram
 - Under `INACTIVATE_ON_ANY_FILL`, sibling cancellation is automatic.
 - Under `INACTIVATE_ON_FULL_FILL`, sibling cancellation happens only after full fill.
 - Under `NEVER_INACTIVATE`, the MM must decide when to cancel or replace.
-- **No policy ever automatically cancels the *hit* leg's own remainder on a partial fill, under any policy** — sibling cancellation and quote inactivation are statements about the untouched leg and the bookkeeping slot, not about the traded leg's own resting quantity. The hit leg's remainder is cleaned up by exactly one mechanism regardless of policy: the engine's replace-in-slot logic, triggered by the MM's own next `QUOTE` or `QUOTE_CANCEL` for that symbol.
-- Re-quoting can be done either by explicit `QUOTE_CANCEL` followed by new `QUOTE`, or by sending a replacement `QUOTE` directly on the same symbol — either path guarantees any leftover resting quantity from the previous quote (sibling or hit-leg remainder alike) is cancelled first.
+- **No policy ever automatically cancels the *hit* leg's own remainder on a partial fill, under any policy**: sibling cancellation and quote inactivation are statements about the untouched leg and the bookkeeping slot, not about the traded leg's own resting quantity. The hit leg's remainder is cleaned up by exactly one mechanism regardless of policy: the engine's replace-in-slot logic, triggered by the MM's own next `QUOTE` or `QUOTE_CANCEL` for that symbol.
+- Re-quoting can be done either by explicit `QUOTE_CANCEL` followed by new `QUOTE`, or by sending a replacement `QUOTE` directly on the same symbol: either path guarantees any leftover resting quantity from the previous quote (sibling or hit-leg remainder alike) is cancelled first.
 - `quote.ack` and `quote.status ACTIVE` arrive before any fill of that quote, but the messages a fill causes can arrive in any order: `quote.status INACTIVE_*` and the sibling's cancel often precede the `order.fill`.
 
 ### Operational checklist for the MM implementation
@@ -1645,8 +1642,8 @@ sequenceDiagram
   - `quote.ack.<gateway_id>`
   - `quote.status.<gateway_id>`
 - Do not infer causation from arrival order among a fill's `order.fill`, `order.cancelled` and `quote.status`.
-- Treat `quote.status INACTIVE_*` or `quote.status CANCELLED` as the authoritative signal that the previous quote slot is no longer active — **not** as a signal that every previously resting order from that quote is gone; a partially-filled leg can still be resting after either status.
-- Use direct replacement `QUOTE` when you want the engine to perform atomic replace semantics on the same symbol — this is also what cancels any leftover partially-filled leg from the previous quote, whether or not `quote.status` ever reported it as inactive.
+- Treat `quote.status INACTIVE_*` or `quote.status CANCELLED` as the authoritative signal that the previous quote slot is no longer active: **not** as a signal that every previously resting order from that quote is gone; a partially-filled leg can still be resting after either status.
+- Use direct replacement `QUOTE` when you want the engine to perform atomic replace semantics on the same symbol: this is also what cancels any leftover partially-filled leg from the previous quote, whether or not `quote.status` ever reported it as inactive.
 
 ---
 
@@ -1654,16 +1651,16 @@ sequenceDiagram
 
 **In this book:**
 
-- [The Market-Maker Bot (`pm-mm-bot`)](030-the-market-maker-bot.md) — autonomous quoting process that implements the strategies described on this page
-- [Order Types](../part-2-orders/020-order-types.md) — the LIMIT orders that quote legs create under the hood
-- [ALF Console](../part-2-orders/010-the-trader-console.md) — full QUOTE and QUOTE_CANCEL command syntax
+- [The Market-Maker Bot (`pm-mm-bot`)](030-the-market-maker-bot.md): autonomous quoting process that implements the strategies described on this page
+- [Order Types](../part-2-orders/020-order-types.md): the LIMIT orders that quote legs create under the hood
+- [ALF Console](../part-2-orders/010-the-trader-console.md): full QUOTE and QUOTE_CANCEL command syntax
 
 **Operator's Guide:**
 
-- [Configuration](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — full gateway and `mm_obligation_defaults` config schema
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — how circuit breakers cancel quotes during a halt
-- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) — GTC and same-day DAY quotes survive restarts; MM seeds are injected at startup for whatever didn't restore
+- [Configuration](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): full gateway and `mm_obligation_defaults` config schema
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): how circuit breakers cancel quotes during a halt
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md): GTC and same-day DAY quotes survive restarts; MM seeds are injected at startup for whatever didn't restore
 
 **Protocols and Clients:**
 
-- [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — `quote.ack` and `quote.status` message payloads
+- [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md): `quote.ack` and `quote.status` message payloads

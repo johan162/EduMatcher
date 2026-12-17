@@ -33,8 +33,8 @@ The first question is whether you want to **run** EduMatcher or **change** it.
 | **pipx + GUI containers** | Running the exchange natively but still wanting the browser applications | Python 3.14, `pipx`, Podman or Docker | The pipx exchange, plus the seven web GUIs as ready-built containers | `./edumatcher.sh start` |
 | **Poetry checkout** | Developing, running the test suite | Python 3.14, Poetry | Repository plus dev dependencies | `poetry run pm-engine` |
 
-The container modes give you the whole system — engine, gateways, REST API and
-the seven browser applications — with one command. The pipx and Poetry modes
+The container modes give you the whole system (engine, gateways, REST API and
+the seven browser applications) with one command. The pipx and Poetry modes
 give you the individual processes to start yourself, which is what the rest of
 this guide assumes when it shows a bare `pm-*` command. In Poetry mode, prefix
 those commands with `poetry run`. The browser applications are not part of
@@ -50,8 +50,8 @@ shows how to add them to a pipx install as containers.
 ## Containers: the whole system in one command
 
 Everything this install creates lives in **one directory**, `~/.edumatcher` by
-default. Nothing is written anywhere else — no system paths, no service
-registered, no change to your PATH — so removing that directory removes the
+default. Nothing is written anywhere else (no system paths, no service
+registered, no change to your PATH) so removing that directory removes the
 installation.
 
 | Inside it | Holds |
@@ -62,7 +62,7 @@ installation.
 
 Pick a different location with `--dir`; the layout is the same underneath it.
 Two Compose volumes sit outside that directory, in your container engine's
-storage — the Log Operator Console's acknowledgements and TapeDeck's failover
+storage: the Log Operator Console's acknowledgements and TapeDeck's failover
 log. Neither holds exchange data, and `./edumatcher.sh uninstall` removes both.
 
 !!! tip "`~/.edumatcher/data` is the directory to back up, and the one to delete"
@@ -88,10 +88,10 @@ no Node, no checkout. The only requirement is Podman or Docker.
 | Log Operator Console (`pm-log-ui`) | <http://localhost:8091> | The centralized log, searchable, with acknowledgements |
 | Configuration GUI (`config-gui`) | <http://localhost:8092> | Author an `engine_config.yaml` in the browser |
 | Trading GUI (`pm-trading-ui`) | <http://localhost:8093> | Submit and manage orders as a trading participant |
-| Order Book Viewer (`pm-book`) | <http://localhost:8094> | One symbol's full order book, session statistics and trade tape — the browser companion to `pm-viewer` |
-| Operator Dashboard (`pm-dash`) | <http://localhost:8095> | The health of every process, trading activity, participants, books and gateways, live and over time — see [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) |
-| Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> | Read-only positions, P&L, trades, close history and EOD settlement — see [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md) |
-| Audit GUI (`pm-audit-ui`) | <http://localhost:8097> | Read-only review of the recorded audit trail, ADMIN keys only — see [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) |
+| Order Book Viewer (`pm-book`) | <http://localhost:8094> | One symbol's full order book, session statistics and trade tape: the browser companion to `pm-viewer` |
+| Operator Dashboard (`pm-dash`) | <http://localhost:8095> | The health of every process, trading activity, participants, books and gateways, live and over time: see [Operator Dashboard](../../operator-gateways-and-recovery/part-2-observe-and-recover/070-operator-dashboard.md) |
+| Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> | Read-only positions, P&L, trades, close history and EOD settlement: see [Clearing GUI](../../participant-guide/part-6-front-ends/040-clearing-gui.md) |
+| Audit GUI (`pm-audit-ui`) | <http://localhost:8097> | Read-only review of the recorded audit trail, ADMIN keys only: see [Audit GUI](../../operator-gateways-and-recovery/part-2-observe-and-recover/090-audit-gui.md) |
 | REST API docs | <http://localhost:8080/docs> | Swagger UI for the `desk` API gateway |
 
 ### What the installer does
@@ -166,7 +166,7 @@ into this file.
 | `EM_PROFILE` | `mm-demo` | Which processes start: `mm-demo` (the full stack plus a slow, passive market-maker bot quoting as `MM01`), `ai-swarm` (`mm-demo` with its market maker quoting around the market model's values, plus the model and twenty AI traders), `default`, `mini` or `micro`. See [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) |
 | `TZ` | `Europe/Stockholm` | Container timezone. Set it to match the trading calendar in your configuration |
 | `BIND_ADDR` | `127.0.0.1` | Which host interface the published ports listen on. See the warning below |
-| `EDUMATCHER_GATEWAY_BIND_HOST` | `0.0.0.0` | Bind host for the service-layer listeners *inside* the container — the five protocol gateways, `pm-log-srv`, `pm-api-gwy` and `pm-monitor`. It is what makes them reachable from the GUI containers, and it wins over any `bind_address:` in the deployed configuration. Not a host-exposure setting; that is `BIND_ADDR` |
+| `EDUMATCHER_GATEWAY_BIND_HOST` | `0.0.0.0` | Bind host for the service-layer listeners *inside* the container: the five protocol gateways, `pm-log-srv`, `pm-api-gwy` and `pm-monitor`. It is what makes them reachable from the GUI containers, and it wins over any `bind_address:` in the deployed configuration. Not a host-exposure setting; that is `BIND_ADDR` |
 | `EM_ZMQ` | `0` | `1` also publishes the raw ZeroMQ bus (5555-5559, 5601/5602, and `pm-monitor`'s 5611) and tells the engine and `pm-index` to bind the container interface, so tools on your machine can attach. The equivalent of `make up ZMQ=1` |
 | `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal`) |
 | `LOG_GUI_PORT` | `8091` | Host port for the Log Operator Console (`pm-log-ui`) |
@@ -176,10 +176,10 @@ into this file.
 | `DASH_GUI_PORT` | `8095` | Host port for the operator dashboard (`pm-dash`) |
 | `CLEARING_GUI_PORT` | `8096` | Host port for the clearing client (`pm-clearing-ui`) |
 | `AUDIT_GUI_PORT` | `8097` | Host port for the audit review client (`pm-audit-ui`) |
-| `LOG_GUI_URL` / `BOOK_GUI_URL` | `http://localhost:<port>` | Where the dashboard's drawers link to the log console and the order book viewer, as your browser reaches them — set when you open the GUIs from another machine |
+| `LOG_GUI_URL` / `BOOK_GUI_URL` | `http://localhost:<port>` | Where the dashboard's drawers link to the log console and the order book viewer, as your browser reaches them: set when you open the GUIs from another machine |
 
 Two settings have their own commands, because editing them by hand is easy to
-get half-right — `EM_CONFIG` and `EM_CONFIG_FILE` must agree, and `EM_VERSION`
+get half-right: `EM_CONFIG` and `EM_CONFIG_FILE` must agree, and `EM_VERSION`
 needs an image pull to take effect:
 
 ```bash
@@ -200,10 +200,10 @@ Everything else is a plain edit followed by `./edumatcher.sh restart`.
 
 TapeDeck needs `API_GATEWAY_URL` and `PM_TERMINAL_API_KEY`, and the
 order book viewer `API_GATEWAY_URL` and `PM_BOOK_API_KEY`, and the operator
-dashboard `API_GATEWAY_URL` and `PM_DASH_API_KEY` — the same read-only
+dashboard `API_GATEWAY_URL` and `PM_DASH_API_KEY`: the same read-only
 key. Those are **resolved at startup and injected**, not stored: the read-only
-API key is generated per engine configuration — a different one in each
-bundled example — and lives on a different gateway instance than the trading
+API key is generated per engine configuration, a different one in each
+bundled example, and lives on a different gateway instance than the trading
 credentials. `./edumatcher.sh start` reads the deployed configuration and
 passes them to all three applications. Setting them in `.env` would only go stale the
 next time you switched configuration.
@@ -234,8 +234,8 @@ cd ~/.edumatcher
 
 !!! note "Picking up a new web application"
     `update` pulls new images for the files you already have; it does not
-    re-download `compose.yaml`. When a release adds an application — the order
-    book viewer on port 8094 and the operator dashboard on 8095 arrived this way — re-run the one-line installer
+    re-download `compose.yaml`. When a release adds an application, the order
+    book viewer on port 8094 and the operator dashboard on 8095 arrived this way, re-run the one-line installer
     instead. It keeps your `.env` and `data/`, and fetches the release's
     `compose.yaml` and `edumatcher.sh`.
 
@@ -267,7 +267,7 @@ To run a configuration of your own, give the same command a path instead:
 ```
 
 The file is copied into `~/.edumatcher/config/`, mounted read-only into the
-container, and deployed on every start — so editing it and restarting is the
+container, and deployed on every start, so editing it and restarting is the
 whole edit-test loop. Switching back to a bundled example is
 `./edumatcher.sh config s10-basic`. The configuration builder at
 <http://localhost:8092> is the easy way to author one; see
@@ -298,7 +298,7 @@ alone) and `up-all` (the exchange plus the GUIs).
 | *(none)* | Build a wheel from this checkout with Poetry and install that. This is the default deliberately: a rebuild after editing source must pick up the edit |
 | `PYPI=1` | Ignore the checkout; install the newest release from PyPI |
 | `VERSION=x.y.z` | Install exactly that PyPI release (implies `PYPI=1`) |
-| `DEV=1` | Accepted and ignored — it used to select the local wheel, which is now the default |
+| `DEV=1` | Accepted and ignored: it used to select the local wheel, which is now the default |
 | `CONTAINER_ENGINE=docker` | Force Docker when Podman is also installed |
 
 !!! warning "Confirm which package went in"
@@ -307,7 +307,7 @@ alone) and `up-all` (the exchange plus the GUIs).
     (the exact filename comes from whatever Poetry built, so it may include a
     platform or Python-tag suffix beyond the version). If instead you see pip
     *downloading* `edumatcher`, the image is running a published release
-    rather than your code — and a source change you are hunting for will
+    rather than your code, and a source change you are hunting for will
     appear not to take effect.
 
 ### Flags that control a start
@@ -319,7 +319,7 @@ alone) and `up-all` (the exchange plus the GUIs).
 | `PROFILE=<name>` | `default` | Which processes `pm-opctl-cli` starts: `default`, `mini`, `micro`, `mm-demo` or `ai-swarm`. See [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) |
 | `ZMQ=1` | off | Also publish the raw ZeroMQ bus (5555-5559, 5601-5602, and `pm-monitor`'s 5611) to the host, and set the engine and index sockets to bind `0.0.0.0` inside the container |
 | `SSH=1` | off | Run `sshd` in the container on `SSH_PORT`, authorised by your `~/.ssh/*.pub` |
-| `CONFIG_GUI=1` | off | Include the configuration builder in `up-all`. It is opt-in because it talks to nothing — it is a standalone authoring tool |
+| `CONFIG_GUI=1` | off | Include the configuration builder in `up-all`. It is opt-in because it talks to nothing: it is a standalone authoring tool |
 
 Flags combine: `make up-all CONFIG=s10-complex PROFILE=mini ZMQ=1 CONFIG_GUI=1`.
 
@@ -327,7 +327,7 @@ Flags combine: `make up-all CONFIG=s10-complex PROFILE=mini ZMQ=1 CONFIG_GUI=1`.
 
 `deployment/docker/.env` is created from `.env.example` on the first build.
 Compose reads it automatically because it sits beside the compose files, and it
-is git-ignored — so it is the right place for choices specific to your machine,
+is git-ignored, so it is the right place for choices specific to your machine,
 as opposed to a `make` flag, which applies to one invocation only.
 
 When the same setting is available in more than one place, the nearer one wins:
@@ -347,9 +347,9 @@ plain `make up-all` afterwards goes back to whatever `.env` says.
 | `EM_CONFIG` | `s10-basic` | Bundled example to deploy |
 | `EM_CONFIG_FILE` | *(empty)* | Path **inside the container** to a configuration of your own; set for you by `CONFIG=<file>` |
 | `EM_PROFILE` | `default` | Process profile to start |
-| `TZ` | `Europe/Stockholm` | Container timezone — match the trading calendar in your configuration |
+| `TZ` | `Europe/Stockholm` | Container timezone: match the trading calendar in your configuration |
 | `BIND_ADDR` | `127.0.0.1` | Which host interface the published ports listen on. See below |
-| `EDUMATCHER_GATEWAY_BIND_HOST` | `0.0.0.0` | Bind host for the service-layer listeners *inside* the container — the five protocol gateways, `pm-log-srv`, `pm-api-gwy` and `pm-monitor`. It is what makes them reachable from the GUI containers, and it wins over any `bind_address:` in the deployed configuration. Not a host-exposure setting; that is `BIND_ADDR` |
+| `EDUMATCHER_GATEWAY_BIND_HOST` | `0.0.0.0` | Bind host for the service-layer listeners *inside* the container: the five protocol gateways, `pm-log-srv`, `pm-api-gwy` and `pm-monitor`. It is what makes them reachable from the GUI containers, and it wins over any `bind_address:` in the deployed configuration. Not a host-exposure setting; that is `BIND_ADDR` |
 | `SSH_PORT` | `2222` | Host port forwarded to `sshd` |
 | `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal`) |
 | `LOG_GUI_PORT` | `8091` | Host port for the Log Operator Console (`pm-log-ui`) |
@@ -359,7 +359,7 @@ plain `make up-all` afterwards goes back to whatever `.env` says.
 | `DASH_GUI_PORT` | `8095` | Host port for the operator dashboard (`pm-dash`) |
 | `CLEARING_GUI_PORT` | `8096` | Host port for the clearing client (`pm-clearing-ui`) |
 | `AUDIT_GUI_PORT` | `8097` | Host port for the audit review client (`pm-audit-ui`) |
-| `LOG_GUI_URL` / `BOOK_GUI_URL` | `http://localhost:<port>` | Where the dashboard's drawers link to the log console and the order book viewer, as your browser reaches them — set when you open the GUIs from another machine |
+| `LOG_GUI_URL` / `BOOK_GUI_URL` | `http://localhost:<port>` | Where the dashboard's drawers link to the log console and the order book viewer, as your browser reaches them: set when you open the GUIs from another machine |
 | `IMAGE_NAME` / `IMAGE_TAG` | `edumatcher` / `local` | Image naming |
 | `CONTAINER_NAME` | `edumatcher` | Container name |
 
@@ -393,10 +393,10 @@ Each web GUI image (`web-apps/*/Dockerfile`):
 | Argument | Default | Purpose |
 |---|---|---|
 | `WEB_PORT` | per app | Port the server listens on inside the container |
-| `NPM_REGISTRY` | `https://registry.npmjs.org/` | Internal npm mirror. The Dockerfiles accept this argument, but the compose files' `args:` blocks do not currently pass it through, so setting it in your shell has no effect via `make up-all`/`make build-guis` — pass `--build-arg NPM_REGISTRY=...` directly to `podman build`/`docker build` instead |
+| `NPM_REGISTRY` | `https://registry.npmjs.org/` | Internal npm mirror. The Dockerfiles accept this argument, but the compose files' `args:` blocks do not currently pass it through, so setting it in your shell has no effect via `make up-all`/`make build-guis`: pass `--build-arg NPM_REGISTRY=...` directly to `podman build`/`docker build` instead |
 | `NPM_STRICT_SSL` | `true` | Set `false` when a proxy re-signs TLS |
 | `HTTP_PROXY` / `HTTPS_PROXY` / `NO_PROXY` | *(empty)* | Honoured by npm during the build |
-| `USE_PROXY_CA` / `CA_CERT_FILE` | *(empty)* | Declared only by the unused `web-apps/config-gui/Dockerfile.proxy`, not the `Dockerfile` that `compose.config-gui.yaml` actually builds — setting these currently has no effect on `make up-all CONFIG_GUI=1` |
+| `USE_PROXY_CA` / `CA_CERT_FILE` | *(empty)* | Declared only by the unused `web-apps/config-gui/Dockerfile.proxy`, not the `Dockerfile` that `compose.config-gui.yaml` actually builds: setting these currently has no effect on `make up-all CONFIG_GUI=1` |
 | `EDUMATCHER_VERSION` | *(empty)* | `log-gui` only: the PyPI release of the bundled `pm-log-cli` when `web-apps/log-gui/.wheel/` holds no wheel. `make build-guis` fills that drop box from your checkout by the same rule as `make build`, and empties it for `PYPI=1` or `VERSION=x.y.z` |
 
 
@@ -408,8 +408,8 @@ everything by hand, see
 [Inside the Container Deployment](030-container-deployment-walkthrough.md).
 
 This section is worth reading even if the install "just worked", because the
-one thing that reliably confuses people here — the difference between
-`127.0.0.1` and `0.0.0.0` — appears in three separate places that mean three
+one thing that reliably confuses people here, the difference between
+`127.0.0.1` and `0.0.0.0`, appears in three separate places that mean three
 different things, and only one of them is a security boundary.
 
 ### One compose project, one private network
@@ -459,7 +459,7 @@ flowchart LR
 Two things follow, and both are easy to get wrong:
 
 - **The GUIs do not use the published ports.** Their traffic never leaves the
-  private network. The ports published on your machine exist for *you* — your
+  private network. The ports published on your machine exist for *you*: your
   browser, `curl`, Swagger, the protocol example clients.
 - **Nothing needs `host.docker.internal`.** Older setups pointed the GUIs at
   the host and back in again, which behaved differently on Docker Desktop,
@@ -498,14 +498,14 @@ attach your own ZeroMQ client from the host.
 
 **The service layer is what clients talk to.** All seven gateway processes
 default to `0.0.0.0`, because every practical deployment needs them reachable
-from somewhere else — a sibling GUI container, a student's laptop in a
+from somewhere else: a sibling GUI container, a student's laptop in a
 classroom, a protocol example running on your host.
 
 Each service listener resolves its bind host in this order, first match wins:
 
 | Precedence | Source | Example |
 |---|---|---|
-| 1 | The process's own command-line flag — `--bind` on the five protocol gateways, `--host` on `pm-log-srv` and `pm-api-gwy` | `pm-md-gwy --bind 127.0.0.1` |
+| 1 | The process's own command-line flag: `--bind` on the five protocol gateways, `--host` on `pm-log-srv` and `pm-api-gwy` | `pm-md-gwy --bind 127.0.0.1` |
 | 2 | The `EDUMATCHER_GATEWAY_BIND_HOST` environment variable | `EDUMATCHER_GATEWAY_BIND_HOST=127.0.0.1` |
 | 3 | `bind_address:` (or `host:` for `pm-api-gwy`) in the engine configuration | `bind_address: 10.0.0.5` |
 | 4 | The built-in default | `0.0.0.0` |
@@ -519,9 +519,9 @@ yours to edit.
 
 | Where | Set by | `127.0.0.1` means | `0.0.0.0` means |
 |---|---|---|---|
-| **Published ports** — the host side | `BIND_ADDR` in `.env` | Only this machine can reach the exchange | Anyone on your network can |
-| **Service listeners** — inside the container | default, or `EDUMATCHER_GATEWAY_BIND_HOST`, or `bind_address:` / `host:` | Only processes *in that container* — not even a sibling container | Any container on the Compose network, and anything reaching a published port |
-| **Core plane** — inside the container | default, or `EDUMATCHER_ENGINE_BIND_HOST` / `EDUMATCHER_INDEX_BIND_HOST`; set by `ZMQ=1` | Same: container-internal only | Reachable from the Compose network and publishable |
+| **Published ports**: the host side | `BIND_ADDR` in `.env` | Only this machine can reach the exchange | Anyone on your network can |
+| **Service listeners**: inside the container | default, or `EDUMATCHER_GATEWAY_BIND_HOST`, or `bind_address:` / `host:` | Only processes *in that container*: not even a sibling container | Any container on the Compose network, and anything reaching a published port |
+| **Core plane**: inside the container | default, or `EDUMATCHER_ENGINE_BIND_HOST` / `EDUMATCHER_INDEX_BIND_HOST`; set by `ZMQ=1` | Same: container-internal only | Reachable from the Compose network and publishable |
 
 **Only the first row is a security boundary.** The second and third are inside
 a network namespace that already isolates the container: binding `0.0.0.0`
@@ -532,13 +532,13 @@ LAN is decided entirely by `BIND_ADDR`.
 !!! warning "`BIND_ADDR=0.0.0.0` puts an unauthenticated exchange on your network"
     It is the right setting for a classroom where students connect to the
     instructor's machine. It is the wrong setting on a network you do not
-    control. There is no password on the order-entry gateways — anyone who can
+    control. There is no password on the order-entry gateways: anyone who can
     open the socket can submit orders.
 
 !!! note "On bare metal there is no namespace"
     A `pipx` or Poetry install has no container around it, so a service
     listener on `0.0.0.0` really is on your network. If that is not what you
-    want, export `EDUMATCHER_GATEWAY_BIND_HOST=127.0.0.1` — one variable,
+    want, export `EDUMATCHER_GATEWAY_BIND_HOST=127.0.0.1`: one variable,
     every gateway, no configuration edits. This is a change in default
     behaviour; see the note in `CHANGELOG.md`.
 
@@ -596,13 +596,13 @@ s.on("error", e => console.log("FAIL", e.code));'
 One value cannot be a fixed default. TapeDeck reads historical data,
 and the order book viewer reads everything, through `pm-api-gwy` using the
 credential whose `gateway_id` is `null`. That
-key is **generated per engine configuration** — every bundled example has a
-different one — and it is issued on the `dashboards` gateway instance (port
+key is **generated per engine configuration**, every bundled example has a
+different one, and it is issued on the `dashboards` gateway instance (port
 8081), not the `desk` instance (8080) that carries the trading credentials.
 
 Both start paths therefore run in two phases: bring up the exchange, read the
 key out of the deployed configuration, then start the GUIs with it. If a
-configuration has no such credential the start still succeeds and says so — the
+configuration has no such credential the start still succeeds and says so: the
 TapeDeck's live market-data feed needs no key, only its history panels
 do; the order book viewer, which reads all its data through `pm-api-gwy`, then
 has nothing to show.
@@ -625,7 +625,7 @@ One variable decides where an exchange keeps its state:
 | `<DATA_DIR>/log.db` | `pm-log-srv` | The centralized log |
 | `<DATA_DIR>/stats.db` | `pm-stats` | Statistics and history behind the REST API |
 | `<DATA_DIR>/clearing.db` | `pm-clearing` | Positions and P&L |
-| `<DATA_DIR>/eod.db`, `settlement/`, `backup/` | `pm-eod` | The settlement ledger, the per-day trader statements, and compressed database backups — see [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md) |
+| `<DATA_DIR>/eod.db`, `settlement/`, `backup/` | `pm-eod` | The settlement ledger, the per-day trader statements, and compressed database backups: see [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md) |
 | `<DATA_DIR>/ref_data/roster.yaml` | you (optional) | Which person is behind which gateway, for the statements |
 | `<DATA_DIR>/audit.log`, `audit_index.db` | `pm-audit` | The audit trail and its index |
 | `<DATA_DIR>/gtc_orders.json`, `gtc_combos.json`, `book_stats.json` | `pm-engine` | Resting orders and book state across restarts |
@@ -659,15 +659,15 @@ disk, not inside a container: it survives stop, start, rebuild and update.
 | `deployment/docker/config/` | `make up-all CONFIG=<file>` | As above, for the source-built stack |
 | `deployment/docker/.wheel/` | `make build` | The locally built wheel the image installs from |
 | `deployment/docker/.ssh/` | `make keys` | `authorized_keys` assembled from your `~/.ssh/*.pub`, for `SSH=1` |
-| `/backend-data` (in log-gui and dash-gui) | the `./data:/backend-data:ro` mount | Where the Log Operator Console reads `log.db`, and the operator dashboard `metrics.db` and the deployed configuration — read-only by construction, so neither can write the exchange's files |
+| `/backend-data` (in log-gui and dash-gui) | the `./data:/backend-data:ro` mount | Where the Log Operator Console reads `log.db`, and the operator dashboard `metrics.db` and the deployed configuration: read-only by construction, so neither can write the exchange's files |
 | `log-gui-acks`, `terminal-gui-logs`, `book-gui-logs`, `dash-gui-logs` | Compose named volumes | Log acknowledgements; the terminal's, the order book viewer's and the dashboard's failover logs |
 
 
-## VM bootstrap — a ready-to-run Multipass VM
+## VM bootstrap: a ready-to-run Multipass VM
 
 Use this when you want the fewest assumptions about your host machine. Your
 host needs Multipass and `curl`; Python and EduMatcher are installed inside the
-VM. This mode installs the backend only — the web GUIs are part of the
+VM. This mode installs the backend only: the web GUIs are part of the
 container deployment. Provisioning runs `pm-setup`, so the VM comes up with a
 deployed configuration and `pm-opctl-cli` ready to start the stack.
 
@@ -700,7 +700,7 @@ bash curl_setup_vm.sh --version 0.92.0 --snapshot
 ```
 
 
-## pipx — commands on your own machine
+## pipx: commands on your own machine
 
 Use this when you want to run the processes yourself, one per terminal, which
 is how most of this guide is written.
@@ -933,7 +933,7 @@ Podman network in a trusted zone).
 To remove the GUIs, `./edumatcher.sh uninstall` deletes the containers and
 volumes; the exchange and its data are not touched.
 
-## Poetry checkout — developing EduMatcher
+## Poetry checkout: developing EduMatcher
 
 ```bash
 git clone https://github.com/johan162/EduMatcher.git
@@ -953,16 +953,16 @@ YAML, run `poetry run pm-config-deploy ...`, then restart the processes.
 ## Shell completion
 
 Every `pm-*` command completes its subcommands, options and `choices=`
-values in bash and zsh — `pm-audit-cli ev<Tab>` completes to `events`,
+values in bash and zsh: `pm-audit-cli ev<Tab>` completes to `events`,
 `pm-engine --log-level <Tab>` lists `CRITICAL ERROR WARNING INFO DEBUG`, and
 so on. `pm-help --completion bash|zsh` prints the script; nothing needs to be
 generated by hand.
 
-**Container**: nothing to do — the backend image builds completion in at
+**Container**: nothing to do: the backend image builds completion in at
 image-build time and every interactive `make shell` / `make ssh` session
 already has it.
 
-**pipx or `pip install` into a venv**: add one line to your shell profile —
+**pipx or `pip install` into a venv**: add one line to your shell profile: 
 
 ```bash
 # ~/.bashrc
@@ -975,7 +975,7 @@ command -v pm-help >/dev/null && eval "$(pm-help --completion bash)"
 ```
 
 **Poetry checkout**: the venv is usually not active when your shell profile
-runs, so point at it by its absolute path —
+runs, so point at it by its absolute path: 
 
 ```bash
 # ~/.bashrc
@@ -1006,7 +1006,7 @@ pm-help --completion zsh > ~/.local/share/edumatcher/pm-completion.zsh
 # ~/.zshrc:   eval "$(<~/.local/share/edumatcher/pm-completion.zsh)"
 ```
 
-zsh's own completion system (`compinit`) must already be initialised — the
+zsh's own completion system (`compinit`) must already be initialised: the
 snippets above assume the usual `autoload -Uz compinit && compinit` earlier
 in `~/.zshrc`. Loading the file with `source` instead of `eval` silently
 registers nothing; always use `eval` for the zsh script.
@@ -1015,13 +1015,13 @@ registers nothing; always use `eval` for the zsh script.
 
 ## Where to go next
 
-- [Inside the Container Deployment](030-container-deployment-walkthrough.md) — how the
+- [Inside the Container Deployment](030-container-deployment-walkthrough.md): how the
   container images, compose files, volumes and ports fit together
-- [Quick Start Guide](../../quick-start/part-1-see-it-run/010-what-is-edumatcher.md) — what EduMatcher is, and your
+- [Quick Start Guide](../../quick-start/part-1-see-it-run/010-what-is-edumatcher.md): what EduMatcher is, and your
   first trade
-- [Engine Configuration](../part-2-configure/010-the-configuration-workflow.md) — authoring an
+- [Engine Configuration](../part-2-configure/010-the-configuration-workflow.md): authoring an
   `engine_config.yaml`
-- [Configuration GUI](../part-2-configure/030-config-gui.md) — doing it in the browser instead
-- [Running the Exchange](../part-3-run/010-running-the-exchange.md) — starting processes and
+- [Configuration GUI](../part-2-configure/030-config-gui.md): doing it in the browser instead
+- [Running the Exchange](../part-3-run/010-running-the-exchange.md): starting processes and
   keeping them healthy
-- [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — what each `pm-*` process is for
+- [Processes, Environment and Ports](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): what each `pm-*` process is for

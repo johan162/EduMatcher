@@ -15,12 +15,12 @@
 ## Price and value
 
 A share's **price** is the last price two traders agreed on. Its **value** is
-what the share is really worth — on a real exchange, what the company's
+what the share is really worth, on a real exchange, what the company's
 future earnings are worth today. Nobody knows the value exactly. Some traders
 have a good estimate of it and trade on the difference: they buy when the
 price is below their estimate, sell when it is above. Their orders pull the
-price toward the value. Everyone else — traders who follow momentum, who need
-cash, who simply guess — pushes the price around. The price you see is the
+price toward the value. Everyone else (traders who follow momentum, who need
+cash, who simply guess) pushes the price around. The price you see is the
 outcome of that tug of war, and the process by which it finds the value is
 called **price discovery**.
 
@@ -29,7 +29,7 @@ the value is never revealed. In the simulation it exists: `pm-market-sim`
 keeps a true value for every share and moves it the way company values move.
 You, as the instructor, can see it; the students cannot; the AI traders that
 trade on value see it through errors of their own. So you can watch the gap
-between price and value open and close — and show it to a class after the
+between price and value open and close, and show it to a class after the
 fact.
 
 ## How the values move
@@ -65,8 +65,8 @@ started, one day in twenty more than ±4 %; across the 300 shares, about 15
 jump somewhere every day.
 
 **Shares move together.** Two shares in the same sector move together with a
-correlation of about `beta_market² + beta_sector²` — 0.56 for two technology
-shares — and two shares in different sectors with about the product of their
+correlation of about `beta_market² + beta_sector²` (0.56 for two technology
+shares), and two shares in different sectors with about the product of their
 market betas, around 0.3. A bad day for the market is a bad day for most
 shares; a bad day for energy is a bad day for all 16 energy shares.
 
@@ -76,14 +76,14 @@ variance) right after the open and before the close as at midday, averaging
 one day's worth over the day.
 
 **Only during trading.** The values move only while the exchange trades
-continuously — not in the auctions, not at night. The night's move arrives
+continuously, not in the auctions, not at night. The night's move arrives
 in one step when the market reopens, so the opening auction has a new value
 to find.
 
 !!! note "Where the values start"
     On the first day each share's value starts at the engine's previous
     close, or, on a brand-new exchange, at the share's last price in the
-    configuration — so price and value start equal. From then on
+    configuration, so price and value start equal. From then on
     `pm-market-sim` saves the values every 10 seconds
     (`market_sim_state.json`) and continues from them after any restart.
 
@@ -92,20 +92,20 @@ to find.
 | Pulls the price toward the value | Pushes it away |
 |---|---|
 | `MM01`, the market maker: every second it moves its own price 30 % of the remaining way to the value (`--anchor-sim 0.3`) and re-quotes around it | `noise-retail`, `market-taker`, `iceberg-seller`: orders in random directions |
-| 22 `value-investor`s: buy when the price is more than 0.4 % below their view of the value, sell when above | `trend-follower`s and `scalper`s: buy what rose, sell what fell — they amplify moves |
+| 22 `value-investor`s: buy when the price is more than 0.4 % below their view of the value, sell when above | `trend-follower`s and `scalper`s: buy what rose, sell what fell; they amplify moves |
 | 8 `institutional`s: the same with a 0.6 % threshold, in big orders worked over three minutes | `contrarian`s and `auction-player`s: fade moves; they pull toward the recent *price*, not the value |
 | | Every value trader's own error: each sees the value through a bias of its own (about ±1 %) |
 
 The value traders do not see the value exactly. Each one has, per share, a
 persistent error drawn at random (standard deviation 1 % for value
 investors, 0.8 % for institutions) and redrawn now and then. That is why two
-value traders disagree about a price, and trade with each other — and why the
+value traders disagree about a price, and trade with each other, and why the
 market as a whole has a better estimate of the value than any single trader.
 
 ## How close does the market get?
 
-The yardstick is the gap `ln(price / value)` — for small gaps the same as
-the percentage difference — across all 300 shares, summarised as its root
+The yardstick is the gap `ln(price / value)`, for small gaps the same as
+the percentage difference, across all 300 shares, summarised as its root
 mean square (RMS). Measured on the `s300-sim` set-up at real speed
 (release 0.92.0 with the shipped defaults (budget 156), the exchange limited to two CPU cores, a fresh data directory for each run), minute by minute from the fifth to the
 thirteenth minute of continuous trading:
@@ -121,8 +121,8 @@ fastest. Over a whole trading day at `EM_SPEED=24` the RMS gap was about
 0.4 %.
 
 In other words half the prices sit within a few hundredths of a percent of
-their value, and a handful of shares — usually ones that just jumped, or a
-thinly traded one — are a percent or two away; those few make up most of the
+their value, and a handful of shares (usually ones that just jumped, or a
+thinly traded one) are a percent or two away; those few make up most of the
 RMS. The gap is what keeps the value
 traders busy: if it were zero, they would have nothing to trade.
 
@@ -233,6 +233,6 @@ anchored one. Either anchor the market maker or stop it;
 
 ## See also
 
-- [News and Rumours](040-news-and-rumours.md) — the other way values move
-- [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md) — the reference: the formula, the sockets, `--init`
-- [How the AI Traders Decide](../../participant-guide/part-4-automated-trading/020-how-the-bots-decide.md) — the `value` strategy in detail
+- [News and Rumours](040-news-and-rumours.md): the other way values move
+- [The Market Model](../../operator-market/part-2-measure-and-close/090-market-model.md): the reference: the formula, the sockets, `--init`
+- [How the AI Traders Decide](../../participant-guide/part-4-automated-trading/020-how-the-bots-decide.md): the `value` strategy in detail

@@ -21,7 +21,7 @@
 
 ## What this page covers
 
-**P&L** stands for **Profit and Loss** — the running tally of how much money
+**P&L** stands for **Profit and Loss**: the running tally of how much money
 each trader has made or lost. **Clearing** in an exchange context follows
 executed trades, establishes the participants' obligations and records
 their positions and transaction history.
@@ -37,8 +37,8 @@ EduMatcher v2 uses a **two-component clearing system**:
 
 | Component | Role |
 |-----------|------|
-| `pm-clearing` | Long-running subscriber — reads every `trade.executed` event, maintains in-memory positions and P&L, and writes batched results to `clearing.db` (SQLite) |
-| `pm-clearing-cli` | One-shot query tool — reads from `clearing.db` and prints human-friendly or machine-readable output without SQL |
+| `pm-clearing` | Long-running subscriber: reads every `trade.executed` event, maintains in-memory positions and P&L, and writes batched results to `clearing.db` (SQLite) |
+| `pm-clearing-cli` | One-shot query tool: reads from `clearing.db` and prints human-friendly or machine-readable output without SQL |
 
 
 ## Starting the clearing process
@@ -51,7 +51,7 @@ No arguments are required. The process connects to the engine's PUB socket
 (port 5556), creates or opens `data/clearing.db`, and begins tracking P&L. It
 also binds a health socket (`127.0.0.1:5563` by default) that answers
 [`pm-clearing-cli health`](#health-process-liveness-and-database-health) pings.
-It can be started before or after trading begins — it will pick up all trades
+It can be started before or after trading begins: it will pick up all trades
 from the moment it subscribes.
 
 **Warm start on restart.** If `clearing.db` already contains positions,
@@ -132,7 +132,7 @@ pm-clearing [OPTIONS]
     the `daily`/`dates` verbs, and the EOD row) based on the calendar day of
     its timestamp in the deployed config's `locale.session_timezone`. The
     default is `Europe/Stockholm`. Set it to the exchange's local timezone so
-    an evening session — or any session that straddles 00:00 UTC — stays in
+    an evening session, or any session that straddles 00:00 UTC, stays in
     a single `trade_date` bucket instead of being split across two days.
 
 ### What pm-clearing subscribes to
@@ -153,13 +153,13 @@ rather than gracefully shut down), position data is still complete.
 
 !!! note "Gateway lifecycle is read from the PUB broadcasts"
     `system.gateway_connect` / `system.gateway_disconnect` are **gateway → engine**
-    messages on the engine's PULL socket — they are never seen by a PUB
+    messages on the engine's PULL socket: they are never seen by a PUB
     subscriber. The engine broadcasts the corresponding lifecycle events on PUB
     as `system.gateway_auth.{id}` (on connect) and `system.gateway_bye.{id}`
     (on disconnect), and `pm-clearing` records sessions from those. The inbound
     topic names are still accepted for direct-injection tooling and tests.
 
-#### `system.eod` — end-of-day finalisation
+#### `system.eod`: end-of-day finalisation
 
 On receipt, `pm-clearing`:
 
@@ -167,17 +167,17 @@ On receipt, `pm-clearing`:
    and 5-second thresholds.
 2. Applies EOD **mark-to-market**. The `system.eod` message carries a list of
    `book.snapshot()` dicts, so `pm-clearing` reads each book's `last_price`
-   (a display price) — or the top-of-book `bids[0]`/`asks[0]` mid when no trade
-   occurred — and converts it to integer ticks with `to_ticks(...)` to update
+   (a display price), or the top-of-book `bids[0]`/`asks[0]` mid when no trade
+   occurred, and converts it to integer ticks with `to_ticks(...)` to update
    `mark_price` and `unrealized_pnl` in every open position.
 3. Writes the re-marked positions to `gateway_symbol_positions` only.
    `gateway_daily_summary.end_unrealized_pnl` is **not** touched by the EOD
-   pass — it keeps the value from the last trade flush.
+   pass: it keeps the value from the last trade flush.
 4. Inserts an `EOD` sentinel row into `session_events` with the timestamp and
    the mark prices applied (in ticks). This lets `pm-clearing-cli eod` report
    exact session-close times.
 
-#### `system.gateway_auth.{id}` / `system.gateway_bye.{id}` — gateway lifecycle
+#### `system.gateway_auth.{id}` / `system.gateway_bye.{id}`: gateway lifecycle
 
 On an **accepted connect** (`system.gateway_auth.{id}` with `accepted=true`),
 `pm-clearing` inserts a row into `gateway_sessions` recording `gateway_id` and
@@ -187,13 +187,13 @@ the disconnect reason, and immediately force-flushes the entire trade buffer (no
 trades) so no fill is lost before the engine processes its order
 cancellations.
 
-#### `session.state` — session phase transitions
+#### `session.state`: session phase transitions
 
 On receipt, `pm-clearing` inserts a `PHASE` row into `session_events` recording
 the new state and the previous state (e.g. `CONTINUOUS` → `CLOSING_AUCTION`),
 stamped with the engine's time of the change (the broadcast's `ts_ns`, the same
-clock as the trades), not the time `pm-clearing` received it. This is purely informational — it does not affect P&L, positions, or the EOD
-mark — and gives `session_events` a running record of every phase transition
+clock as the trades), not the time `pm-clearing` received it. This is purely informational (it does not affect P&L, positions, or the EOD
+mark) and gives `session_events` a running record of every phase transition
 the engine went through during the session. See [`session_events`](#session_events)
 below for the full event-type reference, including which types are (and are not)
 surfaced by `pm-clearing-cli`.
@@ -358,7 +358,7 @@ otherwise be invisible to the end-of-day settlement
 It is written when the session reaches `CLOSED` (after the buffered trades are
 flushed) and on `system.eod` when the engine shuts down gracefully (with
 sessions, only from `CLOSED`), replacing
-that date's rows — **unless the date's snapshot is final**: the date's latest
+that date's rows, **unless the date's snapshot is final**: the date's latest
 session phase is `CLOSED`, the market was open earlier that day, and a snapshot
 exists. A final snapshot is the real
 close and may already be settled, so neither a shutdown nor the `CLOSED` an
@@ -440,7 +440,7 @@ This is recalculated on every fill that increases an existing position.
 
 ## Realized P&L
 
-**Realized P&L** is profit or loss that is locked in — it comes from trades
+**Realized P&L** is profit or loss that is locked in: it comes from trades
 that **reduce** your position.
 
 **Closing a long position (via SELL):**
@@ -492,9 +492,9 @@ or who are puzzled by how cross-zero trades work internally.
 
 A position is EduMatcher's record of three things for every `(gateway_id, symbol)` pair:
 
-1. **How many units are currently held** (`net_qty`) — positive means long (you own them), negative means short (you owe them), zero means flat (no exposure).
-2. **At what blended price they were acquired** (`avg_cost`) — the VWAP of all fills that built the current open position.
-3. **How much profit has already been locked in** (`realized_pnl`) — gains and losses from fills that *reduced* the position.
+1. **How many units are currently held** (`net_qty`): positive means long (you own them), negative means short (you owe them), zero means flat (no exposure).
+2. **At what blended price they were acquired** (`avg_cost`): the VWAP of all fills that built the current open position.
+3. **How much profit has already been locked in** (`realized_pnl`): gains and losses from fills that *reduced* the position.
 
 Every `trade.executed` message produces exactly two fill applications: one crediting the buyer's gateway and one crediting the seller's. Each application runs through the same position-update logic described below.
 
@@ -514,7 +514,7 @@ There are four things that can happen when a fill is applied to a position:
 
 When `net_qty = 0`, the position is flat and any fill simply opens it.
 
-**Example — BUY 10 @ 100:**
+**Example: BUY 10 @ 100:**
 
 ```
 Before:  net_qty = 0,  avg_cost = 0.00,  realized_pnl = 0
@@ -530,9 +530,9 @@ Nothing is realized here. You now own 10 units at an average cost of 100.
 
 ### Adding to an existing position (VWAP update)
 
-When a fill is in the **same direction** as the current position — buying while already long, or selling while already short — the position grows and `avg_cost` is recalculated as a volume-weighted average.
+When a fill is in the **same direction** as the current position (buying while already long, or selling while already short) the position grows and `avg_cost` is recalculated as a volume-weighted average.
 
-**Example — BUY 10 @ 110 (already long 10 @ 100):**
+**Example: BUY 10 @ 110 (already long 10 @ 100):**
 
 ```
 Before:  net_qty = +10,  avg_cost = 100.00
@@ -554,10 +554,10 @@ and 10 bought at 110.
 
 When a fill **opposes** the current position but does not exceed it in
 size, the position shrinks. P&L is realized on the closed portion only.
-`avg_cost` is **not** changed — it reflects your entry basis and stays fixed
+`avg_cost` is **not** changed: it reflects your entry basis and stays fixed
 until you either go flat or cross zero.
 
-**Example — SELL 5 @ 115 (long 20 @ 105):**
+**Example: SELL 5 @ 115 (long 20 @ 105):**
 
 ```
 Before:  net_qty = +20,  avg_cost = 105.00,  realized_pnl = 0
@@ -575,7 +575,7 @@ After:   net_qty = +15,  avg_cost = 105.00,  realized_pnl = 50
 
 The $50 is now permanent regardless of what price does next.
 
-**Full close — SELL 15 @ 115 (long 15 @ 105):**
+**Full close: SELL 15 @ 115 (long 15 @ 105):**
 
 ```
 close_qty = min(15, 15) = 15
@@ -596,7 +596,7 @@ track an entry basis against.
 
 **Cross-zero** happens when a single fill is large enough to close the entire
 existing position *and* still have excess quantity left over, which opens a
-new position on the **opposite** side — all in one step.
+new position on the **opposite** side: all in one step.
 
 Think of it as two things happening at once:
 
@@ -609,7 +609,7 @@ Think of it as two things happening at once:
 Before:  net_qty = +15,  avg_cost = 105.00,  realized_pnl = 0
 ```
 
-**Step 1 — how much closes the long?**
+**Step 1: how much closes the long?**
 
 ```
 open_qty  = abs(+15) = 15
@@ -617,20 +617,20 @@ close_qty = min(25, 15) = 15    ← only 15 units can close a 15-unit long
 excess    = 25 − 15 = 10        ← these 10 open a new short
 ```
 
-**Step 2 — realize P&L on the closed portion:**
+**Step 2: realize P&L on the closed portion:**
 
 ```
 realized_delta = (fill_price − avg_cost) × close_qty
                = (115 − 105) × 15 = 150
 ```
 
-**Step 3 — update net_qty:**
+**Step 3: update net_qty:**
 
 ```
 net_qty = +15 + (−25) = −10    ← positive → zero → negative: crossed zero
 ```
 
-**Step 4 — the position flipped sides, so reset avg_cost to the fill price:**
+**Step 4: the position flipped sides, so reset avg_cost to the fill price:**
 
 ```
 avg_cost = 115.00    ← entry cost of the new 10-unit short
@@ -664,7 +664,7 @@ The mirror image applies when crossing zero from a short position.
 Before:  net_qty = −20,  avg_cost = 108.00,  realized_pnl = 0
 ```
 
-**Step 1 — how much closes the short?**
+**Step 1: how much closes the short?**
 
 ```
 open_qty  = abs(−20) = 20
@@ -672,7 +672,7 @@ close_qty = min(30, 20) = 20
 excess    = 30 − 20 = 10
 ```
 
-**Step 2 — realize P&L on the short close:**
+**Step 2: realize P&L on the short close:**
 
 ```
 realized_delta = (avg_cost − fill_price) × close_qty
@@ -682,13 +682,13 @@ realized_delta = (avg_cost − fill_price) × close_qty
 For a short, falling price is profit, so the formula subtracts in the
 opposite order: `avg_cost − fill_price`.
 
-**Step 3 — update net_qty:**
+**Step 3: update net_qty:**
 
 ```
 net_qty = −20 + 30 = +10    ← negative → zero → positive: crossed zero
 ```
 
-**Step 4 — reset avg_cost for new long:**
+**Step 4: reset avg_cost for new long:**
 
 ```
 avg_cost = 105.00
@@ -714,14 +714,14 @@ first, then reads the resulting sign to decide what happened:
 | SELL 15 (full close) | 0 | zero → first `if net_qty == 0` branch fires | avg_cost reset to 0 |
 | SELL 25 (cross-zero) | −10 | negative and fill was SELL → **match** | avg_cost reset to fill price |
 
-The sign check reads: *"after the update, does `net_qty` agree with the fill direction?"* The only way that can be true when entering the reduce/close branch is if the fill exceeded the open quantity — i.e., it crossed zero.
+The sign check reads: *"after the update, does `net_qty` agree with the fill direction?"* The only way that can be true when entering the reduce/close branch is if the fill exceeded the open quantity: i.e., it crossed zero.
 
 Checking **after** the update is intentional and precise. Before the update, the position is on the opposing side by definition (that is the condition that got us into this branch). After the update, a sign that agrees with the fill direction is the unambiguous fingerprint of a cross-zero event.
 
 
 ### Unrealized P&L after every fill
 
-After every fill — regardless of outcome — unrealized P&L is recalculated:
+After every fill, regardless of outcome, unrealized P&L is recalculated:
 
 $$
 \text{unrealized} = \text{net\_qty} \times (\text{mark\_price} - \text{avg\_cost})
@@ -762,7 +762,7 @@ exchange host can do. As a participant you read the same ledger through the
 API gateway, with your own API key: every `/clearing` route that returns
 gateway rows answers with **your gateway's rows only**. Leave out `gateway`
 and you are scoped to yourself; name another gateway (or the `EXCHANGE`
-account) and the answer is `403 SCOPE_DENIED` — you are never silently given
+account) and the answer is `403 SCOPE_DENIED`: you are never silently given
 your own rows instead. A read-only key reads no clearing data.
 
 | Route | What you get |
@@ -854,7 +854,7 @@ themselves do not accept them.
 | `rebuild` | pm-audit's trail → a new database | Replays every `trade.executed` from the audit trail into a **new** `clearing.db` and lists the positions that differ from the live one (exit 0 none, 3 some, 1 refused); the live file is only read. See [Repairing `clearing.db`](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#repairing-clearingdb-after-a-feed-gap) | `--from-audit DATA_DIR`, `--output PATH` |
 
 
-### gateways — live gateway P&L totals
+### gateways: live gateway P&L totals
 
 Returns the cumulative P&L and net position for every gateway that has traded. A clearing house uses this as the **top-level risk snapshot**: it answers "who is exposed and by how much" in a single query, without needing to filter by symbol or date.
 
@@ -887,7 +887,7 @@ Output fields: `gateway_id`, `realized_pnl_total`, `unrealized_pnl_total`,
     are raw share counts and are not scaled.
 
 
-### positions — current positions by gateway and symbol
+### positions: current positions by gateway and symbol
 
 Returns the full live position state for every `(gateway, symbol)` key. A clearing house uses this to **drill into the detail behind a gateway's aggregate P&L**: it shows exact quantities, average cost, mark price, and the breakdown between buy-side and sell-side notional, which is the starting point for any margin or exposure calculation.
 
@@ -914,13 +914,13 @@ pm-clearing-cli --format csv positions > positions.csv
 Output fields include `net_qty`, `avg_cost`, `mark_price`, `tick_decimals`,
 `realized_pnl`, `unrealized_pnl`, buy/sell quantities and notionals.
 
-Price-derived fields in CLI output — including `avg_cost`, which renders in the
-same display units as `mark_price` — are normalized using each row's
+Price-derived fields in CLI output (including `avg_cost`, which renders in the
+same display units as `mark_price`) are normalized using each row's
 `tick_decimals` (table, JSON, and CSV formats). Use `--raw-output` to see the
 underlying tick-unit values instead.
 
 
-### pnl — realized/unrealized/total P&L
+### pnl: realized/unrealized/total P&L
 
 Returns a focused P&L view without the quantity and notional detail of `positions`. A clearing house uses this as a **daily P&L report**: compliance and risk officers can see at a glance which gateways or symbols are profitable, which are running losses, and whether unrealized exposure is within acceptable bounds.
 
@@ -942,7 +942,7 @@ pm-clearing-cli pnl --symbol MSFT
 ```
 
 
-### daily — daily rollup summaries
+### daily: daily rollup summaries
 
 Returns per-day aggregates for every `(gateway, symbol)` key, including end-of-day position snapshots. A clearing house uses this for **day-end reconciliation and settlement records**: it provides the official closing quantities, average costs, and P&L figures that feed downstream reporting, fee calculation, and regulatory filings.
 
@@ -970,7 +970,7 @@ pm-clearing-cli --format json daily --date 2026-07-05 > daily_2026-07-05.json
 ```
 
 
-### trades — raw trade events
+### trades: raw trade events
 
 Returns the append-only trade fact log exactly as captured from the engine. A clearing house uses this as the **primary audit and investigation tool**: it provides an immutable, timestamped record of every matched fill, which is the source of truth for dispute resolution, trade reconstruction, and regulatory trade reporting.
 
@@ -1001,7 +1001,7 @@ The `trades` verb includes `tick_decimals`; `price` is rendered in display
 units using that precision for all output formats.
 
 
-### exposure — net and gross notional exposure
+### exposure: net and gross notional exposure
 
 Returns net and gross notional exposure ranked by size. A clearing house uses this for **real-time risk concentration monitoring**: large gross notional positions signal potential margin pressure, while a high gross-to-net ratio indicates a participant is running offsetting positions that could unwind rapidly.
 
@@ -1030,7 +1030,7 @@ Allowed `--sort` values: `gross_notional`, `net_notional`, `realized_pnl`,
 `unrealized_pnl`, `total_pnl`
 
 
-### symbols — symbol-level clearing totals
+### symbols: symbol-level clearing totals
 
 Aggregates all gateways together to show exchange-wide traded volume, notional, and open interest per symbol. A clearing house uses this for **market-level overview and settlement totalling**: it answers which instruments drove the most activity and identifies symbols with large aggregate open positions that may carry overnight risk.
 
@@ -1057,7 +1057,7 @@ Allowed `--sort` values: `symbol`, `traded_qty`, `traded_notional`,
 `realized_pnl`, `open_net_qty`
 
 
-### dates — available trading dates
+### dates: available trading dates
 
 Lists every date for which clearing data exists in the DB. A clearing house uses this as an **index for date-range reporting**: before running a `daily` or `trades` query over a period, use `dates` to confirm which days have data and, with `--with-totals`, to get a quick exchange-wide volume summary per day without querying the full trade log.
 
@@ -1085,15 +1085,15 @@ pm-clearing-cli dates --from 2026-07-01 --to 2026-07-05 --with-totals
 ```
 
 
-### health — process liveness and database health
+### health: process liveness and database health
 
 Checks that `pm-clearing` is alive and actually processing messages. A
 clearing house uses this as a **liveness and monitoring check**: it detects a
 stalled or dead clearing process before it causes a gap in positions and P&L.
 By default two fast checks run:
 
-- **Process** — a `pm-clearing` process is running (found with `pgrep`).
-- **ZMQ ping** — `pm-clearing` answers a ping on its health socket (port
+- **Process**: a `pm-clearing` process is running (found with `pgrep`).
+- **ZMQ ping**: `pm-clearing` answers a ping on its health socket (port
   `5563`) with its current UTC time. The reply comes from the clearing
   process's own receive loop, so it proves the loop is running, not just that
   the process exists.
@@ -1128,7 +1128,7 @@ health: OK
 ```
 
 With `--extended --verbose` the report ends with the checks performed and the
-database metadata — the row counts and freshness figures earlier versions of
+database metadata: the row counts and freshness figures earlier versions of
 `health` printed as a table row:
 
 ```text
@@ -1161,13 +1161,13 @@ where `pm-clearing` binds it, and `EDUMATCHER_ENGINE_HOST` /
 `EDUMATCHER_CLEARING_HEALTH_PORT` to change where `pm-clearing-cli` connects.
 
 
-### reconcile — verify aggregate consistency (buy and sell sides)
+### reconcile: verify aggregate consistency (buy and sell sides)
 
-Cross-checks raw `trade_events` fact totals against the pre-computed aggregates in `gateway_daily_summary` for both the buy side and the sell side. A clearing house uses this as a **data integrity gate**: it should return zero rows on a healthy DB, and any discrepancy identifies exactly which date, gateway, symbol, and direction has diverged — pointing directly to the rows that need investigation.
+Cross-checks raw `trade_events` fact totals against the pre-computed aggregates in `gateway_daily_summary` for both the buy side and the sell side. A clearing house uses this as a **data integrity gate**: it should return zero rows on a healthy DB, and any discrepancy identifies exactly which date, gateway, symbol, and direction has diverged: pointing directly to the rows that need investigation.
 
 The comparison is a **full outer** one: it is driven by the union of keys on
 *both* sides, so a `(date, gateway, symbol)` key that exists only in the
-summaries — the shape produced when every raw row for a key is lost — is
+summaries, the shape produced when every raw row for a key is lost, is
 reported rather than being invisible. Because `prune` removes raw rows while
 keeping summaries, pass `--retention-days` (matching the `pm-clearing`
 retention window) to ignore dates older than the raw-retention window and avoid
@@ -1207,9 +1207,9 @@ pm-clearing-cli --format json reconcile
 ```
 
 
-### sessions — gateway connection and disconnection history
+### sessions: gateway connection and disconnection history
 
-Returns the timeline of every gateway connection recorded by `pm-clearing` from the engine's `system.gateway_auth` (accepted connect) and `system.gateway_bye` (disconnect) broadcasts. A clearing house uses this for **participant access auditing**: it establishes exactly when each participant was active, how long they were connected, and whether a disconnect was clean or forced — context that is essential when investigating missing trades or unexpected position changes.
+Returns the timeline of every gateway connection recorded by `pm-clearing` from the engine's `system.gateway_auth` (accepted connect) and `system.gateway_bye` (disconnect) broadcasts. A clearing house uses this for **participant access auditing**: it establishes exactly when each participant was active, how long they were connected, and whether a disconnect was clean or forced: context that is essential when investigating missing trades or unexpected position changes.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
@@ -1250,7 +1250,7 @@ timezone (the one `pm-clearing` recorded), not its UTC date, so `--from` and
     history going forward.
 
 
-### eod — end-of-day sentinel events
+### eod: end-of-day sentinel events
 
 Returns the end-of-day sentinel rows written to `session_events` when `pm-clearing` receives `system.eod` from a graceful engine shutdown. A clearing house uses this to **confirm official session close and validate end-of-day marks**: it answers exactly when the day closed, which mark prices were applied to all open positions at that moment, and provides the authoritative reference point for overnight P&L, margin calls, and daily settlement statements.
 
@@ -1292,7 +1292,7 @@ print('AAPL EOD mark:', marks.get('AAPL', 'n/a'))
     no EOD row is written and the positions retain the last intraday mark.
 
 
-### gaps — trades pm-clearing never received
+### gaps: trades pm-clearing never received
 
 Returns the `GAP` rows `pm-clearing` writes to `session_events` when the
 engine's trade numbering jumps: trades between `last_seq` and `next_seq` were
@@ -1321,7 +1321,7 @@ sequence, zero-padded (`000042-000000101` is run 42, trade 101), so the missing
 trades can be looked up in `pm-stats-cli trades` or `pm-audit-cli trades`.
 
 
-### snapshots — positions as they stood at each close
+### snapshots: positions as they stood at each close
 
 Returns the rows of `position_close_snapshot`: every position at the moment the
 session closed, valued at the closing price. This is the data the end-of-day
@@ -1350,7 +1350,7 @@ pm-clearing-cli snapshots --gateway GW_BOB --from 2026-11-01
 Output fields: `trade_date`, `gateway_id`, `symbol`, `net_qty`, `mark_price`,
 `tick_decimals`, `realized_pnl`, `unrealized_pnl` (cumulative since the start).
 
-### prune — remove old raw trade events
+### prune: remove old raw trade events
 
 Deletes `trade_events` rows older than the given number of days. It does not run `VACUUM`, so the file does not shrink until you run `sqlite3 clearing.db VACUUM` yourself. A clearing house uses this for **storage lifecycle management**: raw fill records accumulate indefinitely; periodic pruning keeps the DB file at a manageable size while preserving all aggregate tables (`gateway_daily_summary`, `gateway_symbol_positions`) that hold the long-running reporting value beyond the raw-event window.
 
@@ -1382,7 +1382,7 @@ pm-clearing-cli prune --dry-run
     rarely needed. Use `--dry-run` first if you are uncertain.
 
 
-## Clearing cookbook — common questions and answers
+## Clearing cookbook: common questions and answers
 
 ### "What is our live P&L right now?"
 
@@ -1441,7 +1441,7 @@ pm-clearing-cli health --extended --verbose
 The first command tells you whether `pm-clearing` is running and its receive
 loop still answers. The second also shows `last flush`: if it is more than a few
 minutes stale during active trading, `pm-clearing` may be alive but no longer
-receiving trades — check that the engine is up.
+receiving trades: check that the engine is up.
 
 ### "What was the official EOD mark for AAPL yesterday?"
 
@@ -1471,7 +1471,7 @@ pm-clearing-cli sessions --from 2026-07-05
 pm-clearing-cli sessions --connected-only
 ```
 
-### "Why does TRADER07 have no trades today — was it ever connected?"
+### "Why does TRADER07 have no trades today: was it ever connected?"
 
 Run the session history first:
 
@@ -1519,7 +1519,7 @@ pm-clearing-cli pnl  # reads morning/clearing.db
 
 ## Notes
 
-- P&L figures are **gross of transaction costs** — no fees or commissions are
+- P&L figures are **gross of transaction costs**: no fees or commissions are
   deducted.
 - Bilateral netting (netting across multiple gateways controlled by the same
   participant) is not supported; P&L is tracked per individual gateway ID.
@@ -1534,7 +1534,7 @@ pm-clearing-cli pnl  # reads morning/clearing.db
   double-counts a position; the archive and positions always agree.
 - `pm-clearing` raises durable integrity alarms in `session_events`: a `GAP`
   row when the engine trade-id sequence jumps forward (the PUB feed dropped
-  trades — they cannot be recovered without a replay feed, but the loss is no
+  trades: they cannot be recovered without a replay feed, but the loss is no
   longer silent). A re-sent trade id is ignored by the archive without an alarm.
 - `session_events` and `gateway_sessions` are populated only if `pm-clearing`
   is running at the time the corresponding messages arrive. A hard engine kill
@@ -1555,17 +1555,17 @@ pm-clearing-cli pnl  # reads morning/clearing.db
 
 **In this book:**
 
-- [Order Types](../part-2-orders/020-order-types.md) — which order types produce fills
+- [Order Types](../part-2-orders/020-order-types.md): which order types produce fills
 
 **Operator's Guide:**
 
-- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) — `pm-stats-cli` for market data queries
-- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) — `pm-audit-cli` for querying the full event log
+- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md): `pm-stats-cli` for market data queries
+- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md): `pm-audit-cli` for querying the full event log
 
 **Reference Manual:**
 
-- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) — how `pm-clearing` connects to the engine
+- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md): how `pm-clearing` connects to the engine
 
 **Protocols and Clients:**
 
-- [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — `trade.executed` fields consumed by `pm-clearing`
+- [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md): `trade.executed` fields consumed by `pm-clearing`

@@ -41,7 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment
 cd ~/.edumatcher-sim
 ```
 
-Everything lands in `~/.edumatcher-sim` — a compose file, a `.env`, the
+Everything lands in `~/.edumatcher-sim`: a compose file, a `.env`, the
 control script `edumatcher.sh`, and `./data` where the exchange writes. There
 is nothing installed anywhere else; delete the directory and it is gone.
 
@@ -113,10 +113,10 @@ simulation: `mm-bot`, `market-sim` and `ai-swarm`.
 | **terminal-gui** | <http://localhost:8090> | A market-data terminal: watchlists, quotes, charts, the news |
 | **book-gui** | <http://localhost:8094> | One symbol's order book, level by level, live |
 | **log-gui** | <http://localhost:8091> | The log of every process, searchable |
-| **trader-gui** | <http://localhost:8093> | A trading screen — log in as a student desk |
+| **trader-gui** | <http://localhost:8093> | A trading screen: log in as a student desk |
 | **dash-gui** | <http://localhost:8095> | The exchange's health: every process, trading activity, participants and events |
-| **clearing-gui** | <http://localhost:8096> | Positions, P&L, trades and EOD settlement per participant — log in with a desk's key (read-only) |
-| **audit-gui** | <http://localhost:8097> | Review the recorded session: evidence banner, depth heatmap, order lifelines and each order's story — ADMIN key (`OPS01`) only, read-only |
+| **clearing-gui** | <http://localhost:8096> | Positions, P&L, trades and EOD settlement per participant: log in with a desk's key (read-only) |
+| **audit-gui** | <http://localhost:8097> | Review the recorded session: evidence banner, depth heatmap, order lifelines and each order's story: ADMIN key (`OPS01`) only, read-only |
 
 The trader-gui asks for an API key. The simulation's desks and their keys:
 
@@ -207,8 +207,8 @@ To go back to real hours:
 ./edumatcher.sh start    # start again where it left off
 ```
 
-Everything the exchange has recorded — trades, statistics, logs, the model's
-values, the traders' daily results — is in `~/.edumatcher-sim/data` and
+Everything the exchange has recorded (trades, statistics, logs, the model's
+values, the traders' daily results) is in `~/.edumatcher-sim/data` and
 survives `stop`. With Docker the containers start again on their own after a
 reboot (`restart: unless-stopped`); Podman does not start containers at boot
 by default, so if `./edumatcher.sh status` shows nothing after a reboot, run
@@ -250,7 +250,7 @@ it. If you only read one more chapter, read
 
 | You see | Do |
 |---|---|
-| `pull access denied` or `manifest unknown` | The image for that version is not published yet: pin one that is with `--version <version>`, or build it — [The Simulation Container](../part-3-run-it/110-the-simulation-container.md#building-the-image-yourself) |
+| `pull access denied` or `manifest unknown` | The image for that version is not published yet: pin one that is with `--version <version>`, or build it, [The Simulation Container](../part-3-run-it/110-the-simulation-container.md#building-the-image-yourself) |
 | `port is already allocated`, or `start` refuses because another install's container exists | Another EduMatcher stack (or anything else) holds 5560–5600, 8080–8082 or 8090–8097. Stop it first (`./edumatcher.sh stop` in its folder); only one stack can run at a time |
 | The process table shows `dead` | Wait a minute: the container restarts dead processes once a minute. If it stays dead, see [Troubleshooting](../part-4-watch-and-teach/160-troubleshooting-and-faq.md) |
 | No trading during the day | The trading hours are Stockholm's, whatever your own clock says, and Swedish holidays are closed. `./edumatcher.sh shell date` shows the time in Stockholm; or use [See a trading day now](#see-a-trading-day-now) |
