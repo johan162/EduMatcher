@@ -3,7 +3,7 @@
 !!! note "Learning objectives"
     After this chapter you will know:
 
-    - what each of the seven browser applications is for
+    - what each of the eight browser applications is for
     - how to log in to the Trading GUI with an API key, and where to find one
     - how to place the same kind of order from the browser that you typed in
       the trader console
@@ -16,9 +16,9 @@ with `--guis`, as described in
 run the `pm-*` commands below directly instead of through
 `./edumatcher.sh shell`.
 
-## Seven windows on one exchange
+## Eight windows on one exchange
 
-All seven applications talk to the same running exchange, so anything you do
+All eight applications talk to the same running exchange, so anything you do
 in one — or in a `pm-alf-console` — shows up in the others within a second.
 
 | Address | Application | Read-only? | Use it to… |

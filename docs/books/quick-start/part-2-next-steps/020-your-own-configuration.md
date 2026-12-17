@@ -101,6 +101,14 @@ plain words. A clean run ends with:
 Verdict:  ✓ OK — no issues found
 ```
 
+Above the verdict the verifier lists what it noticed. For the configuration
+generated above it prints four `INFO` advisories, for example:
+
+```text
+[C009] INFO  sessions_enabled is false and no schedule is configured. The exchange will start in CONTINUOUS state immediately.
+  → This is the expected setup for simple or always-on deployments. No action required unless you want session-based trading phases.
+```
+
 Warnings and advisories are fine to leave alone at this stage; **errors** must
 be fixed, because the engine will refuse to start. Running the verifier every
 time is much faster than finding a problem when the engine will not start.

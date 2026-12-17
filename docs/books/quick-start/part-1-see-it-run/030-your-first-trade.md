@@ -350,6 +350,9 @@ in that queue, just as on real exchanges:
 
 Here the price changed, so the order lost its priority.
 
+The amended bid (30 at 149.00) is still resting in the book; you leave it
+there for the next step.
+
 ## Step 11 — Send a market order
 
 A **market order** has no price: it says *"buy (or sell) now, at the best
@@ -367,6 +370,7 @@ NEW|SYM=AAPL|SIDE=BUY|TYPE=MARKET|QTY=100
 ```
 
 ```text
+[09:36:51.701] ACK       53d7d9eae488049000d4131a1729cd07  order accepted
 [09:36:51.703] FILL      53d7d9eae488049000d4131a1729cd07  qty=100 @151.00  remaining=0  [FILLED]
 ```
 

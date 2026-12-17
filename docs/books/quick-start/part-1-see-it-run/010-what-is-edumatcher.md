@@ -4,6 +4,8 @@
     After reading this chapter you will know:
 
     - what EduMatcher is and what you can learn with it
+    - the two ways to use it: a quiet exchange you drive yourself, and a
+      simulated market full of AI traders
     - why it runs as many small `pm-*` programs instead of one
     - the five ideas that make the rest of the documentation readable
     - three details that surprise almost every newcomer
@@ -36,10 +38,33 @@ The Reference Manual's
 lists the rest. EduMatcher is for teaching and experimenting — **never use it
 for real money**.
 
+!!! note "MarketSim or EduMatcher?"
+    Both names mean the same system. *EduMatcher* is the name of the software
+    package, its commands and these books; *MarketSim* is the name the
+    browser applications show in their title bar. You install `edumatcher`,
+    and you see MarketSim in the browser.
+
 !!! tip "The documentation is large; your first steps are not"
     EduMatcher covers a whole exchange, so its documentation is long. You do
     not need most of it to begin. One process, one symbol and two orders are
     enough for a first trade, and that is where this guide takes you next.
+
+## Two ways to use it
+
+You can run EduMatcher in two ways. Both are the same exchange underneath;
+what differs is who else is trading.
+
+| | **The exchange** | **The market simulation** |
+|---|---|---|
+| What it is | An exchange with a few symbols and a few participants: you, your classmates, the instructor | The same exchange with 300 fictitious companies, 100 or more **AI traders**, a market maker and a news feed |
+| What moves prices | Only the orders people send | Simulated news and rumours change each company's hidden *true value*; the AI traders estimate it and trade |
+| What you learn | Each rule on its own: one order, one fill, one auction, one configuration | How a real market behaves: price discovery, liquidity, spreads, reactions to news |
+| In this guide | [Install and Start](020-install-and-start.md) to [The Browser Applications](040-the-browser-applications.md), [Run a Trading Session](../part-2-next-steps/010-run-a-trading-session.md) and [Your Own Configuration](../part-2-next-steps/020-your-own-configuration.md) | [A Market That Trades Itself](../part-2-next-steps/015-a-market-that-trades-itself.md) |
+
+This guide starts with the quiet exchange, because in a market where hundreds
+of traders act every second you cannot see what *your* order did. Once you
+know what a fill, an auction and a session phase look like, the simulation
+shows you all of them at once.
 
 ## The system in one picture
 

@@ -232,3 +232,6 @@ pm-ticker                    # a scrolling tape of trades
 | Everything the operator console can do | Operator's Guide, [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md) |
 | Halts, price collars and circuit breakers | Operator's Guide, [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) |
 | What each record contains | Operator's Guide, [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) and [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) |
+
+Next, see a whole trading day with hundreds of traders in
+[A Market That Trades Itself](015-a-market-that-trades-itself.md).

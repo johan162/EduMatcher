@@ -4,8 +4,8 @@
     After this chapter you will know which book to open next for what you
     want to do, and in what order to read it.
 
-You have run an exchange, traded on it, operated a trading day and deployed a
-configuration of your own. From here there is no single order: pick the path
+You have run an exchange, traded on it, operated a trading day, watched and
+traded in a simulated market and deployed a configuration of your own. From here there is no single order: pick the path
 that matches what you want to do. A rule of thumb for the whole library:
 **read a chapter when you have a question it answers**, not before. Only the
 Training Guide is meant to be worked through from start to finish.
@@ -35,7 +35,9 @@ Training Guide is meant to be worked through from start to finish.
 1. [How an Exchange Works](../../../how-exchange-works.md), if markets are new to you.
 2. Training Guide, chapters 00–08: placing, amending and cancelling orders,
    order types, time in force and auctions.
-3. Participant Guide, as background whenever an exercise raises a question —
+3. The simulation from [A Market That Trades Itself](015-a-market-that-trades-itself.md),
+   to practise what you learned against AI traders.
+4. Participant Guide, as background whenever an exercise raises a question —
    start with [The Order Book](../../participant-guide/part-1-trading-basics/020-the-order-book.md)
    and [Order Types](../../participant-guide/part-2-orders/020-order-types.md).
 
