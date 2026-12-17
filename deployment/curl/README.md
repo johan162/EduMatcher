@@ -7,7 +7,7 @@ curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment
 Then open <http://localhost:8090>.
 
 That starts a complete exchange — the matching engine, all the protocol
-gateways, the REST API — plus seven web applications, from prebuilt images.
+gateways, the REST API — plus eight web applications, from prebuilt images.
 The only requirement is **Podman or Docker**. Nothing is compiled: no Python,
 no Node, no checkout of this repository.
 
@@ -19,12 +19,14 @@ no Node, no checkout of this repository.
 | Trading GUI (`pm-trading-ui`) | <http://localhost:8093> |
 | Order Book Viewer (`pm-book`) | <http://localhost:8094> |
 | Operator Dashboard (`pm-dash`) | <http://localhost:8095> |
+| Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> |
+| Audit GUI (`pm-audit-ui`, ADMIN key) | <http://localhost:8097> |
 | REST API docs | <http://localhost:8080/docs> |
 
 ## Choosing what the exchange trades
 
-EduMatcher ships twelve ready-made configurations, from a single order book to
-thirty, each in a `basic`, `nominal` or `complex` variant. Pick one at install
+EduMatcher ships ready-made configurations with 1, 3, 10, 30 or 150 order
+books, each in a `basic`, `nominal` or `complex` variant. Pick one at install
 time:
 
 ```bash
@@ -39,8 +41,12 @@ cd ~/.edumatcher
 ./edumatcher.sh restart
 ```
 
-The full set is `one-`, `three-`, `ten-` and `thirty-` prefixed with `basic`,
-`nominal` or `complex` — `./edumatcher.sh config` lists them if you mistype one.
+The names are `s<N>-<variant>`: `s1`, `s3`, `s10`, `s30` or `s150`, then
+`basic` (no timetable: always open for continuous trading), `nominal` (a
+trading-day timetable with auctions, and risk controls) or `complex` (also a
+fuller set of traders and settings). Add `-nomm` for the
+same configuration without market-maker seed quotes, for an empty book:
+`s3-basic-nomm`. `./edumatcher.sh config` lists them all if you mistype one.
 
 ### Running a configuration of your own
 
@@ -110,7 +116,7 @@ ZeroMQ bus. Set `EM_ZMQ=1` in `.env` and restart to publish it too:
 
 ```bash
 cd ~/.edumatcher
-sed -i '' 's/^EM_ZMQ=0/EM_ZMQ=1/' .env    # or just edit the file
+sed -i.bak 's/^EM_ZMQ=0/EM_ZMQ=1/' .env    # or just edit the file
 ./edumatcher.sh restart
 ```
 
@@ -217,11 +223,11 @@ It installs into `~/.edumatcher-sim` and is driven by the same
 
 and `config` takes only a path to a configuration of your own — there is no
 bundled example to switch to besides `s300-sim`, which it starts with. There
-is no configuration GUI in this stack; the other five are on the usual ports.
+is no configuration GUI in this stack; the other seven are on the usual ports.
 
 !!! warning
-    The two installs use the same host ports (5560–5600, 8080/8081,
-    8090–8096), so only one of them can run at a time. `start` refuses if the
+    The two installs use the same host ports (5560–5600, 8080–8082,
+    8090–8097), so only one of them can run at a time. `start` refuses if the
     other one's containers are up.
 
 What the simulation *is* — the hidden true value, the traders, the news — is
@@ -243,7 +249,7 @@ asking.
 ## The web GUIs for a pipx exchange
 
 If you run the exchange itself with `pipx` (a plain exchange, or the simulation
-started by hand), `--guis` installs only the seven web GUIs, as containers
+started by hand), `--guis` installs only the eight web GUIs, as containers
 pointed at the exchange on your own machine:
 
 ```bash
@@ -281,7 +287,7 @@ images have to be published first.
 
 ## How it fits together
 
-All seven containers share one compose project, so they share its network and
+All nine containers share one compose project, so they share its network and
 the GUIs reach the exchange at the hostname `edumatcher`. The ports published
 on your machine are for *you* — `curl`, Swagger, the protocol example clients —
 and are not involved in GUI-to-backend traffic.
@@ -294,7 +300,7 @@ network you do not control.
 For a classroom, `./edumatcher.sh share on [host-ip]` sets `BIND_ADDR=0.0.0.0`
 and points the dashboard's `LOG_GUI_URL` / `BOOK_GUI_URL` at the host address
 (auto-detected unless given); `share off` restores the private defaults. Run
-`./edumatcher.sh restart` afterwards, and open 8090-8096/tcp in the host
+`./edumatcher.sh restart` afterwards, and open 8090-8097/tcp in the host
 firewall if students still cannot connect.
 
 Inside the container the gateways themselves bind `0.0.0.0` — that is what

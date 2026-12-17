@@ -167,5 +167,6 @@ and files it for you with the GitHub command-line tool `gh`. The
 Architecture and Developer Guide chapter
 [Reporting a Defect](../../architecture-and-development/part-4-developing/060-reporting-a-defect.md)
 explains it and lists what to collect while the exchange is still running.
-Report a suspected security problem privately to the maintainers, not as a
-public issue.
+Report a suspected security problem privately, not as a public issue: use
+**Report a vulnerability** at <https://github.com/johan162/EduMatcher/security/advisories/new>. The repository's `SECURITY.md` says
+what counts and what to include.

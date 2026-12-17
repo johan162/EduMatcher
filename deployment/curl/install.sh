@@ -327,8 +327,8 @@ else
 Everything lives in $INSTALL_DIR:
   ./edumatcher.sh status            what is running
   ./edumatcher.sh logs terminal-gui follow one service
-    ./edumatcher.sh config s10-nominal    switch example configuration
-  ./edumatcher.sh config ./mine.yaml    ...or run one of your own
+  ./edumatcher.sh config s10-nominal  switch example configuration
+  ./edumatcher.sh config ./mine.yaml  ...or run one of your own
   ./edumatcher.sh stop              stop everything, keep the data
 EOF
 fi

@@ -105,6 +105,7 @@ nav:
       - "The Browser Applications": books/quick-start/part-1-see-it-run/040-the-browser-applications.md
     - "Part II: Next steps":
       - "Run a Trading Session": books/quick-start/part-2-next-steps/010-run-a-trading-session.md
+      - "A Market That Trades Itself": books/quick-start/part-2-next-steps/015-a-market-that-trades-itself.md
       - "Your Own Configuration": books/quick-start/part-2-next-steps/020-your-own-configuration.md
       - "Choose Your Next Book": books/quick-start/part-2-next-steps/030-choose-your-book.md
     - "When Something Does Not Work": books/quick-start/90-backmatter/020-when-something-does-not-work.md
