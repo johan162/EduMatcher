@@ -33,7 +33,7 @@ stopping the exchange, then preserve the run and collect its stored records.
 `pm-submit-bug` can assemble the log and forensics evidence for you; see
 [Filing it with `pm-submit-bug`](#filing-it-with-pm-submit-bug). For a crash
 that left no readable log, or evidence that cannot safely be made public, use
-the manual or private-reporting guidance below instead.
+the manual or private-reporting guidance.
 
 
 ## Before you report

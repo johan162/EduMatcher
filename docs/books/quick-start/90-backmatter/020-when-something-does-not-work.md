@@ -137,10 +137,11 @@ If something in this guide does not work as written, or the exchange does
 something you think is wrong, please report it. Problems, wrong documentation
 and questions all go to the project's GitHub issues:
 <https://github.com/johan162/EduMatcher/issues> (you need a free GitHub
-account). Search the open issues first; someone may have reported it
-already.
+account). Search the open issues first; someone may have reported it already.
 
-A report that someone else can act on has five parts:
+**Note:** There is no explicit or implicit guarantee that your bug-report (even when/if confirmed) will be fixed immediately or in any particular way. This is a free hobby project and is maintained and developed solely by a single person. This is a complex system and any fix may require careful investigation and testing not to have unintended consequences. Please be patient and provide as much detail as possible to help diagnose the issue. Read "Reporting a Defect" section in the developers guide for information and what details to include, such as logs and audit trails.
+
+A report that someone else can act on has six parts:
 
 1. **The version and how you run it.** The first line of `pm-help` gives the
    version (`pm-help (EduMatcher) v0.92.0`); add the route (containers,
@@ -153,6 +154,7 @@ A report that someone else can act on has five parts:
 4. **What you expected**, and why: for example, "the Quick Start, Step 6,
    shows a FILL line here".
 5. **Whether it happens again** when you repeat it.
+6. **The supporting logs** — any relevant log files, container logs, or output from `pm-opctl-cli health`. Use `pm-submit-bug` to collect them if possible.
 
 The start-up output is often useful: `./edumatcher.sh logs` on the container
 route, or the files in `emo/` in the data directory on the `pipx` route.
