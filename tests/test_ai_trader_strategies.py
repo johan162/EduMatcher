@@ -67,6 +67,25 @@ def test_reversion_sells_an_uptrend() -> None:
     assert _buy_share(ReversionStrategy(strength=0.8), _trending_market(True)) <= 0.30
 
 
+def test_noise_trades_an_empty_book_with_a_configured_price() -> None:
+    """Fresh exchange, no quotes, no trades: the configured price is enough
+    for a decision (it was None before, so the swarm sent nothing)."""
+    m = MarketState()
+    m.on_book(
+        "A",
+        {
+            "tick_decimals": 2,
+            "bids": [],
+            "asks": [],
+            "last_price": None,
+            "last_buy_price": 10.0,
+            "last_sell_price": 10.0,
+        },
+        now=1.0,
+    )
+    assert NoiseStrategy().decide(_ctx(m)) is not None
+
+
 def test_noise_is_balanced() -> None:
     share = _buy_share(NoiseStrategy(), _trending_market(True), n=10_000)
     assert 0.47 <= share <= 0.53

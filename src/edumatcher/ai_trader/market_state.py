@@ -69,6 +69,11 @@ class SymbolState:
     ask_qty: int = 0
     last_trade: int | None = None
     prev_close: int | None = None
+    #: The book's last buy and sell prices (their midpoint, or the one that
+    #: is set). On a fresh exchange they are the configuration's prices
+    #: until the symbol trades: the last price to go on when the book is
+    #: empty and there is neither a trade nor a previous close.
+    config_ref: int | None = None
     #: Static collar reference: the engine's, from ``risk.band`` (it moves
     #: to the day's last trade at every close), else prev_close, else the
     #: first price seen.
@@ -132,7 +137,9 @@ class SymbolState:
                 return candidate
         if self.indicative_price is not None:
             return self.indicative_price
-        return self.prev_close
+        if self.prev_close is not None:
+            return self.prev_close
+        return self.config_ref
 
     def collar_band(self, margin: float = 0.9) -> tuple[int, int] | None:
         """Prices the engine's collar will accept, shrunk by ``margin``.
@@ -436,6 +443,16 @@ class MarketState:
         last = _as_float(payload.get("last_price"))
         if last is not None:
             st.last_trade = st.ticks(last)
+        known = [
+            st.ticks(p)
+            for p in (
+                _as_float(payload.get("last_buy_price")),
+                _as_float(payload.get("last_sell_price")),
+            )
+            if p is not None
+        ]
+        if known:
+            st.config_ref = sum(known) // len(known)
         st.updated_at = now
         ref = st.mid if st.mid is not None else st.last_trade
         if ref is not None:
