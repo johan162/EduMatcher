@@ -2709,3 +2709,124 @@ order's last `stats.order_events` row, timed by its `msg_id` *(measured)*.
 Johan, 2026-12-16: D16 accepted. The series is closed; the next soak is the v1.0.0rc1 soak (`EduMatcher-v1.0-Release-Workplan.md`, WP-REL11).
 
 No work packages.
+
+## 24. wp25 soak — planned 2026-12-16 21:30
+
+A regression soak of 0.92.0 (WP-REL01–REL08: engine refuses fractional
+amend quantities and off-grid values, config loading CR05, dash-gui CR06,
+config-gui CR07), set up exactly as wp24 (§22) so the two compare line by
+line. Not the rc1 gate (WP-REL12).
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.92.0-wp25` from commit `5bd87a912`, built 2026-12-16 21:27 by `tools/soak/build-image.sh wp25` (image id `6f16e86785b5`) |
+| Run | 2026-12-16 21:50 → 2026-12-17 04:50 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 05:40. Run root `~/soaks/wp25-runs`, timer `edumatcher-wp25-soak` |
+| Phases | Continuous trading :51:39–:07:54 of each hour (start minute :50, as wp22–wp24); 23:51:39–00:07:54 crosses midnight |
+| Kill 1 | `pm-engine` SIGTERM, `long`, requested 00:57: down ~60 s, inside the 00:51:39–01:07:54 session, after midnight |
+| Kill 2 | `pm-market-sim` SIGTERM at 02:57, ~5 minutes into a session |
+| Host | Evening/overnight; full suite on this tree before the start: 17 745 passed, 2 skipped (21:29) |
+
+**Pass criteria.** As §22, compared with wp24 (§23):
+
+- Forensics **53 PASS + 6 INFO** with 2 engine starts.
+- H6 `down_s` ≥ 55 s, `missing` empty; 0 `MAX_ERRORS`; every AI gateway
+  holding orders KILLs within 2 s of its first logon; no restored order
+  live after its owner's first KILL; 300 SHUTDOWN checkpoints; scheduler
+  one "engine restarted; bringing it from CLOSED".
+- pm-market-sim back within ~60 s, no overnight move; median share of
+  value jumps ≥ 1 % followed after 300 s ≥ 0.8 (wp24 0.86); end gap
+  ≤ 0.5 % (wp24 0.16 %).
+- STOP_LIMIT collar refusals ≤ 3 %.
+- **New for 0.92.0:** amend refusals for fractional quantities or
+  off-grid prices (WP-REL01/02) ≤ 0.1 % of amends sent (the AI traders
+  send whole lots on the grid, so any count is a client or engine bug).
+- No new WARNING template against wp24 that this section does not explain.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp25-runs --previous ~/soaks/wp24-runs`,
+then the soak skill's steps.
+
+## 25. The wp25 soak — analysed 2026-12-17
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.92.0-wp25`, commit `5bd87a912` (0.92.0: WP-REL01–REL08), as planned in §24 |
+| Run | 2026-12-16 21:50:41 → 2026-12-17 04:50:53 CET, evening and overnight; forensics until 05:40:09 (exit 0) |
+| Restarts | `pm-engine` SIGTERM 00:57:43 (`long`), down **62.9 s**, restored 8 206 orders in 0.24 s, back in phase 1.03 s, all sessions back 1.32 s, first trade 0.98 s (H6). `pm-market-sim` SIGTERM 02:57:11, "resuming at step 5124" 02:57:25 (**14 s**) |
+| Forensics | **53 PASS, 6 INFO, 0 FAIL**, as wp24 |
+
+Verdict: every §24 criterion is met. 0.92.0 behaves like wp24's
+`031401b84` across midnight, an engine restart held down 63 s and a
+pm-market-sim restart. No new finding.
+
+### 25.1 Forensics against wp24
+
+All 53 checks PASS with 0 violations in both runs. Only the INFO checks'
+counts differ, and by run-to-run variation (same seed, different timing):
+
+| Check | wp24 | wp25 |
+|---|---|---|
+| H1 ops events | 8 326; no failed check | 8 738; no failed check |
+| H2 outliers | 28 gateway, 291 unexplained lasting jumps, 15 spread | 18 gateway, 246 jumps, 29 spread |
+| H3 p99 spikes (> 10×) | 133 of 421 min; Spearman msgs_in +0.74 | 136 of 421 min; +0.75 |
+| H4 value jumps followed | 80 measured; 60 s 101 %, 300 s 96 %; 7 below half | 82 measured; 104 %, 105 %; 9 below half |
+| H5 coverage | 3 128 048 orders, 54 combinations | 3 108 810 orders, 57 combinations |
+| H6 restart | down 65.2 s, restored 8 158, AUTH_REQUIRED 840 | down 62.9 s, restored 8 206, AUTH_REQUIRED 632 |
+| Suite time | 5 603 s | 5 586 s |
+
+Method: `findings.json` of both runs, compared check by check *(measured)*.
+
+### 25.2 The pass criteria of §24
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**, 1 restart in H6: met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **62.9 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | **0**; 0 AUTH_TIMEOUT (log.db): met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300 of 300**; p50 0.47 s, max **0.70 s** (wp24 0.52 s): met |
+| D13: no restored order live after its owner's first KILL | All **8 206** restored orders have a final event after the restart; **0** AI orders end after their owner's KILL ack (engine ULID). AI: 7 670 KILL_SWITCH, 26 filled, 22 cancelled by owner, 1 INSUFFICIENT_LIQUIDITY; 18 show a refused cancel after their end (17 fill, 1 SMP cancel); MM01: 469 quote cancels/fills: met |
+| 300 SHUTDOWN checkpoints; scheduler restart line | **300** at 23:58Z and 300 at the run's stop; 600 STARTUP, 11 400 PHASE (as wp24). One "engine restarted; bringing it from CLOSED", 0 "engine is in CLOSED, not …", 0 "no longer holds": met |
+| pm-market-sim "no overnight move" at the engine restart | 23:58:47.102Z, 0.3 s after `engine start (run 2)`; the 7 "overnight move applied" are each day's :50:58: met |
+| pm-market-sim back within ~60 s, no overnight move | **14 s**, step 5124, no overnight move at 02:57: met |
+| Prices follow the values after the restart (median share at 300 s ≥ 0.8) | **0.96** over 14 jumps ≥ 1 %, 3 below half (wp24 0.86 over 26); before: 0.97 over 77: met |
+| End gap last trade ↔ value ≤ 0.5 % | **0.14 %** median, p90 1.34 %, max 5.09 % (CDW) (wp24 0.16 / 1.26 / 10.48 %): met |
+| STOP_LIMIT collar refusals ≤ 3 % | **1.98 %** (533 of 26 980; wp24 1.97 %): met |
+| Amend refusals for fractional qty / off-grid price ≤ 0.1 % | **0** of 164 083 amends; no reject reason in stats mentions a whole number, a fraction or the grid: met |
+| No unexplained new WARNING template | Two new against wp24, both explained (§25.3): met |
+
+Method: wp24's scripts (D13, logon → KILL, H4 split at the kill minute,
+end gap from `market_sim_state.json` and clearing's last trade per
+symbol), dates moved to this run; log.db for the log lines; the audit's
+`system.book_checkpoint.*` for the checkpoints *(measured)*.
+
+### 25.3 Observations
+
+- **`--on-close command exited 3` (new template, once, 00:09 CET).**
+  pm-eod's settle step for 2026-12-17 warned: "the close snapshot of
+  2026-12-16 changed after it was settled (the date closed again), so the
+  difference is booked on 2026-12-17" (`eod_runs.steps_json`;
+  `eod/runner.py:423`). Starting at 21:50 puts **two** sim-day closes on
+  2026-12-16 (22:08 and 23:08 CET); the first was settled, the second
+  rewrote that date's snapshot, and the next date's run noticed it. wp24
+  (start 22:50) had only one close before midnight. A soak artefact of
+  24 sim days per wall day: pm-eod does what it should, exit 3 = warnings.
+- **"cancel … never answered; forgetting it" ×2 (AI214, AI219).** Both
+  cancels went out in the engine's outage (23:57:43Z kill, logged
+  23:57:58Z after CANCEL_TIMEOUT, `ai_trader/agent.py:416`); both orders
+  ended as KILL_SWITCH at 23:58:48Z (stats `order_events`). wp24 0,
+  wp23 56: outage noise. The 8 "sending it again" are two OCOs (AI047,
+  AI115), as wp24's two.
+- **LIMIT collar refusals 0.03 % (wp24 0.41 %).** All 5 454 of wp24's
+  STATIC_COLLAR_BREACH refusals were MU's L3 loop (03:0x–04:0x UTC,
+  reference 26 744 ticks). wp25 got the same seeded +16.8 % MU jump
+  (01:07:25, day 4's end), but no print moved > 10 % from the previous
+  one, so there was no loop and 0 static refusals. D14 keeps the loop with
+  the AI-sim tuning.
+- **Halts.** 2 267 (L1 2 203, L2 63, L3 1; wp24 2 525); reopen no-cross
+  35 of 2 262 (**1.5 %**, as wp24).
+- **Lags** (wp24 in brackets): `stats.feed_lag_ms` p99 630 ms (685),
+  `audit` 175 (150), `clearing` 317 (300), `gwy.order_ack_ms_p99` 164
+  (197), `engine.queue_ms_p99` 337 (330), `engine.handle_us_p99` 2 962 µs
+  (2 929). Nothing out of line.
+
+No findings, no decisions, no work packages. The next soak is still the
+rc1 gate (WP-REL12).
