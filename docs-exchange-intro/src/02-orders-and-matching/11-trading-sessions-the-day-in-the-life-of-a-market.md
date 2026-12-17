@@ -66,5 +66,5 @@ stateDiagram-v2
     note right of CLOSED : GTC orders persisted, book saved
 ```
 
-Each arrow represents a permitted transition. Any attempt to trigger a transition not shown is rejected as invalid. This state machine is enforced in the exchange's session scheduler, which issues state change commands to the matching engine at the appropriate times.
+Each arrow is a permitted transition. Any attempt to trigger a transition not shown is rejected as invalid. This state machine is enforced in the exchange's session scheduler, which issues state change commands to the matching engine at the appropriate times.
 

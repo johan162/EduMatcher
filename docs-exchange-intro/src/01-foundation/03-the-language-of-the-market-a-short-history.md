@@ -1,11 +1,11 @@
 # The Language of the Market: A Short History
 
 
-Before you read about participants, orders, and matching engines, it is worth pausing on something that will serve you well throughout your career working on exchange systems: **much of the language you will encounter in a codebase has historical roots that no longer match the physical reality**. Terms that sound arbitrary or old-fashioned are fossil words, the language of a world of wooden desks, brass bells, and paper ledgers that gradually evolved into the nanosecond world of today. Understanding where the words came from will make them stick, and will save you from wondering why a system full of cutting-edge software keeps referring to things like "the book," "the tape," and "the floor."
+Before you read about participants, orders, and matching engines, it is worth pausing on something that will serve you well throughout your career working on exchange systems: **much of the language you will encounter in a codebase has historical roots that no longer match the physical reality**. Terms that sound arbitrary or old-fashioned are fossil words, the language of a world of wooden desks, brass bells, and paper ledgers that gradually evolved into the nanosecond world of today. Understanding where the words came from will make them stick, and will save you from wondering why a system full of modern software keeps referring to things like "the book," "the tape," and "the floor."
 
-## The Physical Book
+## The physical book
 
-Before electronic trading systems, every major exchange operated a physical trading floor, and on that floor, for every stock, there was a person responsible for maintaining order: in NYSE's terminology, this was called the **specialist**. The specialist's job was to act as a **market maker** for their assigned stocks (a firm that always stands ready both to buy and to sell, which the next chapter describes in more detail), and to maintain, literally on paper, a record of every outstanding buy and sell order that had been submitted but not yet filled.
+Before electronic trading systems, every major exchange operated a physical trading floor, and on that floor, for every stock, there was a person responsible for maintaining order: in NYSE's terminology, this was called the **specialist**. The specialist's job was to be a **market maker** for their assigned stocks (a firm that always stands ready both to buy and to sell, which the next chapter describes in more detail), and to maintain, literally on paper, a record of every outstanding buy and sell order that had been submitted but not yet filled.
 
 This record was kept in a physical **ledger book**. The book was divided into two columns: one for buy orders (bids) listing each buyer's offered price and quantity, and one for sell orders (asks) listing each seller's demanded price and quantity. The specialist would review the book, try to match buyers with sellers, and maintain an orderly market by quoting prices to floor brokers who came to trade.
 
@@ -13,7 +13,7 @@ When a broker wanted to buy shares and asked "what's the market in IBM?", the sp
 
 The physical book is gone. Every exchange in the world now maintains its order book in computer memory, with data structures designed for nanosecond access. But the **name** has survived completely intact. When developers and traders today say "the book," "working an order into the book," "resting in the book," or "taking from the book," they are using the exact same language that floor traders used when pointing at a physical ledger. The order book is one of the purest examples of terminology that crossed from physical to digital without losing a syllable.
 
-## Open Outcry and the Pit
+## Open outcry and the pit
 
 On exchange floors like CME Group's in Chicago, trading in futures contracts was conducted through **open outcry**, a method where traders stood in a sunken circular area called a **pit** and literally shouted their bids and asks at each other, using a combination of voice and hand signals to communicate price, quantity, and direction. The noise was enormous. The system worked because the pit was small enough that everyone could hear and see everyone else.
 
@@ -21,7 +21,7 @@ The CME Group operated open outcry pits for decades. Some products, particularly
 
 The terms survive in documentation, regulations, and informal industry speech even though the pits themselves are mostly silent now.
 
-## The Ticker Tape
+## The ticker tape
 
 Before electronic screens, prices of completed trades were published via the **stock ticker**, a telegraph-based machine, invented by Edward Calahan in 1867 [15] and later improved by Thomas Edison, that printed a continuous stream of abbreviated stock symbols and trade prices on a narrow paper tape. The tape moved fast (hence "ticker", the machine made a ticking sound) and the strip of paper would pile up on the floor of brokerages around the country as trades printed in real time.
 
@@ -39,7 +39,7 @@ When you see terms like "tick" (the minimum price movement), "tick data" (a reco
 
 
 
-## Black Monday and the Origin of Circuit Breakers
+## Black Monday and the origin of circuit breakers
 
 On 19 October 1987, the Dow Jones Industrial Average fell **22.6%** in a single day (the broader S&P 500 fell 20.5%), the largest single-day percentage drop in the Dow's history. This event, known as **Black Monday**, remains the most severe one-day market crash on record. How today's circuit breakers work is explained in the *Risk Controls, Protecting the Market* chapter of Part III.
 
@@ -51,7 +51,7 @@ NYSE introduced the first market-wide circuit breakers in 1988 directly in respo
 
 This history matters for exchange system developers because circuit breakers are not bureaucratic decorations. They are the engineering response to a proven systemic failure mode: automated systems amplifying each other into a catastrophic spiral. Every halt threshold, every resumption auction, every "do not accept orders during HALTED state" condition in a matching engine exists because of what happened on 19 October 1987.
 
-## Settling Up: Settlement Periods and Why They Exist
+## Settling up: settlement periods and why they exist
 
 **Settlement** is the moment a trade becomes final: the buyer receives the shares and the seller receives the money. It does not happen at the instant of the trade. The delay is written **T+N**: the trade date (T) plus N business days. Curiously, in the 1920s NYSE trades settled the very next day; as volumes outgrew the paper-based back offices the window was stretched, and from the 1960s until 1995 the US standard was **T+5**.
 
@@ -65,7 +65,7 @@ As the industry moved to dematerialisation (electronic records replacing paper c
 
     **References:** Wyatt Wells, "Certificates and Computers: The Remaking of Wall Street, 1967 to 1971," *Business History Review* 74(2), 2000; Bank for International Settlements, "The US paper crunch, 1967–1970," *BIS Quarterly Review*, December 2007, https://www.bis.org/publ/qtrpdf/r_qt0712z.htm
 
-## The Bid, the Ask, and the Spread
+## The bid, the ask, and the spread
 
 The two most fundamental prices in any market are the **bid** and the **ask** (also called the **offer** in some contexts). These are ancient words in the context of markets.
 
@@ -77,7 +77,7 @@ The **spread** is the difference between the best bid and the best ask at any mo
 
 The phrase **"crossing the spread"** means submitting an order aggressive enough to trade immediately against an order that is already waiting in the book (a **resting order**). An investor who submits a buy order at $150.35 (the ask) rather than waiting at $150.30 (the bid) is crossing the spread and paying for the privilege of immediate execution. This small payment, a few cents, or a fraction of a cent in liquid markets, is the cost of immediacy, and it is the foundation of the market maker's business model.
 
-## Blue Chips, Bulls, and Bears
+## Blue chips, bulls, and bears
 
 Not all inherited terminology has to do with physical infrastructure. Some comes from adjacent worlds:
 
@@ -107,7 +107,7 @@ In the code, all of this collapses into a sign. A long position is a positive qu
 
 
 
-## The Operational Mechanics of Short Selling, Borrow and Locate
+## The operational mechanics of short selling, borrow and locate
 
 The historical explanation above describes the *economics* of short selling. The modern operational reality involves several additional steps that are invisible in the exchange's order book but fundamental to how clearing and settlement actually work.
 
@@ -124,9 +124,9 @@ The historical explanation above describes the *economics* of short selling. The
 **Why this matters for exchange developers.** The exchange's matching engine processes short sales exactly like any other sell order, the distinction between a short sale and a long sale is invisible at the order book level. The matching engine does not know or care whether the seller owns the shares. The borrow and locate process happens entirely outside the exchange, in the prime brokerage and custody infrastructure. However, short sales must be flagged: in the US, a short sale order must be marked "short" in the order message (usually a **FIX** message, the standard protocol most trading firms use to talk to exchanges), and the flag is kept in the exchange's audit trail. Some checks at the **gateway**, the exchange's front door for incoming orders, confirm that the flag is present.
 
 
-## The Language Lives in the Code
+## The language lives in the code
 
-These historical terms are not just in trading rooms and textbooks. They are in the source code. A developer reading an exchange codebase for the first time will find the following. A few of them (lots, ticks, sweeps and time-in-force codes) are explained properly in Part II; for now it is enough to see where the names came from.
+These historical terms appear in trading rooms, in textbooks and in the source code. A developer reading an exchange codebase for the first time will find the following. A few of them (lots, ticks, sweeps and time-in-force codes) are explained properly in Part II; for now it is enough to see where the names came from.
 
 - `bid_price`, `ask_price`, `spread`: the physical ledger's two columns, reduced to struct fields
 - `lot_size`, `tick_size`: the standard trading quantity and the smallest allowed price step, conventions that grew up on the trading floors so that everyone was quoting the same units
@@ -142,7 +142,7 @@ Every time you read a function name or a variable name in exchange software that
 
 **Wall Street** is named after an actual wall, a wooden palisade built in 1653 by Dutch colonists along the northern edge of their settlement (then called New Amsterdam, now Lower Manhattan) to protect against English and Native American attacks. The wall is long gone; the street that replaced it became the financial centre of America, and now "Wall Street" is a metonym for the entire US financial industry, regardless of where the actual firms are physically located.
 
-## Why This Matters for You
+## Why this matters for you
 
 When you encounter a term in the codebase that seems oddly concrete for a piece of software, "the book," "the tape," "the spread," "the floor," "tick by tick", the reason it sounds physical is that it *was* physical. These words have been used continuously, with the same meanings, through every technological revolution the industry has undergone, because the underlying concepts remained constant even as the implementation changed completely.
 

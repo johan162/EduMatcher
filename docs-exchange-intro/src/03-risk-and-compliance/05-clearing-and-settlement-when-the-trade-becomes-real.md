@@ -29,7 +29,7 @@ sequenceDiagram
 
 The diagram shows the CCP dealing only with **clearing members**. The end investor on each side appears only in its broker's books. Those books record what the broker owes each customer, while the CCP and the depository see only the broker's net totals.
 
-## What Matching Creates
+## What matching creates
 
 When the matching engine fills two orders, it creates a **trade record**, an agreement that Participant A will sell X shares to Participant B at price P. At this point:
 - The shares have not moved.
@@ -38,7 +38,7 @@ When the matching engine fills two orders, it creates a **trade record**, an agr
 
 Both parties are now **counterparties** to each other. If either defaults, fails to deliver the shares or fails to pay, the other party suffers.
 
-## Clearing: Guaranteeing the Trade
+## Clearing: guaranteeing the trade
 
 **Clearing** is the process by which a third party, the **Central Counterparty Clearing House (CCP)**, steps between the buyer and seller and guarantees the trade will settle, even if one party defaults.
 
@@ -63,7 +63,7 @@ This is transformative for market structure: it means participants can trade wit
 
 Europe has one feature the US lacks. Several of its equity CCPs are **interoperable**. Two firms that trade on the same venue may each clear through a different CCP, and the CCPs then hold a link with each other and margin each other. In the EU, CCPs are authorised and supervised under **EMIR** (the European Market Infrastructure Regulation). UK CCPs that serve EU members must be recognised by ESMA, the EU's securities regulator.
 
-## Netting: Why Clearing Shrinks Settlement
+## Netting: why clearing shrinks settlement
 
 Novation also lets the CCP **net** obligations. A firm that bought 10,000 shares of a stock and sold 9,500 across hundreds of trades during the day does not settle hundreds of trades. It owes the CCP the cash for its net purchase of 500 shares, and nothing else. Because every trade now has the CCP on the other side, all of a member's trades in a security can be netted together, whoever the original counterparties were. This is **multilateral netting**.
 
@@ -79,7 +79,7 @@ Settled trade by trade, 2,800 shares would move in three deliveries. After netti
 
 At scale, the effect is dramatic. DTCC reports that the NSCC's **Continuous Net Settlement (CNS)** system nets away about 98% of the value of the trades it clears each day. This is one of the main costs of moving to settlement on the trade date (T+0) or in real time: once trades must settle individually and immediately, there is no longer a day's worth of offsetting trades to net.
 
-## Margin: The Clearing House's Protection
+## Margin: the clearing house's protection
 
 If the CCP guarantees every trade, how does it protect itself from losses if a participant defaults? The answer is **margin**, collateral that participants must post to cover their potential losses.
 
@@ -106,7 +106,7 @@ The contrast with exchange-traded and CCP-cleared derivatives is direct: CME Cle
     For exchange and clearing system developers, the episode shows sharply that the margin mechanics described above are not abstract. Margin is recalculated against real-time volatility and position size, at least daily and intraday when markets move. The resulting demand is due in cash within hours, not days. A broker unable to meet it has essentially no options that do not involve restricting its own customers' access to the market. The episode also connects directly to two other threads in this book. The first is the economics of payment for order flow (PFOF) and retail order flow, described in the *Smart Order Routing* chapter of Part IV: payment for order flow is precisely why brokers like Robinhood could offer commission-free trading to the retail participants at the centre of this event. The second is the borrow-and-locate mechanics of short selling described in Part I, since the underlying trigger was a short squeeze against exactly the kind of hard-to-borrow, heavily shorted positions described there. [US House Committee on Financial Services, *Game Stopped: Who Wins and Loses When Short Sellers, Social Media, and Retail Investors Collide*, staff report, June 2022 [20], Finding 1.]
 
 
-## Clearing Members and the Clearing Hierarchy
+## Clearing members and the clearing hierarchy
 
 Not all market participants have direct relationships with the CCP. The clearing infrastructure is organised in layers:
 
@@ -140,7 +140,7 @@ The risk DvP is designed to eliminate has a name in financial history: **Herstat
 
 Without DvP, a seller might deliver shares and then find the buyer has defaulted before paying. DvP ensures atomicity: either both transfers happen or neither does.
 
-## Settlement: The Actual Transfer
+## Settlement: the actual transfer
 
 **Settlement** is the final exchange, shares move from the seller's custody account to the buyer's, and cash moves from the buyer's account to the seller's. After settlement, ownership has legally changed.
 

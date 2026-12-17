@@ -1,7 +1,7 @@
 # What Is a Financial Exchange, and Why Does It Exist?
 
 
-## The Core Problem
+## The core problem
 
 Imagine you own 1,000 shares of a technology company (you understand now what that means: you own a tiny fraction of that company, acquired when you bought the shares from a previous owner on the secondary market) and you want to sell them. Somewhere out there, someone wants to buy exactly 1,000 shares of that same company at roughly the price you have in mind. The problem is finding each other.
 
@@ -21,7 +21,7 @@ A financial exchange solves this problem by acting as a **centralised marketplac
 
 Exchanges are the most visible places where buyers and sellers are matched, but not the only ones. **Over-the-counter (OTC) markets** (where participants negotiate directly with each other, usually through a dealer), **Alternative Trading Systems (ATSs)** (privately run electronic marketplaces that are regulated more lightly than exchanges; the **dark pools** you will meet later are ATSs that do not show their waiting orders to anyone), **Electronic Communication Networks (ECNs)** (an early kind of ATS that matched orders automatically and showed them publicly), and **internalisers** (brokers who match client orders internally against their own inventory) all match trades too. The concepts in this book apply most directly to regulated exchanges, but the same vocabulary (order book, spread, price-time priority, all explained in Part II) is used across all these venues.
 
-## The Three Promises of an Exchange
+## The three promises of an exchange
 
 Every exchange makes three implicit promises to its participants:
 
@@ -31,7 +31,7 @@ Every exchange makes three implicit promises to its participants:
 
 **3. Fairness and transparency.** The rules for who trades first and at what price are known in advance, applied consistently, and visible to all participants equally. There is no backroom dealing.
 
-## How Exchanges Are Regulated
+## How exchanges are regulated
 
 Exchanges do not operate by custom alone. They are licensed and supervised by government regulators whose rules directly shape how exchange systems are designed and built.
 
@@ -41,7 +41,7 @@ Between early 1928 and September 1929, the US stock market nearly doubled (the D
 
 Several regulations appear throughout this document and in most exchange codebases. It is worth naming them here:
 
-- **Regulation NMS (National Market System, adopted 2005, phased in through 2007):** Its Order Protection Rule prohibits trading venues from executing an order at a price worse than the best displayed, immediately accessible quote on any other registered venue (a **trade-through**). This rule shaped the modern US landscape of well over a dozen registered equity exchanges competing for order flow, and it is the reason **smart order routing** exists: orders must reach wherever the best protected price is, not just the closest or the cheapest venue.
+- **Regulation NMS (National Market System, adopted 2005, phased in through 2007):** Its Order Protection Rule prohibits trading venues from executing an order at a price worse than the best displayed, immediately accessible quote on any other registered venue (a **trade-through**). This rule shaped the modern US market of well over a dozen registered equity exchanges competing for order flow, and it is the reason **smart order routing** exists: orders must reach wherever the best protected price is, not just the closest or the cheapest venue.
 
 - **Regulation SHO (adopted 2004, in force from January 2005):** Governs **short sales** (selling shares you do not own but have borrowed, hoping to buy them back more cheaply later), including the **locate** requirement (broker-dealers must verify shares can be borrowed before accepting a short sale order) and delivery obligations.
 
@@ -49,7 +49,7 @@ Several regulations appear throughout this document and in most exchange codebas
 
 In Europe, the equivalent framework is **MiFID II (the second Markets in Financial Instruments Directive, together with its companion regulation MiFIR, applying from January 2018)**, which mandates **best execution** (brokers must get the best overall result for their clients, not just any result), controls on algorithmic trading (including a tested **kill switch**, a way to cancel all of a firm's orders at once), trade reporting, and reporting by **systematic internalisers** (banks and brokers that regularly trade against their own clients' orders). Any exchange system intended to operate in EU markets must comply.
 
-Understanding which regulator and which rules apply is not just a legal matter. It is an engineering specification: audit trail formats, kill switch accessibility, pre-trade check requirements, and market data publication rules are all regulatory mandates, not optional features.
+Understanding which regulator and which rules apply is a legal matter and an engineering specification: audit trail formats, kill switch accessibility, pre-trade check requirements, and market data publication rules are all regulatory mandates, not optional features.
 
 !!! note "The South Sea Bubble and the Bubble Act (1720)"
 
@@ -59,11 +59,11 @@ Understanding which regulator and which rules apply is not just a legal matter. 
 
  
 
-## Instruments: What Is Being Traded?
+## Instruments: what is being traded?
 
 An exchange does not trade "things" in a physical sense. It trades **instruments**, standardised financial contracts representing ownership or obligation. The most common are:
 
-- **Equities (stocks):** A share represents a small piece of ownership in a company. When you buy one share of Apple (ticker symbol: AAPL), you own a tiny fraction of Apple Inc. NYSE and NASDAQ are primarily equity exchanges.
+- **Equities (stocks):** A share is a small piece of ownership in a company. When you buy one share of Apple (ticker symbol: AAPL), you own a tiny fraction of Apple Inc. NYSE and NASDAQ are primarily equity exchanges.
 
 - **Futures contracts:** An agreement to buy or sell something (oil, gold, a stock index) at a specified price on a specified future date. CME Group is one of the world's largest futures exchanges.
 

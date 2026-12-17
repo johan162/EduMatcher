@@ -41,11 +41,11 @@ NYSE has what it calls **Designated Market Makers (DMMs)**, specific firms assig
 
 **Broker** itself is an old word. It traces back to Middle English *brocour* and Anglo-Norman *abrocour*, meaning a middleman or small trader. A popular, though not certain, explanation links it to the wine trade: a person who "broaches" (opens) a cask and sells the wine retail, an intermediary between producer and consumer. By the late medieval period it had generalised to any trade intermediary, and it has carried that meaning into finance.
 
-A broker does not trade for their own account. They act as an intermediary: they receive orders from clients and submit them to the exchange on the client's behalf. A firm that trades for its own account is acting as a **dealer**. Most real firms do both, and US regulation calls them **broker-dealers**, a word you will meet constantly. Retail brokerages (Fidelity, Schwab, eToro) aggregate small orders from millions of individuals. Institutional brokers (Goldman Sachs, Morgan Stanley, JPMorgan) execute large **block orders** (single orders of tens of thousands of shares or more) for institutional clients with minimum market impact.
+A broker does not trade for their own account. They are an intermediary: they receive orders from clients and submit them to the exchange on the client's behalf. A firm that trades for its own account is acting as a **dealer**. Most real firms do both, and US regulation calls them **broker-dealers**, a word you will meet constantly. Retail brokerages (Fidelity, Schwab, eToro) aggregate small orders from millions of individuals. Institutional brokers (Goldman Sachs, Morgan Stanley, JPMorgan) execute large **block orders** (single orders of tens of thousands of shares or more) for institutional clients with minimum market impact.
 
 **Prime brokers** are a specific tier of broker providing a package of services to sophisticated clients, primarily hedge funds: securities lending (enabling short selling), **leveraged** financing (lending money so the fund can hold more than its own capital would buy), consolidated clearing and custody across multiple brokers, and sometimes execution services. Without a prime broker relationship, a hedge fund could not efficiently short sell or use leverage. The major prime brokers are divisions of the large investment banks.
 
-## The Exchange Itself
+## The exchange itself
 
 The exchange is not a passive infrastructure provider. It is a regulated entity that enforces rules, monitors for manipulation, reports trades to regulators, and ensures the market functions fairly. In many jurisdictions, exchanges are themselves public companies listed on exchanges (NYSE's parent company, ICE, is listed on NYSE; NASDAQ lists on Nasdaq).
 
@@ -53,7 +53,7 @@ A significant historical shift: exchanges used to be **member-owned mutuals**, n
 
 
 
-## Behind the Scenes: Clearing Houses and Depositories
+## Behind the scenes: clearing houses and depositories
 
 Three more players never touch the order book but appear in every trade. A **clearing house**, or **central counterparty (CCP)**, steps in after the trade: it becomes the buyer to every seller and the seller to every buyer, so that nobody is exposed if the original counterparty goes bust. Only **clearing members**, typically large banks and brokers, deal with the CCP directly; everyone else clears through one of them. A **custodian** keeps securities safe on behalf of their owners, and a **central securities depository (CSD)** keeps the official electronic record of who owns which shares. Part III follows a trade through all of them.
 

@@ -44,7 +44,7 @@ If Order A was for 500 shares but only 300 shares were available at $150.30, a *
 
 Every trade is immediately published over the market data feed to all subscribers. Trading screens, data vendors, the exchange's own statistics database, the clearing system and every other subscriber receive the trade notification within microseconds of it occurring.
 
-## Order Status Lifecycle
+## Order status lifecycle
 
 An order passes through a defined set of statuses during its lifetime. Understanding these is essential for anyone building order management, reporting, or audit systems.
 

@@ -6,7 +6,7 @@ This chapter answers that question. It starts with a real multi-generation examp
 
 The short version: in the simple, uncrossed market model used here, a shortest-path search finds the *single best* implied price without listing every route. But a price is not yet an executable quote. The engine must know which orders back it, how many lots they can supply without being counted twice, and which route gets priority. The number of possible routes grows factorially; execution, validation and market-data work also grow as more books become connected.
 
-## Generations: Counting the Links in the Chain
+## Generations: counting the links in the chain
 
 We need a precise way to say how "deep" an implied quote is. This chapter uses the convention implied by the ICE example below:
 
@@ -94,7 +94,7 @@ sequenceDiagram
 
 Follow the futures positions, month by month: X sells September to P; Q sells October to R; R sells November to X. These are **three leg trades** satisfying **four orders**, not four separate matches. The diagram shows the economic fills, not the exchange's exact trade-report messages.
 
-Check the columns. **Positions** sum to zero in every month: September −5 + 5 = 0; October −5 + 5 = 0; November +5 − 5 = 0. **Leg prices** are consistent with every order: X's legs differ by 75.90 − 77.35 = −1.45 ✓; R's legs differ by 76.83 − 77.35 = −0.52 ✓; P and Q trade exactly at their limits. **Signed price amounts** balance too: X contributes 5 × 1.45 = 7.25, P contributes 5 × 75.90 = 379.50, Q contributes −5 × 76.83 = −384.15, and R contributes 5 × (−0.52) = −2.60. The sum is **0**. This is the previous chapter's `c` bookkeeping, not cash transferred upfront on a futures trade.
+Check the columns. **Positions** sum to zero in every month: September −5 + 5 = 0; October −5 + 5 = 0; November +5 − 5 = 0. **Leg prices** are consistent with every order: X's legs differ by 75.90 − 77.35 = −1.45; R's legs differ by 76.83 − 77.35 = −0.52; P and Q trade exactly at their limits. **Signed price amounts** balance too: X contributes 5 × 1.45 = 7.25, P contributes 5 × 75.90 = 379.50, Q contributes −5 × 76.83 = −384.15, and R contributes 5 × (−0.52) = −2.60. The sum is **0**. This is the previous chapter's `c` bookkeeping, not cash transferred upfront on a futures trade.
 
 **What remains?** P has five lots left, Q has three, and R is fully filled. The implied November ask and Sep/Nov bid disappear because both needed R. The Sep/Oct bid survives at −0.93 for min(5, 3) = **three lots**, down from eight. The same five lots were removed from every route that used them. **Multi-layer implication, like single-layer implication, only adds routes.**
 
@@ -128,7 +128,7 @@ The vectors (Jan +1, Feb −1) and (Feb +1, Mar −1) add up to (Jan +1, Mar −
 
 When a Jan/Mar spread seller hits it for 20 lots, three participants take **six** leg positions (the seller: Jan −20, Mar +20; the Jan/Feb bidder: Jan +20, Feb −20; the Feb/Mar bidder: Feb +20, Mar −20). The two February legs trade *between the two spread bidders*. Only differences are fixed: Jan − Feb = −2.00 and Feb − Mar = −1.50. Unlike the ICE example, no outright order pins down *any* of those prices. The engine must first pick an anchor by a documented rule, for example a last trade or settlement price. With February anchored at 77.00, the legs become January 75.00, February 77.00, March 78.50, and every spread's legs differ by exactly its price. The rule must be deterministic and all the resulting leg prices must be on-tick and within their limits. If no permitted assignment is available, the sum of the spread limits alone is not enough to execute the route.
 
-## The Graph View: Implied Pricing Is a Path Problem
+## The graph view: implied pricing is a path problem
 
 To reason about chains of any length, the vector model becomes a graph. Start with one lot per leg and raw prices, before applying venue rules such as tick rounding and matching eligibility.
 
@@ -159,9 +159,9 @@ Now the whole theory of implied pricing fits in one sentence:
 
 The intermediate nodes cancel, exactly as the October legs cancelled above. Some checks against examples you already know:
 
-- Path $ → Jan → Feb (Jan ask 75.00, weight −75.00; spread bid −2.00, weight −2.00): long nothing, short February, paying −77.00, that is, *receiving* 77.00. An implied **February ask at 77.00** ✓ (previous chapter, Level 3).
-- Path Jan → $ → Feb (Jan bid 74.40, weight +74.40; Feb ask 76.60, weight −76.60): long January, short February, paying −2.20. An implied **spread bid at −2.20** ✓ (previous chapter, Level 4).
-- Path Sep → $ → Oct → Nov (Sep bid +75.90, Oct ask −76.83, Oct/Nov bid −0.52): long Sep, short Nov, paying −1.45. The ICE generation-2 **Sep/Nov bid at −1.45** ✓.
+- Path $ → Jan → Feb (Jan ask 75.00, weight −75.00; spread bid −2.00, weight −2.00): long nothing, short February, paying −77.00, that is, *receiving* 77.00. An implied **February ask at 77.00** (previous chapter, Level 3).
+- Path Jan → $ → Feb (Jan bid 74.40, weight +74.40; Feb ask 76.60, weight −76.60): long January, short February, paying −2.20. An implied **spread bid at −2.20** (previous chapter, Level 4).
+- Path Sep → $ → Oct → Nov (Sep bid +75.90, Oct ask −76.83, Oct/Nov bid −0.52): long Sep, short Nov, paying −1.45. The ICE generation-2 **Sep/Nov bid at −1.45**.
 
 Figure: the ICE example as a graph. Each arrow is one real order, and together the three arrows form the path of the generation-2 Sep/Nov bid.
 
@@ -274,7 +274,7 @@ ICE says its engine determines the best bid and offer regardless of generation w
 
 So where is the wall?
 
-## The Combinatorial Wall
+## The combinatorial wall
 
 The best price is one number per book side. An exchange needs a great deal more than that, and each additional requirement is where the growth hides.
 
@@ -369,7 +369,7 @@ A butterfly's vector has entries (+1, −2, +1). It is not an edge between two n
 
 Each extra generation adds routes to the same real orders. A new route can make an empty market tradeable (ICE's Sep/Nov example), improve an existing price (March at 71.05 instead of 71.10), or add size if it can use capacity the other routes leave available. It can also add nothing if it loses on price or shares the same bottleneck. Route length alone does not determine price. Measure how often additional routes yield an eligible price or fill that the shallower engine would miss, and compare that benefit with the extra validation, allocation and update work.
 
-## How Real Venues Draw the Line
+## How real venues draw the line
 
 Venues bound implication in several ways. The examples below are from their own documentation.
 
@@ -383,7 +383,7 @@ Venues bound implication in several ways. The examples below are from their own 
 
 Two further practical restrictions appear in venue documentation. On some products, implied prices are rounded outwards to the applicable tick and direct liquidity at the rounded price keeps priority (Carruthers documents this for CME Treasury inter-commodity spreads). CME requires the product group to be open before enabling implied options [CME, *Implied Options*], and lists trades outside price limits as a reason to suspend implied calculation [CME, *Implied Orders*].
 
-## What This Means When You Build One
+## What this means when you build one
 
 If you are designing an implied-capable engine, the lesson is not "implement Bellman–Ford and you are done". It is:
 
@@ -460,7 +460,7 @@ January and February cancel, leaving "sell one March, receive 71.05". It uses th
 | B | buys 6 Jan/Feb at −0.60 | Jan +6, Feb −6 | Jan 70.00, Feb 70.60 |
 | C | buys 6 Feb/Mar at −0.45 | Feb +6, Mar −6 | Feb 70.60, Mar 71.05 |
 
-Every leg price is pinned down by A's real January price, so nothing needs to be manufactured. B's legs differ by 70.00 − 70.60 = −0.60 ✓; C's by 70.60 − 71.05 = −0.45 ✓. Positions: January −6 + 6 = 0, February −6 + 6 = 0, March +6 − 6 = 0 ✓. Cash paid per barrel: D +426.30 (6 × 71.05), A −420.00, B 6 × (−0.60) = −3.60, C 6 × (−0.45) = −2.70. Sum: 426.30 − 420.00 − 3.60 − 2.70 = **0** ✓.
+Every leg price is pinned down by A's real January price, so nothing needs to be manufactured. B's legs differ by 70.00 − 70.60 = −0.60; C's by 70.60 − 71.05 = −0.45. Positions: January −6 + 6 = 0, February −6 + 6 = 0, March +6 − 6 = 0. Cash paid per barrel: D +426.30 (6 × 71.05), A −420.00, B 6 × (−0.60) = −3.60, C 6 × (−0.45) = −2.70. Sum: 426.30 − 420.00 − 3.60 − 2.70 = **0**.
 
 *(c)* Afterwards A has 4 lots, B has 2, C has none. The March route needed C, so the implied March ask is gone. The shorter route $ → Jan → Feb still offers **February at 70.60**, but its size falls from 8 lots to min(4, 2) = **2**. Updating only the book that traded would leave the February quote overstated.
 
@@ -483,9 +483,9 @@ Every leg price is pinned down by A's real January price, so nothing needs to be
 
 | Participant | Position change | Leg prices | Check |
 |---|---|---|---|
-| H (sells Feb/Apr at −0.90) | Feb −10, Apr +10 | Feb 79.50, Apr 80.40 | 79.50 − 80.40 = −0.90 ✓ |
-| F (buys Feb/Mar at −0.50) | Feb +10, Mar −10 | Feb 79.50, Mar 80.00 | 79.50 − 80.00 = −0.50 ✓ |
-| G (buys Mar/Apr at −0.40) | Mar +10, Apr −10 | Mar 80.00, Apr 80.40 | 80.00 − 80.40 = −0.40 ✓ |
+| H (sells Feb/Apr at −0.90) | Feb −10, Apr +10 | Feb 79.50, Apr 80.40 | 79.50 − 80.40 = −0.90 |
+| F (buys Feb/Mar at −0.50) | Feb +10, Mar −10 | Feb 79.50, Mar 80.00 | 79.50 − 80.00 = −0.50 |
+| G (buys Mar/Apr at −0.40) | Mar +10, Apr −10 | Mar 80.00, Apr 80.40 | 80.00 − 80.40 = −0.40 |
 
 The March legs trade between F and G, at a price no order specified.
 
@@ -495,7 +495,7 @@ The March legs trade between F and G, at a price no order specified.
 
 *(a)* Jan/Feb bid: edge Jan → Feb, weight −0.60. Feb/Mar bid: Feb → Mar, weight −0.45. Jan/Mar ask: Mar → Jan, weight −(−1.00) = +1.00. These form the cycle Jan → Feb → Mar → Jan with weight −0.60 − 0.45 + 1.00 = **−0.05**. Negative, so the books are **not crossed**. In prices: the two bids imply a Jan/Mar bid of −0.60 + (−0.45) = −1.05, and the real Jan/Mar ask is −1.00. The bid is below the ask, a market 0.05 wide.
 
-*(b)* The new ask at −1.08 adds the edge Mar → Jan with weight +1.08, and the cycle Jan → Feb → Mar → Jan through it weighs −0.60 − 0.45 + 1.08 = **+0.03**: non-negative, so these orders can trade. The seller is willing to sell at −1.08 or higher; the implied bid of −1.05 is higher (−1.05 > −1.08), so all 5 lots trade at **−1.05**, the resting side's price. The seller does 0.03 × 1,000 = $30 per lot better than its limit. No month has a real outright price here, so the engine must manufacture all three leg prices from its anchor rule (for example February at 70.60 gives January 70.00 and March 71.05; the seller's legs then differ by 70.00 − 71.05 = −1.05 ✓). After the trade both spread bids are used up, so nothing crossed remains: the engine closed the cycle the moment it appeared.
+*(b)* The new ask at −1.08 adds the edge Mar → Jan with weight +1.08, and the cycle Jan → Feb → Mar → Jan through it weighs −0.60 − 0.45 + 1.08 = **+0.03**: non-negative, so these orders can trade. The seller is willing to sell at −1.08 or higher; the implied bid of −1.05 is higher (−1.05 > −1.08), so all 5 lots trade at **−1.05**, the resting side's price. The seller does 0.03 × 1,000 = $30 per lot better than its limit. No month has a real outright price here, so the engine must manufacture all three leg prices from its anchor rule (for example February at 70.60 gives January 70.00 and March 71.05; the seller's legs then differ by 70.00 − 71.05 = −1.05). After the trade both spread bids are used up, so nothing crossed remains: the engine closed the cycle the moment it appeared.
 
 **E9.**
 
@@ -514,7 +514,7 @@ Routes like Feb → Jan → Apr look odd (going "backwards" in time) but are per
 
 **E10.**
 
-*(a)* Jan/Feb bid: (Jan +1, Feb −1), c = −0.60. Feb/Mar ask is a spread *seller*: (Feb −1, Mar +1), c = −(−0.40) = +0.40. Sum: (Jan +1, Feb −2, Mar +1), c = −0.20. That vector is exactly one butterfly *purchase*, so the two orders imply a **butterfly bid at −0.20**, quantity min(8, 5) = **5**. Check with leg prices: anchor February at 70.60; then January = 70.60 − 0.60 = 70.00 and March = 70.60 + 0.40 = 71.00 (from Feb − Mar = −0.40). B = 70.00 − 2 × 70.60 + 71.00 = −0.20 ✓. In words: the butterfly is "Jan/Feb spread minus Feb/Mar spread", so buying it means buying the first spread and selling the second, and its price is S(Jan/Feb) − S(Feb/Mar) = −0.60 − (−0.40) = −0.20.
+*(a)* Jan/Feb bid: (Jan +1, Feb −1), c = −0.60. Feb/Mar ask is a spread *seller*: (Feb −1, Mar +1), c = −(−0.40) = +0.40. Sum: (Jan +1, Feb −2, Mar +1), c = −0.20. That vector is exactly one butterfly *purchase*, so the two orders imply a **butterfly bid at −0.20**, quantity min(8, 5) = **5**. Check with leg prices: anchor February at 70.60; then January = 70.60 − 0.60 = 70.00 and March = 70.60 + 0.40 = 71.00 (from Feb − Mar = −0.40). B = 70.00 − 2 × 70.60 + 71.00 = −0.20. In words: the butterfly is "Jan/Feb spread minus Feb/Mar spread", so buying it means buying the first spread and selling the second, and its price is S(Jan/Feb) − S(Feb/Mar) = −0.60 − (−0.40) = −0.20.
 
 *(b)* An edge records "long one month, short one month, one lot each". The butterfly is long January, long March, and short *two* February at once: three months, with a 2 in the middle. No single arrow from one node to another can express that. Implying *into* the butterfly from two ordinary spreads (part a) still works, because each ingredient is an ordinary edge. Using a resting butterfly as an *ingredient* is the hard direction: the engine must find other orders whose vectors cancel the right entries in the right multiples, which is the integer-programming search described in point 6.
 

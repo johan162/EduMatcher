@@ -9,7 +9,7 @@ The universal answer on mainstream exchanges is **price-time priority**:
 
 2. **At the same price, earlier arrival goes first.** Among all buy orders at $150.30, the one that arrived first gets filled first. This is **first-in, first-out (FIFO)** ordering within a price level.
 
-This seems simple, but it has profound implications. It means:
+This seems simple, but it has large consequences. It means:
 
 - Participants are incentivised to quote good prices, better prices move you to the front of the queue.
 - Participants are incentivised to act quickly, at any given price, being early is an advantage.
@@ -26,9 +26,9 @@ Price-time priority is the default on NASDAQ, CME, Eurex, LSE, and virtually eve
 
 Pro-rata rewards size over speed: a large order gets more even if it arrived later. It is common in interest-rate futures markets (where orders can be very large and the marginal value of nanosecond speed is lower) and in some options markets. CME Group, for example, matches its SOFR (Secured Overnight Financing Rate) futures with an "allocation" algorithm that is largely pro-rata (with priority for the order that first improves the price), matches 2-year Treasury note futures with a configurable FIFO/pro-rata blend, and uses plain FIFO for its equity index futures (E-mini S&P 500, E-mini Nasdaq 100), crude oil, and 10-year Treasury note futures [CME Group Client Systems Wiki, *Supported Matching Algorithms*; Databento, *CME matching algorithms explained*]. The algorithm is configured per product, and occasionally changes, so always look it up. Knowing which rule a venue uses matters enormously for anyone building order-routing or execution logic: an HFT firm optimising for FIFO markets (be first) must use entirely different strategies than one optimising for pro-rata markets (be large).
 
-For the exchange to implement price-time priority correctly, two things must be true: prices must be comparable without ambiguity (which is why exchanges store prices as whole numbers of ticks, as the next chapter explains), and order arrival must be sequenced deterministically. Modern exchange systems use **nanosecond-precision timestamps** as one component of this sequencing. However, the timestamp alone does not fully guarantee fairness, what matters is the order in which messages are **accepted into the exchange system**, which also depends on network routing, gateway sequencing, and in high-performance systems, hardware timestamping infrastructure. The timestamp records when the exchange received the order; the sequencing infrastructure ensures that two orders arriving within the same nanosecond are ordered consistently and reproducibly.
+For the exchange to implement price-time priority correctly, two things must be true: prices must be comparable without ambiguity (which is why exchanges store prices as whole numbers of ticks, as the next chapter explains), and order arrival must be sequenced deterministically. Modern exchange systems use **nanosecond-precision timestamps** as one component of this sequencing. However, the timestamp alone does not fully guarantee fairness, what matters is the order in which messages are **accepted into the exchange system**, which also depends on network routing, gateway sequencing, and in high-performance systems, hardware timestamping infrastructure. The timestamp records when the exchange received the order; the sequencing infrastructure orders two orders arriving within the same nanosecond consistently and reproducibly.
 
-## How Order Amendments Affect Priority
+## How order amendments affect priority
 
 Orders do not always stay unchanged from submission to fill. Participants modify their orders, adjusting price, changing quantity, or occasionally altering other attributes. The question of how an amendment affects queue priority is important, and the rules are consistent across almost all major exchanges.
 
@@ -50,7 +50,7 @@ These rules hold, with minor local variations, on virtually every major exchange
 
 **Implications for software:** the exchange engine must apply the correct priority rule based on the type of amendment. A modify message that contains only a quantity decrease should leave the order's timestamp unchanged. Any other modification, price change, quantity increase, TIF change, or unknown field change, should assign a new timestamp. The simplest safe implementation: treat all amendments other than quantity decrease as cancel-plus-new-order.
 
-## Ticks: The Minimum Price Increment
+## Ticks: the minimum price increment
 
 Prices in financial markets do not move continuously. They move in discrete steps called **ticks**. The minimum price movement is the **tick size**. Tick size is the reason two prices can be safely compared for priority at all, without it, "better price" would be a question with infinitely many possible answers between any two quotes.
 

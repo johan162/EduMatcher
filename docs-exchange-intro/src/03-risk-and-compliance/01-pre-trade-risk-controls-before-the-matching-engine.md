@@ -3,11 +3,11 @@
 
 The matching engine is the heart of the exchange, but many orders never reach it. A layer of **pre-trade risk controls** sits between the participant and the matching engine, rejecting orders that violate size, price, or credit constraints before any matching logic runs. This separation matters architecturally: the matching engine is optimised purely for speed; risk checking is separated so that it can be comprehensive without slowing the core matching path.
 
-## Why a Separate Risk Layer?
+## Why a separate risk layer?
 
 A professional trading firm may submit thousands of orders per second. Even a brief software malfunction, a misconfigured algorithm, a bad data feed, a network glitch causing order duplication, can flood the exchange with harmful orders. If each of these reached the matching engine, the damage could propagate to other participants through filled trades that cannot easily be reversed. Pre-trade risk controls are the exchange's first line of defence.
 
-## Common Pre-Trade Checks
+## Common pre-trade checks
 
 **Maximum order quantity.** An order for 1 billion shares is almost certainly an error. Every exchange imposes an upper limit on the quantity of any single order. The limit may be absolute (no order may exceed X shares) or relative (no order may exceed Y% of the recent average daily volume).
 
@@ -27,7 +27,7 @@ A professional trading firm may submit thousands of orders per second. Even a br
 
 **Self-match prevention (SMP).** Detects a potential match between orders that share a venue-defined self-match key. A self-match is not automatically a legally defined wash trade; SMP helps prevent unwanted executions but does not replace market-abuse controls. Described fully in the *Self-Match Prevention* chapter of this Part.
 
-## Check Ordering: Fail-Fast by Cost
+## Check ordering: fail-fast by cost
 
 The sequence in which pre-trade checks run is not arbitrary. Checks requiring external state lookups are more expensive than checks that can be performed on the order message alone. The standard pattern is to fail-fast with the cheapest checks first:
 
@@ -44,7 +44,7 @@ Failing at step 1 takes nanoseconds. Failing at step 7 takes longer because it r
 
 ![The eight gateway checks in fail-fast order. Each check either passes the order down to the next or rejects it at once; only an order that clears all eight reaches the matching engine. The cost bar on the left rises from checks on the message alone to the position and credit check, which must consult data from the clearing system.](assets/risk-pretrade-check-order-small.png)
 
-## The Gateway as Risk Layer
+## The gateway as risk layer
 
 In most production architectures, the gateway performs these checks. The gateway is the first system to touch an incoming order; it can reject it immediately without the order ever reaching the matching engine's single-threaded queue. This keeps the matching engine clean and fast.
 

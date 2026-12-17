@@ -30,7 +30,7 @@ The key implication for software design: anything that can influence a matching 
 
 > **Key idea:** The matching engine's determinism is a design requirement, not an implementation detail. Every source of variation, the clock, timers, random draws, configuration, iteration order, must either be removed from the matching path or turned into a recorded input.
 
-### Two Kinds of Replay
+### Two kinds of replay
 
 The word *replay* covers two different operations, and it pays to keep them apart.
 
@@ -38,7 +38,7 @@ The word *replay* covers two different operations, and it pays to keep them apar
 
 **Re-executing the inputs.** The recorded inputs are fed through a fresh engine, and every output it produces is compared with the original. This is the test of determinism itself, and the only way to answer questions such as "would the new release have done the same?". When the two runs disagree, the *first* difference is the one that matters: after it, the two books differ and every later message may differ too. There are only three possible explanations: the engine is non-deterministic, the log is missing an input, or the code has changed since the original run.
 
-A re-execution must also be harmless. A replayed engine behaves exactly like the production engine, including everything it does on the side: persisting its book, writing end-of-day files, publishing market data, sending reports. Unless every one of those effects is redirected into a scratch area, a replay of yesterday's close can overwrite yesterday's real end-of-day records. Parallel replays must not share any mutable state either, for example a single configuration object that each engine updates as it runs, or they will quietly contaminate each other's results.
+A re-execution must also be harmless. A replayed engine behaves exactly like the production engine, including everything it does on the side: persisting its book, writing end-of-day files, publishing market data, sending reports. Unless every one of those effects is redirected into a scratch area, a replay of yesterday's close can overwrite yesterday's real end-of-day records. Parallel replays must not share any mutable state either, for example a single configuration object that each engine updates as it runs, or they will contaminate each other's results.
 
 ## Sequence Numbers
 

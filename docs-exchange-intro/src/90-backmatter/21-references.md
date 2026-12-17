@@ -102,7 +102,7 @@ The authoritative academic and practitioner reference for all derivatives. Chapt
 
 **[17]** Lovelock, Mendel, Wright. *An Introduction to the Mathematics of Money*. Springer Verlag, 2007. ISBN 978-0387-34432-4.
 
-A personal favourite, because it quietly dismantles concepts you were certain you understood. Take interest: you think you know what it is? Probably not. At the very least you will come away knowing how the *effective interest rate* on a loan ought to be calculated, and why an effective rate of a few million percent is rather less alarming than it sounds. In the EU this figure must, by law, be quoted on every instalment-based payment, which has inspired businesses to develop a remarkable repertoire of entirely legal "tricks" for arriving at the lowest quotable number.
+A personal favourite, because it dismantles concepts you were certain you understood. Take interest: you think you know what it is? Probably not. At the very least you will come away knowing how the *effective interest rate* on a loan ought to be calculated, and why an effective rate of a few million percent is rather less alarming than it sounds. In the EU this figure must, by law, be quoted on every instalment-based payment, which has inspired businesses to develop a remarkable repertoire of entirely legal "tricks" for arriving at the lowest quotable number.
 
 
 
@@ -147,7 +147,7 @@ The primary legal record of the FTX collapse, cited in the *Cryptocurrency and D
 
 Publicly available technical specifications and documentation provide exact structural logic and algorithmic details for combo and implied/synthetic orders across major electronic matching engines.
 
-## CME Globex Matching Engine & Implied Logic
+## CME Globex matching engine & implied logic
 
 CME Group provides open-access engineering wikis that map out their continuous multi-leg matching models.
 
@@ -163,7 +163,7 @@ Cboe details its execution logic for multi-leg derivative allocations, net premi
 
 * **Technical Specifications Library:** Access the complete engineering documentation library, covering binary order entry and auction layout parameters, via the [Cboe U.S. Options Technical Specifications](https://www.cboe.com/us/options/support/technical/).
 * **Complex Book Fundamentals:** For a structural layout of multi-leg order handling constraints and leg ratio normalization, review the [Cboe Titanium Complex Order Basics](https://www.cboe.com/document/tech-spec/content/technical-specifications/cboe-titanium-u.s.-options-complex-book-process/complex-order-basics).
-* **Complex Book Process Guide:** To dive into the complete structural manual—detailing Signed Values on the Complex Book (debit vs. credit), order sorting mechanisms, and Complex Order Auctions (COA)—view the comprehensive [Cboe Titanium Complex Book Process Document](https://www.cboe.com/document/tech-spec/document/technical-specifications/cboe-titanium-u.s.-options-complex-book-process).
+* **Complex Book Process Guide:** To dive into the complete structural manual, which covers signed values on the Complex Book (debit vs. credit), order sorting mechanisms, and Complex Order Auctions (COA), see the comprehensive [Cboe Titanium Complex Book Process Document](https://www.cboe.com/document/tech-spec/document/technical-specifications/cboe-titanium-u.s.-options-complex-book-process).
 
 ## Intercontinental Exchange (ICE) Order Books
 
@@ -172,7 +172,7 @@ ICE manages highly nested energy and financial spreads that utilize synthetic or
 * **Implied Prices and Generations:** ICE's FAQ on implied prices, including the Sep/Oct/Nov multi-generation example used in Part II: [ICE Futures Implied Prices](https://www.ice.com/publicdocs/technology/Additional_Implieds_FAQ.pdf).
 * **Market Data & Connectivity Controls:** For foundational parameters on data fields, systemic electronic metrics, and electronic volume calculations within the ICE infrastructure, refer to the [Intercontinental Exchange Connect User Guide](https://www.ice.com/publicdocs/Connect_Web_User_Guide_.pdf).
 
-## NYSE Pillar (Equity Trading Platform)
+## NYSE Pillar (equity trading platform)
 
 The core documentation for understanding order behavior, priority categories, and amendment rules across the NYSE (New York Stock Exchange) platform
 
@@ -184,7 +184,7 @@ The core documentation for understanding order behavior, priority categories, an
 
 
 
-## Further Sources Cited in the Text
+## Further sources cited in the text
 
 ### Implied orders and spreads
 
@@ -301,7 +301,7 @@ The core documentation for understanding order behavior, priority categories, an
 * Hendrik Bessembinder, "Trade Execution Costs and Market Quality after Decimalization", *Journal of Financial and Quantitative Analysis* 38(4), 2003.
 * Richard Smitten, *Jesse Livermore: World's Greatest Stock Trader* (Wiley, 2001).
 
-## Notes on Sources Not Cited Inline
+## Notes on sources not cited inline
 
 Some facts in this book are well established in the financial literature but rest on secondary sources, such as an exchange's own publications, rather than on a single primary academic document. For example:
 

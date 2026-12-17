@@ -3,7 +3,7 @@
 
 An exchange does not simply match orders and publish data. It actively monitors for market abuse and is legally required to report suspicious activity to regulators. This chapter introduces the concepts; developers working on exchange infrastructure will eventually need to understand them because audit trail and surveillance requirements shape the design of event logging, data retention, and monitoring systems.
 
-## Types of Market Abuse
+## Types of market abuse
 
 **Spoofing.** A participant places a large order with no genuine intention to trade, they want to move the visible order book in a way that influences other participants' decisions. Once the desired movement occurs, they cancel the spoof order before it can fill. Spoofing was used extensively in electronic markets before regulatory crackdowns; it is now explicitly illegal in US futures markets (the Dodd-Frank Act of 2010 wrote a ban on "spoofing" into the Commodity Exchange Act; in securities it is prosecuted under the general anti-manipulation rules) and in the EU (Market Abuse Regulation, 2016).
 
@@ -21,7 +21,7 @@ The most famous spoofing prosecution to date is the case against **Navinder Sing
 
 **Quote stuffing.** Flooding the exchange with a high volume of orders and cancellations to consume the matching engine's bandwidth and slow down competitors. A high-frequency trading abuse pattern.
 
-## How Exchanges Detect Abuse
+## How exchanges detect abuse
 
 Exchanges run **market surveillance systems**, separate processes that consume the complete audit trail of all events and apply pattern detection algorithms. The key inputs are:
 
@@ -31,7 +31,7 @@ Exchanges run **market surveillance systems**, separate processes that consume t
 
 Modern surveillance systems flag suspicious patterns (a large order placed and cancelled within milliseconds, many times in sequence) for human review. Some use machine learning to detect patterns that do not match known abuse templates.
 
-## The Audit Trail
+## The audit trail
 
 The **audit trail** is the exchange's complete, immutable record of every event. Every order that arrives, every modification, every fill, every cancellation, every rejection, each is written to the audit log with a high-precision timestamp. The audit trail must be:
 

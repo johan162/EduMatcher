@@ -7,7 +7,7 @@ Every rule in this chapter has already appeared in this book, and each one fits 
 
 The trouble starts when they act on each other inside a single millisecond. A trade triggers a stop; the stop trades and triggers another; one of those trades trips a breaker; the auction that ends the halt prints a price that triggers a new batch of stops; and the order in which the engine processes them decides which trades happen at all. Many people who have built or traded on electronic markets have been burnt by exactly this: by underestimating what many individually simple concepts do together.
 
-I did not set out to create the stop avalanche described in this chapter, the sequence was not scripted. it was discovered. It happened during a long, randomised soak test of the reference market simulator that accompanies this book. Over seven simulated trading days, 300 traders placed orders; I would not have been able to come up with the scenario these four milliseconds shows. This (edge case) was only discovered thanks to the randomized tests. COP represents a fictional company here; these are not prices from a real market. However, every price, quantity and timestamp below comes from the run’s real audit trail whcih is detailed enough to re-create every single print sequence of events the engine goes through with the help of the replay and forensics tools shipped with the simulator.
+I did not set out to create the stop avalanche described in this chapter, the sequence was not scripted. it was discovered. It happened during a long, randomised soak test of the reference market simulator that accompanies this book. Over seven simulated trading days, 300 traders placed orders; I would not have been able to come up with the scenario these four milliseconds shows. This (edge case) was only discovered thanks to the randomized tests. COP is a fictional company here; these are not prices from a real market. However, every price, quantity and timestamp below comes from the run's real audit trail whcih is detailed enough to re-create every single print sequence of events the engine goes through with the help of the replay and forensics tools shipped with the simulator.
 
 When I replayed those four milliseconds, the matching engine and the model I had written to check it disagreed about whether a trade had taken place. The mistake was mine: I thought I had specified what happened when one stop triggered another, but I had left room for two different answers. It seems an obvious case to test now that I have seen it. However, I doubt, or rather I know I wouldn't have thought of the way they came together in those four milliseconds beforehand. That is why I value long, randomised soak tests alongside the cases I write by hand. I can write a test for a thin order book, a reopening auction or a queue of stops. What I missed was the particular order in which the three came together. The long run gave that sequence a chance to occur; the audit trail let me get back and understand it.
 
@@ -19,7 +19,7 @@ Three rules of this market are worth keeping in mind as you follow the trades:
 - **A newly triggered stop joins the back of the queue** (*The Matching Engine*, Part II). The engine runs triggered orders first in, first out. If the first order trades and triggers another stop, that newcomer waits behind the orders already in the queue.
 - **The breaker checks after matching, not between fills** (*Risk Controls*, Part III). The engine finishes the incoming order and the stops it sets off before the breaker examines the trades. A trade can cross the halt threshold and another trade can still happen before the halt takes effect.
 
-## The Setting: A Day Compressed into Sixteen Minutes
+## The setting: a day compressed into sixteen minutes
 
 The test run simulates seven trading days in seven hours: the session schedule runs **24 times faster** than the wall clock. COP's trading day on 7 December 2026 began with the opening auction at 16:48:57 (engine clock) and its closing auction started at 17:05:12. Six and a half hours of simulated trading took sixteen minutes.
 
@@ -29,7 +29,7 @@ The circuit breaker, however, measures its three-minute halts and its five-minut
 
 COP was halted four times that day. We follow halts 2, 3 and 4, which form one connected story.
 
-## Act 1: A Quote Update Opens an Air Pocket (16:56:29)
+## Act 1: a quote update opens an air pocket (16:56:29)
 
 Just before 16:56:29 the last trade was at 177.08, and COP's book was thin:
 
@@ -55,7 +55,7 @@ Within one millisecond:
 
 A quote refresh that bought 133 shares had moved the price by more than 5 % and halted the instrument, through a chain of four rules: the quote crossed the book, the cross triggered a trailing stop, the stop swept an air pocket, and the sweep tripped the breaker. No single participant did anything unreasonable.
 
-## Act 2: Three Minutes in the Dark (16:56:29 – 16:59:42)
+## Act 2: three minutes in the dark (16:56:29 – 16:59:42)
 
 During the halt the engine accepts orders but does not match them. 43 new orders arrived. The largest was a **buy of 1,671 shares at 167.26**. Several sellers came back with limit orders between 165.15 and 165.24; four of them were traders whose market stops had just been cancelled in Act 1, now trying to sell again, this time with limits.
 
@@ -109,7 +109,7 @@ Look at what the market did in those four milliseconds: 165.24, then 167.26, the
 
 This is not hypothetical. When I tested the reference market simulator by replaying its audit trail through an independent model of the matching rules, written separately to check the engine, the model ran the cascade in the other order. It disagreed with the engine on exactly this reopening: the engine's book held S2 with 258 shares, the model's with 323. Both were plausible readings of "triggered stops are released and executed". The rule had to be written down precisely (first in, first out) and both implementations made to follow it.
 
-**The tie in the auction.** Every price from 165.24 to 167.26 executed the same volume with the same surplus, and the reference exchange's last rule picked the lowest. Other venues break such ties differently. Xetra's market model, for example, picks as a last resort the price closest to a reference price, the last traded price, which here was 167.27 [Deutsche Börse, *T7 Market Model for the Trading Venue Xetra*, Release 14.1]. At 167.26 neither S1's stop (166.91) nor S2's (166.73) would have triggered, and T's stop (169.05) would not have been reached. **Nothing in Act 3 would have happened.** A tie-break rule that most participants never read decided whether COP reopened into a cascade and a new halt, or quietly.
+**The tie in the auction.** Every price from 165.24 to 167.26 executed the same volume with the same surplus, and the reference exchange's last rule picked the lowest. Other venues break such ties differently. Xetra's market model, for example, picks as a last resort the price closest to a reference price, the last traded price, which here was 167.27 [Deutsche Börse, *T7 Market Model for the Trading Venue Xetra*, Release 14.1]. At 167.26 neither S1's stop (166.91) nor S2's (166.73) would have triggered, and T's stop (169.05) would not have been reached. **Nothing in Act 3 would have happened.** A tie-break rule that most participants never read decided whether COP reopened into a cascade and a new halt, or reopened without incident.
 
 ## Act 4: Whipsaw (16:59:42 – 17:05:24)
 
@@ -123,7 +123,7 @@ The halt was still running when the closing auction began at 17:05:12. Under the
 
 Follow one participant through the day. In Act 1, a trader's sell stop at 172.01 triggered and was cancelled for want of buyers. During the halt the same trader entered a sell limit and sold 45 shares in the reopening auction at 165.24. In Act 4 the trader's buy stop at 171.93 triggered, and the resulting market order bought 19 shares at 175.82. The trader sold low and bought back high within four minutes, while the stock went round in a circle. Every one of the trader's orders was protection.
 
-## The Decisions Hidden in Each Step
+## The decisions hidden in each step
 
 Each act turned on a choice that someone designing an exchange has to make, often without realising it is a choice:
 
@@ -141,7 +141,7 @@ Each act turned on a choice that someone designing an exchange has to make, ofte
 
 None of the answers in the third column is wrong. Several real venues answer the same questions differently, and all of them are defensible. The point is that **the behaviour of the market is the product of all the answers together**, and nobody can predict that product by reading the rules one at a time.
 
-## In Real Markets
+## In real markets
 
 The same mechanics have shaped real market events, at far larger scale.
 
@@ -149,7 +149,7 @@ On **24 August 2015**, US markets opened in turmoil after a sharp fall in Asia. 
 
 The **6 May 2010 Flash Crash**, described in the *Order Types* chapter, showed the market-order half of the problem: when liquidity disappears, a market order trades at whatever price is left, sometimes a penny.
 
-## Lessons for System Developers
+## Lessons for system developers
 
 1. **Specify the order of everything.** "Triggered stops execute" is not a specification. Which ones, in what order, against which book, and when the breaker looks are all part of the rule. Write them down, number them, and make every implementation (the engine, the test model, the documentation) follow the same text.
 2. **Make the engine deterministic and replayable.** Only because every input and every output was in the audit trail could I reconstruct these four milliseconds at all, and find that two careful implementations disagreed. The *Determinism, Replay, and Persistence* chapter explains how.

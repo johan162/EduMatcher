@@ -3,26 +3,26 @@
 
 A single exchange may serve dozens of gateways simultaneously, each handling orders from hundreds of participants. As trading volume grows, a single matching engine process may become a bottleneck.
 
-## Horizontal Scaling Across Symbols
+## Horizontal scaling across symbols
 
 The most natural scaling approach for an exchange is to distribute different symbols across different matching engine instances. The AAPL book and the MSFT book are completely independent, they can run on different servers, different processes, even in different data centres.
 
 This is called **partitioning by symbol**. It scales well: adding a new server lets you handle more symbols, without requiring coordination between servers (since no order crosses symbol boundaries except through combo order handling at a higher level).
 
-## Gateway Load Balancing
+## Gateway load balancing
 
 Multiple gateway processes can run in parallel, each accepting connections from different participants. Gateways forward orders to the appropriate matching engine instance based on symbol. This allows gateway capacity to scale independently of matching engine capacity.
 
 In some designs a **load balancer** sits in front of the gateways, distributing incoming participant connections across the available gateway processes, so that participants do not need to know which specific gateway process they are connected to. Many exchanges instead assign each participant session to a specific gateway, because a FIX or binary session carries state (sequence numbers, open orders) that is simplest to keep in one place; spreading the load then means spreading the *sessions* across gateways.
 
-## The Unique Order Number Challenge
+## The unique order number challenge
 
 This is where scaling creates a genuinely complex problem, and it is worth understanding in detail.
 
 Every order must have a **unique identifier**, a number or string that unambiguously identifies it across the entire system, forever. The order ID appears in trade records, audit logs, regulatory reports, and clearing messages. It must be:
 
 1. **Unique:** No two orders should ever have the same ID.
-2. **Monotonically increasing:** A later order should always have a higher (or at least not lower) ID than an earlier order. This property is valuable for sequencing, for detecting missed events, and for regulatory audit trails that can be sorted by order arrival.
+2. **Monotonically increasing:** A later order should always have a higher (or at least not lower) ID than an earlier order. This property helps with sequencing, for detecting missed events, and for regulatory audit trails that can be sorted by order arrival.
 3. **Globally consistent across sites:** If the primary site generates order ID 1000 and then the secondary takes over, the secondary must not also generate an order ID 1000 for a different order.
 
 **The straightforward solution:** A single, central counter. Every time an order arrives, atomically increment the counter and assign the result. Order IDs are 1, 2, 3, 4... This is perfectly monotonic and unique.
@@ -41,7 +41,7 @@ The challenge: if the primary used IDs 1–50,000 before failing and the seconda
 
 **In practice:** high-performance matching engines mostly use compact 64-bit integer order IDs (NASDAQ's ITCH feed, for example, carries an 8-byte order reference number), issued by the sequencer or from pre-allocated blocks, because integers are cheap to store, compare and publish. UUIDs are more common in the surrounding systems, where uniqueness without coordination matters more than size. The reference exchange that accompanies this book uses random 128-bit order IDs (written as 32 hexadecimal characters, the same randomness as a UUID v4 without the dashes) together with monotonically increasing nanosecond timestamps and an engine-assigned arrival sequence number. The random ID gives uniqueness without coordination; the sequence number, not the ID, gives the ordering, at the cost of larger messages.
 
-## Monotonic Timestamps Across Sites
+## Monotonic timestamps across sites
 
 The nanosecond timestamp on each order must be monotonically increasing, not just within one machine, but across the entire system. If the primary is generating timestamps and then the secondary takes over, the secondary cannot start generating timestamps smaller than the last one the primary generated.
 

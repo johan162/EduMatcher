@@ -38,7 +38,7 @@ The exchange must verify available liquidity before executing any fills. In prac
 
 **IOC vs FOK in one sentence:** IOC accepts a partial fill and cancels the rest; FOK requires a full fill or is rejected entirely. Both execute immediately and neither rests in the book.
 
-## TIF Quick Reference
+## TIF quick reference
 
 | TIF | Rests in book? | Accepts partial fill? | Valid period | Typical use case |
 |---|---|---|---|---|
