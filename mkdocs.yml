@@ -316,12 +316,12 @@ nav:
       - "How the AI Traders Decide": books/participant-guide/part-4-automated-trading/020-how-the-bots-decide/
       - "Tuning the Traders": books/ai-traders/part-2-how-it-works/060-tuning-the-traders.md
     - "Part III: Run it":
+      - "The Simulation Container": books/ai-traders/part-3-run-it/110-the-simulation-container.md
+      - "Accelerated Time": books/ai-traders/part-3-run-it/120-accelerated-time.md
+      - "A Complete Set-up by Hand": books/ai-traders/part-3-run-it/100-a-complete-setup-by-hand.md
       - "AI Traders": books/participant-guide/part-4-automated-trading/010-ai-traders/
       - "Running the AI-Trader Swarm": books/operator-setup/part-3-run/030-ai-trader-swarm/
       - "The Market Model (`pm-market-sim`)": books/operator-market/part-2-measure-and-close/090-market-model/
-      - "A Complete Set-up by Hand": books/ai-traders/part-3-run-it/100-a-complete-setup-by-hand.md
-      - "The Simulation Container": books/ai-traders/part-3-run-it/110-the-simulation-container.md
-      - "Accelerated Time": books/ai-traders/part-3-run-it/120-accelerated-time.md
     - "Part IV: Watch and teach":
       - "Watching the Market": books/ai-traders/part-4-watch-and-teach/130-watching-the-market.md
       - "AI Traders & News": books/training-guide/140-ai-traders/

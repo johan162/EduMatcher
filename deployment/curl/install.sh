@@ -287,7 +287,7 @@ info "Pulling images and starting the exchange (this is the slow part; nothing i
 if [[ "$SIM" -eq 1 ]]; then
     cat <<EOF
 
-To login to the Trading Workstation you need an API-key. The simulation have a pre-configured API-key 
+To log in to the Trading GUI you need an API key. The simulation has pre-configured API keys
 that you can use for testing purposes.
 
 The first five API keys and the Admin key are:

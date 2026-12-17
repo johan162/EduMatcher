@@ -23,7 +23,7 @@ see every part, and you can change anything.
 pipx install --python 3.14 --fetch-python missing edumatcher
 export EDUMATCHER_DATA_DIR=~/edumatcher-sim     # where everything is kept
 pm-setup --config s300-sim                      # deploy the example
-pm-opctl-cli start ai-sim                       # start the 17 processes
+pm-opctl-cli start ai-sim                       # start the 19 processes
 ```
 
 The bundled configuration defaults to 100 AI traders. To run 300 by hand,
@@ -35,7 +35,7 @@ pm-setup --config s300-sim-300
 EDUMATCHER_SIM_TRADERS=300 pm-opctl-cli start ai-sim
 ```
 
-Other supported counts are 100, 150, 200 and 250. The
+Other supported counts are 100 (the default), 150, 200 and 250. The
 deployed configuration and `EDUMATCHER_SIM_TRADERS` must match. `start`
 records the count, so `pm-opctl-cli list` and `stop` find the same swarm in a
 terminal without the variable; `pm-opctl-cli init` writes the swarm of the
@@ -59,11 +59,14 @@ prints one row per process; all should be `running` within half a minute.
 If `mm-bot` shows `dead`, it started before the engine was ready — answer
 `y` when `list` offers to restart it (the container does this by itself).
 
-!!! warning "Time zone"
-    The scheduler follows your computer's local clock. `s300-sim` keeps
-    09:00–16:05 on the Swedish calendar; outside Sweden, start the profile
-    with `TZ=Europe/Stockholm pm-opctl-cli start ai-sim` to keep Stockholm
-    hours, or leave it and trade 09:00–16:05 *your* time.
+!!! note "Time zone"
+    The trading hours are in the configuration's own time zone,
+    `locale.session_timezone`, which is `Europe/Stockholm` in `s300-sim`,
+    whatever your computer's clock is set to. In New York the market opens
+    at 03:00 local time. To trade in your own hours, set
+    `session_timezone` (and the holiday `country`) in your own copy of the
+    configuration ([Your own variant](#your-own-variant)), or use the
+    [accelerated clock](120-accelerated-time.md).
 
 To stop everything:
 
@@ -108,11 +111,11 @@ starts:
 | Process | Command | Role |
 |---|---|---|
 | `log` | `pm-log-srv` | Collects every process's log into `log.db` (kept 30 days) |
-| `audit` | `pm-audit --verbose` | The audit trail of every message, `audit.log` |
-| `stats` | `pm-stats --verbose --keep-days 7 --keep-order-events-days 0.5 --human-gateways 'TRADER*' --keep-human-order-events-days 7` | Daily statistics (kept for good), every trade (kept 7 days) and every order event (kept 12 hours) in `stats.db` |
+| `audit` | `pm-audit --verbose --max-file-mb 256 --keep-days 7` | The audit trail of every message: `audit.log`, closed in 256 MB parts, each day compressed into one archive at midnight and kept 7 days |
+| `stats` | `pm-stats --verbose --keep-days 7 --keep-order-events-days 2 --human-gateways 'TRADER*' --keep-human-order-events-days 7` | Daily statistics (kept for good), every trade (kept 7 days) and every order event (kept 2 days; the students' 7) in `stats.db` |
 | `clearing` | `pm-clearing --verbose --print-every 0 --retention-days 7` | Positions and settlement, `clearing.db`: a week of individual trades (pruned at every close), daily summaries for good; without a console P&L table (`--print-every 0` is the default; kept explicit here) |
 | `engine` | `pm-engine` | Matching: the 300 order books |
-| `scheduler` | `pm-scheduler --daily --verbose` | The trading calendar |
+| `scheduler` | `pm-scheduler --daily --verbose --on-close "pm-eod run --pending --backup-keep-days 2 --backup-skip stats.db"` | The trading calendar; after each close it runs [`pm-eod`](110-the-simulation-container.md#end-of-day), which settles the day and backs up `clearing.db` and `eod.db` |
 | `market-data-gwy (md-gwy)` | `pm-md-gwy --verbose` | Market data for terminal-gui and other clients |
 | `post-trade-gwy (ralf-gwy)` | `pm-ralf-gwy --verbose` | Post-trade feed |
 | `drop-copy-gwy (dc-gwy)` | `pm-dc-gwy --verbose` | Drop copies |
@@ -132,7 +135,7 @@ accepts, which on this market is tens of millions of log lines a month.
 ## Where everything is
 
 Everything lives under `$EDUMATCHER_DATA_DIR` (`/data` in the container,
-`./data-sim` on its host):
+`~/.edumatcher-sim/data` on your computer):
 
 | Path | What | Grows? |
 |---|---|---|
@@ -142,10 +145,15 @@ Everything lives under `$EDUMATCHER_DATA_DIR` (`/data` in the container,
 | `market_sim_news.db` | Published news and rumour events queried by `pm-news past`, and the model's value jumps | grows with each event |
 | `emo/` | `pm-opctl` PID files and each process's console output (`<name>.log`) | slowly |
 | `log.db` | Every process's log | up to 30 days, then flat |
-| `audit.log`, `audit/` | The audit trail: today in `audit.log`, closed day parts and one zstd archive per past day in `audit/` | parts never deleted; archives forever unless `pm-audit --keep-days N` |
-| `stats.db` | Daily statistics; trades, order events, snapshots | rollups forever, trades and snapshots 7 days, order events about an hour |
+| `audit.log`, `audit/` | The audit trail: today in `audit.log` and 256 MB parts in `audit/`, compressed into one zstd archive per day at midnight | archives 7 days (`--keep-days 7`) |
+| `stats.db` | Daily statistics; trades, order events, snapshots | rollups forever, trades and snapshots 7 days, order events 2 days |
 | `clearing.db` | Clearing events and positions | trades 7 days, daily summaries and positions for good |
+| `eod.db`, `settlement/<date>/` | Each trader's running balance; each day's statements, leaderboard and summary | a few hundred KB a day, never pruned |
+| `backup/<date>/` | Compressed copies of `clearing.db` and `eod.db` | the last 2 days |
 | `ai_swarm/<date>-<worker>.jsonl` | Each AI trader's results, one line per trader per day | about 50 KB a day |
+| `companies.db` | The company profiles of the 300 symbols (`pm-compdb-cli`). The container builds it at its first start; by hand, see [pm-compdb-cli](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-compdb-cli-company-database-cli) | no |
+| `indexes/` | The `EDU50` index's state and history | slowly |
+| `emo-config.yaml` | Only after `pm-opctl-cli init`: your copy of the process profiles | no |
 | `gtc_orders.json`, `gtc_combos.json` | Orders that survive the close | no |
 
 [Running It for Weeks](../part-4-watch-and-teach/150-running-it-for-weeks.md)

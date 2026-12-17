@@ -181,8 +181,9 @@ folder.
 !!! tip "Leaving it running"
     The simulation is built to run for days or weeks, trading every weekday
     on real hours: start it on a spare computer and it is a market your class
-    can visit at any time. It needs about 2 GB of memory and about 4 GB of
-    disk per month of trading. The book below explains how.
+    can visit at any time. It needs about 4 GB of memory, and the data grows by
+    about 35 GB a trading day before older records are deleted, so keep
+    80 GB free. The book below explains how.
 
 ## Where to read more
 

@@ -21,8 +21,8 @@ trades through the day, closes, sleeps through the night and opens again an
 hour later. Weekends and Swedish holidays pass too, at the same speed.
 `EM_SPEED=1` (the default) is real time.
 
-`EM_START` says where the faster calendar starts, as local time — the second
-argument:
+`EM_START` says where the faster calendar starts, in the trading calendar's
+own time zone (Stockholm for `s300-sim`). It is the second argument:
 
 ```bash
 ./edumatcher.sh speed 24 2026-11-02T08:55 && ./edumatcher.sh restart
@@ -72,13 +72,15 @@ minutes, so a day has a twenty-fourth of the orders of a real one. Meanwhile
 the values move a whole day's worth in those 16 minutes. The consequences
 you can see:
 
-- **Prices lag the value more.** Value traders and the market maker have
-  fewer orders to pull the price after a value that moves 24 times faster per
-  minute. Measured with the `s300-sim` set-up: the typical gap between price
-  and value (the RMS of ln(price / value)) was about 0.3 % at real speed,
-  about 0.45 % at `EM_SPEED=24` and about 3.5 % at 600.
-- **News comes thick and fast.** Six symbol headlines a trading day is one
-  every three minutes of wall time at 24, one every 7 seconds at 600. Rumours
+- **Prices can lag the value more.** Value traders and the market maker
+  have fewer orders to pull the price after a value that moves N times
+  faster per minute. Measured with the `s300-sim` set-up (release 0.92.0,
+  two CPU cores), the RMS of ln(price / value) was about 0.4 % over a trading
+  day at `EM_SPEED=24` and about 0.8 % over eight trading days at 600 (0.5 %
+  to 1.5 % from one sample to the next). At 24 the lag is too small to
+  see; at 600 it doubles the gap.
+- **News comes thick and fast.** Twenty symbol headlines a trading day is one
+  every 50 seconds of wall time at 24, one every 2 seconds at 600. Rumours
   that resolve after 8–60 trading minutes resolve after 20 s–2.5 min at 24.
 - **Auctions get thin.** A 5-minute auction lasts 12.5 s at 24 and half a
   second at 600 — barely time for the auction players to send their orders.
@@ -117,12 +119,18 @@ to test that the exchange keeps running, not to look at prices.
 `EM_START` (or now) whenever the scheduler starts — after `compose down`/`up`,
 a reboot, or the container restarting a dead scheduler. With `EM_START` set,
 the market goes back to that morning. For a long accelerated run, set
-`EM_START` for the first start only, then remove it (from `.env`, or leave
-`START=` off `make up-sim`) and run the same `up` command again, so Compose
-recreates the container without it; the data stays. A container keeps the
-settings it was created with, so until then every restart still goes back
-to `EM_START`. Later restarts begin at the real present, which never goes
-back.
+`EM_START` for the first start only, then clear it once the run is under way:
+
+```bash
+./edumatcher.sh speed 24          # the same speed, no start time: clears EM_START
+./edumatcher.sh restart
+```
+
+The restart recreates the container without it; the data stays. A container
+keeps the settings it was created with, so until then every restart still
+goes back to `EM_START`. Later restarts begin at the real present, which
+never goes back. (From a repository checkout, leave `START=` off
+`make up-sim` and run it again.)
 
 **Dates are wall-clock dates.** Statistics, clearing and the AI traders' daily
 results are filed by the date the wall clock shows, because every message is
@@ -143,8 +151,11 @@ so a compressed month costs the disk of the real days it took to run.
 
 ## A lesson plan at speed 10
 
-1. Before class: start with `EM_SPEED=10` and `EM_START` set to a weekday at
-   08:55, about five minutes before you want the open.
+1. At the start of class: `./edumatcher.sh speed 10 2026-11-02T08:55` and
+   `./edumatcher.sh restart` (`2026-11-02` is a Monday; any weekday that is
+   not a Swedish holiday works). The pre-open starts about 30 seconds after
+   the restart, and continuous trading about three and a half minutes
+   after that.
 2. Pre-open and opening auction (3 minutes): watch the indicative prices
    form in book-gui; open the books at the open.
 3. Continuous trading (39 minutes): inject a headline at minute 5
@@ -152,5 +163,5 @@ so a compressed month costs the disk of the real days it took to run.
    rumour at minute 15, confirm or retract it at minute 20.
 4. Closing auction (30 seconds) and close: compare the day's moves with the
    values (`pm-market-sim --status --id OPS01` during trading).
-5. After class: `down`, remove `EM_START` and `EM_SPEED` from `.env`, `up -d`
-   — back to real hours.
+5. After class: `./edumatcher.sh speed 1` and `./edumatcher.sh restart`
+   bring back real hours.

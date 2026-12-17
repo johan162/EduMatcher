@@ -11,7 +11,7 @@
 
     **Prerequisites**: [Ten-Minute Start](../part-1-start-here/020-ten-minute-start.md).
 
-## The five windows
+## The seven windows
 
 | Application | Address | Watch it for |
 |---|---|---|
@@ -20,6 +20,7 @@
 | **Trading GUI** (trader-gui) | <http://localhost:8093> | Trading as a student desk; the instructor's screens with the `OPS01` key |
 | **Log Operator Console** (log-gui) | <http://localhost:8091> | What every process is doing; warnings and errors |
 | **Operator Dashboard** (dash-gui) | <http://localhost:8095> | Whether the simulation keeps up: every process's health, orders and trades per minute, and the AI traders as participants |
+| **Clearing GUI** (clearing-gui) | <http://localhost:8096> | Positions, P&L, trades and each day's settlement: a student's own with a desk key, everyone's with the `OPS01` key |
 | **Audit GUI** (audit-gui) | <http://localhost:8097> | After the session: where liquidity sat, how each order lived and ended, its recorded story, findings and behavioural candidates (`OPS01` key) |
 
 Each has its own chapter in the Participant or Operator's Guide (see
@@ -69,10 +70,10 @@ overloaded (see [Troubleshooting](160-troubleshooting-and-faq.md)).
 
 ## The command line
 
-Everything below runs inside the exchange container. Either prefix each
-command with `docker exec edumatcher-sim`, or open a shell there once —
-`docker exec -it edumatcher-sim bash` — and type them as shown. (By hand,
-without the container, type them in any terminal with
+Everything below runs inside the exchange container. From
+`~/.edumatcher-sim`, either prefix each command with `./edumatcher.sh shell`,
+or open a shell there once with `./edumatcher.sh shell` and type them as shown.
+(By hand, without the container, type them in any terminal with
 `EDUMATCHER_DATA_DIR` set.)
 
 ### Is everything running?
@@ -90,15 +91,17 @@ by the container within a minute.
 pm-log-cli query --process pm-ai-swarm --grep "actions=" --limit 3
 ```
 
+The `message` column of the answer holds the status lines:
+
 ```text
-[w1-AI001-AI100] t=480s session=CONTINUOUS actions=58029 (120.9/s) live_orders=2325 fills=27616 rejects=25
-[w1-AI001-AI100] t=900s session=CONTINUOUS actions=91317 (101.4/s) live_orders=2368 fills=38669 rejects=25
+[w1-AI001-AI100] t=60s session=CONTINUOUS actions=10459 (174.3/s) live_orders=2546 fills=4305 rejects=0
+[w1-AI001-AI100] t=120s session=CONTINUOUS actions=19939 (166.1/s) live_orders=3250 fills=8158 rejects=0
 ```
 
 `actions` counts new orders and cancels since the swarm started, and the rate
 in brackets is the average over that whole time, closed hours included. For
-the current rate, take two lines: (91317 − 58029) / (900 − 480) is 79 a
-second, the swarm's budget of 80. `live_orders` is how many orders the
+the current rate, take two lines: (19939 − 10459) / (120 − 60) is 158 a
+second, the swarm's budget of 156. `live_orders` is how many orders the
 traders have working; `rejects` should stay a tiny share of the actions.
 
 ```bash
@@ -155,8 +158,8 @@ pm-index-cli indices                            # the index and its constituents
 
 After each close (five seconds after, so the closing auction's fills are in)
 the swarm writes one line per trader to
-`/data/ai_swarm/<date>-<worker>.jsonl` — on the host,
-`./data-sim/ai_swarm/`. `<date>` is the date of the close in the session
+`/data/ai_swarm/<date>-<worker>.jsonl` (on your computer,
+`~/.edumatcher-sim/data/ai_swarm/`). `<date>` is the date of the close in the session
 timezone (`locale.session_timezone`); `closed_at` inside is UTC:
 
 ```json
@@ -170,10 +173,12 @@ The counters are for that day. The profit and loss runs from when the trader
 last started, or last re-read its position (after a lost session or an
 engine restart): `pnl_realized` is what it made on closed positions,
 `pnl_mtm` all of it, the open position marked at the last price included. To
-total the latest P&L by kind of trader:
+total the latest P&L by kind of trader, run this script inside the container
+(from `~/.edumatcher-sim`; on the hand-built route drop `./edumatcher.sh
+shell` and change `/data` to your data directory):
 
 ```bash
-python3 - <<'EOF'
+./edumatcher.sh shell python3 - <<'EOF'
 import glob, json
 latest = {}
 for path in sorted(glob.glob("/data/ai_swarm/*.jsonl")):
@@ -190,12 +195,15 @@ for preset, (total, n) in sorted(by_preset.items(), key=lambda kv: -kv[1][0]):
 EOF
 ```
 
-In a market like `s300-sim` the informed traders — value investors,
-institutions, news traders — usually come out ahead, and the noise and
-momentum traders behind: that is what being informed is worth. If the
-order flips, the market is giving the uninformed an edge — worth a look at
-the settings ([Tuning the Traders](../part-2-how-it-works/060-tuning-the-traders.md)).
-It makes a good class discussion either way: who paid whom, and why.
+You might expect the informed traders (value investors, institutions,
+news traders) to come out ahead, since they trade on better information.
+In the current `s300-sim` tuning they often do not: in recent runs value
+investors and institutions lost money while contrarians and the market
+maker gained. Being right about the value does not help a trader who pays
+the spread every time, holds large positions through jumps, or trades
+against a market maker that already knows the value. It makes a good class
+discussion: who paid whom, and why, and what would change it
+([Tuning the Traders](../part-2-how-it-works/060-tuning-the-traders.md)).
 
 ## For the instructor: the values through the API
 

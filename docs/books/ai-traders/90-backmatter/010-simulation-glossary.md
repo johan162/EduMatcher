@@ -64,8 +64,8 @@ and risk limits, in one YAML file.
 value.
 
 **Retention** — How long a record is kept before it is deleted to bound the
-disk: 7 days for individual trades in the statistics and in clearing, about
-an hour for order events, 30 days for logs, the last 60 MB of the audit trail.
+disk: 7 days for individual trades in the statistics and in clearing, 2 days
+for order events, 30 days for logs, 7 days of daily audit archives.
 
 **Rumour** — A headline that may not be true. It moves no value until it is
 confirmed; if it is retracted, it never does.

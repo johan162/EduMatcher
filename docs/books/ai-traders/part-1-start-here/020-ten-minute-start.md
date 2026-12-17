@@ -4,11 +4,26 @@
     After this chapter you will have:
 
     - A simulated exchange running, with its AI traders, market maker and news
-    - The five browser applications open on it
+    - The seven browser applications open on it
     - Checked that it is healthy, and know how to stop and restart it
+    - An idea of which files it keeps, and where
 
-    **Prerequisites**: Docker (Docker Desktop on macOS and Windows) or Podman
-    with `podman compose`; about 2 GB of free memory and 4 GB of free disk (for a month's running).
+## Before you start
+
+| You need | Why |
+|---|---|
+| Linux or macOS; on Windows, WSL 2 and its Linux terminal | The installer and `edumatcher.sh` are bash scripts |
+| Podman (with `podman compose` or `podman-compose`) or Docker (with `docker compose`; Docker Desktop on macOS and Windows) | Everything runs in containers |
+| At least 2 CPU cores and about 4 GB of free memory | With the default 100 AI traders the exchange container used about 2.3 GB of memory (2.8 GB at peak) and one to two cores while the market was open; 300 traders need about 5 GB and four cores or more |
+| About 3 GB of disk for the images, and free space for the data: about 40 GB for the first trading day, 80 GB for a week | See [Running It for Weeks](../part-4-watch-and-teach/150-running-it-for-weeks.md#what-grows) |
+| An internet connection for the first download | The images come from GitHub's container registry |
+
+Check what you have with `podman --version` or `docker compose version`.
+
+!!! warning "One EduMatcher at a time"
+    The simulation uses the same ports as the plain exchange of the Quick
+    Start (`~/.edumatcher`). If that one is running, stop it first:
+    `cd ~/.edumatcher && ./edumatcher.sh stop`.
 
 There are two ways to run the simulation. The **container** is the one this
 chapter uses: one command, the browser applications included.
@@ -18,7 +33,8 @@ The **hand-built** way runs the same processes straight on your machine with
 ## Install and start it
 
 One command downloads the installer, which fetches the compose file and the
-control script, pulls six images and starts everything:
+control script, pulls eight images (the simulation and seven browser
+applications) and starts everything:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/curl/install.sh | bash -s -- --sim
@@ -29,19 +45,39 @@ Everything lands in `~/.edumatcher-sim` — a compose file, a `.env`, the
 control script `edumatcher.sh`, and `./data` where the exchange writes. There
 is nothing installed anywhere else; delete the directory and it is gone.
 
-The first start downloads six images. Then:
+The first start takes a few minutes, most of it downloading. The installer
+ends by listing the eight containers, the browser addresses and the first
+API keys:
 
 ```text
- ✔ Container edumatcher-sim               Started
- ✔ Container edumatcher-sim-terminal-gui  Started
- ✔ Container edumatcher-sim-book-gui      Started
- ✔ Container edumatcher-sim-dash-gui      Started
- ✔ Container edumatcher-sim-log-gui       Started
- ✔ Container edumatcher-sim-trader-gui    Started
+edumatcher-sim
+edumatcher-sim-terminal-gui
+edumatcher-sim-book-gui
+edumatcher-sim-log-gui
+edumatcher-sim-dash-gui
+edumatcher-sim-trader-gui
+edumatcher-sim-clearing-gui
+edumatcher-sim-audit-gui
+
+Configured simulation: 100 AI traders
+Open:
+  TapeDeck (market display)  http://localhost:8090
+  Log Operator Console       http://localhost:8091
+  Trading GUI                http://localhost:8093
+  Order Book Viewer          http://localhost:8094
+  Operator Dashboard         http://localhost:8095
+  Clearing GUI               http://localhost:8096
+  Audit GUI (ADMIN)          http://localhost:8097
+  REST API docs              http://localhost:8080/docs
+...
 ```
 
 The exchange deploys its configuration and starts its processes; give it
 half a minute.
+
+To install more AI traders than the default hundred, add an option:
+`bash -s -- --sim --num-traders300` (100, 150, 200, 250 or 300). After
+installation, `./edumatcher.sh traders 300` and a restart change it.
 
 !!! tip "Podman, or a different directory"
     The installer uses Podman when it is installed and Docker otherwise.
@@ -173,9 +209,35 @@ To go back to real hours:
 
 Everything the exchange has recorded — trades, statistics, logs, the model's
 values, the traders' daily results — is in `~/.edumatcher-sim/data` and
-survives `stop`. The containers restart on their own after a reboot
-(`restart: unless-stopped`). To start from scratch, stop it and delete
-`./data`.
+survives `stop`. With Docker the containers start again on their own after a
+reboot (`restart: unless-stopped`); Podman does not start containers at boot
+by default, so if `./edumatcher.sh status` shows nothing after a reboot, run
+`./edumatcher.sh start`. To start from scratch, stop it and delete `./data`.
+
+## What is in the folder
+
+| In `~/.edumatcher-sim` | What it is |
+|---|---|
+| `edumatcher.sh` | The control script: `start`, `stop`, `restart`, `status`, `shell`, `logs`, `urls`, `speed`, `traders`, `config`, `update`, `uninstall` |
+| `.env` | The settings: release (`EM_VERSION`), trader count (`EM_NUM_TRADERS`), accelerated clock (`EM_SPEED`, `EM_START`), ports. Each has a comment; changes apply at the next `restart`. `.env.sim.example` is the installer's original |
+| `compose.ai-sim.yaml` | The container definitions |
+| `config/` | Empty until you run a configuration of your own ([The Simulation Container](../part-3-run-it/110-the-simulation-container.md#your-own-configuration)) |
+| `data/` | Everything the exchange records, `/data` inside the container |
+
+The files in `data/` you will meet first:
+
+| In `data/` | What it is |
+|---|---|
+| `ref_data/` | The deployed configuration: `engine_config.yaml` (with `engine_base.yaml` and `ai-traders/`), `market_sim.yaml` |
+| `market_sim_state.json`, `market_sim_news.db` | The market model's current true values, and every headline it has published |
+| `ai_swarm/` | The AI traders' daily results, one file per day |
+| `settlement/`, `backup/` | Each day's statements and leaderboard, and the nightly backups |
+| `stats.db`, `clearing.db`, `log.db`, `audit.log` | Trades and daily statistics, positions, the processes' logs, the audit trail |
+| `companies.db` | The fictitious company profiles behind the 300 symbols |
+
+[A Complete Set-up by Hand](../part-3-run-it/100-a-complete-setup-by-hand.md#where-everything-is)
+lists every file, and [Running It for Weeks](../part-4-watch-and-teach/150-running-it-for-weeks.md#what-grows)
+how big they get.
 
 ## What you have now
 
@@ -189,6 +251,6 @@ it. If you only read one more chapter, read
 | You see | Do |
 |---|---|
 | `pull access denied` or `manifest unknown` | The image for that version is not published yet: pin one that is with `--version <version>`, or build it — [The Simulation Container](../part-3-run-it/110-the-simulation-container.md#building-the-image-yourself) |
-| `port is already allocated` | Another EduMatcher stack (or anything else) holds 5560–5600, 8080–8082 or 8090–8097. Stop it first; only one stack can run at a time |
+| `port is already allocated`, or `start` refuses because another install's container exists | Another EduMatcher stack (or anything else) holds 5560–5600, 8080–8082 or 8090–8097. Stop it first (`./edumatcher.sh stop` in its folder); only one stack can run at a time |
 | The process table shows `dead` | Wait a minute: the container restarts dead processes once a minute. If it stays dead, see [Troubleshooting](../part-4-watch-and-teach/160-troubleshooting-and-faq.md) |
-| No trading during the day | Check the time zone: the clock is Stockholm's. `./edumatcher.sh shell date` |
+| No trading during the day | The trading hours are Stockholm's, whatever your own clock says, and Swedish holidays are closed. `./edumatcher.sh shell date` shows the time in Stockholm; or use [See a trading day now](#see-a-trading-day-now) |

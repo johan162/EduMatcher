@@ -106,15 +106,19 @@ market as a whole has a better estimate of the value than any single trader.
 
 The yardstick is the gap `ln(price / value)` — for small gaps the same as
 the percentage difference — across all 300 shares, summarised as its root
-mean square (RMS). Measured on the `s300-sim` set-up at real speed on a
-2-vCPU machine, minute by minute from the fifth to the sixteenth minute of
-continuous trading:
+mean square (RMS). Measured on the `s300-sim` set-up at real speed
+(release 0.92.0 with the shipped defaults (budget 156), the exchange limited to two CPU cores, a fresh data directory for each run), minute by minute from the fifth to the
+thirteenth minute of continuous trading:
 
 | Measure | Value |
 |---|---|
-| RMS gap, all shares | about 0.3 % (0.21–0.43 % from one minute to the next) |
-| Median absolute gap | about 0.04 % |
-| Shares more than 2 % away | 2 of the 300 on average, never more than 5 |
+| RMS gap, all shares | about 0.7 % (0.55 % to 0.75 % from one minute to the next) |
+| Median absolute gap | about 0.05 % |
+| Shares more than 2 % away | 6 of the 300 on average, never more than 11 |
+
+That is the first quarter of an hour of the day, when the values move
+fastest. Over a whole trading day at `EM_SPEED=24` the RMS gap was about
+0.4 %.
 
 In other words half the prices sit within a few hundredths of a percent of
 their value, and a handful of shares — usually ones that just jumped, or a
@@ -125,12 +129,12 @@ traders busy: if it were zero, they would have nothing to trade.
 To see the gap yourself:
 
 ```bash
-# From the host
-docker exec edumatcher-sim pm-market-sim --status --id OPS01
-
-# From the container
-pm-market-sim --status --id OPS01
+cd ~/.edumatcher-sim
+./edumatcher.sh shell pm-market-sim --status --id OPS01
 ```
+
+(In a shell inside the container, or on the hand-built route, just
+`pm-market-sim --status --id OPS01`.)
 
 ```text
 pm-market-sim: RUNNING seq=4120 symbols=300 open_rumours=0
@@ -219,12 +223,12 @@ follow as soon as the price has moved more than 15 ticks (`--drift-ticks`). The 
 traders then trade against prices that are already about right.
 
 Without it, the value traders do all the pulling. That is a more
-interesting market to watch — prices wander further, rumours move them —
-but with one caveat: a market maker that is *not* anchored, and simply
-re-quotes around its own last mid, is worse than none. It refills the same
-prices whatever happens, and informed traders cannot move it. In a test the
-gap grew from under 1 % to 2–4 % within minutes. Either anchor the market
-maker or stop it;
+interesting market to watch: prices wander further, and rumours move them.
+A market maker that is *not* anchored, and simply re-quotes around its own
+last mid, gives no better prices than none. It refills the same prices
+whatever happens, and informed traders have to trade through it. In a test
+the gap was 1.39 % with an un-anchored market maker, against 0.66 % with the
+anchored one. Either anchor the market maker or stop it;
 [Tuning the Traders](060-tuning-the-traders.md#the-market-maker) shows how.
 
 ## See also

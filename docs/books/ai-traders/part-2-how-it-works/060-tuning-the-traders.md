@@ -31,7 +31,7 @@ How to deploy your own copy of each:
 
 | Running | `market_sim.yaml`, `engine_config.yaml` | `swarm.yaml`, presets, market-maker flags |
 |---|---|---|
-| In the container | put them in `./data-sim/custom/`, start with `EM_CONFIG_FILE=/data/custom/engine_config.yaml` | `pm-opctl-cli init`, then edit `./data-sim/emo-config.yaml` |
+| In the container | copy `data/ref_data/` to a folder of your own, edit it, then `./edumatcher.sh config ./my-sim/engine_config.yaml` and `./edumatcher.sh restart` | `./edumatcher.sh shell pm-opctl-cli init`, then edit `data/emo-config.yaml`; your own `swarm.yaml` and presets go in `config/` (seen as `/config` in the container) |
 | By hand | `pm-config-deploy my-sim/engine_config.yaml` | `pm-opctl-cli init`, then edit `$EDUMATCHER_DATA_DIR/emo-config.yaml` |
 
 The details are in [The Simulation Container](../part-3-run-it/110-the-simulation-container.md#changing-what-it-runs)
@@ -61,7 +61,7 @@ it move:
 version: 1
 agents: {prefix: AI, start: 1, count: 100}
 workers: 0
-budget: 120           # order actions per second, whole swarm
+budget: 156           # order actions per second, whole swarm
 seed: 1000
 symbols:
   per_agent: 30       # each agent trades 30 of the 300 symbols
@@ -215,27 +215,30 @@ quality.
 |---|---|---|---|
 | `--anchor-sim` | 0.3 | Quotes follow the value faster: prices stick to the values, rumours barely move them | Slower to follow; `0` = ignores the values (see the warning below) |
 | `--gap` | 0.20 | A wider spread to cross: noise traders pay more, value traders wait for bigger gaps. The engine's obligation for the market maker caps it at 20 ticks (0.20) | Tighter books |
-| `--qty` | 200 | Deeper quotes: harder for any trader to move a price | Thinner: prices move on smaller orders |
+| `--qty` | 200 | Deeper quotes: harder for any trader to move a price | Thinner: prices move on smaller orders. Not below 100, the market maker's minimum quote size in `s300-sim` (`mm_min_qty`): below it `pm-mm-bot` refuses to start |
 | `--reissue-delay-ms` | 5000 | Waits longer to re-quote after a fill: gaps in the book after a fill | Refills at once: a wall at its price |
 | `--drift-ticks` | 15 | Re-quotes less often as its price moves: quotes lag the value by up to this many ticks | Re-quotes more often (more messages) |
 
 !!! warning "Anchored, or not at all"
     A market maker that ignores the values (`--anchor-sim 0`) keeps refilling
-    its quotes around its own last price. Informed traders then cannot move
-    the price, and the market drifts away from the values: in a test, 2–4 %
-    within minutes, against under 1 % anchored, and 1.4 % with no market
-    maker at all. If you want the value traders to do the work, remove the
-    market maker rather than un-anchoring it.
+    its quotes around its own last price, and informed traders have to trade
+    through it to move the price. In a 16-minute test at real speed the gap
+    was 1.39 % un-anchored against 0.66 % anchored, about what a market with
+    no market maker at all shows (1.28 % over a day at `EM_SPEED=24`). An
+    un-anchored market maker adds quotes but no information. If you want the
+    value traders to do the work, remove it; it costs the same accuracy and
+    makes the lesson clearer.
 
 **Removing it.** In the container a dead process comes back within a minute,
 so stopping `mm-bot` is not enough: write the profiles out
 (`pm-opctl-cli init`), delete the `mm-bot` entry from the `ai-sim` profile in
 `emo-config.yaml`, and restart. Without it the books are the AI traders'
-orders alone: thinner, and with a narrower median spread (0.03 % of the
-price against 0.10 %; the traders compete for the touch instead of queueing
-behind the market maker). Prices sit three times further from the values
-(1.3 % against 0.44 %, measured over a day at `EM_SPEED=24`), and rumours
-move prices visibly — the right market for a lesson on rumours.
+orders alone: thinner, with about the same median spread (0.095 % of the
+price against 0.099 %). Prices sit three times further from the values
+(1.28 % against 0.41 % RMS, and 23 symbols more than 2 % off instead of 2,
+measured over a trading day at `EM_SPEED=24`). A rumour is then no longer
+met by quotes anchored at the value
+([News and Rumours](040-news-and-rumours.md#who-reacts-and-how)).
 
 ## The model
 
@@ -248,23 +251,29 @@ news rates decide how often the informed traders get something to trade.
 ## Recipes
 
 Start from the `s300-sim` settings and change only what the recipe says.
-Each was run against the default on the same machine, with the same seeds:
-16 minutes of continuous trading at real speed, or, where the effect needs
-a whole day (news, rumours), a day at `EM_SPEED=24`. The default for
-comparison: prices 0.29 % from the values (RMS), a typical one-minute price
-move of 0.42 %, 1,400 trades a minute, 290 of the 300 symbols trading in
-any five minutes; at `EM_SPEED=24`, 0.44 % and 0.73 %.
+
+Each was run once against the default on release 0.92.0 with the shipped defaults (budget 156), the exchange
+limited to two CPU cores, a fresh data directory for each run, and the same
+seeds. A real-speed run starts in the opening auction and is observed for 16
+minutes; the averages leave out the first four minutes of continuous
+trading. Where the effect needs a whole day (news, rumours), the run covers
+one trading day at `EM_SPEED=24`. The default for comparison: prices 0.66 %
+from the values (RMS), a typical one-minute price move of 0.59 %, 7,550
+trades a minute, 299 or 300 of the 300 symbols trading in any five minutes;
+over a day at `EM_SPEED=24`, 0.41 % and 0.70 %. A single run is not a
+precise measurement: treat differences of a tenth of a percentage point as
+noise.
 
 | Recipe | Change | Measured, against the default |
 |---|---|---|
-| **Calm first lesson** | `market_sim.yaml`: every `vol` halved, `jump_rate: 0`, news rates 0; `swarm.yaml`: `budget: 30` | Prices 0.16 % from the values, one-minute moves 0.22 %: half of both. 345 trades a minute, 263 symbols in five minutes, a quarter of a core |
-| **Wild market** | every `vol` × 2, `jump_rate: 0.2`; composition: `trend-follower: 20`, `scalper: 15`, `market-taker: 8` | One-minute moves 0.57 % (+35 %), 1,550 trades a minute, every symbol trading; prices still close to the values (0.35 %) |
-| **Inefficient market** | composition: `value-investor: 5`, `institutional: 2`; remove the market maker | Prices 2.1 % from the values, seven times the default; 36 symbols more than 2 % off at any moment. A market for students to beat |
-| **Efficient market** | composition: `value-investor: 40`, `institutional: 15`; `--anchor-sim 0.5` | No measurable change (0.32 %): the default is already about as close to the values as this market gets. Use it to show that more value traders stop helping |
-| **News day** | `rate_symbol: 60`, `rate_sector: 3`; composition: `news-trader: 15` | 66 headlines in a trading day instead of 6; one-minute moves 0.85 % (+17 %); prices follow the values as closely as before (0.45 %) |
-| **Rumour mill** | `rumour_share: 0.7`, `rumour_confirm: 0.5`; remove the market maker | Without the market maker alone prices sit 1.3 % from the values; the rumours add a little (1.4 %, 35 symbols more than 2 % off instead of 27). At 6 headlines a day that is four or five rumours: raise `rate_symbol` for more |
-| **Auction lesson** | composition: `auction-player: 20` | Opening auction volume +60 %, and 298 of 300 symbols open with a cross instead of 243; continuous trading unchanged |
-| **Thin market** | `per_agent: 5`; `--qty 50` | 38 symbols trade in a minute instead of 240, 60 in five minutes; prices 0.9 % from the values: symbols sit still, then jump |
+| **Calm first lesson** | `market_sim.yaml`: every `vol` halved, `jump_rate: 0`, news rates 0; `swarm.yaml`: `budget: 30` | Prices 0.14 % from the values, a fifth of the default; one-minute moves 0.19 %, a third. 980 trades a minute, 293 symbols in five minutes, about half a core |
+| **Wild market** | every `vol` × 2, `jump_rate: 0.2`; composition: `trend-follower: 20`, `scalper: 15`, `market-taker: 8` | One-minute moves 0.73 % (+25 %), 7,220 trades a minute, every symbol trading; prices 0.83 % from the values |
+| **Inefficient market** | composition: `value-investor: 5`, `institutional: 2`; remove the market maker | Prices 1.7 % from the values, 2.6 times the default; 42 symbols more than 2 % off on average (55 at most) instead of 6. A market for students to beat |
+| **Efficient market** | composition: `value-investor: 40`, `institutional: 15`; `--anchor-sim 0.5` | No measurable change (0.64 %): more value traders and a firmer anchor do not bring prices closer than the default does |
+| **News day** | `rate_symbol: 60`, `rate_sector: 3`; composition: `news-trader: 15` | 54 headlines in the trading day instead of 17; one-minute moves 0.83 % (+19 %); prices 0.58 % from the values instead of 0.41 % (one day at `EM_SPEED=24`) |
+| **Rumour mill** | `rumour_share: 0.7`, `rumour_confirm: 0.5`; remove the market maker | 10 of the day's 17 headlines were rumours. Prices 1.10 % from the values, against 1.28 % without the market maker alone: the extra rumours made no measurable difference. Raise `rate_symbol` as well for a market full of rumours |
+| **Auction lesson** | composition: `auction-player: 20` | Opening auction volume +28 % (25,500 shares against 19,900), and 296 of 300 symbols open with a cross instead of 281; continuous trading unchanged |
+| **Thin market** | `per_agent: 5`; `--qty 100` | 3,800 trades a minute, half the default; 201 symbols trade in a minute instead of 286, 267 to 275 in five minutes. Prices 0.35 % from the values |
 
 After a change, give the market a full trading day — the budget needs a
 few minutes, and each kind of trader needs its own symbols to warm up —
