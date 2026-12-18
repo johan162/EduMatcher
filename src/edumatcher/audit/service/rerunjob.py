@@ -168,6 +168,9 @@ def _data_dir(snapshot: Snapshot, into: Path) -> Path:
     snapshot.check_sources(set())
     for f, path in zip(snapshot.descriptor.files, snapshot.paths(), strict=True):
         target = into / f.name
+        if path.suffix == ".zst" and target.suffix != ".zst":
+            # A part compressed since the pin: readers pick zstd by suffix.
+            target = target.with_name(target.name + ".zst")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.symlink_to(path.resolve())
     book = snapshot.directory / ENGINE_BOOK
