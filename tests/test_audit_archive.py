@@ -10,6 +10,7 @@ import pytest
 from compression import zstd
 
 from edumatcher.audit.archive import (
+    ARCHIVE_BUSY_LINE,
     ArchiveBusy,
     ArchiveError,
     ArchiveResult,
@@ -625,7 +626,7 @@ class TestCli:
         assert code == 0
         assert _names(audit) == [
             "audit-2026-10-22.log.zst",
-            f"audit-{TODAY}.1.log",
+            f"audit-{TODAY}.1.log.zst",
         ]
 
     def test_today_is_refused_with_a_non_zero_exit(
@@ -637,6 +638,8 @@ class TestCli:
         _make_parts(tmp_path / "audit", TODAY, 1)
         assert self._run(monkeypatch, tmp_path, "archive", "--date", TODAY) == 1
         assert "not closed yet" in capsys.readouterr().err
+        # --date only merges a day; it does not compress parts on the side.
+        assert _names(tmp_path / "audit") == [f"audit-{TODAY}.1.log"]
 
     def test_a_day_the_active_log_still_holds_is_not_archived(
         self,
@@ -650,7 +653,10 @@ class TestCli:
         assert self._run(monkeypatch, tmp_path, "archive", "--pending") == 0
         assert self._run(monkeypatch, tmp_path, "archive", "--date", DAY) == 1
         assert "not closed yet" in capsys.readouterr().err
-        assert len(_names(tmp_path / "audit")) == 3
+        # Not merged, but its closed parts are compressed one by one.
+        assert _names(tmp_path / "audit") == [
+            f"audit-{DAY}.{n}.log.zst" for n in (1, 2, 3)
+        ]
 
     def test_a_marked_active_log_is_dated_by_its_stamp_not_its_mtime(
         self,
@@ -687,13 +693,113 @@ class TestCli:
         assert _names(audit) == ["audit-2026-10-22.1.log", "audit-2026-10-23.log.zst"]
 
     def test_a_second_run_while_locked_exits_cleanly(
-        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
         _make_parts(tmp_path / "audit")
+        _make_parts(tmp_path / "audit", TODAY, 1)
         with archive_lock(tmp_path / "audit"):
             code = self._run(monkeypatch, tmp_path, "archive", "--pending")
         assert code == 0
-        assert len(_names(tmp_path / "audit")) == 3
+        assert ARCHIVE_BUSY_LINE in capsys.readouterr().out
+        # Nothing done: today's part is not compressed either.
+        assert len(_names(tmp_path / "audit")) == 4
+        assert (tmp_path / "audit" / f"audit-{TODAY}.1.log").exists()
+
+    def test_pending_compresses_open_day_parts_and_merges_closed_days_directly(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        audit = tmp_path / "audit"
+        closed = _make_parts(audit, DAY, 2)
+        today = _make_parts(audit, TODAY, 2)
+        compressed: list[str] = []
+        real = compress_part
+
+        def spy(audit_dir: Path, part: Path, **kw: Any) -> Any:
+            compressed.append(part.name)
+            return real(audit_dir, part, **kw)
+
+        monkeypatch.setattr("edumatcher.audit.cli.compress_part", spy)
+        assert self._run(monkeypatch, tmp_path, "archive", "--pending") == 0
+        # A closed day's plain parts go straight into its archive: compressing
+        # them first would compress the same bytes twice.
+        assert compressed == [f"audit-{TODAY}.1.log", f"audit-{TODAY}.2.log"]
+        assert _names(audit) == [
+            f"audit-{DAY}.log.zst",
+            f"audit-{TODAY}.1.log.zst",
+            f"audit-{TODAY}.2.log.zst",
+        ]
+        assert _archive_bytes(audit) == closed
+        assert (
+            b"".join(_zst_bytes(audit / f"audit-{TODAY}.{n}.log.zst") for n in (1, 2))
+            == today
+        )
+        out = capsys.readouterr().out.splitlines()
+        assert out[0].startswith(f"audit-{TODAY}.1.log: ")
+        assert out[0].endswith(":1)")
+        assert out[2].startswith(f"{DAY}: 2 part(s)")
+
+    def test_a_part_line_is_not_read_as_a_day_archive(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        # pm-audit counts the lines parse_ratio accepts as day archives
+        # (audit.archives, audit.archive_ratio); a part is not one.
+        from edumatcher.audit.archive import parse_ratio
+
+        _make_parts(tmp_path / "audit", TODAY, 1)
+        assert self._run(monkeypatch, tmp_path, "archive", "--pending") == 0
+        (line,) = capsys.readouterr().out.splitlines()
+        assert parse_ratio(line) is None
+
+    def test_a_failing_part_is_an_error_and_the_others_go_on(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        audit = tmp_path / "audit"
+        _make_parts(audit, DAY, 1)
+        _make_parts(audit, TODAY, 3)
+        real = compress_part
+
+        def flaky(audit_dir: Path, part: Path, **kw: Any) -> Any:
+            if part.name == f"audit-{TODAY}.2.log":
+                raise ArchiveError("verification of it failed")
+            return real(audit_dir, part, **kw)
+
+        monkeypatch.setattr("edumatcher.audit.cli.compress_part", flaky)
+        assert self._run(monkeypatch, tmp_path, "archive", "--pending") == 1
+        assert f"[ERROR] audit-{TODAY}.2.log: verification" in capsys.readouterr().err
+        assert _names(audit) == [
+            f"audit-{DAY}.log.zst",
+            f"audit-{TODAY}.1.log.zst",
+            f"audit-{TODAY}.2.log",
+            f"audit-{TODAY}.3.log.zst",
+        ]
+
+    def test_the_level_applies_to_parts_too(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        _make_parts(tmp_path / "audit", TODAY, 1)
+        levels: list[int] = []
+        real = compress_part
+
+        def spy(audit_dir: Path, part: Path, *, level: int) -> Any:
+            levels.append(level)
+            return real(audit_dir, part, level=level)
+
+        monkeypatch.setattr("edumatcher.audit.cli.compress_part", spy)
+        args = ("archive", "--pending", "--level", "3")
+        assert self._run(monkeypatch, tmp_path, *args) == 0
+        assert levels == [3]
 
     def test_needs_date_or_pending(
         self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path

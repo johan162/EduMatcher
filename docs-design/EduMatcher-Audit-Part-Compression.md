@@ -23,7 +23,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 | 1 | PC1 | Readers: `audit-D.N.log.zst` is a closed part; discovery, dedupe, follow race, stats helper, tools; writer numbering, snapshot kind (§5) | none | 0.5 d | ☑ | 2026-12-18 |
 | 2 | PC2 | `compress_part`: one part to one `.zst`, verified, crash-safe | PC1 | 0.5 d | ☑ | 2026-12-18 |
 | 3 | PC3 | Day archive and `pending_days` accept compressed parts; free-space rule; `pm-eod` housekeeping | PC1, PC2 | 0.5 d | ☑ | 2026-12-18 |
-| 4 | PC4 | `pm-audit-cli archive`: compress step first, output lines, ratio parsing | PC2, PC3 | 0.5 d | ☐ | |
+| 4 | PC4 | `pm-audit-cli archive`: compress step first, output lines, ratio parsing | PC2, PC3 | 0.5 d | ☑ | 2026-12-18 |
 | 5a | PC5a | Audit-GUI snapshots survive a pinned plain part being compressed (Q5, §5 F4) | PC1 | 0.5 d | ☐ | |
 | 5 | PC5 | `pm-audit` starts the archiver when a part closes; metrics, help | PC4, PC5a | 0.5 d | ☐ | |
 | 6 | PC6 | Measure level and daytime footprint; docs and book numbers | PC5 | 0.5 d | ☐ | |
@@ -163,7 +163,8 @@ because the day archive is still one frame. PC7 would break that (see there).
 loop. The same child, same command, now also runs after a size roll: the writer
 gets an `on_part_closed` callback beside `on_day_closed`, and `pm-audit` sets the
 same `_archive_wanted` flag in both. `archive --pending` does the compress step
-for every plain part, then the day merge for every closed day, then retention. No
+for every plain part of a day not merged in this run (from the first day not
+closed on), then the day merge for every closed day, then retention (PC4, §5 J1). No
 new flag on `pm-audit`. A part that closes while a child runs is picked up by the
 next child (the flag is set again, as for a day today), at most 3.4 minutes later.
 
@@ -225,12 +226,13 @@ from plain parts and for the same day built from compressed parts.
 ### PC4: `pm-audit-cli archive` compresses parts first
 
 - `_handle_archive`: with `--pending`, call `compress_part` for every plain part
-  of every day (including today) before the day merge. `--date D` merges that day
-  only, compressing its plain parts as the merge's first step.
-- One output line per compressed part, for example
-  `2026-12-18.7: 256 MB -> 20 MB (12.8:1)`; `parse_ratio` and its regex accept it
-  and `archive_ratio` stays the last ratio. Exit code and the busy-lock line as
-  today.
+  of the days not merged in this run (`open_parts(audit_dir, closed_before)`)
+  before the day merge; a closed day's plain parts go into its archive directly
+  (§5 J1). `--date D` merges that day only, as before.
+- One output line per compressed part, `audit-2026-12-18.7.log: 256.0MB ->
+  20.0MB (12.8:1)` (`format_part_result`). `parse_ratio` does **not** accept it:
+  pm-audit counts every line it accepts as a day archive (§5 J2). Exit code and
+  the busy-lock line as today.
 - Tests in `test_audit_cli.py`: `--pending` leaves no plain part of a closed day,
   and leaves today's closed parts compressed; a failing part is reported as an
   ERROR and does not stop the others; the lock-held path prints the busy line.
@@ -262,7 +264,10 @@ reads the same records after.
 - `audit/writer.py`: `on_part_closed` callback, called after a size roll succeeds
   (the day roll keeps calling `on_day_closed`, which may also call it).
 - `audit/main.py`: set `_archive_wanted` from it. Metrics: `audit.parts_compressed`
-  (counter) beside `audit.archives`; `audit.archive_errors` counts both kinds.
+  (counter) beside `audit.archives`, read from the child's part lines with a
+  parser of its own (`parse_ratio` reads day lines only, §5 J2);
+  `audit.archive_errors` counts both kinds. The child exits 1 when a part failed,
+  which already counts one error per run.
 - `pm_help/registry.py`, module docstring and the `--max-file-mb` help: say that a
   part is compressed as soon as it closes.
 - Tests in `test_audit_archiver.py`: a size roll starts the archiver; two rolls
@@ -431,3 +436,35 @@ lines, no findings) pass.
   the archive's decompressed size, about 3× its size on disk).
 - **H4 (note, unchanged).** `apply_retention` globs `audit-*.log.zst` but filters
   on the archive regex, so it never takes a compressed part (test added).
+
+### PC4 (2026-12-18)
+
+`open_parts` and `format_part_result` in `audit/archive.py`; the compress step
+in `cli._handle_archive`; help of `archive` and `--pending`, `pm_help`, the
+reference manual's subcommand row, the operator book's command comment and the
+zsh completion. 4 new CLI tests, 3 changed (today's closed part is now
+compressed by `--pending`; `--date` on an unclosed day compresses nothing; the
+busy path compresses nothing). Full suite, `make test-e2e` and
+`tools/verify_audit_trail.sh` pass; one `make test-e2e` run failed and its output
+was not kept, so which test failed is unknown; the rerun passed 50/50 and the
+two audit e2e files passed 3/3 alone.
+
+- **J1, deviation.** The plan compressed every plain part, closed days
+  included, before the day merge. That compresses a closed day's bytes twice
+  (each part, then the merge's decompress and recompress), which matters after
+  an outage or at the first start after upgrading, when a whole day of plain
+  parts waits. `--pending` compresses only the parts of days from
+  `closed_before` (today, or the day `audit.log` still holds) and lets the merge
+  read a closed day's plain parts directly. The disk peak is unchanged: the
+  merge needs 25 % of the plain parts, as before PC1.
+- **J2, deviation (plan mistake).** The plan had `parse_ratio` accept part
+  lines. pm-audit's `_service_archiver` counts every line `parse_ratio`
+  accepts as one day archive (`audit.archives` += 1, `audit.archive_ratio`
+  set), so every compressed part would have counted as an archive. The part
+  line starts with the file name, which the day-line regex does not match, and
+  a test pins that. PC5 counts parts with its own parser.
+- **J3.** `--date D` stays a pure day merge: on a day not yet closed it refuses
+  without compressing that day's parts on the side.
+- **J4 (PC6).** The operator book's "Day parts and archives" section still
+  describes parts as staying plain until midnight and the 25 % free-space rule
+  as before PC3; PC6 rewrites it with the measured numbers.

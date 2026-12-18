@@ -1466,7 +1466,10 @@ _QUERY_CLIS: tuple[CommandInfo, ...] = (
             Subcommand(
                 "archive",
                 args="(--date D | --pending) [--level N] [--keep-days N]",
-                purpose="Compress closed days' parts into one verified audit-D.log.zst",
+                purpose=(
+                    "Compress closed parts to audit-D.N.log.zst and closed days "
+                    "to one verified audit-D.log.zst"
+                ),
             ),
         ),
         related=("pm-audit", "pm-stats-cli", "pm-clearing-cli"),

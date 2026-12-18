@@ -778,7 +778,7 @@ fi
 
 _shtab_pm_audit_cli_commands() {
   local _commands=(
-    archive:'Compress closed days'"'"' parts into one verified .zst archive per day'
+    archive:'Compress closed parts (one verified .zst each) and closed days (one verified .zst archive per day)'
     events:'Search log entries by topic, gateway, symbol, and time range'
     gateways:'List gateways and summarise their audit trail activity'
     health:'Check the pm-audit process and audit log file health'
@@ -809,7 +809,7 @@ _shtab_pm_audit_cli_defaults_added=0
 _shtab_pm_audit_cli_archive_options=(
   "(- : *)"{-h,--help}"[show this help message and exit]"
   "--date[Archive this day (must be before today)]:YYYY-MM-DD:"
-  "--pending[Archive every closed day that still has parts, oldest first]"
+  "--pending[Compress the open day\'s closed parts, then archive every closed day]"
   "--level[zstd compression level (default\: 9)]:N:"
   "--keep-days[Afterwards delete archives older than N days (default\: 0 \= keep all)]:N:"
 )

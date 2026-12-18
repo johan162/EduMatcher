@@ -28,7 +28,7 @@ Commands
   stats       Show summary statistics about log files
   index       Build or update the optional SQLite index
   health      Check the pm-audit process (and, with --extended, its log file)
-  archive     Compress closed days' parts into one verified .zst per day
+  archive     Compress closed parts (one .zst each) and closed days (one .zst per day)
   verify      Check the archived days against the evidence manifest
 
 ``events`` and ``timeline`` accept ``-f``/``--follow``: like ``tail -f``, they
@@ -59,7 +59,10 @@ from edumatcher.audit.archive import (
     archive_content_size,
     archive_day,
     archive_lock,
+    compress_part,
+    format_part_result,
     format_result,
+    open_parts,
     pending_days,
     session_timezone,
     today_in,
@@ -479,7 +482,10 @@ def build_parser() -> argparse.ArgumentParser:
     # ----------------------------------------------------------------- archive
     ar = sub.add_parser(
         "archive",
-        help="Compress closed days' parts into one verified .zst archive per day",
+        help=(
+            "Compress closed parts (one verified .zst each) and closed days "
+            "(one verified .zst archive per day)"
+        ),
         formatter_class=argparse.RawTextHelpFormatter,
     )
     which = ar.add_mutually_exclusive_group(required=True)
@@ -489,7 +495,10 @@ def build_parser() -> argparse.ArgumentParser:
     which.add_argument(
         "--pending",
         action="store_true",
-        help="Archive every closed day that still has parts, oldest first",
+        help=(
+            "Compress the open day's closed parts, then archive every closed day\n"
+            "(oldest first). A part becomes audit-D.N.log.zst, a day audit-D.log.zst"
+        ),
     )
     ar.add_argument(
         "--level",
@@ -1149,6 +1158,23 @@ def _handle_archive(args: argparse.Namespace, log_file: Path, audit_dir: Path) -
         open_day = file_day(log_file, tz)
         closed_before = min(today, open_day) if open_day is not None else today
         with archive_lock(audit_dir):
+            # Parts of the days not merged now are compressed one by one, so
+            # the day's footprint stays small until its archive is made.
+            for part in open_parts(audit_dir, closed_before) if args.pending else []:
+                try:
+                    done = compress_part(audit_dir, part, level=args.level)
+                except (ArchiveError, OSError, zstd.ZstdError) as exc:
+                    # The part stays plain in the live trail; the next run retries.
+                    print(f"[ERROR] {part.name}: {exc}", file=sys.stderr)
+                    failed += 1
+                    continue
+                if done is not None:
+                    print(
+                        format_part_result(
+                            done,
+                            (format_bytes(done.bytes_in), format_bytes(done.bytes_out)),
+                        )
+                    )
             days = (
                 pending_days(audit_dir, closed_before) if args.pending else [args.date]
             )

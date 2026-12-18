@@ -85,6 +85,15 @@ def format_result(result: ArchiveResult, human: tuple[str, str]) -> str:
     )
 
 
+def format_part_result(result: PartResult, human: tuple[str, str]) -> str:
+    """The one line ``pm-audit-cli archive`` prints per compressed part.
+
+    It starts with the part's file name, not a bare date, so ``parse_ratio``
+    (day archives only) does not read it.
+    """
+    return f"{result.name}: {human[0]} -> {human[1]} ({result.ratio:.1f}:1)"
+
+
 def parse_ratio(line: str) -> float | None:
     """The ratio on a ``format_result`` line, or None for any other line."""
     m = _RESULT_RE.match(line.strip())
@@ -429,6 +438,18 @@ def pending_days(audit_dir: Path, today: str) -> list[str]:
         if (m := _ANY_PART_RE.match(p.name))
     }
     return sorted(d for d in days if d < today)
+
+
+def open_parts(audit_dir: Path, closed_before: str) -> list[Path]:
+    """Plain parts of the days from ``closed_before`` on, by day and number:
+    the parts ``archive --pending`` compresses one by one. A closed day's
+    plain parts are left to ``archive_day``, which reads them directly."""
+    found = sorted(
+        (m.group(1), int(m.group(2)), p)
+        for p in audit_dir.glob("audit-*.log")
+        if (m := _PART_RE.match(p.name)) and m.group(1) >= closed_before
+    )
+    return [p for _, _, p in found]
 
 
 def apply_retention(audit_dir: Path, keep_days: int, today: str) -> list[Path]:

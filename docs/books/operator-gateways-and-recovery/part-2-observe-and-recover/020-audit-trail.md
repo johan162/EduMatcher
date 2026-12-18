@@ -323,7 +323,7 @@ the archive needs about a tenth of the parts' size, but the run refuses below
 
 ```bash
 pm-audit-cli archive --date 2026-10-24      # one day, must be before today
-pm-audit-cli archive --pending              # every closed day that has parts
+pm-audit-cli archive --pending              # every closed day; today's closed parts one by one
 pm-audit-cli archive --pending --level 12 --keep-days 30
 ```
 
