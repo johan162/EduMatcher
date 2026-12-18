@@ -1,21 +1,30 @@
 """Halt / reopen figures from a soak's audit logs: python3 halts.py <data_dir>."""
 import json, re, sys
 from collections import Counter
+from compression import zstd
 from datetime import datetime
 from pathlib import Path
 
 LINE = re.compile(r"^\[([^\]]+)\] \[([a-z_.]+)\.([A-Za-z0-9_.-]+)\] \[[^\]]*\] (\{.*\})$")
 WANT = ("circuit_breaker.halt", "circuit_breaker.resume", "auction.result", "session.transition")
 
+# A plain part (audit-<date>.<n>.log) or an archived day (audit-<date>.log.zst).
+NAME = re.compile(r"audit-(\d{4}-\d{2}-\d{2})\.(?:(\d+)\.log|log\.zst)$")
+
 def files(d):
     def key(p):
-        m = re.search(r"audit-(\d{4}-\d{2}-\d{2})\.(\d+)\.log", p.name)
-        return (m.group(1), int(m.group(2)))
-    return sorted((p for p in (Path(d) / "audit").glob("audit-*.log")), key=key)
+        m = NAME.match(p.name)
+        return (m.group(1), int(m.group(2) or -1))
+    return sorted((p for p in (Path(d) / "audit").iterdir() if NAME.match(p.name)), key=key)
+
+def opened(f):
+    if f.suffix == ".zst":
+        return zstd.open(f, "rt", errors="replace")
+    return open(f, errors="replace")
 
 events = []
 for f in files(sys.argv[1]):
-    with open(f, errors="replace") as fh:
+    with opened(f) as fh:
         for line in fh:
             if "circuit_breaker." not in line and "auction.result" not in line and "session.transition" not in line:
                 continue

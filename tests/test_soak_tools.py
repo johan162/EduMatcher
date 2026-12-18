@@ -147,3 +147,30 @@ def test_run_sh_parses_and_explains_itself() -> None:
     # A kill's fourth word is its mode: 'long' (held ~60 s) or nothing.
     mode = [str(script), "--root", "x", "--image", "y", "--kill", "2026-12-15 12:00 bin/pm-engine engine sometimes"]  # fmt: skip
     assert subprocess.run(mode, capture_output=True, text=True).returncode == 2
+
+
+def _halt_line(ts: str, topic: str, payload: dict[str, str]) -> str:
+    return f"[{ts}] [{topic}] [seq=1 eseq=1 msg=X] {json.dumps(payload)}\n"
+
+
+def test_halts_reads_an_archived_zst_day_and_the_plain_parts(tmp_path: Path) -> None:
+    """WP-SK01: a soak that crosses a trading-day boundary keeps the first day
+    as ``audit-<date>.log.zst``; halts.py must count it with the later parts."""
+    from compression import zstd
+
+    audit = tmp_path / "audit"
+    audit.mkdir()
+    first = _halt_line("2026-12-17T22:56:00.000+00:00", "circuit_breaker.halt.AAL", {"halt_source": "CB", "level": "L1"})  # fmt: skip
+    first += _halt_line("2026-12-17T22:56:08.000+00:00", "circuit_breaker.resume.AAL", {})  # fmt: skip
+    with zstd.open(audit / "audit-2026-12-17.log.zst", "wt") as day:
+        day.write(first)
+    later = _halt_line("2026-12-18T00:10:00.000+00:00", "circuit_breaker.halt.MSFT", {"halt_source": "CB", "level": "L2"})  # fmt: skip
+    (audit / "audit-2026-12-18.1.log").write_text(later)
+    (audit / "manifest.jsonl").write_text("{}\n")
+    out = subprocess.run(
+        ["python3", str(TOOLS / "halts.py"), str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert "halts 2 " in out and "'L1': 1" in out and "'L2': 1" in out

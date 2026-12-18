@@ -33,7 +33,7 @@ bugs (X73 F2, X74 C12), and H6's 10 538 s is a third (X75; 8.8 s measured).
 Product finding X76: 22 AI sessions closed by pm-alf-gwy during the engine
 outage got no KILL, orphaning 375 restored orders. X77 (pre-existing): an
 engine restart applies a market-sim overnight move. Smaller: X78–X80.
-Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done. wp23 soak planned and started 2026-12-15 11:50 (§20): engine held down ~60 s at 13:57, pm-market-sim killed at 15:57. wp23 analysed 2026-12-15 (§21): MN28–MN35 confirmed live (engine down 65 s, 0 MAX_ERRORS, all 300 AI gateways KILL within 0.56 s of logon, 0 restored orders left live, SHUTDOWN checkpoints, no false scheduler restart). Forensics 52/53; the FAIL is an oracle bug (X84, E6). Product finding X85: after a pm-market-sim restart pm-mm-bot stops following the values (reproduced; mechanism open). Decisions D13–D15 taken as recommended 2026-12-15. WP-MN36–MN37 done 2026-12-15, uncommitted (§21.7–§21.8): E6 0/14 on wp23; X85 was ZeroMQ dropping resent subscriptions past a SUB's send HWM, fixed in make_subscriber. wp24 soak (D15) run 2026-12-15 22:50 (§22) and analysed 2026-12-16 (§23): forensics 53/53, every criterion met; MN36 and MN37 confirmed live (prices follow the values after a pm-market-sim restart: share 0.86, end gap 0.16 %). No new finding. D16 accepted 2026-12-16: soak series closed.
+Decisions D8–D10 taken as recommended 2026-12-15; WP-MN25–MN31 planned. WP-MN25–MN27 done 2026-12-15, uncommitted (§18.12–§18.14): forensics 53/53 judged on wp22. WP-MN28–MN31 done 2026-12-15, uncommitted (§18.15–§18.18): all §18 WPs done. WP-MN24 review done 2026-12-15 (§19): X81 (engine start broadcasts missed by subscribers, 6 of 10 restarts on a small book; BALF, api-gwy and the scheduler have no fallback), X82 (forensics times some events by pm-audit's write time), X83 (shutdown checkpoints called EOD); decisions D11–D12 taken as recommended 2026-12-15; WP-MN32–MN35 planned. WP-MN32–MN35 done 2026-12-15, uncommitted (§19.7–§19.10): all §19 WPs done. wp23 soak planned and started 2026-12-15 11:50 (§20): engine held down ~60 s at 13:57, pm-market-sim killed at 15:57. wp23 analysed 2026-12-15 (§21): MN28–MN35 confirmed live (engine down 65 s, 0 MAX_ERRORS, all 300 AI gateways KILL within 0.56 s of logon, 0 restored orders left live, SHUTDOWN checkpoints, no false scheduler restart). Forensics 52/53; the FAIL is an oracle bug (X84, E6). Product finding X85: after a pm-market-sim restart pm-mm-bot stops following the values (reproduced; mechanism open). Decisions D13–D15 taken as recommended 2026-12-15. WP-MN36–MN37 done 2026-12-15, uncommitted (§21.7–§21.8): E6 0/14 on wp23; X85 was ZeroMQ dropping resent subscriptions past a SUB's send HWM, fixed in make_subscriber. wp24 soak (D15) run 2026-12-15 22:50 (§22) and analysed 2026-12-16 (§23): forensics 53/53, every criterion met; MN36 and MN37 confirmed live (prices follow the values after a pm-market-sim restart: share 0.86, end gap 0.16 %). No new finding. D16 accepted 2026-12-16: soak series closed. wp25 regression soak (0.92.0) analysed 2026-12-17 (§25): 53/53, no finding. wp26 regression soak after the ai-trader `config_ref` fix run 2026-12-17/18 (§26) and analysed 2026-12-18 (§27): 53/53, every criterion met, one tooling nit (T1: `halts.py` skips `.zst` audit days).
 
 ## 1. The wp19 soak
 
@@ -2822,7 +2822,7 @@ symbol), dates moved to this run; log.db for the log lines; the audit's
   one, so there was no loop and 0 static refusals. D14 keeps the loop with
   the AI-sim tuning.
 - **Halts.** 2 267 (L1 2 203, L2 63, L3 1; wp24 2 525); reopen no-cross
-  35 of 2 262 (**1.5 %**, as wp24).
+  35 of 2 262 (**1.5 %**, as wp24). *(Corrected 2026-12-18, §27.3: `halts.py` skipped the archived `.zst` day; the right figures are 3 236 (L1 3 156, L2 78, L3 2) and no-cross 48 of 3 228, 1.5 %.)*
 - **Lags** (wp24 in brackets): `stats.feed_lag_ms` p99 630 ms (685),
   `audit` 175 (150), `clearing` 317 (300), `gwy.order_ack_ms_p99` 164
   (197), `engine.queue_ms_p99` 337 (330), `engine.handle_us_p99` 2 962 µs
@@ -2830,3 +2830,127 @@ symbol), dates moved to this run; log.db for the log lines; the audit's
 
 No findings, no decisions, no work packages. The next soak is still the
 rc1 gate (WP-REL12).
+
+## 26. wp26 soak — planned 2026-12-17 23:50
+
+A regression soak after the ai-trader change `f35feb2ad` (traders price
+from the configured prices, `SymbolState.config_ref`, when the book is
+empty). Same setup as wp25 (§24) so the two compare line by line, except
+the start minute (see below). Not the rc1 gate (WP-REL12).
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.92.0-wp26` from commit `e8e46d235` (HEAD, ai-trader fix included; only docs differ from `f35feb2ad`), built 2026-12-17 23:49 by `tools/soak/build-image.sh wp26` (image id `424eba592fae`) |
+| Run | 2026-12-17 23:55 → 2026-12-18 06:55 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 07:45. Run root `~/soaks/wp26-runs`, timer `edumatcher-wp26-soak` |
+| Phases | Start minute :55, so continuous trading is :56:39–:12:54 of each hour; the first session, 23:56:39–00:12:54, crosses midnight |
+| Kill 1 | `pm-engine` SIGTERM, `long`, requested 00:02: down ~60 s, 5 minutes into the session that began before midnight (the X62 case) |
+| Kill 2 | `pm-market-sim` SIGTERM at 03:02, ~5 minutes into a session |
+| Host | Idle (load 0.4). The full test suite was **not** run before this start (the user asked for an immediate start); the ai-trader change was tested when it was committed |
+
+**Pass criteria.** As §24, compared with wp25 (§25):
+
+- Forensics **53 PASS + 6 INFO** with 2 engine starts.
+- H6 `down_s` ≥ 55 s, `missing` empty; 0 `MAX_ERRORS`; every AI gateway
+  holding orders KILLs within 2 s of its first logon; no restored order
+  live after its owner's first KILL; 300 SHUTDOWN checkpoints; scheduler
+  one "engine restarted; bringing it from CLOSED".
+- pm-market-sim back within ~60 s, no overnight move; value-jump follow
+  share and end gap no worse than wp25.
+- STOP_LIMIT collar refusals ≤ 3 %.
+- **New for `f35feb2ad`:** the first orders of day 1 (empty books) are
+  priced inside the collar around the configured price: price-related
+  refusals (collar, tick grid) among orders sent before the first trade of
+  each symbol ≤ 3 % of those orders, and the number of AI orders in the
+  first minute after the first open ≥ wp25's.
+- No new WARNING template against wp25 that this section does not explain.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp26-runs --previous ~/soaks/wp25-runs`,
+then the soak skill's steps.
+
+## 27. The wp26 soak — analysed 2026-12-18
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.92.0-wp26`, commit `e8e46d235` (0.92.0 with the ai-trader fix `f35feb2ad`), as planned in §26 |
+| Run | 2026-12-17 23:55:41 → 2026-12-18 06:55:55 CET, 7 h; forensics until 07:45:13 (exit 0) |
+| Restarts | `pm-engine` SIGTERM 00:03:09 (`long`), down **63.1 s**, 7 967 orders restored in 0.27 s, back in phase 0.98 s, all sessions back 1.21 s, first trade 0.96 s (H6). `pm-market-sim` SIGTERM 03:02:49 (`short`), back **59 s** later, resumed at step 3 230 |
+| Health | 0 feed gaps (B7), 0 `AUTH_FAILED`, 35 `AUTH_REQUIRED` after the restart (wp25 632) |
+| Forensics | **53 PASS, 6 INFO, 0 FAIL**, as wp25 |
+
+Verdict: every §26 criterion is met. The ai-trader change behaves like
+wp25 in a configuration with market makers; no new finding.
+
+### 27.1 The pass criteria of §26
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**, 1 restart in H6 (the first start is not a restart): met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.1 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | 0 new WARNING templates (verdict §7); no `MAX_ERRORS` line in log.db: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300 of 300** killed, 269 of them with orders; logon → KILL p50 **0.42 s**, max **0.59 s** (wp25 max 0.70 s): met |
+| No restored order live after its owner's first KILL | **0** fills of an order after its owner's KILL ack (engine `eseq`); the last event of all **7 967** restored orders is terminal (stats `order_events`): met |
+| 300 SHUTDOWN checkpoints; scheduler restart line | **300** at 23:03:10Z (233 in audit part 2, 67 in part 1: the audit rolled to a new part during the burst) and **300** at the run's stop; one "engine restarted; bringing it from CLOSED to the schedule": met |
+| pm-market-sim back within ~60 s, no overnight move | back after **59 s** (02:02:49Z kill, `using compiled config` 02:03:48Z), resumed at step 3 230; "no overnight move: catching up after an engine restart" at 23:04:13Z; the 6 "overnight move applied" are each day's :55:58: met |
+| Prices follow the values after the restart (median share at 300 s) | after the pm-market-sim kill **0.97** over 34 jumps ≥ 1 %, 2 below half; before **1.12** over 46, 6 below half (wp25 after 0.96 over 14): met |
+| End gap last trade ↔ value | **0.16 %** median, p90 1.07 %, max 4.97 % (BDX) (wp25 0.14 / 1.34 / 5.09 %): met |
+| STOP_LIMIT collar refusals ≤ 3 % | **1.94 %** (510 of 26 292; wp25 1.98 %): met |
+| Pre-first-trade orders priced inside the collar (new) | **0 rejects** among the 5 823 orders acked or rejected before each symbol's first trade (wp25 5 801, 0), from 159 gateways in both runs; 105 164 acks and rejects in the 60 s after the run's first trade (wp25 106 446): met |
+| No unexplained new WARNING template | verdict §7: **none** new against wp25: met |
+
+Method: `verdict.py` and `analyze.py` for the gauges and templates;
+the audit's `system.gateway_auth`, `risk.kill_switch`,
+`risk.kill_switch_ack`, `order.fill` and `system.recovery_item` lines of
+audit part 2 (23:02–23:10Z) for the restart; stats `order_events` and
+`trade_log` for the last events, H4's split and the pre-trade orders;
+`market_sim_state.json` against clearing's last trade for the end gap;
+log.db for pm-market-sim *(measured)*. The scripts are in the session
+scratchpad.
+
+### 27.2 Observations
+
+- **The `f35feb2ad` path is not exercised by this configuration.** The
+  fix only matters when the books are empty and there is neither a trade
+  nor a previous close (`-nomm`, or a market maker that failed). The soak
+  has market makers, so day 1's first orders come off their seed quotes as
+  before: 5 823 orders before the first trades (wp25 5 801). The soak shows
+  the change does not alter the normal case; the empty-book case is covered
+  by the unit tests of the commit, not by a soak.
+- **Amends.** 164 720 amends acknowledged (wp25 163 603); 0 reject reasons
+  mention a whole number, a fraction or the price grid.
+- **Halts.** The monitor records 3 124 HALT events (wp25 3 236, wp24
+  2 996); `halts.py` first found 3 045 (L1 2 956, L2 84, L3 5; after WP-SK01
+  3 124 (L1 3 035), the monitor's figure), reopen no-cross
+  33 of 3 041 (after WP-SK01 33 of 3 117) (**1.1 %**, wp25 1.5 %). §25's 2 267 for wp25 was too low:
+  `halts.py` globs only `audit-*.log` (`tools/soak/halts.py:14`) and skips
+  the archived `.zst` day, which held wp25's first three hours; here it
+  held 5 minutes (3 045 against the monitor's 3 124) *(by inspection)*.
+  Tool finding T1.
+- **Lags** (wp25 in brackets): `stats.feed_lag_ms` p99 706 ms (630),
+  `audit` 224 (175), `clearing` 369 (317), `engine.queue_ms_p99` 336
+  (337), `engine.handle_us_p99` 2 939 µs (2 962), swarm lag p99 49–55 ms
+  (42–49). `gwy.order_ack_ms_p99` of pm-alf-gwy is **294 ms (164)**, max
+  534 ms (421), with the same number of slow minutes (84 of 2 042 at
+  ≥ 90 ms, wp25 78 of 2 043) and the engine side unchanged. Not
+  attributed: 2.4 % more engine messages (6.39 M, wp25 6.24 M) do not
+  explain a longer tail, and no criterion covers it. A look is justified
+  if wp27 shows it again.
+- **`INTERNAL_ERROR` in the AI stop summaries** 7 231 (wp25 7 090): orders
+  sent during the 63 s outage, as since wp20.
+- **Warnings.** 517 `GATEWAY_SHUTDOWN` and 379 "session lost" lines from
+  pm-ai-swarm, 78 "cancel … never answered" (AI007 and others, the
+  outage), 8 "OCO … sending it again": all at the engine restart. 18 MM01
+  quote rejections "Spread 21 ticks exceeds max 20".
+- Forensics INFO counts against wp25: H2 284 unexplained lasting jumps
+  (246), H3 135 spikes (136), H4 80 measured, median 94 % after 60 s and
+  102 % after 300 s, 8 below half (wp25 104 %, 105 %, 9), H5 3 113 352 orders
+  in 51 combinations (3 108 810, 57).
+
+No finding in the engine, the swarm or the oracle.
+
+### 27.3 Work packages (proposed)
+
+| WP | Fixes | Kind | Tests (fail today) |
+|---|---|---|---|
+| WP-SK01 | T1: `halts.py` reads the archived `audit-*.log.zst` days | tool | a data dir with one `.zst` day and one plain part: `halts.py` counts both. **Done 2026-12-18, uncommitted**: `tools/soak/halts.py`, `tests/test_soak_tools.py::test_halts_reads_an_archived_zst_day_and_the_plain_parts`; it now gives 3 236 for wp25 and 3 124 for wp26, the monitor's HALT counts |
+
+No decisions open. The next soak is still the rc1 gate (WP-REL12).
