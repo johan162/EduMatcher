@@ -424,12 +424,19 @@ def _pin(path: Path, root: Path, copy_to: Path) -> SourceFile:
     if name == "audit.log":
         size, cutoff, sha = _copy_complete_lines(path, copy_to)
         return SourceFile(name, "active", size, cutoff, sha, None)
-    # Stat before reading: a write while hashing leaves a later mtime, so
-    # the file is hashed again (and fails) on its next check.
-    mtime_ns = path.stat().st_mtime_ns
+    try:
+        fh = path.open("rb")
+    except FileNotFoundError:
+        if (compressed := _retained(path)) == path:
+            raise
+        # The archiver compressed this part after the trail was listed.
+        return _pin(compressed, root, copy_to)
     digest = hashlib.sha256()
     size = 0
-    with path.open("rb") as fh:
+    with fh:
+        # Stat before reading: a write while hashing leaves a later mtime, so
+        # the file is hashed again (and fails) on its next check.
+        mtime_ns = os.fstat(fh.fileno()).st_mtime_ns
         while chunk := fh.read(_CHUNK):
             digest.update(chunk)
             size += len(chunk)

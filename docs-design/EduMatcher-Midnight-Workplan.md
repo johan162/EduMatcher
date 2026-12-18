@@ -2954,3 +2954,58 @@ No finding in the engine, the swarm or the oracle.
 | WP-SK01 | T1: `halts.py` reads the archived `audit-*.log.zst` days | tool | a data dir with one `.zst` day and one plain part: `halts.py` counts both. **Done 2026-12-18, uncommitted**: `tools/soak/halts.py`, `tests/test_soak_tools.py::test_halts_reads_an_archived_zst_day_and_the_plain_parts`; it now gives 3 236 for wp25 and 3 124 for wp26, the monitor's HALT counts |
 
 No decisions open. The next soak is still the rc1 gate (WP-REL12).
+
+## 28. wp27 soak — planned 2026-12-18 21:50
+
+A regression soak after the audit part compression (EduMatcher-Audit-Part-Compression.md,
+PC1-PC5): `pm-audit` now compresses each 256 MB part to `audit-D.N.log.zst`
+within seconds of closing, by its low-priority archiver child, and the
+midnight archive is built from compressed parts. PC6 measured it at real
+speed with 100 traders for two hours (§ PC6 of that plan); this is the first
+run with 300 traders, at speed 24, across midnight and through two restarts.
+Same setup as wp25 (§24) so the runs compare line by line. Not the rc1 gate
+(WP-REL12).
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.92.1-wp27` from commit `7f8ee9d75` (HEAD, PC5), built 2026-12-18 21:00 by `tools/soak/build-image.sh wp27` (image id `73b2e817b971`, the same as the PC6 run's). The uncommitted PC6 changes (the snapshot `_pin` fix and docs) are not in it; no soak path uses them |
+| Run | 2026-12-18 21:50 → 2026-12-19 04:50 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 05:40. Run root `~/soaks/wp27-runs`, timer `edumatcher-wp27-soak` |
+| Phases | Start minute :50, as wp25: continuous trading :51:39–:07:54 of each hour; 23:51:39–00:07:54 crosses midnight |
+| Kill 1 | `pm-engine` SIGTERM, `long`, requested 00:02: down ~60 s, inside the session that began before midnight (the X62 case), and two minutes after the wall-clock midnight at which pm-audit closes 2026-12-18 and archives it from its compressed parts |
+| Kill 2 | `pm-alf-gwy` SIGTERM at 02:57, ~5 minutes into a session. Alternating with wp25/wp26's market-sim kill; last done in wp22 |
+| Audit watcher | `~/soaks/wp27-watch/auditwatch.py` (a copy of the PC6 watcher) samples `audit/` every second and the footprint every 30 s into `~/soaks/wp27-watch/wp27-audit-*.csv` |
+| Host | Idle (load 0.4), 609 GB free. Full suite on this tree at 20:40: 17 819 passed, 2 skipped; `make test-e2e` 50 passed; `tools/verify_audit_trail.sh` passed |
+
+**Pass criteria.** As §24, compared with wp25 (§25) and wp26 (§27):
+
+- Forensics **53 PASS + 6 INFO** with 2 engine starts; A5 (audit
+  completeness) reads the day archive of 2026-12-18 and the compressed parts
+  of 2026-12-19.
+- Engine restart: H6 `down_s` ≥ 55 s, `missing` empty; 0 `MAX_ERRORS`; every
+  AI gateway holding orders KILLs within 2 s of its first logon; 300
+  SHUTDOWN checkpoints; scheduler one "engine restarted; bringing it from
+  CLOSED".
+- Gateway restart: the engine applies CANCEL_ALL to every AI session (C13
+  passes); pm-alf-gwy back within about a minute and every AI session logged
+  on again within about 70 s of that.
+- STOP_LIMIT collar refusals ≤ 3 % of stop-limits sent.
+- **New for PC1-PC5:**
+  - Every closed part is compressed: at any sample at most one plain part
+    (two only if a part closes while the previous one is still being
+    compressed), each plain part gone within 30 s of appearing; at the end
+    no plain part but the last one closed.
+  - `audit.parts_compressed` equals the number of parts closed;
+    `audit.archive_errors` 0; `audit.archives` 1 (2026-12-18, at midnight),
+    with its manifest entry, and `pm-audit-cli verify` passes on the data dir
+    after the stop.
+  - The audit's disk use stays under the compressed parts plus the active
+    file plus two plain parts in every footprint sample.
+  - The archiver child costs the exchange nothing visible: engine
+    `handle_us_p99`, `queue_ms_p99`, the recorder lags (`audit`, `stats`,
+    `clearing`, `swarm.feed_lag_ms`) and `gwy.order_ack_ms_p99` no worse than
+    wp26 beyond its own run-to-run spread.
+- No new WARNING template against wp26 that this section does not explain.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp27-runs --previous ~/soaks/wp26-runs`,
+then the soak skill's steps and the audit criteria from the watcher's CSVs
+and `metrics.db`.

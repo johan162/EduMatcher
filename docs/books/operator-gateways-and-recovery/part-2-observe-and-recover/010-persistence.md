@@ -99,7 +99,7 @@ dedicated query tool.
 | `eod.db` (SQLite) | `pm-eod` | Once per trading date, after the close | The settlement ledger: each trader's amount per trading date and the log of `pm-eod` runs | **`pm-eod balances`** / **`status`** / **`show`**: see [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#eoddb) |
 | `settlement/<date>/` | `pm-eod` | Once per trading date | Trader statements, `instructions.csv`, leaderboard and the exchange summary | Plain files: see [Closing the Day](../../operator-market/part-2-measure-and-close/100-closing-the-day.md#the-files-pm-eod-writes) |
 | `backup/<date>/` | `pm-eod` | Once per trading date | Verified, zstd-compressed copies of `clearing.db`, `stats.db` and `eod.db` | `zstd -d`; see [Restoring a backup](../../operator-market/part-2-measure-and-close/100-closing-the-day.md#restoring-a-backup) |
-| `audit.log`, `audit/` | `pm-audit` | Continuously (buffered flush); `audit.log` holds today and is closed as `audit/audit-DATE.N.log` at midnight or 10 MB; each past day is compressed to `audit/audit-DATE.log.zst` | Full chronological trail of every message on the bus | **`pm-audit-cli`**: see [Audit Trail](020-audit-trail.md) |
+| `audit.log`, `audit/` | `pm-audit` | Continuously (buffered flush); `audit.log` holds today and is closed as `audit/audit-DATE.N.log` at midnight or 10 MB, then compressed to `audit-DATE.N.log.zst`; each past day becomes one `audit/audit-DATE.log.zst` | Full chronological trail of every message on the bus | **`pm-audit-cli`**: see [Audit Trail](020-audit-trail.md) |
 | `audit_index.db` (SQLite) | `pm-audit-cli` | On demand, when you run an indexed query | Fast lookup index built over the audit trail; rebuildable | **`pm-audit-cli`**: see [Audit Trail](020-audit-trail.md) · [schema](../../architecture-and-development/part-1-architecture/040-sqlite-schemas.md#audit_indexdb) |
 | `indexes/<ID>_history.jsonl` | `pm-index` (triggered by [`pm-index-admin-cli`](../../operator-market/part-2-measure-and-close/080-index-administration.md) for `CORP_ACTION`/`ADD_CONSTITUENT`/`DELIST`, or the API gateway's rebalance endpoint for `REBALANCE`) | On structural events only (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`, `REBALANCE`) | Structural/corporate-action audit trail: **not** level or EOD history (that lives in `stats.db`, written by `pm-stats`) | **`pm-index-cli`** (read-only): see [Market Index](../../operator-market/part-2-measure-and-close/070-market-index.md) |
 | `indexes/<ID>_state.json` | `pm-index` | On startup, every trade update, EOD finalization, and every corporate action/constituent change (EOD does **not** also append to `_history.jsonl`) | Divisor, constituent list, per-symbol last prices, day OHLC and last level, so the index resumes correctly after a restart | JSON; loaded by `pm-index` at startup: rejects a mismatched constituent list (use `--reset`); see [Market Index — State file](../../operator-market/part-2-measure-and-close/070-market-index.md#state-file) |
@@ -689,8 +689,9 @@ present, is a further bracketed token between the topic and the payload.
 
 **Day closing**: `audit.log` holds one trading day (session timezone). At the
 date change, or at `--max-file-mb` (10 MB), it is closed as
-`audit/audit-YYYY-MM-DD.N.log`; nothing is deleted. Each closed day is
-compressed to one `audit/audit-YYYY-MM-DD.log.zst` (zstd, ≈ 13:1), and
+`audit/audit-YYYY-MM-DD.N.log`, and a few seconds later compressed to
+`audit/audit-YYYY-MM-DD.N.log.zst` (zstd, ≈ 12:1). Each closed day's parts are
+joined into one `audit/audit-YYYY-MM-DD.log.zst`, and
 `--keep-days N` deletes archives older than N days. See
 [Audit Trail](020-audit-trail.md#day-parts-and-archives).
 

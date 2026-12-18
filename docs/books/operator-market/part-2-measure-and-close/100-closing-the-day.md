@@ -882,10 +882,11 @@ repeat** and report problems as warnings.
 
 ### `audit`: the audit-trail safety net
 
-`pm-audit` already compresses each audit-trail day into
-`audit/audit-<date>.log.zst` shortly after midnight. The `audit` step is a
-**safety net**: it compresses any earlier day that was missed (for instance
-because `pm-audit` was stopped over midnight). It never touches today's data.
+`pm-audit` already compresses each audit-trail part as it closes, and joins
+each day's parts into `audit/audit-<date>.log.zst` shortly after midnight.
+The `audit` step is a **safety net**: it archives any earlier day that was
+missed (for instance because `pm-audit` was stopped over midnight). It
+never touches today's data.
 
 The message `nothing pending` is the normal outcome. Note that the day that has
 *just* closed cannot be archived yet (a day is only archivable once it is over),

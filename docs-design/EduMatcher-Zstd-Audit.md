@@ -101,10 +101,15 @@ Recommended answers in **bold**; the WPs below assume them until decided.
 
 ```
 <data>/audit.log                        the active file: today's lines, being written
-<data>/audit/audit-2026-10-25.1.log     closed parts of a day, numbered in write order,
-<data>/audit/audit-2026-10-25.2.log     never renamed again once written
+<data>/audit/audit-2026-10-25.1.log.zst closed parts of a day, numbered in write order,
+<data>/audit/audit-2026-10-25.2.log     never renumbered; compressed one by one as they close
 <data>/audit/audit-2026-10-24.log.zst   one archive per archived day
 ```
+
+Since EduMatcher-Audit-Part-Compression.md (PC1-PC6), a closed part is
+compressed to `audit-D.N.log.zst` within seconds of closing, by the same
+archiver child, so the day's footprint is the compressed parts plus the
+active file; the day archive below is built from parts in either form.
 
 - A part is closed when `audit.log` reaches `--max-file-mb` or the day ends;
   it is renamed to the next free number for its date. Numbers only grow, so
@@ -167,7 +172,10 @@ archive is never deleted by a run, and an unreadable one is refused. A
 leftover `.part` is deleted and redone. A day `audit.log` still holds is not
 closed and is not archived.
 
-**Level and speed.** ai-swarm writes ≈ 1.2 GB an hour, ≈ 10–14 GB a day.
+**Level and speed** (as designed in 2026-10; PC6 of the part-compression
+plan has the 2026-12 figures: a 256 MB part in about 5 s of one core at
+level 9, 12:1, and a day of 7.8 GB merged in 2.5 minutes). ai-swarm writes
+≈ 1.2 GB an hour, ≈ 10–14 GB a day.
 zstd level 3 compresses JSON at several hundred MB/s on one core, so a day
 takes about a minute; level 19 would take hours. Z3 measures levels 3, 9 and
 12 on a real 256 MB part and fixes the default (`--level`), aiming for at

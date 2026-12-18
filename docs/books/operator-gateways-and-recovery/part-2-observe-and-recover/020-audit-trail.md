@@ -280,13 +280,16 @@ causality; the timestamp only establishes when `pm-audit` saw it.
 `audit.log` always holds **one trading day**: the day is midnight to midnight
 in the exchange's `locale.session_timezone` (as in `pm-stats`), judged by each
 line's receive time. At the date change, or when it reaches `--max-file-mb`,
-`pm-audit` closes it as a numbered part of its day. Parts are never renamed
-again and **nothing is ever deleted** by the recorder:
+`pm-audit` closes it as a numbered part of its day. A few seconds later the
+part is compressed to its own `.zst`, under the same name and number; a part
+is never renumbered, and the recorder deletes **no line**, only a plain part
+whose compressed copy is verified:
 
 ```
 data/audit.log                          ← active: today's lines, being written
-data/audit/audit-2026-10-25.1.log       ← closed parts of a day, in write order
-data/audit/audit-2026-10-25.2.log
+data/audit/audit-2026-10-25.1.log.zst   ← closed parts of a day, compressed, in write order
+data/audit/audit-2026-10-25.2.log.zst
+data/audit/audit-2026-10-25.3.log       ← a part just closed, compressed in seconds
 data/audit/audit-2026-10-24.log.zst     ← one archive per past day
 ```
 
@@ -295,18 +298,34 @@ old day's part, so every line in `audit-D.*` was received on day D. A day that
 ends while the exchange is idle, or while `pm-audit` is down, is closed when
 `pm-audit` next starts.
 
-**Archives.** Right after closing a day, and once at start-up, `pm-audit`
-starts a low-priority child process, `pm-audit-cli archive --pending`. It
-concatenates the day's parts into one zstd stream, `audit-D.log.zst`
-(≈ 13:1 on this data, ~140 MB/s at the default level 9), checks it by
-decompressing and comparing a SHA-256 and the line count, renames it into
-place and only then deletes the parts. A crash at any point leaves the parts,
-or the archive and the parts, never neither; the next run finishes the job.
+**Compressed parts.** Right after closing a part or a day, and once at
+start-up, `pm-audit` starts a low-priority child process (`nice` 10),
+`pm-audit-cli archive --pending`. It first compresses each plain part of the
+current day to `audit-D.N.log.zst` (zstd level 9, about 12:1 on this data),
+checks the copy by decompressing it and comparing a SHA-256 and the line
+count, renames it into place and only then deletes the plain part. A crash at
+any point leaves the plain part, or both forms with the same content, never
+neither; readers take the plain one, and the next run finishes the job. A
+256 MB part takes about 5 seconds of one core, also while the exchange is
+busy. Every reader (`pm-audit-cli`, `pm-audit-replay`, the Audit GUI) reads
+plain and compressed parts alike, and `zstdcat audit-2026-10-25.1.log.zst`
+gives the part back byte for byte. `--show-source` still names a line by its
+part's plain name (`audit-2026-10-25.1.log:118`); after compression the line
+is in `audit-2026-10-25.1.log.zst`.
+
+**Archives.** Then the same child joins every closed day's parts, plain or
+compressed, into one zstd stream, `audit-D.log.zst`, with the same checks,
+and only then deletes the parts. A crash at any point leaves the parts, or
+the archive and the parts, never neither; the next run finishes the job.
 `zstdcat audit-2026-10-24.log.zst | grep …` works, since the archive is the
 day's log byte for byte.
 
-A 100-trader AI simulation writes about 1.2 GB an hour, so a day is 10–14 GB
-as parts and about 1 GB as an archive. Disk use is governed by `--keep-days`:
+A 100-trader AI simulation at real speed wrote 7.9 GB in its first two hours
+of trading (about 170 MB a minute after the open, 35 MB a minute two hours
+later), and the audit never held more than 0.9 GB on disk: the compressed
+parts, `audit.log`, and one plain part for the few seconds it takes to
+compress. Joining those parts into the day's archive took 2.5 minutes of one
+core. Disk use is governed by `--keep-days`:
 
 ```bash
 pm-audit --max-file-mb 256 --keep-days 7    # what the ai-sim emo profile runs
@@ -314,12 +333,15 @@ pm-audit --max-file-mb 256 --keep-days 7    # what the ai-sim emo profile runs
 
 Only archives are ever deleted, and only those older than `--keep-days` days.
 
-**Recovering a failed archive by hand.** A failed archive leaves the day's
-parts in place, where they are still read as part of the live trail, and logs
-an ERROR (`pm-log-srv`) and counts `audit.archive_errors`, which pm-monitor
-shows as an `audit_archive_errors` WARN. Free the cause (usually disk space:
-the archive needs about a tenth of the parts' size, but the run refuses below
-25 %) and run it yourself:
+**Recovering a failed run by hand.** A part that fails to compress stays
+plain, and a day that fails to archive keeps its parts; either way they are
+still read as part of the live trail. The run logs an ERROR (`pm-log-srv`)
+and counts `audit.archive_errors`, which pm-monitor shows as an
+`audit_archive_errors` WARN; the next part that closes tries again.
+`audit.parts_compressed` counts the parts compressed. Free the cause
+(usually disk space: the run refuses unless the free space is at least a
+quarter of the plain parts' size plus the full size of the compressed ones)
+and run it yourself:
 
 ```bash
 pm-audit-cli archive --date 2026-10-24      # one day, must be before today
@@ -338,6 +360,9 @@ or lines of that day written after it was archived (they are appended to it).
 If the archive itself cannot be decompressed, the run refuses that day and
 leaves both: check it with `zstd -t audit-D.log.zst`, and only if it is
 damaged and the parts are known to be the whole day, move it aside and re-run.
+A compressed part that cannot be decompressed is refused the same way, and so
+is a part found in both forms with different content: the run deletes
+neither and names them.
 
 ### Proving a day is unchanged: the evidence manifest
 
@@ -542,7 +567,7 @@ on argument errors (exit `2`) or I/O failures (exit `1`).
 ### Which files are read
 
 By default `pm-audit-cli` reads the **live trail**: every closed day part that
-is not yet archived, oldest first, then `audit.log`. That is today, plus any
+is not yet archived, plain or compressed, oldest first, then `audit.log`. That is today, plus any
 day that has not been archived yet. Archives are not read unless you ask:
 
 | You give | It reads |

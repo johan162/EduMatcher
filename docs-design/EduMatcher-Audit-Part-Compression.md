@@ -26,8 +26,8 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 | 4 | PC4 | `pm-audit-cli archive`: compress step first, output lines, ratio parsing | PC2, PC3 | 0.5 d | ☑ | 2026-12-18 |
 | 5a | PC5a | Audit-GUI snapshots survive a pinned plain part being compressed (Q5, §5 F4) | PC1 | 0.5 d | ☑ | 2026-12-18 |
 | 5 | PC5 | `pm-audit` starts the archiver when a part closes; metrics, help | PC4, PC5a | 0.5 d | ☑ | 2026-12-18 |
-| 6 | PC6 | Measure level and daytime footprint; docs and book numbers | PC5 | 0.5 d | ☐ | |
-| 7 | PC7 | Optional: merge a day by joining frames, no recompression | PC6 | 0.5 d | ☐ | |
+| 6 | PC6 | Measure level and daytime footprint; docs and book numbers; holistic review (§5) | PC5 | 0.5 d | ☑ | 2026-12-18 |
+| 7 | PC7 | Optional: merge a day by joining frames, no recompression | PC6 | 0.5 d | not needed (§5 L5) | |
 
 Total about 3.5 d (4 d with PC7). PC1 comes first for the same reason Z1 did:
 every reader must understand a file before anything writes one.
@@ -329,7 +329,7 @@ Estimate 0.5 d, tests as PC3 plus a multi-frame size test.
 
 ## 5. Insights log
 
-PC6 records the measured levels, speeds and footprints here.
+PC6 records the measured levels, speeds and footprints here (§ PC6 below).
 
 ### PC1 (2026-12-18)
 
@@ -512,3 +512,91 @@ one of them with the real child at start-up).
   makes the child exit 1, which counts one error per run, the same as a failed
   day. `audit.parts_compressed` is not shown anywhere yet; the "What grows"
   numbers in PC6 can use it.
+
+### PC6 (2026-12-18)
+
+A real-speed run of the soak image `0.92.1-pc6` (commit 7f8ee9d75, PC1-PC5),
+100 traders, `EM_START` 08:55: pre-open at 17:43, continuous trading from
+18:13 to the stop at 20:15, two full hours (run.sh was paused with SIGSTOP to
+stretch its `--hours 2` from container start to two hours of trading). The
+ai-sim profile runs `pm-audit --max-file-mb 256`. Run root
+`~/soaks/pc6-runs`; a 1 s watcher of `audit/` and `audit.log` wrote
+`pc6-audit-*.csv` and `pc6b-audit-*.csv` there. Host: Xeon W-2295, 36
+threads, load about 5 during the open.
+
+- **L1, level (Q3 fixed: level 9).** `compress_part` on part 1 (268 MB) at
+  nice 10 with the swarm running, twice per level: level 9 4.8-5.1 s of one
+  core (read, hash and compress 3.8 s, verify 1.0-1.2 s), 13.8:1; level 3
+  2.6-2.8 s, 10.1:1. Level 9 is half the 10 s limit and its parts are 37 %
+  smaller, so `DEFAULT_LEVEL` stays 9 for parts.
+- **L2, live.** 29 parts closed; pm-audit's own child compressed each one
+  5-7 s after it appeared (median 6 s, child start-up included). There was
+  never more than one plain part. `audit.parts_compressed` ended at 29,
+  `audit.archives` and `audit.archive_errors` at 0.
+- **L3, footprint (done-when met).** The audit's disk use peaked at 883 MB
+  (28 compressed parts, 615 MB, plus a full `audit.log`) against 7.8 GB had
+  the parts stayed plain; the bound "compressed parts + active + two plain
+  parts" held in all 316 samples (30 s apart). Over the run the audit wrote
+  7.9 GB; parts averaged 12.2:1.
+- **L4, rate.** About 1.5 MB a minute in pre-open and the opening auction,
+  then a part every 87-109 s (about 160 MB a minute) for the first 15
+  minutes of trading, slowing steadily to one every 468 s (35 MB a minute)
+  at the end; 65 MB a minute on average over the two hours, close to the
+  book's 75 MB a minute from a 16-minute run. The 29 GB a day in the
+  ai-traders book extrapolates that early rate and is likely high; the book
+  now says so, and a whole real-speed day is still unmeasured.
+- **L5, midnight merge (PC7 not needed).** `archive_day` on a copy of the 29
+  compressed parts, nice 10, after the stack stopped: 142 s of one core for
+  7.8 GB (two passes: digest, then decompress and compress; verify 27 s). The
+  same parts plain: 134 s. Compressed input costs 6 % more and gives a
+  byte-identical archive (636,779,480 bytes both times). A 29 GB day would
+  take about 9 minutes, at midnight with no trading. PC7 is not worth doing.
+- **L6, K5 corrected.** At 256 MB parts a day has about 30-110 parts, not
+  400; K5's DEBUG choice still holds.
+- **L7, incidental (not this plan).** At container start `api-desk-gwy` died
+  once with `sqlite3.OperationalError: database is locked` in
+  `audit/service/jobs.py:136` (`PRAGMA journal_mode=WAL`): the three api-gwy
+  instances create the audit-GUI `jobs.db` at the same moment, and switching
+  a new database to WAL does not wait out the connection's busy timeout.
+  EM_RESTART_DEAD restarted it within a minute. For the maintainer to place.
+
+Docs: the operator book's "Day parts and archives" (rewritten: compressed
+parts, measured figures, the free-space rule after PC3, the new refusals,
+`--show-source` naming), "Which files are read", the persistence chapter's
+two audit rows, the closing-the-day `audit` step, the file-formats chapter,
+`EduMatcher-Zstd-Audit.md` §3.1 and §3.3 (pointers to this plan), and the
+ai-traders "What grows" (audit row, evening total 60 -> 35 GB, free disk 80 ->
+50 GB, the real-speed audit paragraph).
+
+### Holistic review of PC1-PC6 (2026-12-18)
+
+Read the whole diff `c5d90f75a~1..HEAD` plus PC6; looked for every reader of
+`audit/` outside the discovery helpers (index, replay fingerprint, entry file
+names, snapshots, retention, health, stats, pm-eod, emo).
+
+- **M1, fixed (test first).** `create_snapshot` lists the trail, then hashes
+  each file oldest first, so the newest part, the only plain one, is hashed
+  last, after possibly hundreds of compressed parts. If the archiver finished
+  it meanwhile, `_pin` raised `FileNotFoundError` and the snapshot failed.
+  `_pin` now opens the file first (its mtime from `fstat` of the open file)
+  and pins the compressed form when a plain part is gone.
+  `test_a_part_compressed_between_listing_and_pinning_is_pinned_compressed`.
+- **M2, left (nit).** `health --extended -v` and `stats` stat a discovered
+  part after listing it; a part compressed in that microsecond window raises
+  in `health` and is skipped from the size in `stats`. Readers proper go
+  through `open_log_file`'s fallback; not worth code.
+- **M3, by design.** `AuditEntry.file`, and so `--show-source` and the
+  replay index's `episode_events.file`, keep the name the trail was listed
+  under, also when the line was read from the `.zst`. Nothing reopens a file
+  by that name; the book says where the line is after compression.
+- **M4, no change.** The replay index's source fingerprint changes when a part
+  is compressed, which marks an index over the live trail stale; the active
+  file's growth did that anyway. The SQLite index (`pm-audit-cli index`)
+  resumes by timestamp, not by file, and is unaffected.
+- **M5, checked.** `apply_retention` deletes only `audit-D.log.zst` (regex),
+  pinned by a PC3 test; the writer closes `audit.log` before the rename, so a
+  part is complete before the child can see it; a part that keeps failing
+  logs an ERROR and counts an error at every part close, which is the right
+  noise for a real fault.
+- **M6, nit fixed.** The `archive.py` module docstring's first paragraph was
+  left unwrapped by PC1.

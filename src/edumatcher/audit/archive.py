@@ -1,11 +1,12 @@
 """Daily zstd archives of the audit trail (docs-design/EduMatcher-Zstd-Audit.md §3.3).
 
 ``archive_day`` turns the closed parts of one day, plain ``audit-D.N.log`` or
-compressed ``audit-D.N.log.zst``, into one verified ``audit-D.log.zst``.  Every step is crash-safe: a crash leaves the
-parts (before the rename) or the archive plus the parts (between the rename
-and the delete), never neither, and a re-run finishes the job.  Parts found
-beside an archive that are not its tail (the day was reopened after it was
-archived) are appended to it, so no archived line is ever dropped.
+compressed ``audit-D.N.log.zst``, into one verified ``audit-D.log.zst``.
+Every step is crash-safe: a crash leaves the parts (before the rename) or the
+archive plus the parts (between the rename and the delete), never neither, and
+a re-run finishes the job.  Parts found beside an archive that are not its
+tail (the day was reopened after it was archived) are appended to it, so no
+archived line is ever dropped.
 
 ``compress_part`` turns one closed part into ``audit-D.N.log.zst`` as soon as
 it closes (docs-design/EduMatcher-Audit-Part-Compression.md §2.2), with the

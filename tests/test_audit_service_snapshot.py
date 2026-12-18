@@ -251,6 +251,33 @@ def test_a_compressed_part_is_pinned_as_a_part_of_an_unsealed_day(
     assert topics["trade.executed"] == len(aw.EXECUTIONS)
 
 
+def test_a_part_compressed_between_listing_and_pinning_is_pinned_compressed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The archiver may finish a part after the trail was listed and before the
+    # part is hashed: the pin takes the compressed form, as if found so.
+    from edumatcher.audit.archive import compress_part
+    from edumatcher.audit.rawlines import audit_files
+
+    world = build(tmp_path / "w", rotated=True)
+    plain = world.parts_dir / f"audit-{aw.DAY}.1.log"
+    listed = audit_files(world.data)
+
+    def listed_then_compressed(_root: Path) -> list[Path]:
+        compress_part(world.parts_dir, plain)
+        return listed
+
+    monkeypatch.setattr(
+        "edumatcher.audit.service.snapshot.audit_files", listed_then_compressed
+    )
+    store = _store(tmp_path)
+    d = create_snapshot(_collection(world), store)
+    kinds = {f.name: f.kind for f in d.files}
+    assert kinds[f"audit/{plain.name}.zst"] == "part"
+    topics = Counter(e.topic for e in open_snapshot(store, d.snapshot_id).entries())
+    assert topics["trade.executed"] == len(aw.EXECUTIONS)
+
+
 def _compress_after_pin(tmp_path: Path) -> tuple[World, Path, Any]:
     """A rotated world pinned while part 1 is plain, then part 1 compressed
     as the archiver does (PC5a, Q5)."""

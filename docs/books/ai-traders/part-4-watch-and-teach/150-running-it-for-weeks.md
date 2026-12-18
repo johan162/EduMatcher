@@ -14,7 +14,7 @@
 | Check | Why |
 |---|---|
 | **Pin the version**: `EM_VERSION=<release>` in `.env` | `latest` changes with every release; a restart would bring a different exchange |
-| **Free disk**: at least 80 GB for the default 100 traders, more for 300 | See [What grows](#what-grows) and [The nightly backup](#the-nightly-backup) |
+| **Free disk**: at least 50 GB for the default 100 traders, more for 300 | See [What grows](#what-grows) and [The nightly backup](#the-nightly-backup) |
 | **The machine stays awake** | A laptop that sleeps stops the market; nothing trades while it sleeps, and the day's schedule resumes when it wakes |
 | **It starts again after a reboot** | Docker: make Docker start at boot (Docker Desktop: *Start when you sign in*; Linux: `systemctl enable docker`), and the containers follow. Podman does not start containers at boot by default: run `./edumatcher.sh start` after a reboot, or set that up yourself |
 | **The trading hours** are the ones you want | They follow the configuration's `locale.session_timezone` (`Europe/Stockholm` in `s300-sim`), not `TZ` and not your computer's clock |
@@ -33,14 +33,13 @@
 
 ## What grows
 
-The data directory grows during each trading day, shrinks at midnight when
-the day's audit trail is compressed, and stops growing after about a week,
-when the oldest records start to be deleted. What the `ai-sim` profile
+The data directory grows during each trading day and stops growing after
+about a week, when the oldest records start to be deleted. What the `ai-sim` profile
 keeps:
 
 | File | Kept | Notes |
 |---|---|---|
-| `audit.log`, `audit/` | 7 days of archives | Every bus message, written in 256 MB parts during the day: the biggest writer by far. At midnight the day's parts are compressed into one archive, about 13 to 1 |
+| `audit.log`, `audit/` | 7 days of archives | Every bus message, written in 256 MB parts during the day: the biggest writer by far. Each part is compressed, about 12 to 1, a few seconds after it closes, and at midnight the day's parts become one archive |
 | `stats.db`, order events | 1 day; your students' own 7 days | Most of `stats.db` |
 | `stats.db`, trades and price snapshots | 7 days | |
 | `stats.db`, daily statistics | for good | about 1 MB a month |
@@ -64,19 +63,26 @@ by about 88 MB a minute of continuous trading:
 
 | Writer | Growth a minute | A trading day (6.5 h) | Kept, so it levels off at about |
 |---|---|---|---|
-| `audit.log`, `audit/` parts | 75 MB | 29 GB, compressed at midnight to about 2.2 GB | 11 GB of archives (7 calendar days) |
+| `audit.log`, `audit/` parts | 75 MB written, 6 MB on disk | 29 GB written, about 2.4 GB on disk once its parts are compressed | 12 GB of archives (7 calendar days) |
 | `stats.db` order events and their indexes | 13 MB | 5 GB | 5 GB (1 day) |
 | `stats.db` trades | 3.5 MB | 1.4 GB | 7 GB (7 calendar days) |
 | `clearing.db` trades | 4 MB | 1.5 GB | 8 GB (7 calendar days) |
 
 So after a week the directory holds **about 30 GB** in the morning and
-**about 60 GB** on a weekday evening, until the day's audit parts are
-compressed at midnight. On top of that, the nightly backup briefly needs
-room for an uncompressed copy of `clearing.db` (below). Keep at least
-**80 GB free** for 100 traders and more for 300, and **check the real figure
-after the first week** with `du -sh data`. These rates are from one
-16-minute run, extrapolated; a whole week at real speed has not been
-measured. To use less disk, lower the swarm's `budget`
+**about 35 GB** on a weekday evening. On top of that, the nightly backup
+briefly needs room for an uncompressed copy of `clearing.db` (below). Keep
+at least **50 GB free** for 100 traders and more for 300, and **check the
+real figure after the first week** with `du -sh data`. These rates are from
+one 16-minute run, extrapolated; a whole week at real speed has not been
+measured.
+
+**The audit at real speed.** In a two-hour real-speed run of release 0.92.1
+with the default 100 traders, the audit wrote 7.9 GB and never held more
+than 0.9 GB on disk: the compressed parts, the active `audit.log` and, for
+about 6 seconds after each part closed, that one part uncompressed. It
+wrote about 170 MB a minute just after the open, falling to about 35 MB a
+minute two hours later, so the 29 GB of a whole day above is likely on the
+high side. To use less disk, lower the swarm's `budget`
 ([Tuning the Traders](../part-2-how-it-works/060-tuning-the-traders.md#the-swarm))
 or the audit's `--keep-days`.
 
