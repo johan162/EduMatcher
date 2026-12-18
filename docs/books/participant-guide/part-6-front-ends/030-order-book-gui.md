@@ -241,7 +241,7 @@ Problems with starting or configuring the viewer are covered in
 
 ## Related documentation
 
-- [0 — Order Book Viewer](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-viewer-order-book-viewer): the terminal application this one mirrors
+- [`pm-viewer` — Order Book Viewer](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-viewer-order-book-viewer): the terminal application this one mirrors
 - [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md): the market-data WebSocket and history endpoints the bridge reads
 - [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md): `pm-stats`, which records the history
 - [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md): the container stack, `.env` and the read-only API key

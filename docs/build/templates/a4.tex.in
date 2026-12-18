@@ -5,6 +5,34 @@
 %% \setmainfont{DejaVu Serif}
 \setsansfont{DejaVu Sans}
 \setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+% Latin Modern lacks these symbols, which xelatex would silently drop;
+% borrow them from DejaVu Sans.
+\usepackage{newunicodechar}
+\newfontfamily\symbolfont{DejaVu Sans}
+\newcommand{\symglyph}[1]{\texorpdfstring{{\symbolfont #1}}{#1}}
+\newunicodechar{✓}{\symglyph{✓}}
+\newunicodechar{≥}{\symglyph{≥}}
+\newunicodechar{≤}{\symglyph{≤}}
+\newunicodechar{≈}{\symglyph{≈}}
+\newunicodechar{☆}{\symglyph{☆}}
+\newunicodechar{☐}{\symglyph{☐}}
+\newunicodechar{▲}{\symglyph{▲}}
+\newunicodechar{▼}{\symglyph{▼}}
+\newunicodechar{▬}{\symglyph{▬}}
+\newunicodechar{⌘}{\symglyph{⌘}}
+\newunicodechar{↕}{\symglyph{↕}}
+\newunicodechar{↺}{\symglyph{↺}}
+\newunicodechar{☀}{\symglyph{☀}}
+\newunicodechar{☾}{\symglyph{☾}}
+\newunicodechar{⚙}{\symglyph{⚙}}
+\newunicodechar{⚠}{\symglyph{⚠}}
+\newunicodechar{✗}{\symglyph{✗}}
+\newunicodechar{✔}{\symglyph{✔}}
+\newunicodechar{≪}{\symglyph{≪}}
+% Emoji with no DejaVu glyph get the closest DejaVu symbol.
+\newunicodechar{✅}{\symglyph{✔}}
+\newunicodechar{👁}{\symglyph{◎}}
+\newunicodechar{ⓘ}{\texorpdfstring{\textcircled{\scriptsize i}}{ⓘ}}
 \usepackage[a4paper,top=2cm,left=2.7cm,right=1.5cm,bottom=1.8cm]{geometry}
 \usepackage{graphicx}
 \usepackage{calc}
