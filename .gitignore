@@ -131,6 +131,9 @@ dmypy.json
 # Cython debug symbols
 cython_debug/
 
+# Infrastructure 
+.claude/skills
+
 # macOS
 .DS_Store
 .AppleDouble
