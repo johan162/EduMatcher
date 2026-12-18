@@ -469,7 +469,7 @@ _AI_SIM_COMMANDS = {
         "--keep-days",
         "7",
         "--keep-order-events-days",
-        "2",
+        "1",
         "--human-gateways",
         "TRADER*",
         "--keep-human-order-events-days",

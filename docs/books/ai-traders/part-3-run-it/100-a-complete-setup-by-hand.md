@@ -112,7 +112,7 @@ starts:
 |---|---|---|
 | `log` | `pm-log-srv` | Collects every process's log into `log.db` (kept 30 days) |
 | `audit` | `pm-audit --verbose --max-file-mb 256 --keep-days 7` | The audit trail of every message: `audit.log`, closed in 256 MB parts, each day compressed into one archive at midnight and kept 7 days |
-| `stats` | `pm-stats --verbose --keep-days 7 --keep-order-events-days 2 --human-gateways 'TRADER*' --keep-human-order-events-days 7` | Daily statistics (kept for good), every trade (kept 7 days) and every order event (kept 2 days; the students' 7) in `stats.db` |
+| `stats` | `pm-stats --verbose --keep-days 7 --keep-order-events-days 1 --human-gateways 'TRADER*' --keep-human-order-events-days 7` | Daily statistics (kept for good), every trade (kept 7 days) and every order event (kept 1 day; the students' 7) in `stats.db` |
 | `clearing` | `pm-clearing --verbose --print-every 0 --retention-days 7` | Positions and settlement, `clearing.db`: a week of individual trades (pruned at every close), daily summaries for good; without a console P&L table (`--print-every 0` is the default; kept explicit here) |
 | `engine` | `pm-engine` | Matching: the 300 order books |
 | `scheduler` | `pm-scheduler --daily --verbose --on-close "pm-eod run --pending --backup-keep-days 2 --backup-skip stats.db"` | The trading calendar; after each close it runs [`pm-eod`](110-the-simulation-container.md#end-of-day), which settles the day and backs up `clearing.db` and `eod.db` |
@@ -146,7 +146,7 @@ Everything lives under `$EDUMATCHER_DATA_DIR` (`/data` in the container,
 | `emo/` | `pm-opctl` PID files and each process's console output (`<name>.log`) | slowly |
 | `log.db` | Every process's log | up to 30 days, then flat |
 | `audit.log`, `audit/` | The audit trail: today in `audit.log` and 256 MB parts in `audit/`, compressed into one zstd archive per day at midnight | archives 7 days (`--keep-days 7`) |
-| `stats.db` | Daily statistics; trades, order events, snapshots | rollups forever, trades and snapshots 7 days, order events 2 days |
+| `stats.db` | Daily statistics; trades, order events, snapshots | rollups forever, trades and snapshots 7 days, order events 1 day |
 | `clearing.db` | Clearing events and positions | trades 7 days, daily summaries and positions for good |
 | `eod.db`, `settlement/<date>/` | Each trader's running balance; each day's statements, leaderboard and summary | a few hundred KB a day, never pruned |
 | `backup/<date>/` | Compressed copies of `clearing.db` and `eod.db` | the last 2 days |

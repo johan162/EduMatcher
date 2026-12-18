@@ -41,7 +41,7 @@ keeps:
 | File | Kept | Notes |
 |---|---|---|
 | `audit.log`, `audit/` | 7 days of archives | Every bus message, written in 256 MB parts during the day: the biggest writer by far. At midnight the day's parts are compressed into one archive, about 13 to 1 |
-| `stats.db`, order events | 2 days; your students' own 7 days | Most of `stats.db` |
+| `stats.db`, order events | 1 day; your students' own 7 days | Most of `stats.db` |
 | `stats.db`, trades and price snapshots | 7 days | |
 | `stats.db`, daily statistics | for good | about 1 MB a month |
 | `clearing.db`, trades | 7 days, pruned at every close | |
@@ -65,12 +65,12 @@ by about 88 MB a minute of continuous trading:
 | Writer | Growth a minute | A trading day (6.5 h) | Kept, so it levels off at about |
 |---|---|---|---|
 | `audit.log`, `audit/` parts | 75 MB | 29 GB, compressed at midnight to about 2.2 GB | 11 GB of archives (7 calendar days) |
-| `stats.db` order events and their indexes | 13 MB | 5 GB | 10 GB (2 days) |
+| `stats.db` order events and their indexes | 13 MB | 5 GB | 5 GB (1 day) |
 | `stats.db` trades | 3.5 MB | 1.4 GB | 7 GB (7 calendar days) |
 | `clearing.db` trades | 4 MB | 1.5 GB | 8 GB (7 calendar days) |
 
-So after a week the directory holds **about 35 GB** in the morning and
-**about 65 GB** on a weekday evening, until the day's audit parts are
+So after a week the directory holds **about 30 GB** in the morning and
+**about 60 GB** on a weekday evening, until the day's audit parts are
 compressed at midnight. On top of that, the nightly backup briefly needs
 room for an uncompressed copy of `clearing.db` (below). Keep at least
 **80 GB free** for 100 traders and more for 300, and **check the real figure
@@ -121,8 +121,8 @@ databases are big:
 
 - **Two days are kept**, not the default seven (`--backup-keep-days 2`).
 - **`stats.db` is not backed up** (`--backup-skip stats.db`). It is one of the
-  largest files here, about 17 GB after the first week, and most of it is order events that are
-  thrown away after two days anyway. What cannot be recreated is
+  largest files here, about 12 GB after the first week, and most of it is order events that are
+  thrown away after a day anyway. What cannot be recreated is
   `clearing.db` (the trades) and `eod.db` (the balances), and those are
   backed up.
 
@@ -143,7 +143,7 @@ To change this, edit the scheduler's `--on-close` in `emo-config.yaml`
 (`./edumatcher.sh shell pm-opctl-cli init` writes the file; see
 [Your own traders or process flags](../part-3-run-it/110-the-simulation-container.md#your-own-traders-or-process-flags)).
 For example, add `--backup-skip clearing.db` to skip that backup as well, or
-remove `--backup-skip stats.db` to back up everything (and keep about 17 GB
+remove `--backup-skip stats.db` to back up everything (and keep about 12 GB
 more free).
 
 ## Backups
