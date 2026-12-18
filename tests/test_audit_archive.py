@@ -16,6 +16,7 @@ from edumatcher.audit.archive import (
     apply_retention,
     archive_day,
     archive_lock,
+    compress_part,
     pending_days,
 )
 from edumatcher.audit.cli import main as cli_main
@@ -32,6 +33,7 @@ class _Usage(NamedTuple):
 DAY = "2026-10-24"
 TODAY = "2026-10-25"
 STEPS = ["compressed", "verified", "renamed", "recorded", "deleted"]
+PART_STEPS = ["compressed", "verified", "renamed", "deleted"]
 
 
 def _line(n: int, day: str = DAY) -> str:
@@ -219,6 +221,187 @@ class TestArchiveDay:
             archive_day(tmp_path / "audit", DAY, today=TODAY, on_step=crash)
         assert discover_log_files(log) == [log]
         assert len(list(iter_entries(discover_log_files(log)))) == 1
+
+
+def _zst_bytes(path: Path) -> bytes:
+    with zstd.open(path, "rb") as fh:
+        return fh.read()
+
+
+class TestCompressPart:
+    """PC2: one closed part to one verified ``audit-D.N.log.zst``."""
+
+    def _part(self, audit_dir: Path, n: int = 2) -> tuple[Path, bytes]:
+        _make_parts(audit_dir, parts=n)
+        part = audit_dir / f"audit-{DAY}.{n}.log"
+        return part, part.read_bytes()
+
+    def test_round_trips_byte_for_byte_and_removes_the_plain_part(
+        self, tmp_path: Path
+    ) -> None:
+        part, data = self._part(tmp_path)
+        steps: list[str] = []
+        result = compress_part(tmp_path, part, on_step=steps.append)
+        compressed = tmp_path / f"audit-{DAY}.2.log.zst"
+        assert steps == PART_STEPS
+        assert _zst_bytes(compressed) == data
+        assert _names(tmp_path) == [f"audit-{DAY}.1.log", compressed.name]
+        assert result is not None
+        assert (result.name, result.bytes_in, result.bytes_out) == (
+            part.name,
+            len(data),
+            compressed.stat().st_size,
+        )
+        assert result.ratio == len(data) / compressed.stat().st_size
+
+    def test_the_frame_header_carries_the_content_size(self, tmp_path: Path) -> None:
+        from edumatcher.audit.archive import archive_content_size
+
+        part, data = self._part(tmp_path)
+        compress_part(tmp_path, part)
+        assert archive_content_size(tmp_path / f"audit-{DAY}.2.log.zst") == len(data)
+
+    def test_the_level_is_used(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        levels: list[int] = []
+        real = zstd.ZstdCompressor
+
+        class Spy:
+            FLUSH_FRAME = real.FLUSH_FRAME
+
+            def __new__(cls, level: int) -> Any:
+                levels.append(level)
+                return real(level=level)
+
+        monkeypatch.setattr(zstd, "ZstdCompressor", Spy)
+        part, _ = self._part(tmp_path)
+        compress_part(tmp_path, part, level=3)
+        assert levels == [3]
+
+    def test_a_part_already_compressed_is_a_no_op(self, tmp_path: Path) -> None:
+        part, _ = self._part(tmp_path)
+        compress_part(tmp_path, part)
+        assert compress_part(tmp_path, part) is None
+
+    def test_only_a_plain_part_is_compressed(self, tmp_path: Path) -> None:
+        tmp_path.mkdir(exist_ok=True)
+        for name in ("audit.log", f"audit-{DAY}.log.zst", f"audit-{DAY}.1.log.zst"):
+            with pytest.raises(ArchiveError, match="not a plain part"):
+                compress_part(tmp_path, tmp_path / name)
+
+    @pytest.mark.parametrize("crash_after", PART_STEPS)
+    def test_a_crash_after_any_step_recovers_on_rerun(
+        self, tmp_path: Path, crash_after: str
+    ) -> None:
+        part, data = self._part(tmp_path)
+
+        def crash(step: str) -> None:
+            if step == crash_after:
+                raise KeyboardInterrupt(step)
+
+        with pytest.raises(KeyboardInterrupt):
+            compress_part(tmp_path, part, on_step=crash)
+        # Never neither: the plain part, or the verified compressed one.
+        names = _names(tmp_path)
+        assert part.name in names or f"{part.name}.zst" in names
+
+        compress_part(tmp_path, part)
+
+        assert _names(tmp_path) == [f"audit-{DAY}.1.log", f"{part.name}.zst"]
+        assert _zst_bytes(tmp_path / f"{part.name}.zst") == data
+
+    def test_both_forms_equal_deletes_the_plain_one(self, tmp_path: Path) -> None:
+        part, data = self._part(tmp_path)
+        compressed = tmp_path / f"{part.name}.zst"
+        compressed.write_bytes(zstd.compress(data))
+        steps: list[str] = []
+        result = compress_part(tmp_path, part, on_step=steps.append)
+        assert steps == ["deleted"]
+        assert result is not None and result.bytes_in == len(data)
+        assert not part.exists()
+        assert _zst_bytes(compressed) == data
+
+    def test_both_forms_different_is_refused_and_both_are_kept(
+        self, tmp_path: Path
+    ) -> None:
+        # The .zst name appears only after verification, so a differing pair
+        # is a numbering collision: either file may be the only copy.
+        part, data = self._part(tmp_path)
+        compressed = tmp_path / f"{part.name}.zst"
+        other = zstd.compress(b"another part\n")
+        compressed.write_bytes(other)
+        with pytest.raises(ArchiveError, match="differ"):
+            compress_part(tmp_path, part)
+        assert part.read_bytes() == data
+        assert compressed.read_bytes() == other
+
+    def test_an_unreadable_compressed_form_is_refused_and_both_are_kept(
+        self, tmp_path: Path
+    ) -> None:
+        part, data = self._part(tmp_path)
+        compressed = tmp_path / f"{part.name}.zst"
+        broken = zstd.compress(data)[:20]
+        compressed.write_bytes(broken)
+        with pytest.raises(ArchiveError, match="unreadable"):
+            compress_part(tmp_path, part)
+        assert part.read_bytes() == data
+        assert compressed.read_bytes() == broken
+
+    def test_a_torn_temp_file_is_redone(self, tmp_path: Path) -> None:
+        part, data = self._part(tmp_path)
+        (tmp_path / f"{part.name}.zst.part").write_bytes(b"garbage")
+        compress_part(tmp_path, part)
+        assert _names(tmp_path) == [f"audit-{DAY}.1.log", f"{part.name}.zst"]
+        assert _zst_bytes(tmp_path / f"{part.name}.zst") == data
+
+    def test_failed_verification_keeps_the_part_and_drops_the_temp_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        import edumatcher.audit.archive as mod
+
+        part, data = self._part(tmp_path)
+        monkeypatch.setattr(mod, "_digest_archive", lambda _p: ("bad", 0))
+        with pytest.raises(ArchiveError, match="verification"):
+            compress_part(tmp_path, part)
+        assert _names(tmp_path) == [f"audit-{DAY}.{n}.log" for n in (1, 2)]
+        assert part.read_bytes() == data
+
+    def test_a_write_error_keeps_the_part_and_drops_the_temp_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        part, _ = self._part(tmp_path)
+
+        def no_space(_fd: int) -> None:
+            raise OSError(28, "No space left on device")
+
+        monkeypatch.setattr("edumatcher.audit.archive.os.fsync", no_space)
+        with pytest.raises(OSError):
+            compress_part(tmp_path, part)
+        assert _names(tmp_path) == [f"audit-{DAY}.{n}.log" for n in (1, 2)]
+
+    def test_low_free_space_refuses_and_keeps_the_part(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        part, _ = self._part(tmp_path)
+        monkeypatch.setattr(shutil, "disk_usage", lambda _p: _Usage(100, 100, 1))
+        with pytest.raises(ArchiveError, match="free space"):
+            compress_part(tmp_path, part)
+        assert _names(tmp_path) == [f"audit-{DAY}.{n}.log" for n in (1, 2)]
+
+    def test_the_live_trail_reads_the_same_lines_after(self, tmp_path: Path) -> None:
+        _make_parts(tmp_path / "audit")
+        log = tmp_path / "audit.log"
+        log.write_text(_line(999, TODAY))
+        before = [e.to_dict() for e in iter_entries(discover_log_files(log))]
+        for n in (1, 3):
+            compress_part(
+                tmp_path / "audit", tmp_path / "audit" / f"audit-{DAY}.{n}.log"
+            )
+        after = [e.to_dict() for e in iter_entries(discover_log_files(log))]
+        for row in before + after:
+            row.pop("file")
+        assert after == before
 
 
 class TestLockAndSelection:

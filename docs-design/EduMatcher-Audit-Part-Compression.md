@@ -21,7 +21,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 | # | WP | Content | Depends on | Est. | Status | Done on |
 |---|---|---|---|---|---|---|
 | 1 | PC1 | Readers: `audit-D.N.log.zst` is a closed part; discovery, dedupe, follow race, stats helper, tools; writer numbering, snapshot kind (§5) | none | 0.5 d | ☑ | 2026-12-18 |
-| 2 | PC2 | `compress_part`: one part to one `.zst`, verified, crash-safe | PC1 | 0.5 d | ☐ | |
+| 2 | PC2 | `compress_part`: one part to one `.zst`, verified, crash-safe | PC1 | 0.5 d | ☑ | 2026-12-18 |
 | 3 | PC3 | Day archive and `pending_days` accept compressed parts; free-space rule; `pm-eod` housekeeping | PC1, PC2 | 0.5 d | ☐ | |
 | 4 | PC4 | `pm-audit-cli archive`: compress step first, output lines, ratio parsing | PC2, PC3 | 0.5 d | ☐ | |
 | 5a | PC5a | Audit-GUI snapshots survive a pinned plain part being compressed (Q5, §5 F4) | PC1 | 0.5 d | ☐ | |
@@ -112,8 +112,9 @@ Under the archive lock, for one plain part `audit-D.N.log`:
    (§5 F1: the `.zst` name appears only after verification, so a differing pair
    is a numbering collision, and deleting either form destroys evidence). The
    plain part is deleted only after a digest match, never on trust.
-2. Stream the part into `audit-D.N.log.zst.part` with the pledged size, computing
-   SHA-256 and line count as it goes; `fsync`.
+2. Stream the part into `audit-D.N.log.zst.part` with the pledged size (the
+   part's `st_size`: a closed part never grows), computing SHA-256 and line
+   count as it goes, so the part is read once; `fsync`.
 3. Decompress the `.part` and compare. On mismatch delete it and raise
    `ArchiveError`; the plain part stays.
 4. Rename to `audit-D.N.log.zst`, `fsync` the directory, delete the plain part.
@@ -212,7 +213,8 @@ deleted before a digest match.
   pending); the free-space rule; `_delete` removes whichever forms exist.
 - `eod/housekeeping.py` `archive_audit`: no code change expected, tests prove it.
 - Tests: a day of three compressed parts and one plain part merges into one
-  archive whose manifest hash equals the all-plain day's; the crash points of
+  archive whose manifest hash equals the all-plain day's; a day holding only
+  compressed parts is archived, not skipped (§5 G3); the crash points of
   `archive_day` still recover with compressed parts; `pending_days` lists a day
   holding only compressed parts; the "day reopened after archiving" path appends
   compressed parts to the existing archive.
@@ -368,3 +370,29 @@ PC1; F4 is PC5a; F8-F10 are notes.
 - **F10 (note).** The replay episode index's fingerprint is per path, so
   compressing a part marks a live-trail index stale. A live trail's index is
   already stale as `audit.log` grows, so nothing new.
+
+### PC2 (2026-12-18)
+
+`compress_part(audit_dir, part, *, level, on_step) -> PartResult | None` and
+`PartResult(name, bytes_in, bytes_out, ratio)` in `audit/archive.py`, built as
+§2.2 with step 1 as changed in PC1 (a differing or unreadable pair raises
+`ArchiveError` and keeps both). 17 tests in `test_audit_archive.py`
+(`TestCompressPart`); the function is fully covered.
+
+- **G1.** One read of the plain part instead of `archive_day`'s two: SHA-256 and
+  line count are computed while compressing, and the pledged size is the
+  part's `st_size`. Verification still decompresses the `.part` in full. Per
+  part: one read plus one compress plus one decompress, which is what PC6
+  should time.
+- **G2.** Returns None when the plain part is gone (already done, or another
+  run finished it). A name that is not `audit-D.N.log` (the active file, a
+  compressed part, a day archive) raises `ArchiveError`, so PC4 cannot hand it
+  the wrong file.
+- **G3, ordering trap for PC3/PC4.** Until PC3, `archive_day` and
+  `pending_days` see plain parts only. If a compressed part existed for a
+  closed day, `archive_day` would archive the plain parts alone and delete
+  them, and readers would then hide the compressed parts behind the archive
+  (PC1: a day with an archive reads from the archive only). Those lines would
+  be in no reader's view. Nothing calls `compress_part` yet, so there is no
+  live risk, but PC3 must land before PC4 wires it into `archive --pending`.
+  Added to PC3's tests.

@@ -6,6 +6,11 @@ parts (before the rename) or the archive plus the parts (between the rename
 and the delete), never neither, and a re-run finishes the job.  Parts found
 beside an archive that are not its tail (the day was reopened after it was
 archived) are appended to it, so no archived line is ever dropped.
+
+``compress_part`` turns one closed part into ``audit-D.N.log.zst`` as soon as
+it closes (docs-design/EduMatcher-Audit-Part-Compression.md §2.2), with the
+same guarantees: a crash leaves the plain part, or both forms with equal
+content, or the compressed one alone, and a re-run finishes the job.
 """
 
 from __future__ import annotations
@@ -104,6 +109,20 @@ def session_timezone() -> tzinfo:
 
 def today_in(tz: tzinfo) -> str:
     return datetime.now(tz).date().isoformat()
+
+
+@dataclass(frozen=True)
+class PartResult:
+    """One part compressed by ``compress_part``."""
+
+    #: The plain part's name (``audit-D.N.log``).
+    name: str
+    bytes_in: int
+    bytes_out: int
+
+    @property
+    def ratio(self) -> float:
+        return self.bytes_in / self.bytes_out if self.bytes_out else 0.0
 
 
 def _parts_of(audit_dir: Path, day: str) -> list[Path]:
@@ -284,6 +303,92 @@ def archive_day(
     _delete(parts)
     on_step("deleted")
     return ArchiveResult(day, len(parts), size, out)
+
+
+def compress_part(
+    audit_dir: Path,
+    part: Path,
+    *,
+    level: int = DEFAULT_LEVEL,
+    on_step: Callable[[str], None] = lambda _step: None,
+) -> PartResult | None:
+    """Compress the closed plain part ``part`` to ``<part>.zst``; None when
+    there is nothing left to do (the plain part is gone).
+
+    The plain part is deleted only once its compressed form is renamed into
+    place and its content matches, never on trust. ``on_step`` is called after
+    each step ("compressed", "verified", "renamed", "deleted"); tests raise
+    from it to simulate a crash there. The caller holds ``archive_lock``.
+    """
+    if not _PART_RE.match(part.name):
+        raise ArchiveError(f"{part.name} is not a plain part")
+    compressed = part.with_name(part.name + ".zst")
+    tmp = compressed.with_name(compressed.name + ".part")
+    tmp.unlink(missing_ok=True)
+    if not part.exists():
+        return None
+
+    if compressed.exists():
+        # A crash between the rename and the delete leaves equal content.
+        # The .zst name appears only after verification, so anything else is
+        # a numbering collision, and either file may be the only copy.
+        sha, lines, size = _digest([part])
+        try:
+            same = _digest_archive(compressed) == (sha, lines)
+        except (zstd.ZstdError, EOFError) as exc:
+            raise ArchiveError(
+                f"{compressed.name} is unreadable ({exc}); it and {part.name} "
+                "are left for an operator"
+            ) from exc
+        if not same:
+            raise ArchiveError(
+                f"{compressed.name} and {part.name} differ; both are left for "
+                "an operator"
+            )
+        out = compressed.stat().st_size
+        part.unlink()
+        on_step("deleted")
+        return PartResult(part.name, size, out)
+
+    size = part.stat().st_size
+    free = shutil.disk_usage(audit_dir).free
+    if free < size * MIN_FREE_SHARE:
+        raise ArchiveError(
+            f"not enough free space for {part.name}: {free} bytes free, "
+            f"{int(size * MIN_FREE_SHARE)} needed"
+        )
+
+    # One read: hashed while compressed. A closed part never grows, so its
+    # size is the pledged size (the frame header's content size).
+    sha_in = hashlib.sha256()
+    lines = 0
+    compressor = zstd.ZstdCompressor(level=level)
+    compressor.set_pledged_input_size(size)
+    try:
+        with tmp.open("wb") as raw:
+            for chunk in _chunks([part]):
+                sha_in.update(chunk)
+                lines += chunk.count(b"\n")
+                raw.write(compressor.compress(chunk))
+            raw.write(compressor.flush(zstd.ZstdCompressor.FLUSH_FRAME))
+            raw.flush()
+            os.fsync(raw.fileno())
+        on_step("compressed")
+        if _digest_archive(tmp) != (sha_in.hexdigest(), lines):
+            raise ArchiveError(f"verification of {compressed.name} failed")
+    except Exception:
+        tmp.unlink(missing_ok=True)
+        raise
+    on_step("verified")
+
+    out = tmp.stat().st_size
+    os.replace(tmp, compressed)
+    _fsync_dir(audit_dir)
+    on_step("renamed")
+
+    part.unlink()
+    on_step("deleted")
+    return PartResult(part.name, size, out)
 
 
 def _delete(parts: list[Path]) -> None:
