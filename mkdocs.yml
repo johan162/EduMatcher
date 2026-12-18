@@ -134,7 +134,7 @@ nav:
       - "Positions and P&L": books/participant-guide/part-5-positions-and-results/010-positions-and-pnl.md
       - "Your End-of-Day Statement": books/participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md
     - "Part VI: Front-ends":
-      - "Trader Information Terminal — \"TapeDeck\" (`pm-terminal`)": books/participant-guide/part-6-front-ends/010-trading-info-terminal.md
+      - "Trader Information Terminal: \"TapeDeck\" (`pm-terminal`)": books/participant-guide/part-6-front-ends/010-trading-info-terminal.md
       - "Trading GUI (`pm-trading-ui`)": books/participant-guide/part-6-front-ends/020-trading-platform-gui.md
       - "Order Book Viewer (`pm-book`)": books/participant-guide/part-6-front-ends/030-order-book-gui.md
       - "Clearing GUI (`pm-clearing-ui`)": books/participant-guide/part-6-front-ends/040-clearing-gui.md
@@ -174,14 +174,14 @@ nav:
   - "Operator's Guide, Volume 3: Gateways, Audit and Recovery":
     - "How to Use This Book": books/operator-gateways-and-recovery/00-front/010-how-to-use-this-book.md
     - "Part I: Gateways":
-      - "ALF Gateway — Order Entry": books/operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md
-      - "BALF Gateway — Binary Order Entry": books/operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md
-      - "CALF Gateway — Market Data": books/operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md
-      - "RALF Gateway — Post-Trade Dissemination": books/operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md
+      - "ALF Gateway: Order Entry": books/operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md
+      - "BALF Gateway: Binary Order Entry": books/operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md
+      - "CALF Gateway: Market Data": books/operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md
+      - "RALF Gateway: Post-Trade Dissemination": books/operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md
       - "API Gateway (REST/WebSocket)": books/operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md
       - "DC1 Drop-Copy Gateway (`pm-dc-gwy`)": books/operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md
     - "Part II: Observe and recover":
-      - "Persistence — Data Across Trading Sessions": books/operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md
+      - "Persistence: Data Across Trading Sessions": books/operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md
       - "Audit Trail": books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md
       - "Audit Replay (pm-audit-replay)": books/operator-gateways-and-recovery/part-2-observe-and-recover/030-audit-replay.md
       - "Answering a Dispute": books/operator-gateways-and-recovery/part-2-observe-and-recover/035-answering-a-dispute.md
