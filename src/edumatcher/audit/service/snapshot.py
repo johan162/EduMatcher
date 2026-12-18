@@ -93,8 +93,11 @@ from edumatcher.audit.service.forensics import (
     attach,
 )
 
-#: A part's or archive's day: ``audit-2026-06-15.3.log``, ``audit-2026-06-15.log.zst``.
+#: A part's or archive's day: ``audit-2026-06-15.3.log``, ``audit-2026-06-15.3.log.zst``,
+#: ``audit-2026-06-15.log.zst``.
 _DAY_RE = re.compile(r"^audit-(\d{4}-\d{2}-\d{2})\.")
+#: The day's archive, as distinct from a compressed part.
+_ARCHIVE_RE = re.compile(r"^audit-\d{4}-\d{2}-\d{2}\.log\.zst$")
 #: A snapshot id: ``s-`` and 20 hex digits of the content hash.
 _SNAPSHOT_ID = re.compile(r"^s-[0-9a-f]{20}$")
 _CHUNK = 1 << 20
@@ -422,7 +425,8 @@ def _pin(path: Path, root: Path, copy_to: Path) -> SourceFile:
         while chunk := fh.read(_CHUNK):
             digest.update(chunk)
             size += len(chunk)
-    kind = "archive" if path.suffix == ".zst" else "part"
+    # A compressed part (audit-D.N.log.zst) is a part, not the day's archive.
+    kind = "archive" if _ARCHIVE_RE.match(path.name) else "part"
     return SourceFile(
         name,
         kind,

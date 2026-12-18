@@ -75,6 +75,19 @@ class TestAuditFile:
         assert (parts / "audit-2026-10-24.7.log").read_text() == "old\n"
         assert _lines(parts / "audit-2026-10-24.8.log") == ["a"]
 
+    def test_a_compressed_part_keeps_its_number(self, tmp_path: Path) -> None:
+        # Reusing number 7 would put a new plain part beside the compressed
+        # one, and readers take the plain form of a number.
+        parts = tmp_path / "audit"
+        parts.mkdir()
+        (parts / "audit-2026-10-24.6.log").write_text("old\n")
+        (parts / "audit-2026-10-24.7.log.zst").write_bytes(b"")
+        f = AuditFile(tmp_path / "audit.log", 1 << 20, timezone.utc)
+        f.write("2026-10-24", ["a"])
+        f.roll()
+        f.close()
+        assert _lines(parts / "audit-2026-10-24.8.log") == ["a"]
+
     def test_an_empty_file_is_not_rolled(self, tmp_path: Path) -> None:
         f = AuditFile(tmp_path / "audit.log", 1 << 20, timezone.utc)
         f.roll()

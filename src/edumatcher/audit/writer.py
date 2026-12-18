@@ -28,7 +28,9 @@ from edumatcher.cli_version import package_version
 #: The audit line format (``[ts] [topic] [meta] {json}``) this writer writes.
 AUDIT_FORMAT_VERSION = 1
 
-_PART_NUMBER_RE = re.compile(r"\.(\d+)\.log$")
+#: A part's number, plain (``audit-D.N.log``) or compressed (``.log.zst``):
+#: a compressed part keeps its number, which is never reused.
+_PART_NUMBER_RE = re.compile(r"\.(\d+)\.log(?:\.zst)?$")
 
 log = logging.getLogger(__name__)
 
@@ -214,7 +216,7 @@ class AuditFile:
     def _next_part_number(self) -> int:
         numbers = [
             int(m.group(1))
-            for p in self._parts_dir.glob(f"audit-{self._day}.*.log")
+            for p in self._parts_dir.glob(f"audit-{self._day}.*.log*")
             if (m := _PART_NUMBER_RE.search(p.name))
         ]
         return max(numbers, default=0) + 1

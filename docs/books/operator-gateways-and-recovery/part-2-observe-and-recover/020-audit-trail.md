@@ -1190,7 +1190,7 @@ health: OK
 | Option | Description |
 |---|---|
 | `--extended` | Also check the audit log file is readable, writable and ends in a well-formed entry (up to 15 s) |
-| `-v`, `--verbose` | List exactly which checks ran; with `--extended`, also print the log size, day parts, archives (with the compression ratio) and last entry time |
+| `-v`, `--verbose` | List exactly which checks ran; with `--extended`, also print the log size, day parts (plain and compressed), archives (with the compression ratio) and last entry time |
 | `-q`, `--quiet` | Print nothing; report only through the exit code |
 
 With `--extended --verbose` the report ends with the checks performed and the
@@ -1207,6 +1207,7 @@ Log file stats:
   path: data/audit.log
   size: 2.1MB
   day parts: 2 (10.3MB)
+  compressed parts: 0 (0B)
   archives: 3 (2.1MB, 13.4:1)
   total size: 14.5MB
   last entry: 2026-07-08T16:29:59.874+00:00

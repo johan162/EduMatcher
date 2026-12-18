@@ -228,6 +228,29 @@ def test_an_archived_day_is_read_from_its_archive(tmp_path: Path) -> None:
     assert topics["trade.executed"] == len(aw.EXECUTIONS)
 
 
+def test_a_compressed_part_is_pinned_as_a_part_of_an_unsealed_day(
+    tmp_path: Path,
+) -> None:
+    from compression import zstd
+
+    world = build(tmp_path / "w", rotated=True)
+    plain = world.parts_dir / f"audit-{aw.DAY}.1.log"
+    compressed = plain.with_name(plain.name + ".zst")
+    with zstd.open(compressed, "wb") as fh:
+        fh.write(plain.read_bytes())
+    plain.unlink()
+    store = _store(tmp_path)
+    d = create_snapshot(_collection(world), store)
+    kinds = {f.name: f.kind for f in d.files}
+    assert kinds[f"audit/{compressed.name}"] == "part"
+    assert "archive" not in kinds.values()
+    day = next(x for x in d.days if x.day == aw.DAY)
+    assert day.state == "unsealed"
+    assert f"audit/{compressed.name}" in day.files
+    topics = Counter(e.topic for e in open_snapshot(store, d.snapshot_id).entries())
+    assert topics["trade.executed"] == len(aw.EXECUTIONS)
+
+
 def test_a_retained_file_changed_after_the_snapshot_is_detected(
     tmp_path: Path,
 ) -> None:

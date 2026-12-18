@@ -13,7 +13,7 @@ wp5–wp21 used, kept here so they are versioned with the code they measure
 | `verdict.py ROOT [--previous ROOT]` | The standard verdict, against the previous run: forensics, lags, restarts (H6), logons, collar refusals by order type, AI stop summaries, new WARNING templates. Run with `poetry run python` |
 | `analyze.py ROOT N` | The longer dump: every gauge, counters, monitor events, WARNING templates, per-thread CPU |
 | `halts.py DATA_DIR` | Circuit-breaker halts, their wall durations, reopen auctions and no-crosses |
-| `acklat.py < lines` | Order round trip from audit `order.ack` lines (`grep -ah '\[order.ack\.' DATA_DIR/audit/*.log \| python3 acklat.py`); `gwy.order_ack_ms_p99` measures this live now |
+| `acklat.py < lines` | Order round trip from audit `order.ack` lines (`zstdgrep -ah '\[order.ack\.' DATA_DIR/audit/*.log* \| python3 acklat.py`; `zstdgrep` reads the plain and the compressed parts and the day archives); `gwy.order_ack_ms_p99` measures this live now |
 
 ## A soak, step by step
 
