@@ -22,7 +22,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 |---|---|---|---|---|---|---|
 | 1 | PC1 | Readers: `audit-D.N.log.zst` is a closed part; discovery, dedupe, follow race, stats helper, tools; writer numbering, snapshot kind (§5) | none | 0.5 d | ☑ | 2026-12-18 |
 | 2 | PC2 | `compress_part`: one part to one `.zst`, verified, crash-safe | PC1 | 0.5 d | ☑ | 2026-12-18 |
-| 3 | PC3 | Day archive and `pending_days` accept compressed parts; free-space rule; `pm-eod` housekeeping | PC1, PC2 | 0.5 d | ☐ | |
+| 3 | PC3 | Day archive and `pending_days` accept compressed parts; free-space rule; `pm-eod` housekeeping | PC1, PC2 | 0.5 d | ☑ | 2026-12-18 |
 | 4 | PC4 | `pm-audit-cli archive`: compress step first, output lines, ratio parsing | PC2, PC3 | 0.5 d | ☐ | |
 | 5a | PC5a | Audit-GUI snapshots survive a pinned plain part being compressed (Q5, §5 F4) | PC1 | 0.5 d | ☐ | |
 | 5 | PC5 | `pm-audit` starts the archiver when a part closes; metrics, help | PC4, PC5a | 0.5 d | ☐ | |
@@ -396,3 +396,38 @@ PC1; F4 is PC5a; F8-F10 are notes.
   be in no reader's view. Nothing calls `compress_part` yet, so there is no
   live risk, but PC3 must land before PC4 wires it into `archive --pending`.
   Added to PC3's tests.
+
+### PC3 (2026-12-18)
+
+`_parts_of`, `pending_days`, the free-space rule and `_delete` in
+`audit/archive.py` per §2.4; `eod/housekeeping.archive_audit` needed no change
+(one new test proves it). 15 new tests in `test_audit_archive.py`
+(`TestArchiveDayFromCompressedParts`), including G3 (a day of compressed parts
+only is pending and archived) and every `archive_day` crash point with a mixed
+day. The archive and the manifest entry of a mixed day equal the all-plain
+day's. `make test-e2e` (50 passed) and `tools/verify_audit_trail.sh` (48186
+lines, no findings) pass.
+
+- **H1, not in the plan.** A compressed part that does not decompress
+  (truncated or damaged on disk) raised a bare `EOFError` or `ZstdError` from
+  `archive_day`. `pm-audit-cli archive` catches `ZstdError` but not `EOFError`,
+  and `pm-eod`'s `archive_audit` catches neither, so one damaged part would
+  have ended pm-eod's housekeeping with a traceback. Before PC3 only an
+  existing archive was compressed input, and that path wrapped the error
+  itself. Fixed in `_chunks`: any source that does not decompress raises
+  `ArchiveError` naming the file, which every caller handles as "left for an
+  operator", and nothing is deleted. The archive-only wrapper became dead and
+  was removed (its message changes from "... and the parts of D are left" to
+  "<file> is unreadable (...); it is left for an operator").
+- **H2.** `_delete` removes, for each part number, `<part>.zst.part`, then
+  `<part>.zst`, then the plain part, all `missing_ok`. Plain last: a crash
+  midway leaves the plain part (what readers take) or nothing of that number,
+  and the parts left are still a tail of the archive, so the existing
+  "crash while deleting" recovery holds. A stray `.zst.part` from a crashed
+  `compress_part` goes with its day instead of staying forever.
+- **H3.** The free-space need is now `0.25 × plain bytes + compressed bytes on
+  disk`, the existing archive (a reopened day) counted at its size on disk too.
+  For a reopened day this is less strict than before (the old rule took 25 % of
+  the archive's decompressed size, about 3× its size on disk).
+- **H4 (note, unchanged).** `apply_retention` globs `audit-*.log.zst` but filters
+  on the archive regex, so it never takes a compressed part (test added).

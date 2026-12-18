@@ -404,6 +404,161 @@ class TestCompressPart:
         assert after == before
 
 
+def _compress_all(audit_dir: Path, numbers: tuple[int, ...], day: str = DAY) -> None:
+    for n in numbers:
+        compress_part(audit_dir, audit_dir / f"audit-{day}.{n}.log")
+
+
+def _entry(audit_dir: Path, day: str = DAY) -> dict[str, Any]:
+    from edumatcher.audit.manifest import read_entries
+
+    return [e for e in read_entries(audit_dir) if e.get("day") == day][-1]
+
+
+class TestArchiveDayFromCompressedParts:
+    """PC3: the day archive is built from plain and compressed parts alike."""
+
+    def _four(self, audit_dir: Path) -> bytes:
+        return _make_parts(audit_dir, parts=4)
+
+    def test_the_archive_and_manifest_entry_equal_the_all_plain_days(
+        self, tmp_path: Path
+    ) -> None:
+        plain, mixed = tmp_path / "plain", tmp_path / "mixed"
+        whole = self._four(plain)
+        assert self._four(mixed) == whole
+        _compress_all(mixed, (1, 2, 4))
+        a = archive_day(plain, DAY, today=TODAY)
+        b = archive_day(mixed, DAY, today=TODAY)
+        assert a is not None and b is not None
+        assert (b.parts, b.bytes_in) == (a.parts, a.bytes_in) == (4, len(whole))
+        assert _archive_bytes(mixed) == _archive_bytes(plain) == whole
+        assert _entry(mixed) == _entry(plain)
+        assert _names(mixed) == [f"audit-{DAY}.log.zst"]
+
+    def test_a_day_of_compressed_parts_only_is_pending_and_archived(
+        self, tmp_path: Path
+    ) -> None:
+        # §5 G3: skipping it would hide its lines behind no archive at all.
+        whole = _make_parts(tmp_path)
+        _compress_all(tmp_path, (1, 2, 3))
+        assert pending_days(tmp_path, TODAY) == [DAY]
+        archive_day(tmp_path, DAY, today=TODAY)
+        assert _names(tmp_path) == [f"audit-{DAY}.log.zst"]
+        assert _archive_bytes(tmp_path) == whole
+        assert pending_days(tmp_path, TODAY) == []
+
+    def test_both_forms_of_one_part_are_archived_once_and_both_deleted(
+        self, tmp_path: Path
+    ) -> None:
+        whole = _make_parts(tmp_path)
+        part = tmp_path / f"audit-{DAY}.2.log"
+        (tmp_path / f"{part.name}.zst").write_bytes(zstd.compress(part.read_bytes()))
+        result = archive_day(tmp_path, DAY, today=TODAY)
+        assert result is not None and result.parts == 3
+        assert _archive_bytes(tmp_path) == whole
+        assert _names(tmp_path) == [f"audit-{DAY}.log.zst"]
+
+    def test_a_temp_file_left_by_a_crashed_compress_goes_with_its_part(
+        self, tmp_path: Path
+    ) -> None:
+        whole = _make_parts(tmp_path)
+        (tmp_path / f"audit-{DAY}.2.log.zst.part").write_bytes(b"torn")
+        archive_day(tmp_path, DAY, today=TODAY)
+        assert _archive_bytes(tmp_path) == whole
+        assert _names(tmp_path) == [f"audit-{DAY}.log.zst"]
+
+    @pytest.mark.parametrize("crash_after", STEPS)
+    def test_a_crash_after_any_step_recovers_on_rerun(
+        self, tmp_path: Path, crash_after: str
+    ) -> None:
+        whole = _make_parts(tmp_path)
+        _compress_all(tmp_path, (1, 3))
+
+        def crash(step: str) -> None:
+            if step == crash_after:
+                raise KeyboardInterrupt(step)
+
+        with pytest.raises(KeyboardInterrupt):
+            archive_day(tmp_path, DAY, today=TODAY, on_step=crash)
+        archive_day(tmp_path, DAY, today=TODAY)
+        assert _names(tmp_path) == [f"audit-{DAY}.log.zst"]
+        assert _archive_bytes(tmp_path) == whole
+
+    def test_a_crash_midway_through_deleting_compressed_parts_loses_nothing(
+        self, tmp_path: Path
+    ) -> None:
+        whole = _make_parts(tmp_path)
+        _compress_all(tmp_path, (1, 2, 3))
+
+        def crash(step: str) -> None:
+            if step == "recorded":
+                raise KeyboardInterrupt
+
+        with pytest.raises(KeyboardInterrupt):
+            archive_day(tmp_path, DAY, today=TODAY, on_step=crash)
+        (tmp_path / f"audit-{DAY}.1.log.zst").unlink()  # the first one went
+
+        result = archive_day(tmp_path, DAY, today=TODAY)
+        assert result is not None and result.parts == 2
+        assert _names(tmp_path) == [f"audit-{DAY}.log.zst"]
+        assert _archive_bytes(tmp_path) == whole
+
+    def test_compressed_parts_after_the_archive_are_appended_to_it(
+        self, tmp_path: Path
+    ) -> None:
+        whole = _make_parts(tmp_path)
+        archive_day(tmp_path, DAY, today=TODAY)
+        late = _line(7).encode()
+        (tmp_path / f"audit-{DAY}.1.log").write_bytes(late)  # the day reopened
+        _compress_all(tmp_path, (1,))
+
+        archive_day(tmp_path, DAY, today=TODAY)
+
+        assert _names(tmp_path) == [f"audit-{DAY}.log.zst"]
+        assert _archive_bytes(tmp_path) == whole + late
+
+    def test_free_space_counts_compressed_parts_at_their_size_on_disk(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Compressed input becomes about the same compressed output: the
+        # need is its size on disk, plus a quarter of the plain parts.
+        _make_parts(tmp_path)
+        _compress_all(tmp_path, (1, 2))
+        plain = (tmp_path / f"audit-{DAY}.3.log").stat().st_size
+        packed = sum(
+            (tmp_path / f"audit-{DAY}.{n}.log.zst").stat().st_size for n in (1, 2)
+        )
+        need = int(plain * 0.25) + packed
+        monkeypatch.setattr(shutil, "disk_usage", lambda _p: _Usage(10**9, 0, need - 1))
+        with pytest.raises(ArchiveError, match=f"{need} needed"):
+            archive_day(tmp_path, DAY, today=TODAY)
+        assert len(_names(tmp_path)) == 3
+        monkeypatch.setattr(shutil, "disk_usage", lambda _p: _Usage(10**9, 0, need))
+        assert archive_day(tmp_path, DAY, today=TODAY) is not None
+
+    @pytest.mark.parametrize("damage", ["truncated", "garbage"])
+    def test_an_unreadable_compressed_part_is_refused_and_every_part_kept(
+        self, tmp_path: Path, damage: str
+    ) -> None:
+        _make_parts(tmp_path)
+        _compress_all(tmp_path, (2,))
+        bad = tmp_path / f"audit-{DAY}.2.log.zst"
+        data = bad.read_bytes()
+        bad.write_bytes(data[:20] if damage == "truncated" else b"x" * len(data))
+        with pytest.raises(ArchiveError, match=f"{bad.name}.*unreadable"):
+            archive_day(tmp_path, DAY, today=TODAY)
+        assert len(_names(tmp_path)) == 3
+
+    def test_retention_never_takes_a_compressed_part_for_an_archive(
+        self, tmp_path: Path
+    ) -> None:
+        _make_parts(tmp_path)
+        _compress_all(tmp_path, (1, 2, 3))
+        assert apply_retention(tmp_path, keep_days=0, today="2030-01-01") == []
+        assert len(_names(tmp_path)) == 3
+
+
 class TestLockAndSelection:
     def test_a_held_lock_is_reported_as_busy(self, tmp_path: Path) -> None:
         with archive_lock(tmp_path):

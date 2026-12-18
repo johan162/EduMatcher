@@ -1,7 +1,7 @@
 """Daily zstd archives of the audit trail (docs-design/EduMatcher-Zstd-Audit.md §3.3).
 
-``archive_day`` turns the closed parts ``audit-D.N.log`` of one day into one
-verified ``audit-D.log.zst``.  Every step is crash-safe: a crash leaves the
+``archive_day`` turns the closed parts of one day, plain ``audit-D.N.log`` or
+compressed ``audit-D.N.log.zst``, into one verified ``audit-D.log.zst``.  Every step is crash-safe: a crash leaves the
 parts (before the rename) or the archive plus the parts (between the rename
 and the delete), never neither, and a re-run finishes the job.  Parts found
 beside an archive that are not its tail (the day was reopened after it was
@@ -32,11 +32,15 @@ from compression import zstd
 from edumatcher.audit.manifest import record_day, record_retired
 
 DEFAULT_LEVEL = 9
-#: Free space required next to the parts, as a share of their total size.
+#: Free space required next to the parts, as a share of the plain parts' size.
 #: zstd on this JSON is ~13:1 (docs-design §Insights, Z3); this leaves a wide margin.
+#: Compressed input (a compressed part, an existing archive) becomes about as
+#: much compressed output, so it counts at its full size on disk.
 MIN_FREE_SHARE = 0.25
 _CHUNK = 1 << 20
 _PART_RE = re.compile(r"^audit-(\d{4}-\d{2}-\d{2})\.(\d+)\.log$")
+#: A part in either form: plain, or compressed by ``compress_part``.
+_ANY_PART_RE = re.compile(r"^audit-(\d{4}-\d{2}-\d{2})\.(\d+)\.log(\.zst)?$")
 _ARCHIVE_RE = re.compile(r"^audit-(\d{4}-\d{2}-\d{2})\.log\.zst$")
 _LOCK_NAME = ".archive.lock"
 
@@ -126,11 +130,15 @@ class PartResult:
 
 
 def _parts_of(audit_dir: Path, day: str) -> list[Path]:
-    found: list[tuple[int, Path]] = []
-    for p in audit_dir.glob(f"audit-{day}.*.log"):
-        if m := _PART_RE.match(p.name):
-            found.append((int(m.group(2)), p))
-    return [p for _, p in sorted(found)]
+    """``day``'s parts in number order, one per number: the plain form when
+    both exist (the compressed one may be a crash's leftover)."""
+    found: dict[int, Path] = {}
+    for p in audit_dir.glob(f"audit-{day}.*.log*"):
+        if m := _ANY_PART_RE.match(p.name):
+            n = int(m.group(2))
+            if n not in found or not m.group(3):
+                found[n] = p
+    return [found[n] for n in sorted(found)]
 
 
 def _open_source(path: Path) -> BinaryIO:
@@ -141,15 +149,24 @@ def _open_source(path: Path) -> BinaryIO:
 
 
 def _chunks(sources: list[Path], skip: int = 0) -> Iterator[bytes]:
-    """The sources read as one stream, without its first ``skip`` bytes."""
+    """The sources read as one stream, without its first ``skip`` bytes.
+
+    A compressed source that does not decompress (truncated, damaged) raises
+    :class:`ArchiveError` naming it; nothing is deleted on that path.
+    """
     for source in sources:
-        with _open_source(source) as fh:
-            while chunk := fh.read(_CHUNK):
-                if skip >= len(chunk):
-                    skip -= len(chunk)
-                    continue
-                yield chunk[skip:]
-                skip = 0
+        try:
+            with _open_source(source) as fh:
+                while chunk := fh.read(_CHUNK):
+                    if skip >= len(chunk):
+                        skip -= len(chunk)
+                        continue
+                    yield chunk[skip:]
+                    skip = 0
+        except (zstd.ZstdError, EOFError) as exc:
+            raise ArchiveError(
+                f"{source.name} is unreadable ({exc}); it is left for an operator"
+            ) from exc
 
 
 def _digest(sources: list[Path], skip: int = 0) -> tuple[str, int, int]:
@@ -246,14 +263,7 @@ def archive_day(
     sources = parts
     if archive.exists():
         parts_sha, _, parts_size = _digest(parts)
-        try:
-            leftover = _archive_ends_with(archive, parts_size, parts_sha)
-        except (zstd.ZstdError, EOFError) as exc:
-            raise ArchiveError(
-                f"{archive.name} is unreadable ({exc}); it and the parts of {day} "
-                "are left for an operator"
-            ) from exc
-        if leftover:
+        if _archive_ends_with(archive, parts_size, parts_sha):
             # A crash while deleting the parts: finish the deletion, and the
             # manifest entry if the crash came before it.
             record_day(audit_dir, day, *_digest([archive]))
@@ -266,11 +276,16 @@ def archive_day(
 
     sha, lines, size = _digest(sources)
 
+    need = int(
+        sum(
+            p.stat().st_size * (1 if p.suffix == ".zst" else MIN_FREE_SHARE)
+            for p in sources
+        )
+    )
     free = shutil.disk_usage(audit_dir).free
-    if free < size * MIN_FREE_SHARE:
+    if free < need:
         raise ArchiveError(
-            f"not enough free space for {day}: {free} bytes free, "
-            f"{int(size * MIN_FREE_SHARE)} needed"
+            f"not enough free space for {day}: {free} bytes free, {need} needed"
         )
 
     # The pledged size puts the uncompressed size in the frame header, so
@@ -392,16 +407,26 @@ def compress_part(
 
 
 def _delete(parts: list[Path]) -> None:
+    """Delete every form of each part, the plain one last: a crash midway
+    leaves a part whole or gone, and the plain form is what readers take."""
     for part in parts:
-        part.unlink()
+        plain = part.with_suffix("") if part.suffix == ".zst" else part
+        compressed = plain.with_name(plain.name + ".zst")
+        for path in (
+            compressed.with_name(compressed.name + ".part"),
+            compressed,
+            plain,
+        ):
+            path.unlink(missing_ok=True)
 
 
 def pending_days(audit_dir: Path, today: str) -> list[str]:
-    """Days before ``today`` that still have parts, oldest first."""
+    """Days before ``today`` that still have parts (plain or compressed),
+    oldest first."""
     days = {
         m.group(1)
-        for p in audit_dir.glob("audit-*.log")
-        if (m := _PART_RE.match(p.name))
+        for p in audit_dir.glob("audit-*.log*")
+        if (m := _ANY_PART_RE.match(p.name))
     }
     return sorted(d for d in days if d < today)
 
