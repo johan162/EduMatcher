@@ -2,9 +2,9 @@
 
 The *Before the Exchange* chapter described the IPO from the company's side: underwriters, roadshows, pricing. This chapter looks more closely at how an IPO gets its price, then follows the shares from admission to delisting. An **offering** sells shares to investors; **admission to trading** lets those shares trade on a particular market. A conventional IPO does both, but the two decisions are separate. Shares can be admitted without an offering, and a prospectus approved for a public offer does not by itself open an order book.
 
-## Why Exchanges Compete for Listings
+## Why exchanges compete for listings
 
-A listing is valuable to an exchange for reasons beyond the one-off listing fee. A listed company generates ongoing order flow (every share ever traded on that exchange contributes to trading revenue), market data revenue (see *Market Data Economics* in Part IV), and prestige that attracts further listings. This is why exchanges actively court companies before an IPO, and why the choice between, say, NYSE and NASDAQ for a marquee technology company is itself a competitive sales process, not a formality.
+A listing is worth more to an exchange than the one-off listing fee. A listed company generates ongoing order flow (every share ever traded on that exchange contributes to trading revenue), market data revenue (see *Market Data Economics* in Part IV), and prestige that attracts further listings. This is why exchanges actively court companies before an IPO, and why the choice between, say, NYSE and NASDAQ for a marquee technology company is itself a competitive sales process, not a formality.
 
 ## How an IPO Gets Its Price
 
@@ -159,7 +159,7 @@ On IPO day, a new instrument must already be in the reference data (see *Referen
 
 > **Key idea:** Valuation models suggest a range; book-building tests what investors will pay for the offering; the exchange auction then finds the first trading price. Keep those numbers separate. A high opening price does not increase the proceeds, and a company valued at a trillion dollars has not raised a trillion dollars.
 
-## Initial Listing Standards
+## Initial listing standards
 
 Exchanges publish **initial listing standards**, the conditions a security and its issuer must meet before the exchange admits it. US exchanges offer different routes and standards. Nasdaq, for example, has Global Select, Global Market and Capital Market tiers. Typical US criteria include:
 
@@ -182,7 +182,7 @@ The venue need not be in the issuer's own jurisdiction. In April 2024, Jersey-in
 
 London has a similar choice of markets under separate UK rules. On the **Main Market**, a commercial-company applicant normally works with an FCA-approved *sponsor*. On **AIM**, the issuer works with a *nominated adviser* (Nomad), who assesses whether it is suitable for AIM and must be retained after admission. Documentation, public-float requirements and continuing obligations differ between the two routes. The market an issuer chooses determines far more than where its ticker appears [London Stock Exchange, *Compare markets for listing equity*].
 
-## Continued Listing: An Ongoing Obligation
+## Continued listing: an ongoing obligation
 
 Initial listing standards get most of the public attention, but **continued listing standards** matter more to exchange system developers, because they generate ongoing, automated compliance monitoring rather than a one-time gate. A company that met every threshold at its IPO can fall out of compliance years later if its stock price declines, its market cap shrinks, or its public float narrows.
 

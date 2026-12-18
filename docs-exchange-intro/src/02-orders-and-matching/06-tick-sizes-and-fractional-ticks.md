@@ -14,7 +14,7 @@ The previous chapter introduced the tick as the minimum price increment and why 
 
 
 
-## Why Integer Tick Counts
+## Why integer tick counts
 
 In software, storing prices as binary floating-point numbers (like Python's `float` or C's `double`) is dangerous because most decimal fractions have no exact binary representation. The double nearest to 150.30 is actually 150.300000000000011368683772161602973937988281250, and the classic demonstration, `0.1 + 0.2 == 0.3`, evaluates to `False` in almost every programming language (the sum is 0.30000000000000004). Two prices that "should" both be $150.30, one typed in and one computed by adding a tick to $150.29, can therefore differ in their last bit and be treated as different price levels, a subtle but serious bug.
 
@@ -22,7 +22,7 @@ The standard solution is to store prices as **integer tick counts**: the number 
 
 **What happens when a non-aligned price is submitted?** If a participant submits a limit buy at $150.305 when the tick size is $0.01, the price is not a valid tick multiple. Validation rejects the order (in the gateway, a dedicated risk layer, or the matching engine itself, depending on the architecture, see the *Technology Architecture* chapter of Part IV) and returns an error message identifying the nearest valid prices on either side ($150.30 and $150.31) so the participant can resubmit correctly. The order receives REJECTED status and never enters the book. This becomes especially important at larger tick sizes, a futures product with a $0.25 tick makes it easy to accidentally submit a price like $150.10 that falls between valid multiples.
 
-## Tick Size Is Not One Number Per Market
+## Tick size is not one number per market
 
 A common assumption among developers new to this domain is that a market has *a* tick size, one cent for US stocks, done. In practice tick size is reference data attached to each instrument (see the *Reference Data* chapter of Part IV), and it varies along several axes:
 
@@ -34,11 +34,11 @@ A common assumption among developers new to this domain is that a market has *a*
 
 A software system that hardcodes "$0.01" as the tick size, rather than reading it from reference data per instrument and per price band, will work correctly for the common case and then fail unpredictably the first time it encounters a low-priced stock, a bond, or a European listing.
 
-## Sub-Penny Quoting and Rule 612
+## Sub-penny quoting and Rule 612
 
 In the US, **Rule 612 of Regulation NMS** (adopted 2005) prohibits any exchange, ECN, or market maker from displaying, ranking, or accepting a quotation in an NMS stock priced at $1.00 or more in an increment finer than $0.01. This is why a US equity above a dollar cannot be quoted at $150.305, it isn't merely that the reference exchange in this book chooses a penny tick, it is a regulatory floor that applies market-wide. Stocks priced below $1.00 are permitted sub-penny increments (as fine as $0.0001), reflecting the same price-band logic described above: a penny is a huge relative increment on a $0.50 stock. The rule exists because, before it, some venues and market makers competed for order flow by quoting fractions of a cent ahead of a competitor's whole-cent quote, a practice regulators judged to add negligible price improvement while degrading the reliability and comparability of quotes across venues, exactly the "fairness and transparency" promise described in Part I. (The penny floor is not frozen, either: in September 2024 the SEC adopted amendments introducing a half-penny ($0.005) tick for heavily traded stocks whose spreads are routinely pinned at one cent, by industry estimates some 1,800 stocks. The rule survived a court challenge in October 2025, but the SEC has twice postponed the date by which markets must comply, most recently, in June 2026, to November 2027, while it reviews the wider Regulation NMS framework. A tick size, in other words, is a configurable parameter even at the level of national regulation, and one whose effective date a production system cannot take for granted.)
 
-## Fractions, Not Decimals: A Short History
+## Fractions, not decimals: a short history
 
 For almost the entire history of the NYSE, from 1792 until 2001, US stocks did not trade in cents at all. They traded in **fractions of a dollar**, initially eighths ($0.125), a convention usually traced to the Spanish silver dollar. That coin circulated widely as money in the young United States, and it was worth eight *reales*, which is why it was called the "piece of eight" and why prices were naturally split into eighths. The quoting habit outlived the coin by well over a century. A stock might be quoted "50 and 1/4" (meaning $50.25) or move by "an eighth" ($0.125). In 1997 the minimum tick was narrowed to sixteenths of a dollar ($0.0625, informally a "teenie"), but the fractional system itself persisted.
 
@@ -52,7 +52,7 @@ Narrower ticks are not unambiguously good for every stock. A one-cent tick works
 
 To test this empirically, the SEC approved the **Tick Size Pilot Program**, which ran from October 2016 to September 2018. Eligible stocks were small companies (market capitalisation of $3 billion or less, average daily volume of 1 million shares or less, price of at least $2). From them, 1,200 were randomly assigned to three test groups of 400, quoting (and, in two of the groups, also trading) in five-cent increments under varying rules; the remaining eligible stocks formed a control group that kept the one-cent tick. The results were genuinely mixed. Quoted spreads widened (in the strictest group by about 24%), and so did trading costs for small orders. Displayed size at the best prices, on the other hand, rose dramatically, by several hundred percent, and market makers' profits per share rose too. What did *not* materialise was the hoped-for benefit that justified the experiment: better overall liquidity and more capital formation for small companies [SEC DERA, *Assessment of the Plan to Implement a Tick Size Pilot Program*, 2018] [19]. The SEC let the pilot expire without adopting a wider tick for small caps. The pilot is a useful case study for exchange developers precisely because it treats tick size as an empirical, testable market-structure parameter rather than a fixed constant, and because it shows how one change can improve one metric (displayed depth) while worsening another (spread).
 
-## A Worked Example: Rounding a Midpoint to a Valid Tick
+## A worked example: rounding a midpoint to a valid tick
 
 The *Order Types* chapter described **midpoint peg orders**, whose reference price is computed dynamically as (best_bid + best_ask) / 2. The exact midpoint is not always a valid quote, but it may still be a valid fill price. Here is why, worked through in ticks rather than dollars so the arithmetic is exact.
 

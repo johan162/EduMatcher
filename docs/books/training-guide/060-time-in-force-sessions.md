@@ -53,7 +53,7 @@ Different TIF values control when orders are active and when they expire.
     [16 — Persistence & Recovery](160-persistence-recovery.md) for a hands-on
     exercise.
 
-## Exercise 1: Observe Session Phases
+## Exercise 1: Observe session phases
 
 `pm-scheduler --now` replays the whole day, and the engine only accepts the
 transitions in order, so the day has to start from `CLOSED`. If
@@ -79,7 +79,7 @@ pm-scheduler --now --delay 5
 
 Watch the transitions (`--delay 5` leaves five seconds between them, long
 enough to query the phase after each one; the whole day takes about 20 seconds). The trader console does **not** subscribe to session
-broadcasts — it only answers an explicit `SESSION` query — so use the operator
+broadcasts, it only answers an explicit `SESSION` query, so use the operator
 console, which does:
 
 ```
@@ -105,22 +105,22 @@ pm-audit --terminal | grep '\[session.state\]'
 
  
 
-## Freeze/Advance Procedure (Deterministic Session Control)
+## Freeze/advance procedure (deterministic session control)
 
 The exercises below need the exchange sitting in a **specific, known** phase
-before you place an order — otherwise a TIF exercise may pass or fail purely
+before you place an order: otherwise a TIF exercise may pass or fail purely
 by timing luck. Instead of running `pm-scheduler` continuously, use the admin
 gateway to freeze on a phase and advance only when you are ready:
 
 1. Do **not** start `pm-scheduler --now` (which free-runs through all phases).
    Start the engine and gateways as usual, but leave the scheduler stopped.
    With `sessions_enabled: true` and no scheduler, the engine starts in
-   **`CLOSED`** and stays there — so every order is rejected with
+   **`CLOSED`** and stays there, so every order is rejected with
    "Market is closed" until you move it yourself in step 2. That is expected,
    not a fault.
 2. From the admin gateway, move to the exact phase you need for the next
    exercise. The engine only accepts the transitions in the session
-   sequence, and from `CLOSED` the only legal move is to `PRE_OPEN` — so to
+   sequence, and from `CLOSED` the only legal move is to `PRE_OPEN`, so to
    reach `CONTINUOUS` go in two steps:
 
    ```
@@ -207,7 +207,7 @@ explicitly cancelled.
 
 The market is `CLOSED` after Exercise 3. Open a new day to `PRE_OPEN`
 (`SESSION|STATE=PRE_OPEN`), then freeze in OPENING_AUCTION
-(`[GW_ADMIN|ADMIN]> SESSION|STATE=OPENING_AUCTION` — from PRE_OPEN, this is a
+(`[GW_ADMIN|ADMIN]> SESSION|STATE=OPENING_AUCTION`: from PRE_OPEN, this is a
 valid direct transition), and place an At-The-Open order:
 
 ```
@@ -216,7 +216,7 @@ valid direct transition), and place an At-The-Open order:
 
 !!! warning "ATO is rejected during PRE_OPEN, not just outside auction hours"
     The engine only accepts `TIF=ATO` orders while the session state is
-    exactly `OPENING_AUCTION` — `PRE_OPEN` accepts orders generally (it is
+    exactly `OPENING_AUCTION`: `PRE_OPEN` accepts orders generally (it is
     not `CLOSED`), but an `ATO` order submitted while still in `PRE_OPEN` is
     rejected with `"ATO orders only accepted during opening auction"`. Make
     sure you have actually transitioned to `OPENING_AUCTION` (confirm with
@@ -241,7 +241,7 @@ CONTINUOUS:
 ```
 
 It is rejected: `ATC orders only accepted during closing auction`. An `ATC`
-order is not parked until the close — it can only be entered *during* the
+order is not parked until the close: it can only be entered *during* the
 closing auction. Freeze there and send it again:
 
 ```
@@ -267,7 +267,7 @@ ATO order:
 [TRADER01]> NEW|SYM=AAPL|SIDE=BUY|TYPE=LIMIT|QTY=100|PRICE=150.00|TIF=ATO
 ```
 
-Expected: rejection — `ATO orders only accepted during opening auction`. The
+Expected: rejection: `ATO orders only accepted during opening auction`. The
 phase must be **exactly** `OPENING_AUCTION`; `PRE_OPEN` is not enough, even
 though `PRE_OPEN` accepts orders generally. This matches the note in the
 summary below and the rule you saw in Exercise 4.
@@ -280,19 +280,18 @@ summary below and the rule you saw in Exercise 4.
 
 | Phase | Accepts | Order expiry at this boundary |
 |-------|---------|---------|
-| PRE_OPEN | DAY, GTC (not ATO — see Exercise 4) | — |
+| PRE_OPEN | DAY, GTC (not ATO: see Exercise 4) | — |
 | OPENING_AUCTION | DAY, GTC, ATO | ATO (unfilled, on **exit** to any other phase) |
 | CONTINUOUS | DAY, GTC (not ATO or ATC) | — |
 | CLOSING_AUCTION | DAY, GTC, ATC | ATC (unfilled, on **exit** to CLOSED) |
-| CLOSED | — (no new orders accepted) | DAY (all, on entry to CLOSED) |
+| CLOSED |: (no new orders accepted) | DAY (all, on entry to CLOSED) |
 
 Notes:
 
 - The four values above are the whole of `TIF=`: **DAY, GTC, ATO, ATC**.
-  `IOC` and `FOK` are *order types* (`TYPE=`), not time-in-force values —
-  a common confusion, since all six describe "how long does this live".
+  `IOC` and `FOK` are *order types* (`TYPE=`), not time-in-force values: a common confusion, since all six describe "how long does this live".
 - `ATO` is only accepted while the session state is exactly
-  `OPENING_AUCTION` — not during `PRE_OPEN`, even though `PRE_OPEN` accepts
+  `OPENING_AUCTION`, not during `PRE_OPEN`, even though `PRE_OPEN` accepts
   orders generally.
 - `ATC` is only accepted while the session state is exactly
   `CLOSING_AUCTION`.

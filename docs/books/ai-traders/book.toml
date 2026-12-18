@@ -31,13 +31,13 @@ files = [
 title = "Part III: Run it"
 dir = "part-3-run-it"
 files = [
+  "110-the-simulation-container.md",
+  "120-accelerated-time.md",
+  "100-a-complete-setup-by-hand.md",
   # included: Participant Guide, Operator's Guide
   "../../participant-guide/part-4-automated-trading/010-ai-traders.md",
   "../../operator-setup/part-3-run/030-ai-trader-swarm.md",
   "../../operator-market/part-2-measure-and-close/090-market-model.md",
-  "100-a-complete-setup-by-hand.md",
-  "110-the-simulation-container.md",
-  "120-accelerated-time.md",
 ]
 
 [[parts]]

@@ -7,7 +7,7 @@
     - Why real exchanges offer multiple gateway protocols and what the major
       industry-standard formats are
     - How EduMatcher simplifies the real-world concepts of users, participants,
-      and members — and what those concepts mean in production
+      and members, and what those concepts mean in production
     - Why arrival order at the matching engine matters and how real exchanges are
       legally obligated to handle it fairly
     - Which gateway processes EduMatcher provides, and where to read the
@@ -33,7 +33,7 @@ checks, and routes messages to the right destination.
 The gateway is deliberately kept outside the matching engine.  The engine's
 only job is to match orders; it must not be slowed down by format parsing,
 session management, or rate limiting.  Separating these concerns also allows
-the exchange to offer multiple gateway protocols simultaneously — an HFT firm
+the exchange to offer multiple gateway protocols simultaneously: an HFT firm
 and a retail broker can both connect to the same engine while speaking
 completely different wire formats.
 
@@ -41,7 +41,7 @@ A defining trait of a gateway, in this sense, is that it terminates an
 external transport (typically a TCP listener) and accepts connections from
 processes it does not control, often running on other hosts. A process that
 only talks to the engine's own internal message bus, and cannot be reached
-from outside that bus, is not a gateway by this definition — see
+from outside that bus, is not a gateway by this definition: see
 [`pm-alf-console` is not a gateway](../part-2-orders/010-the-trader-console.md#pm-alf-console-is-not-a-gateway)
 for a concrete example.
 
@@ -102,20 +102,20 @@ matching engine and of every other gateway.
 
 Each protocol's configuration lives in a different part of `engine_config.yaml`:
 
-- **ALF** — the TCP listener of `pm-alf-gwy` is configured under the top-level `alf_gateway` key. Every order-entry identity, whichever gateway it arrives through (`pm-alf-console`, `pm-alf-gwy`, `pm-balf-gwy`, `pm-api-gwy`), must exist under `participants`, which `pm-engine` authenticates it against.
+- **ALF**: the TCP listener of `pm-alf-gwy` is configured under the top-level `alf_gateway` key. Every order-entry identity, whichever gateway it arrives through (`pm-alf-console`, `pm-alf-gwy`, `pm-balf-gwy`, `pm-api-gwy`), must exist under `participants`, which `pm-engine` authenticates it against.
   Uses a pipe-delimited text format (`FIELD=VALUE|FIELD=VALUE`).
-- **BALF** — configured under the top-level `balf_gateway` key; used by `pm-balf-gwy`. Uses fixed-width binary frames with sequence numbers and integer-scaled prices, targeting programmatic clients where text-parsing overhead is undesirable.
-- **CALF** — configured under the top-level `market_data_gateway` key; used by `pm-md-gwy`. Provides a subscribe/unsubscribe market-data feed delivering order-book snapshots, trade prints, and session-state changes over a persistent TCP connection with sequence-based gap detection.
-- **RALF** — configured under the top-level `post_trade_gateway` key; used by `pm-ralf-gwy`. Provides a replayable audit feed of all executed trades, including the original order details, over a persistent TCP connection with sequence-based gap detection.
-- **DC1** — configured under the top-level `dc_gateway` key; used by `pm-dc-gwy`. Relays the engine's internal drop-copy feed to plain TCP clients that cannot speak ZeroMQ, using the lightweight DC1 text protocol.
-- **LALF** — configured under the top-level `log_server` key; used by `pm-log-srv`. Collects operational `logging`-module output from every other `pm-*` process over a persistent TCP connection into a queryable SQLite database. The same key also configures **LALF-PS**, the ZeroMQ `PUB`/`PULL` interface that distributes those rows back out to live log viewers.
-- **REST/WebSocket** — configured under the top-level `api_gateways` key, one block per instance (the bundled configurations define `desk` on 8080 and `dashboards` on 8081); used by `pm-api-gwy`. Each instance lists the API keys it accepts and the participant each key trades as.
+- **BALF**: configured under the top-level `balf_gateway` key; used by `pm-balf-gwy`. Uses fixed-width binary frames with sequence numbers and integer-scaled prices, targeting programmatic clients where text-parsing overhead is undesirable.
+- **CALF**: configured under the top-level `market_data_gateway` key; used by `pm-md-gwy`. Provides a subscribe/unsubscribe market-data feed delivering order-book snapshots, trade prints, and session-state changes over a persistent TCP connection with sequence-based gap detection.
+- **RALF**: configured under the top-level `post_trade_gateway` key; used by `pm-ralf-gwy`. Provides a replayable audit feed of all executed trades, including the original order details, over a persistent TCP connection with sequence-based gap detection.
+- **DC1**: configured under the top-level `dc_gateway` key; used by `pm-dc-gwy`. Relays the engine's internal drop-copy feed to plain TCP clients that cannot speak ZeroMQ, using the lightweight DC1 text protocol.
+- **LALF**: configured under the top-level `log_server` key; used by `pm-log-srv`. Collects operational `logging`-module output from every other `pm-*` process over a persistent TCP connection into a queryable SQLite database. The same key also configures **LALF-PS**, the ZeroMQ `PUB`/`PULL` interface that distributes those rows back out to live log viewers.
+- **REST/WebSocket**: configured under the top-level `api_gateways` key, one block per instance (the bundled configurations define `desk` on 8080 and `dashboards` on 8081); used by `pm-api-gwy`. Each instance lists the API keys it accepts and the participant each key trades as.
 
 See [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) for the full field-by-field schema of
 each gateway's configuration block, and [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md)
 for a protocol-centric comparison of ALF, BALF, CALF, and RALF.
 
-## One user per gateway — a learning simplification
+## One user per gateway: a learning simplification
 
 EduMatcher maps one gateway process to one user.  In a real exchange, the
 relationship between gateways, users, and legal entities has several layers:
@@ -151,7 +151,7 @@ access-control and risk-management structures that real venues require.
 
 When two gateways submit orders at almost the same moment, the engine processes
 them in the order the messages arrive at its PULL socket.  On localhost with
-ZeroMQ, this is effectively FIFO — but only at the network level, not at the
+ZeroMQ, this is effectively FIFO, but only at the network level, not at the
 wall-clock level of the original submission.
 
 In production this is a critical fairness issue:
@@ -193,19 +193,19 @@ regulated venue it would be a *compliance failure*.
 
 **In this book:**
 
-- [The Trader Console (`pm-alf-console`)](../part-2-orders/010-the-trader-console.md) — the learning/demo ALF client, and why it is not itself a gateway
+- [The Trader Console (`pm-alf-console`)](../part-2-orders/010-the-trader-console.md): the learning/demo ALF client, and why it is not itself a gateway
 
 **Operator's Guide:**
 
-- [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) — the real ALF gateway for external bots and remote clients
+- [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md): the real ALF gateway for external bots and remote clients
 - [BALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md)
 - [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)
 - [Post-Trade Dissemination (RALF)](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md)
 - [Drop-Copy TCP Gateway (pm-dc-gwy)](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md)
 - [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)
 - [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)
-- [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) — how gateway IDs, roles, and disconnect behavior are configured
+- [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields): how gateway IDs, roles, and disconnect behavior are configured
 
 **Protocols and Clients:**
 
-- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) — ALF/BALF/CALF/RALF compared side by side
+- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md): ALF/BALF/CALF/RALF compared side by side

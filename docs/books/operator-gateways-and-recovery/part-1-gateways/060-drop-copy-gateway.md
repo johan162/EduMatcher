@@ -17,7 +17,7 @@
 ## What this process is
 
 `pm-dc-gwy` is a small TCP gateway that exposes the engine's drop-copy feed
-(`DropCopyPublisher`, ZMQ PUB `:5557` — see [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)) to
+(`DropCopyPublisher`, ZMQ PUB `:5557`: see [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)) to
 plain TCP clients that cannot or should not speak ZeroMQ: a risk system, a
 clearing broker's ingestion pipeline, a compliance monitor, or any process on
 another host that only has a sockets library.
@@ -60,14 +60,14 @@ flowchart LR
 
 | Not supported | Why |
 |---|---|
-| Authentication / entitlement checks | Same scope decision as the raw port-5557 socket — see [Drop Copy → Architecture](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#architecture). Any client may request any gateway ID. |
-| Replay-by-sequence over the wire | `DropCopyPublisher.replay()` is in-process only with no external trigger — see [Drop Copy → Replay](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#replay). `pm-dc-gwy` does not attempt to expose it. |
+| Authentication / entitlement checks | Same scope decision as the raw port-5557 socket: see [Drop Copy → Architecture](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#architecture). Any client may request any gateway ID. |
+| Replay-by-sequence over the wire | `DropCopyPublisher.replay()` is in-process only with no external trigger: see [Drop Copy → Replay](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#replay). `pm-dc-gwy` does not attempt to expose it. |
 | Order entry, quoting, or any command that mutates state | This is a read-only relay. Use `pm-alf-gwy`/`pm-alf-console` for trading. |
-| Role/channel model (`CLEARING`/`AUDIT`/etc.) | That is RALF's `DROP_COPY` channel, a different mechanism — see [RALF DROP_COPY channel vs. this feed](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#ralf-drop_copy-channel-vs-this-feed). |
+| Role/channel model (`CLEARING`/`AUDIT`/etc.) | That is RALF's `DROP_COPY` channel, a different mechanism: see [RALF DROP_COPY channel vs. this feed](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#ralf-drop_copy-channel-vs-this-feed). |
 
 A client simply says which gateway ID it wants in `HELLO` and receives that
 gateway's live fills for as long as it stays connected. More than one client
-may request the same gateway ID simultaneously — unlike `pm-alf-gwy` sessions,
+may request the same gateway ID simultaneously: unlike `pm-alf-gwy` sessions,
 a `pm-dc-gwy` connection does not "occupy" a trading identity.
 
 
@@ -82,7 +82,7 @@ a `pm-dc-gwy` connection does not "occupy" a trading identity.
 ## Configuration
 
 `pm-dc-gwy` reads a `dc_gateway:` section from the **compiled** engine
-configuration — like every other process, it never reads `engine_config.yaml`
+configuration: like every other process, it never reads `engine_config.yaml`
 directly (see [Config file location](#config-file-location) below). Author the
 section with `pm-config-gen --dc-gateway` (all fields are optional and default
 to the values shown below) or hand-edit the YAML, then install it with
@@ -110,7 +110,7 @@ dc_gateway:
 | `max_client_queue` | `10000` | Per-client outbound line buffer capacity before the client is treated as slow and dropped |
 
 The drop-copy source address (`tcp://127.0.0.1:5557` by default) is **not**
-configurable via YAML — it always comes from the same `DROP_COPY_PUB_ADDR`
+configurable via YAML: it always comes from the same `DROP_COPY_PUB_ADDR`
 constant the rest of the system uses. Override it per-run with `--engine-dc-pub`
 (see below) if you need to point at a non-default engine address.
 
@@ -146,7 +146,7 @@ CLI override options:
 | `-v` / `--verbose` | off | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`) |
 | `-q` / `--quiet` | off | Explicit `WARNING` level (the default) |
 | `--log-target` | `server` | Where this process's own operational log records go: `server` (auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file PATH` | — | Operational log file path — required when `--log-target file` |
+| `--log-file PATH` | — | Operational log file path: required when `--log-target file` |
 | `--log-failover-timeout SECONDS` | `30` | Grace window before falling back to a local log file once `pm-log-srv` becomes unreachable |
 
 **Config file location**
@@ -206,7 +206,7 @@ sequenceDiagram
     Note over G: TCP closed, subscription refcount decremented
 ```
 
-### Step 1 — Send `HELLO`
+### Step 1: Send `HELLO`
 
 The **first line** must be a `HELLO`:
 
@@ -218,13 +218,13 @@ HELLO|CLIENT=risksys|PROTO=DC1|ID=TRADER01
 |-------|----------|-------|
 | `CLIENT` | Yes | Free-text label for logging |
 | `PROTO` | Yes | Must be exactly `DC1` |
-| `ID` | Yes | Gateway ID to receive fills for. Not validated against any allowlist — see the auth warning below. |
+| `ID` | Yes | Gateway ID to receive fills for. Not validated against any allowlist: see the auth warning below. |
 
 On any other first line, or a `HELLO` missing `CLIENT`/`PROTO`/`ID`, the
 gateway sends `ERR|CODE=AUTH_REQUIRED|...` and closes the connection.
 
 A connection that sends no `HELLO` within 5 seconds receives
-`EXIT|REASON=auth_timeout` and is closed — the same deadline in all three
+`EXIT|REASON=auth_timeout` and is closed: the same deadline in all three
 line gateways (`pm-md-gwy`, `pm-ralf-gwy`, `pm-dc-gwy`). Lines a client sends after the one that
 ended its session (a `HELLO` pipelined behind a refused first line, for
 example) are ignored.
@@ -232,31 +232,31 @@ example) are ignored.
 !!! warning "No authentication"
     Unlike `pm-alf-gwy`, the `ID` in `HELLO` is not checked against
     `participants` or any other allowlist. Any client may request fills for
-    any gateway ID — this mirrors the lack of authentication on the raw
+    any gateway ID: this mirrors the lack of authentication on the raw
     port-5557 socket itself. See
     [Drop Copy → Architecture](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#architecture).
 
-### Step 2 — Receive `WELCOME`
+### Step 2: Receive `WELCOME`
 
 ```text
 WELCOME|PROTO=DC1|GW=dc-gwy01|ID=TRADER01|HBINT=2|IDLE=20
 ```
 
 The gateway subscribes this session to `drop_copy.event.TRADER01` on its
-internal SUB socket (refcounted — sharing the ZMQ subscription across every
+internal SUB socket (refcounted: sharing the ZMQ subscription across every
 connected session watching the same gateway ID) before sending `WELCOME`.
 The SUB subscribes to watched IDs only, so other participants' fills do not
 reach the gateway (ZeroMQ matches by prefix, so `TRADER1` also brings in
 `TRADER10`'s fills; the gateway drops those, since only an exact `ID` match
 is relayed).
 
-### Step 3 — Receive fills
+### Step 3: Receive fills
 
 No further command is needed. Every fill published on `drop_copy.event.<ID>`
 for the requested `ID` arrives as an unsolicited `DC_FILL` line for as long
 as the session stays connected.
 
-### Step 4 — Disconnect
+### Step 4: Disconnect
 
 Send `EXIT` for a graceful close, or simply close the TCP connection. The
 gateway decrements the internal subscription refcount and, if no other
@@ -278,7 +278,7 @@ them before its connection is closed regardless.
 
 All messages follow the same line format as ALF/RALF/CALF:
 `MSGTYPE|FIELD=VALUE|FIELD=VALUE\n`. DC1 is intentionally the simplest of
-EduMatcher's TCP protocols — there is exactly one thing a client can ask for
+EduMatcher's TCP protocols: there is exactly one thing a client can ask for
 (fills for a given gateway ID), so there is no subscription grammar, no role
 model, and no replay-by-sequence.
 
@@ -301,7 +301,7 @@ model, and no replay-by-sequence.
 | `EXIT` | `REASON`, `TS` | The gateway is closing the session: `auth_timeout`, `idle_timeout` or `shutdown`. The connection closes after it |
 | `ERR` | `CODE`, `DETAIL` | See [Error codes](#error-codes) |
 
-Each `DC_FILL` field is one field of the drop-copy payload — see
+Each `DC_FILL` field is one field of the drop-copy payload: see
 [Drop Copy → order.fill event](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#orderfill-event) for the
 full source payload and field semantics:
 
@@ -333,8 +333,8 @@ Every error arrives as `ERR|CODE=<CODE>|DETAIL=<message>`.
 
 | Code | When it occurs | Connection kept? |
 |------|---------------|-----------------|
-| `AUTH_REQUIRED` | First line was not `HELLO`, or `HELLO` was missing `CLIENT`/`PROTO`/`ID` | No — closed immediately |
-| `BAD_MESSAGE` | Empty line, unparseable line, or unsupported message type; or a line over 4096 bytes including the newline (`DETAIL=line exceeds 4096 bytes`) | Yes — except for an oversized line, which closes it |
+| `AUTH_REQUIRED` | First line was not `HELLO`, or `HELLO` was missing `CLIENT`/`PROTO`/`ID` | No: closed immediately |
+| `BAD_MESSAGE` | Empty line, unparseable line, or unsupported message type; or a line over 4096 bytes including the newline (`DETAIL=line exceeds 4096 bytes`) | Yes, except for an oversized line, which closes it |
 | `SLOW_CLIENT` | Outbound queue exceeded `max_client_queue` | No |
 
 `SLOW_CLIENT` and the idle timeout end the connection even for a client that
@@ -397,9 +397,9 @@ For full working Python and C subscribers (per-symbol volume/VWAP tally,
 |----------|------------|
 | Ad-hoc inspection from a terminal, human-readable or JSON | [`pm-dc-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools.md) |
 | External process, any language, no ZeroMQ dependency allowed | `pm-dc-gwy` |
-| Process already has ZeroMQ / pyzmq available | Connect directly to port 5557 — see [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md) |
-| You already have an ALF trading session open and only want your own fills | `DC\|STATE=ON` on that session — see [ALF TCP Gateway → DC](010-alf-gateway.md#dc-toggle-drop-copy-relay) |
-| Role-gated (`CLEARING`/`AUDIT`) trade feed with replay-by-sequence | `pm-ralf-gwy` — see [Post-trade](040-ralf-gateway.md) |
+| Process already has ZeroMQ / pyzmq available | Connect directly to port 5557: see [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md) |
+| You already have an ALF trading session open and only want your own fills | `DC\|STATE=ON` on that session: see [ALF TCP Gateway → DC](010-alf-gateway.md#dc-toggle-drop-copy-relay) |
+| Role-gated (`CLEARING`/`AUDIT`) trade feed with replay-by-sequence | `pm-ralf-gwy`: see [Post-trade](040-ralf-gateway.md) |
 
 
 ## Troubleshooting
@@ -446,10 +446,10 @@ line, use the interactive `nc 127.0.0.1 5590` of the
 |---|---|---|
 | `Connection refused` | Gateway not started or wrong port | Confirm `pm-dc-gwy` is running; check `dc_gateway.port` in config |
 | `ERR\|CODE=AUTH_REQUIRED` immediately | First line was not `HELLO`, or a required field was missing | Ensure the first line is `HELLO\|CLIENT=..\|PROTO=DC1\|ID=..` |
-| `WELCOME` arrives but no `DC_FILL` ever does | The `ID` in `HELLO` is not a participant's gateway ID (any `ID` is welcomed — there is no check), no fills have occurred for that ID yet, or `pm-engine`'s drop-copy publisher failed to bind | Compare the `ID` echoed in `WELCOME` with the participant list (`pm-config-show`); check `pm-engine` logs for drop-copy bind warnings; confirm trades are occurring for that gateway ID |
+| `WELCOME` arrives but no `DC_FILL` ever does | The `ID` in `HELLO` is not a participant's gateway ID (any `ID` is welcomed: there is no check), no fills have occurred for that ID yet, or `pm-engine`'s drop-copy publisher failed to bind | Compare the `ID` echoed in `WELCOME` with the participant list (`pm-config-show`); check `pm-engine` logs for drop-copy bind warnings; confirm trades are occurring for that gateway ID |
 | `DC_FILL` `SEQ` jumps (for example 41, then 45) | Fills were lost between `pm-engine` and `pm-dc-gwy`, or the client missed lines | If `pm-dc-gwy` logged `drop-copy feed lost …` (and `gwy.feed_gaps` rose, a `dc_feed_gaps` breach on the dashboard), the loss was before the gateway; reconcile those fills as in [Drop Copy → Sequence numbers](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md#sequence-numbers). `SEQ` back to 1 is an engine restart, not a loss |
 | `EXIT\|REASON=shutdown` | `pm-dc-gwy` was stopped | Reconnect when it is back; fills from the outage are not replayed |
-| `EXIT\|REASON=idle_timeout` | Writes to the client stopped succeeding for `idle_timeout_sec` — it is not reading its socket | Read continuously; heartbeats alone keep a reading client connected |
+| `EXIT\|REASON=idle_timeout` | Writes to the client stopped succeeding for `idle_timeout_sec`: it is not reading its socket | Read continuously; heartbeats alone keep a reading client connected |
 | `EXIT\|REASON=auth_timeout` | No `HELLO` within 5 seconds of connecting | Send `HELLO` as the first line, straight after connecting |
 | Gateway not reachable from another host | `bind_address: 127.0.0.1` | Change `bind_address` to `0.0.0.0` (or the specific interface IP) |
 
@@ -458,14 +458,14 @@ line, use the interactive `nc 127.0.0.1 5590` of the
 
 **In this book:**
 
-- [ALF TCP Gateway → DC](010-alf-gateway.md#dc-toggle-drop-copy-relay) — relay your own fills through an existing ALF session instead
+- [ALF TCP Gateway → DC](010-alf-gateway.md#dc-toggle-drop-copy-relay): relay your own fills through an existing ALF session instead
 
 **Reference Manual:**
 
-- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-dc-gwy-drop-copy-tcp-gateway) — process topology and ZMQ message tables
+- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-dc-gwy-drop-copy-tcp-gateway): process topology and ZMQ message tables
 
 **Protocols and Clients:**
 
-- [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md) — the engine's drop-copy feed (`:5557`) this gateway relays
-- [Drop-Copy Spy (pm-dc-spy)](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools.md) — read-only CLI for the same feed
-- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) — protocol comparison and selection guide
+- [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md): the engine's drop-copy feed (`:5557`) this gateway relays
+- [Drop-Copy Spy (pm-dc-spy)](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools.md): read-only CLI for the same feed
+- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md): protocol comparison and selection guide

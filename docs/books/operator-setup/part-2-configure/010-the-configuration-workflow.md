@@ -39,7 +39,7 @@
 ## Configuration Workflow
 
 `engine_config.yaml` is compiled, not read directly. The file you author is
-never the file any process runs — it always passes through the same
+never the file any process runs: it always passes through the same
 create → verify → deploy pipeline before it becomes the ref-data artifact the
 exchange actually loads:
 
@@ -85,8 +85,8 @@ deployed, the parser requires two sections:
 - `participants` - a list with at least one accepted ALF gateway
 
 !!! tip "Prefer a form over the CLI? Use the Config Builder GUI"
-    If you would rather build or edit `engine_config.yaml` visually — with live
-    validation, per-field help, and import of an existing file — see the
+    If you would rather build or edit `engine_config.yaml` visually (with live
+    validation, per-field help, and import of an existing file) see the
     [Configuration GUI (`config-gui`)](030-config-gui.md) chapter. It targets the
     same file format as `pm-config-gen` described below.
 
@@ -99,13 +99,13 @@ deployed, the parser requires two sections:
 
 Each protocol's configuration lives in a different part of `engine_config.yaml`:
 
-- **ALF** — two parts. *Who may connect* is configured under `participants`; `pm-engine` uses it to authenticate order-entry connections from `pm-alf-console` and `pm-alf-gwy`, as well as `pm-balf-gwy` (the gateway id used in the BALF configurations must exist under `participants`). *How the TCP gateway behaves* (port, timeouts, rate limits) is configured under the top-level `alf_gateway` key and read by `pm-alf-gwy`; see [Configuring `pm-alf-gwy`](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md#configuring-pm-alf-gwy).
+- **ALF**: two parts. *Who may connect* is configured under `participants`; `pm-engine` uses it to authenticate order-entry connections from `pm-alf-console` and `pm-alf-gwy`, as well as `pm-balf-gwy` (the gateway id used in the BALF configurations must exist under `participants`). *How the TCP gateway behaves* (port, timeouts, rate limits) is configured under the top-level `alf_gateway` key and read by `pm-alf-gwy`; see [Configuring `pm-alf-gwy`](../../reference-manual/part-3-configuration/010-schema-and-process-blocks.md#configuring-pm-alf-gwy).
   Uses a pipe-delimited text format (`FIELD=VALUE|FIELD=VALUE`).
-- **BALF** — configured under the top-level `balf_gateway` key; used by `pm-balf-gwy`. Uses fixed-width binary frames with sequence numbers and integer-scaled prices, targeting programmatic clients where text-parsing overhead is undesirable. See [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) for more usage and [BALF Protocol](../../protocols-and-clients/part-2-specifications/020-balf.md) for the full specification.
-- **CALF** — configured under the top-level `market_data_gateway` key; used by `pm-md-gwy`. Provides a subscribe/unsubscribe market-data feed delivering order-book snapshots, trade prints, and session-state changes over a persistent TCP connection with sequence-based gap detection. See [Market Data Feed](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) for usage and [CALF Protocol](../../protocols-and-clients/part-2-specifications/030-calf.md) for the full protocol specification.
-- **RALF** — configured under the top-level `post_trade_gateway` key; used by `pm-ralf-gwy`. Provides a replayable audit feed of all executed trades, including the original order details, over a persistent TCP connection with sequence-based gap detection. See [Post Trade](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) for usage and [RALF Protocol](../../protocols-and-clients/part-2-specifications/040-ralf.md) for the full protocol specification.
-- **DC1** — configured under the top-level `dc_gateway` key; used by `pm-dc-gwy`. Relays the engine's internal drop-copy feed to plain TCP clients that cannot speak ZeroMQ, using the lightweight DC1 text protocol. See [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) for full usage and protocol details.
-- **LALF** — configured under the top-level `log_server` key; used by `pm-log-srv`. Collects operational `logging`-module output from every other `pm-*` process over a persistent TCP connection into a queryable SQLite database. The same key also configures **LALF-PS**, the ZeroMQ `PUB`/`PULL` interface that distributes those rows back out to live log viewers. See [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) for usage and [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) for the full protocol specification.
+- **BALF**: configured under the top-level `balf_gateway` key; used by `pm-balf-gwy`. Uses fixed-width binary frames with sequence numbers and integer-scaled prices, targeting programmatic clients where text-parsing overhead is undesirable. See [BALF Gateway](../../operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md) for more usage and [BALF Protocol](../../protocols-and-clients/part-2-specifications/020-balf.md) for the full specification.
+- **CALF**: configured under the top-level `market_data_gateway` key; used by `pm-md-gwy`. Provides a subscribe/unsubscribe market-data feed delivering order-book snapshots, trade prints, and session-state changes over a persistent TCP connection with sequence-based gap detection. See [Market Data Feed](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) for usage and [CALF Protocol](../../protocols-and-clients/part-2-specifications/030-calf.md) for the full protocol specification.
+- **RALF**: configured under the top-level `post_trade_gateway` key; used by `pm-ralf-gwy`. Provides a replayable audit feed of all executed trades, including the original order details, over a persistent TCP connection with sequence-based gap detection. See [Post Trade](../../operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md) for usage and [RALF Protocol](../../protocols-and-clients/part-2-specifications/040-ralf.md) for the full protocol specification.
+- **DC1**: configured under the top-level `dc_gateway` key; used by `pm-dc-gwy`. Relays the engine's internal drop-copy feed to plain TCP clients that cannot speak ZeroMQ, using the lightweight DC1 text protocol. See [Drop-Copy Gateway](../../operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md) for full usage and protocol details.
+- **LALF**: configured under the top-level `log_server` key; used by `pm-log-srv`. Collects operational `logging`-module output from every other `pm-*` process over a persistent TCP connection into a queryable SQLite database. The same key also configures **LALF-PS**, the ZeroMQ `PUB`/`PULL` interface that distributes those rows back out to live log viewers. See [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) for usage and [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) for the full protocol specification.
 - A Full overview of all protocol and their intended usage can be found in [Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md).
 
 ## File Location
@@ -113,7 +113,7 @@ Each protocol's configuration lives in a different part of `engine_config.yaml`:
 EduMatcher separates the configuration you *author* from the one the exchange
 *runs*.
 
-The authored `engine_config.yaml` lives wherever suits you — normally under
+The authored `engine_config.yaml` lives wherever suits you: normally under
 version control alongside the rest of your course material. Edit it, review it,
 diff it.
 
@@ -170,7 +170,7 @@ in [Configuration GUI](030-config-gui.md).
 
 Before starting the engine with a hand-written or generated config, run
 `pm-cverifier` to get a deep, actionable report on every problem the config
-contains — not just the first one the engine would encounter.
+contains, not just the first one the engine would encounter.
 
 ```bash
 # human-readable report
@@ -242,8 +242,8 @@ pm-config-gen \
   automatically for non-MM configs, MM configs with seeded midpoints, and
   `--no-mm-seed-quotes` configs (see below).
 - `--no-mm-seed-quotes` sets `require_mm_seed_quotes: false`. A `MARKET_MAKER`
-  gateway may then exist with no `market_maker_quotes` entries at all — a
-  genuinely empty book at startup — instead of the null-priced stub. See
+  gateway may then exist with no `market_maker_quotes` entries at all, a
+  genuinely empty book at startup, instead of the null-priced stub. See
   [Market-Maker Quotes](../../participant-guide/part-3-market-making/010-market-maker-quotes.md#opting-out-require_mm_seed_quotes-false)
   for why this differs from real-market practice and when to use it.
 
@@ -255,7 +255,7 @@ MM quote generation decision matrix:
 | `MARKET_MAKER` present, no `--seed-mm-mid-range` | Stub quotes with `bid_price: null`, `ask_price: null` | `null` placeholders only if `--seed-last-prices` is set |
 | `MARKET_MAKER` present, with `--seed-mm-mid-range MIN:MAX` | Concrete bid/ask quote prices generated on tick grid | If `--seed-last-prices-from-mm` is set, both are set to the same midpoint used for seeded quotes |
 | `MARKET_MAKER` present, with `--no-mm-seed-quotes`, no `--seed-mm-mid-range` | No MM quote section emitted (`require_mm_seed_quotes: false` recorded instead) | Only emitted if `--seed-last-prices` is set (as `null` placeholders) |
-| `MARKET_MAKER` present, with `--no-mm-seed-quotes` and `--seed-mm-mid-range MIN:MAX` | No MM quote section emitted — `--no-mm-seed-quotes` always wins; the mid range is used only for last prices | If `--seed-last-prices-from-mm` is set, both are set to the generated midpoint (this is how the `*-nomm` examples get reference prices with an empty book) |
+| `MARKET_MAKER` present, with `--no-mm-seed-quotes` and `--seed-mm-mid-range MIN:MAX` | No MM quote section emitted: `--no-mm-seed-quotes` always wins; the mid range is used only for last prices | If `--seed-last-prices-from-mm` is set, both are set to the generated midpoint (this is how the `*-nomm` examples get reference prices with an empty book) |
 
 In this guide, "MM stub" means a quote row exists but prices are `null` and must
 be filled manually. "Full MM setup" means concrete bid/ask prices are generated
@@ -319,10 +319,10 @@ Core engine and risk options:
 | `--cb-levels NAME:SHIFT[:HALT_MINS] ...` | List, repeatable | none: no `circuit_breaker_defaults` is written | Circuit-breaker level specs; `HALT_MINS` > 0, omit it for a rest-of-day halt |
 | `--cb-window-ns NS`                      | int (`> 0`)      | `300000000000`  | Circuit-breaker reference window                    |
 | `--no-ace`                               | Flag             | off             | Write `circuit_breaker_defaults.reopening.enabled: false` (no reopening corridor) |
-| `--ace-initial-band PCT`                 | float in `(0,1)` | `0.1`           | `reopening.initial_band_pct` — starting corridor half-width, as a fraction of the reference price |
-| `--ace-expansions WIDEN:MINUTES ...`     | List             | `0.10:2 0.20:5` | `reopening.expansions` — corridor widening rungs, in order; the last rung repeats |
-| `--ace-random-end-ns NS`                 | int (`>= 0`)     | `30000000000`   | `reopening.random_end_max_ns` — random tail on every call phase; `0` makes reopen times predictable |
-| `--ace-random-seed N`                    | int              | OS entropy      | `reopening.random_seed` — reproducible reopen times for demos |
+| `--ace-initial-band PCT`                 | float in `(0,1)` | `0.1`           | `reopening.initial_band_pct`: starting corridor half-width, as a fraction of the reference price |
+| `--ace-expansions WIDEN:MINUTES ...`     | List             | `0.10:2 0.20:5` | `reopening.expansions`: corridor widening rungs, in order; the last rung repeats |
+| `--ace-random-end-ns NS`                 | int (`>= 0`)     | `30000000000`   | `reopening.random_end_max_ns`: random tail on every call phase; `0` makes reopen times predictable |
+| `--ace-random-seed N`                    | int              | OS entropy      | `reopening.random_seed`: reproducible reopen times for demos |
 
 The `--no-ace` and `--ace-*` options shape the `reopening` block of
 `circuit_breaker_defaults`, which `pm-config-gen` writes when `--cb-levels` is
@@ -343,7 +343,7 @@ Market-maker and symbol defaults:
 | `--seed N` | int | random source default | Deterministic RNG seed for generated training values |
 | `--seed-mm-mid-range MIN:MAX` | string | none | Seed MM quotes from a random midpoint in the inclusive price range |
 | `--mm-seed-spread-ticks N` | int (`> 0`) | `10` | Half-spread, in ticks, for seeded MM stub quotes (bid/ask sit this many ticks either side of the seeded midpoint) |
-| `--no-mm-seed-quotes` | flag | off | Set `require_mm_seed_quotes: false` — allow a `MARKET_MAKER` gateway with no seeded quotes |
+| `--no-mm-seed-quotes` | flag | off | Set `require_mm_seed_quotes: false`: allow a `MARKET_MAKER` gateway with no seeded quotes |
 | `--seed-last-prices-from-mm` | Flag | off | Set `last_buy_price`/`last_sell_price` to the same midpoint used for seeded MM quotes |
 
 Output and safety options:
@@ -354,7 +354,7 @@ Output and safety options:
 | `--split` | Flag | off | Write `symbols` and `participants` to `symbols.yaml` and `participants.yaml` beside `--output`, joined to the main file by an `include:` list (see [Splitting the file](005-the-configuration-file.md#splitting-the-file-with-include)). Needs `--output` or `--dry-run` |
 | `--force` | Flag | off | Overwrite existing output file (with `--split`, all three files) |
 | `--dry-run` | Flag | off | Print YAML only; do not write file |
-| `--comment-default-config-fields` | Flag | off | Add a commented-out header showing every optional section with its default values, ready to uncomment — the engine settings and the process sections (the gateways, `api_gateways`, `log_server`, `monitor`, `indices`, `schedule`), each field explained. A section's own option (`--log-server`, `--monitor`, …) writes that section for real instead |
+| `--comment-default-config-fields` | Flag | off | Add a commented-out header showing every optional section with its default values, ready to uncomment: the engine settings and the process sections (the gateways, `api_gateways`, `log_server`, `monitor`, `indices`, `schedule`), each field explained. A section's own option (`--log-server`, `--monitor`, …) writes that section for real instead |
 
 Before writing or printing anything, `pm-config-gen` loads the generated YAML
 with the same loader `pm-engine` uses at startup. If that load fails, it prints
@@ -467,18 +467,18 @@ Log server options:
 | `--log-server-write-batch-interval-ms` | int (`> 0`) | `100` | `log_server.write_batch_interval_ms` |
 | `--log-server-heartbeat-interval-sec` | int (`> 0`) | `5` | `log_server.heartbeat_interval_sec` |
 
-Log server LALF-PS options — the ZeroMQ log-distribution interface, see
+Log server LALF-PS options: the ZeroMQ log-distribution interface, see
 [LALF-PS](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md#lalf-ps-the-zeromq-log-distribution-interface):
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `--log-server-pubsub-enabled` / `--log-server-pubsub-disabled` | Flag pair | unset (`true` when emitted) | Set `log_server.pubsub_enabled` — the master switch for LALF-PS |
-| `--log-server-pub-port` | int (`> 0`) | `5601` | `log_server.pub_port` — ZeroMQ `PUB` socket carrying rows, ticks, backfill chunks and acks |
-| `--log-server-pull-port` | int (`> 0`) | `5602` | `log_server.pull_port` — ZeroMQ `PULL` socket receiving subscriber control requests |
-| `--log-server-lease-sec` | int (`> 0`) | `30` | `log_server.lease_sec` — subscription lease TTL |
-| `--log-server-max-lease-sec` | int (`>= lease_sec`) | `300` | `log_server.max_lease_sec` — ceiling on a subscriber's requested lease |
+| `--log-server-pubsub-enabled` / `--log-server-pubsub-disabled` | Flag pair | unset (`true` when emitted) | Set `log_server.pubsub_enabled`: the master switch for LALF-PS |
+| `--log-server-pub-port` | int (`> 0`) | `5601` | `log_server.pub_port`: ZeroMQ `PUB` socket carrying rows, ticks, backfill chunks and acks |
+| `--log-server-pull-port` | int (`> 0`) | `5602` | `log_server.pull_port`: ZeroMQ `PULL` socket receiving subscriber control requests |
+| `--log-server-lease-sec` | int (`> 0`) | `30` | `log_server.lease_sec`: subscription lease TTL |
+| `--log-server-max-lease-sec` | int (`>= lease_sec`) | `300` | `log_server.max_lease_sec`: ceiling on a subscriber's requested lease |
 | `--log-server-max-subscribers` | int (`> 0`) | `32` | `log_server.max_subscribers` |
-| `--log-server-notify-interval-ms` | int (`> 0`) | `250` | `log_server.notify_interval_ms` — `NOTIFY`-mode coalescing window |
+| `--log-server-notify-interval-ms` | int (`> 0`) | `250` | `log_server.notify_interval_ms`: `NOTIFY`-mode coalescing window |
 | `--log-server-backfill-chunk-rows` | int (`> 0`) | `500` | `log_server.backfill_chunk_rows` |
 | `--log-server-max-backfill-minutes` | int (`> 0`) | `1440` | `log_server.max_backfill_minutes` |
 | `--log-server-max-backfill-rows` | int (`> 0`) | `100000` | `log_server.max_backfill_rows` |
@@ -486,7 +486,7 @@ Log server LALF-PS options — the ZeroMQ log-distribution interface, see
 | `--log-server-pub-sndhwm` | int (`> 0`) | `10000` | `log_server.pub_sndhwm` |
 
 Passing any of these implies the `log_server` block, so `--log-server` is
-not additionally required. `pm-config-gen` refuses to write a file that
+not required as well. `pm-config-gen` refuses to write a file that
 `pm-log-srv` would then refuse to start on: `port`, `pub_port` and
 `pull_port` must resolve to three different numbers (compared against each
 other's *defaults*, not only against explicitly-set values), and
@@ -505,17 +505,17 @@ pm-config-gen --symbols AAPL --participants GW01 \
   --log-server-lease-sec 10 --log-server-max-subscribers 8
 ```
 
-Monitor options — health beacons and `pm-monitor`, see
+Monitor options: health beacons and `pm-monitor`, see
 [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md#configuration):
 
 | Option | Type | Default | Description |
 |---|---|---|---|
 | `--monitor` | Flag | off | Emit the top-level `monitor` block with every field. Without it the block is omitted and every process runs on the defaults |
 | `--monitor-enabled` / `--monitor-disabled` | Flag pair | unset (`true` when emitted) | Set `monitor.enabled`; disabled means no beacons and an idle `pm-monitor` |
-| `--monitor-bind-address` | string | `127.0.0.1` | `monitor.bind_address` — the interface `pm-monitor` binds |
-| `--monitor-host` | string | `127.0.0.1` | `monitor.host` — where every process sends its beacons |
-| `--monitor-pull-port` | int | `5610` | `monitor.pull_port` — beacons in |
-| `--monitor-pub-port` | int | `5611` | `monitor.pub_port` — snapshots and events out |
+| `--monitor-bind-address` | string | `127.0.0.1` | `monitor.bind_address`: the interface `pm-monitor` binds |
+| `--monitor-host` | string | `127.0.0.1` | `monitor.host`: where every process sends its beacons |
+| `--monitor-pull-port` | int | `5610` | `monitor.pull_port`: beacons in |
+| `--monitor-pub-port` | int | `5611` | `monitor.pub_port`: snapshots and events out |
 | `--monitor-beacon-interval-sec` | float (`> 0`) | `2` | `monitor.beacon_interval_sec` |
 | `--monitor-hung-after-sec` | float (`> interval`) | `5` | `monitor.hung_after_sec` |
 | `--monitor-silent-after-beacons` | int (`> 0`) | `3` | `monitor.silent_after_beacons` |
@@ -528,7 +528,7 @@ Passing any of these implies the `monitor` block. The emitted block lists
 every field, defaults included, so the file shows what `pm-monitor` will run
 with. `pm-config-gen` refuses (exit 2) what `pm-config-deploy` would refuse: a
 value out of range, an unknown rule, a band in the wrong order (warn below
-crit, except `disk_free_pct` where a lower value is worse — `M029`),
+crit, except `disk_free_pct` where a lower value is worse: `M029`),
 `hung-after-sec` not above the beacon interval (`M030`), or equal pull and
 pub ports. A `host` that cannot reach `bind_address` is written with a
 warning (`M031`).
@@ -764,7 +764,7 @@ Supported `KEY` values:
 | `enforce_mm_obligation`                                                    | `true` or `false`         | Override per-symbol `enforce_mm_obligation` in `mm_obligation_defaults.symbols` |
 
 Four of these have explicit flags as well, which avoids the `KEY=VALUE`
-syntax when you are only setting one thing — the two collar bands and the two
+syntax when you are only setting one thing: the two collar bands and the two
 order-limit caps:
 
 ```bash
@@ -779,7 +779,7 @@ pm-config-gen \
 
 The caps are equivalent to
 `--symbol-opts "AAPL:max_order_qty=50000,max_order_value=2500000"`, and like
-every order limit they apply to that symbol alone — there is no risk-level or
+every order limit they apply to that symbol alone: there is no risk-level or
 global form of them (see [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md)).
 
 Per-symbol risk-level assignment can also use an explicit flag:
@@ -836,11 +836,11 @@ SYM/SIDE/ORDER_TYPE/QTY[/PRICE[/STOP_PRICE[/SMP_ACTION]]]
 
 Constraints: at least 2 and at most 10 legs; each `SYM` must appear in `--symbols`; duplicate leg symbols within one combo are rejected.
 
-!!! warning "`PRICE` and `STOP_PRICE` are display prices — write the decimal point"
+!!! warning "`PRICE` and `STOP_PRICE` are display prices: write the decimal point"
     Every price in `engine_config.yaml`, including `market_maker_combos[].legs[].price`
     and `stop_price`, is **display money**: `209.50` means $209.50. `pm-config-gen`
     copies the number you give it into the file unchanged. A bare integer such as
-    `20950` is therefore *not* read as a tick count — it is written as `20950.0`,
+    `20950` is therefore *not* read as a tick count: it is written as `20950.0`,
     a price of $20,950.00, which is valid on a two-decimal grid and so passes every
     check. Always write the price as the quote shows it, with its decimals:
     `AAPL/BUY/LIMIT/100/209.50`.
@@ -1307,7 +1307,7 @@ simulated market (300 symbols, 100 AI traders by default, with matching
 `s300-sim-N` variants and a `market_sim.yaml`). These special examples have
 no profile or `-nomm` variant. The standard profile shorthands also accept an
 optional trailing `-nomm` (`s<count>-<profile>-nomm`, e.g. `s3-basic-nomm`) to deploy the
-no-market-maker-quotes variant of that same example — the `MARKET_MAKER`
+no-market-maker-quotes variant of that same example: the `MARKET_MAKER`
 gateway is still present so a market maker can connect and quote, but the
 book starts with no seeded `market_maker_quotes` at all, so the very first
 order rests on an empty book instead of matching immediately. See
@@ -1318,7 +1318,7 @@ follows:
 
 | Profile | Gateways | Sessions and schedule | Auxiliary blocks | Risk controls |
 |---|---|---|---|---|
-| basic | 4 (2 `TRADER`, 1 `MARKET_MAKER`, 1 `ADMIN`) | disabled — starts in `CONTINUOUS` | none | engine defaults only |
+| basic | 4 (2 `TRADER`, 1 `MARKET_MAKER`, 1 `ADMIN`) | disabled: starts in `CONTINUOUS` | none | engine defaults only |
 | nominal | 4 (2 `TRADER`, 1 `MARKET_MAKER`, 1 `ADMIN`) | enabled, with a full `schedule` | `post_trade_gateway`, `market_data_gateway`, `api_gateways` (`desk` + `dashboards`) | engine defaults only |
 | complex | 8 (5 `TRADER`, 2 `MARKET_MAKER`, 1 `ADMIN`) | enabled, with a full `schedule` | same as nominal, plus `market_maker_combos` | named `risk_controls` levels and a `circuit_breaker_defaults` ladder |
 
@@ -1357,10 +1357,10 @@ instead.
 
 The two digests answer different questions, and both are checked:
 
-- `source_sha256` — *has the authored file changed since this was built?* Each
+- `source_sha256`: *has the authored file changed since this was built?* Each
   process warns at startup when it has, so an edit you forgot to deploy is
   visible rather than silently ignored.
-- `content_sha256` — *has this file changed since it was built?* Recomputed on
+- `content_sha256`: *has this file changed since it was built?* Recomputed on
   every load. Editing the deployed artifact by hand is refused, naming
   `pm-config-deploy` as the way to make the change properly.
 
@@ -1375,13 +1375,13 @@ If you are running from a Poetry checkout, prefix commands with `poetry run`.
 
 ### Missing-file Behavior
 
-Neither process accepts a config path on the command line — both always read
-the deployed artifact — and they handle a missing artifact differently:
+Neither process accepts a config path on the command line, both always read
+the deployed artifact, and they handle a missing artifact differently:
 
 | Process        | No deployed artifact                     |
 |----------------|-------------------------------------------|
 | `pm-engine`    | Starts unrestricted                        |
-| `pm-scheduler` | Fatal error — refuses to start             |
+| `pm-scheduler` | Fatal error: refuses to start             |
 
 Unrestricted engine mode means there is no symbol allowlist, no gateway
 allowlist, no configured risk levels, no seeded last prices, no seeded
@@ -1398,7 +1398,7 @@ scheduler starts normally and falls back to its built-in default schedule.
 
 `pm-config-show` prints the effective configuration as a terminal dashboard and
 exits. Where `pm-cverifier` answers *is this file correct*, `pm-config-show`
-answers *what does this file actually say* — a question that is surprisingly
+answers *what does this file actually say*: a question that is surprisingly
 hard to answer by reading the YAML, because a deployed config is 800–1500 lines
 of which perhaps 150 are data.
 
@@ -1410,8 +1410,8 @@ pm-config-show -f my_config.yaml     # an authored file, before deploying it
 pm-config-show --format pdf -o exchange.pdf
 ```
 
-With no arguments it reads `<DATA_DIR>/ref_data/engine_config.yaml` — the same
-file [File Location](#file-location) describes — so what you see is what the
+With no arguments it reads `<DATA_DIR>/ref_data/engine_config.yaml`, the same
+file [File Location](#file-location) describes, so what you see is what the
 exchange was configured from. `pm-config-show` is **read-only**: it never writes
 to the configuration or the data directory, and `--output` is the only path it
 ever creates.
@@ -1423,7 +1423,7 @@ cannot be read off the file at all. Three engine sockets and two index sockets
 are compiled into `config.py` and appear nowhere in the YAML; and a gateway
 section present *without* a `port:` key still binds, on its runtime default. The
 ports panel shows all of them together with the process, the function, and where
-the value came from — `fixed`, `env`, `set` or `default` — and flags any port
+the value came from (`fixed`, `env`, `set` or `default`) and flags any port
 claimed twice in red, the same condition `pm-cverifier` reports as `M018`.
 
 **What are the API keys?** They exist to be copied, so a key is never wrapped or
@@ -1493,7 +1493,7 @@ optional columns as they narrow. In round terms:
 At the default density only, the output is also trimmed to fit the window
 height: optional panels are dropped first, then the symbol list is shortened.
 Both trims say so, and name the flag that brings the content back. Passing `-m`
-or `-a` disables height trimming entirely — asking for more information is taken
+or `-a` disables height trimming entirely: asking for more information is taken
 as accepting that you will scroll.
 
 ### Options
@@ -1536,7 +1536,7 @@ pm-config-show --format pdf --all -o operations.pdf     # keys in full
     hand out or print for a class.
 
 
-## Choosing a Starting Point
+## Choosing a starting point
 
 Three real configurations used to be listed here as "minimal", "medium" and
 "fully complex". They are now built up step by step, with every parameter
@@ -1546,7 +1546,7 @@ step that matches the exchange you want to run:
 
 | You want… | Start from | Then add |
 |---|---|---|
-| A matching demo with no scheduler and no liquidity | [Step 1](005-the-configuration-file.md#step-1-the-smallest-working-file) — `symbols`, `participants`, `sessions_enabled: false` | reference prices ([Step 2](005-the-configuration-file.md#step-2-reference-data)) |
+| A matching demo with no scheduler and no liquidity | [Step 1](005-the-configuration-file.md#step-1-the-smallest-working-file): `symbols`, `participants`, `sessions_enabled: false` | reference prices ([Step 2](005-the-configuration-file.md#step-2-reference-data)) |
 | A classroom day with auctions | [Step 3](005-the-configuration-file.md#step-3-the-trading-day) | collars and breakers ([Step 4](005-the-configuration-file.md#step-4-price-protection)) |
 | Books that are never empty | [Step 5](005-the-configuration-file.md#step-5-market-makers-and-seeded-liquidity) | an index ([Step 7](005-the-configuration-file.md#step-7-a-market-index)) |
 | External clients, dashboards, logs | [Step 8](005-the-configuration-file.md#step-8-the-access-points) and [Step 9](005-the-configuration-file.md#step-9-operations-logging-and-health) | — |
@@ -1617,7 +1617,7 @@ Use this checklist when creating a new engine configuration.
     `SYMBOLS` from a gateway.
 
 
-## Startup and Persistence Order
+## Startup and persistence order
 
 The effective engine startup sequence is:
 
@@ -1653,12 +1653,12 @@ rm -f "$EDUMATCHER_DATA_DIR"/gtc_orders.json "$EDUMATCHER_DATA_DIR"/book_stats.j
 ```
 
 
-## Adding or Removing Symbols
+## Adding or removing symbols
 
 Adding a symbol is the configuration equivalent of an **IPO (initial listing)**:
 you define the instrument together with its opening reference price
 (`last_buy_price` / `last_sell_price`), its issued share count
-(`outstanding_shares`), and — when a market maker is configured — its opening
+(`outstanding_shares`), and, when a market maker is configured, its opening
 quote. Those opening values seed the book's last prices and both the collar and
 circuit-breaker references, so the symbol is priced and protected from its very
 first order (see
@@ -1667,7 +1667,7 @@ first order (see
 !!! warning "The symbol universe is fixed at startup"
     `pm-engine` reads `symbols` once, at startup. There is **no** command to
     list a new symbol intra-day. Introducing a symbol always means editing
-    `engine_config.yaml` and restarting the engine — plan the full instrument
+    `engine_config.yaml` and restarting the engine: plan the full instrument
     set before the session, or restart during a maintenance window to add a new
     listing.
 
@@ -1690,7 +1690,7 @@ pm-config-deploy --check engine_config.yaml   # validate and compile, install no
 ```
 
 `pm-cverifier` reports every problem it can find; `pm-config-deploy --check`
-additionally compiles each section with the loader its own process uses. Neither
+also compiles each section with the loader its own process uses. Neither
 changes anything.
 
 For a quick parser check from a source checkout, load the file with the engine's
@@ -1722,20 +1722,20 @@ poetry run pytest tests/test_config_loader.py tests/test_config_extensions.py
 ```
 
 These commands answer *does it load*. To see what a file that loads actually
-says — ports, keys, participants, symbols — use
+says (ports, keys, participants, symbols) use
 [`pm-config-show`](#inspect-configs-with-pm-config-show).
 
 
-## Verifying the Deployed Artifact
+## Verifying the deployed artifact
 
 The compiled artifact carries two independent integrity checks. They answer
 different questions, they fail differently, and confusing them wastes an
-afternoon — so they are described separately here.
+afternoon, so they are described separately here.
 
 | Check | Compares | Severity | Runs |
 |---|---|---|---|
-| **Content digest** | the artifact against *itself* | **error** — the process refuses to start | on every load, in every process |
-| **Source staleness** | the artifact against the authored YAML | **warning** — the process starts anyway | when a process reports its deployment |
+| **Content digest** | the artifact against *itself* | **error**: the process refuses to start | on every load, in every process |
+| **Source staleness** | the artifact against the authored YAML | **warning**: the process starts anyway | when a process reports its deployment |
 
 ### The content digest (an error)
 
@@ -1755,7 +1755,7 @@ build's own type definitions*:
 
 Step 2 is the one that surprises people. A key **absent** from the JSON is
 filled from the dataclass default, and step 3 writes out **every** declared
-field. So what gets hashed is not the file's bytes — it is what those bytes
+field. So what gets hashed is not the file's bytes: it is what those bytes
 mean to *this* build. Adding a configuration field to the code is therefore
 enough to change the digest of an artifact nobody has touched: the key decodes
 to its default and is re-emitted as `"new_field": null`, which the recorded
@@ -1767,7 +1767,7 @@ guesswork: before reporting anything it also hashes the payload *as it sits on
 disk*. If that still matches what was recorded, the file is provably intact and
 only the schema moved.
 
-**Cause 1 — the artifact predates a schema change.** Nothing is wrong with the
+**Cause 1: the artifact predates a schema change.** Nothing is wrong with the
 file; it was compiled by a build that declared a different set of configuration
 fields. Upgrading (or downgrading) EduMatcher across such a change invalidates
 every artifact compiled before it. This is the common cause and it is not a
@@ -1780,7 +1780,7 @@ build declares a different set of configuration fields. Nothing has been
 edited — run pm-config-deploy to recompile it
 ```
 
-**Cause 2 — the deployed `.json` really was edited** after deployment. The
+**Cause 2: the deployed `.json` really was edited** after deployment. The
 payload no longer hashes to what the file itself records:
 
 ```text
@@ -1801,7 +1801,7 @@ silently run a configuration it has misread.
 !!! note "This detects modification, not malice"
     The digest travels inside the file it protects, so anyone who edits the
     payload can recompute it. It proves the artifact is internally consistent,
-    not that it came from a trusted party — that would need a signature over a
+    not that it came from a trusted party: that would need a signature over a
     key the artifact does not carry.
 
 A coarser gate runs *before* the digest: `meta.schema_version` must equal the
@@ -1812,7 +1812,7 @@ which already refuses it loudly and now names the reason.
 
 ### The source staleness check (a warning)
 
-The artifact also records `meta.source_path` and `meta.source_sha256` — where
+The artifact also records `meta.source_path` and `meta.source_sha256`: where
 the YAML was read from, and the SHA-256 of its text (of the main file followed by every file it lists under `include:`, so an edit to an included file counts too). This is the check that
 *does* look at your YAML, and it catches the one failure compiling introduces:
 editing the authored file and forgetting to deploy, so the exchange keeps
@@ -1825,7 +1825,7 @@ exchange is still running the previous one. Run pm-config-deploy to pick up
 the edit.
 ```
 
-It only warns. It also stays silent when the source is unreachable — a
+It only warns. It also stays silent when the source is unreachable: a
 configuration compiled on another machine, or from a file since moved, is not
 evidence of staleness, and warning about it would train you to ignore the
 warning.
@@ -1855,14 +1855,13 @@ print("stale?      :", staleness(cfg) or "no - source matches")
 PY
 ```
 
-Reaching the `recomputed` line at all means the digest check already passed —
-`load_compiled_config()` raises on a mismatch rather than returning a bad
+Reaching the `recomputed` line at all means the digest check already passed: `load_compiled_config()` raises on a mismatch rather than returning a bad
 config, so the two digests can never print differently. The line is there to
 show you the value, not to perform the comparison.
 
 ### Fixing a digest mismatch
 
-Both causes have the same fix — recompile the YAML that is already deployed
+Both causes have the same fix: recompile the YAML that is already deployed
 beside the artifact:
 
 ```bash
@@ -1874,7 +1873,7 @@ Two things to know before reaching for something else:
 - **`pm-config-deploy` has no `--force`.** It takes a positional source path
   and always overwrites. The `--force` you may be thinking of belongs to
   `pm-setup`, where it means "recompile and overwrite an already-deployed
-  configuration" — a different command with a different source.
+  configuration": a different command with a different source.
 - **Do not "fix" it with `--example`** unless you really are on a stock
   example. A deployed configuration generated from an example is identical to
   it *except* for the randomly generated `api_key` values, and redeploying

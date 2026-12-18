@@ -48,7 +48,7 @@ flowchart LR
 |---|---|
 | **`pm-md-gwy`** ([CALF gateway](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md)) | Required for live prices, trades, session state, auctions, halts, indexes, and depth. The terminal can start without it, but it will show `RECONNECTING`/`OFFLINE` until the feed is reachable. |
 | **`pm-api-gwy`** ([API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)) with a read-only API key | Required for charts, previous-close data, index history, and Overview/Movers `Open`/`Volume` columns. Live prices still tick without it. |
-| **`pm-log-srv`** ([Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)) — optional | Used only for operational logs. If it is unavailable, the terminal still starts and writes to stdout or the local failover log directory. |
+| **`pm-log-srv`** ([Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)): optional | Used only for operational logs. If it is unavailable, the terminal still starts and writes to stdout or the local failover log directory. |
 | **Podman ≥ 4** or **Docker ≥ 24** with a Compose plugin | Needed for the recommended container run path. |
 | **Node.js ≥ 20** and **npm ≥ 10** | Needed only for local development without a container. |
 
@@ -59,7 +59,7 @@ only real difference between the ways of running it:
 
 | It needs | For | Without it |
 |---|---|---|
-| `pm-md-gwy` on 5570 | The live CALF feed — prices, depth, trades | The page loads but shows `RECONNECTING` |
+| `pm-md-gwy` on 5570 | The live CALF feed: prices, depth, trades | The page loads but shows `RECONNECTING` |
 | `pm-api-gwy` on 8081, plus a read-only API key | Charts, previous close, historical index data | Live prices tick; history panels stay empty |
 | `pm-log-srv` on 5600 *(optional)* | Sending the bridge's own logs to the central log server | The bridge writes a fallback log to `./logs` |
 
@@ -92,15 +92,15 @@ the [order book viewer](../../participant-guide/part-6-front-ends/030-order-book
 
 There are no addresses to configure because every container shares one
 Compose network, on which the exchange answers to the hostname `edumatcher`.
-The API key is the one part that cannot be a fixed default — it is generated
-per engine configuration — so `up-all` reads it from the deployed
+The API key is the one part that cannot be a fixed default, it is generated
+per engine configuration, so `up-all` reads it from the deployed
 configuration and injects it. See
 [Where the read-only API key comes from](#where-the-read-only-api-key-comes-from)
 and [Installation](010-installation.md).
 
 ### This app alone, in a container
 
-Use this when the exchange is running somewhere else — another machine, a VM,
+Use this when the exchange is running somewhere else: another machine, a VM,
 or as processes on your host. From `web-apps/terminal-gui/`:
 
 ```bash
@@ -123,7 +123,7 @@ Otherwise `make up` reads it from the deployed configuration
 credential with `gateway_id: null` (the `dashboards` instance is preferred when
 several carry one). It prints which instance and port the key came from, and
 warns when `API_GATEWAY_URL` points at a different port. When there is no key to
-be found it warns and starts anyway — the live feed needs no key, only the
+be found it warns and starts anyway: the live feed needs no key, only the
 history panels do. Pass the key explicitly when the exchange runs on another
 machine or in a VM, since the look-up reads this host's data directory.
 
@@ -142,7 +142,7 @@ make up
     `API_GATEWAY_URL` must point at the `dashboards` instance. The read-only
     credential (`gateway_id: null`) is issued there; `desk` on 8080 will reject
     it, and the symptom is a live book with empty charts. The compose file
-    already defaults to `:8081` — keep the port when you change the host.
+    already defaults to `:8081`: keep the port when you change the host.
 
 If port 8090 is taken, move the *host* side of it. Pick something outside
 8090–8097, which the other applications use:
@@ -183,7 +183,7 @@ requirements are:
 | Exchange-side item | What to check |
 |---|---|
 | `pm-md-gwy` | It normally binds to `0.0.0.0:5570`, so no application change is needed unless your config deliberately set `market_data_gateway.bind_address` to `127.0.0.1`. The display server must be able to open TCP `5570` on the exchange host. |
-| `pm-api-gwy` | It binds `0.0.0.0` by default, so no application change is needed unless your configuration deliberately narrows `api_gateways.<name>.host`. The display server must reach the instance that issues the **read-only** credential — the `dashboards` instance, HTTP `8081` in the bundled configurations, not `desk` on 8080. |
+| `pm-api-gwy` | It binds `0.0.0.0` by default, so no application change is needed unless your configuration deliberately narrows `api_gateways.<name>.host`. The display server must reach the instance that issues the **read-only** credential: the `dashboards` instance, HTTP `8081` in the bundled configurations, not `desk` on 8080. |
 | API key | Create or reuse a read-only `pm-api-gwy` key with `gateway_id: null`; TapeDeck only needs history reads and never sends the key to browsers. |
 | `pm-log-srv` | Optional. If you want centralized terminal logs, make TCP `5600` reachable and set `LOG_SRV_HOST` on the display server. If not, set `LOG_SRV_ENABLED=false` or let the container write its fallback log to `./logs`. |
 | Firewall / routing | Open only the ports the display server actually needs: TCP `5570` for CALF, TCP `8081` for history, and optionally TCP `5600` for logs. Browsers only need access to the display server's `8090` port, not to the exchange gateways. |
@@ -218,8 +218,8 @@ podman run -d --name terminal-gui \
   ghcr.io/johan162/edumatcher-terminal-gui:<VERSION>
 ```
 
-Use the image name you pulled or loaded — a loaded tarball is named
-`edumatcher-terminal-gui:<VERSION>` — and `docker` instead of `podman` if that
+Use the image name you pulled or loaded, a loaded tarball is named
+`edumatcher-terminal-gui:<VERSION>`, and `docker` instead of `podman` if that
 is your container runtime. If
 centralized logging is available, replace `LOG_SRV_ENABLED=false` with:
 
@@ -248,7 +248,7 @@ Open **<http://localhost:8190>**. You do not talk to the bridge directly:
 `127.0.0.1:5190`, so the browser sees a single origin.
 
 The bridge's own connect targets all default to `127.0.0.1`, which is exactly
-where the container stack publishes its ports — so `make up-all` in
+where the container stack publishes its ports, so `make up-all` in
 `deployment/docker` plus `make dev` here works with no configuration beyond the
 API key. `make dev-env GUI=terminal-gui` in `deployment/docker` prints the two
 values that cannot be defaulted:
@@ -264,8 +264,8 @@ make dev
     for `make dev`, whose bridge runs on your own machine. It is wrong for a
     **container** started later from the same shell: Compose hands the
     exported `API_GATEWAY_URL` to the container, where `127.0.0.1` is the
-    container itself. The app's own `make up` in `web-apps/terminal-gui` — or
-    `make up` in `web-apps/` without `VM_BACKEND_IP` — then starts a bridge
+    container itself. The app's own `make up` in `web-apps/terminal-gui`, or
+    `make up` in `web-apps/` without `VM_BACKEND_IP`, then starts a bridge
     that cannot reach `pm-api-gwy`: live prices still tick, but the charts, previous close and Open/Volume columns stay empty, and the bridge log shows the history requests to `127.0.0.1:8081` failing. The exported key also takes
     precedence over `make up`'s own look-up, and is stale once the exchange
     runs another configuration.
@@ -301,7 +301,7 @@ configuration, and every start path looks it up and hands it to the bridge.
 `--api-gateway-readonly-key` option adds one extra credential to the
 `dashboards` API gateway instance (port 8081), with `gateway_id: null` and a
 randomly generated key. Every bundled example configuration was generated with
-that option (see its `mkrefdata.sh`), so each carries one — and each a
+that option (see its `mkrefdata.sh`), so each carries one, and each a
 different one. In `docs/examples/ref_data/s1-basic-setup/engine_config.yaml`:
 
 ```yaml
@@ -324,27 +324,26 @@ fills that variable from the deployed configuration:
 
 | Start path | How it finds the key |
 |---|---|
-| `make up-all` / `./edumatcher.sh start` | Starts the exchange first and waits for its configuration to be deployed, then reads `/data/ref_data/engine_config.json` inside the exchange container. It exports the key as `PM_TERMINAL_API_KEY` and sets `API_GATEWAY_URL=http://edumatcher:<that instance's port>`, and only then starts the web applications — which is why the whole-stack start runs in two phases |
+| `make up-all` / `./edumatcher.sh start` | Starts the exchange first and waits for its configuration to be deployed, then reads `/data/ref_data/engine_config.json` inside the exchange container. It exports the key as `PM_TERMINAL_API_KEY` and sets `API_GATEWAY_URL=http://edumatcher:<that instance's port>`, and only then starts the web applications, which is why the whole-stack start runs in two phases |
 | `make up` in `web-apps/terminal-gui` | Reads `$EDUMATCHER_DATA_DIR/ref_data/engine_config.json` on this host. A `PM_TERMINAL_API_KEY` you set yourself always wins |
 | `make dev-env GUI=terminal-gui` | Reads the key from the running exchange container and prints it as an `export` line for `make dev` |
 
 All three pick the first enabled gateway instance, in name order, that carries a
-credential with `gateway_id: null` — so `dashboards` is preferred over `desk`
-when both have one — and take that instance's port along with the key.
+credential with `gateway_id: null`, so `dashboards` is preferred over `desk`
+when both have one, and take that instance's port along with the key.
 
 **Why this is acceptable.** A read-only key is not a secret that grants
-anything worth protecting: it reads only public data — reference data, the
-market-data stream and history — and can neither place nor see orders. It still
+anything worth protecting: it reads only public data (reference data, the
+market-data stream and history) and can neither place nor see orders. It still
 never reaches the browser; only the bridge holds it.
 
 **A configuration without one.** A configuration you built yourself may have no
 `gateway_id: null` credential. TapeDeck then still starts, with a warning: live
 prices work, because they come from `pm-md-gwy` and need no key, but the charts,
 previous close and Open/Volume columns stay empty. To fix it, add a credential
-with `gateway_id: null` to the `dashboards` instance — in the
+with `gateway_id: null` to the `dashboards` instance (in the
 [Configuration GUI](../part-2-configure/030-config-gui.md)'s gateway settings, by hand in
-`engine_config.yaml`, or by regenerating with `--api-gateway-readonly-key` —
-and redeploy.
+`engine_config.yaml`, or by regenerating with `--api-gateway-readonly-key`) and redeploy.
 
 !!! note "Switching configuration changes the key"
     Because every configuration has its own key, a key copied from one
@@ -372,8 +371,8 @@ default host names, `CALF_HOST`, `API_GATEWAY_URL`, and `LOG_SRV_HOST`.
 | `CALF_CLIENT_ID` | `pm-terminal-bridge` | CALF `HELLO.CLIENT` |
 | `CALF_PING_INTERVAL_SEC` | `60` | Keepalive; belt-and-braces now that the gateway's idle timer honours outbound traffic too |
 | `INDEX_IDS` | — | Comma-separated index ids to subscribe to (CALF has no "list the indexes" request) |
-| `API_GATEWAY_URL` | `http://host.docker.internal:8081` | `pm-api-gwy`, **the `dashboards` instance** — the read-only key is not valid on `desk` (8080). Use `host.containers.internal` for Podman. In the whole-stack path this is `http://edumatcher:8081`, set for you. |
-| `PM_TERMINAL_API_KEY` | — | Read-only (`gateway_id: null`) key, history reads only — never sent to the browser |
+| `API_GATEWAY_URL` | `http://host.docker.internal:8081` | `pm-api-gwy`, **the `dashboards` instance**: the read-only key is not valid on `desk` (8080). Use `host.containers.internal` for Podman. In the whole-stack path this is `http://edumatcher:8081`, set for you. |
+| `PM_TERMINAL_API_KEY` | — | Read-only (`gateway_id: null`) key, history reads only: never sent to the browser |
 | `LOG_SRV_ENABLED` | `true` | `false` skips even the startup probe |
 | `LOG_SRV_HOST` / `LOG_SRV_PORT` | `host.docker.internal` / `5600` | `pm-log-srv`; use `host.containers.internal` for Podman if needed. |
 | `LOG_SRV_CLIENT_ID` | `pm-terminal-bridge` | Name the bridge registers with at the log server |
@@ -391,15 +390,15 @@ default host names, `CALF_HOST`, `API_GATEWAY_URL`, and `LOG_SRV_HOST`.
 | Every screen shows the red "Disconnected from pm-terminal-bridge" banner | The browser's own WebSocket to the bridge is down | Confirm the bridge process is running and reachable at `HOST:PORT`; check the browser console for the WS connection error |
 | Connection indicator shows `RECONNECTING` and never returns to `LIVE` | The bridge cannot reach `pm-md-gwy` | Confirm `CALF_HOST`/`CALF_PORT` point at a running gateway, and that nothing (e.g. a firewall) blocks that TCP connection from the bridge's host |
 | Charts and Open/Volume columns are empty or show an "unavailable" banner, but live prices still tick | The bridge cannot reach `pm-api-gwy`, or `PM_TERMINAL_API_KEY` is missing/invalid | Check the bridge's startup log for a `PM_TERMINAL_API_KEY is unset` warning; confirm `API_GATEWAY_URL` is correct and the key is a valid read-only history key |
-| A container started with `make up` shows live prices but no history, and its log shows requests to `127.0.0.1:8081` failing | `API_GATEWAY_URL=http://127.0.0.1:8081` was left in the shell by `eval "$(make dev-env …)"` | `unset API_GATEWAY_URL PM_TERMINAL_API_KEY` and run `make up` again — see [Local development](040-deploying-tapedeck.md#local-development) |
+| A container started with `make up` shows live prices but no history, and its log shows requests to `127.0.0.1:8081` failing | `API_GATEWAY_URL=http://127.0.0.1:8081` was left in the shell by `eval "$(make dev-env …)"` | `unset API_GATEWAY_URL PM_TERMINAL_API_KEY` and run `make up` again: see [Local development](040-deploying-tapedeck.md#local-development) |
 | Index tab shows "This exchange has no index configured" | Expected, not an error, when no index is configured for this exchange | Set `INDEX_IDS` if an index should be shown |
-| A tape gap marker appears | The bridge's CALF connection dropped for long enough that the gateway's replay window rolled past the missed trades | Expected behavior under a real disconnect — see [Trade Tape](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md#trade-tape-time-sales); not itself a bug to fix |
+| A tape gap marker appears | The bridge's CALF connection dropped for long enough that the gateway's replay window rolled past the missed trades | Expected behavior under a real disconnect: see [Trade Tape](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md#trade-tape-time-sales); not itself a bug to fix |
 | Prices render to the wrong number of decimal places | The connected `pm-md-gwy` predates the `REF=` per-symbol precision field | Upgrade the gateway; TapeDeck falls back to two decimal places when `REF=` is absent, which is a compatibility fallback, not a defect in TapeDeck |
 
 
 ## See also
 
-- [Trader Information Terminal — "TapeDeck"](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md) — the screens and how to read them
-- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md) — the feed the bridge reads
-- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the history endpoints and the read-only key
-- [Installation](010-installation.md) — the container stack and `.env`
+- [Trader Information Terminal — "TapeDeck"](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md): the screens and how to read them
+- [Market Data Feed (CALF)](../../operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md): the feed the bridge reads
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md): the history endpoints and the read-only key
+- [Installation](010-installation.md): the container stack and `.env`

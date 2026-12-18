@@ -105,6 +105,7 @@ nav:
       - "The Browser Applications": books/quick-start/part-1-see-it-run/040-the-browser-applications.md
     - "Part II: Next steps":
       - "Run a Trading Session": books/quick-start/part-2-next-steps/010-run-a-trading-session.md
+      - "A Market That Trades Itself": books/quick-start/part-2-next-steps/015-a-market-that-trades-itself.md
       - "Your Own Configuration": books/quick-start/part-2-next-steps/020-your-own-configuration.md
       - "Choose Your Next Book": books/quick-start/part-2-next-steps/030-choose-your-book.md
     - "When Something Does Not Work": books/quick-start/90-backmatter/020-when-something-does-not-work.md
@@ -133,7 +134,7 @@ nav:
       - "Positions and P&L": books/participant-guide/part-5-positions-and-results/010-positions-and-pnl.md
       - "Your End-of-Day Statement": books/participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md
     - "Part VI: Front-ends":
-      - "Trader Information Terminal — \"TapeDeck\" (`pm-terminal`)": books/participant-guide/part-6-front-ends/010-trading-info-terminal.md
+      - "Trader Information Terminal: \"TapeDeck\" (`pm-terminal`)": books/participant-guide/part-6-front-ends/010-trading-info-terminal.md
       - "Trading GUI (`pm-trading-ui`)": books/participant-guide/part-6-front-ends/020-trading-platform-gui.md
       - "Order Book Viewer (`pm-book`)": books/participant-guide/part-6-front-ends/030-order-book-gui.md
       - "Clearing GUI (`pm-clearing-ui`)": books/participant-guide/part-6-front-ends/040-clearing-gui.md
@@ -173,14 +174,14 @@ nav:
   - "Operator's Guide, Volume 3: Gateways, Audit and Recovery":
     - "How to Use This Book": books/operator-gateways-and-recovery/00-front/010-how-to-use-this-book.md
     - "Part I: Gateways":
-      - "ALF Gateway — Order Entry": books/operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md
-      - "BALF Gateway — Binary Order Entry": books/operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md
-      - "CALF Gateway — Market Data": books/operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md
-      - "RALF Gateway — Post-Trade Dissemination": books/operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md
+      - "ALF Gateway: Order Entry": books/operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md
+      - "BALF Gateway: Binary Order Entry": books/operator-gateways-and-recovery/part-1-gateways/020-balf-gateway.md
+      - "CALF Gateway: Market Data": books/operator-gateways-and-recovery/part-1-gateways/030-calf-gateway.md
+      - "RALF Gateway: Post-Trade Dissemination": books/operator-gateways-and-recovery/part-1-gateways/040-ralf-gateway.md
       - "API Gateway (REST/WebSocket)": books/operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md
       - "DC1 Drop-Copy Gateway (`pm-dc-gwy`)": books/operator-gateways-and-recovery/part-1-gateways/060-drop-copy-gateway.md
     - "Part II: Observe and recover":
-      - "Persistence — Data Across Trading Sessions": books/operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md
+      - "Persistence: Data Across Trading Sessions": books/operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md
       - "Audit Trail": books/operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md
       - "Audit Replay (pm-audit-replay)": books/operator-gateways-and-recovery/part-2-observe-and-recover/030-audit-replay.md
       - "Answering a Dispute": books/operator-gateways-and-recovery/part-2-observe-and-recover/035-answering-a-dispute.md
@@ -315,12 +316,12 @@ nav:
       - "How the AI Traders Decide": books/participant-guide/part-4-automated-trading/020-how-the-bots-decide/
       - "Tuning the Traders": books/ai-traders/part-2-how-it-works/060-tuning-the-traders.md
     - "Part III: Run it":
+      - "The Simulation Container": books/ai-traders/part-3-run-it/110-the-simulation-container.md
+      - "Accelerated Time": books/ai-traders/part-3-run-it/120-accelerated-time.md
+      - "A Complete Set-up by Hand": books/ai-traders/part-3-run-it/100-a-complete-setup-by-hand.md
       - "AI Traders": books/participant-guide/part-4-automated-trading/010-ai-traders/
       - "Running the AI-Trader Swarm": books/operator-setup/part-3-run/030-ai-trader-swarm/
       - "The Market Model (`pm-market-sim`)": books/operator-market/part-2-measure-and-close/090-market-model/
-      - "A Complete Set-up by Hand": books/ai-traders/part-3-run-it/100-a-complete-setup-by-hand.md
-      - "The Simulation Container": books/ai-traders/part-3-run-it/110-the-simulation-container.md
-      - "Accelerated Time": books/ai-traders/part-3-run-it/120-accelerated-time.md
     - "Part IV: Watch and teach":
       - "Watching the Market": books/ai-traders/part-4-watch-and-teach/130-watching-the-market.md
       - "AI Traders & News": books/training-guide/140-ai-traders/

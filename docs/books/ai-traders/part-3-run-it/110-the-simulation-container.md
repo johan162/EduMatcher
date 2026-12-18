@@ -19,9 +19,9 @@
 | `ghcr.io/johan162/edumatcher` | The exchange. Starts the `s10-basic` example with the `default` profile unless told otherwise |
 | `ghcr.io/johan162/edumatcher-ai-sim` | The same image with different defaults: the `s300-sim` example, the `ai-sim` profile, Stockholm time, dead processes restarted |
 
-Both are built from the same `Dockerfile` (`deployment/docker/`) — the
+Both are built from the same `Dockerfile` (`deployment/docker/`; the
 simulation is its last stage, a handful of environment variables on top of
-the exchange — and published together with every release, for `amd64` and
+the exchange) and published together with every release, for `amd64` and
 `arm64`, tagged with the release version and `latest`. Nothing in the
 simulation image is a fork: every program in it is the ordinary
 `edumatcher` package.
@@ -40,7 +40,7 @@ ENV EM_CONFIG=s300-sim \
 
 The image's entry point (`entrypoint.sh`) does five things:
 
-1. **Deploys the configuration** into `/data` — the `EM_CONFIG` example, or
+1. **Deploys the configuration** into `/data`, the `EM_CONFIG` example, or
    your own file if `EM_CONFIG_FILE` is set. On later starts it keeps what is
    deployed, unless `EM_CONFIG` names a different example than last time.
 2. **Sets the clock**: with `EM_SPEED` other than 1, or `EM_START`, it
@@ -48,7 +48,7 @@ The image's entry point (`entrypoint.sh`) does five things:
    `EDUMATCHER_SCHEDULER_START`).
 3. **Starts the profile** with `pm-opctl-cli start ai-sim`. The profile's
    scheduler runs `pm-eod run --pending` half a minute after every close, so
-   each simulated day is settled and written up on its own — see
+   each simulated day is settled and written up on its own, see
    [End of day](#end-of-day) below.
 4. **Watches it**: once a minute it restarts any process of the profile that
    has died (it only looks for a running process; it does not connect to the
@@ -65,12 +65,12 @@ The image's entry point (`entrypoint.sh`) does five things:
    process of the profile, which takes up to a minute.
 
 The image's health check asks whether the engine accepts connections, so
-`docker ps` shows `healthy` once the exchange is up — whether or not the
+`docker ps` shows `healthy` once the exchange is up, whether or not the
 market is open.
 
 ## `compose.ai-sim.yaml`
 
-The compose file runs six containers in one compose project,
+The compose file runs eight containers in one compose project,
 `edumatcher-sim`:
 
 | Container | Image | Host port | |
@@ -89,7 +89,7 @@ The GUIs reach the exchange over the compose network, at the host name
 programs. The GUIs that read market history use the example's read-only API
 key, which the compose file already knows.
 
-There are two copies of this file, and they describe the same six
+There are two copies of this file, and they describe the same eight
 containers:
 
 | | |
@@ -245,10 +245,10 @@ compose file (the installer writes one) or on the command line, as in
 |---|---|---|
 | `EM_SPEED` | `1` | How many times faster than real time the trading calendar runs ([Accelerated Time](120-accelerated-time.md)) |
 | `EM_START` | — | Where an accelerated calendar starts, local time, e.g. `2026-11-02T08:55` |
-| `TZ` | `Europe/Stockholm` | The time zone of the trading hours |
+| `TZ` | `Europe/Stockholm` | The container's clock, for `date` and the times printed in logs. The trading hours do not follow it: they are in the configuration's `locale.session_timezone` (`Europe/Stockholm` in `s300-sim`) |
 | `EM_NUM_TRADERS` | `100` | AI-trader count for the bundled simulation. Choose 100, 150, 200, 250 or 300 |
 | `EM_CONFIG_FILE` | — | Your own engine configuration, as a path inside the container (below) |
-| `EM_VERSION` | `latest` | Which release of all six images to run, e.g. `0.51.0` |
+| `EM_VERSION` | `latest` | Which release of all eight images to run, e.g. `0.92.0`. The installer pins the release it installed |
 | `GHCR_OWNER` | `johan162` | Whose published images to pull |
 | `BIND_ADDR` | `127.0.0.1` | Which host interface the ports are published on |
 | `TERMINAL_GUI_PORT`, `LOG_GUI_PORT`, `TRADER_GUI_PORT`, `BOOK_GUI_PORT`, `DASH_GUI_PORT`, `CLEARING_GUI_PORT`, `AUDIT_GUI_PORT` | 8090, 8091, 8093, 8094, 8095, 8096, 8097 | Host ports of the GUIs |
@@ -347,7 +347,7 @@ From the install directory (`cd ~/.edumatcher-sim`):
 | Remove it | `./edumatcher.sh uninstall` (`--data` to delete the data too) |
 
 The script is a wrapper around `docker compose` and `docker exec`; anything it
-does you can do by hand — `docker compose -f compose.ai-sim.yaml up -d`,
+does you can do by hand: `docker compose -f compose.ai-sim.yaml up -d`,
 `docker exec edumatcher-sim pm-opctl-cli list --no-restart`,
 `docker logs -f edumatcher-sim`.
 
@@ -381,7 +381,7 @@ configuration of your own runs the default swarm of 100 AI traders
 (`AI001`–`AI100`), whatever count the bundled simulation used, so it must
 register at least those participants. To run more, change the swarm in the
 process profile (below). If the configuration is refused, the container log
-says why (`./edumatcher.sh logs edumatcher`) — check it first with
+says why (`./edumatcher.sh logs edumatcher`). Check it first with
 `./edumatcher.sh shell pm-cverifier /config/engine_config.yaml`.
 
 A deployed configuration stays deployed: clearing `EM_CONFIG_FILE` alone does
@@ -409,6 +409,13 @@ change the `ai-sim` profile's `ai-swarm` command to
 `emo-config.yaml` to go back to the built-in profiles (and get the profiles
 of a newer release after an upgrade).
 
+!!! warning "`init` freezes the trader count"
+    `emo-config.yaml` names one swarm file, the one for the trader count
+    when you ran `init`. A later `./edumatcher.sh traders 300` deploys the
+    configuration for 300 traders but still starts the swarm named in
+    `emo-config.yaml`. Change the trader count first, then run `init`; or
+    edit the `--swarm` path to the `swarm-300.yaml` beside `swarm.yaml`.
+
 [Tuning the Traders](../part-2-how-it-works/060-tuning-the-traders.md) says
 what to change.
 
@@ -426,24 +433,27 @@ can reach the exchange. To let students in from the local network, set
   web ports if the network is not yours.
 - **Mind the order gateways.** The API (8080) checks a key; the order
   gateways (5560, 5565) identify a participant by its ID alone, so anyone who
-  reaches them can log on as any participant — an AI trader included, which
+  reaches them can log on as any participant, an AI trader included, which
   then loses its session. Publish them only on a network you trust, or take
   their lines out of the compose file's `ports` and let students trade
   through the API and trader-gui.
 
 ## Resources
 
-Measured on a 2-vCPU Linux machine, at real speed during continuous trading
-(see [Running It for Weeks](../part-4-watch-and-teach/150-running-it-for-weeks.md)
-for the details and for disk):
+Measured in seven-hour container soaks of release 0.86.2 at `EM_SPEED=24`
+(seven trading days, so the market was open most of the time), sampled once
+a minute; see [Running It for Weeks](../part-4-watch-and-teach/150-running-it-for-weeks.md)
+for disk:
 
-| | |
-|---|---|
-| CPU, whole exchange | about half of one core while the market is open; almost nothing while it is closed |
-| Memory | about 1 GB for the exchange container (the sum of the processes' resident memory), flat over the day |
-| Busiest processes | `pm-engine` and the two API gateways together, a tenth of a core each; then `pm-stats`, `pm-audit`, the swarm worker, `pm-alf-gwy` and `pm-mm-bot`, about a twentieth each |
+| AI traders | CPU, exchange container, average / peak | Memory, average / peak |
+|---|---|---|
+| 100 (default, budget 156) | about 1.2 cores / 3.6 cores | about 2.3 / 2.8 GB |
+| 300 (budget 400) | about 1.9 cores / 5.2 cores | about 4.2 / 5.0 GB |
 
-A laptop that runs a browser comfortably runs the simulation.
+The peaks come at the open, when the traders send several times their budget
+for a few minutes. While the market is closed the exchange uses almost no
+CPU. A two-core machine with 4 GB of free memory runs the default 100
+traders; for 300, use four cores or more and 8 GB.
 
 ## Upgrading
 

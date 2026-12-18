@@ -1,7 +1,7 @@
 # Risk Controls, Protecting the Market
 
 
-An exchange has a duty not just to its participants but to market stability as a whole. The risk controls described in this chapter exist because markets can go very wrong, very fast.
+An exchange has a duty to its participants and to market stability as a whole. The risk controls described in this chapter exist because markets can go very wrong, very fast.
 
 ## Circuit Breakers
 
@@ -19,13 +19,13 @@ The circuit breaker introduces its own small state machine within the trading se
 
 Note that this is a sub-machine nested within the full trading session state machine (which is described in Part II). A halt can occur multiple times during a single session; each time the circuit breaker trips in CONTINUOUS, the session cycles through HALTED → RESUMPTION_AUCTION → CONTINUOUS before continuing.
 
-## How Should Halt Duration Be Chosen?
+## How should halt duration be chosen?
 
 There is no general rule that halt duration should rise in proportion to the size of the price move. Different controls have different goals. US market-wide circuit breakers use escalating index thresholds and, at the most severe level, close trading for the day; a US LULD trading pause is normally a fixed five minutes, regardless of how far the quote moved. European venues set instrument- and market-specific interruption and auction rules. The choice balances time for participants to respond, continued access to trading, and the risk that a scheduled reopening creates another rush of orders.
 
 **A fixed pause** is predictable and can be followed by a scheduled reopening. **An auction with extensions** gives orders more time to arrive when the proposed reopening price remains outside a venue's range, but the exact reopening time may be uncertain. Other rules use longer pauses for more severe market-wide events or end the session altogether. Margin calls and clearing risk are managed under separate clearing-house rules; a trading pause does not itself calculate or collect margin.
 
-## Tiered Thresholds and Durations: How Major Markets Actually Work
+## Tiered thresholds and durations: how major markets actually work
 
 **US market-wide circuit breakers (S&P 500 index)**
 
@@ -69,7 +69,7 @@ Each halt lasted the mandatory 15 minutes. Trading resumed through reopening pro
 
 Several operational characteristics of these events are worth noting for exchange system developers:
 
-**Level 2 was not triggered**, even though the Dow Jones Industrial Average fell about 13% on March 16. The market-wide circuit breakers use the **S&P 500**, not the Dow. The S&P 500's intraday low was 2,380.94, about 12.2% below the previous close of 2,711.02, short of the 13% threshold [FRED; S&P 500 intraday data]. Every level is measured from the *previous day's close*: the reference does not reset after a Level 1 halt. (A Level 1 or Level 2 halt can occur only once per day; after a Level 1 halt, only a 13% decline can halt trading again that day.) For a developer this is a reminder to implement exactly what the rule says: which index, which reference price, and which percentage.
+**Level 2 was not triggered**, even though the Dow Jones Industrial Average fell about 13% on March 16. The market-wide circuit breakers use the **S&P 500**, not the Dow. The S&P 500's intraday low was 2,380.94, about 12.2% below the previous close of 2,711.02, short of the 13% threshold [FRED; S&P 500 intraday data]. Every level is measured from the *previous day's close*: the reference does not reset after a Level 1 halt. (A Level 1 or Level 2 halt can occur only once per day; after a Level 1 halt, only a 13% decline can halt trading again that day.) For a developer implement exactly what the rule says: which index, which reference price, and which percentage.
 
 **Market-wide circuit breakers do not apply before 9:30am.** The March 16 halt triggered at the opening, after CME equity-index futures had also reached their own limit overnight. Futures and cash-equity circuit breakers are distinct systems: the equity rule applies during the regular session, while pre-market stock trading and futures trading have separate venue rules and protections.
 
@@ -92,7 +92,7 @@ The **narrow gap between thresholds** (5% and 7%) was widely criticised. Once th
 
 JPX (Japan Exchange Group) uses **daily price limits** for domestic shares: the allowed price range is set from a reference price, generally the previous close, and depends on the security's price. If the price reaches a limit, orders and trades can continue at the limit price, but not beyond it. This is a continuing constraint rather than a timed halt. For shares, TSE generally broadens the limit from the third business day when qualifying limit-price conditions occur on two consecutive days; the conditions concern trading activity and closing-auction outcomes, not simply two closes at the limit [JPX, *Daily Price Limits*]. The mechanics differ from both an auction interruption and a US LULD pause.
 
-## Design Implications for Exchange System Developers
+## Design implications for exchange system developers
 
 A well-designed circuit breaker subsystem is not a single boolean "halt or not halt." It is a configurable, multi-tier system with the following parameters per instrument (or instrument group):
 
@@ -111,7 +111,7 @@ These parameters should be explicit, versioned and available to the matching sys
 
 
 
-## Price Collars (Collar Bands)
+## Price collars (collar bands)
 
 **Price collars** are venue-specific protections that compare a price or quote with a reference value. Depending on the market design, an out-of-range order may be rejected, become non-executable, or trigger a volatility interruption. The reference and band may be set per instrument or instrument group; a volatile small-cap stock may have a wider band than a large, liquid one on the same venue.
 
@@ -205,7 +205,7 @@ Activating a kill switch may block new orders until an authorised user or exchan
 
 Regulations require risk controls, and European rules require investment firms and trading venues to be able to cancel unexecuted orders in defined circumstances. The US Market Access Rule (Rule 15c3-5) requires broker-dealers with market access to maintain financial and regulatory risk-management controls. These requirements do **not** make one particular exchange feature, scope, reconnect workflow or label mandatory everywhere. A dedicated kill switch is one way firms and venues implement emergency controls; its operation and testing requirements depend on the applicable rules and venue [MiFID II Articles 17 and 48; Commission Delegated Regulation (EU) 2017/584; Exchange Act Rule 15c3-5].
 
-## Mass Cancel, Not the Same as a Kill Switch
+## Mass cancel, not the same as a kill switch
 
 These two mechanisms are frequently confused because they both result in orders being cancelled. They serve entirely different purposes and have entirely different consequences for the participant.
 

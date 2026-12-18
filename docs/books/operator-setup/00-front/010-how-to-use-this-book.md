@@ -35,21 +35,18 @@ If you are preparing to run EduMatcher for a class, this route covers what
 you need. Steps 1–3 and 5 are in this volume; steps 4 and 6 are in
 [Volume 2](../../operator-market/00-front/010-how-to-use-this-book.md).
 
-1. [Installation](../part-1-install-and-deploy/010-installation.md) — pick the
+1. [Installation](../part-1-install-and-deploy/010-installation.md): pick the
    mode that suits your room; the container mode is the usual choice.
 2. [The Configuration Workflow](../part-2-configure/010-the-configuration-workflow.md)
-   and [Example Engine Configs](../part-2-configure/040-example-configs.md) —
-   choose or build the market your students will trade.
-3. [Running the Exchange](../part-3-run/010-running-the-exchange.md) — start
+   and [Example Engine Configs](../part-2-configure/040-example-configs.md): choose or build the market your students will trade.
+3. [Running the Exchange](../part-3-run/010-running-the-exchange.md): start
    it, check it, and know what to do when a process fails.
 4. [Session Scheduling and Auctions](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md)
-   and [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — run the
+   and [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): run the
    trading day and keep it orderly.
-5. [The Admin Console and Exchange Commands](../part-3-run/020-admin-console-and-commands.md)
-   — halt a symbol, cancel orders, disconnect a participant.
+5. [The Admin Console and Exchange Commands](../part-3-run/020-admin-console-and-commands.md): halt a symbol, cancel orders, disconnect a participant.
 6. [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
-   and the [Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md)
-   — show the class what happened.
+   and the [Log Operator Console](../../operator-gateways-and-recovery/part-2-observe-and-recover/050-log-console.md): show the class what happened.
 
 The [Training Guide](../../training-guide/index.md), chapters 00–19, is the
 companion set of exercises for the same material.

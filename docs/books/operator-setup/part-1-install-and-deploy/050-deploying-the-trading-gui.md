@@ -19,8 +19,8 @@ specification is `docs-design/EduMatcher-Trading-GUI.md`; it is served on port
 
 | Requirement | Notes |
 |---|---|
-| **`pm-api-gwy`** ([API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)) | Required — this is the only upstream service the Trading GUI talks to. It must be reachable on `localhost:8080` (or wherever `VITE_API_BASE`/`API_PROXY_TARGET` points). |
-| **`pm-engine`** | Required indirectly — `pm-api-gwy` authenticates your gateway against it at login, so a running gateway with a stopped engine still fails login. |
+| **`pm-api-gwy`** ([API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)) | Required: this is the only upstream service the Trading GUI talks to. It must be reachable on `localhost:8080` (or wherever `VITE_API_BASE`/`API_PROXY_TARGET` points). |
+| **`pm-engine`** | Required indirectly: `pm-api-gwy` authenticates your gateway against it at login, so a running gateway with a stopped engine still fails login. |
 | An API key bound to a `TRADER`, `MARKET_MAKER`, or `ADMIN` gateway identity | Defined under `api_gateways.<name>.credentials` in `engine_config.yaml`. See [Logging in](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md#logging-in) below. |
 | **Podman ≥ 4** or **Docker ≥ 24** with a Compose plugin | Needed for the container run path. |
 | **Node.js ≥ 22 (LTS)** and npm | Needed only for local development or serving the production bundle without a container. |
@@ -34,8 +34,8 @@ doing. If you are not sure, use the first.
 
 | | What it is | Open | Use it when |
 |---|---|---|---|
-| **The whole stack** | The exchange and the seven web applications started by default (`terminal-gui`, `log-gui`, `trader-gui`, `book-gui`, `dash-gui`, `clearing-gui`, `audit-gui`) — an eighth, `config-gui`, is opt-in (`CONFIG_GUI=1`) since it talks to no exchange — together as containers | <http://localhost:8093> | You want a working system. This is almost always the right answer |
-| **This app alone, in a container** | Just the Trading GUI, pointed at an exchange you started some other way | <http://localhost:8093> | The exchange runs elsewhere — another machine, a VM, a host install |
+| **The whole stack** | The exchange and the seven web applications started by default (`terminal-gui`, `log-gui`, `trader-gui`, `book-gui`, `dash-gui`, `clearing-gui`, `audit-gui`) (an eighth, `config-gui`, is opt-in (`CONFIG_GUI=1`) since it talks to no exchange) together as containers | <http://localhost:8093> | You want a working system. This is almost always the right answer |
+| **This app alone, in a container** | Just the Trading GUI, pointed at an exchange you started some other way | <http://localhost:8093> | The exchange runs elsewhere: another machine, a VM, a host install |
 | **Local dev server** | Vite with hot reload, on your machine | <http://localhost:8193> | You are changing this application's code |
 
 ### The whole stack (recommended)
@@ -58,8 +58,7 @@ make up-all
 ```
 
 Then open **<http://localhost:8093>**. The exchange's REST API is reachable at
-`edumatcher:8080` from inside the network, which the compose file sets for you
-— there is nothing to point anywhere.
+`edumatcher:8080` from inside the network, which the compose file sets for you: there is nothing to point anywhere.
 
 The other applications come up at the same time: the trader terminal on
 [8090](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md), the log console on
@@ -77,8 +76,7 @@ make logs        # the backend's own output
 make down-all    # stop everything
 ```
 
-Full detail — including how to change which configuration the exchange trades
-— is in [Installation](010-installation.md).
+Full detail, including how to change which configuration the exchange trades, is in [Installation](010-installation.md).
 
 ### This app alone, in a container
 
@@ -127,8 +125,8 @@ make dev        # Vite with hot reload
 
 Open **<http://localhost:8193>**, enter an API key, and click **Connect**.
 
-`vite.config.ts` proxies every `/api/*` request — REST *and* the WebSocket
-upgrades under `/api/v1/ws/` (`private`, `market-data`, `admin/monitor`) — to
+`vite.config.ts` proxies every `/api/*` request (REST *and* the WebSocket
+upgrades under `/api/v1/ws/` (`private`, `market-data`, `admin/monitor`)) to
 `http://localhost:8080`. So as long as `pm-api-gwy`'s `desk` instance is
 reachable on port 8080 of your own machine, this needs no configuration:
 `VITE_API_BASE` and `VITE_WS_BASE` stay empty and the browser only ever talks
@@ -204,7 +202,7 @@ time. Copy `web-apps/trader-gui/.env.example` to `.env` and adjust.
 | `VITE_MAX_FOCUS_SYMBOLS` | `25` | Cap on the focused per-symbol depth/auction subscription set (active symbol + watchlist). |
 | `VITE_CHART_HISTORY_TICKS` | `1000` | Historical prints fetched for an intraday chart. |
 | `VITE_FLASH_DURATION_MS` | `500` | Price flash-cell animation duration. |
-| `VITE_MARKET_THROTTLE_MS` | `250` | How often Market Overview re-derives its rows from the book store — bounds re-render work independently of symbol count. |
+| `VITE_MARKET_THROTTLE_MS` | `250` | How often Market Overview re-derives its rows from the book store: bounds re-render work independently of symbol count. |
 | `VITE_WS_RECONNECT_MAX_DELAY` | `30000` | WebSocket reconnect backoff cap, in milliseconds. |
 | `VITE_NOTIFICATION_BUFFER` | `500` | Maximum entries retained in the Event Center. |
 
@@ -220,22 +218,22 @@ values:
 | `HOST` | `0.0.0.0` | Bind address. |
 | `PORT` | `8093` | Listen port. |
 | `STATIC_DIR` | `apps/web/dist/` | Path to the built SPA. |
-| `API_PROXY_TARGET` | *(unset — `/api/*` returns 503)* | Forward `/api/*` to this URL, e.g. `http://localhost:8080`. |
+| `API_PROXY_TARGET` | *(unset: `/api/*` returns 503)* | Forward `/api/*` to this URL, e.g. `http://localhost:8080`. |
 
 This table is generated from the same declaration the server reads at startup,
 so `npm run serve -- --help` prints exactly these four options and their real
-defaults — including the absolute `STATIC_DIR` path resolved for your checkout.
+defaults, including the absolute `STATIC_DIR` path resolved for your checkout.
 Treat that output as authoritative if it ever disagrees with this page.
 
 Both container paths set the same `pm-trading-ui-serve` variables, plus a
-host-side port mapping — but they differ in exactly one place, which is the
+host-side port mapping, but they differ in exactly one place, which is the
 thing worth knowing:
 
 | Variable | In the whole stack (`compose.guis.yaml`) | In this app alone (`web-apps/trader-gui/docker-compose.yml`) |
 |---|---|---|
-| `TRADER_GUI_PORT` | `8093` — host port; change it if 8093 is taken | `8093` — same |
-| `HOST` / `PORT` | `0.0.0.0` / `8093` — bind inside the container | `0.0.0.0` / `8093` — same |
-| `API_PROXY_TARGET` | `http://edumatcher:8080` — the backend's service name on the shared network; nothing to configure | `http://host.docker.internal:8080` — reaches back out to your host; **set it explicitly on Podman or Linux Docker** |
+| `TRADER_GUI_PORT` | `8093`: host port; change it if 8093 is taken | `8093`: same |
+| `HOST` / `PORT` | `0.0.0.0` / `8093`: bind inside the container | `0.0.0.0` / `8093`: same |
+| `API_PROXY_TARGET` | `http://edumatcher:8080`: the backend's service name on the shared network; nothing to configure | `http://host.docker.internal:8080`: reaches back out to your host; **set it explicitly on Podman or Linux Docker** |
 
 That single row is why the whole-stack path needs no addresses: both
 containers are on one Compose network, so the exchange has a name
@@ -245,6 +243,6 @@ outside that network, and it has to be told how to get back in.
 
 ## See also
 
-- [Trading GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md) — logging in, the screens and every role's actions
-- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the REST and WebSocket surface the app is built on, and its credentials
-- [Installation](010-installation.md) — the container stack and `.env`
+- [Trading GUI](../../participant-guide/part-6-front-ends/020-trading-platform-gui.md): logging in, the screens and every role's actions
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md): the REST and WebSocket surface the app is built on, and its credentials
+- [Installation](010-installation.md): the container stack and `.env`

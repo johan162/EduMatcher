@@ -1,3 +1,33 @@
+## [v0.92.1] - 2026-12-18
+
+Release Type: patch
+
+### 📋 Summary
+This patch fixes an AI-trader swarm that sent no orders into empty books
+and corrects the curl install templates. It also brings the documentation
+up to date with 0.92: a refreshed Quick Start, a re-measured AI Traders
+book, a text and grammar review across all books, and a security policy.
+
+### 🐛 Bug Fixes
+- Fixed AI traders sending no orders at all when every book was empty and no previous close existed (a fresh data directory with a `-nomm` configuration, or a market maker that cancelled its seed quotes); they now fall back to the midpoint of the configured last buy and sell prices
+- Fixed the curl install's `.env` templates missing `AUDIT_GUI_PORT`; added a test that every GUI port a compose file publishes appears in its `.env` template
+- Fixed the curl install README: eight web applications with the Clearing and Audit GUI URLs, and the current `s<N>-<variant>` configuration names
+- Moved the Operator guides from the documentation site's top bar into a sub-menu
+
+### 📚 Documentation
+- Added `SECURITY.md`: supported versions, how to report a vulnerability, and what is not one (the documented known limitations)
+- Refreshed the Quick Start guide for the current release, with a new chapter "A market that trades itself", an expanded FAQ and troubleshooting, and disk and memory figures for the simulation
+- Reviewed the AI Traders book against a real `--sim` install and re-measured every figure on 0.92.0 with the shipped defaults: commands use `./edumatcher.sh shell` and `~/.edumatcher-sim/data`, with new requirements, folder tour and first-steps FAQ sections, and corrected trading hours, news rates and retention
+- Reviewed text and grammar across the Exchange Intro book and the AI Traders, Operator, Participant, Quick Start, Reference Manual, Training and Valuation books
+- Updated the defect-reporting guidance in the Architecture and Development book and the Quick Start troubleshooting chapter
+
+### 🛠 Internal
+- Validated each miquiz EPUB separately in the miquiz docs workflow, fixing the failing EPUB check
+- Recorded the wp25 regression soak (all checks pass)
+- Reviewed the v1.0 clean-history reset and release-script plan and rehearsed it again in a throwaway copy of the repository
+- Make the forensic analysis tool script `tools/soal/halts.py` also read `*.zst` compressed files. 
+
+
 ## [v0.92.0] - 2026-12-16
 
 Release Type: major

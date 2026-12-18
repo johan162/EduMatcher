@@ -64,8 +64,7 @@ before starting rather than treating a risk rejection as a strategy result.
 
 Copy commands without the console prompt. Replace `<...>` placeholders with
 actual IDs. Use a fresh `COMBO_ID` or `OCO_ID` on every repeat. Save the child
-IDs from acknowledgements: `ORDERS` lists every order the console has seen —
-the children of a combo or OCO included — with its latest status, but there is
+IDs from acknowledgements: `ORDERS` lists every order the console has seen, the children of a combo or OCO included, with its latest status, but there is
 no parent-combo status row. Use fill/cancel messages and parent status messages
 as evidence; the operator console's `ORDERS|GW=<gateway>` shows what the engine
 really has resting, and `pm-audit --terminal` is useful alongside the consoles.
@@ -86,7 +85,7 @@ A **combo order** bundles two to ten legs on distinct symbols, each with its
 own side and quantity, and submits them as one message with a shared
 `COMBO_ID`.
 
-`COMBO_TYPE=AON` (all-or-none) gives you an atomicity guarantee — but it is
+`COMBO_TYPE=AON` (all-or-none) gives you an atomicity guarantee, but it is
 narrower than it first sounds, and the exact shape of it is the main thing this
 chapter teaches:
 
@@ -110,7 +109,7 @@ execution restriction; Exercises 11–13 explore those boundaries.
 
     That third outcome is where the nuance lives. Those resting legs are now
     normal orders. Nothing stops another participant from hitting one of them
-    later, and when that happens the combo moves to `PARTIALLY_MATCHED` — one
+    later, and when that happens the combo moves to `PARTIALLY_MATCHED`: one
     leg filled, the others still resting. **You have leg risk again.**
 
 In this controlled all-limit setup, a depth shortfall cannot make the combo
@@ -123,11 +122,11 @@ The combo's lifecycle states are `PENDING`, `PARTIALLY_MATCHED`, `MATCHED`,
 
  
 
-## Exercise 1: Simple Two-Leg Combo
+## Exercise 1: Simple two-leg combo
 
 To see the combo **fill atomically**, first guarantee liquidity on both legs
 with explicit counter-orders, and nothing else. Market-maker quotes from
-earlier chapters would get in the way — TRADER02's MSFT buy at 420.50, for
+earlier chapters would get in the way: TRADER02's MSFT buy at 420.50, for
 example, would trade straight away with a market maker's cheaper ask instead
 of resting. So stop any `pm-mm-bot`, clear both symbols from the operator
 console, and then place the counter-orders:
@@ -142,7 +141,7 @@ console, and then place the counter-orders:
 [TRADER02]> NEW|SYM=MSFT|SIDE=BUY|TYPE=LIMIT|QTY=50|PRICE=420.50|TIF=DAY
 ```
 
-Now submit the combo — buy AAPL and sell MSFT atomically:
+Now submit the combo: buy AAPL and sell MSFT atomically:
 
 ```
 [TRADER01]> NEW|TYPE=COMBO|COMBO_ID=PAIR-001|COMBO_TYPE=AON|TIF=DAY|LEG_COUNT=2|LEG0.SYM=AAPL|LEG0.SIDE=BUY|LEG0.QTY=100|LEG0.PRICE=150.10|LEG1.SYM=MSFT|LEG1.SIDE=SELL|LEG1.QTY=50|LEG1.PRICE=420.50
@@ -153,19 +152,18 @@ engine can fill both legs simultaneously.
 
 :material-checkbox-blank-outline: **Checkpoint:** the trader console shows a fill on each leg (with a `COMBO PARTIALLY_MATCHED  PAIR-001` line between them) followed by `COMBO MATCHED  PAIR-001`, and `BOOK|SYM=AAPL` / `BOOK|SYM=MSFT` in the operator console show both counter-orders gone.
 
-Observation: when the pre-check passes, both legs execute in the same pass —
-this is the case the AON guarantee is designed for.
+Observation: when the pre-check passes, both legs execute in the same pass: this is the case the AON guarantee is designed for.
 
  
 
-## Exercise 2: Atomicity at Entry — One Short Leg Blocks Every Leg
+## Exercise 2: Atomicity at entry, one short leg blocks every leg
 
 Now check the pre-check: when liquidity is missing on **one** leg, *no* leg
-matches, even the one that could have — and the combo is rejected:
+matches, even the one that could have, and the combo is rejected:
 
 1. Exercise 1 used up the AAPL sell, so place a new one:
    `[TRADER02]> NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=100|PRICE=150.10|TIF=DAY`.
-2. Do **not** place any MSFT buy at 420.50 — cancel or avoid resting MSFT
+2. Do **not** place any MSFT buy at 420.50: cancel or avoid resting MSFT
    liquidity at that price so the second leg has nothing to match against.
 3. Submit a new combo with a fresh ID:
 
@@ -190,7 +188,7 @@ AAPL leg could not rest instead: a buy at 150.10 resting against a sell at
 
  
 
-## Exercise 3: Leg Risk Returns Once the Combo Rests
+## Exercise 3: Leg risk returns once the combo rests
 
 A combo with no leg that can trade yet rests with both legs in their books.
 This is the case people are surprised by, so cause it deliberately.
@@ -203,8 +201,8 @@ This is the case people are surprised by, so cause it deliberately.
 [TRADER01]> ORDERS
 ```
 
-You should see both child legs — the AAPL buy at 150.00 and the MSFT sell at
-420.50 — with status `NEW`.
+You should see both child legs, the AAPL buy at 150.00 and the MSFT sell at
+420.50, with status `NEW`.
 
 **2.** From `TRADER02`, hit **only the MSFT leg**:
 
@@ -222,7 +220,7 @@ The MSFT fill message says `FILLED`, and `ORDERS` now lists that leg as
 `FILLED`. The AAPL leg is still `NEW`, resting. The combo has moved to
 `PARTIALLY_MATCHED`.
 
-`TRADER01` is now short 50 MSFT with no offsetting AAPL position — precisely
+`TRADER01` is now short 50 MSFT with no offsetting AAPL position: precisely
 the leg risk the combo was supposed to prevent. The AON guarantee was never
 violated: it applied at submission, and at submission nothing executed.
 
@@ -235,7 +233,7 @@ why this does not contradict "all-or-none".
     resting. They either submit only when both sides are already fillable, or
     they cancel the whole combo the moment it fails to execute at entry, as
     you do in step 4. That cancels every remaining leg. Fills that already
-    happened are **not** reversed — cancel the combo before someone hits a
+    happened are **not** reversed: cancel the combo before someone hits a
     leg, not after.
 
 **4.** Cancel what is left of the combo as a whole:
@@ -252,7 +250,7 @@ COMBO CANCELLED  PAIR-003
 COMBO CXL OK PAIR-003  legs cancelled=1
 ```
 
-Only one leg is cancelled — the resting AAPL buy. The MSFT leg had already
+Only one leg is cancelled: the resting AAPL buy. The MSFT leg had already
 filled, and that fill stands. Cancel a combo before anyone hits a leg and
 `legs cancelled` equals the number of legs.
 
@@ -261,7 +259,7 @@ filled, and that fill stands. Cancel a combo before anyone hits a leg and
 
  
 
-## Exercise 4: OCO — One-Cancels-Other
+## Exercise 4: OCO, One-Cancels-Other
 
 Link two independent orders so that when one **fully fills** or otherwise
 ends (cancel, rejection or expiry), the other is automatically cancelled.
@@ -280,7 +278,7 @@ Make the first leg fill by selling into it from `TRADER02`:
 The 149.50 leg fills, and the console reports the sibling at 148.00
 cancelled: `OCO CANCEL OCO-AAPL-ENTRY  sibling=…  OCO sibling … reached FILLED`.
 (If the AAPL book still holds asks at or below 149.50 from earlier
-exercises, the OCO's first leg fills on entry instead — clear AAPL with
+exercises, the OCO's first leg fills on entry instead: clear AAPL with
 `CANCEL_SYM` first for a clean run.)
 
 To pull an OCO pair yourself before either leg fills, cancel it by its
@@ -299,7 +297,7 @@ Both legs are cancelled: `OCO CXL OK OCO-AAPL-ENTRY-2  legs cancelled=2`.
 
  
 
-## Exercise 5: OCO — Protect an Existing Long Position
+## Exercise 5: OCO, Protect an Existing Long Position
 
 A common exit pattern is a take-profit plus a stop-loss. Both legs are
 **SELL**, not different sides: each is an alternative way to close the
@@ -340,7 +338,7 @@ trade at the trigger price.
 identify the sibling cancellation, and calculate P&L from actual fills rather
 than from the stop trigger.
 
-## Exercise 6: OCO — A Partial Fill Is Not a Completed Choice
+## Exercise 6: OCO, A Partial Fill Is Not a Completed Choice
 
 **Predict first:** after 40 shares of a 100-share leg fill, does the sibling
 remain at 100, resize to 60, or disappear?
@@ -374,7 +372,7 @@ position and outstanding quantities yourself.
 remaining on one leg and 100 on its sibling; prove that cancellation does
 not undo the 40-share fill.
 
-## Exercise 7: OCO — Breakout Entry
+## Exercise 7: OCO, Breakout Entry
 
 Unlike Exercise 5, this pair has **opposite sides**. It expresses an
 alternative entry, not protection of an existing position.
@@ -409,7 +407,7 @@ risks you met there: a stop-limit can trigger and still not fill.
 stop end with `CANCELLED … reason=INSUFFICIENT_LIQUIDITY` while still
 cancelling its sibling.
 
-## Exercise 8: Size a Pairs Trade and Close It
+## Exercise 8: Size a pairs trade and close it
 
 Exercise 1's 100 AAPL versus 50 MSFT is not dollar-neutral: at 150 and 420,
 the notionals are 15,000 versus 21,000. A combo supplies execution mechanics,
@@ -456,7 +454,7 @@ the position.
 :material-checkbox-blank-outline: **Checkpoint:** justify the 280:100 ratio,
 prove both parents matched, and reconcile four leg fills to +360 gross P&L.
 
-## Exercise 9: Three-Leg Basket
+## Exercise 9: Three-leg basket
 
 Model a hypothetical relative-value signal: buy AAPL against a basket of
 MSFT and TSLA. Use unequal quantities to balance cash notionals:
@@ -486,7 +484,7 @@ each on a different symbol; Exercise 13 shows the console refusing
 diagnose a one-share shortfall, and explain why a resting basket can be
 `PARTIALLY_MATCHED` with no leg finished.
 
-## Exercise 10: Execution Cost — Depth, MARKET, IOC and FOK Legs
+## Exercise 10: Execution Cost, Depth, MARKET, IOC and FOK Legs
 
 An AON pre-check needs the **whole quantity**, not merely a visible best
 price. On cleared books stage this ladder:
@@ -529,7 +527,7 @@ only `AON`, not a ratio-fill, net-debit or net-credit execution mode.
 VWAPs across multiple price levels, and explain the interaction between
 parent AON and each child's execution instruction.
 
-## Exercise 11: Conditional Combo Legs Are Not a Synchronized Trigger
+## Exercise 11: Conditional combo legs are not a synchronized trigger
 
 The engine accepts `STOP` and `STOP_LIMIT` combo legs, but their triggers
 belong to their individual symbol books. Use them to study conditional
@@ -561,7 +559,7 @@ Establish a one-share AAPL trade at 150.00 between `TRADER02` and
 and triggered legs, and explain why the parent was `PARTIALLY_MATCHED` for
 as long as the MSFT leg stayed unfilled.
 
-## Exercise 12: Parent Cancel, Child Failure and Self-Match Prevention
+## Exercise 12: Parent cancel, child failure and self-match prevention
 
 ### A. Cancel one child, fail the strategy
 
@@ -659,7 +657,7 @@ preflight rejects own-only liquidity under any non-`NONE` policy, why an
 amended resting combo child applies its own SMP policy when it becomes the
 aggressor, and why cascade cancellation cannot roll back a previous execution.
 
-## Exercise 13: Validation and TIF — When Should Nothing Be Posted?
+## Exercise 13: Validation and TIF, When Should Nothing Be Posted?
 
 ### A. Reject malformed intent before trading
 
@@ -719,7 +717,7 @@ fills; do not assume resuming reconstructs an atomic hedge. Restore
 parent rejection, child failure and expiry, using the ACKs and status events
 rather than a single "accepted" line.
 
-## Exercise 14: Advanced Operations — Recovery and Strategy Liquidity
+## Exercise 14: Advanced operations, recovery and strategy liquidity
 
 This lab extends [Persistence & Recovery](160-persistence-recovery.md).
 Use a dedicated data directory, the same configuration on restart, and a
@@ -734,7 +732,7 @@ clean stop. Do not hand-edit persistence files to manufacture a result.
    the gateways and restore `CONTINUOUS` if sessions are enabled. The restart
    also places the configured market-maker seed quotes again, and they would
    take the fill in step 4. Pull them with `KILL|GW=MM_AAPL_01`,
-   `KILL|GW=MM_MSFT_01` and `KILL|GW=MM_TSLA_01` — not `CANCEL_SYM`, which
+   `KILL|GW=MM_MSFT_01` and `KILL|GW=MM_TSLA_01`, not `CANCEL_SYM`, which
    would cancel your restored GTC orders as well.
 3. Cancel the restored combo by `COMBO_ID`; both working children must
    disappear, proving the parent-child relationship was restored.
@@ -774,7 +772,7 @@ a provider's partly taken combo is no longer a hedge package.
 | Use Case | Mechanism |
 |----------|-----------|
 | Spread / pairs trade (buy A + sell B) | Combo |
-| Hedging (must have both sides or neither) | Combo — but see the caveat below |
+| Hedging (must have both sides or neither) | Combo: but see the caveat below |
 | Take-profit + stop-loss (only want one to execute) | OCO |
 | Multiple entries at different prices (only want one) | OCO |
 
@@ -811,7 +809,7 @@ using one of the failure cases above.
 
 Submit a short worksheet containing:
 
-1. The thesis and a losing scenario — not just the expected profit.
+1. The thesis and a losing scenario, not just the expected profit.
 2. Symbols, sides, quantities, tick-valid prices and the hedge-ratio argument.
 3. Entry and exit commands, including who supplies the opposing liquidity.
 4. Predicted ACKs, fills, cancellations and parent states for a successful

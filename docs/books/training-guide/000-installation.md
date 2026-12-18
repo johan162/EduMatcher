@@ -4,7 +4,7 @@
 
 Get a working EduMatcher, understand **where its files live**, and know **how to
 change them**. There are four ways to install; you need exactly one, and
-**Containers is the recommended default** — it needs no Python setup, gives
+**Containers is the recommended default**: it needs no Python setup, gives
 you the exchange plus seven web applications in a single command, and is what
 the rest of this chapter assumes unless you have a specific reason to choose
 otherwise. By the end of this chapter you will have an exchange you can start
@@ -32,31 +32,31 @@ in action.
 
 | Route | You need | You get | Best for |
 |---|---|---|---|
-| **A — Containers (recommended)** | Podman or Docker | The exchange **and seven web applications**, in one command | Most students: no Python to install, the fastest path to a live market, and works through every chapter that follows |
-| **B — pipx** | Python 3.14 | `pm-*` commands on your PATH | You would rather work outside a container, or Podman/Docker is not available to you |
-| **C — Multipass VM** | Multipass | A Linux VM with `pm-*` inside it | Workshops; keeping your own machine untouched; a snapshot you can reset |
-| **D — Poetry checkout** | Python 3.14, Git | The repository plus dev dependencies | Changing EduMatcher itself |
+| **A: Containers (recommended)** | Podman or Docker | The exchange **and seven web applications**, in one command | Most students: no Python to install, the fastest path to a live market, and works through every chapter that follows |
+| **B: pipx** | Python 3.14 | `pm-*` commands on your PATH | You would rather work outside a container, or Podman/Docker is not available to you |
+| **C: Multipass VM** | Multipass | A Linux VM with `pm-*` inside it | Workshops; keeping your own machine untouched; a snapshot you can reset |
+| **D: Poetry checkout** | Python 3.14, Git | The repository plus dev dependencies | Changing EduMatcher itself |
 
 !!! warning "How this affects the rest of the training"
     From Chapter 01 onward you start and stop **individual processes by hand**,
-    one per terminal — that is how the exercises teach you what each process
+    one per terminal: that is how the exercises teach you what each process
     does. Routes B and C give you that directly, in your own terminals.
 
     Route A gives you the same thing with one extra step: the containerised
     exchange starts its processes for itself, so before following Chapter 01
     you open a shell *inside* the container and stop them first. Exercise 1
-    below shows exactly how, and it is a one-time step per session — after
+    below shows exactly how, and it is a one-time step per session: after
     that, every `pm-*` command in the chapters works unchanged. This is why
     Route A is still the recommended default even though the chapters are
     demonstrated as bare commands. The differences are prefixing your first
     command with `./edumatcher.sh shell`, and where your own files live: see
     "Where to keep your working files" below.
 
-Pick one route below, then continue from Exercise 2 — the remaining exercises
+Pick one route below, then continue from Exercise 2: the remaining exercises
 apply to all of them.
 
 
-## Exercise 1: Containers — the whole system in one command
+## Exercise 1: Containers, the whole system in one command
 
 You need Podman or Docker Desktop installed and running before you start. If
 neither is available, the installer stops immediately and tells you so; there
@@ -73,7 +73,7 @@ directory removes the installation.
 |---|---|
 | `~/.edumatcher/data` | **Every trade, order book, log and database the exchange produces.** It is mounted into the containers, so it lives on your disk rather than inside a container, and survives stop, start and update |
 | `~/.edumatcher/config` | An engine configuration of your own, once you supply one |
-| `~/.edumatcher/.env` | Your settings — version, configuration, ports, timezone |
+| `~/.edumatcher/.env` | Your settings: version, configuration, ports, timezone |
 | `~/.edumatcher/compose.yaml`, `compose.zmq.yaml` | The container definitions. You will not normally edit these |
 | `~/.edumatcher/edumatcher.sh` | The command you drive everything with |
 
@@ -106,7 +106,7 @@ When it finishes you have a complete exchange **and** seven web applications:
 | Log Operator Console (`pm-log-ui`) | <http://localhost:8091> | The centralized log, searchable |
 | Configuration GUI (`config-gui`) | <http://localhost:8092> | Author an `engine_config.yaml` in your browser |
 | Trading GUI (`pm-trading-ui`) | <http://localhost:8093> | Submit and manage orders as a participant |
-| Order Book Viewer (`pm-book`) | <http://localhost:8094> | One symbol's full order book, statistics and trade tape — `pm-viewer` in the browser |
+| Order Book Viewer (`pm-book`) | <http://localhost:8094> | One symbol's full order book, statistics and trade tape: `pm-viewer` in the browser |
 | Operator Dashboard (`pm-dash`) | <http://localhost:8095> | Whether every part of the exchange is healthy, and how busy it is, live and over time |
 | Clearing GUI (`pm-clearing-ui`) | <http://localhost:8096> | Positions, P&L, trades and end-of-day settlement per participant, read-only |
 | Audit GUI (`pm-audit-ui`) | <http://localhost:8097> | The recorded session reviewed: evidence banner, depth heatmap, order lifelines and stories; ADMIN key only, read-only |
@@ -168,7 +168,7 @@ To run a single command without staying inside, pass it along:
 ./edumatcher.sh shell pm-opctl-cli list
 ```
 
-One difference matters. The container **starts the processes for you** — the
+One difference matters. The container **starts the processes for you**: the
 `mm-demo` profile (the full process set plus a slow market-maker bot) is
 already running, which is why TapeDeck showed a live market. The training chapters assume you start them yourself, so stop them
 first, and then wipe what the demo left behind:
@@ -239,11 +239,10 @@ number.
 
 Skip this section if you took Route A. It covers three routes for specific
 situations: working outside a container, a disposable sandbox, and
-contributing to EduMatcher itself. Each still ends at the same place —
-`pm-engine --version` resolving and a data directory you can name — so
+contributing to EduMatcher itself. Each still ends at the same place, `pm-engine --version` resolving and a data directory you can name, so
 Exercise 2 onward works the same regardless of which one you picked.
 
-### Route B: pipx — commands on your own machine
+### Route B: pipx, commands on your own machine
 
 Choose this when you would rather not run a container, or Podman/Docker is not
 available to you.
@@ -311,7 +310,7 @@ pm-setup
 `pm-setup` creates the data directory, compiles a bundled example
 configuration (`s10-basic` unless you say otherwise) and installs it as the
 deployed artifact, then prints the one environment variable you need. The
-output looks like this — yours will show your own home directory and shell:
+output looks like this: yours will show your own home directory and shell:
 
 ```text
 pm-setup — EduMatcher session initialisation
@@ -333,8 +332,8 @@ pm-setup — EduMatcher session initialisation
 ```
 
 Add the `export` line to `~/.zshrc` (macOS default shell) or `~/.bashrc`
-(Linux, or bash on macOS) — `pm-setup` names the right file for your shell in
-its own output — then reload it:
+(Linux, or bash on macOS), `pm-setup` names the right file for your shell in
+its own output, then reload it:
 
 ```bash
 source ~/.zshrc     # or source ~/.bashrc — whichever pm-setup named
@@ -346,7 +345,7 @@ source ~/.zshrc     # or source ~/.bashrc — whichever pm-setup named
     `pm-setup --no-config` creates only the data directory.
 
 :material-checkbox-blank-outline: **Checkpoint:** `pm-engine --version` prints a
-version, and `echo $EDUMATCHER_DATA_DIR` prints a path — **in a new terminal**,
+version, and `echo $EDUMATCHER_DATA_DIR` prints a path: **in a new terminal**,
 not just the one where you ran `pm-setup`.
 
 !!! tip "Want the web applications on this route?"
@@ -359,7 +358,7 @@ not just the one where you ran `pm-setup`.
     [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange)
     has the details.
 
-### Route C: Multipass VM — a disposable Linux sandbox
+### Route C: Multipass VM, a disposable Linux sandbox
 
 A ready-to-run Linux environment without installing Python tooling on your
 host. Install Multipass from [multipass.run](https://multipass.run/install),
@@ -368,11 +367,11 @@ verify it, then bootstrap:
 ```bash
 multipass version
 
-curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh | bash -s -- --version 0.92.0
+curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh | bash -s -- --version 0.92.1
 ```
 
 If `multipass version` fails with `command not found`, the install did not
-complete or your shell has not picked up its PATH change yet — open a new
+complete or your shell has not picked up its PATH change yet: open a new
 terminal and retry before moving on.
 
 This launches a VM (default name `ems`), installs the runtime inside it, runs
@@ -405,7 +404,7 @@ multipass delete --purge ems    # remove it entirely
 :material-checkbox-blank-outline: **Checkpoint:** `multipass shell ems` works and
 `pm-engine --version` succeeds inside the VM.
 
-### Route D: Poetry checkout — for changing EduMatcher itself
+### Route D: Poetry checkout, for changing EduMatcher itself
 
 Choose this only if you intend to modify EduMatcher's own source, not to run
 it as a student.
@@ -439,7 +438,7 @@ cd ~/.edumatcher
 ```
 
 The directory is `~/.edumatcher/data` on your disk, mounted as `/data`
-inside the container. Both names refer to the same files — that is why the
+inside the container. Both names refer to the same files: that is why the
 Log Operator Console's health page says `/backend-data/log.db` while on your machine
 the file is `~/.edumatcher/data/log.db`.
 
@@ -468,7 +467,7 @@ Whichever route you took, the directory holds the same things:
 | `emo/` | One log file per process, plus the process manager's state |
 
 Relative paths inside a configuration, such as `data/stats.db`, resolve under
-this directory — so they mean the same file no matter which directory you
+this directory, so they mean the same file no matter which directory you
 started a process from.
 
 :material-checkbox-blank-outline: **Checkpoint:** you can name your data
@@ -509,7 +508,7 @@ cat "$EDUMATCHER_DATA_DIR/ref_data/engine_config.yaml"
 ```
 
 You should see a `symbols:` section and a `participants:` section. This is the same
-*kind* of file you will author yourself in the next chapter — there, though,
+*kind* of file you will author yourself in the next chapter: there, though,
 you keep your own copy under version control rather than editing the deployed
 one.
 
@@ -554,7 +553,7 @@ export EDUMATCHER_DATA_DIR=~/sessions/classroom
 pm-config-deploy ~/configs/classroom.yaml
 ```
 
-### Settings — the `.env` file (containers only)
+### Settings: the `.env` file (containers only)
 
 `~/.edumatcher/.env` holds every choice about a running install. Compose reads
 it automatically because it sits beside `compose.yaml`; there is no other
@@ -569,8 +568,8 @@ so updating does not discard your edits.
 | `EM_CONFIG` | `s10-basic` | Which bundled example the exchange deploys |
 | `EM_CONFIG_FILE` | *(empty)* | Set when you run a configuration of your own; non-empty wins over `EM_CONFIG` |
 | `EM_PROFILE` | `mm-demo` | Which processes start: `mm-demo` (the full set plus a market-maker bot), `ai-swarm` (`mm-demo` with its market maker quoting around the market model's values, plus the model and twenty AI traders), `default` (the full set), `mini` or `micro` |
-| `TZ` | `Europe/Stockholm` | Container timezone — match the trading calendar in your configuration |
-| `BIND_ADDR` | `127.0.0.1` | Which host interface the published ports listen on — **the setting that decides whether the exchange is on your network** |
+| `TZ` | `Europe/Stockholm` | Container timezone: match the trading calendar in your configuration |
+| `BIND_ADDR` | `127.0.0.1` | Which host interface the published ports listen on: **the setting that decides whether the exchange is on your network** |
 | `EM_ZMQ` | `0` | `1` also publishes the raw ZeroMQ bus, and tells the engine and `pm-index` to bind the container interface so host tools can attach |
 | `EDUMATCHER_GATEWAY_BIND_HOST` | `0.0.0.0` | Bind host for the gateways *inside* the container. This is what makes them reachable from the GUI containers; it is not a host-exposure setting |
 | `TERMINAL_GUI_PORT` | `8090` | Host port for TapeDeck (`pm-terminal`) |
@@ -583,7 +582,7 @@ so updating does not discard your edits.
 | `AUDIT_GUI_PORT` | `8097` | Host port for the Audit GUI (`pm-audit-ui`) |
 
 Change any of them and run `./edumatcher.sh restart`. Two have their own
-commands, because they need more than an edit — `./edumatcher.sh config` keeps
+commands, because they need more than an edit: `./edumatcher.sh config` keeps
 `EM_CONFIG` and `EM_CONFIG_FILE` consistent, and `./edumatcher.sh update`
 pulls images after changing `EM_VERSION`.
 
@@ -596,7 +595,7 @@ pulls images after changing `EM_VERSION`.
 !!! note "Two different `0.0.0.0`s"
     `0.0.0.0` appears twice above and means two different things. On
     `BIND_ADDR` it is a real exposure decision: it opens the published ports to
-    your LAN. On `EDUMATCHER_GATEWAY_BIND_HOST` it is not — that address lives
+    your LAN. On `EDUMATCHER_GATEWAY_BIND_HOST` it is not: that address lives
     inside the container's private network, where the only route in is a port
     `BIND_ADDR` published. Widening it lets the GUI containers reach the
     exchange and nothing else. [The installation
@@ -642,7 +641,7 @@ handled in full:
 |---|---|---|
 | Installer exits immediately with "Neither podman nor docker is installed" | No container engine on this machine | Install Podman or Docker Desktop, then re-run the install command |
 | `./edumatcher.sh start` fails with a bind error naming a port | Something else on your machine already uses `8080`, `8081` or `8090`–`8097` | Free the port or stop the other service, then `./edumatcher.sh start` again |
-| Starting a second install fails, naming another install's data directory | Container names and ports are fixed, so two installs cannot run side by side | Stop the other one (`./edumatcher.sh stop` in its directory), then retry — see the warning in Exercise 1 |
+| Starting a second install fails, naming another install's data directory | Container names and ports are fixed, so two installs cannot run side by side | Stop the other one (`./edumatcher.sh stop` in its directory), then retry: see the warning in Exercise 1 |
 | `pip install pipx` fails with `externally-managed-environment` | Modern Linux distributions block installing into the system Python | Use `sudo apt install pipx` and then `pipx install pipx`, as Route B shows |
 | `pipx install edumatcher` installs an old version such as 0.53.0, or fails with `No matching distribution found` | `pipx` used a Python older than 3.14 | `pipx uninstall edumatcher` if it installed, then `pipx install --python 3.14 --fetch-python missing edumatcher` |
 | `command not found: pm-engine` right after `pipx install edumatcher` | `pipx ensurepath` only takes effect in a *new* shell | Open a new terminal (or `exec $SHELL`) and try again |
@@ -662,24 +661,24 @@ a fuller troubleshooting section for problems that show up after startup.
 
 You now have:
 
-- EduMatcher installed — Containers by default, or one of the three alternate
-  routes for a reason of your own — and you know which one you chose.
+- EduMatcher installed (Containers by default, or one of the three alternate
+  routes for a reason of your own) and you know which one you chose.
 - A data directory you can name, holding the deployed configuration and
   everything the exchange writes.
 - A deployed configuration you can display, swap for another bundled example,
   or replace with your own.
 - A way to run `pm-*` commands for the chapters that follow.
 
-## Before You Continue
+## Before you continue
 
-Confirm every item before starting Chapter 01 — each is a prerequisite that
+Confirm every item before starting Chapter 01: each is a prerequisite that
 chapter assumes without re-explaining:
 
 - [ ] A configuration is deployed, and you can display it.
 - [ ] You can name your data directory, and `ref_data/` inside it contains both
       `engine_config.json` and `engine_config.yaml`.
 - [ ] `pm-engine --version` and `pm-engine --help` both resolve **in the shell
-      you will use for the next chapter** — for pipx that means
+      you will use for the next chapter**: for pipx that means
       `EDUMATCHER_DATA_DIR` is in your shell profile, not just this terminal;
       for containers it means a shell opened with `./edumatcher.sh shell`.
 - [ ] On the container route only: `pm-opctl-cli stop`, so the next chapter can
@@ -703,9 +702,9 @@ more confusing?
 
 ## Further Reading
 
-- [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md) — the reference version of
+- [Installation](../operator-setup/part-1-install-and-deploy/010-installation.md): the reference version of
   this chapter, with every flag, directory and build option
-- [Quick Start Guide](../quick-start/part-1-see-it-run/020-install-and-start.md) — the short version of this chapter
+- [Quick Start Guide](../quick-start/part-1-see-it-run/020-install-and-start.md): the short version of this chapter
 - [Running the Exchange](../operator-setup/part-3-run/010-running-the-exchange.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
 

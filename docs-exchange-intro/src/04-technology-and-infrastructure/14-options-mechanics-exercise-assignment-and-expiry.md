@@ -2,15 +2,15 @@
 
 Options have appeared throughout this book, the OCC as an options CCP in *Clearing and Settlement*, Cboe as the largest US options exchange group, straddles and strangles as combo-order examples in Part II, the VIX as an index derived from option prices, but always as a supporting reference rather than a subject in its own right. This chapter closes that gap by covering what actually happens to an option contract at the end of its life, which is a distinct set of mechanics from anything else already covered.
 
-## A Brief Recap
+## A brief recap
 
 An **option** is the right, but not the obligation, to buy (a **call**) or sell (a **put**) an underlying instrument at a fixed **strike price** on or before a specified **expiry date**. The option's seller (the "writer") takes on the corresponding *obligation* if the buyer chooses to exercise. **American-style** options can be exercised any time up to expiry; **European-style** options (including most cash-settled index options) can only be exercised at expiry itself. This distinction matters directly for what follows: only American-style contracts create exercise, and therefore assignment, risk before expiry day arrives.
 
-## Why Options Became "Hot": Black, Scholes and Merton
+## Why options became "hot": Black, Scholes and Merton
 
 Options are old. Contracts with option-like features were traded in Amsterdam in the 17th century, and in early-20th-century New York "put and call" dealers arranged them over the counter. But that market stayed small for a simple reason: nobody could say with confidence what an option was *worth*. Each contract was negotiated individually, with its own strike and expiry. Both sides priced it by rule of thumb, and a buyer usually had to hold the contract until expiry, because there was nowhere to resell it.
 
-The difficulty was theoretical, not just practical. An option's value depends on where the underlying price will be at expiry. Earlier attempts, going back to Louis Bachelier's doctoral thesis of 1900, therefore had to assume an expected return for the stock and a *risk premium* reflecting how much investors dislike risk, neither of which can be observed. Two people with different views on these unobservable numbers would compute two different "fair" prices, and neither could prove the other wrong.
+The difficulty was theoretical as well as practical. An option's value depends on where the underlying price will be at expiry. Earlier attempts, going back to Louis Bachelier's doctoral thesis of 1900, therefore had to assume an expected return for the stock and a *risk premium* reflecting how much investors dislike risk, neither of which can be observed. Two people with different views on these unobservable numbers would compute two different "fair" prices, and neither could prove the other wrong.
 
 **The breakthrough.** In 1973 Fischer Black and Myron Scholes published "The Pricing of Options and Corporate Liabilities", and Robert Merton, in "Theory of Rational Option Pricing" in the same year, derived the result more generally. Their insight was that an option can be **hedged**. Holding the right amount of the underlying against the option, and adjusting that amount continuously as the price moves, removes the risk of the combined position over the next instant. A riskless position must earn the risk-free interest rate, otherwise there is free money to be made, and this single argument fixes the option's price. The stock's expected return and the investor's attitude to risk drop out entirely: as the Nobel committee later put it, the risk premium does not disappear, it is already included in the stock price.
 
@@ -35,19 +35,19 @@ Adoption was fast. By the second half of the 1970s floor traders carried hand-he
 
     The hedging argument behind Black-Scholes reached far beyond stock options. The same reasoning prices interest-rate derivatives, currency options, convertible bonds, credit derivatives and even the "real options" embedded in industrial investment decisions, and it launched **financial mathematics** (stochastic calculus applied to finance) as a discipline of its own. That story deserves a book of its own and is beyond the scope of this one. What matters here is the consequence for exchanges: from 1973 on, an option was something whose fair value could be computed, quoted and hedged, and that turned a niche over-the-counter product into one of the largest exchange-traded markets in the world.
 
-## Exercise: The Holder's Decision
+## Exercise: the holder's decision
 
 **Exercise** is the option holder invoking their right, instructing their broker to convert the option into the underlying transaction it represents: buying the underlying at the strike (for a call) or selling it at the strike (for a put). A rational holder exercises only when the option is **in-the-money**, that is, when doing so is more favourable than the current market price (a call struck at $150 is in-the-money whenever the underlying trades above $150).
 
 **Automatic exercise.** Rather than requiring every holder to submit an explicit exercise instruction, the OCC automatically exercises any expiring equity option that is in-the-money by as little as $0.01 (measured against the OCC's closing price for the underlying), unless the holder has filed a specific **contrary instruction** telling it not to. This threshold, deliberately set at a single cent, exists precisely because leaving it to manual action would mean some holders forget to exercise a position that is unambiguously profitable, a similar spirit to the pre-trade safety-net logic seen elsewhere in this book, just applied to an investor's own inaction rather than to a runaway order.
 
-## Assignment: The Writer's Obligation
+## Assignment: the writer's obligation
 
 When a holder exercises (or is auto-exercised), someone on the other side of that contract must fulfil the obligation. Because options are cleared through the OCC exactly as described in *Clearing and Settlement*, no option writer is directly paired with a specific holder, the OCC's novation means every writer's counterparty is the OCC itself, and every holder's counterparty is also the OCC. This means the OCC must select, from among all the writers of that identical option series, which one (or which several, if the exercised quantity is larger than any single writer's position) is actually obligated to deliver.
 
 This selection process is **assignment**. The OCC assigns the exercise notice to a specific clearing member (a broker), and that broker then allocates the assignment among its own clients who hold short positions in that option series, using an allocation method disclosed in advance, commonly either **random allocation** or **FIFO** (the earliest-opened short position is assigned first), echoing the same FIFO fairness principle already familiar from *Price-Time Priority*, just applied to which existing position gets the obligation rather than to which new order gets a fill. A writer of an option genuinely does not know, until assignment notices are processed, whether they specifically will be the one required to perform, only that *someone* holding the aggregate short position will be.
 
-## Cash Settlement vs. Physical Delivery
+## Cash settlement vs. physical delivery
 
 As the *Reference Data* chapter at the end of this Part also notes, every option contract specifies its **settlement method**:
 
@@ -55,7 +55,7 @@ As the *Reference Data* chapter at the end of this Part also notes, every option
 
 **Cash settlement** is standard for most broad index options (SPX on the S&P 500, and products like VIX options; the VIX itself was introduced in the *Indexes* chapter of Part II), since physically delivering "the S&P 500" is not a meaningful operation. Instead, the difference between the strike and the index's official settlement value (itself a carefully defined, deterministically computed print, echoing the closing-price integrity discussion in the *Indexes* chapter of Part II) is simply paid in cash from the assigned writer to the exercising holder, via the OCC.
 
-## A Worked Example: Pin Risk
+## A worked example: pin risk
 
 **Pin risk** is the practical hazard that follows directly from automatic exercise operating on a one-cent threshold. Suppose a trader has written (sold) one call option, strike $150.00, physically settled, 100-share multiplier, and the underlying closes on expiry Friday at exactly **$150.03**.
 

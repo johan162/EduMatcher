@@ -34,7 +34,7 @@ price. Letting everyone's orders gather first and then trading all of them at
 one price is fairer than rewarding whoever happens to arrive first, and it
 produces an official opening and closing price.
 
-## Step 1 — Switch to a configuration with a timetable
+## Step 1: Switch to a configuration with a timetable
 
 The configuration `s3-nominal-nomm` has the same three symbols and four
 participants, an empty book, and a weekday timetable: pre-open 09:00, opening
@@ -61,7 +61,7 @@ pm-opctl-cli start
 ```
 
 The process set includes `pm-scheduler`, which moves the exchange through the
-phases at the times in the timetable — in the configuration's own time zone,
+phases at the times in the timetable, in the configuration's own time zone,
 `Europe/Stockholm` (its `locale.session_timezone` setting), whatever the clock
 of your computer says. Outside those hours the exchange simply sits
 in `CLOSED`. In this chapter you will drive the phases by hand, which works
@@ -79,7 +79,7 @@ at any time of day.
     reads exactly as written. In a classroom, run this chapter outside
     trading hours.
 
-## Step 2 — Open the operator console
+## Step 2: Open the operator console
 
 In a shell inside the exchange, connect as the operator `OPS01`:
 
@@ -120,7 +120,7 @@ TRADER01` and `--id TRADER02`) and try to buy something from `TRADER01`:
 
 That is the `CLOSED` phase doing its job.
 
-## Step 3 — Pre-open: orders wait
+## Step 3: Pre-open: orders wait
 
 Move the exchange to pre-open. From `CLOSED` this is the only legal step:
 
@@ -140,11 +140,11 @@ Now send a buy at 150.00 from `TRADER01` and a sell at 149.00 from
 [TRADER02]> NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=100|PRICE=149.00|TIF=DAY
 ```
 
-Both are acknowledged, and **neither trades** — even though the buyer would
+Both are acknowledged, and **neither trades**: even though the buyer would
 pay more than the seller asks. In continuous trading these two orders would
 have matched instantly. In pre-open they wait.
 
-## Step 4 — The opening auction and the uncross
+## Step 4: The opening auction and the uncross
 
 Step through the auction into continuous trading:
 
@@ -184,8 +184,8 @@ chapter has you work one out by hand.
 
     `SESSION_STATUS` always tells you where you really are.
 
-Finish the day the same way — `SESSION|STATE=CLOSING_AUCTION`, then
-`SESSION|STATE=CLOSED` — and any `DAY` orders still resting expire.
+Finish the day the same way (`SESSION|STATE=CLOSING_AUCTION`, then
+`SESSION|STATE=CLOSED`) and any `DAY` orders still resting expire.
 
 !!! note "Hand control versus the scheduler"
     `pm-scheduler` only acts at the times in the timetable. Between those
@@ -193,7 +193,7 @@ Finish the day the same way — `SESSION|STATE=CLOSING_AUCTION`, then
     moves the exchange on again. When you want the clock to run the day for
     you, just leave it alone during trading hours.
 
-## Step 5 — Look at the records
+## Step 5: Look at the records
 
 The exchange records everything while it runs. From a shell inside it:
 
@@ -232,3 +232,6 @@ pm-ticker                    # a scrolling tape of trades
 | Everything the operator console can do | Operator's Guide, [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md) |
 | Halts, price collars and circuit breakers | Operator's Guide, [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) |
 | What each record contains | Operator's Guide, [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) and [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) |
+
+Next, see a whole trading day with hundreds of traders in
+[A Market That Trades Itself](015-a-market-that-trades-itself.md).

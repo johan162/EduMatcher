@@ -20,6 +20,7 @@ title = "Part II: Next steps"
 dir = "part-2-next-steps"
 files = [
   "010-run-a-trading-session.md",
+  "015-a-market-that-trades-itself.md",
   "020-your-own-configuration.md",
   "030-choose-your-book.md",
 ]

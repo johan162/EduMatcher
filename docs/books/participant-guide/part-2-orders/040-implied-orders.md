@@ -12,7 +12,7 @@
     - How implied quantity is limited by the smallest leg after ratio
       normalization
     - That this is a **conceptual, not-yet-implemented** mechanism in
-      EduMatcher today — what exists instead is parent/child combo tracking,
+      EduMatcher today: what exists instead is parent/child combo tracking,
       covered in [Combo Orders](030-combo-and-oco-orders.md)
 
 This section explains an advanced but very important exchange concept:
@@ -26,27 +26,26 @@ This section explains an advanced but very important exchange concept:
 
 ## The key idea in one paragraph
 
-Some exchanges maintain a **spread book** — a separate order book whose
+Some exchanges maintain a **spread book**: a separate order book whose
 "instrument" is not a single stock but a *price difference* between two (or
 more) stocks. For example, a spread book for "MSFT minus AAPL" lets traders
 buy or sell the numerical difference between MSFT and AAPL prices as if it
 were its own tradeable product. Concretely, "buying the spread at 205" means
-you end up long MSFT and short AAPL at a net cost of 205 per share — regardless
+you end up long MSFT and short AAPL at a net cost of 205 per share: regardless
 of whether MSFT is at 415 and AAPL at 210, or MSFT at 420 and AAPL at 215.
 You are trading the *gap*, not the individual prices.
 
-Now imagine that spread book is empty — nobody has directly placed an order in
+Now imagine that spread book is empty: nobody has directly placed an order in
 it. Yet on the **outright** MSFT book (the ordinary, single-symbol order book
 where people trade just MSFT) there is a resting bid at 415.00 (meaning someone
 is willing to buy MSFT at that price), and on the outright AAPL book there is a
 resting ask at 210.10 (someone is willing to sell AAPL at that price).
 
 Here is the key insight: any trader who wants to **sell** the spread (= sell
-MSFT and buy AAPL) could execute against those two existing orders right now —
-sell MSFT at 415.00 (hitting that bid) and buy AAPL at 210.10 (hitting that
-ask) — netting 415.00 − 210.10 = 204.90. The exchange recognizes this and
+MSFT and buy AAPL) could execute against those two existing orders right now, sell MSFT at 415.00 (hitting that bid) and buy AAPL at 210.10 (hitting that
+ask), netting 415.00 − 210.10 = 204.90. The exchange recognizes this and
 automatically publishes a **synthetic bid of 204.90** in the spread book. That
-synthetic quote is an **implied order** — executable liquidity that exists but
+synthetic quote is an **implied order**: executable liquidity that exists but
 was never typed by any human.
 
 Major derivatives exchanges (CME Globex, Eurex T7, ICE) rely heavily on implied
@@ -69,7 +68,7 @@ If you are new to markets, read this as:
   bid-ask spread is 0.20).
 - **Spread instrument**: a synthetic product defined as the price difference
   between two or more symbols (for example, "MSFT minus AAPL"). Not the same
-  as bid-ask spread — this is a tradeable product in its own right.
+  as bid-ask spread: this is a tradeable product in its own right.
 - **Resting order**: an order that has been posted to the book but not yet
   matched. It sits there passively, waiting for someone to trade against it.
 - **Hitting**: executing against a resting order. "Hit the bid" means you
@@ -129,7 +128,7 @@ At a high level, the exchange continuously does this:
 5. Recompute immediately whenever any source book changes.
 
 When a trader hits an implied quote, the exchange does not simply report a
-theoretical price — it actually **executes** the underlying leg trades. For
+theoretical price: it actually **executes** the underlying leg trades. For
 example, if a trader sells the MSFT-AAPL spread at the implied bid of 204.90,
 the exchange simultaneously:
 
@@ -137,7 +136,7 @@ the exchange simultaneously:
 2. Buys AAPL at 210.10 against the resting ask in the AAPL book.
 3. Reports all fills to the respective parties.
 
-This happens atomically — either both legs execute, or neither does. The
+This happens atomically: either both legs execute, or neither does. The
 original resting orders in the outright books are consumed (partially or
 fully), just as if someone had traded against them directly.
 
@@ -164,7 +163,7 @@ Let:
 
 ### Implied bid for spread $S$
 
-The implied bid represents resting synthetic buy interest — the price a spread
+The implied bid represents resting synthetic buy interest: the price a spread
 **seller** can receive by executing against existing outright liquidity.
 
 To sell $S = A - B$, the seller:
@@ -180,7 +179,7 @@ $$
 
 ### Implied ask for spread $S$
 
-The implied ask represents resting synthetic sell interest — the price a spread
+The implied ask represents resting synthetic sell interest: the price a spread
 **buyer** must pay to execute against existing outright liquidity.
 
 To buy $S = A - B$, the buyer:
@@ -236,7 +235,7 @@ direction they trade each leg*:
 | Synthetic **ask** (what a buyer pays) | Use the **ask** (buyer buys this leg, hitting the ask) | Use the **bid** (buyer sells this leg, hitting the bid) |
 
 Simplified: always use the price that the *taker* would actually receive or
-pay — the bid when selling into it, the ask when buying into it. This ensures
+pay: the bid when selling into it, the ask when buying into it. This ensures
 the synthetic price reflects real executable costs, not theoretical mid-prices.
 
 ## Worked Example 1 (2-leg, equal ratios)
@@ -384,8 +383,7 @@ exchanges support additional implication directions:
 | Implied-out | Spread → Outrights | A resting spread order implies an outright quote in one leg, given liquidity in the other |
 | Implied-through | Spread → Spread | Liquidity in spread AB and outright B together imply a quote in spread AC |
 
-**Implied-out example:** A trader posts "sell MSFT-AAPL spread at 205.00" —
-sell MSFT, buy AAPL, for a net 205.00. If AAPL has a resting offer at 210.00,
+**Implied-out example:** A trader posts "sell MSFT-AAPL spread at 205.00": sell MSFT, buy AAPL, for a net 205.00. If AAPL has a resting offer at 210.00,
 the exchange can derive an implied offer in MSFT at 415.00 (= 205.00 + 210.00):
 a buyer of MSFT at 415.00 trades with the spread seller, who buys AAPL from
 that offer at 210.00. This publishes synthetic sell liquidity in the outright
@@ -397,7 +395,7 @@ combinatorial explosion of paths is the primary reason implied engines are
 computationally expensive.
 
 Most exchange implied engines support implied-in and implied-out. Only the most
-sophisticated (CME Globex, Eurex T7) additionally support implied-through, often
+sophisticated (CME Globex, Eurex T7) also support implied-through, often
 limited to a configurable hop depth to bound computation.
 
 ## Practical implementation challenges

@@ -7,7 +7,7 @@
     After reading this page you will understand:
 
     - What *settlement* is, in plain words, and why an exchange does it at the end of every trading day
-    - The money words used here — position, closing price, profit and loss, balance — each explained from scratch with numbers
+    - The money words used here (position, closing price, profit and loss, balance) each explained from scratch with numbers
     - What `pm-eod` does after the market closes, step by step, and what it deliberately does *not* do
     - How to set it up: the roster file, the scheduler hook, and running it without a scheduler
     - How to read the statements and files it writes, and how to send them to your traders
@@ -23,7 +23,7 @@
     ([Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md)), and
     you have read how sessions work
     ([Sessions and Scheduling](../part-1-open-the-market/030-sessions-and-scheduling.md)). The
-    clearing process `pm-clearing` must be running during the day — it is part
+    clearing process `pm-clearing` must be running during the day: it is part
     of the `default` profile.
 
 ## The big picture
@@ -34,7 +34,7 @@ At the end of a trading day two jobs are waiting for the operator.
    profit, some made a loss. Somebody has to add it all up, work out *who
    should pay how much and who should receive how much*, and tell everyone.
    That job is called **settlement**.
-2. **Housekeeping.** The exchange has produced a lot of files — an audit
+2. **Housekeeping.** The exchange has produced a lot of files: an audit
    trail, logs, databases. Old files should be compressed to save disk space,
    and important databases should be copied somewhere safe in case a disk
    fails. That is routine maintenance.
@@ -46,8 +46,8 @@ seconds, prints what it did and exits. It is not a long-running process.
 !!! warning "The money is fictional"
     Everything in this chapter uses EduMatcher's **fictional currency**. No
     real money moves anywhere. `pm-eod` produces *numbers and files*:
-    "Bob owes the exchange 20.00". What those numbers mean in your class —
-    points, pretend dollars, a prize for the top of the leaderboard — is up to
+    "Bob owes the exchange 20.00". What those numbers mean in your class (
+points, pretend dollars, a prize for the top of the leaderboard) is up to
     you. If you ever do attach real value to them, that is entirely outside
     EduMatcher; read [What `pm-eod` does not do](#what-pm-eod-does-not-do).
 
@@ -69,12 +69,12 @@ flowchart TD
 
 | Step | Plain-words purpose | Can it fail the day? |
 |---|---|---|
-| **gate** | Check it is safe to settle: the day is closed, the closing prices were saved, and the books add up | **Yes** — nothing is written if it fails |
-| **settle** | Calculate each trader's amount for the day and add it to the running balance | **Yes** — nothing is written if it fails |
-| **report** | Write one statement per trader and one summary for the instructor | **Yes** — but the settlement is kept and the report is retried next time |
-| **audit** | Safety net: compress any older audit-trail days that were missed | No — a warning only |
-| **logs** | Compress and tidy log files that nobody is writing to any more | No — a warning only |
-| **backup** | Make a verified, compressed copy of the important databases | No — a warning only |
+| **gate** | Check it is safe to settle: the day is closed, the closing prices were saved, and the books add up | **Yes**: nothing is written if it fails |
+| **settle** | Calculate each trader's amount for the day and add it to the running balance | **Yes**: nothing is written if it fails |
+| **report** | Write one statement per trader and one summary for the instructor | **Yes**, but the settlement is kept and the report is retried next time |
+| **audit** | Safety net: compress any older audit-trail days that were missed | No: a warning only |
+| **logs** | Compress and tidy log files that nobody is writing to any more | No: a warning only |
+| **backup** | Make a verified, compressed copy of the important databases | No: a warning only |
 
 The rule behind the last three rows: *housekeeping trouble must never stop
 traders from getting their statements.* If the backup disk is full, you get a
@@ -105,7 +105,7 @@ if you already know what *mark-to-market* means.
 ### Shares, symbols and trades
 
 A **share** is a small slice of ownership in a company. Each company on the
-exchange has a short code, its **symbol** — in our examples `AAPL`.
+exchange has a short code, its **symbol**: in our examples `AAPL`.
 
 A **trade** happens when one person agrees to buy and another agrees to sell,
 at the same **price**, for some **quantity** (how many shares).
@@ -116,7 +116,7 @@ at the same **price**, for some **quantity** (how many shares).
 
 In EduMatcher every trader connects through a **gateway**, and the gateway has
 an identifier like `GW_ALICE`. The exchange never needs to know the trader's
-real name — the system sees gateway identifiers. The
+real name: the system sees gateway identifiers. The
 [roster file](#the-roster-file) is how *you* connect the two.
 
 ### Positions: long and short
@@ -178,8 +178,8 @@ rose to 10.50, so he has lost: −100 × (10.50 − 10.00) = **−50.00** on pap
 Add the two together and you get one number for "how well am I doing in total
 on this symbol": **realized + unrealized P&L**. This page calls it **equity**
 (EduMatcher's tables call the parts `realized_pnl` and `unrealized_pnl`).
-Equity does not care *how* you gained — banked profit and paper profit count
-the same — which is exactly why it is the right number to settle.
+Equity does not care *how* you gained (banked profit and paper profit count
+the same) which is exactly why it is the right number to settle.
 
 ### Settlement
 
@@ -208,10 +208,10 @@ settlement is **−30.00**: she gave back 30.00 of her paper gain.
 ### The central pool (who pays whom)
 
 A natural question: "if Alice gains 50.00, who pays her?" The honest answer is
-that Alice did not trade with a single, fixed opponent all day — she may have
+that Alice did not trade with a single, fixed opponent all day: she may have
 traded with many people, and the exchange matches anonymously. So EduMatcher
 does not try to invent a "Bob pays Alice" payment. Instead everyone settles
-with **the exchange itself**, which acts as a **central counterparty** — the
+with **the exchange itself**, which is the **central counterparty**: the
 single middleman that every trader deals with. In this chapter we call that the
 **central pool**:
 
@@ -232,15 +232,15 @@ zero, something is wrong with the data and `pm-eod` refuses to write anything.
 ### Balance and opening balance
 
 A trader's **balance** is the running total of all their daily amounts. It
-starts at the trader's **opening balance** — zero unless you give them a
-starting amount in the roster — and each settled day adds that day's amount
+starts at the trader's **opening balance** (zero unless you give them a
+starting amount in the roster) and each settled day adds that day's amount
 (positive or negative). A negative balance means "this trader is net down
 overall". It is only information; it does not block trading.
 
 ### Currency, minor units and rounding
 
 Money amounts are shown with **two decimals** (`12.34`). Inside the program they
-are stored as whole numbers of the smallest unit — the **minor unit**, the
+are stored as whole numbers of the smallest unit: the **minor unit**, the
 cent or penny: 12.34 is stored as `1234`. Whole numbers cannot drift the way
 decimals can ("0.1 + 0.2 = 0.30000000000000004" is a classic computer trap).
 
@@ -258,13 +258,13 @@ exactly zero.
 
 ### The trading date
 
-Each trading day belongs to a **trading date** — the calendar date *in the
+Each trading day belongs to a **trading date**: the calendar date *in the
 exchange's own timezone* (`locale.session_timezone` in the
 [configuration](../../operator-setup/part-2-configure/005-the-configuration-file.md); default
 `Europe/Stockholm`). It is not the date on the server's clock and not the UTC
 date. Why it matters: a market that runs into the late evening can straddle
-midnight in UTC. All the exchange's daily figures — statistics, clearing,
-settlement — use this one definition so they always agree.
+midnight in UTC. All the exchange's daily figures (statistics, clearing,
+settlement) use this one definition so they always agree.
 
 ### Other words used on this page
 
@@ -290,7 +290,7 @@ Three traders: Alice (`GW_ALICE`), Bob (`GW_BOB`) and Carol (`GW_CAROL`).
 Alice starts with an **opening balance of 100.00**; the others start at 0.
 The symbol is `AAPL`.
 
-### Day 1 — Monday 2026-11-02
+### Day 1: Monday 2026-11-02
 
 Alice buys 100 `AAPL` from Bob at **10.00**. It is the only trade of the day, so
 it is also the last one: the closing price is **10.00**.
@@ -301,7 +301,7 @@ it is also the last one: the closing price is **10.00**.
 | Bob | −100 | 10.00 | −100 × (10.00 − 10.00) = 0.00 | 0.00 | 0 | **0.00** |
 | Carol | 0 | – | – | 0 | 0 | **0.00** |
 
-Zero-sum check: 0.00 + 0.00 + 0.00 = **0.00**. ✔
+Zero-sum check: 0.00 + 0.00 + 0.00 = **0.00**.
 
 Nobody gained or lost: a trade on its own is not a profit. Alice paid 10.00 for
 shares that are worth 10.00 at the close. What matters is what the price does
@@ -310,7 +310,7 @@ shares that are worth 10.00 at the close. What matters is what the price does
 Running balances: Alice **100.00** (her opening balance), Bob **0.00**, Carol
 **0.00**.
 
-### Day 2 — Tuesday 2026-11-03
+### Day 2: Tuesday 2026-11-03
 
 Carol buys 50 `AAPL` from Bob at **10.20**. That is the last trade of the day, so
 the closing price is **10.20**: the price has risen by 0.20.
@@ -321,7 +321,7 @@ the closing price is **10.20**: the price has risen by 0.20.
 | Bob | −150 | 10.0667 | −150 × (10.20 − 10.0667) = −20.00 | −20.00 | 0.00 | **−20.00** (he owes the exchange) |
 | Carol | +50 | 10.20 | 50 × (10.20 − 10.20) = 0.00 | 0.00 | 0 | **0.00** |
 
-Zero-sum check: +20.00 − 20.00 + 0.00 = **0.00**. ✔
+Zero-sum check: +20.00 − 20.00 + 0.00 = **0.00**.
 
 Alice did not trade today, yet she is owed 20.00: she *holds* 100 shares and
 their price rose (that is *marking to market*). Bob is short, so the same rise
@@ -335,7 +335,7 @@ Running balances: Alice 100.00 + 20.00 = **120.00**, Bob **−20.00**, Carol
 **0.00**. These are exactly the numbers `pm-eod balances` printed when this
 example was run (see below).
 
-### Day 3 — Wednesday 2026-11-04 (Alice cashes in)
+### Day 3: Wednesday 2026-11-04 (Alice cashes in)
 
 Alice sells all her 100 `AAPL` to Carol at **10.30**, the last trade of the day,
 so the closing price is **10.30**.
@@ -346,7 +346,7 @@ so the closing price is **10.30**.
 | Bob | −150 | 10.0667 | −150 × (10.30 − 10.0667) = −35.00 | −35.00 | −20.00 | **−15.00** |
 | Carol | +150 | 10.2667 | 150 × (10.30 − 10.2667) = +5.00 | +5.00 | 0.00 | **+5.00** |
 
-Zero-sum check: +10.00 − 15.00 + 5.00 = **0.00**. ✔ Running balances: Alice
+Zero-sum check: +10.00 − 15.00 + 5.00 = **0.00**. Running balances: Alice
 **130.00**, Bob **−35.00**, Carol **5.00**. (Carol's average cost is
 (50 × 10.20 + 100 × 10.30) ÷ 150 = 10.2667.)
 
@@ -449,14 +449,14 @@ What happens in the corner cases:
 - **A mistake in the file** stops the *report* step with a message that names the
   line, for example `roster.yaml: line 7: opening_balance has more than 2 decimals`.
   The settlement itself is kept (the day's status is `report-failed`); fix the
-  file and run `pm-eod run --date <date>` again — *without* `--only`, so that
+  file and run `pm-eod run --date <date>` again: *without* `--only`, so that
   the day is recorded as `ok` (a run with `--only` is never recorded). The next
   `pm-eod run --pending` does the same by itself.
 
 !!! warning "Opening balances are applied when displaying, not when settling"
     The ledger stores only each day's *amounts*. Opening balances come from the
     roster every time a balance is shown. If you change an `opening_balance`
-    later, every balance shown from then on changes — but statements already
+    later, every balance shown from then on changes, but statements already
     written keep the old numbers until you regenerate them with
     `pm-eod run --date <date> --only report`.
 
@@ -554,14 +554,14 @@ Everything is under the **data directory** (`EDUMATCHER_DATA_DIR`, see
 | Path (under the data directory) | What it is | Who writes it |
 |---|---|---|
 | `clearing.db` | Trades, positions and the close snapshots (the input) | `pm-clearing` |
-| `stats.db` | Market statistics — only used to fill the "Market" table of the summary | `pm-stats` |
+| `stats.db` | Market statistics, only used to fill the "Market" table of the summary | `pm-stats` |
 | `ref_data/roster.yaml` | Who is behind which gateway | **You** |
 | `eod.db` | The settlement **ledger**: each day's amounts and the log of runs | `pm-eod` |
 | `settlement/<date>/` | The day's statements and summary | `pm-eod` |
 | `backup/<date>/` | Compressed copies of the databases | `pm-eod` |
 | `audit/`, `audit.log` | The audit trail (day parts and `.zst` archives) | `pm-audit` |
 | `logs/` | Fallback log files (written when the log server is unreachable) | every `pm-*` process |
-| `eod/<date>/` | **The engine's own** end-of-day files — not touched by `pm-eod` | `pm-engine` |
+| `eod/<date>/` | **The engine's own** end-of-day files, not touched by `pm-eod` | `pm-engine` |
 | `.pm-eod.lock` | Stops two `pm-eod` runs overlapping | `pm-eod` |
 
 ## A normal day
@@ -664,7 +664,7 @@ one date always add up to zero; a rounding residual, if any, sits on the
 
 | Code | Meaning | What to do |
 |---|---|---|
-| **0** | Clean — everything succeeded | Nothing |
+| **0** | Clean: everything succeeded | Nothing |
 | **1** | The day failed (gate, settle or report) | Read the `[FAIL]` line; see [Troubleshooting](#troubleshooting) |
 | **2** | Usage error: a wrong or missing option; nothing was done | Read the message and fix the command |
 | **3** | Settled and reported, but a step warned (housekeeping, or the settle note that an earlier settled date's snapshot changed) | Read the `[warn]` line; the statements are fine |
@@ -777,7 +777,7 @@ symbol,day_pnl,net_qty,mark
 AAPL,-20.00,-150,10.20
 ```
 
-### `instructions.csv` — the payment instructions
+### `instructions.csv`: the payment instructions
 
 One line per trader. This is the file to use for sending the statements or for
 a classroom "who pays whom" board:
@@ -815,7 +815,7 @@ rank,gateway,name,balance
     includes it. For a fair competition give everyone the same opening balance
     (or none).
 
-### `summary.md` / `summary.json` — for the instructor
+### `summary.md` / `summary.json`: for the instructor
 
 ```text
 # Exchange summary for 2026-11-03
@@ -880,7 +880,7 @@ Or simply hand each trader their own `statements/<gateway>.md` file, or post
 After the money work, `pm-eod` tidies up. All three steps are **safe to
 repeat** and report problems as warnings.
 
-### `audit` — the audit-trail safety net
+### `audit`: the audit-trail safety net
 
 `pm-audit` already compresses each audit-trail day into
 `audit/audit-<date>.log.zst` shortly after midnight. The `audit` step is a
@@ -888,10 +888,10 @@ repeat** and report problems as warnings.
 because `pm-audit` was stopped over midnight). It never touches today's data.
 
 The message `nothing pending` is the normal outcome. Note that the day that has
-*just* closed cannot be archived yet — a day is only archivable once it is over
-— so it is `pm-audit` that archives it after midnight.
+*just* closed cannot be archived yet (a day is only archivable once it is over),
+so it is `pm-audit` that archives it after midnight.
 
-### `logs` — compressing and tidying the fallback logs
+### `logs`: compressing and tidying the fallback logs
 
 When a process cannot reach the log server for 30 seconds it falls back to
 writing its own file `logs/<name>.log` (see
@@ -903,16 +903,16 @@ exist after an outage, but they can grow. The step:
 2. Writes its content, compressed, to `<name>.<YYYYMMDD>.log.zst` (a counter is
    added if that name exists).
 3. Checks the compressed copy by decompressing it again.
-4. **Empties the original file in place — it does not delete it.** A running
+4. **Empties the original file in place: it does not delete it.** A running
    process keeps its log file open; deleting it would silently lose everything
    it writes afterwards. If the file changed while being compressed, the step
    leaves it alone, throws the copy away and warns
    (`1 changed while compressing`); the next run tries again.
 5. Deletes compressed logs older than `--log-keep-days` (default **14**).
 
-### `backup` — verified copies of the databases
+### `backup`: verified copies of the databases
 
-For `clearing.db`, `stats.db` and `eod.db` — the files you cannot recreate —
+For `clearing.db`, `stats.db` and `eod.db` (the files you cannot recreate)
 the step:
 
 1. Asks SQLite for a **consistent online copy** (SQLite's backup mechanism).
@@ -922,14 +922,14 @@ the step:
    slower full `integrity_check` also compares indexes with their tables,
    which a fresh copy of a healthy database cannot get wrong).
 3. Compresses it to `backup/<date>/<name>.db.zst` and **decompresses it again
-   to compare** — only a copy proven identical replaces anything.
+   to compare**, only a copy proven identical replaces anything.
 4. Deletes backup folders older than `--backup-keep-days` (default **7**).
 
 A run that catches up several days takes one backup at the end, under the last
 day's date (see [The scheduler was down](#the-scheduler-was-down-or-the-machine-was-off)).
 
-To leave a database out — for example a very large `stats.db` that you can do
-without — use `--backup-skip`, which may be repeated:
+To leave a database out (for example a very large `stats.db` that you can do
+without) use `--backup-skip`, which may be repeated:
 `pm-eod run --pending --backup-skip stats.db`. The step's message then ends with
 `skipped by request: stats.db`, so a missing backup is never a surprise. Keep
 `clearing.db` and `eod.db`: they hold the trades and the money record.
@@ -975,7 +975,7 @@ database and SQLite would otherwise try to apply them to the restored one.
 ### Disk space
 
 The housekeeping *saves* space overall, but keep an eye on three things:
-`settlement/` (small — a few kilobytes per trader per day), `backup/` (daily
+`settlement/` (small: a few kilobytes per trader per day), `backup/` (daily
 compressed copies, kept 7 days by default), and the audit archives
 (`pm-audit --keep-days`, default: keep everything). Change the retention with
 `pm-eod run --log-keep-days N --backup-keep-days N` and leave a large database out
@@ -1096,7 +1096,7 @@ pm-eod run --date 2026-11-03 --redo
 
 ### After `pm-opctl-cli clear`
 
-`pm-opctl-cli clear --state` wipes `clearing.db` — but it deliberately **keeps**
+`pm-opctl-cli clear --state` wipes `clearing.db`, but it deliberately **keeps**
 `eod.db`, `settlement/` and `backup/`, because the balances should survive a
 reset of the working data. Only `clear --all` removes them. Each `clearing.db`
 carries its own id, and `pm-eod` records which one every date was settled from,
@@ -1137,14 +1137,14 @@ Every message below is printed on a `[FAIL]` or `[warn]` line.
 | `<path>/clearing.db not found` | There is no clearing database in the data directory `pm-eod` is looking at | Check `--datapath` / `EDUMATCHER_DATA_DIR`; check that `pm-clearing` ran |
 | `no session phase recorded for <date>` | `pm-clearing` saw no session change on that date | Was `pm-clearing` running and the scheduler enabled? For a no-scheduler setup add `--force` |
 | `<date> has not closed yet` | The day has not opened *and* closed: trading is still going on, the close was never announced, or the market has not opened yet today (the `CLOSED` an engine announces when it starts is not a close) | Wait for the close, or use `--force` if you have no scheduler |
-| `no close snapshot for <date>` | The closing positions were never saved — `pm-clearing` was down at the close, or the date is from before this feature existed | `pm-clearing-cli snapshots --date <date>` shows what exists. A missing snapshot cannot be made afterwards. Nothing is lost by leaving the day unsettled: the next day that is settled includes its gains and losses. Make sure `pm-clearing` runs at the next close |
+| `no close snapshot for <date>` | The closing positions were never saved: `pm-clearing` was down at the close, or the date is from before this feature existed | `pm-clearing-cli snapshots --date <date>` shows what exists. A missing snapshot cannot be made afterwards. Nothing is lost by leaving the day unsettled: the next day that is settled includes its gains and losses. Make sure `pm-clearing` runs at the next close |
 | `clearing does not reconcile for <date> (N discrepancies; see pm-clearing-cli reconcile)` | The raw trade records and the daily totals disagree. Settling on inconsistent books would spread the error. (A day whose raw trades were already pruned is not compared; its gate line says `not reconciled`.) | Run `pm-clearing-cli reconcile --from <date> --to <date>` to see exactly which trader and symbol; fix the cause (a crash mid-write is the usual one) before settling |
 
 ### Settlement failures (exit code 1)
 
 | Message | What it means | What to do |
 |---|---|---|
-| `the day does not sum to zero: exact total X over N changed position(s)` | The amounts do not cancel out by more than rounding noise could explain — a real accounting inconsistency | Nothing was written; do **not** try to force it. Run `pm-clearing-cli reconcile --from <date> --to <date>` and look at `pm-clearing-cli snapshots --date <date>` for a trader whose numbers are far off. This points at a bug or a damaged `clearing.db`: keep the files (the daily backup has a copy) and report it |
+| `the day does not sum to zero: exact total X over N changed position(s)` | The amounts do not cancel out by more than rounding noise could explain: a real accounting inconsistency | Nothing was written; do **not** try to force it. Run `pm-clearing-cli reconcile --from <date> --to <date>` and look at `pm-clearing-cli snapshots --date <date>` for a trader whose numbers are far off. This points at a bug or a damaged `clearing.db`: keep the files (the daily backup has a copy) and report it |
 | `a gateway may not be called EXCHANGE` | A trader used the reserved name | Rename the gateway in the configuration |
 | `<date> has closed but is not settled; settle the dates in order (pm-eod run --pending)` | You asked for a date while an earlier closed day is still waiting. Days are settled oldest first, so the earlier one comes first | Run `pm-eod run --pending`, which takes them in order. If that fails on the earlier day, fix what its message says |
 | `<date> is settled, which is later than <date>` | A later date was settled before this earlier one (for example you ran Friday and then Thursday by hand) | Run `pm-eod run --date <the earlier date> --redo`: it drops the later settlements and redoes them in order with the next `--pending` |
@@ -1182,7 +1182,7 @@ Every message below is printed on a `[FAIL]` or `[warn]` line.
 No. The currency is fictional and `pm-eod` only writes numbers and files.
 
 **If I buy a share and the price goes up, do I get paid even though I haven't sold?**
-In this system, yes — in the form of a positive settlement for that day. That is
+In this system, yes: in the form of a positive settlement for that day. That is
 the *mark-to-market* idea. If the price falls back the next day, the next
 settlement is negative and takes it back. Over the whole life of a position the
 sum of the daily amounts equals the real profit or loss.
@@ -1249,18 +1249,18 @@ and `pm-help pm-eod`. The words used here are collected in the
 
 ## See also
 
-- [Training Guide, chapter 20: Closing the Day](../../training-guide/195-closing-the-day.md)
-  — hands-on exercises: settle a day, read the statements, recover from a
+- [Training Guide, chapter 20: Closing the Day](../../training-guide/195-closing-the-day.md):
+hands-on exercises: settle a day, read the statements, recover from a
   missed day, a broken roster and trading after the close
-- [Sessions and Scheduling](../part-1-open-the-market/030-sessions-and-scheduling.md) — what drives the
+- [Sessions and Scheduling](../part-1-open-the-market/030-sessions-and-scheduling.md): what drives the
   market to `CLOSED`, and the `--on-close` option
-- [Statistics and Reporting](060-statistics-and-reporting.md) — the other daily
+- [Statistics and Reporting](060-statistics-and-reporting.md): the other daily
   figures
-- [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md)
-  — how positions, average cost and profit are calculated
-- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) — every file
+- [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md):
+how positions, average cost and profit are calculated
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md): every file
   the exchange writes
-- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) — the day-by-day
+- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md): the day-by-day
   archive the `audit` step safeguards
-- [Health Monitor](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md) — watching
+- [Health Monitor](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md): watching
   the exchange's processes

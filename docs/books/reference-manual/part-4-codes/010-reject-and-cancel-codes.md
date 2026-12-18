@@ -213,7 +213,7 @@ cancel.
 
 ## See also
 
-- [Reject codes at a glance](../../participant-guide/part-2-orders/025-risk-controls-you-meet.md#reject-codes-at-a-glance) — what to do about the common ones
-- [Order Types](../../participant-guide/part-2-orders/020-order-types.md) — how each type ends when the book runs out
+- [Reject codes at a glance](../../participant-guide/part-2-orders/025-risk-controls-you-meet.md#reject-codes-at-a-glance): what to do about the common ones
+- [Order Types](../../participant-guide/part-2-orders/020-order-types.md): how each type ends when the book runs out
 - [REST: unsolicited cancels](../../protocols-and-clients/part-2-specifications/060-rest-and-websocket.md#unsolicited-cancels-and-cancel_reason)
 - [ALF gateway: unsolicited cancels](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#unsolicited-cancels)

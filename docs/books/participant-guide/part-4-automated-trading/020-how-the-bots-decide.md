@@ -11,8 +11,8 @@
 
 ## The loop
 
-An AI trader does nothing on a fixed timer. Decisions arrive at random — a
-Poisson process at the tempo's `decisions_per_min` — so a swarm's orders do
+An AI trader does nothing on a fixed timer. Decisions arrive at random, a
+Poisson process at the tempo's `decisions_per_min`, so a swarm's orders do
 not come in bursts. In between, it keeps its house in order. Each time it
 wakes, in this order:
 
@@ -27,7 +27,7 @@ wakes, in this order:
    open position (continuous trading only; a new one only once the symbol
    has traded since the phase began).
 4. **A decision**, if one is due: the strategy names a symbol, a side, an
-   urgency and a size multiplier — an *intent* — or nothing. The execution
+   urgency and a size multiplier, an *intent*, or nothing. The execution
    style turns the intent into orders, within the risk limits.
 
 During continuous trading the decision rate follows the day's U shape:
@@ -35,8 +35,8 @@ about twice the average after the open and before the close, half of it at
 midday. A swarm's `budget` scales every trader's rate so the swarm as a
 whole sends the actions per second it was given.
 
-The trader reads the market from the engine's public feed — book snapshots,
-trades, the session, halts — and from `pm-market-sim` the true values and
+The trader reads the market from the engine's public feed (book snapshots,
+trades, the session, halts) and from `pm-market-sim` the true values and
 the news. It sends nothing while the market is closed, nothing for a symbol
 an operator has halted, and only what each phase allows: resting LIMIT and
 ICEBERG orders in the call phases, ATO in the opening auction, ATC in the
@@ -64,21 +64,21 @@ before they have an opinion on it. Both scale the difference by the symbol's
 own recent volatility, so a 1% move means more in a quiet stock than in a
 wild one. The stronger the signal, the more urgent the intent.
 
-**Value** sees each symbol's true value through a bias of its own — a
+**Value** sees each symbol's true value through a bias of its own: a
 persistent error, drawn per symbol with standard deviation `bias_std` and
 re-drawn now and then (`redraw`). That is why two value traders disagree,
 and trade with each other. It acts once the log gap between its view and the
 price exceeds `threshold`; the wider the gap, the more urgent and the larger
 the order, up to three times its usual size. When it crosses the spread it
-pays up to its view of the value less `threshold` — not one tick past the
-touch — so a jump in the value is priced in by a few orders rather than a
+pays up to its view of the value less `threshold`, not one tick past the
+touch, so a jump in the value is priced in by a few orders rather than a
 thousand one-tick steps. An open rumour shifts its view by
 `rumour_shift × sentiment × credibility`.
 
 **News** hears each headline after a delay of its own (lognormal, median
 `lag_sec`), so news traders do not all hit the book in the same millisecond.
-From then on its conviction is the headline's |sentiment| — times the
-credibility for a rumour — halving every `half_life_sec`. While conviction is
+From then on its conviction is the headline's |sentiment|, times the
+credibility for a rumour, halving every `half_life_sec`. While conviction is
 above `threshold` it trades the headline's symbols in the headline's
 direction, urgently and in up to three times its usual size, paying up to
 `move × conviction` (a log move) beyond the price it saw when it first acted
@@ -114,8 +114,8 @@ It goes with the `combo` execution style, and only with it.
 Any style becomes marketable when the intent's urgency reaches
 `urgency_cross`. A crossing order (marketable, IOC, FOK) is priced at the
 strategy's limit when it gives one (`value` and `news` do), otherwise
-`cross_ticks` past the touch. In the call phases — pre-open, the auctions and
-a circuit breaker's reopening auction — a trader
+`cross_ticks` past the touch. In the call phases (pre-open, the auctions and
+a circuit breaker's reopening auction) a trader
 takes part in a decision with probability `auction_participation`, and then
 sends a limit order straddling the reference price (with TIF ATO or ATC in
 the scheduled auctions, the preset's `tif` in a reopening), so that buyers
@@ -170,8 +170,7 @@ removes it. The close expires the day's protective orders; after the open a
 trader places them again only once the symbol has traded in continuous
 trading, so they are priced off today's market, not yesterday's last trade.
 
-A trader that gets 25 orders refused within 10 seconds pauses for 5 seconds
-— the *reject breaker* — so a misconfigured preset cannot flood the
+A trader that gets 25 orders refused within 10 seconds pauses for 5 seconds, the *reject breaker*, so a misconfigured preset cannot flood the
 exchange with refused orders. A cancel that lost the race with a fill, or an
 order that was still in flight when the market closed, an auction ended or a
 halt began, does not count; the trader's summary line shows those as
@@ -199,5 +198,5 @@ run your preset.
 `pm-ai-trader` trades like a directional participant. The
 [market-maker bot](../part-3-market-making/030-the-market-maker-bot.md) has
 a different job: it posts two-sided quotes on many symbols from one
-participant ID. Run one with the swarm — AI traders alone make a thin, jumpy
+participant ID. Run one with the swarm: AI traders alone make a thin, jumpy
 book.

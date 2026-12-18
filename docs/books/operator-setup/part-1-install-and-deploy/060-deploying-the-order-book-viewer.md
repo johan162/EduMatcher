@@ -20,7 +20,7 @@ this chapter covers running and configuring it. Its source code lives in
 
 Running the viewer starts one server process, `pm-book-bridge`, which also
 serves the web page. The bridge reads its market data from the
-[API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — it never talks to the engine or to
+[API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md): it never talks to the engine or to
 `pm-stats` directly:
 
 | From `pm-api-gwy` | Used for |
@@ -32,7 +32,7 @@ serves the web page. The bridge reads its market data from the
 | `GET /api/v1/history/daily` | The previous close |
 
 The one exception is the session phase in the top bar, which the bridge reads
-from `pm-md-gwy` over CALF (TCP 5570) — the same source as TapeDeck, and one
+from `pm-md-gwy` over CALF (TCP 5570): the same source as TapeDeck, and one
 that needs no key.
 
 The bridge holds exactly one upstream WebSocket however many browser tabs are
@@ -57,11 +57,11 @@ flowchart LR
 |---|---|
 | **`pm-api-gwy`** ([API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md)), `dashboards` instance, with a **read-only API key** | Required for everything. The key is the credential with `gateway_id: null`; it is issued on the `dashboards` instance (port 8081 in the bundled configurations), not on `desk` (8080). Without the key the viewer has nothing to show. |
 | **`pm-stats`** ([Statistics](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)) | Strongly recommended. The history endpoints read its database. Without it the viewer still works, but the statistics cover only the trades seen since the book was opened, and the header says so. |
-| **`pm-log-srv`** ([Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)) — optional | Used only for the bridge's own operational logs. If it is unavailable the bridge logs to stdout, or to a local failover file. |
+| **`pm-log-srv`** ([Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md)): optional | Used only for the bridge's own operational logs. If it is unavailable the bridge logs to stdout, or to a local failover file. |
 | **Podman ≥ 4** or **Docker ≥ 24** with a Compose plugin | Needed for the container run paths. |
 | **Node.js ≥ 20** and **npm ≥ 10** | Needed only for local development without a container. |
 
-!!! warning "The key is mandatory — unlike TapeDeck"
+!!! warning "The key is mandatory: unlike TapeDeck"
     TapeDeck gets its live prices from `pm-md-gwy` and uses the API key only
     for history, so it still ticks without one. The order book viewer reads
     its live data through `pm-api-gwy` too. Without a key the bridge starts,
@@ -70,8 +70,7 @@ flowchart LR
     start without one.
 
     Mandatory does not mean you have to find it: every bundled configuration
-    already contains the key, and the local start paths look it up for you —
-    see [Where the read-only API key comes from](#where-the-read-only-api-key-comes-from).
+    already contains the key, and the local start paths look it up for you: see [Where the read-only API key comes from](#where-the-read-only-api-key-comes-from).
 
 ## Running the application
 
@@ -139,7 +138,7 @@ read-only key, and the key is resolved at start time.
 
 ### This app alone, in a container
 
-Use this when the exchange is already running outside Compose — as processes on
+Use this when the exchange is already running outside Compose: as processes on
 your host, in a VM, or on another machine. From `web-apps/book-gui/`:
 
 ```bash
@@ -157,8 +156,8 @@ make up PM_BOOK_API_KEY=key-readonly-...
 ```
 
 Otherwise `make up` reads it from the deployed configuration
-`$EDUMATCHER_DATA_DIR/ref_data/engine_config.json` — the same file the
-exchange's own processes read — picking the first credential with
+`$EDUMATCHER_DATA_DIR/ref_data/engine_config.json`, the same file the
+exchange's own processes read, picking the first credential with
 `gateway_id: null` (the `dashboards` instance is preferred when several carry
 one). It prints which instance and port the key came from, and warns when
 `API_GATEWAY_URL` points at a different port. With neither a key nor a deployed
@@ -230,7 +229,7 @@ another read-only `pm-api-gwy` client.
 
 | Exchange-side item | What to check |
 |---|---|
-| `pm-api-gwy` | It binds `0.0.0.0` by default. The display server must reach the `dashboards` instance — HTTP and WebSocket on TCP `8081` in the bundled configurations. |
+| `pm-api-gwy` | It binds `0.0.0.0` by default. The display server must reach the `dashboards` instance: HTTP and WebSocket on TCP `8081` in the bundled configurations. |
 | API key | The read-only credential (`gateway_id: null`) of that instance. It never leaves the display server's bridge. |
 | `pm-stats` | Must be running on the exchange server for complete statistics; the viewer reaches it only through `pm-api-gwy`. |
 | `pm-md-gwy` | For the session phase in the top bar. Make TCP `5570` reachable and set `CALF_HOST`; without it the phase shows `Unknown`. |
@@ -299,8 +298,8 @@ make dev
     for `make dev`, whose bridge runs on your own machine. It is wrong for a
     **container** started later from the same shell: Compose hands the
     exported `API_GATEWAY_URL` to the container, where `127.0.0.1` is the
-    container itself. The app's own `make up` in `web-apps/book-gui` — or
-    `make up` in `web-apps/` without `VM_BACKEND_IP` — then starts a bridge
+    container itself. The app's own `make up` in `web-apps/book-gui`, or
+    `make up` in `web-apps/` without `VM_BACKEND_IP`, then starts a bridge
     that cannot reach `pm-api-gwy`: the top bar stays on `RECONNECTING`, and the bridge log shows connections to `127.0.0.1:8081` being refused. The exported key also takes
     precedence over `make up`'s own look-up, and is stale once the exchange
     runs another configuration.
@@ -345,7 +344,7 @@ The version in the top bar comes from `apps/web/src/version.json`, which
 ### Where the read-only API key comes from
 
 The viewer gets its key exactly the way [TapeDeck does](040-deploying-tapedeck.md#where-the-read-only-api-key-comes-from),
-and from the same place — the two applications use the **same** key, under
+and from the same place: the two applications use the **same** key, under
 different variable names.
 
 **It is part of the configuration.** `pm-config-gen`'s
@@ -377,25 +376,24 @@ Deploying a configuration copies the key into
 | `make dev-env GUI=book-gui` | Reads the key from the running exchange container and prints it as an `export` line for `make dev` | Prints a warning |
 
 Each picks the first enabled instance, in name order, with a `gateway_id: null`
-credential — `dashboards` before `desk` — and takes that instance's port with
+credential, `dashboards` before `desk`, and takes that instance's port with
 the key.
 
 **When you do pass it yourself.** The look-up reads a configuration file on the
-machine it runs on. When the exchange runs somewhere else — `web-apps/Makefile`
-with `VM_BACKEND_IP`, or a [separate display server](#running-on-a-separate-display-server)
-— there is no file to read, so you copy the key from that exchange's
+machine it runs on. When the exchange runs somewhere else (`web-apps/Makefile`
+with `VM_BACKEND_IP`, or a [separate display server](#running-on-a-separate-display-server)) there is no file to read, so you copy the key from that exchange's
 `engine_config.yaml` (the `gateway_id: null` credential under `dashboards`) and
 pass it as `PM_BOOK_API_KEY`.
 
 **A configuration without one.** Add a credential with `gateway_id: null` to the
-`dashboards` instance — in the [Configuration GUI](../part-2-configure/030-config-gui.md)'s gateway
-settings, by hand, or by regenerating with `--api-gateway-readonly-key` — and
+`dashboards` instance (in the [Configuration GUI](../part-2-configure/030-config-gui.md)'s gateway
+settings, by hand, or by regenerating with `--api-gateway-readonly-key`) and
 redeploy. Every configuration has its own key, so after switching
 configuration restart through a path that looks it up again; a key copied from
 another configuration is refused, and the viewer stays on `RECONNECTING`.
 
-The key reads only public data — reference data, the market-data stream and
-history — and cannot place or see orders. It stays in the bridge and never
+The key reads only public data (reference data, the market-data stream and
+history) and cannot place or see orders. It stays in the bridge and never
 reaches the browser.
 
 ## The Compose setup
@@ -442,7 +440,7 @@ Points worth knowing:
 
 - **`PM_BOOK_API_KEY` is empty in the file on purpose.** `make up-all` and
   `./edumatcher.sh start` start the exchange first, read the key from the
-  deployed configuration inside it, and export it for this service — the same
+  deployed configuration inside it, and export it for this service: the same
   key TapeDeck gets as `PM_TERMINAL_API_KEY`. See
   [The read-only API key](010-installation.md#the-read-only-api-key).
 - **`BIND_ADDR`** (default `127.0.0.1`) decides who can open the page. Set it
@@ -476,9 +474,9 @@ installations set only `PM_BOOK_API_KEY` and, outside the whole stack,
 
 | Variable | Default (dev / container) | Purpose |
 |---|---|---|
-| `HOST` / `PORT` | `127.0.0.1` / `5194` — container `0.0.0.0` / `8094` | Bridge bind address and port |
+| `HOST` / `PORT` | `127.0.0.1` / `5194`: container `0.0.0.0` / `8094` | Bridge bind address and port |
 | `CORS_ORIGIN` | `*` | CORS allow-list; restrict it to your site's origin when the viewer is exposed beyond localhost |
-| `STATIC_DIR` | — (container: the built frontend) | Serve the built web UI from this directory |
+| `STATIC_DIR` |: (container: the built frontend) | Serve the built web UI from this directory |
 | `MAX_WS_CLIENTS` | `200` | Maximum browser tabs; further connections are refused |
 | `WS_HEARTBEAT_SEC` | `5` | How often every tab receives the bridge's status |
 | `WS_PING_SEC` / `WS_PING_MAX_MISSED` | `10` / `2` | Ping to each tab, and missed replies before a dead tab is dropped |
@@ -489,8 +487,8 @@ installations set only `PM_BOOK_API_KEY` and, outside the whole stack,
 
 | Variable | Default (dev / container) | Purpose |
 |---|---|---|
-| `API_GATEWAY_URL` | `http://127.0.0.1:8081` — app compose `http://host.docker.internal:8081`, whole stack `http://edumatcher:8081` | Base URL of the `dashboards` instance. The market-data WebSocket URL is derived from it (`ws://…/api/v1/ws/market-data`, or `wss://` for `https://`) |
-| `PM_BOOK_API_KEY` | — (**required**) | The read-only (`gateway_id: null`) key of that instance. Never sent to the browser |
+| `API_GATEWAY_URL` | `http://127.0.0.1:8081`: app compose `http://host.docker.internal:8081`, whole stack `http://edumatcher:8081` | Base URL of the `dashboards` instance. The market-data WebSocket URL is derived from it (`ws://…/api/v1/ws/market-data`, or `wss://` for `https://`) |
+| `PM_BOOK_API_KEY` |: (**required**) | The read-only (`gateway_id: null`) key of that instance. Never sent to the browser |
 | `UPSTREAM_PING_SEC` / `UPSTREAM_PING_MAX_MISSED` | `10` / `3` | Liveness check of the upstream WebSocket |
 | `UPSTREAM_DOWN_AFTER_SEC` | `30` | How long `RECONNECTING` lasts before it is reported as `DOWN` |
 
@@ -498,7 +496,7 @@ installations set only `PM_BOOK_API_KEY` and, outside the whole stack,
 
 | Variable | Default (dev / container) | Purpose |
 |---|---|---|
-| `CALF_HOST` / `CALF_PORT` | `127.0.0.1` / `5570` — app compose `host.docker.internal`, whole stack `edumatcher` | `pm-md-gwy`, for the session phase in the top bar. No key needed |
+| `CALF_HOST` / `CALF_PORT` | `127.0.0.1` / `5570`: app compose `host.docker.internal`, whole stack `edumatcher` | `pm-md-gwy`, for the session phase in the top bar. No key needed |
 | `CALF_CLIENT_ID` | `pm-book-bridge` | Name the bridge gives in CALF `HELLO` |
 
 ### Logging
@@ -506,13 +504,13 @@ installations set only `PM_BOOK_API_KEY` and, outside the whole stack,
 | Variable | Default (dev / container) | Purpose |
 |---|---|---|
 | `LOG_SRV_ENABLED` | `true` | `false` logs to stdout and skips even the startup probe |
-| `LOG_SRV_HOST` / `LOG_SRV_PORT` | `127.0.0.1` / `5600` — app compose `host.docker.internal`, whole stack `edumatcher` | `pm-log-srv` |
+| `LOG_SRV_HOST` / `LOG_SRV_PORT` | `127.0.0.1` / `5600`: app compose `host.docker.internal`, whole stack `edumatcher` | `pm-log-srv` |
 | `LOG_SRV_CLIENT_ID` | `pm-book-bridge` | Name the bridge registers with at the log server |
 | `LOG_SRV_INSTANCE` | — | Optional suffix that tells several viewers' logs apart |
 | `LOG_CONNECT_TIMEOUT_SEC` | `0.5` | Startup probe and each reconnect attempt |
 | `LOG_FAILOVER_TIMEOUT_SEC` | `30` | How long a lost log-server connection may last before the bridge switches, for good, to a local file |
 | `LOG_QUEUE_MAXSIZE` | `2000` | Log records buffered while reconnecting |
-| `LOG_FAILOVER_DIR` | `<data dir>/logs` — container `/app/logs` | Where that local file goes |
+| `LOG_FAILOVER_DIR` | `<data dir>/logs`: container `/app/logs` | Where that local file goes |
 
 If `pm-log-srv` is not reachable at startup the bridge logs to stdout, which
 `make logs` or `podman logs` show.
@@ -541,21 +539,21 @@ curl -s localhost:8094/api/bridge/status
 |---|---|---|
 | `make up` stops with *EDUMATCHER_DATA_DIR is not set* or *No read-only credential* | There is no key to start with | Set `EDUMATCHER_DATA_DIR`, or pass `PM_BOOK_API_KEY=...` |
 | Top bar stays `RECONNECTING`, footer `upstream DOWN`; the log says `PM_BOOK_API_KEY is unset` | The container was started without a key | Start it through `make up`, `make up-all` or `./edumatcher.sh start`, or pass the key |
-| Top bar stays `RECONNECTING`; the log says `refused PM_BOOK_API_KEY` | The key is wrong for that instance — typically `API_GATEWAY_URL` points at `desk` (8080), or the key belongs to a different engine configuration | Point `API_GATEWAY_URL` at port 8081; after switching configuration, restart the whole stack so the key is read again |
+| Top bar stays `RECONNECTING`; the log says `refused PM_BOOK_API_KEY` | The key is wrong for that instance: typically `API_GATEWAY_URL` points at `desk` (8080), or the key belongs to a different engine configuration | Point `API_GATEWAY_URL` at port 8081; after switching configuration, restart the whole stack so the key is read again |
 | Top bar stays `RECONNECTING`, nothing in the log about the key | The bridge cannot reach `pm-api-gwy` | Check `API_GATEWAY_URL`; on Podman use `host.containers.internal`; check that `pm-api-gwy` is running |
 | The session badge in the top bar stays `Unknown` | The bridge cannot reach `pm-md-gwy`, or it is not running | Check `CALF_HOST`/`CALF_PORT` and that TCP `5570` is reachable from the bridge; a badge that resolves after a second or two at exchange start is normal |
 | Red *Disconnected from pm-book-bridge* banner | The browser cannot reach the bridge | Is the container running (`make ps`, `podman ps`)? Is the port right? |
-| Basis says `live since HH:MM`; times are in UTC | History is unavailable — `pm-stats` is not running or has not created its database | Start `pm-stats`, then reload the page: a symbol's history is read again when it is next opened with no other tab watching it |
+| Basis says `live since HH:MM`; times are in UTC | History is unavailable: `pm-stats` is not running or has not created its database | Start `pm-stats`, then reload the page: a symbol's history is read again when it is next opened with no other tab watching it |
 | *Waiting for the symbol list…* never goes away | The bridge could not read `/api/v1/reference/symbols` | See the rows about `RECONNECTING` above |
 | `<SYMBOL> is not a listed symbol` | The URL names a symbol the exchange does not list | Press `s` and choose one |
 | A ladder ends before the book does | More levels exist than fit the window, or **Max levels** caps them | Read the footer (`asks 9/15`); make the window taller or set Max levels to Fit |
-| A container started with `make up` stays `RECONNECTING`; its log shows `127.0.0.1:8081` refusing connections | `API_GATEWAY_URL=http://127.0.0.1:8081` was left in the shell by `eval "$(make dev-env …)"` | `unset API_GATEWAY_URL PM_BOOK_API_KEY` and run `make up` again — see [Local development](#local-development) |
+| A container started with `make up` stays `RECONNECTING`; its log shows `127.0.0.1:8081` refusing connections | `API_GATEWAY_URL=http://127.0.0.1:8081` was left in the shell by `eval "$(make dev-env …)"` | `unset API_GATEWAY_URL PM_BOOK_API_KEY` and run `make up` again: see [Local development](#local-development) |
 | An older curl install has no viewer on 8094 | `update` does not fetch a new `compose.yaml` | Re-run the one-line installer |
 
 
 ## See also
 
-- [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md) — the screen and how to read it
-- [Deploying TapeDeck](040-deploying-tapedeck.md) — the sibling display, which uses the same read-only key
-- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md) — the market-data WebSocket and history endpoints
-- [Installation](010-installation.md) — the container stack and `.env`
+- [Order Book Viewer](../../participant-guide/part-6-front-ends/030-order-book-gui.md): the screen and how to read it
+- [Deploying TapeDeck](040-deploying-tapedeck.md): the sibling display, which uses the same read-only key
+- [API Gateway](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md): the market-data WebSocket and history endpoints
+- [Installation](010-installation.md): the container stack and `.env`

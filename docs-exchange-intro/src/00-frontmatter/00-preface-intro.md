@@ -30,7 +30,7 @@ Reasonable efforts have been made to ensure accuracy, but it would be foolish of
 Enjoy *the pleasure of finding things out* and the triumph of being sure that the author was provably wrong! 
 So, any typos, missing signs, bad explanations/grammar or faults otherwise, are mine and mine alone. I have no-one to blame!
 
-If you find any mistakes, errors or have any suggestions, please let me know at *johan162@gmail.com*. I genuinely appreciate it!
+If you find any mistakes, errors or have any suggestions, please write to *johan162@gmail.com*. Corrections are welcome.
 
 Johan Persson,
 Second Edition, Winter 2026, Järnboås Socken, Sweden
@@ -38,7 +38,7 @@ Second Edition, Winter 2026, Järnboås Socken, Sweden
 
 # Preface to the First Edition
 
-This is a book for anyone who finds themselves having been asked to work in the financial industry and yet, has no financial background. Scary. The air is full of new jargon and acronyms like "bid," "ask," "FOK," "the book," "OCO," "circuit breaker," "drop copy," and "kill switch," and many, many more. These are not arbitrary names; each one represents a concept that evolved over decades of real-world market operation, regulation, and hard-won lessons about what can go wrong when large amounts of money change hands at high speed. You just happened to be "unlucky" enough to start when all these terms have already been defined. Had you instead started 50-ish years ago the terms did not yet exist and you would have seen them come to life organically.
+This is a book for anyone who finds themselves having been asked to work in the financial industry and yet, has no financial background. Scary. The air is full of new jargon and acronyms like "bid," "ask," "FOK," "the book," "OCO," "circuit breaker," "drop copy," and "kill switch," and many, many more. These are not arbitrary names; each one names a concept that evolved over decades of real-world market operation, regulation, and hard-won lessons about what can go wrong when large amounts of money change hands at high speed. You just happened to be "unlucky" enough to start when all these terms have already been defined. Had you instead started 50-ish years ago the terms did not yet exist and you would have seen them come to life organically.
 
 My goal with this book is simple: give you the conceptual vocabulary so that when someone says "GW01 submitted a GTC iceberg order that triggered a circuit breaker halt," you nod instead of panic. No code. No math. Just the map of the territory your code inhabits.
 
@@ -46,7 +46,7 @@ I have tried to keep things brief: each concept gets only as much space as it ne
 
 This is an introduction, not a specification. Real exchanges are far more complex, and their official rulebooks are the final word. Think of this as the document I wish someone had handed me on my first day in this world. I hope it helps you get up to speed faster than I did.
 
-Reasonable efforts have been made to ensure accuracy, but as usual any remaining errors are entirely my fault. If you find mistakes or have suggestions, please let me know at *johan162@gmail.com* I genuinely appreciate it!
+Reasonable efforts have been made to ensure accuracy, but as usual any remaining errors are entirely my fault. If you find mistakes or have suggestions, please write to *johan162@gmail.com*. Corrections are welcome.
 
 
 Johan Persson,

@@ -22,7 +22,7 @@ This structure exists because:
 - The opening price matters enormously (indices, ETF valuations, fund NAVs all
   reference it). A noisy first few seconds of continuous trading would produce
   a poor opening price.
-- The closing price is even more important — it is the official daily
+- The closing price is even more important: it is the official daily
   settlement price used by clearinghouses and portfolio managers worldwide.
 - Auctions give all participants equal footing at key moments, preventing fast
   players from exploiting slow ones at the open and close.
@@ -49,7 +49,7 @@ This structure exists because:
 | `OPENING_AUCTION` | Yes | No | + `TIF=ATO` (At-The-Open) |
 | `CONTINUOUS` | Yes | Yes | All types including MARKET, FOK, IOC |
 | `CLOSING_AUCTION` | Yes | No | + `TIF=ATC` (At-The-Close) |
-| `CLOSED` | No | No | — all orders rejected |
+| `CLOSED` | No | No |: all orders rejected |
 
 
 
@@ -95,8 +95,7 @@ schedule:
 ```
 
 All values are `HH:MM` in the exchange's session timezone,
-`locale.session_timezone` in the configuration (default `Europe/Stockholm`) —
-not the timezone of the machine the scheduler runs on.
+`locale.session_timezone` in the configuration (default `Europe/Stockholm`), not the timezone of the machine the scheduler runs on.
 
 | Key | Phase triggered | Default (as `weekdays:`) |
 |-----|----------------|---------|
@@ -109,12 +108,12 @@ not the timezone of the machine the scheduler runs on.
 **If the `schedule` section is absent entirely**, the scheduler falls back to
 the built-in defaults shown above, applied Monday-Friday (weekends and bank
 holidays default to CLOSED). If a block such as `weekdays:` *is* present, it
-must define all five keys — a block missing one, e.g. `closing_auction_end`,
+must define all five keys: a block missing one, e.g. `closing_auction_end`,
 is rejected when the config loads rather than silently skipping that one
 transition.
 
 Saturday, Sunday and bank holidays can each be given their own block too
-(`weekend:`/`sat:`/`sun:`/`holidays:`) instead of defaulting to CLOSED — see
+(`weekend:`/`sat:`/`sun:`/`holidays:`) instead of defaulting to CLOSED: see
 [Session Scheduling → Configuring the schedule](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#configuring-the-schedule)
 for the full set of keys and worked examples.
 
@@ -125,7 +124,7 @@ block.
 
 
 
-## Phase 1 — PRE_OPEN
+## Phase 1: PRE_OPEN
 
 The market is warming up. Traders can submit LIMIT orders that rest on the
 book, but no matching occurs. This allows participants to gauge where the
@@ -141,7 +140,7 @@ The order is accepted and rests. No trade happens yet.
 
 
 
-## Phase 2 — OPENING_AUCTION
+## Phase 2: OPENING_AUCTION
 
 The exchange accumulates all interest before computing a single opening price.
 The special `TIF=ATO` (At-The-Open) order type is only valid here.
@@ -167,13 +166,13 @@ BID side (buys):          ASK side (sells):
 500 @ 150.00 (ATO)        400 @ 149.50
 ```
 
-### The uncross — how the opening price is computed
+### The uncross: how the opening price is computed
 
 At the end of OPENING_AUCTION, the engine finds the price that
 **maximises the total quantity traded**. It does this by scanning all prices
 and asking: "if we execute at price P, how many shares would fill?" A buy
 order only counts as a "matchable buy" at a candidate price P if its own
-limit is P or higher — a buyer limited to $149.50 is not a willing buyer at
+limit is P or higher: a buyer limited to $149.50 is not a willing buyer at
 $149.80.
 
 For our example:
@@ -184,24 +183,22 @@ For our example:
 | 149.80 | 500 | 300 + 400 = 700 | 500 ← maximum | 200 |
 | 150.00 | 500 | 300 + 400 = 700 | 500 (tied) | 200 |
 
-Above $149.50, GW01's pre-open 200-share bid drops out of "matchable buys" —
-its limit is $149.50, so it is not a willing buyer at $149.80 or $150.00 —
-leaving only GW01's 500-share ATO bid on the buy side. **Equilibrium price =
+Above $149.50, GW01's pre-open 200-share bid drops out of "matchable buys" (its limit is $149.50, so it is not a willing buyer at $149.80 or $150.00) leaving only GW01's 500-share ATO bid on the buy side. **Equilibrium price =
 $149.80**: both 149.80 and 150.00 reach the same maximum executable quantity
 (500 shares) and the same surplus (200), so the tie goes to the lower price.
 (The full tie-break rule minimises surplus first and only then prefers the
-lower price — see [Session Scheduling → Equilibrium Price](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#equilibrium-price).
+lower price: see [Session Scheduling → Equilibrium Price](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#equilibrium-price).
 Here surplus happens to be tied too, so the lower price decides directly.)
 
 All crossable orders execute at $149.80:
-- GW01's ATO 500-share buy fills **in full** — the only buy order willing to
+- GW01's ATO 500-share buy fills **in full**: the only buy order willing to
   pay $149.80 or more.
-- GW03's 400-share sell fills **in full** — its $149.50 limit is the better
+- GW03's 400-share sell fills **in full**: its $149.50 limit is the better
   (lower) price, so it has priority over GW02's on the sell side.
 - GW02's 300-share sell fills **partially**: 100 of 300, which is all that is
   left of the 500 shares GW01's buy demands; the remaining 200 keep resting.
-- GW01's pre-open 200-share buy does **not** fill — its $149.50 limit is
-  below the $149.80 clearing price — and keeps resting into CONTINUOUS.
+- GW01's pre-open 200-share buy does **not** fill, its $149.50 limit is
+  below the $149.80 clearing price, and keeps resting into CONTINUOUS.
 
 **Result published:**
 ```
@@ -213,18 +210,18 @@ auction.result.AAPL: price=149.80 volume=500
     visible peak: the matchable buys and sells above count each order's full
     remaining quantity, so the indicative published during the call phase is
     what the uncross prints. At the clearing price the hidden part still
-    queues **behind** the visible orders at the same price — the uncross fills
+    queues **behind** the visible orders at the same price: the uncross fills
     one peak at a time, and each refilled peak goes to the back of the queue,
     exactly as in continuous trading.
 
 After the uncross, ATO orders that didn't fill are **expired** (not cancelled
-by the trader — automatically removed by the engine). The `order.expired`
+by the trader: automatically removed by the engine). The `order.expired`
 event identifies the reason as `Opening auction ended`. The market transitions
 to CONTINUOUS.
 
 
 
-## Phase 3 — CONTINUOUS
+## Phase 3: CONTINUOUS
 
 This is the main trading session. Every new order is immediately swept against
 resting liquidity. All eight order types, and COMBO and OCO, are valid here.
@@ -250,17 +247,17 @@ for details.
 
 
 
-## Phase 4 — CLOSING_AUCTION
+## Phase 4: CLOSING_AUCTION
 
 The closing auction works exactly like the opening auction, but for the end of
 the day. The `TIF=ATC` (At-The-Close) order type is only valid in this phase.
 
 The closing price is particularly important because:
-- **Index rebalancing** — index funds must buy/sell to match new index weights
+- **Index rebalancing**: index funds must buy/sell to match new index weights
   at the close, generating predictable large order flow.
-- **Fund NAV calculation** — mutual funds value their portfolios at the
+- **Fund NAV calculation**: mutual funds value their portfolios at the
   official closing price.
-- **Options expiry** — many options settle based on the closing price.
+- **Options expiry**: many options settle based on the closing price.
 
 **Example: closing auction**
 
@@ -276,7 +273,7 @@ The uncross algorithm runs and produces the official closing price.
 
 
 
-## Phase 5 — CLOSED
+## Phase 5: CLOSED
 
 The market is closed. All incoming orders are rejected; in the trader
 console:
@@ -341,7 +338,7 @@ SESSION|STATE=CLOSED
 
 
 
-## Putting it all together — a full-day scenario
+## Putting it all together: a full-day scenario
 
 | Time | Phase | Event |
 |------|-------|-------|

@@ -12,10 +12,10 @@ Decisions taken:
 | D2 | Delete all pre-1.0 git tags, GitHub releases, workflow runs and the `gh-pages` history. |
 | D3 | Change the release merge from *squash + merge-back* to *`--no-ff` merge + fast-forward back*. |
 | D4 | Keep `vX.Y.Z` / `vX.Y.ZrcN` annotated tags; add tag and branch rulesets after the reset. |
-| D5 | One coverage threshold, **85**, in `ci.yml`, `Makefile`, `mkbld.sh` and `mkrelease.sh` (Johan, 2026-12-16). |
-| D6 | The 29 `miquiz-v*` tags are deleted with the rest; miquiz **0.4.2** is released normally after the reset (Johan, 2026-12-16). |
-| D7 | `CHANGELOG.md` keeps its 0.x entries as history text (Johan, 2026-12-16). |
-| D8 | The reset comes **first**; `1.0.0rc1` is the first release of the new history, and 1.0.0 follows the rc gate (Johan, 2026-12-16). |
+| D5 | One coverage threshold, **85**, in `ci.yml`, `Makefile`, `mkbld.sh` and `mkrelease.sh` |
+| D6 | The 29 `miquiz-v*` tags are deleted with the rest; miquiz **0.4.2** is released normally after the reset . |
+| D7 | `CHANGELOG.md` keeps its 0.x entries as history text  |
+| D8 | The reset comes **first**; `1.0.0rc1` is the first release of the new history, and 1.0.0 follows the rc gate. |
 
 Reviewed and re-rehearsed 2026-12-16 against the repository as it is now;
 §3–§5 are the corrected versions and §7 records what the review found.
@@ -185,7 +185,7 @@ Not changed: `RELEASE_TYPE` stays cosmetic (§2.4).
 
 ## 4. Reset procedure
 
-Run by Johan (WP-REL11). Each step says what it changes and how to check it.
+Run manually (WP-REL11). Each step says what it changes and how to check it.
 
 **Preconditions**
 

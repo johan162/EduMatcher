@@ -31,7 +31,7 @@ limit orders. Each order stores:
 This means price-time matching stays unchanged while quote controls are handled
 in engine orchestration.
 
-## Startup Quote Seeding
+## Startup quote seeding
 
 On every engine startup, `_load_config()` reads each symbol's
 `market_maker_quotes` list and posts the defined bid/ask pairs into the order
@@ -53,11 +53,11 @@ Each seeded quote entry defines:
 - `bid_qty`, `ask_qty`
 - optional `tif` (default `DAY`), optional `quote_id`
 - optional `seed_once` (default `true`): skip the seed when a quote for the
-  same gateway and symbol was restored from the previous run — see
+  same gateway and symbol was restored from the previous run: see
   [Market Making → `seed_once`](020-market-making.md#controlling-when-seeds-are-applied-seed_once)
 
 If at least one `MARKET_MAKER` gateway is configured, the engine **requires**
-each symbol to define at least one quote seed — the config loader rejects the
+each symbol to define at least one quote seed: the config loader rejects the
 file otherwise.
 
 ### Opting out: `require_mm_seed_quotes: false`
@@ -65,7 +65,7 @@ file otherwise.
 In a real market, this requirement is not a training-wheel restriction: even
 on a company's IPO day, an exchange lines up a designated market maker with
 an agreed opening quote before the first trade, precisely so the book is
-never empty. EduMatcher's default mirrors that — it is the realistic
+never empty. EduMatcher's default mirrors that: it is the realistic
 behaviour, not an artificial one.
 
 EduMatcher is a teaching exchange, though, and one of the things worth
@@ -74,7 +74,7 @@ trade's spread can be, how a thin book reacts to the first aggressive order,
 what a circuit breaker does when there is no reference price to measure
 against. To run that exercise you need a `MARKET_MAKER` gateway present (so
 a market maker can connect and quote once the session is under way) but
-**no** startup seed — a truly empty book at the opening bell.
+**no** startup seed: a truly empty book at the opening bell.
 
 Set the top-level flag:
 
@@ -84,7 +84,7 @@ require_mm_seed_quotes: false
 
 to allow exactly that: a `MARKET_MAKER` gateway configured with zero
 `market_maker_quotes` entries for one, some, or all symbols. Everything else
-about seeding is unchanged — a symbol that *does* define quote seeds still
+about seeding is unchanged: a symbol that *does* define quote seeds still
 has them validated and injected the normal way. `pm-config-gen
 --no-mm-seed-quotes` generates this shape (see [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md)).
 
@@ -127,7 +127,7 @@ Injected 3 market-maker quote(s) and 0 combo(s).
 The `gateway_id` field in a seed quote serves two purposes:
 
 1. It records which market maker *owns* the quote (for fill reporting, kill-switch scope, and disconnect cleanup).
-2. It must match a configured `MARKET_MAKER` FIX gateway — this is validated at load time.
+2. It must match a configured `MARKET_MAKER` FIX gateway: this is validated at load time.
 
 **It does not require that gateway to be connected.**  `_load_config()` bypasses
 the normal `_gateway_status()` connectivity check.  Seed quotes enter the book
@@ -149,13 +149,13 @@ continuous session before the MM has dialled in.
 | 1 | Engine injects seed quote `MM-AAPL-1` for MM01 (MM01 not yet connected) |
 | 2 | Session transitions to continuous (e.g. via scheduler or manual command) |
 | 3 | TRADER01 submits a MARKET or aggressive LIMIT that crosses the seed bid or ask |
-| 4 | Normal price-time matching fires — a **trade executes** |
+| 4 | Normal price-time matching fires: a **trade executes** |
 | 5 | `_on_quote_leg_filled` is called for the filled leg |
 | 6 | Based on `quote_refresh_policy` for MM01's gateway config: |
 |   | &nbsp;• `INACTIVATE_ON_ANY_FILL` (default): sibling leg cancelled, quote removed from QuoteIndex, `INACTIVE_*` status published to PUB socket |
 |   | &nbsp;• `INACTIVATE_ON_FULL_FILL`: only cancels if the leg was fully filled |
 |   | &nbsp;• `NEVER_INACTIVATE`: both legs stay in the book, fill reduces remaining quantity |
-| 7 | The `INACTIVE_*` status message is sent to `quote.status.MM01` on the PUB socket — but MM01 is not connected and has no subscriber, so the message is **silently dropped** |
+| 7 | The `INACTIVE_*` status message is sent to `quote.status.MM01` on the PUB socket, but MM01 is not connected and has no subscriber, so the message is **silently dropped** |
 | 8 | Book continues in continuous session with reduced or no MM liquidity |
 
 ### Circuit breakers can still fire
@@ -177,11 +177,11 @@ more than thin the book: it can be the trade that triggers a temporary halt.
 When MM01 eventually connects, the engine does **not** automatically re-quote.
 The seeded quote may be:
 
-- **Still active** — if no one crossed it.  The MM can leave it or replace it
+- **Still active**: if no one crossed it.  The MM can leave it or replace it
   by submitting a fresh `QUOTE` message (which cancels-and-replaces).
-- **Partially filled** — sibling still resting with reduced quantity (only under
+- **Partially filled**: sibling still resting with reduced quantity (only under
   `NEVER_INACTIVATE`).  The MM should inspect its book state and re-quote.
-- **Inactive / gone** — consumed by the inactivation policy.  The book has no
+- **Inactive / gone**: consumed by the inactivation policy.  The book has no
   MM quote for this symbol.  The MM **must** re-quote immediately.
 
 The MM gateway should query book state on connect and submit a fresh quote for
@@ -191,7 +191,7 @@ every symbol where no active quote exists:
 QUOTE|SYM=AAPL|BID=209.80|ASK=210.20|BID_QTY=2000|ASK_QTY=2000|TIF=DAY
 ```
 
-If the seed is still active this replace-and-cancel is safe — the existing
+If the seed is still active this replace-and-cancel is safe: the existing
 quote is cancelled and the new one is registered atomically.
 
 ## Gateway Commands
@@ -269,7 +269,7 @@ MM obligation enforcement is optional and configured per gateway:
     - `mm_max_spread_ticks`
     - `mm_min_qty`
 
-## Disconnect And Risk Controls
+## Disconnect and risk controls
 
 Gateway disconnect behavior is configurable per gateway:
 

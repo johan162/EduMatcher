@@ -1,8 +1,8 @@
 # How to Use This Book
 
 The Reference Manual is the place to **look something up**. You arrive from
-another book with one question — what does this option do, what values may
-this field take, what does this word mean — and leave with the answer. It
+another book with one question (what does this option do, what values may
+this field take, what does this word mean) and leave with the answer. It
 contains no tutorials; the other books explain and link here for detail.
 
 | | |

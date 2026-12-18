@@ -169,3 +169,31 @@ def test_no_gui_port_is_one_the_exchange_binds() -> None:
         5190 + n for n in N.values()
     }
     assert not gui_ports & exchange, sorted(gui_ports & exchange)
+
+
+@pytest.mark.parametrize(
+    ("env_example", "compose_files"),
+    [
+        ("curl/.env.example", ["curl/compose.yaml"]),
+        ("curl/.env.sim.example", ["curl/compose.ai-sim.yaml"]),
+        ("curl/.env.guis.example", ["curl/compose.guis.yaml"]),
+        ("docker/.env.example", ["docker/compose*.yaml"]),
+    ],
+)
+def test_env_example_lists_every_gui_port_its_compose_files_publish(
+    env_example: str, compose_files: list[str]
+) -> None:
+    """The ``.env`` an install starts from names every GUI port its stack
+    publishes, so each one can be changed where the others are."""
+    deployment = REPO / "deployment"
+    used = {
+        name
+        for pattern in compose_files
+        for path in deployment.glob(pattern)
+        for name, _ in VAR.findall(path.read_text(encoding="utf-8"))
+        if name.endswith("_GUI_PORT")
+    }
+    text = (deployment / env_example).read_text(encoding="utf-8")
+    listed = set(re.findall(r"^(\w+_GUI_PORT)=", text, re.MULTILINE))
+    assert used, env_example
+    assert used <= listed, f"{env_example} lacks {sorted(used - listed)}"

@@ -11,11 +11,9 @@ Close a trading day the way an exchange operator does, using `pm-eod`:
   roster file, and trading after the close
 
 !!! abstract "Background reading"
-    - [Closing the Day: Settlement, Statements and Housekeeping](../operator-market/part-2-measure-and-close/100-closing-the-day.md)
-      — the concepts (equity, settlement, the central pool, zero-sum) and every
+    - [Closing the Day: Settlement, Statements and Housekeeping](../operator-market/part-2-measure-and-close/100-closing-the-day.md): the concepts (equity, settlement, the central pool, zero-sum) and every
       message `pm-eod` can print
-    - [Your End-of-Day Statement](../participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md)
-      — the statement as a trader reads it
+    - [Your End-of-Day Statement](../participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md): the statement as a trader reads it
 
 ## Prerequisites
 
@@ -482,8 +480,7 @@ You can now:
 
 ## Further Reading
 
-- [Closing the Day](../operator-market/part-2-measure-and-close/100-closing-the-day.md)
-  — the scheduler hook, running without a scheduler, backups and restore,
+- [Closing the Day](../operator-market/part-2-measure-and-close/100-closing-the-day.md): the scheduler hook, running without a scheduler, backups and restore,
   troubleshooting
 - [Your End-of-Day Statement](../participant-guide/part-5-positions-and-results/020-your-end-of-day-statement.md)
 - [`pm-eod` reference](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-eod-end-of-day-settlement)

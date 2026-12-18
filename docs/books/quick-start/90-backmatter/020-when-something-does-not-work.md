@@ -112,16 +112,63 @@ the engine, which `pm-opctl-cli` and the container do for you.
 deployed and the processes restarted. On the container route,
 `./edumatcher.sh config …` only takes effect after `./edumatcher.sh restart`.
 
-**Two installations at once.** A curl installation and a stack built from the
-source checkout use the same container names and ports, so only one can run.
-Both refuse to start on top of the other; `./edumatcher.sh mounts` shows
-which one owns the ports.
+**Two installations at once.** The exchange (`~/.edumatcher`), the
+simulation (`~/.edumatcher-sim`) and a stack built from the source checkout
+use the same ports, so only one can run. Stop one (`./edumatcher.sh stop` in
+its folder) before you start another; `./edumatcher.sh mounts` shows which
+one owns the ports.
+
+**The simulation does not trade.** It keeps real trading hours, 09:00–16:05
+Stockholm time on weekdays; outside them `pm-market-sim --status --id OPS01`
+says `PAUSED`. Run it on an accelerated clock, as in
+[A Market That Trades Itself](../part-2-next-steps/015-a-market-that-trades-itself.md#step-2-is-the-market-open).
 
 ## Still stuck?
 
 The [FAQ](010-faq.md) answers the next layer of questions, and the Operator's
 Guide has a full troubleshooting section in
 [Running the Exchange](../../operator-setup/part-3-run/010-running-the-exchange.md).
-If something in this guide does not work as written, that is a documentation
-bug — please report it on GitHub, at
-<https://github.com/johan162/EduMatcher/issues>.
+The simulation has its own
+[Troubleshooting and FAQ](../../ai-traders/part-4-watch-and-teach/160-troubleshooting-and-faq.md).
+
+## Reporting a problem
+
+If something in this guide does not work as written, or the exchange does
+something you think is wrong, please report it. Problems, wrong documentation
+and questions all go to the project's GitHub issues:
+<https://github.com/johan162/EduMatcher/issues> (you need a free GitHub
+account). Search the open issues first; someone may have reported it already.
+
+**Note:** There is no explicit or implicit guarantee that your bug-report (even when/if confirmed) will be fixed immediately or in any particular way. This is a free hobby project and is maintained and developed solely by a single person. This is a complex system and any fix may require careful investigation and testing not to have unintended consequences. Please be patient and provide as much detail as possible to help diagnose the issue. Read "Reporting a Defect" section in the developers guide for information and what details to include, such as logs and audit trails.
+
+A report that someone else can act on has six parts:
+
+1. **The version and how you run it.** The first line of `pm-help` gives the
+   version (`pm-help (EduMatcher) v0.92.0`); add the route (containers,
+   simulation or `pipx`), your operating system, and the configuration
+   (`./edumatcher.sh shell pm-config-show` shows it).
+2. **What you did**: the exact commands, copied from your terminal, or the
+   chapter and step of this guide.
+3. **What happened**: the output or error message, copied as text, not a
+   photo of the screen. Give the time, in UTC if you can.
+4. **What you expected**, and why: for example, "the Quick Start, Step 6,
+   shows a FILL line here".
+5. **Whether it happens again** when you repeat it.
+6. **The supporting logs**: any relevant log files, container logs, or output from `pm-opctl-cli health`. Use `pm-submit-bug` to collect them if possible.
+
+The start-up output is often useful: `./edumatcher.sh logs` on the container
+route, or the files in `emo/` in the data directory on the `pipx` route.
+
+!!! warning "Do not post your keys or your data directory"
+    Issues are public. Leave out API keys, passwords and the contents of
+    `ref_data/`, and never attach the whole data directory.
+
+For a problem in the simulation, or anything that needs logs and evidence,
+the command `pm-submit-bug` builds a complete report from the data directory
+and files it for you with the GitHub command-line tool `gh`. The
+Architecture and Developer Guide chapter
+[Reporting a Defect](../../architecture-and-development/part-4-developing/060-reporting-a-defect.md)
+explains it and lists what to collect while the exchange is still running.
+Report a suspected security problem privately, not as a public issue: use
+**Report a vulnerability** at <https://github.com/johan162/EduMatcher/security/advisories/new>. The repository's `SECURITY.md` says
+what counts and what to include.

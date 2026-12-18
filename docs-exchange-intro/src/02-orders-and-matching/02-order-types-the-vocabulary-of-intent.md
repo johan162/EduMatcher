@@ -13,7 +13,7 @@ The word "limit" refers to the price limit the participant is imposing. Any quan
 
 Limit orders are by far the most common order type in most markets.
 
-### You Trade at the Resting Order's Price
+### You trade at the resting order's price
 
 An important and often surprising behaviour in the continuous limit order book used in this book: **an incoming limit order that crosses an ordinary resting limit order trades at the resting order's price, not at its own limit price**. An auction works differently: it sets a single clearing price for the orders it matches.
 
@@ -36,7 +36,7 @@ Price improvement matters for execution quality analysis. In the US, SEC Rule 60
 
 A **market order** says: "Trade now at the best available prices." The participant sets no limit price, though the venue may apply price protections of its own. In continuous trading, the order takes eligible resting liquidity, starting at the best available price.
 
-Market orders prioritise immediacy over control of price. Even during normal continuous trading, they can fill partially or not at all: the other side may be too thin, or a price band may prevent the next fill. During a trading halt there is no immediate execution; what happens to the order depends on the venue's rules.
+Market orders give up control of price to get immediacy. Even during normal continuous trading, they can fill partially or not at all: the other side may be too thin, or a price band may prevent the next fill. During a trading halt there is no immediate execution; what happens to the order depends on the venue's rules.
 
 **The slippage danger in thin markets.** If you submit a market buy for 10,000 shares but only 100 shares are available at the best ask, the order takes those first, then moves to more expensive levels until it fills or runs out of eligible liquidity. The gap between the price you expected and the price you actually paid is **slippage**. The effect your own buying has on prices, for example by consuming the cheapest offers and moving the best ask higher, is **market impact**. It is one reason for slippage, but prices can also move before your order arrives.
 
@@ -51,7 +51,7 @@ A **stop order** sits dormant until its price reference reaches or passes a spec
 - A **stop-loss order** is a sell stop: "If the price falls to $145, automatically sell for me." Used by investors to automatically exit a losing position and limit further losses.
 - A **buy stop** triggers when the price rises to the stop price. Used to enter a position on upward momentum: "If the stock breaks above $155, buy it, that confirms the uptrend."
 
-Stop orders do not sit in the regular bid/ask book, they are held in a separate dormant queue and injected into the book only when triggered. It is worth noting that stop orders are not universally supported natively at the exchange level: some exchanges handle stops internally as described here; others leave stop order logic to brokers or client-side systems, sending only the resulting limit or market order to the exchange once the trigger is reached. The exchange system you are building handles stops natively, this is a deliberate design choice.
+Stop orders do not sit in the regular bid/ask book, they are held in a separate dormant queue and injected into the book only when triggered. Not every exchange supports stop orders natively: some exchanges handle stops internally as described here; others leave stop order logic to brokers or client-side systems, sending only the resulting limit or market order to the exchange once the trigger is reached. The exchange system you are building handles stops natively, this is a deliberate design choice.
 
 A triggered stop trades, and its trade can trigger the next stop. Such a **stop cascade** looks simple, but it interacts with circuit breakers and reopening auctions in ways that are hard to foresee: the order in which the engine runs the triggered stops can decide which trades happen at all. The last chapter of Part III, *When Simple Rules Collide, Anatomy of a Stop Avalanche*, follows one such cascade millisecond by millisecond, once the auctions and risk controls it depends on have been introduced.
 
@@ -61,9 +61,9 @@ A **stop-limit order** is a stop order that, when triggered, converts to a **lim
 
 Example: A sell stop-limit with a stop price of $145 and a limit price of $144. When the trigger is reached or crossed, the order converts to a sell limit at $144. It will only execute at $144 or better. If the best eligible bid has already dropped to $140, the sell limit cannot trade and may rest at $144. A plain sell stop would instead become a market order and could trade at $140, if eligible buyers are there.
 
-Neither is universally better: the stop-market prioritises getting out quickly, while the stop-limit sets the worst price the trader will accept. Neither guarantees a fill.
+Neither is always better: the stop-market favours getting out quickly, while the stop-limit sets the worst price the trader will accept. Neither guarantees a fill.
 
-## Trailing Stop Orders
+## Trailing stop orders
 
 A **trailing stop** is a stop order with a twist: the stop price automatically adjusts as the market moves in a favourable direction, but freezes when it moves against the position.
 
@@ -73,7 +73,7 @@ The mechanism that advances the stop in the favourable direction is called the *
 
 ![The example as a chart. The stop (dashed) trails $5.00 below the highest price reached so far, so it only ever moves up. When the price falls back to $165 the stop fires and becomes a market sell order, which can trade against eligible bids.](assets/order-trailing-stop-small.png)
 
-## How a Trailing Stop Actually Executes
+## How a trailing stop actually executes
 
 This is a point of frequent confusion, so it deserves careful explanation.
 
@@ -101,7 +101,7 @@ The trade-off is **queue priority**: on venues that assign a fresh timestamp on 
 
 Iceberg orders are widely used by institutional investors and market makers on exchanges like the LSE, Euronext, and Deutsche Börse.
 
-## Hidden Liquidity, Priority Rules, and Midpoint Orders
+## Hidden liquidity, priority rules, and midpoint orders
 
 Different exchanges treat hidden liquidity differently, and the rules matter for developers building order management systems.
 
@@ -172,7 +172,7 @@ The matching engine needs an authoritative reference quote and must update the e
 
 A **post-only order** is a limit order with an extra instruction to add liquidity rather than take it on arrival. On a venue with strict post-only behaviour, a marketable order is rejected, cancelled or repriced to rest, depending on the venue's rules. Market makers use it to control how they interact with the book. Whether a subsequent fill earns a rebate or incurs a fee depends on the venue's fee schedule; merely resting earns nothing.
 
-## OCO Orders (One-Cancels-Other)
+## OCO orders (one-cancels-other)
 
 An **OCO order** is a pair of orders linked so that an execution on one can cancel the other. The precise rule matters: a venue or broker may cancel on the first fill, reduce the other order by the filled quantity, or wait for a full fill. Whether a manual cancellation propagates is also implementation-specific.
 

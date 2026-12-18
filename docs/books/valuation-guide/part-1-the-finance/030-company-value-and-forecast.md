@@ -61,7 +61,7 @@ $$
 FCFF = EBIT - \text{taxes} + D\&A - \text{capex} - \Delta\text{working capital}
 $$
 
-**Example — Tornfalk, year 5 (SEK m):**
+**Example: Tornfalk, year 5 (SEK m):**
 EBIT 1,101.9 − taxes 122.7 + D&A 100.2 − capex 248.1 − change in working
 capital (−94.4) = **925.7**. The change in working capital is negative because
 Tornfalk's customers pay in advance, so growth adds cash rather than using it.

@@ -37,7 +37,7 @@ each one means in an EduMatcher deployment.
 | **Container** | A running instance of an image, with its own processes, network interface and writable layer | Up to eight run at once: the exchange container and seven GUI containers |
 | **Compose file** | A YAML file that describes several containers and how they connect, so you start them with one command instead of one at a time | `compose.yaml` and its overlays. Several files can be combined, each adding to the last |
 | **Bind mount** and **named volume** | Two ways to give a container storage that outlives it. A bind mount is a directory on your disk; a named volume is storage the container engine manages for you | Everything the exchange produces lives in a bind mount (`./data`), so you can see it. The GUIs keep small private state in named volumes |
-| **Published port** | A port on your machine forwarded to a port in a container | How *you* — your browser, `curl`, a protocol client — reach the system. The containers do not use them to reach each other |
+| **Published port** | A port on your machine forwarded to a port in a container | How *you* (your browser, `curl`, a protocol client) reach the system. The containers do not use them to reach each other |
 
 Two more appear further down: a **compose project** (the group of
 containers one compose command manages, which also gets its own private
@@ -206,7 +206,7 @@ flowchart LR
     R6 --> A1
 ```
 
-**Stage 1 — `builder`.** Creates a Python virtual environment and installs
+**Stage 1: `builder`.** Creates a Python virtual environment and installs
 EduMatcher into it. Where the package comes from is decided by what is in the
 `.wheel/` drop box and by one build argument:
 
@@ -224,7 +224,7 @@ or `VERSION=`, in which case it empties the drop box first. That is what makes
 `Installing local wheel: /tmp/wheel/edumatcher-...whl` confirms your code went
 in.
 
-**Stage 2 — `runtime`.** A clean copy of the same base image, plus five small
+**Stage 2: `runtime`.** A clean copy of the same base image, plus five small
 OS packages, each there for a reason:
 
 | Package | Why it is needed |
@@ -254,7 +254,7 @@ The last lines of the stage set up how the container runs:
 - **`ENTRYPOINT`** runs `tini`, which runs `entrypoint.sh`. See
   [What happens when the exchange container starts](#what-happens-when-the-exchange-container-starts).
 
-**Stage 3 — `ai-sim`.** Adds nothing but default settings on top of
+**Stage 3: `ai-sim`.** Adds nothing but default settings on top of
 `runtime`. The `edumatcher-ai-sim` image is the same software, preset to deploy
 the `s300-sim` example, run the `ai-sim` profile on Stockholm trading hours,
 and restart any process that dies. A plain `podman build` with no `--target`
@@ -485,7 +485,7 @@ So `make up CONFIG=s10-nominal` affects that one start only and does not edit
     for example `BIND_ADDR`, the GUI host ports and `IMAGE_NAME`. The tables
     below say which is which.
 
-### `compose.yaml` — the exchange
+### `compose.yaml`: the exchange
 
 The base file defines one service, `edumatcher`, built from the Dockerfile's
 `runtime` stage.
@@ -535,7 +535,7 @@ Environment passed into the container:
 stack set (the last one nothing sets: see
 [the table below](#variables-only-entrypointsh-reads)).
 
-### `compose.zmq.yaml` — the raw message bus
+### `compose.zmq.yaml`: the raw message bus
 
 Adds eight ports and two environment variables to the `edumatcher` service, so
 tools on your machine (`pm-calf-spy`, `pm-dc-spy`, `pm-index-cli`, your own
@@ -551,7 +551,7 @@ ZeroMQ clients) can attach to the bus directly.
     Anything that can reach 5555 can submit orders as if it were a gateway.
     Keep `BIND_ADDR=127.0.0.1` while this overlay is on.
 
-### `compose.ssh.yaml` — SSH into the exchange
+### `compose.ssh.yaml`: SSH into the exchange
 
 | Adds | Value | Why |
 |---|---|---|
@@ -565,7 +565,7 @@ generated once and kept in `data/ssh-hostkeys/`, so recreating the container
 does not trigger a "host key changed" warning. No key material is ever built
 into the image.
 
-### `compose.guis.yaml` — the six connected web GUIs
+### `compose.guis.yaml`: the six connected web GUIs
 
 Adds six services in the **same compose project** as the exchange. That is
 the important part: being in one project puts them on one private network,
@@ -626,14 +626,14 @@ on `0.0.0.0` inside the container, and the network carries the traffic. The
 same holds for the dashboard and `pm-monitor`'s 5611, which
 `EDUMATCHER_GATEWAY_BIND_HOST` opens inside the container.
 
-### `compose.config-gui.yaml` — the configuration builder
+### `compose.config-gui.yaml`: the configuration builder
 
 One service, `config-gui`, on port 8092. It writes configuration files in the
 browser and talks to nothing else, so it is kept out of `compose.guis.yaml`
 and added only with `CONFIG_GUI=1`. Unlike the other GUIs it has no
 `depends_on`.
 
-### `compose.ai-sim.yaml` — the self-trading market
+### `compose.ai-sim.yaml`: the self-trading market
 
 A different kind of file: **self-contained**, not an overlay. It sets its own
 project name (`name: edumatcher-sim`) and pulls every image from GHCR by
@@ -708,7 +708,7 @@ What a project named `edumatcher` creates:
 !!! warning "One stack at a time"
     A source-built stack and a curl install have the **same project name, the
     same container names and the same host ports**. If one is running, the
-    other would quietly attach to its containers. Both tools check for this
+    other would attach to its containers. Both tools check for this
     and refuse to start: `make up-all` checks via `check-foreign`, and
     `./edumatcher.sh start` checks that the existing `edumatcher` container
     mounts *its own* `data` directory. Stop one before starting the other.
@@ -1093,10 +1093,10 @@ selects `compose.ai-sim.yaml`; otherwise it uses `compose.yaml`, plus
 | `./edumatcher.sh shell [cmd…]` | `make shell` | With a command, runs just that command |
 | `./edumatcher.sh config <name or file>` | `CONFIG=` | Edits `.env` (and copies a file, plus a neighbouring `market_sim.yaml`); apply with `restart` |
 | `./edumatcher.sh speed N [start]` | `make up-sim SPEED=N START=…` | Simulation only |
-| `./edumatcher.sh upgrade [-y]` (or `--upgrade`) | — | Find the newest release, pull it, then — if the system was running, and after a warning and a question (`-y` skips it) — stop, replace the images, remove the old ones and restart. A stopped system is only upgraded, not started. A failed pull changes nothing |
+| `./edumatcher.sh upgrade [-y]` (or `--upgrade`) | — | Find the newest release, pull it, then (if the system was running, and after a warning and a question (`-y` skips it)) stop, replace the images, remove the old ones and restart. A stopped system is only upgraded, not started. A failed pull changes nothing |
 | `./edumatcher.sh pull` | — | Download the images, start nothing |
 | `./edumatcher.sh update [version]` | — | Set `EM_VERSION`, pull, restart, without asking |
-| `./edumatcher.sh urls` / `mounts` | — / `make mounts` | |
+| `./edumatcher.sh urls` / `mounts` |: / `make mounts` | |
 | `./edumatcher.sh uninstall [--data]` | `compose down --volumes` | `--data` also deletes `data/` and `config/` |
 
 
@@ -1134,7 +1134,7 @@ podman build --target ai-sim -t edumatcher-ai-sim:local .
 
 !!! warning "Always give `--target`"
     Without it, the build produces the *last* stage, `ai-sim`, tagged with
-    whatever name you gave it. An `edumatcher:local` that quietly starts the
+    whatever name you gave it. An `edumatcher:local` that starts the
     300-symbol simulation is a confusing thing to debug.
 
 Add `--no-cache` to rebuild every layer, for example after a base image

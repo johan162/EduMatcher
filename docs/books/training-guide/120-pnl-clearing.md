@@ -4,11 +4,11 @@
 
 Understand how the DB-backed clearing process tracks positions, computes VWAP
 average cost, and reports realized and unrealized P&L per trader per symbol.
-Gain hands-on proficiency with every `pm-clearing-cli` command verb — during
-the trading day, at the close, and afterwards — and learn which of them are
+Gain hands-on proficiency with every `pm-clearing-cli` command verb (during
+the trading day, at the close, and afterwards) and learn which of them are
 meaningful in which of those three states.
 
-!!! important "This chapter has three phases — check which one you are in"
+!!! important "This chapter has three phases: check which one you are in"
     Clearing is the one subsystem whose most important behaviour only happens
     when the exchange **stops**. End-of-day marks are applied when the engine
     broadcasts `system.eod`, and it broadcasts that exactly once, during a
@@ -21,11 +21,11 @@ meaningful in which of those three states.
 
     | Part | Engine | Why |
     |---|---|---|
-    | **A** — Intraday (Ex 1–9) | **Running**, with trading activity | You are watching positions and P&L change as trades arrive |
-    | **B** — End of day (Ex 11–15) | **Stopped** — cleanly | The EOD sentinel and the official daily rollup only exist after `system.eod` |
-    | **C** — Ongoing operations (Ex 16–17) | Either | Retention and restart behaviour are independent of a live session |
+    | **A**: Intraday (Ex 1–9) | **Running**, with trading activity | You are watching positions and P&L change as trades arrive |
+    | **B**: End of day (Ex 11–15) | **Stopped**: cleanly | The EOD sentinel and the official daily rollup only exist after `system.eod` |
+    | **C**: Ongoing operations (Ex 16–17) | Either | Retention and restart behaviour are independent of a live session |
 
-    `pm-clearing` itself keeps running throughout — it is the *engine* that
+    `pm-clearing` itself keeps running throughout: it is the *engine* that
     stops between Part A and Part B.
 
 
@@ -39,7 +39,7 @@ meaningful in which of those three states.
 
 
 !!! note "Dates in this chapter"
-    The commands use `$(date +%F)` — today's date — rather than a fixed one,
+    The commands use `$(date +%F)`, today's date, rather than a fixed one,
     so they return your own session's rows. If a query comes back empty, check
     with `pm-clearing-cli dates` which trading dates actually have data.
 
@@ -48,7 +48,7 @@ meaningful in which of those three states.
 ### What pm-clearing stores
 
 `pm-clearing` subscribes to `trade.executed` events and persists all state in
-`clearing.db` (SQLite WAL mode). There is no CSV artifact — everything is in
+`clearing.db` (SQLite WAL mode). There is no CSV artifact: everything is in
 the database.
 
 | Table | Purpose |
@@ -61,10 +61,10 @@ the database.
 
 ### What pm-clearing maintains per position
 
-- **net_qty** — signed quantity (positive = long, negative = short, 0 = flat)
-- **avg_cost** — VWAP of entry prices (per unit; never multiplied by quantity)
-- **realized_pnl** — profit/loss locked in by closing or crossing trades
-- **unrealized_pnl** — paper profit/loss: `net_qty × (mark_price − avg_cost)`
+- **net_qty**: signed quantity (positive = long, negative = short, 0 = flat)
+- **avg_cost**: VWAP of entry prices (per unit; never multiplied by quantity)
+- **realized_pnl**: profit/loss locked in by closing or crossing trades
+- **unrealized_pnl**: paper profit/loss: `net_qty × (mark_price − avg_cost)`
 
 ### Position state machine
 
@@ -84,11 +84,11 @@ the fill price for the newly-opened side.
 
 ---
 
-## Part A — Intraday exercises
+## Part A: Intraday exercises
 
 !!! info "Engine: **running**"
     Everything in Part A assumes a live exchange with the market open and a
-    market maker quoting AAPL — the market orders below need someone to trade
+    market maker quoting AAPL: the market orders below need someone to trade
     with. Chapters 05–11 cleared AAPL several times; re-quote it from
     `MM_AAPL_01` (the chapter 02 `QUOTE` command) or start
     `pm-mm-bot --symbol AAPL --gap 0.10 --qty 500 --initial_min 149 --initial_max 151`.
@@ -97,14 +97,14 @@ the fill price for the newly-opened side.
     start (`startup failed: no reference price available`). Prefer the bot: a manual
     quote under `INACTIVATE_ON_ANY_FILL` pulls its other side on the first fill
     (Chapter 03), so with a manual quote you must re-send `QUOTE` before every
-    market order that needs the opposite side — the sell orders in Exercises 5
+    market order that needs the opposite side: the sell orders in Exercises 5
     and 6 would otherwise find no bid and be cancelled unfilled.
 
 
 ### Exercise 1: Start the clearing service
 
 Chapter 11 told you to stop `pm-clearing` before clearing the exchange state,
-so start it again (only one copy — two would record every trade twice):
+so start it again (only one copy: two would record every trade twice):
 
 ```bash
 pm-clearing -v
@@ -131,7 +131,7 @@ pm-clearing-cli health
 ```
 
 Expected: `pm-clearing process: OK`, `clearing ZMQ ping: OK` and `health: OK`.
-The database line says `skipped` — the database itself is only checked when
+The database line says `skipped`: the database itself is only checked when
 you ask for it:
 
 ```bash
@@ -283,7 +283,7 @@ both the original long close and the short round-trip.
 
 ---
 
-### Exercise 7: Exposure — net and gross notional
+### Exercise 7: Exposure, net and gross notional
 
 Exercise 6 left `TRADER01` flat, and a flat position has no exposure. Open
 one again:
@@ -393,10 +393,10 @@ debugging a suspected normalization issue.
 
 ---
 
-## Interlude — Closing the trading day
+## Interlude: Closing the trading day
 
 Everything in Part A was a *running* view: positions and unrealized P&L that
-change with the next trade. Part B is about the *official* numbers — the ones a
+change with the next trade. Part B is about the *official* numbers: the ones a
 clearing house would settle on. Those do not exist yet, and this section is how
 you create them.
 
@@ -441,12 +441,11 @@ cat positions-before-eod.txt
 [GW_ADMIN|ADMIN]> SESSION|STATE=CLOSED
 ```
 
-**3. Stop the engine cleanly.** Press `Ctrl+C` in the `pm-engine` terminal —
-**not** `kill -9`. Wait for the shutdown messages; the engine saves GTC state,
+**3. Stop the engine cleanly.** Press `Ctrl+C` in the `pm-engine` terminal: **not** `kill -9`. Wait for the shutdown messages; the engine saves GTC state,
 book statistics, and then broadcasts EOD.
 
 **4. Leave `pm-clearing` running.** It receives `system.eod` and applies the
-marks. With `-v` its terminal shows both steps — a snapshot when the session
+marks. With `-v` its terminal shows both steps: a snapshot when the session
 closed, and the EOD itself when the engine exited:
 
 ```
@@ -465,10 +464,10 @@ EOD received — 1 symbol mark(s) applied, session_events row written for <today
 
 ---
 
-## Part B — End-of-day exercises
+## Part B: End-of-day exercises
 
 !!! info "Engine: **stopped** (cleanly). `pm-clearing` still running."
-    If you skipped the Interlude, go back and do it — none of the rows these
+    If you skipped the Interlude, go back and do it: none of the rows these
     exercises query exist until the engine has broadcast `system.eod`.
 
 End-of-day (EOD) is when the clearing house finalizes marks, settles daily P&L,
@@ -495,7 +494,7 @@ When `pm-clearing` receives `system.eod`:
 
 ### Exercise 11: Verify the EOD sentinel
 
-The sentinel is your proof that marks were applied — the first thing to check
+The sentinel is your proof that marks were applied: the first thing to check
 before trusting any settled number:
 
 ```bash
@@ -544,10 +543,10 @@ pm-clearing-cli daily --date "$(date +%F)" --gateway TRADER01
 ```
 
 Key fields:
-- `traded_qty`, `traded_notional` — this gateway's activity for the day; across
+- `traded_qty`, `traded_notional`: this gateway's activity for the day; across
   gateways the same trade contributes once to each counterparty
-- `buy_qty`, `sell_qty`, `buy_notional`, `sell_notional` — side breakdown
-- `end_net_qty`, `end_avg_cost`, `end_unrealized_pnl` — official EOD position state
+- `buy_qty`, `sell_qty`, `buy_notional`, `sell_notional`: side breakdown
+- `end_net_qty`, `end_avg_cost`, `end_unrealized_pnl`: official EOD position state
 
 Export the day's summary for settlement reporting:
 
@@ -630,15 +629,14 @@ This is the operational audit trail for: who connected, when, and whether
 they disconnected cleanly or the engine was killed unexpectedly.
 
 Only connections made while `pm-clearing` was running are recorded. A gateway
-that was still connected when the engine stopped has no `disconnected_at_ns`
-— the engine exited without saying goodbye on its behalf — so it shows up in
+that was still connected when the engine stopped has no `disconnected_at_ns`, the engine exited without saying goodbye on its behalf, so it shows up in
 `--connected-only` even though nothing is running now.
 
 :material-checkbox-blank-outline: **Checkpoint:** `sessions` returns a row for each gateway that connected after `pm-clearing` started, and you can say why some rows have no disconnect time.
 
 ---
 
-## Part C — Ongoing operations
+## Part C: Ongoing operations
 
 !!! info "Engine: **either**"
     Retention and restart behaviour do not depend on a live session. You can do
@@ -676,7 +674,7 @@ Use `--dry-run` first to avoid unintended data loss.
 The last thing a clearing operator needs to trust is that yesterday's settled
 numbers are still there tomorrow, and that a new session does not disturb them.
 
-**1. Restart the exchange** — engine, scheduler, gateways and market makers, as
+**1. Restart the exchange**: engine, scheduler, gateways and market makers, as
 in Chapter 01 (restart your consoles too, and reopen the market). `pm-clearing` can keep running throughout, or be restarted; both
 work, because the state lives in `clearing.db`, not in memory.
 
@@ -698,10 +696,10 @@ pm-clearing-cli daily --date "$(date +%F)"
 pm-clearing-cli eod
 ```
 
-`positions` moves — that is the new session's live state. `daily` for today
+`positions` moves: that is the new session's live state. `daily` for today
 moves too: you reopened on the **same trading date**, so the new trade is
 added to today's row and its `end_*` columns follow the live position until
-the next EOD marks them again. Only `eod` is untouched — its sentinel row is
+the next EOD marks them again. Only `eod` is untouched: its sentinel row is
 written once per close and never edited. On a real exchange the reopen
 happens on the next business day: yesterday's row then stays exactly as it
 was settled, and the new trade starts a row for the new date.
@@ -752,7 +750,7 @@ the next fill, a *settled* verb is written once and then never moves.
 | `prune` | maintenance | Delete old `trade_events` (**writes**; refuses a missing database) | `--days`, `--dry-run` |
 
 The two **settled** verbs are the ones that return nothing until the engine has
-shut down cleanly at least once — that is the whole reason this chapter has an
+shut down cleanly at least once: that is the whole reason this chapter has an
 Interlude in the middle.
 
 Global options apply to all verbs and must be given **before** the verb:
@@ -791,7 +789,7 @@ run to tell them apart.
 - [Messages](../protocols-and-clients/part-5-message-reference/010-message-reference.md)
 - [Statistics and Reporting](../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md)
 - [Your First Trade](../quick-start/part-1-see-it-run/030-your-first-trade.md)
-- [20 — Closing the Day](195-closing-the-day.md) — turning these numbers into a
+- [20 — Closing the Day](195-closing-the-day.md): turning these numbers into a
   daily settlement with `pm-eod`
 
 **Next:** [13 — Market Data & Drop Copy](130-market-data-drop-copy.md)

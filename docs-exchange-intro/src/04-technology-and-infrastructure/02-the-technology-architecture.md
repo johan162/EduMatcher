@@ -70,11 +70,11 @@ How does UDP's unreliability get handled? Through **sequence numbers**. Every IT
 
 Order submission uses the reverse pattern, TCP from participant to exchange, because every order must be reliably received and acknowledged.
 
-## The Matching Engine
+## The matching engine
 
 The matching engine is the exchange's core computational component: the software that receives every incoming order, maintains the state of all order books, and executes trades when compatible buy and sell orders can be paired. It sits at the centre of the architecture, receiving from all gateways through a single serialised input queue and publishing results to all subscribers. A single-threaded design, one book per symbol, and deterministic processing are its defining characteristics, each discussed in detail in *The Matching Engine* chapter of Part II. The gateway is the entry point into this pipeline; the engine is where the actual work happens.
 
-## The Message Bus
+## The message bus
 
 The matching engine communicates with all other components through a **message bus**, a pub/sub (publish/subscribe) messaging system. The engine publishes events (trades, order status changes, book snapshots) to topics, and subscribers connect to the topics they care about.
 

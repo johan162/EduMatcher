@@ -5,7 +5,7 @@
 
 > **Key idea:** Market making is not a passive activity. The market maker's position, risk, and obligations change with every fill, every second of elapsed quoting time, and every price movement in the market. The exchange system must enforce all of this automatically, in real time, without manual intervention.
 
-## Market Maker Obligations
+## Market maker obligations
 
 Being a designated market maker is not a free lunch. The exchange grants privileges, reduced fees or rebates and, in some markets, priority or guaranteed allocations on certain order flow, but in return imposes binding contractual obligations. These are monitored continuously in real time. Failing to meet them results in financial penalties or loss of market maker status.
 
@@ -23,7 +23,7 @@ The typical obligations, in descending order of fundamentality, are:
 
 **6. Re-quoting obligation.** After either side of a quote is filled, the market maker must post a fresh replacement quote within a specified maximum delay, typically a few hundred milliseconds to a few seconds depending on the product and exchange. The exchange system must track fill events and monitor whether replacement quotes arrive in time.
 
-## The Two-Sided Dilemma: When One Side Is Taken
+## The two-sided dilemma: when one side is taken
 
 The obligations above sound manageable until you think carefully about what happens at the moment of a fill. This is where market making becomes genuinely complex, and where the concept of **adverse selection** becomes central.
 
@@ -39,7 +39,7 @@ The arithmetic: if the true price falls to $150.10 after the fill, the market ma
 
 The exchange system must have a defined policy about what to do with the surviving side, because these events occur in microseconds with no time for manual decisions.
 
-## Quote Refresh Policies
+## Quote refresh policies
 
 The **quote refresh policy** is the rule governing what happens to the surviving leg of a two-sided quote when the other leg fills.
 
@@ -51,7 +51,7 @@ The **quote refresh policy** is the rule governing what happens to the surviving
 
 The exchange system must implement all variants, configurable per market maker per product, typically via a quote refresh policy setting checked each time a quote leg fills.
 
-## Inventory: The Position That Builds Up
+## Inventory: the position that builds up
 
 Every fill changes what the market maker owns. Buy 500 shares at the bid and the firm is now **long** 500 shares; if the next few fills are also on the bid, it is long 2,000, and every cent the price falls now costs it $20. This accumulated position is the market maker's **inventory**, and managing it is the other half of the job.
 
@@ -71,7 +71,7 @@ After MMP fires, the market maker enters a **protection period** to assess and d
 
 In a typical implementation a fill-counter function tracks fills against the rolling window, and an MMP activation function cancels all resting quotes for that market maker when the threshold is exceeded.
 
-## The Full Lifecycle of a Market Maker Quote
+## The full lifecycle of a market maker quote
 
 ![The full lifecycle of a market maker quote. After each fill the refresh policy and the MMP check run; either way the cycle ends with a fresh quote resting in the book again.](assets/mm-quote-lifecycle-small.png)
 

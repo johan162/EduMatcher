@@ -15,22 +15,21 @@
 
 `deployment/vm/` builds a Multipass VM carrying one chosen EduMatcher release,
 with every `pm-*` command on the system PATH and a configuration already
-deployed. It is the option to pick when you want a *machine* to log into —
-a workshop image you can snapshot and reset between classes, or an environment
+deployed. It is the option to pick when you want a *machine* to log into: a workshop image you can snapshot and reset between classes, or an environment
 where processes are started by hand.
 
 | Script | Role |
 |---|---|
-| `deployment/vm/Makefile` | The everyday interface — `build`, `up`, `down`, `restart`, `shell`, `ssh`, `status`, `health`, `info`, `restore`, `clean` |
+| `deployment/vm/Makefile` | The everyday interface: `build`, `up`, `down`, `restart`, `shell`, `ssh`, `status`, `health`, `info`, `restore`, `clean` |
 | `deployment/vm/mknode.sh` | Creates and provisions the VM |
 | `deployment/vm/install_edumatcher.sh` | The in-VM installer `mknode.sh` runs |
 | `deployment/vm/curl_setup_vm.sh` | Repository-free entry point; fetches the two scripts above and forwards its arguments |
 | `deployment/vm/mkupd.sh` | Updates an existing VM in place |
-| `deployment/vm/mkdevnode.sh` | A larger *development workstation* VM — a different thing, see below |
+| `deployment/vm/mkdevnode.sh` | A larger *development workstation* VM: a different thing, see below |
 
 !!! tip "VM or container?"
     Use [`deployment/docker/`](../../architecture-and-development/part-4-developing/050-containers-and-networks.md) when you want the
-    whole system — exchange plus all seven web GUIs — running with one command,
+    whole system, exchange plus all seven web GUIs, running with one command,
     or when you are changing code and need a fast rebuild. Use the VM when you
     want a real machine, a snapshot you can roll back to, or a demo that
     survives being handed to somebody else. The VM installs the backend only;
@@ -42,15 +41,15 @@ where processes are started by hand.
 For a shared VM runtime image, pip in a dedicated virtual environment fits
 better than pipx:
 
-1. **Deterministic system paths** — every `pm-*` command resolves from
+1. **Deterministic system paths**: every `pm-*` command resolves from
    `/usr/local/bin`, the same for every user on the machine.
-2. **One controlled runtime location** — `/opt/edumatcher/.venv`, easy to
+2. **One controlled runtime location**: `/opt/edumatcher/.venv`, easy to
    inspect, replace or reason about.
-3. **Easier service wiring** — unit files and scripts can reference stable
+3. **Easier service wiring**: unit files and scripts can reference stable
    absolute paths.
 
 pipx remains the right choice for a per-user workstation install. This image
-has a system-wide command-link requirement that pipx does not serve as
+has a system-wide command-link requirement that pipx does not provide
 directly.
 
 
@@ -73,7 +72,7 @@ Without a repository checkout:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/johan162/EduMatcher/main/deployment/vm/curl_setup_vm.sh \
-    | bash -s -- --version 0.92.0
+    | bash -s -- --version 0.92.1
 ```
 
 `curl_setup_vm.sh` downloads `mknode.sh` and `install_edumatcher.sh` into a
@@ -92,7 +91,7 @@ temporary directory and forwards everything after `--` to `mknode.sh`. Without
 | `--disk <size>` | `6G` | Disk |
 | `--version <x.y.z>` | `dev` | PyPI release to install; `latest` takes the newest release |
 | `--dev` | — | Install the local wheel from the repository's `dist/` that matches the version in `pyproject.toml`. This is what happens by default when no `--version` is given |
-| `--snapshot` | already enabled | Snapshot after provisioning. Snapshots are on by default, so this only makes it explicit — there is no `--no-snapshot` |
+| `--snapshot` | already enabled | Snapshot after provisioning. Snapshots are on by default, so this only makes it explicit: there is no `--no-snapshot` |
 | `--snapshot-name <name>` | `clean` | Snapshot name |
 | `--ssh-key <path>` | `~/.ssh/<vm-name>_ed25519` | Private key whose public half is installed for passwordless login |
 | `--help` | — | Usage |
@@ -166,8 +165,7 @@ pm-opctl-cli list
 pm-opctl-cli stop
 ```
 
-To run processes by hand instead — the arrangement the Operator's Guide assumes —
-open a shell per process with `multipass shell ems` and start them separately:
+To run processes by hand instead, the arrangement the Operator's Guide assumes, open a shell per process with `multipass shell ems` and start them separately:
 
 | Terminal | Command |
 |---|---|
@@ -215,15 +213,15 @@ returns the VM to the release it was first built with.
 
 `mkdevnode.sh` builds a larger *development workstation* VM from a checkout,
 with SSH access and the toolchain `scripts/verify_setup.sh` checks for. It is
-not a runtime image and not a substitute for `mknode.sh` or the curl path — use
+not a runtime image and not a substitute for `mknode.sh` or the curl path: use
 it when you want to develop EduMatcher inside a VM rather than run it.
 
 
 ## Reference
 
-- `deployment/vm/README.md` — the same material as a quick reference beside the
+- `deployment/vm/README.md`: the same material as a quick reference beside the
   scripts
-- [Container and Network Setup](../../architecture-and-development/part-4-developing/050-containers-and-networks.md) — the container
+- [Container and Network Setup](../../architecture-and-development/part-4-developing/050-containers-and-networks.md): the container
   deployment, which runs the same backend plus the web GUIs
-- [Installation](010-installation.md) — all six installation
+- [Installation](010-installation.md): all six installation
   modes from a user's perspective

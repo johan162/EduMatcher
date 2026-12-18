@@ -14,7 +14,7 @@ Every order carries several key pieces of information:
 | **Arrival timestamp** | When the exchange received the order | Recorded to nanosecond precision. Not just metadata, it is the tiebreaker in price-time priority. |
 | **Identity** | Which gateway (participant) submitted it | Used for self-match prevention, kill switches, and regulatory reporting. |
 
-## Round Lots and Odd Lots
+## Round lots and odd lots
 
 Most reference to "the lot" assumes a **round lot**, the standard trading unit for a symbol (100 shares for most US equities, though this varies by price tier and market). An order for fewer shares than one round lot is an **odd lot**, for example, an order for 37 shares of a stock whose round lot is 100. An order that is larger than a round lot but not a whole multiple of it, say 150 shares, is a **mixed lot**: it consists of one round lot plus an odd-lot remainder of 50 shares, and the two parts can be treated differently in quote and reporting rules.
 

@@ -52,6 +52,30 @@ class TestPrices:
         st = SymbolState("A", prev_close=500)
         assert st.reference() == 500
 
+    def test_empty_book_on_a_fresh_exchange_uses_the_configured_prices(self) -> None:
+        """A fresh data directory has no previous close and no trade yet;
+        the engine still sends the configuration's last buy and sell prices
+        in every book snapshot. Without them an emptied book left the
+        traders with no price at all, and they never sent an order."""
+        m = MarketState()
+        payload = _book(None, None, None)
+        payload.update(last_buy_price=100.00, last_sell_price=100.20)
+        m.on_book("A", payload, now=1.0)
+        st = m.symbols["A"]
+        assert st.reference() == 10010
+        assert st.reference(auction=True) == 10010
+
+    def test_one_configured_price_is_enough(self) -> None:
+        m = MarketState()
+        payload = _book(None, None, None)
+        payload.update(last_buy_price=None, last_sell_price=55.5)
+        m.on_book("A", payload, now=1.0)
+        assert m.symbols["A"].reference() == 5550
+
+    def test_prev_close_wins_over_the_configured_prices(self) -> None:
+        st = SymbolState("A", prev_close=500, config_ref=700)
+        assert st.reference() == 500
+
     def test_auction_reference_prefers_indicative(self) -> None:
         st = SymbolState("A", best_bid=99, best_ask=101, indicative_price=105)
         assert st.reference(auction=True) == 105

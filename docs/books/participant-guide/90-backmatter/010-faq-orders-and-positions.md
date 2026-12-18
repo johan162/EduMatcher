@@ -29,8 +29,7 @@ willing to have the order rest.
 ### Why didn't my STOP order trigger?
 
 STOP orders only trigger from **last trade price** events. If no trades have
-occurred since you submitted the STOP, the trigger is never evaluated —
-regardless of the current bid/ask quotes.
+occurred since you submitted the STOP, the trigger is never evaluated: regardless of the current bid/ask quotes.
 
 ```
 # This SELL STOP at 148 won't fire if no trades have happened yet
@@ -55,7 +54,7 @@ limit price before the converted order can match, it sits on the book unfilled.
 
 **Example:** SELL STOP_LIMIT with `STOP=148.00` and `PRICE=147.50`.
 If the market gaps down to $146.00 before the converted limit can fill,
-your order rests at $147.50 — but nobody is bidding that high. You are
+your order rests at $147.50, but nobody is bidding that high. You are
 protected from filling at $146.00, but you may not fill at all.
 
 **Tradeoff:** STOP gives fill certainty. STOP_LIMIT gives price certainty.
@@ -138,7 +137,7 @@ filling against your own sell. Options:
 
 | Value | Behaviour |
 |-------|-----------|
-| `NONE` | No SMP — you can trade against yourself |
+| `NONE` | No SMP: you can trade against yourself |
 | `CANCEL_AGGRESSOR` | The incoming order is cancelled |
 | `CANCEL_RESTING` | The resting order is cancelled |
 | `CANCEL_BOTH` | Both orders are cancelled |

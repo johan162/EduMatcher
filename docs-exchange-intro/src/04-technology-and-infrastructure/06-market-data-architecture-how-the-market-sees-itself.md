@@ -3,7 +3,7 @@
 
 The order book and trade data produced by the matching engine are published as **market data**, real-time feeds that participants and their systems consume to make trading decisions. Market data architecture is a significant engineering domain in its own right.
 
-## Snapshots vs Incremental Updates
+## Snapshots vs incremental updates
 
 A **snapshot** is a complete picture of the current book state: all resting price levels, their quantities, the last trade price, recent trade history. An **incremental update** (also called a **delta**) describes only what changed since the previous message: an order was added, a fill occurred, or a level was removed.
 
@@ -15,7 +15,7 @@ Every market data message carries a **sequence number**, a monotonically increas
 
 Without sequence numbers, a subscriber has no reliable way to detect data loss. A subscriber that silently misses a cancellation event would have a stale view of the book, showing a resting order that no longer exists, and any trading decisions based on that view could be incorrect.
 
-## Sequencing Scope and Session Boundaries
+## Sequencing scope and session boundaries
 
 For production feeds, sequence semantics must be explicit in protocol documentation:
 
@@ -26,7 +26,7 @@ For production feeds, sequence semantics must be explicit in protocol documentat
 
 Without these rules, two clients can implement different recovery logic and both appear correct in normal conditions, then diverge under packet loss or after a session restart.
 
-## Gap Recovery and Replay
+## Gap recovery and replay
 
 Exchanges provide a **replay channel** or **retransmission service**: a subscriber can request resending of specific message sequence numbers it missed. Some exchanges use **multicast** delivery for the live feed (one packet sent to all subscribers simultaneously) and **unicast TCP** for retransmission (individual resend requests).
 
@@ -44,5 +44,5 @@ When the exchange is under high load, market data messages may queue behind each
 
 Some participants subscribe only to **top-of-book** data (best bid and ask prices and quantities only, Level 1). Others subscribe to **depth-of-book** (multiple price levels, Level 2). Depth data requires more bandwidth and processing but enables more sophisticated analysis of near-term price pressure.
 
-> **Key idea:** Market data is not just a convenience, it is the primary input to every trading algorithm and market maker. Its correctness, latency, and sequencing directly affect the quality of market participants' decisions. Exchange developers must treat market data publishing with the same rigour as the matching engine itself.
+> **Key idea:** Market data is the primary input to every trading algorithm and market maker. Its correctness, latency, and sequencing directly affect the quality of market participants' decisions. Exchange developers must treat market data publishing with the same rigour as the matching engine itself.
 

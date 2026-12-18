@@ -1,4 +1,4 @@
-# CALF Gateway — Market Data
+# CALF Gateway: Market Data
 
 <a id="pm-md-gwy-calf-market-data-gateway"></a>
 
@@ -7,7 +7,7 @@
 
     - what `pm-md-gwy` does and why CALF exists as an external feed
     - what data is available on each channel (`TOP`, `TRADE`, `STATE`, `INDEX`, `DEPTH`, `AUCTION`, `CB`)
-    - which channels accept the `SYM=*` wildcard (`TOP`, `TRADE`, `STATE`, `AUCTION` — not `INDEX`/`DEPTH`/`CB`)
+    - which channels accept the `SYM=*` wildcard (`TOP`, `TRADE`, `STATE`, `AUCTION`, not `INDEX`/`DEPTH`/`CB`)
     - how to detect gateway capability via `WELCOME|CH_SUPPORTED=` before relying on `DEPTH`
     - when to choose CALF over the other available protocols
     - how to start the gateway and verify connectivity from a terminal
@@ -88,7 +88,7 @@ of the chapter is detail.
 | Process | `pm-md-gwy` |
 | Transport | plain TCP, newline-delimited UTF-8 text |
 | Default port | `5570` (`market_data_gateway.port`) |
-| Protocol token | `CALF1` (in `HELLO` / `WELCOME`) — unchanged across gateway builds |
+| Protocol token | `CALF1` (in `HELLO` / `WELCOME`): unchanged across gateway builds |
 | Line format | `MSGTYPE\|KEY=VALUE\|KEY=VALUE\n` |
 | Max line length | 4096 bytes (longer → `ERR\|CODE=BAD_MESSAGE`) |
 | Channels | `TOP`, `TRADE`, `STATE`, `INDEX`, `DEPTH`, `AUCTION`, `CB` |
@@ -98,7 +98,7 @@ of the chapter is detail.
 | Values | prices as decimal text, sizes as integers, timestamps ISO-8601 UTC |
 
 Because it is line-based text over TCP, a client needs nothing more than a socket
-and a newline split — no ZeroMQ binding, no schema compiler, no dependencies. That
+and a newline split: no ZeroMQ binding, no schema compiler, no dependencies. That
 is the whole point of CALF: **any language can read the market in a few lines of
 code.**
 
@@ -113,7 +113,7 @@ code.**
 | `SUB\|CH=..\|SYM=..` | Subscribe. Channels × symbols, comma-separated; `SYM=*` where allowed. Cumulative across lines |
 | `SYMBOLS` | Ask which instruments the gateway knows; replies `SYMBOLS\|COUNT=n\|SYMBOLS=..\|REF=..`. Repeatable — use this rather than relying on `WELCOME\|SYMBOLS=`, which is optional and sent once |
 | `UNSUB\|CH=..\|SYM=..` | Cancel subscriptions (idempotent) |
-| `PING` | Liveness probe — gateway replies `PONG` |
+| `PING` | Liveness probe: gateway replies `PONG` |
 | `EXIT` | Close the session |
 
 **Gateway → client**
@@ -121,14 +121,14 @@ code.**
 | Message | Channel(s) | Meaning |
 |---------|-----------|---------|
 | `WELCOME` | — | Session accepted; carries `GW`, `HBINT`, `REPLAY`, `SYMBOLS`, `REF`, `CH_SUPPORTED` |
-| `SNAP` | TOP, STATE, INDEX, DEPTH, CB | Baseline snapshot for a stream — the `SEQ` you anchor on |
+| `SNAP` | TOP, STATE, INDEX, DEPTH, CB | Baseline snapshot for a stream: the `SEQ` you anchor on |
 | `MD` | TOP | Incremental top-of-book change (only the fields that changed) |
 | `TRADE` | TRADE | One executed trade |
 | `STATE` | STATE | Session-phase transition, or a symbol halt/resume |
 | `IDX` | INDEX | Index level recalculation |
 | `DEPTH` | DEPTH | Full top-N ladder for the changed side(s) |
 | `AUCTION` | AUCTION | Auction uncross result (equilibrium price/qty, imbalance) |
-| `INDIC` | AUCTION | Indicative uncross price/qty while a call phase is still open — see [CALF protocol → `INDIC`](../../protocols-and-clients/part-2-specifications/030-calf.md#indic) |
+| `INDIC` | AUCTION | Indicative uncross price/qty while a call phase is still open: see [CALF protocol → `INDIC`](../../protocols-and-clients/part-2-specifications/030-calf.md#indic) |
 | `CB` | CB | Circuit-breaker halt or resume detail for one symbol |
 | `HB` | — | Heartbeat while the stream is quiet |
 | `PONG` | `TS` | Reply to `PING` |
@@ -144,7 +144,7 @@ fields:
 |-------|---------|
 | `CH` | Channel: `TOP`, `TRADE`, `STATE`, `INDEX`, `DEPTH`, `AUCTION`, or `CB` |
 | `SYM` | Symbol; the index id on `INDEX`; or `*` on a session-wide `STATE` line |
-| `SEQ` | Per-`(CH, SYM)` sequence number — starts at 1, +1 per message. Your gap detector |
+| `SEQ` | Per-`(CH, SYM)` sequence number: starts at 1, +1 per message. Your gap detector |
 | `TS` | Event time, ISO-8601 UTC with milliseconds (e.g. `2026-06-30T09:30:00.000Z`) |
 
 ### The seven channels
@@ -187,7 +187,7 @@ market_data_gateway:
 ```
 
 All keys are optional; the defaults below apply when the block (or a key) is
-omitted. `pm-md-gwy` reads only this `market_data_gateway` block — see
+omitted. `pm-md-gwy` reads only this `market_data_gateway` block: see
 [Configuration → Which Process Reads What](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#which-process-reads-what).
 
 | Key | Default | Purpose |
@@ -199,7 +199,7 @@ omitted. `pm-md-gwy` reads only this `market_data_gateway` block — see
 | `heartbeat_interval_sec` | `1` | `HB` cadence when idle; advertised as `WELCOME\|HBINT=` |
 | `idle_timeout_sec` | `5` | Disconnect a client after this many seconds with no traffic in **either** direction. Outbound market data and heartbeats reset the timer, so a purely passive consumer stays connected without sending anything; a client is aged out only once writes to it stop succeeding |
 | `replay_window_sec` | `30` | Per-stream replay retention; advertised as `WELCOME\|REPLAY=` |
-| `max_symbols_per_client` | `200` | Cap on the number of *unique symbol strings* a client has subscribed to, counted once across all channels — `SYM=*` counts as a single entry; exceeding it, by `SUB` or by `RESUME`, returns `ERR\|CODE=SUB_LIMIT` |
+| `max_symbols_per_client` | `200` | Cap on the number of *unique symbol strings* a client has subscribed to, counted once across all channels: `SYM=*` counts as a single entry; exceeding it, by `SUB` or by `RESUME`, returns `ERR\|CODE=SUB_LIMIT` |
 | `max_client_queue` | `10000` | Outbound backlog limit; exceeding it drops the backlog, sends `ERR\|CODE=SLOW_CLIENT` and disconnects the client (within 5 s if it has stopped reading) |
 | `max_connections` | `64` | Max simultaneous TCP connections; an over-limit connection is accepted at the socket level and then closed immediately with no `HELLO`/`WELCOME` exchange at all |
 | `max_messages_per_second` | `200` | Inbound token-bucket rate limit per client; exceeding it returns `ERR\|CODE=RATE_LIMITED` (connection stays open) |
@@ -212,8 +212,8 @@ gateway refuses to start otherwise.
     `pm-md-gwy` takes its symbol list from the compiled configuration that
     `pm-config-deploy` installs. If none is installed, it logs a WARNING
     ("no compiled configuration at …") and starts with an empty known-symbol
-    set, which disables known-symbol validation gateway-wide — any non-wildcard
-    symbol is then accepted on `SUB`, not just configured ones — and sends no
+    set, which disables known-symbol validation gateway-wide (any non-wildcard
+    symbol is then accepted on `SUB`, not just configured ones) and sends no
     `SYMBOLS=` on `WELCOME`. Treat this as a misconfiguration to fix, not a
     supported mode. A deployed file that cannot be read stops the gateway
     instead ("failed to resolve configuration").
@@ -241,13 +241,13 @@ CLI override options:
 |---|---|---|
 | `--bind ADDR` | from config / `0.0.0.0` | Override TCP bind address |
 | `--port PORT` | from config / `5570` | Override TCP listen port |
-| `--engine-pub ADDR` | `tcp://127.0.0.1:5556` | Override engine PUB socket address — always the fixed engine-side default; not configurable via the `market_data_gateway` YAML block |
-| `--index-pub ADDR` | `tcp://127.0.0.1:5558` | Override the `pm-index` PUB socket address — likewise not configurable via the YAML block |
+| `--engine-pub ADDR` | `tcp://127.0.0.1:5556` | Override engine PUB socket address: always the fixed engine-side default; not configurable via the `market_data_gateway` YAML block |
+| `--index-pub ADDR` | `tcp://127.0.0.1:5558` | Override the `pm-index` PUB socket address: likewise not configurable via the YAML block |
 | `--log-level` | `WARNING` | Explicit level: `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG` |
 | `-v` / `--verbose` | off | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`) |
 | `-q` / `--quiet` | off | Explicit WARNING log level (the default) |
 | `--log-target` | auto | Where operational log records go: `server` (default, auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file PATH` | — | Operational log file path — required when `--log-target file` |
+| `--log-file PATH` | — | Operational log file path: required when `--log-target file` |
 | `--log-failover-timeout SECONDS` | `30` | Grace window before falling back to a local log file once `pm-log-srv` becomes unreachable |
 | `--version` | — | Print the installed `pm-md-gwy` version and exit |
 
@@ -256,7 +256,7 @@ whole installation via two environment variables (useful when the engine runs
 on another host): `EDUMATCHER_ENGINE_HOST` (default `127.0.0.1`) and
 `EDUMATCHER_INDEX_PUB_PORT` (default `5558`). The engine configuration itself
 is not overridable: like every other `pm-*` process, `pm-md-gwy` reads
-`<EDUMATCHER_DATA_DIR>/ref_data/engine_config.json` — see
+`<EDUMATCHER_DATA_DIR>/ref_data/engine_config.json`: see
 [Reference Manual → Environment variables](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#environment-variables).
 
 This matters more for `pm-md-gwy` than for most processes. Its symbol
@@ -277,8 +277,8 @@ Use `nc` (or `telnet`) to validate the line protocol from the command line befor
 writing any code:
 
 !!! tip "Prefer a ready-made client?"
-    [`pm-calf-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-calf.md) does everything below for you —
-    handshake, subscribe, and pretty-print every line — without hand-typing
+    [`pm-calf-spy`](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-calf.md) does everything below for you (
+handshake, subscribe, and pretty-print every line) without hand-typing
     protocol messages: `pm-calf-spy --channels TOP,TRADE --symbols AAPL`.
 
 ```bash
@@ -294,8 +294,8 @@ SUB|CH=TOP,TRADE|SYM=AAPL
 
 Expected response pattern:
 
-1. `WELCOME|...` — session open
-2. `SNAP|CH=TOP|SYM=AAPL|...` — baseline snapshot
+1. `WELCOME|...`: session open
+2. `SNAP|CH=TOP|SYM=AAPL|...`: baseline snapshot
 3. `MD|...` when top of book changes
 4. `TRADE|...` when a trade executes
 5. `HB|...` when the stream is quiet
@@ -309,7 +309,7 @@ SUB|CH=STATE|SYM=*
 You should receive an immediate `SNAP|CH=STATE|SYM=*|...` followed by live
 `STATE|...` lines on session-phase and halt/resume events.
 
-Since CALF `1.0.0`, `SYM=*` also works for `TOP` and `TRADE` — useful for a
+Since CALF `1.0.0`, `SYM=*` also works for `TOP` and `TRADE`: useful for a
 market-wide trade tape or "watch everything" bot:
 
 ```text
@@ -318,10 +318,10 @@ SUB|CH=TRADE|SYM=*
 
 Unlike `STATE`'s wildcard, a wildcard `TOP` subscription does **not** send a
 single `SNAP|SYM=*`. It sends one real `SNAP` per symbol the gateway
-currently knows about, then live `MD` for any symbol — including ones added
-later — through that same subscription.
+currently knows about, then live `MD` for any symbol (including ones added
+later) through that same subscription.
 
-To verify the `DEPTH` channel (check `WELCOME|CH_SUPPORTED=` first — see
+To verify the `DEPTH` channel (check `WELCOME|CH_SUPPORTED=` first: see
 below):
 
 ```text
@@ -331,14 +331,14 @@ SUB|CH=DEPTH|SYM=AAPL
 Expect an immediate `SNAP|CH=DEPTH|SYM=AAPL|LEVELS=...|BIDS=...|ASKS=...`,
 then a `DEPTH|...` line whenever the top price levels change.
 
-To verify the `AUCTION` channel (fires around auction uncrosses — try it
+To verify the `AUCTION` channel (fires around auction uncrosses: try it
 around the open/close auction or a re-opening after a halt):
 
 ```text
 SUB|CH=AUCTION|SYM=AAPL
 ```
 
-There is no `SNAP` — you'll see an `AUCTION|...` line the next time that
+There is no `SNAP`: you'll see an `AUCTION|...` line the next time that
 symbol's auction uncrosses.
 
 To verify the `CB` channel:
@@ -354,10 +354,10 @@ plus detail fields if the symbol happens to already be halted), then a
 
 ## What information is available
 
-The gateway exposes seven logical channels.  Each represents a different view of
+The gateway exposes seven logical channels.  Each is a different view of
 market activity.
 
-### Channel `TOP` — best bid, ask, and last trade
+### Channel `TOP`: best bid, ask, and last trade
 
 `TOP` carries incremental updates to the top-of-book for a single symbol.
 When the best bid price, bid size, ask price, ask size, or last-trade price/size
@@ -365,7 +365,7 @@ changes, the gateway emits one `MD` line containing only the fields that changed
 
 **When you get it:** Subscribe with `CH=TOP|SYM=<symbol>`.  The gateway
 immediately sends a `SNAP` baseline, then streams incremental `MD` events.
-Since CALF `1.0.0`, `SYM=*` is also valid on `TOP` — it produces one `SNAP`
+Since CALF `1.0.0`, `SYM=*` is also valid on `TOP`: it produces one `SNAP`
 per known symbol rather than a single wildcard snapshot (see
 [Step 3 — Receive snapshots](#step-3-receive-snapshots) for the full
 walkthrough of this burst behaviour).
@@ -393,21 +393,21 @@ MD|CH=TOP|SYM=AAPL|SEQ=3|TS=2026-06-30T09:30:01.100Z|ASK=150.13|ASKSZ=700|LAST=1
 | `LASTSZ` | integer | Last trade size |
 
 A `SNAP` carries every field currently known; an `MD` carries **only the fields
-that changed**. Fields omitted from an `MD` are unchanged — merge each `MD` into a
+that changed**. Fields omitted from an `MD` are unchanged: merge each `MD` into a
 per-symbol state object seeded from the `SNAP`.
 
 ---
 
-### Channel `TRADE` — every trade print
+### Channel `TRADE`: every trade print
 
 `TRADE` carries one line per matched trade: its durable trade identity, price,
 quantity, and aggressor side.
-There is **no baseline `SNAP`** — the stream starts from events that occur after
+There is **no baseline `SNAP`**: the stream starts from events that occur after
 the subscription becomes active.
 
 **When you get it:** Subscribe with `CH=TRADE|SYM=<symbol>`, or `SYM=*`
 (CALF `1.0.0`+) to receive every trade across every symbol on one
-subscription — handy for a market-wide tape without enumerating tickers.
+subscription: handy for a market-wide tape without enumerating tickers.
 
 **Typical use cases:** time-and-sales tape, VWAP/OHLCV calculation, fill
 attribution.
@@ -426,7 +426,7 @@ TRADE|CH=TRADE|SYM=AAPL|SEQ=44|TS=2026-06-30T09:30:01.100Z|TRADE_ID=000042-00000
 | `RUN_SEQ` | integer | Persisted engine-run sequence encoded in `TRADE_ID`'s prefix |
 | `PX` | decimal | Execution price |
 | `QTY` | integer | Executed quantity |
-| `SIDE` | enum | Aggressor side — `BUY` or `SELL` (empty when the engine did not report one) |
+| `SIDE` | enum | Aggressor side: `BUY` or `SELL` (empty when the engine did not report one) |
 
 `TRADE_ID` is the reconciliation key for the public tape. It also makes
 reconnect overlap safe: consumers should retain a seen-ID set and ignore a
@@ -436,7 +436,7 @@ name the same execution.
 
 ---
 
-### Channel `STATE` — session and symbol states
+### Channel `STATE`: session and symbol states
 
 `STATE` carries two kinds of transitions:
 
@@ -447,7 +447,7 @@ The gateway sends an immediate `SNAP` for each new `(STATE, symbol)` stream.
 
 `STATE` was the first channel to support `SYM=*`. Since CALF `1.0.0`, `TOP`
 and `TRADE` also accept it (in any combination with `STATE`). `SYM=*` is
-never valid for `INDEX` or `DEPTH` — see "Channel summary" below.
+never valid for `INDEX` or `DEPTH`: see "Channel summary" below.
 
 **When you get it:** `CH=STATE|SYM=*` for everything, or `CH=STATE|SYM=<symbol>`
 for a single symbol.
@@ -474,15 +474,15 @@ STATE|CH=STATE|SYM=AAPL|SEQ=2|TS=2026-06-30T10:05:00.000Z|SESSION=CONTINUOUS|PRE
 
 ---
 
-### Channel `INDEX` — index level updates
+### Channel `INDEX`: index level updates
 
 `INDEX` carries one `IDX` line every time the index level is recalculated.
 Since CALF `1.0.0`, the gateway sends an immediate baseline `SNAP` on
-subscribe — the same pattern as `TOP`/`STATE`/`DEPTH` — followed by live
+subscribe (the same pattern as `TOP`/`STATE`/`DEPTH`) followed by live
 `IDX` updates.
 
 **When you get it:** `CH=INDEX|SYM=<index_id>` (e.g. `CH=INDEX|SYM=EDU50`).
-`SYM=*` is not valid for `INDEX` — an explicit index id is always required.
+`SYM=*` is not valid for `INDEX`: an explicit index id is always required.
 
 **Typical use cases:** index trackers, portfolio benchmark display, monitoring
 day-open / day-high / day-low for the composite index.
@@ -509,12 +509,12 @@ IDX|CH=INDEX|SYM=EDU50|SEQ=12|TS=2026-06-30T09:30:01.100Z|LEVEL=5123.45|SESSION=
 
 ---
 
-### Channel `DEPTH` — aggregated multi-level order book
+### Channel `DEPTH`: aggregated multi-level order book
 
-`DEPTH` carries the top N price levels per side (Level 2 — aggregated by
+`DEPTH` carries the top N price levels per side (Level 2: aggregated by
 price, never per individual order). Whenever the ladder changes on either
 side, the gateway emits a `DEPTH` line carrying the **complete current
-ladder for both sides that currently have resting liquidity** — not a
+ladder for both sides that currently have resting liquidity**, not a
 per-level diff, and not filtered down to only the side that changed. A side
 is omitted from the line only when it is empty, never because it happens not
 to have moved. A client always replaces its in-memory ladder for both sides
@@ -522,7 +522,7 @@ on receipt.
 
 **When you get it:** Subscribe with `CH=DEPTH|SYM=<symbol>`. The gateway
 immediately sends a `SNAP` baseline, then streams `DEPTH` updates whenever
-the top levels change. `SYM=*` is not valid for `DEPTH` — it is deliberately
+the top levels change. `SYM=*` is not valid for `DEPTH`: it is deliberately
 excluded because a wildcard depth subscription could multiply one client's
 bandwidth footprint by the entire symbol count.
 
@@ -547,31 +547,31 @@ DEPTH|CH=DEPTH|SYM=AAPL|SEQ=2|TS=2026-06-30T09:30:00.500Z|LEVELS=10|BIDS=150.10:
 Each level in `BIDS`/`ASKS` is `PRICE:QTY:COUNT`, comma-separated, best price
 first. `QTY` is the total resting quantity at that price; `COUNT` is how many
 individual orders were aggregated into it. A side with no liquidity omits its
-field entirely — not because it wasn't the side that changed. Every `DEPTH`
+field entirely, not because it wasn't the side that changed. Every `DEPTH`
 line (and the `SNAP`) carries the **complete** current ladder for both sides
-that have any resting liquidity — replace, don't merge.
+that have any resting liquidity: replace, don't merge.
 
 The number of levels per side (`LEVELS`, default 10) is a gateway-wide
-setting (`market_data_gateway.depth_levels`) — there is no per-client
+setting (`market_data_gateway.depth_levels`): there is no per-client
 override in CALF `1.0.0`. Not every gateway build supports `DEPTH` yet; check
 `WELCOME|CH_SUPPORTED=` before relying on it (see "Connecting and
 subscribing" below).
 
 ---
 
-### Channel `AUCTION` — auction uncross results
+### Channel `AUCTION`: auction uncross results
 
 `AUCTION` carries one line every time a symbol's auction uncrosses: the
 equilibrium price, matched quantity, number of trades generated, and any
-remaining imbalance. There is **no baseline `SNAP`** — like `TRADE`, the
+remaining imbalance. There is **no baseline `SNAP`**: like `TRADE`, the
 stream starts from events that occur after the subscription becomes active.
 
 A subscription to `AUCTION` will also deliver `INDIC` lines during a call
-phase — indicative uncross updates before the phase actually closes. See
+phase: indicative uncross updates before the phase actually closes. See
 [CALF protocol → `INDIC`](../../protocols-and-clients/part-2-specifications/030-calf.md#indic).
 
 **When you get it:** Subscribe with `CH=AUCTION|SYM=<symbol>`, or `SYM=*` to
-receive every symbol's auction results on one subscription — useful for a
+receive every symbol's auction results on one subscription: useful for a
 market-wide auction monitor without enumerating tickers. Expect events around
 the opening auction, closing auction, and any re-opening auction after a
 circuit-breaker halt.
@@ -598,7 +598,7 @@ AUCTION|CH=AUCTION|SYM=MSFT|SEQ=1|TS=2026-07-20T09:30:00.000Z|EQQTY=0|TRADES=0|I
 | `EQPX` | decimal | when a cross occurred | Equilibrium (uncross) price |
 | `EQQTY` | integer | always | Matched quantity at the equilibrium price |
 | `TRADES` | integer | always | Number of trades generated by the uncross |
-| `IMBSIDE` | enum | when an imbalance remains | Side of the remaining imbalance — `BUY` or `SELL` |
+| `IMBSIDE` | enum | when an imbalance remains | Side of the remaining imbalance: `BUY` or `SELL` |
 | `IMBQTY` | integer | always | Remaining imbalance quantity (`0` when fully matched) |
 
 `EQQTY`, `TRADES`, and `IMBQTY` are always present (`0` when there's nothing
@@ -608,7 +608,7 @@ a literal zero price.
 
 ---
 
-### Channel `CB` — circuit-breaker detail
+### Channel `CB`: circuit-breaker detail
 
 `CB` carries the same halt/resume events already visible on `STATE`, but with
 the operational detail `STATE` doesn't carry: trigger price, reference price,
@@ -616,11 +616,11 @@ breaker ladder level, scheduled resume time, and re-opening mode. Think of it
 as the detail view behind `STATE`'s simple `HALTED`/`CONTINUOUS` flag.
 
 The gateway sends an immediate `SNAP` for each new `(CB, symbol)` stream,
-reflecting the symbol's current status — `STATUS=ACTIVE` with no other
+reflecting the symbol's current status: `STATUS=ACTIVE` with no other
 fields if it has never been halted, or the current halt detail if it has.
 
 **When you get it:** Subscribe with `CH=CB|SYM=<symbol>`. `SYM=*` is **not**
-valid for `CB` — unlike `AUCTION`, a circuit-breaker event is rare and
+valid for `CB`: unlike `AUCTION`, a circuit-breaker event is rare and
 per-symbol/operator-relevant rather than a firehose case, so an explicit
 symbol is always required.
 
@@ -628,7 +628,7 @@ symbol is always required.
 resume-time countdowns, distinguishing an automatic trigger from an operator
 (`ADMIN_ALL`/`ADMIN_SYMBOL`) halt.
 
-**Wire example — automatic halt, then resume:**
+**Wire example: automatic halt, then resume:**
 
 ```text
 SNAP|CH=CB|SYM=AAPL|SEQ=1|TS=2026-07-20T10:02:17.000Z|STATUS=ACTIVE
@@ -636,11 +636,11 @@ CB|CH=CB|SYM=AAPL|SEQ=2|TS=2026-07-20T10:02:17.000Z|STATUS=HALTED|LEVEL=L2|TRIGG
 CB|CH=CB|SYM=AAPL|SEQ=3|TS=2026-07-20T10:20:00.000Z|STATUS=ACTIVE|SRC=CB
 ```
 
-**Wire example — a halt extended by ACE before it reopens:**
+**Wire example: a halt extended by ACE before it reopens:**
 
 A halt does not necessarily end when `RESUMEAT` arrives. If the indicative
 uncross price falls outside `[CORRLO, CORRHI]` the symbol stays halted, the
-corridor widens one rung, and a fresh call phase begins — see
+corridor widens one rung, and a fresh call phase begins: see
 [Risk Controls - Automated Corridor Expansion](../../operator-market/part-1-open-the-market/040-risk-controls.md#automated-corridor-expansion-ace).
 
 ```text
@@ -665,7 +665,7 @@ CB|CH=CB|SYM=AAPL|SEQ=9|TS=2026-07-20T16:05:00.010Z|STATUS=ACTIVE|SRC=CB|REASON=
 discovered by the book.
 
 Note that `STATE` also emits its own, simpler pair of lines for the same
-halt/resume — `CB` and `STATE` fire independently for the same event, so a
+halt/resume: `CB` and `STATE` fire independently for the same event, so a
 client that wants both just subscribes to both channels; they are not
 sequenced against each other.
 
@@ -686,8 +686,8 @@ scheduled time. `SRC` is carried on both the halt and the resume line, since
 what caused the halt is as relevant on the way out as on the way in.
 
 There is no "re-opening mode" field, because there is no choice to make: a
-halt is the call phase of a reopening auction — LIMIT orders rest, matching
-is off — and it always ends in an uncross, published on the `AUCTION`
+halt is the call phase of a reopening auction (LIMIT orders rest, matching
+is off) and it always ends in an uncross, published on the `AUCTION`
 channel with `REASON=REOPEN` just before the resume.
 
 ---
@@ -699,7 +699,7 @@ chapter for the at-a-glance comparison (message type, snapshot behaviour,
 wildcard support, and payload per channel).
 
 
-## When to use CALF — protocol comparison
+## When to use CALF: protocol comparison
 
 EduMatcher offers several ways to obtain market data.  The right choice depends
 on your context.
@@ -742,17 +742,17 @@ sequenceDiagram
     C->>G: EXIT
 ```
 
-### Step 1 — Send `HELLO`
+### Step 1: Send `HELLO`
 
 ```text
 HELLO|CLIENT=mybot|PROTO=CALF1
 ```
 
 `CLIENT` is a free-text identifier (max 32 chars) used for gateway logging.
-`PROTO` must be exactly `CALF1` — this does **not** change between CALF
+`PROTO` must be exactly `CALF1`: this does **not** change between CALF
 `1.0.0` and earlier gateways.  The gateway replies with `WELCOME` or closes
 the connection on protocol error.  Check the `SYMBOLS` field in `WELCOME` for
-the list of configured symbols — useful for building a dynamic subscription
+the list of configured symbols: useful for building a dynamic subscription
 list.  `SYMBOLS` is **omitted entirely** if the gateway has not learned of any
 symbols yet, so treat a missing field the same as an empty list rather than an
 error.  Keep `EPOCH`: it names this run of the gateway, and a later `RESUME`
@@ -764,7 +764,7 @@ supports `TOP`/`TRADE`/`STATE` and no `SYM=*` wildcard outside `STATE`;
 `AUCTION` and `CB` are newer still, so check for their individual presence
 in `CH_SUPPORTED` rather than assuming they ship together with `DEPTH`/`INDEX`.
 
-### Step 2 — Subscribe
+### Step 2: Subscribe
 
 ```text
 SUB|CH=TOP,TRADE|SYM=AAPL,MSFT
@@ -780,41 +780,41 @@ Since CALF `1.0.0`, `SYM=*` also works for `TOP` and `TRADE`:
 SUB|CH=TOP,TRADE,STATE|SYM=*
 ```
 
-### Step 3 — Receive snapshots
+### Step 3: Receive snapshots
 
 For each new `TOP`, `STATE`, `INDEX`, `DEPTH`, or `CB` subscription pair the
-gateway sends an immediate `SNAP`.  Store the `SEQ` — it is your baseline
+gateway sends an immediate `SNAP`.  Store the `SEQ`: it is your baseline
 sequence number for that stream.  `TRADE` and `AUCTION` never get a baseline
 `SNAP`.
 
 A wildcard `TOP` subscription (`SYM=*`) is the one exception to "one `SNAP`
 per pair": it produces **one `SNAP` per symbol the gateway currently knows
 about**, not a single `SNAP` with a literal `SYM=*`. Expect a burst of
-per-symbol `SNAP` lines, then live `MD` for any symbol — including symbols
-that only become known later — through that one subscription.
+per-symbol `SNAP` lines, then live `MD` for any symbol (including symbols
+that only become known later) through that one subscription.
 
 Build a per-symbol state dictionary seeded from the `SNAP`, then merge each
 subsequent `MD` into it.
 
-### Step 4 — Cancel subscriptions
+### Step 4: Cancel subscriptions
 
 ```text
 UNSUB|CH=TRADE|SYM=MSFT
 ```
 
-`UNSUB` is idempotent — removing a pair you are not subscribed to has no effect.
+`UNSUB` is idempotent: removing a pair you are not subscribed to has no effect.
 
-### Step 5 — Handle heartbeats
+### Step 5: Handle heartbeats
 
 When the stream is quiet the gateway sends periodic heartbeats (`HB|TS=...`),
-which keep the session alive on their own — a listener never has to send
+which keep the session alive on their own: a listener never has to send
 anything to stay connected. You can still probe with `PING`; the gateway
 replies `PONG|TS=…`. The connection is closed only when nothing has flowed in
 *either* direction for `idle_timeout_sec` seconds, which in practice means
 writes to your client have stopped succeeding; the gateway sends
 `EXIT|REASON=idle_timeout` first.
 
-### Step 6 — Disconnect
+### Step 6: Disconnect
 
 ```text
 EXIT
@@ -863,7 +863,7 @@ Track `last_seq[(CH, SYM)]` on every received message and check:
 gap detected when:  received_seq != last_seq + 1
 ```
 
-**Recovery option 1 — replay within window**
+**Recovery option 1: replay within window**
 
 Reconnect, then send one `RESUME` per stream you were following. `EPOCH` is
 the `WELCOME|EPOCH=` of the gateway run each `LASTSEQ` was received from, so
@@ -879,13 +879,13 @@ The gateway replays all events with `SEQ` greater than each `LASTSEQ` that are
 still inside the replay window (`replay_window_sec`, default 30 s), then
 continues live.
 
-**Recovery option 2 — replay miss**
+**Recovery option 2: replay miss**
 
 If the requested `LASTSEQ` is older than the window the gateway sends
 `ERR|CODE=REPLAY_MISS|...`. On `TOP`, `STATE`, `INDEX`, `DEPTH` and `CB` a
 fresh `SNAP` follows: accept it and reset your local state for that stream.
 
-On `TRADE` and `AUCTION` **no `SNAP` follows** — a past print has no current
+On `TRADE` and `AUCTION` **no `SNAP` follows**: a past print has no current
 state to snapshot, so the missed events are gone for good. If you present
 `TRADE` as a time-and-sales record, mark the hole rather than closing the two
 sides over it; a record with an unmarked gap is worse than one that admits it.
@@ -893,7 +893,7 @@ sides over it; a record with an unmarked gap is worse than one that admits it.
 The session stays open either way, so your other `RESUME` requests are
 unaffected.
 
-**Recovery option 3 — the gateway cannot place `LASTSEQ`**
+**Recovery option 3: the gateway cannot place `LASTSEQ`**
 
 If `EPOCH` names another gateway run (the gateway restarted, so its
 sequences began again at 1 and nothing it holds continues your position),
@@ -907,14 +907,14 @@ that you were already up to date.
 !!! note "`RESUME` is per stream, and repeatable"
     Each `RESUME` recovers one `(CH, SYM)` stream, because `LASTSEQ` describes
     one stream's position. Send as many as you have streams. Earlier gateway
-    builds carried this as a `RESUME=1` flag on `HELLO`, which — since `HELLO`
-    is processed once per connection — could only ever recover a single
+    builds carried this as a `RESUME=1` flag on `HELLO`, which (since `HELLO`
+    is processed once per connection) could only ever recover a single
     stream; multi-stream clients had to fall back on re-`SUB` and lose the gap.
 
 !!! warning "`SYM=*` is never valid on `RESUME`"
     Unlike `SUB`, where `SYM=*` is accepted for `TOP`/`TRADE`/`STATE`/`AUCTION`,
     a `RESUME|...|SYM=*` request is always rejected with
-    `ERR|CODE=INVALID_SYMBOL` — even for those same channels. `RESUME` only
+    `ERR|CODE=INVALID_SYMBOL`, even for those same channels. `RESUME` only
     ever replays one concrete symbol. The session stays open, so you can
     correct the request and try again.
 
@@ -943,7 +943,7 @@ docs/examples/calf/
     [`edumatcher.calf_client`](#the-production-python-client-edumatchercalf_client)
     ships with the package and already handles reconnect, gap repair, `REF`
     precision, and optional cached state. `calf_subscriber.py` is deliberately
-    standalone — it exists to show the protocol itself, in a form that ports
+    standalone: it exists to show the protocol itself, in a form that ports
     cleanly to a language with no library yet, not to be imported.
 
 Each piece, in order of "how much does it do for you":
@@ -958,7 +958,7 @@ Each piece, in order of "how much does it do for you":
 
 ### The production Python client: `edumatcher.calf_client`
 
-For real Python usage — not learning the wire format — use this instead of
+For real Python usage (not learning the wire format) use this instead of
 `calf_subscriber.py`. It is the same package the engine's own tooling is
 built on, so it stays correct as the protocol grows.
 
@@ -971,9 +971,9 @@ client.run(on_frame=lambda f: print(f.msg_type, f.fields))
 
 It gives you two layers, and you pick per use case:
 
-- **Raw frames** — every message, already de-duplicated and gap-checked,
+- **Raw frames**: every message, already de-duplicated and gap-checked,
   via the `on_frame` callback above.
-- **Cached state** — `client.state` (a `MarketState`, present when
+- **Cached state**: `client.state` (a `MarketState`, present when
   `track_state=True`, the default) folds those frames into current
   top-of-book, depth ladder, session phase, and halt status, so you read
   "what is true now" instead of replaying deltas yourself:
@@ -990,7 +990,7 @@ client.run(on_frame=on_frame, on_gap=lambda g: print("lost", g.count))
 `CalfClientOptions` covers the same ground you would otherwise hand-roll:
 `host`/`port`/`client_name`, `channels`/`symbols`/`index_ids` to subscribe
 on connect and again after every reconnect, `extra_subscriptions` for
-additional `(channel, symbol)` pairs held across reconnects the same way —
+additional `(channel, symbol)` pairs held across reconnects the same way:
 the route to per-symbol `DEPTH`/`CB` alongside a wildcard `TOP`/`TRADE`/
 `STATE` subscription, since those can't ride one wildcard `SUB` together,
 `reconnect`/`reconnect_min_sec`/`reconnect_max_sec`/`connect_timeout_sec`
@@ -998,7 +998,7 @@ for backoff, `ping_interval_sec` for keepalive, `track_state` to
 enable/disable the `MarketState` cache, `request_symbols` to send `SYMBOLS`
 after the handshake (on by default, since `WELCOME|SYMBOLS=` is optional),
 and `auto_recover` to control whether gaps are repaired automatically or
-only reported via `on_gap` — set it `False` for a passive observer (a spy,
+only reported via `on_gap`: set it `False` for a passive observer (a spy,
 a tap, a recorder) that must show the wire exactly as it is, with nothing
 sent upstream and nothing withheld.
 
@@ -1168,7 +1168,7 @@ with socket.create_connection(("127.0.0.1", 5570), timeout=5) as sock:
 
 ### Run the bundled examples
 
-`calf_subscriber.py` has no `--channels` flag — the channel set is fixed by
+`calf_subscriber.py` has no `--channels` flag: the channel set is fixed by
 design (it demonstrates the Cartesian-subscribe pattern, not a configurable
 client): it always subscribes to `TOP,TRADE,STATE,DEPTH` for the symbols you
 pass, filtered down to whatever `WELCOME|CH_SUPPORTED=` actually advertises,
@@ -1201,7 +1201,7 @@ python3 calf_subscriber.py --resume --resume-ch TOP --resume-sym AAPL --lastseq 
 Run `python3 calf_subscriber.py --help` for the full flag list.
 
 For a C client (useful for latency-sensitive or dependency-free
-environments — it prints wire values verbatim and needs no `REF` handling):
+environments: it prints wire values verbatim and needs no `REF` handling):
 
 ```bash
 cd docs/examples/calf && make
@@ -1211,13 +1211,13 @@ cd docs/examples/calf && make
 Arguments are positional: `host [port [symbols [index_id]]]`. `symbols` is
 a comma-separated list (default `AAPL`); `index_id` is optional and, if
 omitted, the `INDEX` subscription is skipped entirely. Press Ctrl-C for a
-clean shutdown — the client traps `SIGINT` and closes the socket instead of
+clean shutdown: the client traps `SIGINT` and closes the socket instead of
 being killed mid-syscall.
 
 ### The recovery library in isolation: `calf_recovery`
 
 Both the Python and C examples detect a `SEQ` gap and repair it with
-`RESUME` — not just notice it. In the C example that logic is factored out
+`RESUME`, not just notice it. In the C example that logic is factored out
 into `calf_recovery.h`/`.c`: a small state machine with no sockets, threads,
 or timers, built around the same three rules documented under
 [Gap detection and replay recovery](#gap-detection-and-replay-recovery)
@@ -1249,7 +1249,7 @@ if (act == CALF_GAP_UNREPAIRABLE) {
 ```
 
 A fourth outcome, `CALF_GAP_UNREPAIRABLE`, means the hole cannot be closed
-at all — either the channel has no replay path (`TRADE`/`AUCTION`) or the
+at all: either the channel has no replay path (`TRADE`/`AUCTION`) or the
 gap is already outside the replay window. Don't fold it silently into the
 same handling as `CALF_PROCESS`.
 
@@ -1263,7 +1263,7 @@ make test
 
 Worth reading even if you're not writing C: the header comments in
 `calf_recovery.h` are a second, denser statement of the same recovery rules
-`calf_subscriber.py`'s `SequenceTracker` class implements in Python — seeing
+`calf_subscriber.py`'s `SequenceTracker` class implements in Python: seeing
 the same logic in two languages is often what makes it click.
 
 
@@ -1273,16 +1273,16 @@ the same logic in two languages is often what makes it click.
 |-------------------|--------------------------------------------------|---------------------------------------------------|
 | `AUTH_REQUIRED`   | `SUB` sent before `HELLO`, or `HELLO` with a missing `CLIENT` or wrong/missing `PROTO` | Send `HELLO\|CLIENT=…\|PROTO=CALF1` first |
 | `INVALID_CHANNEL` | Unknown `CH` value                               | Use `TOP`, `TRADE`, `STATE`, `INDEX`, `DEPTH`, `AUCTION`, or `CB` |
-| `INVALID_SYMBOL`  | Unknown symbol; or `SYM=*` used with `INDEX`/`DEPTH`/`CB`; or `SYM=*` used at all on `RESUME` | Use configured symbols; `SYM=*` only for `STATE`/`TOP`/`TRADE`/`AUCTION` on `SUB` — never on `RESUME` |
+| `INVALID_SYMBOL`  | Unknown symbol; or `SYM=*` used with `INDEX`/`DEPTH`/`CB`; or `SYM=*` used at all on `RESUME` | Use configured symbols; `SYM=*` only for `STATE`/`TOP`/`TRADE`/`AUCTION` on `SUB`: never on `RESUME` |
 | `SUB_LIMIT`       | Too many subscribed symbols                      | Reduce requested symbol set                       |
 | `RATE_LIMITED`    | Client exceeded `max_messages_per_second`        | Slow down the send rate; connection stays open    |
-| `REPLAY_MISS`     | Requested replay is outside buffer window        | On `TOP`/`STATE`/`INDEX`/`DEPTH`/`CB`, accept the fresh `SNAP` and reset the baseline. On `TRADE`/`AUCTION` none follows — the events are gone; mark the gap |
-| `SLOW_CLIENT`     | Client cannot drain the outbound stream fast enough | Backlog is dropped, this `ERR` is sent, then the connection is closed — reconnect and process faster |
+| `REPLAY_MISS`     | Requested replay is outside buffer window        | On `TOP`/`STATE`/`INDEX`/`DEPTH`/`CB`, accept the fresh `SNAP` and reset the baseline. On `TRADE`/`AUCTION` none follows: the events are gone; mark the gap |
+| `SLOW_CLIENT`     | Client cannot drain the outbound stream fast enough | Backlog is dropped, this `ERR` is sent, then the connection is closed: reconnect and process faster |
 | `BAD_MESSAGE`     | Malformed or oversized line (> 4096 bytes)       | Fix line syntax/framing                           |
 
 !!! note "Connection refused with no CALF response at all"
     If the gateway is already at `max_connections`, it accepts the TCP socket
-    and closes it immediately — there is no `HELLO`/`WELCOME` exchange and no
+    and closes it immediately: there is no `HELLO`/`WELCOME` exchange and no
     `ERR` line, so this looks like a bare connection failure, not a protocol
     error. Treat an immediate disconnect right after connecting (before any
     `WELCOME`) as a possible sign the gateway is at its connection cap.
@@ -1296,7 +1296,7 @@ the same logic in two languages is often what makes it click.
 4. Confirm `HELLO` receives `WELCOME`
 5. Confirm `SUB` receives expected `SNAP` and live flow
 6. Track `SEQ` per stream; on reconnect send one `RESUME` per stream with `LASTSEQ`
-7. On `REPLAY_MISS`: accept the recovery `SNAP` and reset local state — except on `TRADE`/`AUCTION`, where none is sent and the gap is permanent
+7. On `REPLAY_MISS`: accept the recovery `SNAP` and reset local state, except on `TRADE`/`AUCTION`, where none is sent and the gap is permanent
 8. Drop any replayed message at or below the `SEQ` you already recorded: `RESUME` returns everything past `LASTSEQ`, duplicates included
 
 
@@ -1318,32 +1318,32 @@ patterns already shown:
 | Auction monitor | `AUCTION` (`SYM=*`) | print each uncross; flag large `IMBQTY` remainders |
 | Circuit-breaker panel | `CB` | show `STATUS`/`LEVEL`/`RESUMEAT` per halted symbol, clear on resume |
 
-### Anatomy of a robust client
+### Anatomy of a well-behaved client
 
 Whatever you build, the same six habits keep it correct:
 
-1. **Frame properly** — buffer TCP bytes and split on `\n`; one `recv()` is *not*
+1. **Frame properly**: buffer TCP bytes and split on `\n`; one `recv()` is *not*
    one message.
-2. **Handshake first** — send `HELLO`, wait for `WELCOME`, then read `SYMBOLS` and
+2. **Handshake first**: send `HELLO`, wait for `WELCOME`, then read `SYMBOLS` and
    `CH_SUPPORTED` before subscribing.
-3. **Seed then update** — initialise state from the `SNAP`, then merge each `MD`
+3. **Seed then update**: initialise state from the `SNAP`, then merge each `MD`
    (TOP) or replace the ladder on each `DEPTH`.
-4. **Watch `SEQ`** — track it per `(CH, SYM)`; on a gap, reconnect and `RESUME`
+4. **Watch `SEQ`**: track it per `(CH, SYM)`; on a gap, reconnect and `RESUME`
    or re-`SUB` for a fresh `SNAP`.
-5. **Stay alive** — treat `HB` as a liveness signal, answer nothing; treat
+5. **Stay alive**: treat `HB` as a liveness signal, answer nothing; treat
    `ERR|CODE=SLOW_CLIENT` as a sign to reconnect and consume faster, and
    `EXIT|REASON=…` as the gateway ending the session.
-6. **Degrade gracefully** — if `CH_SUPPORTED` lacks `DEPTH`/`INDEX`/`AUCTION`/`CB`,
+6. **Degrade gracefully**: if `CH_SUPPORTED` lacks `DEPTH`/`INDEX`/`AUCTION`/`CB`,
    fall back instead of subscribing blindly.
 
 ### Browser clients need a server-side bridge
 
 A web browser **cannot open a raw TCP socket**, so browser JavaScript cannot
-connect to `pm-md-gwy` on `:5570` directly — browsers only speak HTTP, WebSocket,
+connect to `pm-md-gwy` on `:5570` directly: browsers only speak HTTP, WebSocket,
 and WebRTC. You have two options:
 
 1. **Use the built-in WebSocket feed.** The [API Gateway](050-api-gateway.md)
-   already exposes streaming market data as JSON over WebSocket — the
+   already exposes streaming market data as JSON over WebSocket: the
    browser-native path, no extra code to write.
 2. **Write a small bridge** that holds one TCP CALF connection server-side and
    relays each line to the browser over WebSocket. This keeps the exact CALF
@@ -1356,7 +1356,7 @@ flowchart LR
     G -- "CALF lines" --> P -- "one line per ws message" --> B
 ```
 
-A minimal bridge stub (Python, `asyncio` + `websockets`) — enough to stream one
+A minimal bridge stub (Python, `asyncio` + `websockets`): enough to stream one
 subscription to any number of browser tabs:
 
 ```python
@@ -1405,7 +1405,7 @@ ws.onmessage = (e) => {
 ```
 
 !!! tip "Production hardening"
-    The stub keeps one upstream connection **per** browser client for clarity. A
+    The stub keeps one upstream connection **per** browser client. A
     real bridge would hold a **single** CALF connection and fan its lines out to
     all connected browsers, apply the same `SEQ`/`RESUME` recovery described
     above, and authenticate the WebSocket side. Treat it as a starting point, not
@@ -1416,18 +1416,18 @@ ws.onmessage = (e) => {
 
 **In this book:**
 
-- `docs/examples/calf/README.md` — the examples directory's own guide to what's there and which client to start from
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — circuit-breaker mechanics behind the `CB` channel and `STATE` halt/resume events
-- [API Gateway](050-api-gateway.md) — REST and WebSocket market data alternative
-- [Post-Trade Dissemination (RALF)](040-ralf-gateway.md) — fills and post-trade events
+- `docs/examples/calf/README.md`: the examples directory's own guide to what's there and which client to start from
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): circuit-breaker mechanics behind the `CB` channel and `STATE` halt/resume events
+- [API Gateway](050-api-gateway.md): REST and WebSocket market data alternative
+- [Post-Trade Dissemination (RALF)](040-ralf-gateway.md): fills and post-trade events
 
 **Reference Manual:**
 
-- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-md-gwy-calf-market-data-gateway) — where `pm-md-gwy` sits in the process model
+- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-md-gwy-calf-market-data-gateway): where `pm-md-gwy` sits in the process model
 
 **Protocols and Clients:**
 
-- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) — ALF, BALF, CALF, RALF at a glance
-- [Appendix — CALF Protocol](../../protocols-and-clients/part-2-specifications/030-calf.md) — normative wire format, full field tables, sequencing rules, including the `AUCTION` and `CB` message definitions
-- [CALF Protocol Spy (pm-calf-spy)](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-calf.md) — read-only CLI for watching the raw feed, human-readable or JSON
-- [Messages Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — CALF messages in the full message catalogue
+- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md): ALF, BALF, CALF, RALF at a glance
+- [Appendix — CALF Protocol](../../protocols-and-clients/part-2-specifications/030-calf.md): normative wire format, full field tables, sequencing rules, including the `AUCTION` and `CB` message definitions
+- [CALF Protocol Spy (pm-calf-spy)](../../protocols-and-clients/part-4-writing-clients/040-the-spy-tools-calf.md): read-only CLI for watching the raw feed, human-readable or JSON
+- [Messages Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md): CALF messages in the full message catalogue

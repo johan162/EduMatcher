@@ -1,7 +1,7 @@
 # Corporate Actions, When the Instrument Changes
 
 
-An exchange does not just serve static instruments. Companies whose shares trade on an exchange undergo **corporate actions**, events that change the structure of the instrument itself. These events have significant operational consequences for every component of an exchange system.
+The instruments an exchange serves change over time. Companies whose shares trade on an exchange undergo **corporate actions**, events that change the structure of the instrument itself. These events have significant operational consequences for every component of an exchange system.
 
 ## Stock Splits
 
@@ -21,7 +21,7 @@ A dividend comes with a fixed sequence of dates: the **declaration date** (the b
 
 Open orders spanning the ex-dividend date may require handling, some exchanges cancel all open orders; others adjust prices.
 
-## Spin-offs and Rights Issues
+## Spin-offs and rights issues
 
 In a **spin-off**, a company separates part of its business into a new, independently listed company and hands the new shares to its existing shareholders. On the spin-off date a brand-new symbol appears, and the parent's price drops by roughly the value of what was given away. In a **rights issue**, existing shareholders get the right to buy new shares at a discount, in proportion to what they already own; the rights themselves often trade as a separate, short-lived instrument. Both events create instruments that did not exist the day before and change the economics of one that did, so they touch reference data, open orders, positions and historical prices all at once.
 
@@ -29,11 +29,11 @@ In a **spin-off**, a company separates part of its business into a new, independ
 
 When a company is acquired, its shares may be converted to shares in the acquirer, cash, or a combination. The target company's shares are eventually **delisted**, removed from trading on the exchange. All open orders in the target must be cancelled. Open positions must be settled.
 
-## Symbol Changes and Delistings
+## Symbol changes and delistings
 
 Companies change their ticker symbols (rebranding, mergers). Systems that track positions and orders by symbol must handle symbol remapping without losing continuity. **Delistings** require orderly unwinding of all open orders and positions in the symbol.
 
-## Why Corporate Actions Matter to Developers
+## Why corporate actions matter to developers
 
 Corporate actions are among the most operationally complex events an exchange system handles (the *Indexes* chapter showed how index providers have to absorb the same events in their divisors). They require coordination across: the order book engine (cancel or adjust open orders), the clearing system (adjust positions and cost bases), the market data system (update reference data), the audit trail (record the adjustment events), and downstream applications that may have cached the old instrument parameters.
 

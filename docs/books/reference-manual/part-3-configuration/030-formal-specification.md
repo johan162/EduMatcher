@@ -28,13 +28,13 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHOULD**, **MAY**, and
 
 The configuration is a single YAML 1.1 document whose root MUST be a **mapping**.
 A loader given a non-mapping root MUST reject the file. `load_engine_config()`
-itself MUST raise `FileNotFoundError` for a missing path — it does not implement
+itself MUST raise `FileNotFoundError` for a missing path: it does not implement
 a fallback. The *caller*, `pm-engine` (`engine/main.py`), checks for the file's
 existence before calling the loader: if the deployed config
 (compiled to `<EDUMATCHER_DATA_DIR>/ref_data/engine_config.json`) does not
 exist, `pm-engine` skips loading entirely and starts in *unrestricted mode* (no
 symbol/gateway allowlist, sessions disabled) rather than failing. That fallback
-is implemented by `pm-engine`, not by the loader, and is out of scope here —
+is implemented by `pm-engine`, not by the loader, and is out of scope here:
 this document specifies the content of a *present* file.
 
 ### 1.3 Scalar type notation
@@ -74,9 +74,9 @@ if optional, its absence leaves the feature disabled.
 ### 1.5 Unknown keys
 
 Conforming producers MUST NOT emit keys not defined in this specification.
-`pm-cverifier` reports an unrecognised key anywhere in the file — at the top
+`pm-cverifier` reports an unrecognised key anywhere in the file, at the top
 level or at any depth of an engine section (§5) or gateway and service block
-(§6) — as an **error** (`S121`); the one exception is the key set of `schedule`
+(§6), as an **error** (`S121`); the one exception is the key set of `schedule`
 itself, whose unknown keys are reported as `M027`. `pm-config-deploy` refuses
 any file with a verifier error, so an unknown key is never deployed. The
 loaders themselves are permissive and ignore unknown keys, except in
@@ -350,7 +350,7 @@ ThresholdBandSpec:
 
 ## 4. Domain sub-structures
 
-### 4.1 `MMQuoteSeedSpec` — `symbols.<S>.market_maker_quotes[]`
+### 4.1 `MMQuoteSeedSpec`: `symbols.<S>.market_maker_quotes[]`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -363,7 +363,7 @@ ThresholdBandSpec:
 | `quote_id` | `Str` | – | `null` | empty string treated as `null` |
 | `seed_once` | `Bool` | – | `true` | when `true`, skip injection if this gateway already has a live quote on the symbol restored from the previous run |
 
-### 4.2 `CollarSpec` — `symbols.<S>.collar` and `risk_controls.levels.<L>.collar`
+### 4.2 `CollarSpec`: `symbols.<S>.collar` and `risk_controls.levels.<L>.collar`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -373,7 +373,7 @@ ThresholdBandSpec:
 A per-symbol `collar` is merged over the symbol's resolved `level` collar
 (symbol keys win). When neither is present, no collar applies to the symbol.
 
-### 4.3 `OrderLimitsSpec` — `symbols.<S>.order_limits`
+### 4.3 `OrderLimitsSpec`: `symbols.<S>.order_limits`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -388,19 +388,19 @@ typical size, so there is nothing sensible for a shared profile to say.
 rejected (§5.5).
 
 Each cap is independently optional and has **no default**: a cap the symbol
-does not set is not enforced. There is deliberately no built-in fallback number
-— a limit that exists only in code and not in the configuration file is not
+does not set is not enforced. There is deliberately no built-in fallback number:
+a limit that exists only in code and not in the configuration file is not
 auditable as a requirement.
 
 An order breaching `max_order_qty` is rejected with reject code
 `MAX_ORDER_QTY`; one breaching `max_order_value` (`quantity × price`, in
 display money) with `MAX_ORDER_VALUE`. `max_order_value` is **not** evaluated
-for an order that carries no price on the wire (MARKET, IOC) — the same orders
+for an order that carries no price on the wire (MARKET, IOC): the same orders
 the collar's price bands already skip. Both caps are re-checked on `order.amend`
 against the amended quantity and price, so the control cannot be bypassed by
 entering small and amending up.
 
-### 4.4 `MMObligationSpec` — `participants[].mm_obligations.<S>`
+### 4.4 `MMObligationSpec`: `participants[].mm_obligations.<S>`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -408,7 +408,7 @@ entering small and amending up.
 | `max_spread_ticks` | `Ticks` | – | gateway's `mm_max_spread_ticks` | `> 0` |
 | `min_qty` | `Qty` | – | gateway's `mm_min_qty` | `> 0` |
 
-### 4.5 `ComboSeedSpec` — `market_maker_combos[]`
+### 4.5 `ComboSeedSpec`: `market_maker_combos[]`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -429,7 +429,7 @@ entering small and amending up.
 | `stop_price` | `Price` | – | `null` | stop price; currently unvalidated for any order type, including `STOP`/`STOP_LIMIT`/`TRAILING_STOP`; on this leg's symbol's tick grid |
 | `smp_action` | `Enum<SmpAction>` | – | seeding gateway's `participants[].smp_action`, else `NONE` | |
 
-### 4.6 `IndexSpec` — `indices[]`
+### 4.6 `IndexSpec`: `indices[]`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -441,7 +441,7 @@ entering small and amending up.
 | `state_file` | `Path` | – | `data/indexes/<id>_state.json` | non-empty |
 | `constituents` | `List<Symbol>` | ✔ | — | non-empty; each MUST exist in `symbols` **and** define `outstanding_shares`; no duplicates |
 
-### 4.7 `WeeklyScheduleSpec` — `schedule`, and `DayScheduleSpec` — one day block
+### 4.7 `WeeklyScheduleSpec`: `schedule`, and `DayScheduleSpec`, one day block
 
 `WeeklyScheduleSpec` is a mapping of shortcut and day keys, each an optional
 `DayScheduleSpec`:
@@ -455,11 +455,11 @@ entering small and amending up.
 | `holidays` | `DayScheduleSpec` | – | days the configured `locale.country` observes as a bank holiday |
 
 A key absent from `schedule` (and, for `mon`..`sun`, not covered by
-`weekdays`/`weekend` either) resolves to CLOSED for that day/holiday-set — no
+`weekdays`/`weekend` either) resolves to CLOSED for that day/holiday-set: no
 transitions are sent and the engine never leaves `CLOSED` on it. No other
 keys are permitted under `schedule` (CV21).
 
-`DayScheduleSpec` — the value of any key above:
+`DayScheduleSpec`: the value of any key above:
 
 | Field | Type | Req | Default |
 |-------|------|:---:|---------|
@@ -471,7 +471,7 @@ keys are permitted under `schedule` (CV21).
 
 Unlike every other REQUIRED marking in this document, "required" here is
 conditional on the block appearing at all: a `DayScheduleSpec` that is
-present but omits any of the five fields MUST be rejected (CV21) — there is
+present but omits any of the five fields MUST be rejected (CV21): there is
 no per-field default once a block exists.
 
 ---
@@ -494,15 +494,15 @@ is **also** consumed by `pm-alf-gwy` and `pm-balf-gwy` for identity and role.
 `smp_action` sets the self-match-prevention action the engine applies to this
 gateway's orders **when the order itself doesn't specify one**:
 
-- Live `QUOTE` legs (the bid/ask orders generated from a `quote.new` request —
-  see [Market-Maker Bot](../../participant-guide/part-3-market-making/030-the-market-maker-bot.md) and the ALF `QUOTE` command) have no
+- Live `QUOTE` legs (the bid/ask orders generated from a `quote.new` request:
+see [Market-Maker Bot](../../participant-guide/part-3-market-making/030-the-market-maker-bot.md) and the ALF `QUOTE` command) have no
   per-request SMP concept of their own, so they always use this default.
 - `NEW`/combo order entry carries its own optional per-order `SMP=` field
   (§4.5, `ComboLegSpec.smp_action`; ALF protocol `NEW|SMP=`). An explicit
-  `SMP=` from the client — including `SMP=NONE` — always takes precedence
+  `SMP=` from the client (including `SMP=NONE`) always takes precedence
   over this gateway default; only an *omitted* `SMP=` falls back to it.
 
-### 5.2a `participant_defaults` (OPTIONAL) — `ParticipantDefaultsSpec`
+### 5.2a `participant_defaults` (OPTIONAL): `ParticipantDefaultsSpec`
 
 A mapping of values that every `participants` entry **inherits when it omits the
 key**. It exists so a uniform policy (for example, `CANCEL_AGGRESSOR` on every
@@ -532,9 +532,9 @@ Unlike most sections, an unrecognised key under `participant_defaults` is **reje
 | `enforce_circuit_breakers` | `Bool` | – | `true` | global circuit-breaker enforcement toggle |
 | `require_mm_seed_quotes` | `Bool` | – | `true` | when `true`, CV3 applies; when `false`, a `MARKET_MAKER` gateway may exist with no `market_maker_quotes` entries, for a genuinely empty book at startup |
 
-> NOTE — `sessions_enabled` default: the engine loader applies `true` when the key
+> NOTE: `sessions_enabled` default: the engine loader applies `true` when the key
 > is omitted from a *present* file. (A completely absent config file runs
-> unrestricted with sessions disabled — see [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md).)
+> unrestricted with sessions disabled: see [Auctions & Scheduling](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md).)
 
 ### 5.3a `auction_indicative_interval_sec` and `engine_tuning` (OPTIONAL)
 
@@ -553,7 +553,7 @@ expected to need adjustment in normal use:
 | `recent_trades_maxlen` | `Int` | – | `20` | `> 0` |
 | `depth_snapshot_tolerance_ticks` | `Int` | – | `100` | `> 0` |
 
-### 5.4 `mm_obligation_defaults` (OPTIONAL) — `MMObligationDefaultsSpec`
+### 5.4 `mm_obligation_defaults` (OPTIONAL): `MMObligationDefaultsSpec`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -564,7 +564,7 @@ expected to need adjustment in normal use:
 
 These values supply the defaults inherited by `participants[]` obligation fields.
 
-### 5.5 `risk_controls` (OPTIONAL) — `RiskControlsSpec`
+### 5.5 `risk_controls` (OPTIONAL): `RiskControlsSpec`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -576,7 +576,7 @@ rejected; define circuit breakers under `circuit_breaker_defaults` (§5.6) inste
 `risk_controls.levels.<L>.order_limits` is likewise **NOT supported** and MUST
 be rejected; set `order_limits` on each symbol that needs a cap (§4.3).
 
-### 5.6 `circuit_breaker_defaults` and `symbols.<S>.circuit_breaker` — `CircuitBreakerSpec`
+### 5.6 `circuit_breaker_defaults` and `symbols.<S>.circuit_breaker`: `CircuitBreakerSpec`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -615,17 +615,17 @@ merge, the built-in ladder applies: `L1 = 0.07 / 5 min`, `L2 = 0.13 / 15 min`,
 
 ### 5.7 `market_maker_combos` (OPTIONAL)
 
-`List<ComboSeedSpec>` — see §4.5. Leg prices are display money on the leg
+`List<ComboSeedSpec>`: see §4.5. Leg prices are display money on the leg
 symbol's own tick grid: the legs of one combo trade different instruments,
 which need not share a tick size.
 
 ### 5.8 `indices` (OPTIONAL)
 
-`List<IndexSpec>`, **at most 5** entries — see §4.6.
+`List<IndexSpec>`, **at most 5** entries: see §4.6.
 
 ### 5.9 `schedule` (OPTIONAL)
 
-`WeeklyScheduleSpec` — see §4.7. Resolved once at load time into a plain
+`WeeklyScheduleSpec`: see §4.7. Resolved once at load time into a plain
 per-day table (`mon`..`sun`, plus `holidays`) that every consumer reads
 without re-implementing the `weekdays`/`weekend` shortcut rules: `pm-engine`
 (when `sessions_enabled`, to publish it on `system.reference` and
@@ -634,7 +634,7 @@ which transitions to send today).
 
 ### 5.10 `locale` (OPTIONAL)
 
-`LocaleSpec` — see §3. Groups the two facts about where this exchange is:
+`LocaleSpec`: see §3. Groups the two facts about where this exchange is:
 its country (for bank-holiday gating) and its session timezone (for
 trading-day bucketing). Every runtime consumer of either field reads the
 *compiled* artifact's `engine.locale`, never the authored YAML directly.
@@ -648,7 +648,7 @@ trading-day bucketing). Every runtime consumer of either field reads the
 and are not otherwise related: changing one does not affect the other's
 default or validation. Unlike every other field in this document,
 `locale.country` is also the sole exception to §1.4's general
-"MUST be rejected" rule for an invalid value — an unrecognised country falls
+"MUST be rejected" rule for an invalid value: an unrecognised country falls
 back to the default rather than aborting loading (contrast CV16 below).
 `locale.session_timezone` has no such exception: an unrecognised value is
 rejected like any other field.
@@ -664,15 +664,15 @@ unrecognised (CV16).
 alpha-2 country code reported in outbound reference messages, and it uses
 the same `python-holidays` lookup `pm-scheduler` does to resolve the `today`/
 `today_is_holiday` convenience fields on `system.reference` and
-`system.session_schedule` (§4.7, §5.9) — which of `holidays` or the
-calendar day's own entry applies right now — and to list the coming year's
+`system.session_schedule` (§4.7, §5.9) (which of `holidays` or the
+calendar day's own entry applies right now) and to list the coming year's
 bank holidays in `upcoming_holidays`. `pm-scheduler` uses
 `locale.country` for the same bank-holiday lookup to decide which block of
-the resolved `schedule` (§5.9) — if any — to run today — see
+the resolved `schedule` (§5.9) (if any) to run today: see
 [Session Scheduling → Bank holidays and weekends](../../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#bank-holidays-and-weekends).
 
 `locale.session_timezone` is read by `pm-stats` and `pm-clearing` to decide
-which calendar date, in that timezone, a UTC-timestamped event falls into —
+which calendar date, in that timezone, a UTC-timestamped event falls into:
 the trading-day boundary used for daily rollups and clearing's `trade_date`.
 Both processes persist the timezone name they first run with (`stats_meta`,
 `clearing_meta`) and refuse to start if the configured value later
@@ -695,7 +695,7 @@ YAML value and the default, for every block at once. The ZeroMQ addresses of
 the engine and index buses are not YAML-configurable, with the exception of the
 four `*_addr` fields of `ApiGwyProcSpec` (§6.5).
 
-### 6.1 `alf_gateway` — `pm-alf-gwy`
+### 6.1 `alf_gateway`: `pm-alf-gwy`
 
 Spec type: `AlfGwyProcSpec`.
 
@@ -716,7 +716,7 @@ Spec type: `AlfGwyProcSpec`.
 
 Also consumes `participants` for identity/role.
 
-### 6.2 `balf_gateway` — `pm-balf-gwy`
+### 6.2 `balf_gateway`: `pm-balf-gwy`
 
 Spec type: `BalfGwyProcSpec`.
 
@@ -739,7 +739,7 @@ Spec type: `BalfGwyProcSpec`.
 
 Also consumes `participants` for identity, role, and `disconnect_behaviour`.
 
-### 6.3 `market_data_gateway` — `pm-md-gwy` (CALF)
+### 6.3 `market_data_gateway`: `pm-md-gwy` (CALF)
 
 Spec type: `MdGwyProcSpec`.
 
@@ -758,7 +758,7 @@ Spec type: `MdGwyProcSpec`.
 | `max_client_queue` | `Int` | – | `10000` | `> 0` |
 | `depth_levels` | `Int` | – | `10` | `> 0` |
 
-### 6.4 `post_trade_gateway` — `pm-ralf-gwy` (RALF)
+### 6.4 `post_trade_gateway`: `pm-ralf-gwy` (RALF)
 
 Spec type: `RalfGwyProcSpec`.
 
@@ -776,7 +776,7 @@ Spec type: `RalfGwyProcSpec`.
 
 This block has no `enabled` key.
 
-### 6.5 `api_gateways` — `pm-api-gwy` (REST / WebSocket)
+### 6.5 `api_gateways`: `pm-api-gwy` (REST / WebSocket)
 
 `api_gateways` is a `Map<Str, ApiGwyProcSpec>` of **named instances** (the map key
 is the instance name, non-empty). The singular key `api_gateway` is **NOT supported** and MUST
@@ -819,7 +819,7 @@ schema tree (§3).
 `TimeoutSpec`: `engine_auth_sec` `Secs > 0 = 3.0`, `engine_reply_sec` `Secs > 0 = 3.0`,
 `wait_ack_sec` `Secs > 0 = 3.0`.
 
-### 6.6 `dc_gateway` — `pm-dc-gwy` (drop-copy TCP relay)
+### 6.6 `dc_gateway`: `pm-dc-gwy` (drop-copy TCP relay)
 
 Spec type: `DcGwyProcSpec`.
 
@@ -834,10 +834,10 @@ Spec type: `DcGwyProcSpec`.
 | `max_client_queue` | `Int` | – | `10000` | `> 0`; per-client outbound buffer before slow-client disconnect |
 
 This block has no `enabled` key. The drop-copy source address (`tcp://127.0.0.1:5557`)
-is **not** configurable via YAML — use the `--engine-dc-pub` CLI flag on `pm-dc-gwy`
+is **not** configurable via YAML: use the `--engine-dc-pub` CLI flag on `pm-dc-gwy`
 to point at a non-default engine address.
 
-### 6.7 `log_server` — `pm-log-srv` (centralized LALF log collector) — `LogSrvProcSpec`
+### 6.7 `log_server`: `pm-log-srv` (centralized LALF log collector), `LogSrvProcSpec`
 
 | Field | Type | Req | Default | Constraints |
 |-------|------|:---:|---------|-------------|
@@ -846,8 +846,8 @@ to point at a non-default engine address.
 | `bind_address` | `Str` | – | `"0.0.0.0"` | TCP listen interface (`127.0.0.1` for loopback-only) |
 | `port` | `Port` | – | `5600` | `> 0` |
 | `db_path` | `Path` | – | resolved `data/log.db` | SQLite database path where `log_events`/`processes`/`server_stats` are stored |
-| `retention_days` | `Int` \| `null` | – | `30` | `>= 0` or `null`; `0` is normalised to `null` (both mean unbounded retention — pruning disabled); pruning otherwise runs once per hour |
-| `max_message_bytes` | `Int` | – | `65536` | `> 0`; maximum `LOG` payload size before truncation — oversized messages are truncated and stored, never dropped |
+| `retention_days` | `Int` \| `null` | – | `30` | `>= 0` or `null`; `0` is normalised to `null` (both mean unbounded retention: pruning disabled); pruning otherwise runs once per hour |
+| `max_message_bytes` | `Int` | – | `65536` | `> 0`; maximum `LOG` payload size before truncation: oversized messages are truncated and stored, never dropped |
 | `max_client_queue` | `Int` | – | `10000` | `> 0`; two limits: a client whose unsent replies exceed it is not read until they drain, and while the writer holds more than this many accepted but uncommitted rows, no client is read at all (backpressure) |
 | `write_batch_size` | `Int` | – | `50` | `> 0`; maximum rows per SQLite transaction in the background writer thread |
 | `write_batch_interval_ms` | `Int` | – | `100` | `> 0`; maximum time between writer-thread flushes, whichever comes first with `write_batch_size` |
@@ -855,14 +855,14 @@ to point at a non-default engine address.
 | `pubsub_enabled` | `Bool` | – | `true` | master switch for LALF-PS, the ZeroMQ log-distribution interface; when `false` no ZeroMQ socket is bound and `pm-log-srv` runs as a pure TCP collector |
 | `pub_port` | `Port` | – | `5601` | `> 0`; must differ from `port` and `pull_port`; ZeroMQ `PUB` port carrying live rows, notify ticks, backfill chunks and control acks |
 | `pull_port` | `Port` | – | `5602` | `> 0`; must differ from `port` and `pub_port`; ZeroMQ `PULL` port receiving subscriber control requests |
-| `lease_sec` | `Int` | – | `30` | `> 0`; default subscription lease TTL — a subscriber that stops sending `log.renew` within this window is reaped and its buffers discarded |
+| `lease_sec` | `Int` | – | `30` | `> 0`; default subscription lease TTL: a subscriber that stops sending `log.renew` within this window is reaped and its buffers discarded |
 | `max_lease_sec` | `Int` | – | `300` | `>= lease_sec`; upper bound on a subscriber's requested `lease_sec`, which is clamped rather than rejected |
 | `max_subscribers` | `Int` | – | `32` | `> 0`; maximum concurrent leased subscriptions before `log.subscribe` is answered with `TOO_MANY_SUBS` |
 | `notify_interval_ms` | `Int` | – | `250` | `> 0`; coalescing window for `NOTIFY`-mode ticks, and the floor on a subscriber's requested `notify_interval_ms` |
 | `backfill_chunk_rows` | `Int` | – | `500` | `> 0`; rows per `log.backfill` chunk, and the maximum rows per live `log.event` message |
 | `max_backfill_minutes` | `Int` | – | `1440` | `> 0`; largest "last n minutes" window a subscriber may request; a larger request is rejected with `INVALID_WINDOW` |
 | `max_backfill_rows` | `Int` | – | `100000` | `> 0`; hard cap on the rows returned by one backfill; the final chunk sets `truncated: true` when it bites |
-| `max_pending_rows` | `Int` | – | `20000` | `> 0`; per-subscription `STREAM` buffer cap — a subscriber that is alive but too slow loses its oldest buffered rows, reported back to it as `dropped` |
+| `max_pending_rows` | `Int` | – | `20000` | `> 0`; per-subscription `STREAM` buffer cap: a subscriber that is alive but too slow loses its oldest buffered rows, reported back to it as `dropped` |
 | `pub_sndhwm` | `Int` | – | `10000` | `> 0`; ZeroMQ send high-water mark on the `PUB` socket |
 | `client` | `LogClientSpec` | – | see below | read by every `pm-*` process (not by `pm-log-srv`) to configure its `TcpLogHandler`; must be a mapping |
 
@@ -877,7 +877,7 @@ to point at a non-default engine address.
 The `pubsub_*`/`pub_*`/`pull_*`/`lease_*`/`backfill_*` fields configure LALF-PS,
 described in full in [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md#lalf-ps-the-zeromq-log-distribution-interface).
 
-This block has no interaction with `participants` or any other engine section —
+This block has no interaction with `participants` or any other engine section:
 `pm-log-srv` is a standalone LALF collector, unrelated to the ZeroMQ bus, and does
 not consume any engine-section fields. The `client` sub-block is the only part
 read by other processes. See [Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv)
@@ -885,7 +885,7 @@ for worked examples and [Centralized Log Server](../../operator-gateways-and-rec
 guide; the wire protocol it serves is normatively specified in the
 [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md).
 
-### 6.8 `monitor` — `pm-monitor` and every beaconing process — `MonitorSpec`
+### 6.8 `monitor`: `pm-monitor` and every beaconing process, `MonitorSpec`
 
 Unlike the blocks above, `monitor` is read by every long-running process
 (`enabled`, `host`, `pull_port` and `beacon_interval_sec` say whether, where
@@ -910,8 +910,8 @@ block means every default below.
 | `retention.minute_days` | `Int` | – | `7` | `> 0` |
 | `thresholds.<rule>` | `ThresholdBandSpec` | – | see §3 | rule ∈ the seven of `MonitorThresholdsSpec`; `warn`/`crit` `>= 0`, `warn < crit` except `disk_free_pct` (`warn > crit`) |
 
-The semantics — how health is judged, what each threshold watches, what is
-stored — are in [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md); the
+The semantics (how health is judged, what each threshold watches, what is
+stored) are in [Health Monitoring](../../operator-gateways-and-recovery/part-2-observe-and-recover/060-health-monitor.md); the
 messages are `health.beacon`, `health.snapshot` and `health.event` in the
 [Message Reference](../../protocols-and-clients/part-5-message-reference/010-message-reference.md).
 
@@ -939,9 +939,9 @@ rejected at load.
 | CV13 | `circuit_breaker.reopening.initial_band_pct` and every `expansions[].widen_pct` ∈ (0,1); `expansions` is non-empty; `expansions[].min_duration_ns` is `> 0`; `random_end_max_ns` is `>= 0`; `random_seed` and `expansions` appear only under `circuit_breaker_defaults`. |
 | CV14 | (`pm-alf-gwy`, `pm-balf-gwy`) No `participants` id may be a prefix of another id. |
 | CV15 | (`pm-api-gwy`) The singular `api_gateway` key is not supported; a `gateway_id` credential MUST NOT be shared across two `api_gateways` instances. |
-| CV16 | (`pm-scheduler`) An unrecognised `locale.country` value is the **sole exception** to the "MUST be rejected" rule in this section — the loader substitutes the default (`"Sweden"`) and logs a warning instead of aborting. `pm-scheduler` sends no `schedule` transitions on a calendar day whose resolved entry (§4.7 — a `locale.country` bank holiday resolves to `holidays`, otherwise the day's own `mon`..`sun` entry) is CLOSED; weekends are not treated specially, only whatever their resolved entry says. |
+| CV16 | (`pm-scheduler`) An unrecognised `locale.country` value is the **sole exception** to the "MUST be rejected" rule in this section: the loader substitutes the default (`"Sweden"`) and logs a warning instead of aborting. `pm-scheduler` sends no `schedule` transitions on a calendar day whose resolved entry (§4.7, a `locale.country` bank holiday resolves to `holidays`, otherwise the day's own `mon`..`sun` entry) is CLOSED; weekends are not treated specially, only whatever their resolved entry says. |
 | CV17 | (`pm-log-srv`) `log_server.retention_days`, when present, MUST be `>= 0` or `null`; `port`, `max_message_bytes`, `max_client_queue`, `write_batch_size`, `write_batch_interval_ms`, and `heartbeat_interval_sec` MUST each be `> 0`. |
-| CV18 | Every `Price` in the file is a whole multiple of its symbol's tick size — `symbols.<S>.last_buy_price`/`last_sell_price`, `market_maker_quotes[].bid_price`/`ask_price`, and `market_maker_combos[].legs[].price`/`stop_price`. The scale is the owning symbol's `tick_decimals`; for a combo leg that is the **leg's** symbol, not the combo's first. An off-grid price is rejected, not rounded. |
+| CV18 | Every `Price` in the file is a whole multiple of its symbol's tick size: `symbols.<S>.last_buy_price`/`last_sell_price`, `market_maker_quotes[].bid_price`/`ask_price`, and `market_maker_combos[].legs[].price`/`stop_price`. The scale is the owning symbol's `tick_decimals`; for a combo leg that is the **leg's** symbol, not the combo's first. An off-grid price is rejected, not rounded. |
 | CV19 | `symbols.<S>.tick_decimals` ∈ 0..8; `outstanding_shares`, when present, `> 0`. |
 | CV20 | `schedule.weekend` and an individual `schedule.sat`/`schedule.sun` key MUST NOT both be present. |
 | CV21 | Every `DayScheduleSpec` present anywhere under `schedule` (`weekdays`, `weekend`, `holidays`, or an individual `mon`..`sun` key) MUST define all five of `pre_open`, `opening_auction_start`, `continuous_start`, `closing_auction_start`, `closing_auction_end`; a partial block is rejected, not filled from a default. |
@@ -973,10 +973,10 @@ rejected at load.
    uses the whole file.
 7. **Whole-file presentation.** `pm-config-show` reads every section for
    display only. It is read-only and non-normative: it neither validates nor
-   resolves defaults, and it MUST NOT be treated as a conformance signal — a
+   resolves defaults, and it MUST NOT be treated as a conformance signal: a
    document it renders without complaint may still be rejected by a loader.
-   Where it reports an *effective* value the specification does define — most
-   notably the port a section binds when `port` is omitted (§6) — that value
+   Where it reports an *effective* value the specification does define, most
+   notably the port a section binds when `port` is omitted (§6), that value
    MUST agree with this document.
 
 ---
@@ -1004,14 +1004,14 @@ block on every symbol, unless `require_mm_seed_quotes: false` is also set.
 
 **Operator's Guide:**
 
-- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — informative reference, generator, recipes
-- [Config Verifier (`pm-cverifier`)](../../operator-setup/part-2-configure/020-config-verifier.md) — the reference validator
-- [Inspect Configs (`pm-config-show`)](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show) — read-only viewer for a deployed document, including the effective port map
-- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md) — collar and circuit-breaker behaviour
-- [Market Index (`pm-index`)](../../operator-market/part-2-measure-and-close/070-market-index.md) — index calculation using `indices`
-- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md) — `pm-log-srv`/`pm-log-cli` operational guide
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): informative reference, generator, recipes
+- [Config Verifier (`pm-cverifier`)](../../operator-setup/part-2-configure/020-config-verifier.md): the reference validator
+- [Inspect Configs (`pm-config-show`)](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#inspect-configs-with-pm-config-show): read-only viewer for a deployed document, including the effective port map
+- [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md): collar and circuit-breaker behaviour
+- [Market Index (`pm-index`)](../../operator-market/part-2-measure-and-close/070-market-index.md): index calculation using `indices`
+- [Centralized Log Server](../../operator-gateways-and-recovery/part-2-observe-and-recover/040-log-server.md): `pm-log-srv`/`pm-log-cli` operational guide
 
 **Protocols and Clients:**
 
-- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) — the gateways that read the auxiliary blocks
-- [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) — the wire protocol `pm-log-srv` serves
+- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md): the gateways that read the auxiliary blocks
+- [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md): the wire protocol `pm-log-srv` serves

@@ -33,7 +33,7 @@ flowchart LR
 ```
 
 `pm-index` does **not** connect to the engine PULL socket. It never sends
-order or session commands to the engine — it only listens and publishes.
+order or session commands to the engine: it only listens and publishes.
 
 
 ## Prerequisites
@@ -46,7 +46,7 @@ order or session commands to the engine — it only listens and publishes.
 
 `pm-index` can start before or after `pm-engine`; the ZMQ subscriber will
 reconnect automatically. Order only matters for the first few seconds of a fresh
-session — if `pm-index` misses early trades the reference prices from config are
+session, if `pm-index` misses early trades the reference prices from config are
 used as fallback until real trades arrive.
 
 
@@ -83,7 +83,7 @@ be calculated. Run pm-config-deploy to install one.`) and calculates nothing.
 | `-v` / `--verbose`          | off                  | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`)                    |
 | `-q` / `--quiet`            | off                  | Accepted for symmetry with the other processes; `WARNING` is already the default |
 | `--log-target`              | `server`             | Where this process's own log records go: `server` (auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file`                | —                    | Operational log file path — required when `--log-target file`          |
+| `--log-file`                | —                    | Operational log file path: required when `--log-target file`          |
 | `--log-failover-timeout`    | `30`                 | Grace window in seconds before falling back to a local log file once `pm-log-srv` becomes unreachable |
 
 `--reset` is useful after:
@@ -152,7 +152,7 @@ indices:
 | `description`          | string | —                                 | Human-readable label emitted in index events; required, non-empty               |
 | `base_value`           | float  | `1000.0`                          | Starting index level on first launch; must be `> 0`                             |
 | `publish_interval_sec` | float  | `1.0`                             | Throttle on how often `index.update` is broadcast; must be `> 0`                |
-| `history_file`         | string | `data/indexes/<ID>_history.jsonl` | Append-only JSONL **structural/audit trail** — corporate actions and constituent changes only, not level history (see [State and History](#state-and-history)) |
+| `history_file`         | string | `data/indexes/<ID>_history.jsonl` | Append-only JSONL **structural/audit trail**: corporate actions and constituent changes only, not level history (see [State and History](#state-and-history)) |
 | `state_file`           | string | `data/indexes/<ID>_state.json`    | Checkpoint file for divisor and last prices                                     |
 | `constituents`         | list   | —                                 | Symbols included in the index                                                   |
 
@@ -212,7 +212,7 @@ and `--index-state-file` are not specified.
     `pm-config-deploy engine_config.yaml`.
 
 
-## How Calculation Works
+## How calculation works
 
 ### Cap-weighted formula
 
@@ -275,9 +275,9 @@ present. A symbol with neither field set fails to load as an index
 constituent. After a restart, the state file's last prices are used instead.
 
 Either way, `pm-index` then catches up: when the engine answers its
-session-status request — at start, and again after the engine has shut
+session-status request: at start, and again after the engine has shut
 down (its `system.eod`) and come back; an engine that was killed sends no
-`system.eod` — `pm-index` asks the engine for every constituent's
+`system.eod`: `pm-index` asks the engine for every constituent's
 book and applies the book's last traded price as if it were a trade. Trades
 that happened while `pm-index` or the engine was down are therefore reflected
 straight away, not only when the constituent next trades. A book with no
@@ -314,7 +314,7 @@ day as well (see [State file](#state-file)).
 
 Corporate actions change a company's share structure without destroying value.
 Without divisor adjustment, a 2-for-1 stock split would make the index drop by
-roughly half — which would be wrong because no value was lost.
+roughly half, which would be wrong because no value was lost.
 
 The divisor is adjusted so the **index level is preserved at the moment of the
 action**. Future price movements then reflect real value changes.
@@ -365,7 +365,7 @@ subcommand reference, `--dry-run` output, and exit codes.
     lowers the price in the market: the engine, the market makers and
     `pm-market-sim` keep trading the symbol where it was. The next trade at
     the unchanged price therefore replaces the adjusted price and moves the
-    index — after a 2:1 split of one of two equal constituents, a level of
+    index: after a 2:1 split of one of two equal constituents, a level of
     1000 becomes 1500. Apply a split or dividend only when the symbol will
     trade at the adjusted price from then on (for a simulation, change its
     reference price or the bots' anchor to match), ideally during
@@ -374,7 +374,7 @@ subcommand reference, `--dry-run` output, and exit codes.
 
 !!! note "Under the hood: `ExchangeCommandClient`"
     `pm-index-admin-cli` is a thin wrapper over the `ExchangeCommandClient`
-    class (`edumatcher.commands.client`) — the same class `pm-admin-cli` uses
+    class (`edumatcher.commands.client`): the same class `pm-admin-cli` uses
     internally for its engine commands. The CLI calls its
     `index_corp_action()` method directly:
 
@@ -400,7 +400,7 @@ subcommand reference, `--dry-run` output, and exit codes.
     ```
 
     Unlike the engine's PUSH socket, `pm-index`'s PULL socket has no
-    `connect()`/auth handshake — see
+    `connect()`/auth handshake: see
     [Index Admin CLI — Why there is no connect() step](080-index-administration.md#why-there-is-no-connect-authentication-step).
     Writing a script against this class directly still works and is how
     `pm-index-admin-cli` itself is implemented, but the CLI adds validation,
@@ -422,7 +422,7 @@ the moment of addition. Delisting a constituent adjusts the divisor so the
 remaining constituents continue smoothly.
 
 Every corporate action and constituent change is written to the `history_file`
-as a `CORP_ACTION`, `ADD_CONSTITUENT`, or `DELIST` record — queryable with
+as a `CORP_ACTION`, `ADD_CONSTITUENT`, or `DELIST` record: queryable with
 [`pm-index-cli`](../../operator-setup/part-3-run/020-admin-console-and-commands.md#pm-index-cli-index-structuralaudit-history-query-tool).
 
 
@@ -433,7 +433,7 @@ as a `CORP_ACTION`, `ADD_CONSTITUENT`, or `DELIST` record — queryable with
 `pm-index` writes a small JSON checkpoint file at startup (right after
 computing the initial level), after every EOD finalization, on every session
 phase change, on shutdown, after any corporate action, rebalance or constituent
-change (add/delist), and — while trading — at most every 30 seconds if prices
+change (add/delist), and (while trading) at most every 30 seconds if prices
 have moved since the last write. A trade does not write the file by itself.
 
 ```json
@@ -492,7 +492,7 @@ divisor are appended (one JSON object per line):
 | `REBALANCE`       | After a batch share-outstanding update                                                 |
 
 Unlike the other four record types, `REBALANCE` has no `pm-index-admin-cli`
-subcommand — the only way to trigger one is the REST API's batch endpoint,
+subcommand: the only way to trigger one is the REST API's batch endpoint,
 [`POST /admin/indexes/{id}/rebalance`](../../operator-gateways-and-recovery/part-1-gateways/050-api-gateway.md#index-administration-pm-index-bridge).
 It applies several symbols' `new_shares_outstanding` in one atomic step
 (`index.rebalance` on `pm-index`'s PULL socket), unlike the single-symbol
@@ -511,8 +511,8 @@ History files are not deleted by `--reset`. They accumulate across sessions and
 provide a permanent structural audit trail.
 
 !!! note "Level and EOD history live in pm-stats, not here"
-    Every `index.update` broadcast — including the throttled intraday ticks and
-    the forced end-of-day publish — is recorded by
+    Every `index.update` broadcast (including the throttled intraday ticks and
+    the forced end-of-day publish) is recorded by
     [`pm-stats`](060-statistics-and-reporting.md#index-level-history) in two
     SQLite tables: `index_level_snapshots` (every tick) and `index_daily_stats`
     (daily OHLC rollup). Query them with `pm-stats-cli index-snapshots` and
@@ -523,11 +523,11 @@ provide a permanent structural audit trail.
 
     Note that `index_daily_stats.close_level` reflects the *most recent*
     update for that date, not necessarily the final close, until the day
-    ends or `close_session_state` reads `CLOSED` — see
+    ends or `close_session_state` reads `CLOSED`: see
     [Getting the EOD index level for a date](060-statistics-and-reporting.md#getting-the-eod-index-level-for-a-date).
 
 
-## Getting Index Values
+## Getting index values
 
 ### From a gateway terminal (`INDEX` command)
 
@@ -560,7 +560,7 @@ the console prints `INDEX|HISTORY requires INDEX=<id> or prior index.update.`
 and sends nothing.
 
 Returns the last 30 days of structural/audit records (`INIT`, `CORP_ACTION`,
-`ADD_CONSTITUENT`, `DELIST`, `REBALANCE`) — corporate actions and constituent
+`ADD_CONSTITUENT`, `DELIST`, `REBALANCE`): corporate actions and constituent
 changes, not level ticks. The result is printed as a table titled
 *Index structural history* with the columns Type, Time (local), Symbol, Detail
 and Level; when nothing matches it prints a "No structural index history
@@ -607,7 +607,7 @@ IDX|CH=INDEX|SYM=EDU100|SEQ=2|TS=2026-06-12T10:15:24.411Z|LEVEL=1051.2|SESSION=C
 ```
 
 The `SNAP` carries the same fields as the most recent `IDX`. `LEVEL`, `OPEN`,
-`HIGH` and `LOW` are the raw numbers (no fixed decimal places — `1042.1`, not
+`HIGH` and `LOW` are the raw numbers (no fixed decimal places: `1042.1`, not
 `1042.10`); `CHG` and `PCTCHG` are rounded to two places. The field order on
 the wire is as shown, but clients should parse by key.
 
@@ -631,7 +631,7 @@ the wire is as shown, but clients should parse by key.
 ### Using `pm-index-cli` for structural/audit records
 
 `pm-index-cli` queries the structural/audit JSONL files directly from the
-command line — no running `pm-index` process is needed, except for its
+command line: no running `pm-index` process is needed, except for its
 [`health`](../../operator-setup/part-3-run/020-admin-console-and-commands.md#health-process-and-index-file-health)
 command, which pings the running process. It does **not** have level or EOD
 subcommands; use `pm-stats-cli` for that (next section).
@@ -716,7 +716,7 @@ for the full parameter reference, pagination rules, and the note that
 
 ### Reading the structural/audit file directly
 
-The JSONL file is plain text — one JSON object per line. This can be useful
+The JSONL file is plain text: one JSON object per line. This can be useful
 for quick one-off inspections or when `pm-index-cli` is not available:
 
 ```bash
@@ -816,7 +816,7 @@ indices:
 
 1. Ensure every constituent has `outstanding_shares` set in `symbols:`.
 2. Create the `data/indexes/` directory before first run (or let `pm-index`
-   create it automatically — it creates parent directories as needed).
+   create it automatically: it creates parent directories as needed).
 3. Start `pm-engine` before `pm-index` during normal operations; `pm-index` will
    reconnect if the order is reversed but may miss the first few trades.
 4. Use `--reset` only when deliberately changing the constituent list or

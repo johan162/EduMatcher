@@ -33,7 +33,7 @@ stopping the exchange, then preserve the run and collect its stored records.
 `pm-submit-bug` can assemble the log and forensics evidence for you; see
 [Filing it with `pm-submit-bug`](#filing-it-with-pm-submit-bug). For a crash
 that left no readable log, or evidence that cannot safely be made public, use
-the manual or private-reporting guidance below instead.
+the manual or private-reporting guidance.
 
 
 ## Before you report
@@ -201,8 +201,9 @@ orders. The report files do not have the same redaction guarantee as the
 risk but is not a substitute for review.
 
 Do not use the public issue form for a suspected security vulnerability or
-evidence that cannot safely be disclosed. Contact the maintainers privately
-before sharing it.
+evidence that cannot safely be disclosed. Report it privately instead, with
+**Report a vulnerability** at <https://github.com/johan162/EduMatcher/security/advisories/new>
+(the repository's `SECURITY.md` explains the process).
 
 
 ## Running a forensics report
@@ -415,7 +416,8 @@ into the issue if it is small enough, or keep it for when a maintainer asks.
 `--dry-run` writes `issue.md` and the archive but does not need `gh` or file
 anything. `--repo` files the issue in another repository, a fork for example.
 Do not use the public issue workflow for suspected vulnerabilities or
-evidence that cannot safely be disclosed; contact the maintainers privately.
+evidence that cannot safely be disclosed; report those privately at
+<https://github.com/johan162/EduMatcher/security/advisories/new>.
 The reference manual's
 [pm-submit-bug](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-submit-bug-defect-report-to-github)
 section lists every refusal and exit code.

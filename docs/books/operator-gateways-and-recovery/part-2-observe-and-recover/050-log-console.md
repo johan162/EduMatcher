@@ -5,7 +5,7 @@
 
     - What the Log Operator Console is for, and the one question it is built to answer
     - How it relates to `pm-log-srv` and `pm-log-cli`, and why it replaces neither
-    - Where LALF and LALF-PS fit — and why the console speaks only one of them
+    - Where LALF and LALF-PS fit, and why the console speaks only one of them
     - Every way to start the application, and what each one needs
     - What each of the six views shows and how to work with it
     - The acknowledgement model, and why it is shared rather than per-browser
@@ -18,7 +18,7 @@ logging collected by [`pm-log-srv`](040-log-server.md). Where `pm-log-cli`
 answers "what did this process log?", the console answers a different and more
 operational question:
 
-> **Is anything wrong right now — and has someone dealt with it?**
+> **Is anything wrong right now, and has someone dealt with it?**
 
 That second clause is the part no CLI provides. A `diagnose` report tells you
 something is broken; it cannot tell you that a colleague already looked at it
@@ -29,10 +29,10 @@ the same recurring error.
 
 | Component | Role | Type |
 |---|---|---|
-| **`pm-log-srv`** | Collector — receives LALF from every `pm-*` process, appends to `log.db`, republishes live rows over LALF-PS | Long-running process |
-| **`pm-log-cli`** | Query/troubleshooting CLI — reads `log.db` directly | One-shot CLI |
-| **`pm-log-ui` bridge** | Backend — one LALF-PS subscription, read-only `log.db` access, WebSocket fan-out, acknowledgement store | Long-running process |
-| **`pm-log-ui` web** | Frontend — six views over the bridge's REST + WebSocket API | Browser application |
+| **`pm-log-srv`** | Collector: receives LALF from every `pm-*` process, appends to `log.db`, republishes live rows over LALF-PS | Long-running process |
+| **`pm-log-cli`** | Query/troubleshooting CLI: reads `log.db` directly | One-shot CLI |
+| **`pm-log-ui` bridge** | Backend: one LALF-PS subscription, read-only `log.db` access, WebSocket fan-out, acknowledgement store | Long-running process |
+| **`pm-log-ui` web** | Frontend: six views over the bridge's REST + WebSocket API | Browser application |
 
 The console is **strictly additive**. It never writes to `log.db`, never
 alters `pm-log-srv`'s behaviour, and can be stopped at any time without
@@ -64,7 +64,7 @@ flowchart LR
 ## How it relates to the log server
 
 The console is a **consumer** of `pm-log-srv`, and it consumes it through two
-independent channels that fail independently — a distinction that matters
+independent channels that fail independently: a distinction that matters
 because the UI reports them separately rather than collapsing them into one
 "connected" light.
 
@@ -79,7 +79,7 @@ because the UI reports them separately rather than collapsing them into one
 Because history comes from the file rather than the wire, the console
 deliberately **never sends `log.backfill_request`**. Backfill exists in
 LALF-PS for subscribers with no filesystem access to `log.db`; this bridge has
-that access, so replaying history over ZeroMQ would be strictly worse — slower,
+that access, so replaying history over ZeroMQ would be strictly worse: slower,
 bounded by the server's backfill limits, and competing with live delivery.
 
 Three consequences worth internalising before you deploy:
@@ -116,12 +116,12 @@ plainly:
 
 LALF is a *producer* protocol: a process opens one long-lived TCP connection,
 does a `HELLO`/`WELCOME` handshake, and streams its own `LOG` records until it
-exits. It is unidirectional and subscription-free — a LALF client can only
+exits. It is unidirectional and subscription-free: a LALF client can only
 ever send its own logging, never read anyone else's.
 
 That property is exactly why the console cannot use it. A viewer needs to
 *read* everything, which is the opposite of what LALF offers. So `pm-log-srv`
-exposes a second, separate interface — LALF-PS — and the console subscribes to
+exposes a second, separate interface (LALF-PS) and the console subscribes to
 that.
 
 Read [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) when you are
@@ -136,7 +136,7 @@ The bridge implements the subscriber side in
 `web-apps/log-gui/apps/bridge/src/lalf-ps-uplink.ts`. The sequence, in order:
 
 1. Connect `SUB` to `:5601` and `PUSH` to `:5602`.
-2. Subscribe to the ZeroMQ topic prefix **`log.`** — not `log.<sub_id>`.
+2. Subscribe to the ZeroMQ topic prefix **`log.`**, not `log.<sub_id>`.
    The server publishes per-subscriber topics as `log.<msgtype>.<sub_id>`
    (plus the broadcast `log.server_state`), so the shared prefix is the only
    filter that catches them all. The bridge then discards anything not
@@ -153,7 +153,7 @@ The bridge implements the subscriber side in
    immediately rather than assuming the old lease survived.
 
 The `sub_id` is `pm-log-bridge-<pid>` by default, so two bridges on one host do
-not collide. It is shown in the Health view — quote it if you need to
+not collide. It is shown in the Health view: quote it if you need to
 correlate the console against `pm-log-srv`'s own subscriber list.
 
 The bridge tracks four uplink states, surfaced in the top bar:
@@ -177,7 +177,7 @@ use the first.
 
 | Method | Best for | Needs | URL |
 |---|---|---|---|
-| [The whole stack](#option-1-the-whole-stack-recommended) | Almost everyone — it starts the exchange too | Podman/Docker + Make | `http://localhost:8091` |
+| [The whole stack](#option-1-the-whole-stack-recommended) | Almost everyone: it starts the exchange too | Podman/Docker + Make | `http://localhost:8091` |
 | [This app alone, in a container](#option-2-this-app-alone-in-a-container) | An exchange that runs elsewhere | Podman/Docker + Make | `http://localhost:8091` |
 | [Pre-built image artifact](#option-3-a-pre-built-image-artifact) | Offline hosts, no repo clone | Podman/Docker only | `http://localhost:8091` |
 | [Local development](#option-4-local-development) | Contributing to the console itself | Node.js + npm | `http://localhost:8191` |
@@ -187,10 +187,10 @@ use the first.
 Whichever method you choose, the console needs to reach **both** of its
 sources:
 
-- **`pm-log-srv`'s LALF-PS ports** — `5601` (PUB) and `5602` (PULL) by
+- **`pm-log-srv`'s LALF-PS ports**: `5601` (PUB) and `5602` (PULL) by
   default. Note these are *not* the LALF port `5600`; the console has no use
   for that one.
-- **A filesystem path to `log.db`** — read access is sufficient, and
+- **A filesystem path to `log.db`**: read access is sufficient, and
   read-*only* is preferred.
 
 Any modern browser (Chrome/Edge ≥ 110, Firefox ≥ 115, Safari ≥ 16). No
@@ -207,7 +207,7 @@ Note the second one: this console reads a **file**, not just a socket. Any way
 of running it has to give it a path to the same `log.db` that `pm-log-srv`
 writes.
 
-### Option 1 — The whole stack (recommended)
+### Option 1: The whole stack (recommended)
 
 Starts the exchange and the other applications together, with the console
 already pointed at the exchange's own data directory:
@@ -241,11 +241,11 @@ make down-all    # stop everything
 ```
 
 `make mounts` is worth knowing about here specifically. The console's health
-page reports *container* paths — it will say its database is
+page reports *container* paths: it will say its database is
 `/backend-data/log.db`, which tells you nothing about whose data that is. If
 you ever doubt which exchange you are looking at, that command answers it.
 
-### Option 2 — This app alone, in a container
+### Option 2: This app alone, in a container
 
 Use this when `pm-log-srv` runs somewhere else. From `web-apps/log-gui/`:
 
@@ -267,7 +267,7 @@ make help      # list every target
 
 Two things need pointing at the exchange, because this container is not beside
 it. Set `LOG_SRV_HOST` to wherever `pm-log-srv` is reachable *from inside the
-container* — `host.docker.internal` on Docker Desktop,
+container*: `host.docker.internal` on Docker Desktop,
 `host.containers.internal` on Podman, or a real hostname:
 
 ```bash
@@ -292,7 +292,7 @@ The `:ro` on the first mount is not decoration. "This project never writes to
 `log.db`" is enforced by the kernel rather than by application code, so a bug
 in the console cannot corrupt the collector's database.
 
-### Option 3 — A pre-built image artifact
+### Option 3: A pre-built image artifact
 
 For a host with no repository clone, build a self-contained OCI archive:
 
@@ -301,7 +301,7 @@ make cdist
 ```
 
 This produces `dist/edumatcher-log-gui-<version>.tar.xz` containing the Node
-runtime, the compiled frontend and the bridge — no external dependencies. On
+runtime, the compiled frontend and the bridge: no external dependencies. On
 the target host:
 
 ```bash
@@ -320,7 +320,7 @@ podman run -d --name log-gui -p 8091:8091 \
 !!! note "No Node.js or npm required"
     The archive is fully self-contained. The host needs only Podman or Docker.
 
-### Option 4 — Local development
+### Option 4: Local development
 
 ```bash
 cd web-apps/log-gui
@@ -332,8 +332,8 @@ Open **<http://localhost:8191>**. The Vite dev server hot-reloads on save and
 proxies both `/api/*` and `/ws/*` to the bridge on `127.0.0.1:5191`, so you
 only ever open the `8191` URL.
 
-Running against the container stack works with no addresses to set — the
-bridge defaults to `127.0.0.1`, which is where the stack publishes — with one
+Running against the container stack works with no addresses to set (the
+bridge defaults to `127.0.0.1`, which is where the stack publishes) with one
 exception: **the live tail needs `ZMQ=1`**, because 5601/5602 are ZeroMQ
 sockets that the stack does not publish by default.
 
@@ -343,7 +343,7 @@ eval "$(make -s dev-env GUI=log-gui)"     # exports LOG_DB_PATH and ACK_STORE_PA
 cd ../../web-apps/log-gui && make dev
 ```
 
-Without `ZMQ=1` the history views still work — they read `log.db` directly —
+Without `ZMQ=1` the history views still work (they read `log.db` directly)
 and only the live stream is missing. See
 [The Development Loop](../../architecture-and-development/part-4-developing/020-development-workflow.md).
 
@@ -356,9 +356,9 @@ make dev-web      # Vite dev server only
 
 This assumes `pm-log-srv` is running locally on its default ports and that
 `log.db` exists. The bridge resolves `log.db`'s location by mirroring
-`edumatcher.config._resolve_data_dir()`'s priority order exactly —
+`edumatcher.config._resolve_data_dir()`'s priority order exactly (
 `EDUMATCHER_DATA_DIR`, then `<repo>/src/data`, then the installed-package home
-directory fallback — so in a normal checkout neither side needs configuring to
+directory fallback) so in a normal checkout neither side needs configuring to
 agree with the other. It logs the resolved absolute paths at startup; check
 that line first if a view is unexpectedly empty.
 
@@ -402,22 +402,22 @@ navigation rail** on the left, and the active view filling the rest.
 The top bar is deliberately sparse. After the name and version
 (`EduMatcher pm-log v<version>`) it holds four things, always visible:
 
-- **Source state dot** — green *log-srv up*, yellow *reconnecting…*, red
+- **Source state dot**: green *log-srv up*, yellow *reconnecting…*, red
   *log server down* or *log.db unavailable*. The two red states are distinct
   because they mean different things and have different fixes.
-- **Unacked count** — a link to Alerts, styled red when non-zero. It counts
+- **Unacked count**: a link to Alerts, styled red when non-zero. It counts
   only issues at `ISSUES_ALERT_LEVEL` or above and says so: `⚠ 3 unacked
   errors` at the default `ERROR`, `unacked warnings+errors` at `WARNING`.
   The Alerts list shows `ISSUES_MIN_LEVEL` and above (default `WARNING`),
   so it can hold more. Also
   mirrored as a badge on the Alerts rail item.
-- **Session indicator** — the exchange session phase as a coloured badge, the
+- **Session indicator**: the exchange session phase as a coloured badge, the
   next phase and the time left to it (`Continuous → Closing Auction in 03:08`),
   and the clock in the exchange session timezone, exactly as the Trading GUI
   shows it. The bridge reads it from `pm-md-gwy` over CALF, which needs no
   login or API key. The badge reads `Unknown` until `pm-md-gwy` has reported
   the phase, and whenever it cannot be reached.
-- **Theme toggle** — light/dark. The icon shows the theme a click switches
+- **Theme toggle**: light/dark. The icon shows the theme a click switches
   *to*, not the one currently active.
 
 ![The Log Operator Console on the Dashboard, with four unacknowledged issues.](../../../assets/log-gui/log-dashboard.png)
@@ -445,18 +445,18 @@ The at-a-glance view, designed to be readable from across a room.
 
 Top of the view is an **alert banner**, shown only when unacknowledged issues
 exist. It pulses, names the most recent affected process, and links straight to
-Alerts. When nothing is outstanding the banner is absent entirely — the absence
+Alerts. When nothing is outstanding the banner is absent entirely: the absence
 of red is the signal.
 
 Below it, five meter tiles: total events, current error rate per minute,
 warnings in the last 60 s, process count, and log-server state. Then two
-charts — events over time (1-minute buckets over the last hour) and top
-processes by error count (`ERROR` and `CRITICAL` over the last hour) — and a
+charts, events over time (1-minute buckets over the last hour) and top
+processes by error count (`ERROR` and `CRITICAL` over the last hour), and a
 compact list of the five most recent errors, whatever their age. With no errors
 in the last hour the second chart says so rather than staying blank, so it can
 be empty while older errors still show in the list below.
 
-The **error-rate tile is banded** — it carries a colour and a word (`normal`,
+The **error-rate tile is banded**: it carries a colour and a word (`normal`,
 `elevated`, `high`, `SEVERE`) rather than a bare number, because "18 errors a
 minute" means nothing without knowing what this venue considers busy. The
 boundaries are the [`ERROR_RATE_*` thresholds](#thresholds).
@@ -479,7 +479,7 @@ toggled by the **▶ LIVE / history** button.
 The **(?)** beside the button opens a short explanation of the two modes.
 
 The filter bar applies to both modes, and every filter is **kept in the URL
-query string** — so a filtered view is a link you can paste into a ticket or a
+query string**, so a filtered view is a link you can paste into a ticket or a
 chat message and a colleague opens exactly what you were looking at.
 
 | Control | Effect |
@@ -490,7 +490,7 @@ chat message and a colleague opens exactly what you were looking at.
 | `exceptions only` | Restrict to rows carrying a traceback |
 | ▶ LIVE / history | Switch between the live buffer and `log.db` |
 
-**Scrolling down in LIVE mode pauses the tail.** This is intentional — you
+**Scrolling down in LIVE mode pauses the tail.** This is intentional: you
 cannot read a fast-moving log that keeps jumping. A banner appears showing how
 many rows arrived while paused; clicking it jumps back to the top and resumes.
 The rows are not lost, they simply were not rendered.
@@ -504,18 +504,18 @@ The rows are not lost, they simply were not rendered.
     matters during a storm: at a few thousand rows a second, one frame per row
     is thousands of encodes, socket writes and React updates per second *per
     tab*, and the browser stops keeping up long before the bridge does.
-    Ordering is preserved unconditionally — once anything is buffered, later
+    Ordering is preserved unconditionally: once anything is buffered, later
     rows queue behind it even if the rate drops back.
 
 Clicking any row opens a **detail pane** on the right with the full `LOG`
-header field set — logger, module and line, pid and host, session and sequence
-number — plus the untruncated message.
+header field set (logger, module and line, pid and host, session and sequence
+number) plus the untruncated message.
 
 For a `WARNING`, `ERROR` or `CRITICAL` row, two panels below the message say
 what it means and what to do:
 
-- **Explanation** — what happened and what it means for the exchange.
-- **Suggested actions** — a numbered list; commands are shown in `code`.
+- **Explanation**: what happened and what it means for the exchange.
+- **Suggested actions**: a numbered list; commands are shown in `code`.
 
 The text comes from the **log ledger** that ships with EduMatcher. It is the
 same text `pm-log-cli explain SEQ` prints (see
@@ -527,23 +527,23 @@ explanations are available, and everything else works as before.
 
 Two actions follow:
 
-- **Copy** — the message text to the clipboard.
-- **Filter to this process** — rewrites the URL filter, which is usually the
+- **Copy**: the message text to the clipboard.
+- **Filter to this process**: rewrites the URL filter, which is usually the
   next thing you want after spotting one bad row. While that filter is active
   the button reads **Reset filter**, and pressing it removes the process filter
   again.
 
 ![The Explorer in LIVE mode, filtered to INFO+, with an error selected.](../../../assets/log-gui/log-explorer.png)
 
-*Rows are coloured by level — `INF`, `WRN`, `ERR` — with a matching left edge on warnings
+*Rows are coloured by level (`INF`, `WRN`, `ERR`) with a matching left edge on warnings
 and errors. The filter (`minLevel=INFO`) is in the URL. The detail pane shows the selected
 row's logger, module and line, pid and host, session and sequence number, the full
 message, and the **Copy** and **Filter to this process** actions.*
 
 ### Alerts
 
-Where the console earns its keep. `WARNING`-and-above rows are **fingerprinted**
-— normalised so that the same fault recurring a thousand times collapses into
+Where the console earns its keep. `WARNING`-and-above rows are **fingerprinted**:
+normalised so that the same fault recurring a thousand times collapses into
 one entry with a count, rather than a thousand lines to scroll past.
 
 Each issue card carries the level, process and logger, the occurrence count, a
@@ -565,7 +565,7 @@ The acknowledgement model:
 
 !!! warning "Acknowledgements are shared, not per-browser"
     Acks live in the bridge's own SQLite file, so every operator sees the same
-    state. That is the entire point — it is how the console prevents two
+    state. That is the entire point: it is how the console prevents two
     people investigating the same error in parallel. It also means an ack is
     a **statement to your colleagues**, not a personal "hide this" toggle.
     Set your name in the operator field before acknowledging anything;
@@ -580,7 +580,7 @@ bridge loses nothing except issues that had already aged out.
 
 *Each card is one fingerprint on one day: level, process and logger, the occurrence count, a sample
 message and first/last seen. The second card was acknowledged by `instructor` with a note,
-then fired again — hence `recurred since ack` and **Un-ack** instead of **Acknowledge**.
+then fired again: hence `recurred since ack` and **Un-ack** instead of **Acknowledge**.
 The operator name is set once, top right.*
 
 ### Connections
@@ -595,7 +595,7 @@ connection, with a status glyph:
 | `○` | Disconnected |
 
 The `⚠` state is the one to watch. A process that connected and then went
-quiet is not obviously broken from any single log line — there is nothing to
+quiet is not obviously broken from any single log line: there is nothing to
 see, which is precisely the problem. Alongside each row: pid, host, connect
 time, idle time, total log count and error count.
 Idle time is shown as `HH:MM:SS ago`, with total hours even after a day.
@@ -606,8 +606,8 @@ legend above the table, so the glyph is never ambiguous.
 **Hide probes** (on by default) hides each process's start-up probe: before it
 starts logging, a process opens a short connection only to find out whether
 `pm-log-srv` is reachable, then closes it and opens the one it logs over. That
-probe would otherwise appear as a second row for the same PID — connected and
-disconnected in the same second, having logged nothing — which looks
+probe would otherwise appear as a second row for the same PID (connected and
+disconnected in the same second, having logged nothing) which looks
 alarmingly like a process flapping. The checkbox shows how many it hides.
 
 Clicking any row navigates to the Explorer pre-filtered to that process.
@@ -623,8 +623,8 @@ pm-stats shows its 10 errors. **Hide probes** is on, so the two start-up probes 
 Surfaces `pm-log-cli`'s rule-based heuristics on a 60-second schedule, with a
 manual **Re-run** button.
 
-Each finding shows the heuristic name, what was found, a recommendation, and —
-importantly — the **exact `pm-log-cli` command to reproduce it**. Heuristics
+Each finding shows the heuristic name, what was found, a recommendation, and (
+importantly) the **exact `pm-log-cli` command to reproduce it**. Heuristics
 that found nothing are listed compactly at the bottom, because "we checked and
 it was fine" is information too.
 
@@ -662,7 +662,7 @@ rather than merged into a single status light:
 
 Start here when something looks wrong but you do not yet know what. The
 resolved `log.db` **path** in particular answers the most common
-misconfiguration — a bridge reading a different database than the one
+misconfiguration: a bridge reading a different database than the one
 `pm-log-srv` is writing.
 
 `inbox dropped` is worth a periodic glance: a rising count means `pm-log-srv`
@@ -672,7 +672,7 @@ console problem.
 ![The Health view.](../../../assets/log-gui/log-health.png)
 
 *The four independently failing components side by side. The resolved `log.db` path is
-`/backend-data/log.db` — the container's read-only mount of the exchange's data directory —
+`/backend-data/log.db` (the container's read-only mount of the exchange's data directory)
 and the bridge's LALF-PS subscription is `pm-log-bridge-26`.*
 
 ## Exporting
@@ -687,14 +687,14 @@ curl -o logs.csv \
 
 The CSV carries `seq,client_ts,level,process,logger,message`. Export is capped
 at `EXPORT_MAX_ROWS` (1 000 000 by default), and the whole result set is
-materialised in memory before it is sent — a full-cap export is a large
+materialised in memory before it is sent: a full-cap export is a large
 allocation in the bridge, so prefer a narrowed filter.
 
 If the cap is reached the response carries `X-Export-Truncated: true` and
 `X-Export-Max-Rows`, and the bridge logs a warning. Check that header before
 treating an export as complete: a silently short file is the failure mode that
 matters here, because nothing about the CSV itself reveals that rows are
-missing. For anything larger — or for scripted extraction —
+missing. For anything larger (or for scripted extraction)
 use [`pm-log-cli query --format json`](040-log-server.md#query-filtered-historical-search)
 instead; it reads the same database with no HTTP layer in between.
 
@@ -732,7 +732,7 @@ All bridge configuration is environment variables.
 | Variable | Default | Purpose |
 |---|---|---|
 | `ISSUES_RETENTION_DAYS` | `7` | How long an inactive issue is kept, and how far back the startup scan reaches |
-| `ISSUES_MIN_LEVEL` | `WARNING` | Minimum level that becomes an issue — applied identically to the startup scan and to live rows |
+| `ISSUES_MIN_LEVEL` | `WARNING` | Minimum level that becomes an issue: applied identically to the startup scan and to live rows |
 | `ISSUES_ALERT_LEVEL` | `ERROR` | Minimum issue level counted in the top-bar `⚠ N unacked …` link and the Alerts rail badge; the link's last word names it (`errors`, `warnings+errors`, …) |
 
 Both level variables are validated against the real log-level enum, so a typo
@@ -744,7 +744,7 @@ empties them from Alerts.
 !!! note "The two levels are independent, and order matters"
     `ISSUES_MIN_LEVEL` decides what is *tracked*; `ISSUES_ALERT_LEVEL` decides
     what is *counted as demanding attention*. Setting `ISSUES_ALERT_LEVEL`
-    below `ISSUES_MIN_LEVEL` is legal but pointless — nothing below the
+    below `ISSUES_MIN_LEVEL` is legal but pointless: nothing below the
     tracking floor exists to be counted.
 
 #### Setting the levels in `.env`
@@ -800,7 +800,7 @@ Invalid numeric values fall back to the default rather than failing startup.
 
 `GET /api/ui-config` returns `alertLevel`, `issuesMinLevel`,
 `processSilenceSec` and the three error-rate thresholds. The browser fetches it
-once and holds it for the session — it has **no local defaults**, deliberately,
+once and holds it for the session: it has **no local defaults**, deliberately,
 because a fallback constant in the UI is exactly how these settings came to be
 ignored in the first place. Views render a neutral placeholder until the
 config arrives rather than guessing.
@@ -814,7 +814,7 @@ would be worse than a fraction of a second's delay.
 !!! danger "There is no authentication"
     `pm-log-ui` has **no login, no user accounts, and no authorisation**.
     Anyone who can reach the port can read every log line the exchange has
-    produced — which routinely includes internal hostnames, gateway
+    produced, which routinely includes internal hostnames, gateway
     identifiers, order ids and tracebacks. Treat the console as an internal
     operations tool:
 
@@ -824,13 +824,13 @@ would be worse than a fraction of a second's delay.
     - Set `CORS_ORIGIN` to your specific site origin rather than leaving `*`.
     - Never expose port `8091` to an untrusted network.
 
-Acknowledgement attribution is a **convention, not an identity claim** — the
+Acknowledgement attribution is a **convention, not an identity claim**: the
 operator name is free text typed by whoever is at the keyboard. It is there to
 help a post-mortem reconstruct who looked at what, not to prove it.
 
 Beyond that the posture is deliberately narrow: Helmet security headers are
 applied, the only writable resource is the ack store, and `log.db` is opened
-read-only — enforced by the `:ro` mount in the container deployment.
+read-only: enforced by the `:ro` mount in the container deployment.
 
 ## Troubleshooting
 
@@ -838,11 +838,11 @@ read-only — enforced by the `:ro` mount in the container deployment.
 |---|---|---|
 | **Top bar shows "log server down"**, history works | `pm-log-srv` is stopped, unreachable, or its heartbeats stopped | Start the server; check `LOG_SRV_HOST` and that `5601`/`5602` are reachable *from the bridge* (inside the container, if containerised). |
 | **Top bar shows "log.db unavailable"**, live tail works | The bridge cannot open the database file | Compare the path in **Health → log.db** with where `pm-log-srv` writes. Set `LOG_DB_PATH` explicitly. |
-| **Every view is empty, no error shown** | Bridge is reading a *different, valid* `log.db` | Check the resolved-paths line the bridge logs at startup — a valid but empty database looks exactly like a working one. |
+| **Every view is empty, no error shown** | Bridge is reading a *different, valid* `log.db` | Check the resolved-paths line the bridge logs at startup: a valid but empty database looks exactly like a working one. |
 | **Live tail stuck, history fine** | Lease not being renewed; slow-joiner drop | Check **Health → LALF-PS** state and `sub_id`. Restart the bridge; the subscribe path retries automatically but a wedged socket does not recover. |
-| **Live tail stopped after scrolling** | Expected — scrolling pauses the tail | Click the "*n* new rows — jump to top" banner. |
+| **Live tail stopped after scrolling** | Expected: scrolling pauses the tail | Click the "*n* new rows — jump to top" banner. |
 | **"Diagnostics unavailable"** | `pm-log-cli` not on `PATH` where the bridge runs | Expected in the default container. Set `LOG_CLI_COMMAND`, or run the bridge where the CLI is installed. Every other view is unaffected. |
-| **Acks vanish after a restart** | `ACK_STORE_PATH` points at ephemeral storage | Mount a persistent volume for the ack store — it is the only state the console owns. |
+| **Acks vanish after a restart** | `ACK_STORE_PATH` points at ephemeral storage | Mount a persistent volume for the ack store: it is the only state the console owns. |
 | **Acks are not shared between operators** | Each is running their own bridge | Run one bridge and have everyone open the same URL. Acks live in that bridge's store. |
 | **`make up` fails: neither podman nor docker found** | No container runtime | Install one, or use [local development](#option-4-local-development). |
 | **`make up` on macOS: podman machine not running** | The Podman VM is not started | `make up` starts it automatically; otherwise `podman machine init && podman machine start`. |
@@ -853,7 +853,7 @@ read-only — enforced by the `:ro` mount in the container deployment.
 | **A client route 404s in production** | Static host with no SPA fallback | Let the bridge serve the UI via `STATIC_DIR`; it falls back to `index.html`. |
 | **Explorer shows fewer rows than expected** | `QUERY_MAX_ROWS` cap (5 000) | Narrow the filter, use a time range, or export instead. |
 | **An export looks complete but is short** | `EXPORT_MAX_ROWS` cap reached | Check for `X-Export-Truncated: true` on the response. Narrow the filter, raise the cap, or use `pm-log-cli query`. |
-| **Top-bar unacked count differs from the Alerts list** | Expected — the badge counts `ISSUES_ALERT_LEVEL` and above (default `ERROR`); Alerts lists `ISSUES_MIN_LEVEL` and above (default `WARNING`) | Set `ISSUES_ALERT_LEVEL` to the same level as `ISSUES_MIN_LEVEL` in `.env` if you want them to agree (see [Setting the levels in `.env`](#setting-the-levels-in-env)). |
+| **Top-bar unacked count differs from the Alerts list** | Expected: the badge counts `ISSUES_ALERT_LEVEL` and above (default `ERROR`); Alerts lists `ISSUES_MIN_LEVEL` and above (default `WARNING`) | Set `ISSUES_ALERT_LEVEL` to the same level as `ISSUES_MIN_LEVEL` in `.env` if you want them to agree (see [Setting the levels in `.env`](#setting-the-levels-in-env)). |
 | **Warnings never appear in Alerts** | `ISSUES_MIN_LEVEL` raised above `WARNING` | Lower it. Note it gates tracking, so raising it also empties existing warnings on restart. |
 | **Numbers on the Dashboard briefly disagree** | Live counters update at 1 Hz; aggregates poll at 15–30 s | Expected. Health and the Explorer are authoritative. |
 
@@ -870,7 +870,7 @@ shape changes:
 | `apps/bridge/src/lalf-ps-uplink.ts` | The LALF-PS wire messages implemented in `edumatcher.log_srv.pubsub` |
 | `apps/bridge/src/config.ts` | `edumatcher.config._resolve_data_dir()`'s priority order |
 
-`apps/bridge/src/fingerprint.ts` has no Python counterpart — issue
+`apps/bridge/src/fingerprint.ts` has no Python counterpart: issue
 fingerprinting is new surface this project introduces. Run `make test` after
 any of these changes.
 
@@ -878,19 +878,19 @@ any of these changes.
 
 **In this book:**
 
-- [Centralized Log Server](040-log-server.md) — `pm-log-srv` and `pm-log-cli`, the data this console displays
-- [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — the `log_server:` block, including the LALF-PS ports
-- [Configuration GUI (`config-gui`)](../../operator-setup/part-2-configure/030-config-gui.md) — the sibling browser application, same deployment pattern
+- [Centralized Log Server](040-log-server.md): `pm-log-srv` and `pm-log-cli`, the data this console displays
+- [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv): the `log_server:` block, including the LALF-PS ports
+- [Configuration GUI (`config-gui`)](../../operator-setup/part-2-configure/030-config-gui.md): the sibling browser application, same deployment pattern
 
 **Participant Guide:**
 
-- [Trader Information Terminal (TapeDeck)](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md) — the other operator-facing UI
+- [Trader Information Terminal (TapeDeck)](../../participant-guide/part-6-front-ends/010-trading-info-terminal.md): the other operator-facing UI
 
 **Reference Manual:**
 
-- [Processes — pm-log-srv](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-log-srv-centralized-log-server) — where `pm-log-srv` sits among the other processes
+- [Processes — pm-log-srv](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-log-srv-centralized-log-server): where `pm-log-srv` sits among the other processes
 
 **Protocols and Clients:**
 
-- [Appendix: LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) — normative wire spec for the producer protocol
-- [Message Reference — LALF-PS messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md#family-log) — normative field tables for every message the bridge sends and receives
+- [Appendix: LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md): normative wire spec for the producer protocol
+- [Message Reference — LALF-PS messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md#family-log): normative field tables for every message the bridge sends and receives

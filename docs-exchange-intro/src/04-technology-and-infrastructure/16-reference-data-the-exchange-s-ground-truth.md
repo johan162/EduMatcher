@@ -5,7 +5,7 @@ Every component of an exchange system depends on a common set of facts about the
 
 Reference data is not glamorous. It does not move prices or fill orders. But a disproportionate fraction of real exchange outages, including some very expensive ones, originate from bad reference data, not from bugs in the matching engine. A matching engine with perfect logic will produce wrong results if given incorrect tick sizes, wrong price scales, or stale contract specifications.
 
-## What Reference Data Contains
+## What reference data contains
 
 For each tradeable symbol, the exchange maintains:
 
@@ -37,7 +37,7 @@ For each tradeable symbol, the exchange maintains:
 - **Circuit breaker thresholds:** How much the price must move in a window before a halt is triggered.
 - **Position limits:** Maximum position any single participant may hold.
 
-## Why Reference Data Is So Dangerous to Get Wrong
+## Why reference data is so dangerous to get wrong
 
 Because reference data is read by every component, matching engine, gateway, clearing, market data, surveillance, a single wrong value can corrupt all of them simultaneously.
 
@@ -53,7 +53,7 @@ All of these have happened in real exchanges. Reference data errors have caused 
 
 A prominent real-world example, already met in *Primary and Secondary Sites*: on **8 July 2015, NYSE halted all trading for approximately 3.5 hours**. The cause was a software configuration mismatch introduced during a gateway update deployed the previous evening. The new gateway software version was incompatible with the version running on some internal systems, causing connectivity failures that propagated into a halt of the entire venue. Trading migrated to NASDAQ and other venues, demonstrating both the fragility of reference data and system configuration, and the resilience of the fragmented US equity market structure as a whole, since the market continued to function on other venues while NYSE was dark [NYSE Inc. statement, July 2015; SEC review].
 
-## Reference Data as an Exchange Engineering Problem
+## Reference data as an exchange engineering problem
 
 For developers, reference data has several important architectural properties:
 

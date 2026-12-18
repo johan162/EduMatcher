@@ -80,7 +80,7 @@ is somewhere between, and it is found by two very different kinds of work:
   flows, a discount rate and the prices of comparable companies. It is
   arithmetic: given the assumptions, anyone gets the same answer. It gives a
   **range** of defensible values.
-- **Judgement, negotiation and market mood** — the "black magic". What
+- **Judgement, negotiation and market mood**: the "black magic". What
   investors will actually pay on the day depends on sentiment, on which
   stocks are in fashion, on the story management tells, on how badly the
   founders want a higher number than their last private round, and on what

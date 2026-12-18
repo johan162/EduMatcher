@@ -252,7 +252,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Funding Rate:** The periodic payment (commonly every eight hours) between the long and short sides of a *Perpetual Future*, set so that the perp's price stays close to the spot price of its underlying.
 
-**Futures Contract:** A standardised agreement to buy or sell a specified quantity of an underlying asset (commodity, index, currency, interest rate) at a predetermined price on a specified future date. Obligations are legally binding. Futures are exchange-traded, margined, and marked-to-market daily. Unlike equity ownership, futures do not represent ownership of an underlying asset, they represent an obligation about a future transaction.
+**Futures Contract:** A standardised agreement to buy or sell a specified quantity of an underlying asset (commodity, index, currency, interest rate) at a predetermined price on a specified future date. Obligations are legally binding. Futures are exchange-traded, margined, and marked-to-market daily. Unlike equity ownership, futures are not ownership of an underlying asset, they are an obligation about a future transaction.
 
 
 ## G {#glossary-g}
@@ -397,7 +397,7 @@ as a positive number  P&L ledger.
 
 **Market Maker Protection (MMP):** An exchange-provided mechanism that automatically cancels all of a market maker's resting quotes when fills arrive at a rate exceeding a configured threshold within a rolling time window. Protects market makers from being rapidly picked off by participants with superior information (adverse selection). After MMP fires, the market maker enters a protection period before re-quoting. Parameters (fill count, time window) are configured per market maker per symbol.
 
-**Market Order:** An order that attempts immediate execution against available liquidity at the best obtainable prices. It prioritises execution certainty over price certainty, but execution is still subject to exchange state, available liquidity, price collars, and risk controls. A market order submitted during a halt, against an empty book, or rejected by a pre-trade risk check will not fill.
+**Market Order:** An order that attempts immediate execution against available liquidity at the best obtainable prices. It favours execution certainty over price certainty, but execution is still subject to exchange state, available liquidity, price collars, and risk controls. A market order submitted during a halt, against an empty book, or rejected by a pre-trade risk check will not fill.
 
 **Marketable Limit Order:** A limit order whose limit price is good enough to trade immediately against the opposite side of the book (a buy at or above the best ask, a sell at or below the best bid).
 
@@ -591,7 +591,7 @@ position. Once realized, it cannot be reversed by subsequent price moves.
 
 **Shadow Replication / Shadow Mode:** An architectural pattern for high-availability exchange systems. The secondary site receives and processes all input messages in parallel with the primary, maintaining an up-to-date copy of the order book, but does not publish outputs or accept participant connections. If the primary fails, the secondary's in-memory state is already current and it can begin accepting inputs and publishing outputs with minimal failover time. More common in production than true active-active matching.
 
-**Share / Stock:** A single unit of equity ownership in a company. Each share represents a fractional claim on the company's assets, earnings, and votes.
+**Share / Stock:** A single unit of equity ownership in a company. Each share is a fractional claim on the company's assets, earnings, and votes.
 
 **Slippage:** The difference between the expected fill price and the actual average fill
 price, caused by executing against multiple price levels in the book. Large

@@ -21,7 +21,7 @@ of kronor and `mdr` for *miljarder*, thousands of millions. The
 sector presets are written in dollars and converted at 10 SEK per dollar;
 salaries and revenue per employee are then set 30% lower for Sweden.
 
-## Page 1 — Company
+## Page 1: Company
 
 The first page is the **cover of the offering document**: who is going public,
 where, and under what name. Almost everything here is for display, as it
@@ -45,7 +45,7 @@ the market and the sector first, because the other pages fill in from them.
 | Use of proceeds | Advanced | "General corporate purposes, including working capital, R&D and sales expansion" | What the company will do with the money it raises, a section every prospectus must have. Investors read it to judge whether the money will create value (new products, expansion) or merely replace existing owners' money. Display only. |
 | Market | Beginner | `se` | The IPO framework, Swedish (`se`) or American (`us`). It decides the offering document (prospectus approved by Finansinspektionen, or an S-1 filed with the SEC), the currency, the country defaults for interest rates, tax, inflation and bank fees, and whether the deal may be priced above its price range. See [Sweden or the United States](070-getting-started.md#sweden-or-the-united-states). `--market` on the command line overrides it. |
 
-## Page 2 — Market
+## Page 2: Market
 
 A company can only grow as large as its market allows. This page describes
 that market in three steps, from the whole industry down to what this
@@ -64,7 +64,7 @@ effect on the value: they decide how big the company can ever get.
 | Market structure | Beginner | competitive | How contested the market is, which sets the largest share of the SAM the company can realistically win: `fragmented` 5% (many small rivals), `competitive` 8%, `oligopoly` 15% (a few large players) or `dominant` 30% (close to a monopoly). With the defaults, the most revenue the company can reach today is 8% of 100 mdr = 8 mdr, against 900 mkr of revenue last year. |
 | Maximum share of SAM | Expert | Derived from the market structure: 8% | The same ceiling, typed directly instead of through the market structure. Customer growth follows an **S-curve**: fast while the company is small compared with its ceiling, then slowing as it gets closer, like a new product spreading through a population. It is one of the ten scenario drivers (page 12), and usually one of the inputs with the largest effect on value. |
 
-## Page 3 — Customers & pricing
+## Page 3: Customers & pricing
 
 Revenue is the number of customers × the average revenue per customer. This
 page gives the starting point, last year's revenue and customers, and the
@@ -83,7 +83,7 @@ the price per customer.
 | Annual churn | Intermediate | Preset: 8% | The share of customers lost each year. At 8% the average customer stays 1 ÷ 0.08 = 12.5 years; at 35%, typical for consumer apps, less than three. Churn decides a customer's **lifetime value**, the gross profit it brings before it leaves: ARPU × gross margin ÷ churn (the gross margin is the share of revenue left after the direct cost of serving customers). Halving churn roughly doubles what each customer is worth. Business software often loses 5–15% of customers a year. A scenario driver. |
 | Customer growth, year 1 | Beginner | Preset: 50% | Net growth in the number of customers next year: customers won minus customers lost, as a share of today's customers. From year 2, growth slows by itself as the company approaches its ceiling (the S-curve). It is a **scenario driver**: one of the ten inputs the report varies between a pessimistic (*bear*) and an optimistic (*bull*) value, here 30% and 65%, to show how uncertain the valuation is. |
 
-## Page 4 — People
+## Page 4: People
 
 For a young technology company, staff are the largest cost by far, so how
 many people it needs as it grows decides most of its future profit. The key
@@ -106,7 +106,7 @@ and how hiring follows growth.
 | Staff share: G&A | Expert | Preset: 14% | The share in **general and administrative** work: finance, legal, HR and management. G&A usually shrinks as a share of revenue as the company grows, one more source of operating leverage. |
 | Staff share: operations | Expert | Preset: 18% | The share in support and service operations: customer support, onboarding, running the platform. Their cost is part of the **cost of revenue**, the direct cost of delivering the product, so it lowers the gross margin rather than the operating expenses. |
 
-## Page 5 — Costs
+## Page 5: Costs
 
 Apart from staff, a company spends money on delivering its product, on
 winning customers, on development tools and offices, and, once listed, on
@@ -128,7 +128,7 @@ into operating profit: **EBIT**, earnings before interest and taxes.
 | Stock-based compensation | Intermediate | 12% | Shares and share options given to employees as pay, as a share of staff cost. An **option** is the right to buy a share later at a fixed price, which is valuable if the share price rises. No cash is paid, but it is a real cost: new shares **dilute** the existing owners, who then own a smaller slice of the company. The model counts it as an expense, like salaries, and does not add it back. |
 | General inflation | Advanced | Market: 2% / 2.5% | The general rise in prices each year. Fixed costs rise with it, and ARPU growth fades to it by the end of the forecast. The Riksbank (Sweden's central bank) and the US Federal Reserve both aim for inflation of about 2% a year. |
 
-## Page 6 — Capital & tax
+## Page 6: Capital & tax
 
 Profit is not the same as cash. A company must also buy equipment, fund the
 money tied up in running its business, and pay tax, and the valuation is
@@ -147,7 +147,7 @@ subtracted from the value of the business to find the value of its shares.
 | Cash | Beginner | 0 | Cash in the bank before the IPO. The discounted cash flow values the business itself, its **enterprise value**. Cash is not needed to run the business, so it is added on top to reach the value of the shares: equity value = enterprise value + cash − debt. The money raised in the IPO is handled separately (page 8). |
 | Debt | Beginner | 0 | Loans and bonds before the IPO. Lenders are paid before shareholders, so debt is subtracted from the enterprise value to reach the value of the shares. Like a house bought with a mortgage: the house is the enterprise value, the owner's share of it is the equity value. |
 
-## Page 7 — Discount rates
+## Page 7: Discount rates
 
 Money received in the future is worth less than money today, both because
 today's money could earn interest and because the future is uncertain. The
@@ -182,7 +182,7 @@ the ideas behind them.
 | Override rate, year 6 on | Expert | none (built up) | Type the stage-2 discount rate directly. The terminal value is also discounted at this rate, so it must be well above the terminal growth rate; otherwise the terminal value explodes, and the model reports that it cannot value the company. |
 | Mid-year convention | Expert | no | Discount each year's cash flow as if it arrived in the middle of the year rather than at its end, because cash comes in all year round. It raises the value by about half a year of discounting. Off by default, so that the report's tables can be checked by hand. |
 
-## Page 8 — Offering
+## Page 8: Offering
 
 The offering is the sale itself: how many shares exist before the IPO, how
 much new money the company raises, what the banks and advisers are paid, and
@@ -208,7 +208,7 @@ the money.
 | Cornerstone lock-in | Expert | 180 days | How long the cornerstone investors promise to keep their shares. Until then those shares are not part of the free float. |
 | Retail tranche | Advanced | 10% | The share (*tranche*, French for slice) of the offering reserved for private investors, **retail** investors; institutions receive the rest. If retail investors order less, institutions take the difference, and the other way round. A larger retail tranche spreads ownership widely; institutions are seen as more stable long-term owners. |
 
-## Page 9 — Investors & sentiment
+## Page 9: Investors & sentiment
 
 This is where valuation meets **demand**. During the book-building, the banks
 collect orders from institutions and private investors, and learn how many
@@ -234,7 +234,7 @@ interest, hype and index prospects are applied.
 | DCF weight | Intermediate | 70% | How much the discounted cash flow valuation counts in fair value; the comparables valuation gets the rest. The DCF reflects your own forecast of the company's cash; comparables reflect what the market pays for similar companies today, mood included. Bankers look at both. Set 100% to see the pure value of the company's own cash flows, or 0% to price it like the market. |
 | Institutional price elasticity | Expert | 3 | How sharply institutions cut their orders as the price rises above fair value: demand at price *P* is proportional to (fair value ÷ *P*) to the power of this number. At 3, a price 10% above fair value cuts orders by about a quarter. A higher number makes demand fall off faster, so the book supports a lower offer price. |
 
-## Page 10 — Index
+## Page 10: Index
 
 A **stock-market index**, such as the OMX Stockholm 30, is a list of shares
 whose combined price is followed as a measure of the market. **Index funds**
@@ -259,7 +259,7 @@ raises institutional demand in the book by up to 10%. See
 | Passive assets tracking the index | Expert | none | Optional: the money in index funds that track this index. Together with the next field, it lets the report estimate how many shares the index funds must buy when the stock joins. |
 | Index free-float market cap | Expert | none | Optional: the combined free-float value of all the index's current members. The new stock's **weight** in the index is its own free-float value ÷ (this total + its own). Index funds must then buy that weight × the passive assets above. |
 
-## Page 11 — Management
+## Page 11: Management
 
 The company's own leaders, the CEO, the CFO and the board, have limits of
 their own. They may refuse to sell the company below the value it had in its
@@ -276,7 +276,7 @@ investors. The [Halvard case](../../training-guide/280-ipo-valuation.md) shows h
 | Maximum dilution | Intermediate | 25% | The largest share of the company, after the IPO, that management will give to new investors: new shares ÷ all shares after the IPO. **Dilution** is the price of new money: existing owners keep a smaller slice of a company with more cash. The report warns if the offering exceeds it. |
 | Minimum net proceeds | Advanced | none | Optional: the least money the company must receive, after the banks' fee and other expenses, for the IPO to be worth doing, for example to fund the next years of the plan. The report warns if the offering falls short. |
 
-## Page 12 — Simulation
+## Page 12: Simulation
 
 A valuation is only as good as its assumptions, and every one of them is
 uncertain. This page controls how the report shows that uncertainty. The

@@ -17,7 +17,7 @@
       bug on a hot code path without changing the number of messages a
       gateway receives
 
-    **Prerequisite**: Read [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md) first — this page
+    **Prerequisite**: Read [Positions and P&L](../../participant-guide/part-5-positions-and-results/010-positions-and-pnl.md) first: this page
     builds directly on the VWAP average-cost formula described there.
 
 ## Current limitations and design boundaries
@@ -54,7 +54,7 @@ fixed.
 ## What this page covers
 
 EduMatcher is a teaching exchange, and part of teaching is being honest about
-the places where the implementation used to take a shortcut — and what it
+the places where the implementation used to take a shortcut, and what it
 took to fix it properly. This chapter is a case study of one such bug: when a
 single aggressive order traded against several resting orders at *different*
 prices in one shot (a "sweep"), the engine used to collapse those fills into
@@ -71,7 +71,7 @@ more than one price level.
     This was a genuine bug in early versions of EduMatcher. It was fixed in
     the matching engine (internally tagged **H6**, alongside the related
     duplicate-fill guard **H5**) before release 0.16.1. This page keeps the
-    worked example and the diagrams as a case study — the mechanics below are
+    worked example and the diagrams as a case study: the mechanics below are
     exactly what shipped.
 
 ---
@@ -87,9 +87,9 @@ Each call:
 2. Decrements the aggressor's `remaining_qty`.
 3. Appends the **aggressor `Order` object** to the `events` list.
 
-The crucial detail is in step 3: the engine appends the **same Python object**
+The detail is in step 3: the engine appends the **same Python object**
 each time. After the sweep finishes, that one object only holds its **final**
-state — the total quantity filled and a `remaining_qty` of zero. The
+state: the total quantity filled and a `remaining_qty` of zero. The
 per-level breakdown (how much filled at each price) is not visible on the
 aggressor object afterwards; it only ever existed in the separate list of
 `Trade` records.
@@ -98,7 +98,7 @@ After matching, the publish loop walks `events` and emits an `order.fill`
 message for each fill. Because the aggressor object was appended N times (once
 per price level it consumed), a guard (a `seen` set in `_publish_dispatch`,
 tagged H5) ensures the engine still sends **exactly one** `order.fill` message
-for the aggressor instead of N duplicates — that part of the design was correct
+for the aggressor instead of N duplicates, that part of the design was correct
 from the start and is unchanged today. What *that* single message reported was the bug:
 
 ```python
@@ -107,7 +107,7 @@ from the start and is unchanged today. What *that* single message reported was t
 fill_price = from_ticks(book.last_trade_price, order.symbol)
 ```
 
-`book.last_trade_price` is the price of the **last** fill in the sweep — the
+`book.last_trade_price` is the price of the **last** fill in the sweep: the
 deepest, least favourable level the order reached. That single price was then
 reported for the **entire** filled quantity, at every site in the engine that
 published a fill (the main order path, seeded quotes, combo legs, OCO legs,
@@ -135,8 +135,8 @@ $$
 
 The gateway trusts `fill_price` as the price for the whole `fill_qty`. Before
 the fix, when the engine sent one aggregated fill at the last sweep price, the
-gateway booked the **entire** quantity at that single, least-favourable price
-— overstating cost basis for a buy sweep and understating proceeds for a sell
+gateway booked the **entire** quantity at that single, least-favourable price:
+overstating cost basis for a buy sweep and understating proceeds for a sell
 sweep.
 
 ---
@@ -174,11 +174,11 @@ trade's price:
 order.fill  →  fill_qty = 300   fill_price = 10.02 ✗   remaining_qty = 0
 ```
 
-giving a reported average cost of \$10.02 — a \$0.01/share, \$3.00 total,
+giving a reported average cost of \$10.02: a \$0.01/share, \$3.00 total,
 overstatement of the true \$10.01 cost basis.
 
 **Today**, the engine still sends exactly **one** `order.fill` message for the
-sweep (the message count did not change — see [How it was
+sweep (the message count did not change: see [How it was
 fixed](#how-it-was-fixed) below), but the price on that message is the
 order's own VWAP across every level it touched:
 
@@ -186,7 +186,7 @@ order's own VWAP across every level it touched:
 order.fill  →  fill_qty = 300   fill_price = 10.01 ✓   remaining_qty = 0
 ```
 
-which folds into the gateway's running average as exactly \$10.01 — matching
+which folds into the gateway's running average as exactly \$10.01: matching
 the true cost basis.
 
 The three sellers (A, B, C) each receive, as they always did, a correct fill
@@ -254,7 +254,7 @@ The same idea as plain ASCII:
 ```
 
 Before the fix, the last line of the gateway note read `price = 10.02 ✗ (last
-level only)` — the trade prints and the per-level book walk were identical;
+level only)`: the trade prints and the per-level book walk were identical;
 only the number handed to the gateway was wrong.
 
 ---
@@ -295,7 +295,7 @@ fallback price to reach for.
 
 This is cheaper than it looks: `trades` for a single dispatch is small (one
 entry per price level swept, rarely more than a handful), so building the
-per-order map costs one pass over data the book already produced —
+per-order map costs one pass over data the book already produced:
 no additional allocation on the matching path itself, and **no change** to
 how many messages a gateway receives per order. The dedup guard (H5) that
 ensures exactly one `order.fill` per order is unchanged; only the *price* it
@@ -313,7 +313,7 @@ aggregation could otherwise be misread:
   recompute the VWAP itself.
 
 Because no test asserted the specific (wrong) last-trade-price value, fixing
-this required no changes to the existing test suite — only new tests asserting
+this required no changes to the existing test suite, only new tests asserting
 that a multi-level sweep's fill price equals the true VWAP.
 
 ---

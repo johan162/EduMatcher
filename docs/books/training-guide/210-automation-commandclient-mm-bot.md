@@ -45,7 +45,7 @@ This chapter combines two advanced surfaces:
     calls such as `symbol_list()` still work, and only the commands that change
     something fail. A script that matters should check `auth["accepted"]`.
 
-## Exercise 1: Run a Minimal CommandClient Session
+## Exercise 1: Run a minimal CommandClient session
 
 Execute a short Python script:
 
@@ -77,7 +77,7 @@ session: {'state': 'CONTINUOUS', 'sessions_enabled': True, 'last_trade_id': '000
 
  
 
-## Exercise 2: Script a Safe Symbol-Protection Runbook
+## Exercise 2: Script a safe symbol-protection runbook
 
 Run a scripted sequence:
 
@@ -109,7 +109,7 @@ This one is, because every step it takes is safe to repeat.
 
  
 
-## Exercise 3: Automate Gateway Exposure Cleanup
+## Exercise 3: Automate gateway exposure cleanup
 
 Use API methods to clear one participant and verify no resting orders remain:
 
@@ -225,7 +225,7 @@ busy one, the book is enough.
     inform, run once per symbol regardless. A
     `pm-mm-bot --symbols AAPL,MSFT,TSLA -v` run shows three independent
     `[AAPL]`/`[MSFT]`/`[TSLA]`-tagged QBOOT and QLEGS exchanges in the
-    startup log, not one — so a `--bootstrap-timeout-sec` tuned down
+    startup log, not one, so a `--bootstrap-timeout-sec` tuned down
     aggressively for a fast classroom demo is a budget applied to *each*
     symbol's round trip in turn, not split across them.
 
@@ -243,7 +243,7 @@ You now have advanced operational coverage for:
 
 Why does this chapter insist your automation scripts be idempotent (safe to
 rerun) rather than accepting "runs correctly once" as good enough? Think
-about an incident-response scenario at 3am — what goes wrong if an on-call
+about an incident-response scenario at 3am: what goes wrong if an on-call
 engineer reruns a non-idempotent halt/clear/resume script by mistake?
 
 ## Further Reading
@@ -255,4 +255,4 @@ engineer reruns a non-idempotent halt/clear/resume script by mistake?
 - [02 — Setting Up Market-Maker Liquidity — one bot, multiple symbols](020-setting-up-MM-bots.md)
 - [Processes, Environment and Ports](../reference-manual/part-1-command-line/010-processes-environment-and-ports.md)
 
-You have completed the operator track. The remaining chapters (23–28) cover the external protocols — RALF, CALF, the REST/WebSocket API, the market index, and the ALF/BALF TCP gateways.
+You have completed the operator track. The remaining chapters (23–28) cover the external protocols: RALF, CALF, the REST/WebSocket API, the market index, and the ALF/BALF TCP gateways.

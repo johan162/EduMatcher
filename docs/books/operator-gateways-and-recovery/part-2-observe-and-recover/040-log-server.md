@@ -19,8 +19,8 @@
 
 ## Overview
 
-Every EduMatcher process — the engine, gateways, `pm-stats`, `pm-audit`,
-bots, viewers, admin tools — already logs through Python's standard
+Every EduMatcher process (the engine, gateways, `pm-stats`, `pm-audit`,
+bots, viewers, admin tools) already logs through Python's standard
 `logging` module. Until now, each process's log output went only to its own
 terminal or its own redirected file: there was no single place to ask "what
 did every process log in the last five minutes," and correlating an issue
@@ -33,13 +33,13 @@ collector process, a purpose-built SQLite schema, and a read-only query CLI.
 
 | Component | Role | Type |
 |---|---|---|
-| **`pm-log-srv`** | Collector — accepts logging from every `pm-*` process over TCP and appends it to a queryable SQLite database | Long-running process |
-| **`pm-log-cli`** | Query/troubleshooting tool — reads `log.db` and prints structured output, including a rule-based `diagnose` report | One-shot CLI |
-| **LALF-PS** | Distribution interface — the ZeroMQ `PUB`/`PULL` pair `pm-log-srv` binds so live viewers can be pushed rows as they land instead of polling `log.db` | Interface, not a process |
+| **`pm-log-srv`** | Collector: accepts logging from every `pm-*` process over TCP and appends it to a queryable SQLite database | Long-running process |
+| **`pm-log-cli`** | Query/troubleshooting tool: reads `log.db` and prints structured output, including a rule-based `diagnose` report | One-shot CLI |
+| **LALF-PS** | Distribution interface: the ZeroMQ `PUB`/`PULL` pair `pm-log-srv` binds so live viewers can be pushed rows as they land instead of polling `log.db` | Interface, not a process |
 
 The collector and the query tool are completely independent. `pm-log-cli`
 reads `log.db` directly from disk and works even when `pm-log-srv` is not
-currently running — the same posture `pm-audit-cli`/`pm-stats-cli` already
+currently running: the same posture `pm-audit-cli`/`pm-stats-cli` already
 take relative to their own recorder processes.
 
 ```mermaid
@@ -74,7 +74,7 @@ There are therefore two distinct ways to get logging *out* of
 
 `pm-log-srv` is not a replacement for `pm-audit` or `pm-stats`. Trading
 events (orders, fills) and market statistics have their own purpose-built
-collectors; `pm-log-srv` is for operational `logging`-module output only —
+collectors; `pm-log-srv` is for operational `logging`-module output only:
 think "what would otherwise have gone to a terminal or a log file."
 
 !!! note "How processes find the server"
@@ -116,12 +116,12 @@ current version.
 
 
 
-## pm-log-srv — Log Collector
+## pm-log-srv: log collector
 
 `pm-log-srv` binds a TCP listen socket, accepts any number of concurrent
 LALF connections, and appends every accepted `LOG` record to `log.db`. It
-never talks to the engine's ZeroMQ bus, to the engine, or to any gateway
-— its own ZeroMQ sockets (LALF-PS, below) carry log distribution only and
+never talks to the engine's ZeroMQ bus, to the engine, or to any gateway:
+its own ZeroMQ sockets (LALF-PS, below) carry log distribution only and
 are entirely separate from the trading bus on `:5555`/`:5556`.
 
 ```bash
@@ -136,11 +136,11 @@ pm-log-srv [options]
 | `--port PORT` | from config / `5600` | TCP listen port for LALF clients |
 | `--db PATH` | from config / `data/log.db` | SQLite database path |
 | `--retention-days N` | from config / `30` | Prune `log_events` rows older than N days, once per hour. `0` disables pruning (unbounded retention) |
-| `--max-message-bytes N` | from config / `65536` | Maximum `LOG` payload size before truncation — oversized messages are truncated and stored, never dropped |
+| `--max-message-bytes N` | from config / `65536` | Maximum `LOG` payload size before truncation: oversized messages are truncated and stored, never dropped |
 | `--pub-port PORT` | from config / `5601` | LALF-PS ZeroMQ `PUB` bind port (log distribution out) |
 | `--pull-port PORT` | from config / `5602` | LALF-PS ZeroMQ `PULL` bind port (subscriber control in) |
 | `--lease-sec N` | from config / `30` | Subscription lease TTL; a subscriber that stops renewing is reaped after this long |
-| `--no-pubsub` | off | Disable LALF-PS entirely — bind no ZeroMQ sockets and run as a pure TCP collector |
+| `--no-pubsub` | off | Disable LALF-PS entirely: bind no ZeroMQ sockets and run as a pure TCP collector |
 | `--log-level LEVEL` | `WARNING` | Explicit level: `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG` |
 | `-v` / `--verbose` | off | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`) |
 | `-q` / `--quiet` | off | Explicit WARNING log level (the default) |
@@ -188,15 +188,15 @@ Expected startup output with `-v`. Paths are printed resolved: a relative
 collection, `5601` for the LALF-PS `PUB`, `5602` for the LALF-PS `PULL`.
 All three must differ; the server refuses to start otherwise.
 
-`pm-log-srv` is the one `pm-*` process that always logs to stdout/file only
-— it never sends its own operational logging to another `pm-log-srv`
+`pm-log-srv` is the one `pm-*` process that always logs to stdout/file only:
+it never sends its own operational logging to another `pm-log-srv`
 instance (there is nothing listening for its own bootstrap messages before
 it has finished starting).
 
 ### Retention
 
 `log_events` defaults to a bounded 30-day retention rather than growing
-unbounded like `pm-audit`'s/`pm-stats`' own deliberately-forever stores —
+unbounded like `pm-audit`'s/`pm-stats`' own deliberately-forever stores:
 operational logging is disposable in a way trading history and market
 statistics are not. Pruning starts automatically once per hour, inside
 `pm-log-srv`'s main loop: it deletes one chunk of 5 000 rows per loop pass
@@ -207,7 +207,7 @@ available for pruning on demand.
 
 
 
-## LALF — The Wire Protocol at a Glance
+## LALF: the wire protocol at a glance
 
 Every `pm-*` process (or, in principle, any TCP client in any language)
 speaks LALF ("Logging ALF") to `pm-log-srv`: a long-lived TCP connection,
@@ -223,19 +223,19 @@ C: HB|TS=2026-07-28T09:30:05.500Z
 C: EXIT
 ```
 
-For the full normative wire specification — every message type, field table,
-error code, and conformance rule — see the
+For the full normative wire specification (every message type, field table,
+error code, and conformance rule) see the
 [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md).
 
 
 
-## LALF-PS — The ZeroMQ Log Distribution Interface
+## LALF-PS: the ZeroMQ log distribution interface
 
 LALF brings logging *in*. **LALF-PS** ("LALF Pub/Sub") sends it back
 *out*, over ZeroMQ, to anything that wants to watch the system live: a log
 viewer, a filter/search UI, a dashboard, an alerting shim.
 
-The alternative — having each viewer poll `log.db` on a timer — is what
+The alternative (having each viewer poll `log.db` on a timer) is what
 LALF-PS exists to avoid. Polling forces an unpleasant trade: poll often
 and you burn CPU re-running the same query against a growing table for
 nothing most of the time; poll rarely and your viewer lags reality by
@@ -278,11 +278,11 @@ flowchart LR
 ```
 
 Every message is the same two-frame envelope used everywhere else on the
-bus — frame 0 is the topic string, frame 1 is a JSON payload — so ZeroMQ's
+bus (frame 0 is the topic string, frame 1 is a JSON payload) so ZeroMQ's
 prefix filter does the routing in the kernel before your process ever sees
 a byte.
 
-### `sub_id` — the routing key
+### `sub_id`: the routing key
 
 Every control message carries a subscriber-chosen `sub_id`. It plays
 exactly the role `gateway_id` plays elsewhere on the bus: the server
@@ -297,7 +297,7 @@ sub.setsockopt(zmq.SUBSCRIBE, f"log.backfill.{sub_id}".encode())
 sub.setsockopt(zmq.SUBSCRIBE, b"log.server_state")
 ```
 
-Pick something stable and unique — `logview-<pid>`, `dashboard-01`. Two
+Pick something stable and unique: `logview-<pid>`, `dashboard-01`. Two
 live subscribers sharing a `sub_id` will each receive the other's traffic
 and fight over one lease, because to the server they *are* one
 subscription.
@@ -307,14 +307,14 @@ subscription.
 A subscription declares up front what it wants delivered, because the two
 plausible kinds of log UI want opposite things.
 
-**`STREAM`** — full rows are pushed as they are committed, on
+**`STREAM`**: full rows are pushed as they are committed, on
 `log.event.{sub_id}`, in chunks of up to `backfill_chunk_rows`; a partial
 chunk waits at most 100 ms for more rows. This is what a live tail wants: the viewer never
 touches `log.db` at all and can run on a different host from the database.
 The cost is bus traffic proportional to the log volume that passes your
 filter, which is exactly why the filter matters.
 
-**`NOTIFY`** — the server publishes only a small tick on
+**`NOTIFY`**: the server publishes only a small tick on
 `log.notify.{sub_id}` saying "*n* matching rows arrived, the highest is
 seq *X*", with a per-level breakdown and no row bodies whatsoever. This
 suits a UI that already reads `log.db` itself and just needs to know when
@@ -323,7 +323,7 @@ are coalesced over `notify_interval_ms` (default 250 ms), so a burst of a
 thousand rows produces one message rather than a thousand.
 
 You can change your mind at any time by re-sending `log.subscribe` with a
-different `mode` — see idempotency, below.
+different `mode`: see idempotency, below.
 
 ### Filtering
 
@@ -334,7 +334,7 @@ duplication at the seam where its historical window meets the live stream.
 
 | Field | Type | Description |
 |---|---|---|
-| `min_level` | string | `DEBUG` / `INFO` / `WARNING` / `ERROR` / `CRITICAL` — rows below are excluded |
+| `min_level` | string | `DEBUG` / `INFO` / `WARNING` / `ERROR` / `CRITICAL`: rows below are excluded |
 | `processes` | array | Exact process-name match, e.g. `["pm-engine", "pm-md-gwy"]` |
 | `loggers` | array | **Prefix** match, so `["edumatcher.engine"]` also matches `edumatcher.engine.book` |
 | `sessions` | array | Exact LALF session-id match, to follow one connection of one process |
@@ -343,14 +343,14 @@ duplication at the seam where its historical window meets the live stream.
 
 All present fields are ANDed. An omitted field constrains nothing, and an
 absent `filter` matches everything. A malformed filter is rejected with
-`INVALID_FILTER` rather than silently degrading to "match everything" —
-a filter that quietly stops filtering is how a viewer ends up flooded.
+`INVALID_FILTER` rather than silently degrading to "match everything":
+a filter that stops filtering without any error is how a viewer ends up flooded.
 
 Filter server-side rather than client-side wherever you can. A
 `min_level: "WARNING"` filter on a busy system can be the difference
 between a few messages a minute and a few thousand.
 
-### Backfill — "the last *n* minutes"
+### Backfill: "the last *n* minutes"
 
 A log viewer is nearly useless if it starts empty and only shows you what
 happens from now on; the interesting thing usually already happened. Two
@@ -358,7 +358,7 @@ ways to prime it:
 
 - Pass `backfill_minutes` on `log.subscribe`, and the server starts the
   replay immediately after acknowledging the subscription.
-- Send `log.backfill_request` at any time afterwards — to widen the
+- Send `log.backfill_request` at any time afterwards: to widen the
   window, or to re-fetch with a different filter without disturbing the
   live subscription.
 
@@ -371,7 +371,7 @@ so you never wait forever on a quiet system.
 Chunking is not a nicety. A busy hour can be hundreds of thousands of
 rows; sending that as one response would mean both a multi-megabyte
 ZeroMQ frame and a SQLite scan long enough to stall the server's main
-loop — which would stall LALF collection, which would back-pressure every
+loop, which would stall LALF collection, which would back-pressure every
 `pm-*` process in the system. The server instead emits at most one
 bounded chunk per loop iteration, so an arbitrarily large window costs a
 bounded amount of work per pass.
@@ -382,7 +382,7 @@ the window and rejects anything larger with `INVALID_WINDOW`;
 the final chunk sets `truncated: true` so you know history was cut short
 rather than genuinely exhausted.
 
-### Liveness — why leases
+### Liveness: why leases
 
 This is the part of the design that is not obvious, so it is worth being
 explicit about the problem.
@@ -390,7 +390,7 @@ explicit about the problem.
 A ZeroMQ `PUB` socket is **blind**. It never learns who is attached,
 subscribers come and go without the publisher being told, and publishing
 into the void succeeds silently. There is no publish-side event that
-means "my subscriber died" — nothing analogous to the TCP `recv()`
+means "my subscriber died": nothing analogous to the TCP `recv()`
 returning zero bytes that tells the LALF side a producer has gone. A
 naive implementation would happily keep filtering rows, formatting
 messages and accumulating per-subscriber state for a viewer that was
@@ -400,7 +400,7 @@ LALF-PS therefore makes every subscription an explicit **lease**:
 
 1. `log.subscribe` creates the subscription with a TTL. The server
    *clamps* your requested `lease_sec` to its `max_lease_sec` rather than
-   rejecting it, and tells you what you actually got in the ack — along
+   rejecting it, and tells you what you actually got in the ack: along
    with `renew_before_sec`, which is always half the granted lease.
 2. The subscriber sends `log.renew` every `renew_before_sec`. This is the
    *only* signal that keeps the subscription alive. (A
@@ -410,7 +410,7 @@ LALF-PS therefore makes every subscription an explicit **lease**:
    subscription: filter state gone, buffered rows discarded, any in-flight
    backfill job cancelled.
 4. A final `log.lease_expired.{sub_id}` is published on the way out. This
-   is for the case where the subscriber is not dead but merely wedged — it
+   is for the case where the subscriber is not dead but merely wedged: it
    tells such a client unambiguously that it must re-subscribe, instead of
    sitting forever waiting for rows that will never come.
 
@@ -427,7 +427,7 @@ identically over any fan-out that lacks peer visibility.
 ### The other failure: a subscriber that is slow, not dead
 
 Leases handle death. They do not handle a subscriber that is alive and
-renewing but simply cannot read as fast as the system logs — and left
+renewing but simply cannot read as fast as the system logs, and left
 alone, that subscriber would grow the server's memory without bound.
 
 Two bounds apply, and each has its own loss signal.
@@ -454,7 +454,7 @@ tighten the filter, switch to `NOTIFY`, or re-backfill to close the gap.
 
 ### Server liveness
 
-`log.server_state` is published on the un-suffixed topic — no `sub_id` —
+`log.server_state` is published on the un-suffixed topic (no `sub_id`)
 every `heartbeat_interval_sec`, plus once with `state: "DOWN"` at
 shutdown. Any client can subscribe to it without having subscribed to
 anything else, which makes it the natural way for a UI to show
@@ -463,7 +463,7 @@ what to ask for.
 
 Absence of `log.server_state` for more than a couple of intervals is how
 a subscriber distinguishes "the *server* went away" from "*my
-subscription* went away" — two situations that need different responses.
+subscription* went away": two situations that need different responses.
 
 Each server start picks a new random `instance_id`, carried on every
 `log.server_state`. A server that crashes and restarts between two
@@ -484,13 +484,13 @@ never disagree.
 
 **`seq` is the ordering key.** It is monotonic and server-assigned; rows
 arrive in ascending `seq` within and across messages, in both live and
-backfill paths. Use it, not timestamps — `client_ts` comes from the
+backfill paths. Use it, not timestamps: `client_ts` comes from the
 producing process's own clock and two processes' clocks need not agree.
 
 **The first ack can be lost.** This is ZeroMQ's classic *slow joiner*
 behaviour: `connect()` completes asynchronously, so a message published
 in the moments after your `SUB` socket connects may be dropped before
-delivery. LALF-PS handles this by making `log.subscribe` **idempotent** —
+delivery. LALF-PS handles this by making `log.subscribe` **idempotent**:
 re-sending it for an existing `sub_id` replaces the mode and filter,
 renews the lease, and re-emits the ack, while preserving the lifetime
 counters. If you have not seen your ack within a second, simply send
@@ -504,7 +504,7 @@ machine-readable `code`:
 | Code | Meaning | What to do |
 |---|---|---|
 | `BAD_REQUEST` | Unsupported topic or malformed payload | Fix the request; do not retry as-is |
-| `UNKNOWN_SUB` | No such subscription — never created, or already reaped | Send `log.subscribe` |
+| `UNKNOWN_SUB` | No such subscription: never created, or already reaped | Send `log.subscribe` |
 | `TOO_MANY_SUBS` | Server is at `max_subscribers` | Back off and retry, or raise the limit |
 | `INVALID_FILTER` | Malformed `filter` object | Fix the filter |
 | `INVALID_MODE` | `mode` was neither `STREAM` nor `NOTIFY` | Fix the mode |
@@ -512,7 +512,7 @@ machine-readable `code`:
 | `INTERNAL` | Server-side failure, e.g. a backfill query error | Retry; check the server's stdout logging |
 
 A control message arriving with no usable `sub_id` is dropped and logged
-server-side — there is no reply topic to answer on.
+server-side: there is no reply topic to answer on.
 
 ### A minimal subscriber
 
@@ -598,7 +598,7 @@ finally:
 ```
 
 For a `NOTIFY`-mode client, replace the `mode` and handle
-`log.notify.{SUB_ID}` instead — the payload gives you `count`, a `levels`
+`log.notify.{SUB_ID}` instead: the payload gives you `count`, a `levels`
 breakdown and `last_seq`, and you read the actual rows from `log.db`
 yourself with `WHERE seq > <your watermark>`.
 
@@ -635,10 +635,10 @@ For the complete normative field tables of every LALF-PS message, see
 
 
 
-## pm-log-cli — Query/Troubleshooting Tool
+## pm-log-cli: query/troubleshooting tool
 
 `pm-log-cli` is a read-only command-line tool for querying and
-troubleshooting `log.db` — no LALF/TCP connection is made, so a busy, slow,
+troubleshooting `log.db`: no LALF/TCP connection is made, so a busy, slow,
 or currently-stopped `pm-log-srv` never blocks you from inspecting data it
 already collected.
 
@@ -653,7 +653,7 @@ pm-log-cli [global-options] COMMAND [command-options]
 | `--db PATH` | `data/log.db` | SQLite database path |
 | `--format human\|json` | `human` | Output format |
 
-`--format` is accepted both before and after the subcommand — both
+`--format` is accepted both before and after the subcommand: both
 `pm-log-cli --format json query` and `pm-log-cli query --format json` work,
 since a value given after the subcommand always wins if both are present.
 
@@ -661,8 +661,8 @@ since a value given after the subcommand always wins if both are present.
 
 | Format | When to use |
 |---|---|
-| `human` | Interactive terminal — aligned columns, level-colored when the terminal supports it |
-| `json` | Automation, scripts, downstream processing — one JSON object per row for `tail`/`query`/`processes`, a single JSON object for `stats`/`diagnose` |
+| `human` | Interactive terminal: aligned columns, level-colored when the terminal supports it |
+| `json` | Automation, scripts, downstream processing: one JSON object per row for `tail`/`query`/`processes`, a single JSON object for `stats`/`diagnose` |
 
 **No-result behaviour:**
 
@@ -674,16 +674,16 @@ since a value given after the subcommand always wins if both are present.
 | Code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | Database error — `log.db` not found or not readable (has `pm-log-srv` ever run?) |
+| `1` | Database error: `log.db` not found or not readable (has `pm-log-srv` ever run?) |
 | `2` | Argument error (invalid flag combination) |
 | `1` | `ledger check` found missing, stale or wrong-level entries, or a call site it cannot read; `explain` was given a `seq` that does not exist |
 | `3` | `diagnose` found at least one warning- or error-level finding; `[INFO]` observations alone still exit `0` (only meaningful for scripting; `query`/`tail`/`stats`/`processes`/`prune` never use this code) |
 
 
 
-### `query` — Filtered historical search
+### `query`: Filtered historical search
 
-The most flexible command — filter by process, level, logger, time range,
+The most flexible command: filter by process, level, logger, time range,
 free text, or exception presence.
 
 ```bash
@@ -732,10 +732,10 @@ pm-log-cli --format json query --process pm-engine --limit 5000 > engine_log.jso
 
 
 
-### `tail` — Follow new rows in real time
+### `tail`: Follow new rows in real time
 
 Polls for new rows past the highest sequence number already shown and
-prints them as they arrive. There is no push-based subscription — `tail`
+prints them as they arrive. There is no push-based subscription: `tail`
 polls on `--interval` seconds.
 
 ```bash
@@ -769,9 +769,9 @@ Stop with Ctrl-C.
 
 
 
-### `processes` — Connected/recently-connected processes
+### `processes`: Connected/recently-connected processes
 
-Lists rows from the connection registry — a quick "what's currently sending
+Lists rows from the connection registry: a quick "what's currently sending
 logs" view.
 
 ```bash
@@ -826,10 +826,10 @@ pm-log-cli --format json processes
 
 
 
-### `stats` — Server + database health summary
+### `stats`: Server + database health summary
 
 Reports `pm-log-srv`'s own lifetime counters plus a handful of cheap
-aggregate queries over `log.db` — a quick "is logging healthy" dashboard.
+aggregate queries over `log.db`: a quick "is logging healthy" dashboard.
 
 ```bash
 pm-log-cli stats
@@ -869,12 +869,12 @@ pm-log-cli --format json stats
 
 
 
-### `diagnose` — Rule-based troubleshooting report
+### `diagnose`: Rule-based troubleshooting report
 
 Applies a small, fixed, documented set of rule-based heuristics against
 stored logs and reports likely causes plus concrete, reproducible
 recommendations. Every heuristic is a plain SQL aggregate query plus a fixed
-threshold, not a statistical or ML model — "why did it flag this" always
+threshold, not a statistical or ML model: "why did it flag this" always
 has a one-sentence, inspectable answer.
 
 ```bash
@@ -894,21 +894,21 @@ pm-log-cli diagnose [options]
 |---|---|
 | Error-rate spike | ERROR/CRITICAL count in the last 5 minutes far exceeds the preceding hour's baseline for a process |
 | Repeated identical warning | The same `(process, logger, message)` triple repeats many times in the queried window |
-| Process silence | A still-connected session has stopped both logging and heartbeating — reported per process. Processes that are merely quiet — no logs, but still heartbeating — are collapsed into a single `[INFO]` observation instead |
+| Process silence | A still-connected session has stopped both logging and heartbeating: reported per process. Processes that are merely quiet (no logs, but still heartbeating) are collapsed into a single `[INFO]` observation instead |
 | Clock skew | A process's `client_ts` is consistently ahead of or behind `pm-log-srv`'s own clock |
 | Truncated-message rate | A process sent one or more oversized log messages that were truncated |
 | Exception clustering | Most tracebacks in the window come from one specific logger |
-| Likely fallback-to-file event | A process's *most recent* session ended without a clean `EXIT` and it has not reconnected — it either exited abnormally or failed over to file logging. Deliberate shutdowns are ignored. A session ended by `pm-log-srv` stopping (`server_stop`, `server_restart`) counts too, with its own wording: a process that never came back after a server restart most likely failed over to its file |
+| Likely fallback-to-file event | A process's *most recent* session ended without a clean `EXIT` and it has not reconnected: it either exited abnormally or failed over to file logging. Deliberate shutdowns are ignored. A session ended by `pm-log-srv` stopping (`server_stop`, `server_restart`) counts too, with its own wording: a process that never came back after a server restart most likely failed over to its file |
 
 Each finding cites the exact `pm-log-cli query` invocation that would
 reproduce it, so you can always drill from "here's what's flagged" to "here
 are the actual log lines." When no heuristic fires, `diagnose` reports "no
-issues detected" rather than printing nothing — a clean run is visibly a
+issues detected" rather than printing nothing: a clean run is visibly a
 clean run. Exit code `3` signals at least one finding, useful for scripting
 a periodic health check.
 
 Findings carry a severity. `[INFO]` findings are observations that need no
-action — a quiet-but-heartbeating process is the common one — and they do
+action (a quiet-but-heartbeating process is the common one) and they do
 *not* set exit code `3`, so a scripted health check will not be woken by
 them. Only `[WARNING]` and `[ERROR]` findings do.
 
@@ -944,9 +944,9 @@ pm-log-cli --format json diagnose || echo "logging issues detected, see above"
 
 
 
-### `prune` — Manual retention pruning
+### `prune`: Manual retention pruning
 
-Deletes `log_events` rows older than a given number of days — the same
+Deletes `log_events` rows older than a given number of days: the same
 operation `pm-log-srv` already runs automatically once per hour, exposed
 here for on-demand use (e.g. before archiving `log.db`, or to shrink it
 immediately rather than waiting for the next scheduled pass).
@@ -977,7 +977,7 @@ read-only, since it needs to delete rows; it is still safe to run while
 
 
 
-### `explain`, `ledger` — what a warning means and what to do
+### `explain`, `ledger`: what a warning means and what to do
 
 Every WARNING, ERROR and CRITICAL message EduMatcher logs has an entry in the
 **log ledger**, a catalogue shipped with EduMatcher. Each entry has a short
@@ -1032,7 +1032,7 @@ instead. The test suite fails on any of these findings.
 
 
 
-## Cookbook — Common Log-Server Workflows
+## Cookbook: common log-server workflows
 
 Examples below are grouped by the kind of question you're trying to answer.
 
@@ -1051,7 +1051,7 @@ pm-log-cli tail --process pm-md-gwy
 
 `pm-log-cli tail` polls `log.db`, which is exactly right for a terminal
 you are watching for a few minutes. For anything long-lived and
-interactive — a viewer window, a dashboard — subscribe over
+interactive (a viewer window, a dashboard) subscribe over
 [LALF-PS](#lalf-ps-the-zeromq-log-distribution-interface) instead and be
 pushed rows as they land.
 
@@ -1121,13 +1121,13 @@ pm-log-cli prune --days 30
 | Exit code | Meaning |
 |---|---|
 | `0` | Success |
-| `1` | Database not found or not readable — has `pm-log-srv` ever run? |
+| `1` | Database not found or not readable: has `pm-log-srv` ever run? |
 | `1` | `ledger check` found a gap, a stale or wrong-level entry, or an unreadable call site; `explain` got an unknown `seq` |
 | `2` | Argument error |
 | `3` | `diagnose` found at least one warning- or error-level finding |
 
 Unlike `pm-audit-cli`, `pm-log-cli` has no separate index-building step and
-no rotated-file discovery — `log.db` is a single SQLite file and every
+no rotated-file discovery: `log.db` is a single SQLite file and every
 subcommand reads (or, for `prune`, writes) it directly.
 
 
@@ -1136,15 +1136,15 @@ subcommand reads (or, for `prune`, writes) it directly.
 
 **In this book:**
 
-- [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv) — the `log_server:` config block field reference
-- [Audit Trail](020-audit-trail.md) — the equivalent dedicated-collector pattern for trading events (`pm-audit`/`pm-audit-cli`)
-- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md) — the equivalent dedicated-collector pattern for market data (`pm-stats`/`pm-stats-cli`)
+- [Configuration — Configuring pm-log-srv](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#configuring-pm-log-srv): the `log_server:` config block field reference
+- [Audit Trail](020-audit-trail.md): the equivalent dedicated-collector pattern for trading events (`pm-audit`/`pm-audit-cli`)
+- [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md): the equivalent dedicated-collector pattern for market data (`pm-stats`/`pm-stats-cli`)
 
 **Reference Manual:**
 
-- [Processes — pm-log-srv](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-log-srv-centralized-log-server) / [pm-log-cli](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-log-cli-log-server-querytroubleshooting-cli) — startup reference tables in the process overview
+- [Processes — pm-log-srv](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-log-srv-centralized-log-server) / [pm-log-cli](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-log-cli-log-server-querytroubleshooting-cli): startup reference tables in the process overview
 
 **Protocols and Clients:**
 
-- [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md) — normative wire specification for anyone implementing a LALF client
-- [Message Reference — LALF-PS messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md#family-log) — normative field tables for every LALF-PS message
+- [LALF Protocol Reference](../../protocols-and-clients/part-2-specifications/050-lalf.md): normative wire specification for anyone implementing a LALF client
+- [Message Reference — LALF-PS messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md#family-log): normative field tables for every LALF-PS message

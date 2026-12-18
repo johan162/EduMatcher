@@ -3,7 +3,7 @@
 
 On many equity exchanges, the regular session begins and ends with a **call auction** (also called a **fixing**). Unlike continuous trading, which matches orders as they arrive, the auction brings eligible orders together for a batch match at one price. That match is called the **uncross**. An auction can collect orders while a separate session is trading, or, as at the close, while regular continuous trading is still under way.
 
-## The Problem an Auction Solves
+## The problem an auction solves
 
 Imagine important news arrives overnight. Many participants have new orders to submit. If the exchange simply opened and started matching immediately, the first orders to meet would set the first trade price, before much of that interest had arrived.
 
@@ -19,7 +19,7 @@ Instead, exchanges run an **opening auction**:
 
 The opening price is thus based on the eligible interest present at the uncross, not just the first pair of orders to meet. Arrival time can still matter for allocation among orders at the same price.
 
-## Finding the Equilibrium Price
+## Finding the equilibrium price
 
 Start with a simple **maximum executable volume** auction. At each candidate price, count **shares, not orders**:
 
@@ -54,7 +54,7 @@ For a small tie example, replace the book with bids for 500 at $152 and 200 at $
 
 **Price protections and no-trade outcomes.** A venue may limit the prices at which an auction can execute, or delay the uncross if its result fails a price check. If no eligible buy and sell interest can match, there is no auction trade. The opening can be set on a quote where the rules allow it; at the close, a separate fallback rule can establish an official price without an auction print. Neither an indicative price nor a fallback price is a fill.
 
-## Who Fills at the Clearing Price?
+## Who fills at the clearing price?
 
 Go back to the first book. Replace the 1,000-share bid at $151 with two bids at that price: one for 700 shares that arrived first and one for 500 that arrived later. At $151 there are now 1,700 eligible buys and 1,500 eligible sells. At $150 only 600 shares can trade; at $152 only 500 can trade. The auction still clears at **$151 for 1,500 shares**, but there is a buy imbalance of 200.
 
@@ -71,11 +71,11 @@ Both eligible sellers fill: 600 shares from the $150 ask and 900 from the $151 a
 
 If the later bid is a regular order allowed to carry, its remaining 200 shares rest at its original limit of $151. If it is an auction-only bid, those 200 shares expire instead. Assuming the $150 bid and $152 ask can both carry, the continuous book opens at $151 bid / $152 ask in the first case and $150 bid / $152 ask in the second. Real venues can prioritise different order classes ahead of time; use the exchange's allocation rule, not the continuous book's queue rule by default.
 
-## What Participants See Before the Uncross
+## What participants see before the uncross
 
 Many venues publish **indicative prices** and **imbalance information** while orders are still arriving. The feed may show paired shares, the side and quantity of the excess, and an estimate of where the auction could trade. These are snapshots, not promises of a price or a fill. The feed may calculate paired shares and imbalance at a published **reference price** that differs from the indicative clearing price. It can also report at fixed intervals rather than after every order. On NYSE, closing imbalance publication begins at 3:50pm Eastern and can update every second until the security closes [NYSE, *Opening and Closing Auctions* fact sheet].
 
-## Auction-Only Order Types
+## Auction-only order types
 
 Auctions add a small, specialised vocabulary of their own. Some instructions are an ordinary market or limit order with an auction-only lifetime; others change how an order is priced or allocated. What matters to the engine is when an order is eligible, how it is ranked, and what happens to its remainder, not how the protocol names it.
 
@@ -91,7 +91,7 @@ Auctions add a small, specialised vocabulary of their own. Some instructions are
 
 **A note on cut-off times.** NYSE uses 3:50pm Eastern as its regular MOC/LOC entry cut-off. After that, it accepts new MOC/LOC orders only on the opposite side of the designated significant MOC/LOC imbalance, and ordinary amendments and cancellations are no longer allowed. This is not a freeze on all closing interest, and the significant imbalance used for entry is not just any imbalance update a participant sees. Verify entry, amendment and cancellation deadlines separately in the current rulebook [NYSE, *Opening and Closing Auctions* fact sheet].
 
-## The Named Crosses: Opening Cross and Closing Cross
+## The named crosses: opening cross and closing cross
 
 Real venues give their auctions names. The names identify specific rules for which orders enter, which prices are allowed, who fills, and what the venue publishes. The two examples below use the same single-price idea without implementing identical auctions.
 
@@ -99,13 +99,13 @@ Real venues give their auctions names. The names identify specific rules for whi
 
 **NYSE and the Designated Market Maker.** The **Designated Market Maker (DMM)** facilitates the opening and closing auction for each assigned security under NYSE's rules. The scheduled time is when the process begins, not a guarantee that every security opens or closes at exactly that instant. NYSE's opening fact sheet describes both algorithmic and manual openings, and allows an opening on a quote when there is no crossing interest [NYSE, *Opening and Closing Auctions* fact sheet].
 
-## The Closing Auction
+## The closing auction
 
 At the open, the auction hands off to the regular session. At the close, closing-only orders can accumulate while continuous trading is still running. At the cutover, the engine determines which orders and quantities remain eligible for the batch: a continuous order already filled before the cutover cannot also trade those shares in the auction. The engine runs the uncross, expires auction-only remainders, and handles any surviving regular orders under the end-of-session rules. There is no automatic handoff to after-hours trading.
 
 **Why the closing print matters.** Closing prices are used in fund valuations, performance benchmarks and some derivatives settlement rules. Index funds often trade in the auction on rebalancing days to reduce tracking error against a benchmark based on closing prices. BMLL estimates that US equity closing auctions matched about $50 billion in **notional** value (price times shares) on a typical day in 2024, roughly 9% of daily traded value. On the Russell reconstitution day of 28 June 2024, more than 34% of the day's traded value for a sample of major Russell 1000 additions went through the closing auction. That figure is for the sample, not the whole US market [BMLL, *Into the Close*, 2025].
 
-## Manipulating the Close, and Why the Auction Is Policed
+## Manipulating the close, and why the auction is policed
 
 Because so much value references the closing price, the close is a standing target for manipulation. **Marking the close** means trying to move that benchmark artificially. The relevant trading can take place in the auction or in the continuous market leading up to it. A large order or a sharp change in the closing price is not proof by itself: an index rebalance can generate both for legitimate reasons.
 

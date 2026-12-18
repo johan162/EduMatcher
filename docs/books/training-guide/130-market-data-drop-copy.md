@@ -26,8 +26,8 @@ where the engine's drop-copy feed fits into the architecture.
 
 EduMatcher publishes two event streams from `pm-engine`:
 
-- **PUB :5556** — primary market data: books, trades, session state, order events.
-- **PUB :5557** — drop-copy feed: per-participant fill events for risk,
+- **PUB :5556**: primary market data: books, trades, session state, order events.
+- **PUB :5557**: drop-copy feed: per-participant fill events for risk,
   compliance, and back-office consumers.
 
 There is no separate `pm-drop-copy` process. The engine binds the drop-copy feed
@@ -58,7 +58,7 @@ Watch `pm-audit` print the resulting events, one line each:
 `[order.fill.TRADER01]`, `[order.fill.MM_AAPL_01]`, `[trade.executed]`,
 then `[book.AAPL]` and `[depth.AAPL]` as the book changes, plus the market
 maker's quote traffic. Note that both traders' fills are on this public
-stream — every subscriber can see them. That is what the drop-copy feed
+stream: every subscriber can see them. That is what the drop-copy feed
 below is *not*.
 
 `pm-audit` also writes every line to its audit trail (`/data/audit.log` in
@@ -70,7 +70,7 @@ without writing a custom ZMQ subscriber.
 
  
 
-## Exercise 2: Watch the Drop-Copy Feed with `pm-dc-spy`
+## Exercise 2: Watch the drop-copy feed with `pm-dc-spy`
 
 `pm-audit` reads the *public* feed on port 5556 and does not show the
 drop-copy feed. The engine binds that one on port 5557 when it starts
@@ -106,7 +106,7 @@ use `pm-dc-gwy` on 5590 instead of subscribing to 5557 directly.
 
  
 
-## Exercise 3: Subscribe to the Raw Socket
+## Exercise 3: Subscribe to the raw socket
 
 Understanding what the tools do for you is worth one level down. Connect a
 minimal ZMQ subscriber to the same socket `pm-dc-spy` reads:
@@ -151,7 +151,7 @@ risk or clearing consumer correlate its private execution with `trade.executed`.
 
  
 
-## Exercise 4: Compare Public Events and Drop-Copy Purpose
+## Exercise 4: Compare public events and drop-copy purpose
 
 Put the two side by side:
 

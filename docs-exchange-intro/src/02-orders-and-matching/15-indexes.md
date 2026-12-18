@@ -5,7 +5,7 @@ Every concept so far has been about a single instrument: one order, one book, on
 
 > **Key idea:** An index is a number computed from a defined basket using a stated methodology. The index itself is a calculation, not a security you can buy; investors can get exposure through products such as ETFs and derivatives linked to it. Some contracts settle against an index value, while others use a separately defined settlement calculation.
 
-## What an Index Is, and Why Exchanges Maintain Them
+## What an index is, and why exchanges maintain them
 
 An index reduces hundreds or thousands of individual prices to one figure that rises and falls with the market it tracks. The S&P 500 summarises 500 large US companies; the FTSE 100 tracks the largest 100 on the London Stock Exchange; the DAX follows 40 major German firms; the Nikkei 225 covers Japan. When the news says "the market was up 1.2% today," it is quoting an index.
 
@@ -18,7 +18,7 @@ Exchanges and specialist index providers maintain indexes for several reasons:
 
 A single exchange or index provider typically maintains *many* indexes at once: a broad market index, sector sub-indexes (technology, financials, energy), size-segmented indexes (large-cap, mid-cap, small-cap), and themed indexes. Each is just a different basket and a different set of rules applied to the same underlying prices.
 
-## How Indexes Are Weighted
+## How indexes are weighted
 
 The central design question for any index is: *when AAPL moves 1% and a small company moves 1%, should they affect the index equally?* The answer is the index's **weighting methodology**, and there are three common approaches.
 
@@ -28,7 +28,7 @@ The central design question for any index is: *when AAPL moves 1% and a small co
 
 **Market-capitalisation-weighted.** Each constituent contributes in proportion to a defined measure of its **market capitalisation**. Broad indexes such as the S&P 500, FTSE 100 and DAX use float-adjusted market-cap weighting, with methodology-specific adjustments and, for some indexes, constituent weight caps.
 
-### Market Capitalisation and Normalisation
+### Market capitalisation and normalisation
 
 A company's full market capitalisation is:
 
@@ -70,7 +70,7 @@ Many indexes use **free-float adjustment**: they estimate the shares available t
 
 Some companies have more than one listed share class. An index may include one class or several, and the index provider's rules determine which classes and share counts enter the calculation. The market value used by an index is therefore not always simply the company's total shares multiplied by one quoted share price.
 
-## Corporate Actions and the Divisor
+## Corporate actions and the divisor
 
 Here is where index maintenance becomes genuinely delicate. Some corporate actions change the inputs to the index calculation without representing a market gain or loss. The provider's methodology specifies how to handle each one.
 
@@ -122,7 +122,7 @@ This contrasts with rules-based indexes like the Russell families, whose annual 
 
 Index membership and index shares are reviewed on schedules that differ by provider. Some changes are announced in advance; others take effect following corporate events or other methodology-defined circumstances. Advance notice gives index-tracking investors time to plan, and can also let other traders anticipate the resulting demand.
 
-## The Consequences of Being Included
+## The consequences of being included
 
 Being added to a major index can produce substantial trading in a company's shares, because of a structural feature of modern markets: **passive investing**.
 
@@ -141,7 +141,7 @@ Possible consequences of inclusion (and its mirror image, *removal*) include:
 
 This is also why the integrity of index *membership decisions* matters: index changes can cause substantial trading, so the selection criteria, review process and effective dates need to be clear and consistently applied.
 
-## Why Correct Index Calculation Is Critical
+## Why correct index calculation is critical
 
 It is tempting to treat an index as a cosmetic summary. It is anything but. Consider everything that depends, in legally and financially binding ways, on the published number:
 
@@ -154,7 +154,7 @@ Because so much can rely on it, index calculation must be **deterministic, audit
 
 Index calculation is commonly performed outside the matching loop so constituent aggregation and persistence do not delay order matching. The calculator needs authoritative input data, which can include eligible prices or quotes as well as corporate actions, index shares, float factors and currency rates; it is not necessarily just a subscriber to the trade feed. If an index drives a circuit breaker, the halt-control system must receive the index value through a defined, monitored interface.
 
-## What to Watch Out For
+## What to watch out for
 
 Indexes carry a number of subtle hazards that anyone building or relying on them should respect.
 
@@ -170,9 +170,9 @@ Indexes carry a number of subtle hazards that anyone building or relying on them
 
 **Free-float and corporate-action edge cases.** Splits, special dividends, spin-offs, rights issues and share-count updates must be applied at the times and in the manner the methodology specifies. A wrong price, share count, float factor or divisor can create an artificial index move.
 
-## Indexes in Risk Control
+## Indexes in risk control
 
-Finally, indexes are not just measured, they are wired directly into the market's safety machinery. The most important example is the market-wide circuit breaker, which Part III discusses in detail.
+Finally, indexes are measured and also wired directly into the market's safety machinery. The most important example is the market-wide circuit breaker, which Part III discusses in detail.
 
 In the US, **Market-wide circuit breakers** use declines in the **S&P 500** from its previous day's closing value. They pause trading in NMS stocks across the national market system; they do not halt every market or every security in every asset class. The halt rules distinguish the time of day [FINRA Rule 6121]:
 
@@ -186,11 +186,11 @@ If a Level 1 or 2 threshold is reached at or after 3:25 p.m. ET, it does not tri
 
 Indexes feed risk control in other ways too:
 
-- **Volatility indexes** such as the VIX are calculated from prices of options on a specified index (the VIX uses S&P 500 index options) and serve as a market-wide measure of expected volatility, which risk managers and regulators may watch.
+- **Volatility indexes** such as the VIX are calculated from prices of options on a specified index (the VIX uses S&P 500 index options) and are a market-wide measure of expected volatility, which risk managers and regulators may watch.
 - **Portfolio risk limits** are frequently expressed relative to an index ("our **tracking error**, how far our returns wander from the benchmark's, must stay below 2%").
 - **Margin and stress testing** for index derivatives depend on the index level and its volatility.
 
-> **Key idea:** An index is a *measurement* that can serve as the reference for tradable products and risk controls. In the US, an S&P 500 decline can trigger a coordinated pause in NMS-stock trading under specific time and threshold rules.
+> **Key idea:** An index is a *measurement* that can be the reference for tradable products and risk controls. In the US, an S&P 500 decline can trigger a coordinated pause in NMS-stock trading under specific time and threshold rules.
 
 ## Key Takeaways
 

@@ -41,7 +41,7 @@ By 10:15am the damage was done. Knight announced a pre-tax loss of about **$440 
 
 Knight survived only through an emergency capital injection, negotiated over the following weekend and announced on Monday, 6 August. A consortium of investment firms provided $400 million in rescue financing in exchange for equity stakes that gave them majority ownership. Effectively, Knight Capital ceased to exist as an independent firm. Several months later, what remained of Knight merged with Getco LLC to form KCG Holdings, which was eventually acquired by Virtu Financial in 2017.
 
-## What Went Wrong: A Technical Post-Mortem
+## What went wrong: a technical post-mortem
 
 The SEC conducted a detailed investigation and published its findings in October 2013, fining Knight $12 million in the first enforcement action under the Market Access Rule. The root causes, in the order they would need to have been addressed to prevent the disaster:
 

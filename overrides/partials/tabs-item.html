@@ -52,7 +52,7 @@
   {% endif %}
 {% endmacro %}
 
-{% macro render_group(label, members) %}
+{% macro render_group(label, members, labels) %}
   {% set class = "md-tabs__item md-tabs__item--group" %}
   {% if members | selectattr("active") | list %}
     {% set class = class ~ " md-tabs__item--active" %}
@@ -65,7 +65,7 @@
       {% for member in members %}
         <li class="md-tabs__item">
           <a href="{{ first_url(member) }}" class="md-tabs__link">
-            {{ member.title }}
+            {{ labels.get(member.title, member.title) }}
           </a>
         </li>
       {% endfor %}

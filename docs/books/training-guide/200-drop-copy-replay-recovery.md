@@ -42,7 +42,7 @@ Important current limitation:
   by one circular in-memory buffer of the last 10,000 events across all
   gateways (roughly 16 minutes of history at a sustained ~10 fills/second).
 - There is currently no external ZMQ replay-request handler for downstream
-  clients to call directly — and even once one exists, replay is bounded by
+  clients to call directly, and even once one exists, replay is bounded by
   that 10,000-event buffer, not unlimited history.
 
 The [Drop Copy](../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)
@@ -56,7 +56,7 @@ again. So operationally, reconnect handling is currently:
 
  
 
-## Exercise 1: Subscribe and Print Sequence Numbers
+## Exercise 1: Subscribe and print sequence numbers
 
 Run a minimal drop-copy subscriber:
 
@@ -79,7 +79,7 @@ PY
 ```
 
 While it runs, make `TRADER01` trade. Have `TRADER02` rest an offer, then
-buy from it one share at a time — every fill is one drop-copy event for
+buy from it one share at a time: every fill is one drop-copy event for
 `TRADER01`:
 
 ```
@@ -97,7 +97,7 @@ the last trade from `BOOK|SYM=AAPL` instead.)
 
  
 
-## Exercise 2: Detect a Synthetic Gap
+## Exercise 2: Detect a synthetic gap
 
 A gap is a sequence number that is not the last one plus one. You cannot
 provoke a real one on a quiet local machine, and restarting a subscriber does
@@ -136,7 +136,7 @@ EOF
 Send `TRADER01`'s one-share buys again (a dozen or so). You should see a line
 such as `GAP detected: expected 8, got 9` for every fifth event. That is the
 whole mechanism: the **consumer**, not the publisher, notices the
-discontinuity — which is why every consumer you write needs this
+discontinuity, which is why every consumer you write needs this
 check.
 
 :material-checkbox-blank-outline: **Checkpoint:** you have seen at least one
@@ -145,7 +145,7 @@ one.
 
  
 
-## Exercise 3: Recovery Workflow with Audit + Stats
+## Exercise 3: Recovery workflow with audit + stats
 
 Because there is no replay, a consumer that saw a gap has to rebuild what it
 missed from the records other processes keep. When a gap is detected, run a
@@ -169,7 +169,7 @@ tail -40 "$EDUMATCHER_DATA_DIR/audit.log"
 
  
 
-## Exercise 4: Design a Consumer Gap Policy
+## Exercise 4: Design a consumer gap policy
 
 Write a short policy for your drop-copy consumer:
 

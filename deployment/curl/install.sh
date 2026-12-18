@@ -287,7 +287,7 @@ info "Pulling images and starting the exchange (this is the slow part; nothing i
 if [[ "$SIM" -eq 1 ]]; then
     cat <<EOF
 
-To login to the Trading Workstation you need an API-key. The simulation have a pre-configured API-key 
+To log in to the Trading GUI you need an API key. The simulation has pre-configured API keys
 that you can use for testing purposes.
 
 The first five API keys and the Admin key are:
@@ -327,8 +327,8 @@ else
 Everything lives in $INSTALL_DIR:
   ./edumatcher.sh status            what is running
   ./edumatcher.sh logs terminal-gui follow one service
-    ./edumatcher.sh config s10-nominal    switch example configuration
-  ./edumatcher.sh config ./mine.yaml    ...or run one of your own
+  ./edumatcher.sh config s10-nominal  switch example configuration
+  ./edumatcher.sh config ./mine.yaml  ...or run one of your own
   ./edumatcher.sh stop              stop everything, keep the data
 EOF
 fi

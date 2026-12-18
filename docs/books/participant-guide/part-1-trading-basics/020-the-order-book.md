@@ -51,7 +51,7 @@ Imagine AAPL is trading around $150. The live book might look like this:
 
 - The **best bid** (highest buy price) is **149.90** for 200 shares.
 - The **best ask** (lowest sell price) is **150.10** for 100 shares.
-- These prices do not overlap — no trade happens yet.
+- These prices do not overlap: no trade happens yet.
 
 
 
@@ -65,10 +65,10 @@ The spread represents the cost of an immediate round-trip (buy then sell). A
 trader who buys at the ask ($150.10) and immediately sells at the bid ($149.90)
 loses $0.20 per share.
 
-**Narrow spread** (e.g. $0.01) — a **liquid** market. Many participants are
+**Narrow spread** (e.g. $0.01): a **liquid** market. Many participants are
 competing to trade, so prices are tight. Cheap to trade in and out.
 
-**Wide spread** (e.g. $2.00) — an **illiquid** market. Few participants, or
+**Wide spread** (e.g. $2.00): an **illiquid** market. Few participants, or
 high uncertainty. Expensive to trade in and out.
 
 The **mid-price** is the midpoint between bid and ask:
@@ -104,12 +104,12 @@ When multiple orders rest at the same price, the matching engine must decide
 which one fills first. EduMatcher uses **price-time priority** (also called
 FIFO priority):
 
-1. **Price first** — the order with the best price for the counterparty fills
+1. **Price first**: the order with the best price for the counterparty fills
    first. For bids: the highest price wins. For asks: the lowest price wins.
-2. **Time second** — among orders at the same price, the one that arrived
+2. **Time second**: among orders at the same price, the one that arrived
    earliest fills first.
 
-### Worked example — three bids at the same price
+### Worked example: three bids at the same price
 
 Suppose three traders each submitted a LIMIT BUY at exactly $149.90:
 
@@ -122,10 +122,10 @@ Suppose three traders each submitted a LIMIT BUY at exactly $149.90:
 Now a LIMIT SELL at $149.90 for 250 shares arrives. The engine processes bids
 in time order (A before B before C):
 
-1. **Order A** (GW01, 100 shares) fills first — submitted earliest.
-2. **Order B** (GW02, 200 shares) — only 150 more needed, so 150 of the 200
+1. **Order A** (GW01, 100 shares) fills first: submitted earliest.
+2. **Order B** (GW02, 200 shares), only 150 more needed, so 150 of the 200
    fills, leaving 50 shares of Order B resting.
-3. **Order C** (GW03) — gets nothing this time; it was last in queue.
+3. **Order C** (GW03): gets nothing this time; it was last in queue.
 
 The result:
 
@@ -137,7 +137,7 @@ The result:
 
 This is why being early matters: all else being equal, the first order in
 queue has an advantage. This creates an incentive for market participants to
-submit orders quickly — one driver of the speed race in modern markets.
+submit orders quickly: one driver of the speed race in modern markets.
 
 
 
@@ -161,14 +161,14 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=LIMIT|QTY=100|PRICE=150.00
 **Engine processing:**
 
 1. Incoming order hits the matching engine via ZeroMQ PUSH socket.
-2. Engine checks: is there a resting bid at or above $150.00? Yes — GW01 at $150.00.
+2. Engine checks: is there a resting bid at or above $150.00? Yes: GW01 at $150.00.
 3. Trade price is the **resting order's price** ($150.00) because it was first.
 4. Engine generates a `trade.executed` event:
    - buyer: GW01, qty: 100, price: 150.00
    - seller: GW02, qty: 100, price: 150.00
 5. Both orders are fully filled and removed from visible bid/ask levels.
 6. Engine publishes `order.fill.GW01` and `order.fill.GW02` to both gateways.
-7. Engine publishes a `book.AAPL` snapshot — that bid level is now gone.
+7. Engine publishes a `book.AAPL` snapshot: that bid level is now gone.
 8. Clearing process receives `trade.executed` and updates both traders' P&L.
 
 **Result:**
@@ -201,7 +201,7 @@ is important for understanding order strategy.
 
 You don't have to infer maker/taker from order history, either: every
 `order.fill` event carries a `liquidity_flag` (`MAKER` or `TAKER`, and
-`AUCTION` for both sides of an auction uncross) stating it directly, on ALF, REST/WebSocket, and the drop-copy feed alike — see
+`AUCTION` for both sides of an auction uncross) stating it directly, on ALF, REST/WebSocket, and the drop-copy feed alike: see
 [Your First Trade, Step 6](../../quick-start/part-1-see-it-run/030-your-first-trade.md#step-6-read-the-fill-confirmation)
 for it in action.
 
@@ -224,7 +224,7 @@ for it in action.
 
 
 
-## Implementation Note: Tick Prices
+## Implementation note: tick prices
 
 EduMatcher stores prices internally as integer ticks (not floating-point decimals).
 That means priority, comparisons, and level aggregation are exact in engine code.

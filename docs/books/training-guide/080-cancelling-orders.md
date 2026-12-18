@@ -20,7 +20,7 @@ state, inspecting resting orders, and managing the order lifecycle.
 
  
 
-## Exercise 1: Cancel a Resting Order
+## Exercise 1: Cancel a resting order
 
 Place an order and then cancel it:
 
@@ -46,7 +46,7 @@ was acted on and which cancel request completed.
 
  
 
-## Exercise 2: Cancel a Partially Filled Order
+## Exercise 2: Cancel a partially filled order
 
 You need an order that fills only in part, so control what is on offer. From the
 operator console clear AAPL (stop any `pm-mm-bot` quoting it), and have
@@ -71,7 +71,7 @@ operator console clear AAPL (stop any `pm-mm-bot` quoting it), and have
 
 Expected: `CANCELLED <order_id> rtag=CXL-PARTIAL-001`. The unfilled 700 are gone; the
 300 that filled stay executed. `ORDERS` shows the order as `CANCELLED` with
-`Qty` 1000 and `Rem` 700 — the quantity that was still open when it was
+`Qty` 1000 and `Rem` 700: the quantity that was still open when it was
 cancelled, not the filled part.
 
 :material-checkbox-blank-outline: **Checkpoint:** cancel succeeds; filled qty preserved.
@@ -119,7 +119,7 @@ debugging one specific order lifecycle.
 
  
 
-## Exercise 4: Cancel a Non-Existent Order
+## Exercise 4: Cancel a non-existent order
 
 ```
 [TRADER01]> CANCEL|ID=DOES_NOT_EXIST|RTAG=CXL-MISSING-001
@@ -133,7 +133,7 @@ Expected: rejection, shown in the console as
 
  
 
-## Exercise 5: Cancel Another Gateway's Order
+## Exercise 5: Cancel another gateway's order
 
 `TRADER02` has nothing resting (its sell filled in Exercise 2), so give it an
 order, and note the order ID it is acknowledged with:
@@ -148,14 +148,14 @@ Now try cancelling it from `TRADER01`:
 [TRADER01]> CANCEL|ID=<trader02_order_id>|RTAG=CXL-NOTOWNER-001
 ```
 
-Expected: rejection — you can only cancel your own orders:
+Expected: rejection: you can only cancel your own orders:
 `code=NOT_OWNER  Cannot cancel an order owned by another gateway`.
 
 :material-checkbox-blank-outline: **Checkpoint:** cross-gateway cancel rejected.
 
  
 
-## Exercise 6: Admin Kill Switch
+## Exercise 6: Admin kill switch
 
 From the admin gateway, cancel all orders for a specific gateway:
 
@@ -163,12 +163,12 @@ From the admin gateway, cancel all orders for a specific gateway:
 [GW_ADMIN|ADMIN]> KILL|GW=TRADER01
 ```
 
-The console reports `KILL OK  TRADER01  orders=<n>  quotes=<n>` — the number of
-orders and of market-maker quote legs cancelled — and each cancelled order
+The console reports `KILL OK  TRADER01  orders=<n>  quotes=<n>`, the number of
+orders and of market-maker quote legs cancelled, and each cancelled order
 appears on `TRADER01`'s console as `CANCELLED <order_id> reason=KILL_SWITCH`.
 `GTC` orders are included: the `MSFT` GTC bid from chapter 06 is among them.
 
-Or cancel all orders for a specific symbol across all gateways — here the
+Or cancel all orders for a specific symbol across all gateways: here the
 `TRADER02` offer from Exercise 5:
 
 ```
@@ -183,7 +183,7 @@ a book before an experiment.
 
  
 
-## Order Lifecycle Summary
+## Order lifecycle summary
 
 ```mermaid
 stateDiagram-v2
@@ -198,8 +198,7 @@ stateDiagram-v2
     PARTIAL --> EXPIRED : remainder expires
 ```
 
-`EXPIRED` is the engine ending an order because its time in force ran out —
-a `DAY` order at the close, an `ATO`/`ATC` order after its auction — as
+`EXPIRED` is the engine ending an order because its time in force ran out (a `DAY` order at the close, an `ATO`/`ATC` order after its auction) as
 opposed to `CANCELLED`, which is someone's decision.
 
  

@@ -14,8 +14,9 @@
 
 You need a Linux or macOS computer. On Windows, install WSL 2 and run every
 command in this book in its Linux terminal: the installer and the
-`edumatcher.sh` control script are bash scripts. You also need a web browser
-and an internet connection for the first download of the container images.
+`edumatcher.sh` control script are bash scripts. You also need a web browser,
+an internet connection for the first download, about 4 GB of free disk (the
+container images take about 3 GB) and about 2 GB of free memory.
 
 Check what you already have by typing these in a terminal:
 
@@ -39,7 +40,7 @@ There are two ways in. Both give you the same exchange.
 |---|---|---|
 | You need | Podman or Docker, with Compose | Python 3.14 and `pipx` |
 | Time to a running exchange | one command | a few commands |
-| Browser applications | seven, ready to use | optional, as containers (see below) |
+| Browser applications | eight, ready to use | optional, as containers (see below) |
 | Where `pm-*` commands run | inside the container, after `./edumatcher.sh shell` | in your own terminal |
 | Your data lives in | `~/.edumatcher/data` | `~/.local/share/edumatcher` |
 | Best for | seeing the whole system; classes and demos | learning the processes one by one |
@@ -65,10 +66,29 @@ cd ~/.edumatcher
 prefer to read it first, open the URL in a browser, or download it with
 `curl -fsSLO <the same URL>`, look through it and run `bash install.sh`.)
 
-The installer downloads the latest release into `~/.edumatcher`, pulls eight
-container images (the exchange plus seven browser applications) and starts
-them. The first start takes a few minutes; later starts take seconds. When it
-finishes it prints the addresses of the browser applications.
+The installer downloads the latest release into `~/.edumatcher`, pulls nine
+container images (the exchange plus eight browser applications) and starts
+them. The first start takes a few minutes, depending on your connection;
+later starts take seconds. It finishes by printing the addresses of the
+browser applications:
+
+```text
+✓ Read-only API key resolved from the deployed configuration (port 8081)
+...
+Open:
+  TapeDeck (market display)  http://localhost:8090
+  Log Operator Console       http://localhost:8091
+  Configuration GUI          http://localhost:8092
+  Trading GUI                http://localhost:8093
+  Order Book Viewer          http://localhost:8094
+  Operator Dashboard         http://localhost:8095
+  Clearing GUI               http://localhost:8096
+  Audit GUI (ADMIN)          http://localhost:8097
+  REST API docs              http://localhost:8080/docs
+```
+
+Every command in the rest of this chapter is run from `~/.edumatcher`. If you
+open a new terminal window, `cd ~/.edumatcher` first.
 
 `./edumatcher.sh` is your control panel for this installation. You only need
 a handful of its commands:
@@ -89,9 +109,9 @@ Open these addresses on the same computer:
 
 | Address | Application | What you should see |
 |---|---|---|
-| <http://localhost:8090> | **TapeDeck** — the market display | Ten symbols (`AAPL`, `MSFT`, `TSLA`, …) with bid and ask prices |
+| <http://localhost:8090> | **TapeDeck**: the market display | Ten symbols (`AAPL`, `MSFT`, `TSLA`, …) with bid and ask prices |
 | <http://localhost:8094> | **Order Book Viewer** | One symbol's full book; press `s` to switch symbol |
-| <http://localhost:8093> | **Trading GUI** | A login screen — you will use it in [The Browser Applications](040-the-browser-applications.md) |
+| <http://localhost:8093> | **Trading GUI** | A login screen: you will use it in [The Browser Applications](040-the-browser-applications.md) |
 | <http://localhost:8091> | **Log Operator Console** | The operational log of every process |
 | <http://localhost:8095> | **Operator Dashboard** | Every process HEALTHY and the exchange OPERATIONAL |
 | <http://localhost:8092> | **Configuration GUI** | A form-based editor for exchange configurations |
@@ -103,6 +123,23 @@ Then confirm that the exchange itself is healthy:
 
 ```bash
 ./edumatcher.sh status
+```
+
+It lists the nine containers (`Up …`) and then the exchange's own process
+table, one row per process:
+
+```text
+- Exchange process table:
+pm-opctl profile: mm-demo
+data directory: /data
+  Process                            PID   Uptime  RSS(MB)  Status          Details
+----------------------------------------------------------------------------------------------
+✅ log                                 17    00:00     44.2  running         tcp connect to 127.0.0.1:5600 ok
+✅ monitor                             23    00:00     48.3  running         healthcheck passed
+...
+✅ engine                              46    00:00     48.3  running         tcp connect to 127.0.0.1:5555 ok
+...
+✅ mm-bot                              66    00:00     44.4  running         no healthcheck or tcp check configured
 ```
 
 Every process in the table should show `running`. If a container is missing
@@ -120,7 +157,7 @@ or a page does not open, see
 
 One container runs the exchange: the engine and about fifteen supporting
 processes (sixteen in all, including the market-maker bot), started in the right order by the process manager `pm-opctl-cli`.
-Six more containers run the browser applications. They share a private
+Eight more containers run the browser applications. They share a private
 network, which is why nothing asked you for an address. The bundled
 configuration is called `s10-basic`: ten symbols, four participants
 (`TRADER01`, `TRADER02`, `MM01` and the operator `OPS01`) and no trading-day
@@ -145,7 +182,7 @@ pm-config-show          # what the running exchange is configured with
 ```
 
 Leave the shell with `exit` or `Ctrl-D`. You can open as many as you like, one
-per terminal window — the next chapter uses two.
+per terminal window; the next chapter uses two.
 
 ## Route 2: the Python package
 
@@ -199,8 +236,7 @@ pm-opctl-cli list       # one line per process, with its health
 ```
 
 `pm-opctl-cli stop` stops them all again. The next chapter also shows how to
-start just the two or three processes a first trade needs, one terminal each —
-the slow way, and the best way to see what every process does.
+start just the two or three processes a first trade needs, one terminal each: the slow way, and the best way to see what every process does.
 
 !!! note "Browser applications on the Python route"
     The browser applications are web projects of their own and are not part
@@ -218,10 +254,29 @@ the slow way, and the best way to see what every process does.
     chapter [Installation](../../operator-setup/part-1-install-and-deploy/010-installation.md#web-applications-with-a-pipx-exchange)
     explains what it sets up and what to check if a GUI stays empty.
 
+## What is in your installation folder
+
+Everything the installer wrote is in `~/.edumatcher` (`ls -a` shows the
+hidden files):
+
+| File or folder | What it is | Will you touch it? |
+|---|---|---|
+| `edumatcher.sh` | The control script: `start`, `stop`, `status`, `shell`, `config`, … | Every day |
+| `.env` | The settings of this installation: release (`EM_VERSION`), configuration (`EM_CONFIG`), process profile (`EM_PROFILE`), ports, time zone. Each line has a comment | Sometimes; changes apply at the next `./edumatcher.sh restart` |
+| `.env.example` | The installer's original `.env`, for comparison | No |
+| `compose.yaml`, `compose.zmq.yaml` | The container definitions, read by Podman or Docker | No |
+| `config/` | Empty until you run a configuration of your own; then it holds that file as `engine_config.yaml` (see [Your Own Configuration](../part-2-next-steps/020-your-own-configuration.md)) | Through `./edumatcher.sh config` |
+| `data/` | Everything the exchange records; see below | Read only |
+
+The **process profile** in `.env` chooses which `pm-*` processes the
+container starts: `mm-demo` (the default) is the full set plus the
+market-maker bot, `default` the full set without it. The next chapter
+switches between the two.
+
 ## Where your data lives
 
-Everything the exchange produces — order books saved between sessions,
-statistics, profit-and-loss records, the audit trail, logs — is an ordinary
+Everything the exchange produces (order books saved between sessions,
+statistics, profit-and-loss records, the audit trail, logs) is an ordinary
 file in one data directory:
 
 | Route | Data directory |
@@ -230,6 +285,21 @@ file in one data directory:
 | Python package | `~/.local/share/edumatcher`, or `$EDUMATCHER_DATA_DIR` if set |
 
 The deployed configuration is inside it, at `ref_data/engine_config.json`.
+These are the files you will meet first:
+
+| In the data directory | Written by | Holds |
+|---|---|---|
+| `ref_data/engine_config.yaml`, `engine_config.json` | deployment | The configuration the exchange runs: your YAML and its compiled copy |
+| `stats.db` | `pm-stats` | Every trade and the daily open, high, low, close and volume (`pm-stats-cli`) |
+| `clearing.db` | `pm-clearing` | Positions and profit or loss per participant (`pm-clearing-cli`) |
+| `audit.log`, `audit/` | `pm-audit` | Every message of the day, and earlier days compressed (`pm-audit-cli`) |
+| `log.db` | `pm-log-srv` | The operational log of every process (`pm-log-cli`, the Log Operator Console) |
+| `metrics.db` | `pm-monitor` | The health history behind the Operator Dashboard |
+| `gtc_orders.json`, `book_stats.json` | `pm-engine` | Orders saved between runs and each symbol's last prices |
+| `emo/` | `pm-opctl-cli` | Each process's own start-up output (`<name>.log`) and process ID |
+
+The `.db` files are ordinary SQLite databases; the commands in brackets read
+them for you. Never edit them while the exchange is running.
 
 !!! note "Why the two routes use different directories"
     The Python code picks the directory the same way on both routes; the

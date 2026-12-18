@@ -1,16 +1,16 @@
 # How to Use This Book
 
 Welcome to EduMatcher. This Quick Start Guide takes you from nothing to a
-running exchange, a trade you made yourself and a clear idea of where to go
-next. Part I takes about an hour; Part II is another one to two hours, so
-plan two sittings.
+running exchange, a trade you made yourself, a market full of AI traders to
+watch and trade in, and a clear idea of where to go next. Part I takes about
+an hour; Part II is another two hours, so plan two sittings.
 
 | | |
 |---|---|
 | **Who it is for** | Anyone new to EduMatcher: students, instructors trying the system, developers |
-| **What you need** | A Linux or macOS computer (on Windows, a WSL 2 Linux terminal) with Podman or Docker, or with Python 3.14 and `pipx`; a web browser; and a terminal |
-| **What you do not need** | Any finance background, Python knowledge or a copy of the source code |
-| **Time** | About 15 minutes to a running exchange, about an hour to finish Part I, one to two more hours for Part II |
+| **What you need** | A Linux or macOS computer (on Windows, a WSL 2 Linux terminal) with Podman or Docker, or with Python 3.14 and `pipx`; a web browser; a terminal; about 4 GB of free disk and 2 GB of free memory; an internet connection for the first download |
+| **What you do not need** | Any finance background, Python knowledge, programming experience or a copy of the source code |
+| **Time** | About 15 minutes to a running exchange, about an hour to finish Part I, about two more hours for Part II |
 
 ## What you will be able to do
 
@@ -21,20 +21,23 @@ After this book you can:
 3. put an order into an order book, see it rest, match it, cancel and amend
    orders, and read your position and profit or loss;
 4. run the exchange through a trading day with an opening and a closing phase;
-5. write, check and deploy a configuration of your own;
-6. pick the book that matches what you want to do next.
+5. start the AI market simulation, watch a trading day and trade in it;
+6. write, check and deploy a configuration of your own;
+7. find help, and report a problem when something is wrong;
+8. pick the book that matches what you want to do next.
 
 ## How the book is organized
 
 | Part | Chapters | What you get |
 |---|---|---|
 | **I. See it run** | What EduMatcher Is; Install and Start; Your First Trade; The Browser Applications | A running exchange and your first trades |
-| **II. Next steps** | Run a Trading Session; Your Own Configuration; Choose Your Next Book | A full session, your own venue, a route onward |
-| **Appendices** | When Something Does Not Work; FAQ; Quick Glossary | Help when you are stuck, and the words you need |
+| **II. Next steps** | Run a Trading Session; A Market That Trades Itself; Your Own Configuration; Choose Your Next Book | A full session, a busy simulated market, your own venue, a route onward |
+| **Appendices** | When Something Does Not Work; FAQ; Quick Glossary | Help when you are stuck, how to report a problem, and the words you need |
 
 Each chapter starts with what it will teach you and ends with a checkpoint or
-a short list of where to read more. Nothing in a later chapter is needed to
-finish an earlier one.
+a short list of where to read more. Read the chapters in order: each one
+builds on the installation and the words of the chapters before it, and
+nothing in a later chapter is needed to finish an earlier one.
 
 !!! tip "New to exchanges altogether?"
     Read [How an Exchange Works](../../../how-exchange-works.md) first, or
@@ -44,7 +47,7 @@ finish an earlier one.
 
 ## The EduMatcher library
 
-This guide is one of twelve books. You do not have to read them all — most
+This guide is one of twelve books. You do not have to read them all; most
 people read this one, then one or two others that match their role.
 
 ```mermaid
@@ -89,7 +92,7 @@ flowchart TD
 | **Protocols and Clients** | connect your own program to the exchange | client and tool developers |
 | **Architecture and Developer Guide** | understand or change how EduMatcher is built | contributors |
 | **Reference Manual** | look up one command, option, configuration field or term | everyone, mid-task |
-| **AI Traders and Market Simulation** | run a simulated market — AI traders, hidden values, news — for a class, for days or weeks | instructors, curious students |
+| **AI Traders and Market Simulation** | run a simulated market (AI traders, hidden values, news) for a class, for days or weeks | instructors, curious students |
 
 [Choose Your Next Book](../part-2-next-steps/030-choose-your-book.md) at the
 end of this guide gives a reading path for each role.
@@ -107,3 +110,22 @@ end of this guide gives a reading path for each role.
   some spacing will differ on your machine.
 - `!!! tip`, `!!! note` and `!!! warning` boxes hold advice you can skip on a
   first reading; **Checkpoint** paragraphs tell you how to know a step worked.
+- `~/.edumatcher` means the folder `.edumatcher` in your home directory
+  (`~` is short for your home directory, for example `/home/anna` or
+  `/Users/anna`).
+- Every command and output in this book was run on a fresh installation of
+  release 0.92.0. If something differs on yours, see
+  [When Something Does Not Work](../90-backmatter/020-when-something-does-not-work.md),
+  which also says how to report it.
+
+## Where to get help
+
+- This book's [When Something Does Not Work](../90-backmatter/020-when-something-does-not-work.md)
+  and [FAQ](../90-backmatter/010-faq.md) answer most first-day questions.
+- `pm-help` lists every command; `pm-help <command>` shows its manual page.
+- The whole library is online at <https://johan162.github.io/EduMatcher/>,
+  with a search box, and as PDF and EPUB downloads from the same page.
+- Bugs, wrong documentation and questions go to the project's GitHub issues,
+  <https://github.com/johan162/EduMatcher/issues>;
+  [Reporting a problem](../90-backmatter/020-when-something-does-not-work.md#reporting-a-problem)
+  says what to include.

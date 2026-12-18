@@ -16,7 +16,7 @@
 
 
 
-## Overview — Statistics Architecture
+## Overview: statistics architecture
 
 EduMatcher has a two-part statistics system:
 
@@ -34,10 +34,10 @@ This split keeps the recorder separate from the query interface, so you can:
 
 
 
-## Dates and Timestamps — read this first
+## Dates and Timestamps: read this first
 
 Every date question in `stats.db` has two possible answers, and mixing them up
-is the easiest way to produce a report that is quietly wrong. The database
+is the easiest way to produce a report that is wrong without any warning. The database
 uses two distinct concepts:
 
 | Concept | Where it appears | What it is |
@@ -47,7 +47,7 @@ uses two distinct concepts:
 
 The trading date is deliberately *not* the UTC date. An exchange's daily
 rollup has to align to the calendar day its participants actually traded. A
-session that runs into the evening — or any session that straddles 00:00 UTC —
+session that runs into the evening (or any session that straddles 00:00 UTC)
 would otherwise be split across two `date` values, and the daily summary would
 no longer describe a single trading session.
 
@@ -62,7 +62,7 @@ locale:
 
 `pm-stats` reads `locale.session_timezone` from the compiled config and
 writes that value into the database's `stats_meta` table, and every
-reader — `pm-stats-cli`, `pm-ticker`, `pm-viewer`, the API Gateway — picks it up
+reader (`pm-stats-cli`, `pm-ticker`, `pm-viewer`, the API Gateway) picks it up
 from there.
 **Readers need no timezone configuration at all**, and cannot disagree with the
 recorder about which trading day a `--date` refers to:
@@ -92,7 +92,7 @@ Two guardrails back this up:
     `locale.session_timezone` from the same compiled config, for
     `trade_events.trade_date`. Since both recorders read one config, they
     cannot disagree with each other unless the config changes between
-    restarts — if `daily_stats.volume` ever fails to reconcile against
+    restarts, if `daily_stats.volume` ever fails to reconcile against
     `gateway_daily_summary.traded_qty`, redeploy a consistent config and
     restart both.
 
@@ -124,7 +124,7 @@ $ sqlite3 data/stats.db "PRAGMA user_version"
 ```
 
 The version is bumped both when the table definitions change and when the
-*meaning* of stored values changes — version 2 introduced the distinct combo,
+*meaning* of stored values changes: version 2 introduced the distinct combo,
 OCO and quote `event_type` values, which the DDL alone cannot express, and
 version 3 added `feed_gaps` and widened `trade_log`'s primary key, and
 version 4 moved prices from REAL display money to INTEGER ticks (except
@@ -180,7 +180,7 @@ inclusive: `--to 2026-06-14T16:30:00` includes a trade at exactly
 
 
 
-## Data Folder Location
+## Data folder location
 
 The location where `pm-stats` writes `data/stats.db` depends on how EduMatcher is installed:
 
@@ -195,7 +195,7 @@ The location where `pm-stats` writes `data/stats.db` depends on how EduMatcher i
 export EDUMATCHER_DATA_DIR="$HOME/.local/share/edumatcher"
 ```
 
-Then every `pm-*` command — including `pm-stats` and `pm-stats-cli` — will use that location automatically:
+Then every `pm-*` command (including `pm-stats` and `pm-stats-cli`) will use that location automatically:
 
 ```bash
 # Uses $EDUMATCHER_DATA_DIR/stats.db
@@ -241,7 +241,7 @@ See [Processes — Environment variables](../../reference-manual/part-1-command-
 
 
 
-## Prices Are Stored As Integer Ticks
+## Prices are stored as integer ticks
 
 **The single most important thing to know about this database: the price
 columns (with one exception, `order_events`, below) do not contain money.** They
@@ -264,7 +264,7 @@ Same row. `pm-stats-cli` and the API convert for you; raw SQL does not.
 
 ### The conversion rule
 
-Every table holding prices carries a `tick_decimals` column — the number of
+Every table holding prices carries a `tick_decimals` column: the number of
 decimal places that symbol prices to. Divide by ten to that power:
 
 ```text
@@ -290,7 +290,7 @@ SELECT symbol, price / 100.0 FROM trade_log;
 The engine matches in integer ticks and converts to a float only to publish.
 `pm-stats` converts straight back at ingest, so the number stored is the exact
 number the engine matched on. Nothing rounds, and a day's turnover is an
-integer sum that cannot drift however many fills it spans — where a float sum
+integer sum that cannot drift however many fills it spans, where a float sum
 would differ in its last digits depending on the order the trades were added.
 
 This also lets `daily_stats` reconcile *exactly* against `pm-clearing`, which
@@ -303,17 +303,17 @@ stores its own archive the same way (see
 |--------|------|-----|
 | `daily_stats.vwap` | REAL | `turnover / volume` is a ratio and rarely lands on a tick. Both inputs are stored exactly beside it, so compute it yourself when you need full precision. |
 | `price_snapshots.mid_price` | REAL | The midpoint of two adjacent ticks is a *half* tick, which no integer can hold. `best_bid` and `best_ask` beside it are exact. |
-| index `level`, `aggregate_cap`, `divisor` | REAL | An index level is a computed, dimensionless number, not a price on a tick grid — there is no tick size to express it in. |
+| index `level`, `aggregate_cap`, `divisor` | REAL | An index level is a computed, dimensionless number, not a price on a tick grid: there is no tick size to express it in. |
 | `order_events.price`, `order_events.fill_price` | REAL | Stored exactly as the engine published them on the private order events: **display money**, with no `tick_decimals` column. Do not divide them. |
 
 `vwap` and `mid_price` are still **in ticks**, not in money, so they convert
-with the same rule. Index levels and the `order_events` prices are neither —
+with the same rule. Index levels and the `order_events` prices are neither:
 they are already the number you want.
 
-### `turnover` — stored in ticks, converted like a price
+### `turnover`: stored in ticks, converted like a price
 
 `turnover` is `sum(price_ticks × quantity)`. Dividing by the tick scale gives
-`sum(price_money × quantity)` — the money notional, exactly:
+`sum(price_money × quantity)`: the money notional, exactly:
 
 ```text
 notional in money = turnover / 10^tick_decimals
@@ -324,8 +324,8 @@ self-consistent in whichever unit you are reading:
 
 | | `turnover` | `volume` | `vwap` | `turnover / volume` |
 |---|---|---|---|---|
-| Raw SQL (ticks) | `460000` | `40` | `11500.0` | `11500.0` = `vwap` ✔ |
-| `pm-stats-cli` (money) | `4600.0` | `40` | `115.0` | `115.0` = `vwap` ✔ |
+| Raw SQL (ticks) | `460000` | `40` | `11500.0` | `11500.0` = `vwap` |
+| `pm-stats-cli` (money) | `4600.0` | `40` | `115.0` | `115.0` = `vwap` |
 
 ### What this means for exported data
 
@@ -350,7 +350,7 @@ than for equality.
 
 
 
-## The Statistics Database Schema
+## The statistics database schema
 
 All statistics are stored in `data/stats.db`, a SQLite 3 database with seven data
 tables, an instrument reference table, and a metadata table.
@@ -363,24 +363,24 @@ Which tiebreaker depends on the table:
 
 | Table | Cursor tiebreaker | Stable across `VACUUM`? |
 |-------|-------------------|-------------------------|
-| `order_events` | `seq` — a real `INTEGER PRIMARY KEY AUTOINCREMENT` column | Yes |
-| `daily_stats` | `symbol` (with `date`) — real columns | Yes |
-| `index_daily_stats` | `index_id` (with `date`) — real columns | Yes |
+| `order_events` | `seq`: a real `INTEGER PRIMARY KEY AUTOINCREMENT` column | Yes |
+| `daily_stats` | `symbol` (with `date`): real columns | Yes |
+| `index_daily_stats` | `index_id` (with `date`): real columns | Yes |
 | `trade_log` | SQLite's implicit `rowid` | **Not guaranteed** |
 | `price_snapshots` | SQLite's implicit `rowid` | **Not guaranteed** |
 | `index_level_snapshots` | SQLite's implicit `rowid` | **Not guaranteed** |
 
 The last three have composite primary keys rather than an explicit `INTEGER
 PRIMARY KEY`, so SQLite is free to renumber their `rowid`s during a `VACUUM`.
-In practice it usually does not — SQLite 3.37 leaves them untouched in the
-straightforward case — but the documentation only says it *may*, so nothing
+In practice it usually does not (SQLite 3.37 leaves them untouched in the
+straightforward case) but the documentation only says it *may*, so nothing
 should depend on it.
 
 !!! warning "Do not hold a cursor across a `VACUUM`"
     A `VACUUM` between fetching one page and requesting the next can, on those
     three tables, make the cursor's `rowid` refer to a different row. The
-    damage is bounded — `ts` is the primary sort and `rowid` only breaks ties —
-    so at worst you skip or repeat rows *sharing a single timestamp*. It will
+    damage is bounded (`ts` is the primary sort and `rowid` only breaks ties)
+so at worst you skip or repeat rows *sharing a single timestamp*. It will
     not error.
 
     This matters for the retention procedure below, which ends in a `VACUUM`.
@@ -398,16 +398,16 @@ rather than requiring outside knowledge to interpret.
 | `symbol` | TEXT | Instrument ticker |
 | `tick_decimals` | INTEGER | Decimal places a price trades in; 1 tick = `10^-tick_decimals` |
 | `tick_size` | REAL | The tick as a number, e.g. `0.01`. Derivable from `tick_decimals`, stored so a BI tool can join without arithmetic |
-| `currency` | TEXT | **Reserved for future use — always NULL.** See below |
+| `currency` | TEXT | **Reserved for future use: always NULL.** See below |
 | `source` | TEXT | `config` (authoritative, from engine `symbol_meta`) or `observed` (inferred from a message) |
 | `updated_ts` | TEXT | When the row was last written |
 
 Two sources populate it, and **config wins**:
 
-- **`config`** — the engine's `symbol_meta.tick_size`, received in the startup
+- **`config`**: the engine's `symbol_meta.tick_size`, received in the startup
   `system.symbols` response. Authoritative, and covers symbols that never
   trade and would otherwise never appear.
-- **`observed`** — the `tick_decimals` on a trade or book message, for a
+- **`observed`**: the `tick_decimals` on a trade or book message, for a
   symbol that has no config entry. Best effort: a message only reveals the
   scale *that message* was produced at, so it never overwrites a `config` row.
 
@@ -425,7 +425,7 @@ NEWCO  | 3             | 0.001     |          | observed | 2026-06-14T09:11:40.8
     conversion happens anywhere, and `index_daily_stats.aggregate_cap` sums
     across whatever the constituents happen to be priced in. The column is
     present and always `NULL` so that a consumer can see the field is
-    *absent* rather than assume a currency — and so introducing a currency
+    *absent* rather than assume a currency, and so introducing a currency
     model later does not require migrating the reference table.
 
     Do not write to it, and do not infer a currency from its emptiness.
@@ -450,7 +450,7 @@ it can be checked before any query is attempted.
 
 Aggregated OHLCV (open, high, low, close, volume) and related metrics for each symbol per trading day.
 
-**Primary key**: `(date, symbol)` — one row per symbol per trading day, upserted as trades arrive.
+**Primary key**: `(date, symbol)`: one row per symbol per trading day, upserted as trades arrive.
 
 | Column                | Type    | Null? | Description                                                       |
 |-----------------------|---------|-------|-------------------------------------------------------------------|
@@ -462,7 +462,7 @@ Aggregated OHLCV (open, high, low, close, volume) and related metrics for each s
 | `close_price`         | INTEGER | yes   | Last trade price, **in ticks**                                    |
 | `volume`              | INTEGER | no    | Total traded quantity; `0` if the day had no trades               |
 | `trade_count`         | INTEGER | no    | Number of trades; `0` if the day had no trades                    |
-| `turnover`            | INTEGER | no    | `sum(price_ticks × quantity)` — exact. Divide by `10^tick_decimals` for money notional |
+| `turnover`            | INTEGER | no    | `sum(price_ticks × quantity)`: exact. Divide by `10^tick_decimals` for money notional |
 | `vwap`                | REAL    | yes   | Volume-weighted average price **in ticks**. Derived (`turnover / volume`), so REAL |
 | `open_bid`            | INTEGER | yes   | Best bid at first book update of the day, **in ticks**            |
 | `open_ask`            | INTEGER | yes   | Best ask at first book update of the day, **in ticks**            |
@@ -480,7 +480,7 @@ Aggregated OHLCV (open, high, low, close, volume) and related metrics for each s
     marker indicating that an adjustment event occurred. A multi-day series
     that spans a corporate action is therefore discontinuous, and returns
     computed across it will be wrong. `pm-index` maintains the corporate-action
-    audit record — see [Market Index](070-market-index.md).
+    audit record: see [Market Index](070-market-index.md).
 
 ### `price_snapshots`
 
@@ -493,7 +493,7 @@ Intraday mid-price, bid/ask, and percentage-change history, recorded at most onc
 |--------------|------|-------|---------------------------------------------------------------------------------|
 | `ts`         | TEXT | no    | ISO-8601 UTC instant, **second** precision, e.g. `2026-06-14T09:00:00+00:00`     |
 | `symbol`     | TEXT | no    | Instrument ticker                                                               |
-| `mid_price`  | REAL | yes   | Midpoint **in ticks**; REAL because a midpoint can be a half tick. See the fallback chain below — **not always a true mid** |
+| `mid_price`  | REAL | yes   | Midpoint **in ticks**; REAL because a midpoint can be a half tick. See the fallback chain below: **not always a true mid** |
 | `best_bid`   | INTEGER | yes | Best bid at snapshot time **in ticks**; null if the bid side was empty          |
 | `best_ask`   | INTEGER | yes | Best ask at snapshot time **in ticks**; null if the ask side was empty          |
 | `pct_change` | REAL | yes   | Percentage change of `mid_price` from the previous persisted row (`1.25` means +1.25 %); a percentage, never converted |
@@ -503,7 +503,7 @@ Intraday mid-price, bid/ask, and percentage-change history, recorded at most onc
 
 | Book state | `mid_price` |
 |------------|-------------|
-| Both sides present | `(best_bid + best_ask) / 2`, in ticks — may be a half tick |
+| Both sides present | `(best_bid + best_ask) / 2`, in ticks: may be a half tick |
 | Bid only | `best_bid` |
 | Ask only | `best_ask` |
 | Neither, but a last trade exists | `last_price` |
@@ -519,12 +519,12 @@ Intraday mid-price, bid/ask, and percentage-change history, recorded at most onc
 
     Related: `pct_change` always compares against the immediately preceding
     persisted row. If that row's `mid_price` was null, it becomes the baseline
-    and the next row's `pct_change` is null too — a percentage never silently
+    and the next row's `pct_change` is null too: a percentage never silently
     spans more than one interval.
 
 ### `trade_log`
 
-Append-only record of every matched trade — no aggregation, one row per trade.
+Append-only record of every matched trade: no aggregation, one row per trade.
 
 **Primary key**: `trade_id`. Inserts are `OR IGNORE`, so a repeated delivery
 of the same durable trade is deduplicated regardless of its delivery timestamp.
@@ -540,7 +540,7 @@ of the same durable trade is deduplicated regardless of its delivery timestamp.
 | `ts`              | TEXT    | no    | ISO-8601 UTC instant, **millisecond** precision. This is the **engine's** trade timestamp |
 | `trade_id`        | TEXT (PK) | no  | Durable engine trade id, formatted as `run_seq-counter`               |
 | `symbol`          | TEXT    | no    | Instrument ticker                                                    |
-| `price`           | INTEGER | no    | Execution price, **in ticks** — divide by `10^tick_decimals`         |
+| `price`           | INTEGER | no    | Execution price, **in ticks**: divide by `10^tick_decimals`         |
 | `quantity`        | INTEGER | no    | Matched quantity                                                     |
 | `tick_decimals`   | INTEGER | no    | Decimal scale for `price`                                            |
 | `buy_gateway_id`  | TEXT    | yes   | Gateway that submitted the buy order                                 |
@@ -559,7 +559,7 @@ of the same durable trade is deduplicated regardless of its delivery timestamp.
 |-------|---------|
 | `BUY` | An incoming buy order swept resting sell liquidity |
 | `SELL` | An incoming sell order swept resting buy liquidity |
-| `AUCTION` | An opening or closing uncross print — both sides were resting, so there is no true aggressor |
+| `AUCTION` | An opening or closing uncross print: both sides were resting, so there is no true aggressor |
 
 This is what makes trade classification and order-flow imbalance possible, and
 it is also the only way to separate auction prints from continuous ones:
@@ -591,7 +591,7 @@ Messages (including trades) the recorder can prove it never received.
 |-----------------|---------|-----------------------------------------------------------------|
 | `seq`           | INTEGER | Monotonic local sequence                                        |
 | `ts`            | TEXT    | UTC instant the gap was detected: the trade's timestamp for a trade-id gap, the receipt time for a publisher-sequence gap |
-| `stream`        | TEXT    | Which topic the gap was detected on — `trade.executed` or any other subscribed topic (e.g. `book.AAPL`) |
+| `stream`        | TEXT    | Which topic the gap was detected on: `trade.executed` or any other subscribed topic (e.g. `book.AAPL`) |
 | `source`        | TEXT    | Which check found it, and so which counter the ids are in: `publisher_seq` (the per-topic publisher sequence), `trade_id` (the engine trade-id suffix, `trade.executed` only) or `run_end` (the run's last trade id on `system.eod` against the last one received; `received_id` is one past the run's last trade) |
 | `expected_id`   | INTEGER | The counter value expected next                                 |
 | `received_id`   | INTEGER | The counter value that actually arrived                         |
@@ -610,7 +610,7 @@ Detection works two ways, and both write here:
 
 | Source | Mechanism | Covers |
 |--------|-----------|--------|
-| Publisher sequence | Every published message carries a per-topic monotonic counter in a third ZeroMQ frame; a jump means messages were dropped | **Every subscribed stream** — `trade.executed`, `book.*`, `order.*`, `combo.*`, `oco.*`, `quote.*`, `index.update` |
+| Publisher sequence | Every published message carries a per-topic monotonic counter in a third ZeroMQ frame; a jump means messages were dropped | **Every subscribed stream**: `trade.executed`, `book.*`, `order.*`, `combo.*`, `oco.*`, `quote.*`, `index.update` |
 | Engine trade id | The suffix of the durable trade id is monotonic within a run, so a jump is independent evidence | `trade.executed` only |
 
 The two overlap on trades deliberately: the trade-id check still catches loss
@@ -631,7 +631,7 @@ still growing when the receive queue is full is what precedes a gap.
 !!! note "What an empty `feed_gaps` does and does not prove"
     A sequence counter restarts when its publisher restarts. For trade ids, the
     run-sequence prefix changes on engine restart, so the recorder treats the
-    new prefix as a restart rather than a gap — messages genuinely lost across
+    new prefix as a restart rather than a gap: messages genuinely lost across
     a publisher restart are not detectable.
 
     A topic published by a process that does not stamp sequences is reported
@@ -658,7 +658,7 @@ Append-only order lifecycle history captured from private engine topics. This ta
 |-------------------|---------|----------------------------------------------------------------------------------------------------------------------|
 | `seq`             | INTEGER | Monotonic local sequence assigned by SQLite for stable event ordering                                                |
 | `ts`              | TEXT    | ISO-8601 timestamp (UTC, millisecond precision) when `pm-stats` recorded the event                                   |
-| `event_type`      | TEXT    | Normalized event category — see the full value table below                                                            |
+| `event_type`      | TEXT    | Normalized event category: see the full value table below                                                            |
 | `order_id`        | TEXT    | Order-like identifier; for combo/OCO/quote events this may be `combo_id`, `oco_id`, or `quote_id`                    |
 | `gateway_id`      | TEXT    | Gateway identity that owns the private event                                                                         |
 | `symbol`          | TEXT    | Instrument ticker when present in the event payload; `NOT NULL`, so an empty string when the payload carries none    |
@@ -671,7 +671,7 @@ Append-only order lifecycle history captured from private engine topics. This ta
 | `status`          | TEXT    | Engine status value when present                                                                                     |
 | `fill_price`      | REAL    | Execution price for fill events, in **display money** (not ticks)                                                    |
 | `fill_qty`        | INTEGER | Executed quantity for fill events                                                                                    |
-| `trade_ids`       | TEXT    | FILL only: JSON array of the trade ids the fill executed — one fill can aggregate several trades                    |
+| `trade_ids`       | TEXT    | FILL only: JSON array of the trade ids the fill executed: one fill can aggregate several trades                    |
 | `reason`          | TEXT    | Rejection, cancel, expire, or status reason when provided                                                            |
 | `reject_code`     | TEXT    | The engine's machine-readable rejection class (e.g. `MAX_ORDER_QTY`) on a `*_REJECT` event; null otherwise         |
 | `client_tag`      | TEXT    | Client-supplied order correlation tag when present                                                                   |
@@ -717,15 +717,15 @@ Every `*_REJECT` row keeps the engine's `reject_code` (for example
 Combo, OCO and quote events each carry their own accept / reject / cancel /
 status value rather than a single family name, so a rejected combo is
 distinguishable from an accepted one and `oco.cancelled` is findable as a
-cancellation. Filters are validated against this list — `pm-stats-cli` rejects
+cancellation. Filters are validated against this list: `pm-stats-cli` rejects
 an unknown `--event-type` at parse time and the API returns `400`, rather than
 silently returning an empty page.
 
 !!! note "`UNKNOWN` means the engine did not say"
     Every ack-style payload carries an `accepted` flag, so its absence
     indicates a bug or a corrupted message. When that happens the recorder
-    writes `UNKNOWN` and logs at `ERROR`, rather than defaulting to `REJECT` —
-    recording a rejection the engine never asserted would put a fabricated
+    writes `UNKNOWN` and logs at `ERROR`, rather than defaulting to `REJECT`:
+recording a rejection the engine never asserted would put a fabricated
     fact into the audit trail. If you see `UNKNOWN` rows, check the `pm-stats`
     log for the topic that produced them.
 
@@ -743,29 +743,29 @@ Aggregated daily OHLC (open, high, low, close) for each configured exchange inde
 | `open_level`           | REAL    | Index level at the first update of the day              |
 | `high_level`           | REAL    | Highest index level seen during the day                 |
 | `low_level`            | REAL    | Lowest index level seen during the day                  |
-| `close_level`          | REAL    | Index level at the *most recently received* update — see the finality note below |
-| `close_session_state`  | TEXT    | Session state as of that most recent update (e.g. `CONTINUOUS`, `CLOSED`) — the key to knowing whether `close_level` is final |
+| `close_level`          | REAL    | Index level at the *most recently received* update: see the finality note below |
+| `close_session_state`  | TEXT    | Session state as of that most recent update (e.g. `CONTINUOUS`, `CLOSED`): the key to knowing whether `close_level` is final |
 | `open_aggregate_cap`   | REAL    | Aggregate constituent market cap at the first update, in **display money** |
 | `close_aggregate_cap`  | REAL    | Aggregate constituent market cap at the most recent update, in **display money** |
 | `update_count`         | INTEGER | Number of `index.update` events folded into this day's row |
 
-**Use case**: Daily index trend analysis, comparing index performance across trading dates, spotting days with unusually few updates (a thin `update_count` may indicate a quiet index or a connectivity gap), and — the most common ask — looking up an index's official end-of-day (EOD) closing level for a chosen date.
+**Use case**: Daily index trend analysis, comparing index performance across trading dates, spotting days with unusually few updates (a thin `update_count` may indicate a quiet index or a connectivity gap), and (the most common ask) looking up an index's official end-of-day (EOD) closing level for a chosen date.
 
-**Note**: an index has no independent trades or volume of its own — its level is computed from constituent prices — so this table has no `volume`/`trade_count`/`vwap` columns the way `daily_stats` does.
+**Note**: an index has no independent trades or volume of its own (its level is computed from constituent prices) so this table has no `volume`/`trade_count`/`vwap` columns the way `daily_stats` does.
 
 !!! warning "`close_level` is only final once `close_session_state` is `CLOSED`"
-    `close_level` (and `close_session_state`) are updated on *every* `index.update` tick — they always reflect whatever was most recently received for that date, not necessarily the actual end-of-day print. For any **past** date this is a non-issue: no more updates can arrive for a date that has rolled over, so `close_level` is guaranteed final. But if you query **today's** date while the session is still open, `close_level` is a live "last level so far" that will keep changing intraday, and `close_session_state` will show whatever state the market is currently in (e.g. `CONTINUOUS`), not `CLOSED`.
+    `close_level` (and `close_session_state`) are updated on *every* `index.update` tick: they always reflect whatever was most recently received for that date, not necessarily the actual end-of-day print. For any **past** date this is a non-issue: no more updates can arrive for a date that has rolled over, so `close_level` is guaranteed final. But if you query **today's** date while the session is still open, `close_level` is a live "last level so far" that will keep changing intraday, and `close_session_state` will show whatever state the market is currently in (e.g. `CONTINUOUS`), not `CLOSED`.
 
     To reliably get the true EOD close for a given date:
 
-    - **Simplest**: query a date that has already ended — `close_level` for a prior date is always final.
+    - **Simplest**: query a date that has already ended: `close_level` for a prior date is always final.
     - **To confirm today's row is final**: check that `close_session_state == "CLOSED"`. `pm-index` sets this via a forced publish when the session transitions to `CLOSED`, so once you see it, `close_level` for that date will not change again.
 
     See [Getting the EOD index level for a date](#getting-the-eod-index-level-for-a-date) below for a worked example.
 
 ### `index_level_snapshots`
 
-Time series of every index level update received from `pm-index`, one row per `index.update` event (no additional throttling in `pm-stats` — `pm-index` already rate-limits its own publications via `publish_interval_sec` before it ever sends one).
+Time series of every index level update received from `pm-index`, one row per `index.update` event (no additional throttling in `pm-stats`: `pm-index` already rate-limits its own publications via `publish_interval_sec` before it ever sends one).
 
 **Primary key**: `seq`, the arrival order. Every update is its own row, including several for one index in the same millisecond.
 **Index**: `(index_id, ts)`.
@@ -775,17 +775,17 @@ Time series of every index level update received from `pm-index`, one row per `i
 | `seq`           | INTEGER | Arrival order (primary key)                                          |
 | `ts`            | TEXT | ISO-8601 UTC instant, millisecond precision                            |
 | `index_id`      | TEXT | Index identifier                                                        |
-| `level`         | REAL | Current index level at this update. Dimensionless — an index level is a computed number, not a price, so it is neither in ticks nor in money |
-| `aggregate_cap` | REAL | Aggregate constituent market cap at this update, in **display money** — see the currency note below |
+| `level`         | REAL | Current index level at this update. Dimensionless: an index level is a computed number, not a price, so it is neither in ticks nor in money |
+| `aggregate_cap` | REAL | Aggregate constituent market cap at this update, in **display money**: see the currency note below |
 | `divisor`       | REAL | Index divisor in effect at this update. Dimensionless: `level = aggregate_cap / divisor` |
-| `session_state` | TEXT | Index session state at this update — see the full set below            |
+| `session_state` | TEXT | Index session state at this update: see the full set below            |
 | `day_open`      | REAL | Day's opening level, when known at this update                         |
 | `day_high`      | REAL | Day's high level so far, when known at this update                     |
 | `day_low`       | REAL | Day's low level so far, when known at this update                      |
 
 !!! note "`aggregate_cap` is money, but no currency is recorded"
     Market cap is the one monetary value in `stats.db` that is **not** in
-    ticks — an index spans several instruments, so there is no single tick
+    ticks: an index spans several instruments, so there is no single tick
     grid to express it on, and it is stored as display money in whatever
     currency the constituents are priced in. That currency is not recorded
     anywhere in the database. If your exchange lists in more than one
@@ -805,18 +805,18 @@ takes exactly one of the five values from the engine's session model:
 | `OPENING_AUCTION` | Auction collection before the opening uncross |
 | `CONTINUOUS` | Normal continuous matching |
 | `CLOSING_AUCTION` | Auction collection before the closing uncross |
-| `CLOSED` | Market closed — **the only value that makes `close_level` final** |
+| `CLOSED` | Market closed: **the only value that makes `close_level` final** |
 
 See [Session Scheduling and Auctions](../part-1-open-the-market/030-sessions-and-scheduling.md#session-phases)
 for the full phase model.
 
 **Use case**: Intraday index charting, index-level history queries for `pm-terminal`-style viewers, reconstructing an index's level trajectory over any time window.
 
-**Why this table exists**: `pm-index` also keeps its own append-only JSONL history file (`data/indexes/<id>_history.jsonl`) for corporate-action, delisting, and constituent-change audit records — that file remains the source of truth for those event types and is unaffected by this table. But that file is not indexed and every query against it is a full linear scan, which does not scale as a session runs longer. `index_level_snapshots` exists specifically to give the level time series (the data an index chart needs) a queryable, indexed home, the same way `price_snapshots` already does for instrument prices — it does not replace or duplicate the JSONL file's audit role.
+**Why this table exists**: `pm-index` also keeps its own append-only JSONL history file (`data/indexes/<id>_history.jsonl`) for corporate-action, delisting, and constituent-change audit records, that file remains the source of truth for those event types and is unaffected by this table. But that file is not indexed and every query against it is a full linear scan, which does not scale as a session runs longer. `index_level_snapshots` exists specifically to give the level time series (the data an index chart needs) a queryable, indexed home, the same way `price_snapshots` already does for instrument prices: it does not replace or duplicate the JSONL file's audit role.
 
 
 
-## Running the Statistics Recorder
+## Running the statistics recorder
 
 Start `pm-stats` as a background process after the engine starts:
 
@@ -831,13 +831,13 @@ pm-stats
 `pm-stats` will:
 
 1. Connect as a subscriber to the engine's PUB socket (:5556)
-2. Connect as a second, independent subscriber to `pm-index`'s own PUB socket (:5558 by default) for `index.update` events — `pm-index` binds a separate endpoint from the engine, so this is a distinct ZMQ connection, not an additional topic filter on the engine socket
+2. Connect as a second, independent subscriber to `pm-index`'s own PUB socket (:5558 by default) for `index.update` events: `pm-index` binds a separate endpoint from the engine, so this is a distinct ZMQ connection, not an additional topic filter on the engine socket
 3. Wait briefly for ZMQ subscriptions to propagate, then request the symbol list from the engine via PUSH (:5555); on receipt, request a current book snapshot per symbol so opening bid/ask and initial price rows are captured even before new trading activity
 4. Begin recording trades to `daily_stats` as they execute, detecting and logging any trades that never arrived (see [`feed_gaps`](#feed_gaps))
-5. Write an intraday snapshot on the first book update for a symbol, then at most one per `--snapshot-interval` (default 15 minutes) — a quiet symbol produces none
+5. Write an intraday snapshot on the first book update for a symbol, then at most one per `--snapshot-interval` (default 15 minutes): a quiet symbol produces none
 6. Write trade-by-trade records to `trade_log` immediately
 7. Write private order lifecycle events to `order_events`
-8. Write every received index update to `index_level_snapshots` and upsert the day's rollup into `index_daily_stats` — no exchange indexes configured means no `index.update` traffic and these two tables simply stay empty, which is expected and not an error
+8. Write every received index update to `index_level_snapshots` and upsert the day's rollup into `index_daily_stats`: no exchange indexes configured means no `index.update` traffic and these two tables simply stay empty, which is expected and not an error
 9. At engine shutdown, record the final close bid/ask to `daily_stats`
 10. Answer [`pm-stats-cli health`](#health-recorder-and-database-health) pings on its health socket (`127.0.0.1:5561` by default) for as long as it runs
 
@@ -851,12 +851,12 @@ pm-stats
 | `--keep-order-events-days` | as `--keep-days` | Retention for `order_events` alone, overriding `--keep-days` for them. Fractions are accepted: `0.1` is about 2.4 hours |
 | `--human-gateways`       | none            | Comma-separated glob patterns naming the gateways that are people rather than bots, e.g. `'TRADER*'` |
 | `--keep-human-order-events-days` | as `--keep-order-events-days` | Retention for the order events of `--human-gateways` |
-| `--sql-trace`            | off             | Log executed SQLite statements from the stats writer connection — useful for debugging what `pm-stats` is actually writing |
+| `--sql-trace`            | off             | Log executed SQLite statements from the stats writer connection: useful for debugging what `pm-stats` is actually writing |
 | `--log-level`            | `WARNING`       | Explicit level: `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG`                       |
 | `-v`, `--verbose`        | off             | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`)                                   |
 | `-q`, `--quiet`          | off             | Explicit WARNING log level (the default)                                                       |
 | `--log-target`           | `server`        | Where this process's own operational log records go: `server` (auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file`             | —               | Operational log file path — required when `--log-target file`                          |
+| `--log-file`             | —               | Operational log file path: required when `--log-target file`                          |
 | `--log-failover-timeout` | `30`            | Grace window in seconds before falling back to a local log file once `pm-log-srv` becomes unreachable |
 
 Use `--db` if you want to record into a different location:
@@ -909,7 +909,7 @@ pm-stats --keep-days 30 --keep-order-events-days 0.25 \
          --human-gateways 'TRADER*' --keep-human-order-events-days 7
 ```
 
-Matched gateways are still pruned — just later.
+Matched gateways are still pruned: just later.
 
 ### Exit codes
 
@@ -919,7 +919,7 @@ Matched gateways are still pruned — just later.
 | `1`  | Startup failed, **or** the receive loop terminated unexpectedly and the process stopped recording |
 
 A non-zero exit means data was not being recorded. Supervise `pm-stats` on its
-exit code — a running process is not by itself evidence that recording is
+exit code: a running process is not by itself evidence that recording is
 happening, and the log will carry a `pm-stats stopped recording: …` line.
 
 ### Restarting mid-session
@@ -933,7 +933,7 @@ volume, trade count, VWAP and largest-trade all continue from where they were.
 Two limits worth knowing:
 
 - Anything the engine published **while `pm-stats` was down** was never
-  received and cannot be recovered — ZeroMQ PUB/SUB has no replay. The rollup
+  received and cannot be recovered: ZeroMQ PUB/SUB has no replay. The rollup
   is consistent with what was recorded, not necessarily with what traded.
 - For an index, `update_count` is rebuilt as the number of retained
   `index_level_snapshots` rows for the day.
@@ -943,7 +943,7 @@ Two limits worth knowing:
 Exactly one `pm-stats` process may write to a given `stats.db`, and this is
 **enforced**. Two recorders against one file would each keep their own
 in-memory rollup and overwrite each other's `daily_stats` rows, producing
-figures that describe neither process — so a second one refuses to start:
+figures that describe neither process, so a second one refuses to start:
 
 ```console
 $ pm-stats --db data/stats.db
@@ -959,7 +959,7 @@ knowing:
 - The `.lock` file appears alongside `stats.db`. It holds no data and can be
   deleted when no recorder is running.
 - If `pm-stats` is killed with `SIGKILL`, the operating system releases the
-  lock along with the process — there is no stale lock to clean up by hand.
+  lock along with the process: there is no stale lock to clean up by hand.
 - Readers are unaffected: `pm-stats-cli`, `pm-ticker` and the API Gateway never
   take this lock.
 - Running two recorders deliberately is still fine, as long as each has its
@@ -971,7 +971,7 @@ knowing:
 
 Once `pm-stats` has recorded data, use `pm-stats-cli` to query without SQL.
 
-### Basic Syntax
+### Basic syntax
 
 ```bash
 pm-stats-cli [--db PATH] [--format table|json|csv] [--timezone TZ] COMMAND [options]
@@ -999,16 +999,16 @@ $ pm-stats-cli trades --date 2026-06-14 --limit 200
 ```
 
 Because the warning goes to stderr it never corrupts a redirected CSV or JSON
-payload — but it also means **you will not see it if you redirect both
+payload, but it also means **you will not see it if you redirect both
 streams**. When a count has to be exact, either raise `--limit` beyond the
 expected row count or page through with `--after` until no warning appears.
 
 `--after` takes the cursor verbatim and is available on `daily`, `snapshots`,
 `trades`, `order-events`, `index-daily` and `index-snapshots`.
 
-### Available Commands
+### Available commands
 
-#### `daily` — Daily OHLCV Summary
+#### `daily`: Daily OHLCV Summary
 
 Show daily summary rows from `daily_stats`.
 
@@ -1037,7 +1037,7 @@ pm-stats-cli daily --symbol AAPL --from-date 2026-06-01 --to-date 2026-06-30
 
 !!! important "`daily` returns a single date unless you ask for a range"
     With no date filter at all, `daily` returns rows for the **latest
-    available date only** — `--limit` bounds how many *symbols* come back, not
+    available date only**: `--limit` bounds how many *symbols* come back, not
     how many days. To get history across dates you must pass `--from-date`
     and/or `--to-date`; either bound may be omitted for an open-ended range.
     Range results are ordered oldest first, which is the order a chart plots
@@ -1055,7 +1055,7 @@ date       | symbol | open_price | high_price | low_price | close_price | volume
 Null values render as an **empty cell** in `table` and `csv` output. Only
 `--format json` writes an explicit `null`.
 
-#### `snapshots` — Intraday Price History
+#### `snapshots`: intraday price history
 
 Show periodic price snapshots from `price_snapshots` for one symbol over a time range. The recording interval is set by `pm-stats --snapshot-interval` (default: 15 minutes).
 
@@ -1088,10 +1088,10 @@ ts                        | symbol | mid_price | best_bid | best_ask | pct_chang
 ```
 
 The first row's `pct_change` is empty because there is no previous snapshot to
-compare against (it is also empty when the previous row's `mid_price` was null). Timestamps always carry the `+00:00` offset — copy them
+compare against (it is also empty when the previous row's `mid_price` was null). Timestamps always carry the `+00:00` offset: copy them
 verbatim into `--from`/`--to`.
 
-#### `trades` — Trade-by-Trade History
+#### `trades`: trade-by-trade history
 
 Show individual trades from `trade_log` with optional filtering.
 
@@ -1124,7 +1124,7 @@ ts                            | trade_id         | symbol | price | quantity | a
 2026-06-14T09:00:10.456+00:00 | 000042-000000003 | AAPL   | 150.2 | 200      | SELL           | CONTINUOUS      | TRADER02       | TRADER01        | O-AAPL-12    | O-AAPL-11     | 01JXR8MEB5W3N7C0R2JX9GQ6VM
 ```
 
-#### `order-events` — Private Order Lifecycle Events
+#### `order-events`: private order lifecycle events
 
 Show order lifecycle events from `order_events` for one gateway. The gateway is
 required because lifecycle history is private per participant.
@@ -1143,7 +1143,7 @@ pm-stats-cli --format json order-events --gateway TRADER01 --from 2026-06-14T09:
 |--------|----------|---------|-------------|
 | `--gateway` | Yes | - | Gateway ID that owns the private events |
 | `--symbol` | No | all symbols | Restrict to one symbol |
-| `--event-type` | No | all event types | Restrict to one normalized type — see [`event_type` values](#event_type-values). An unknown value is rejected at parse time |
+| `--event-type` | No | all event types | Restrict to one normalized type: see [`event_type` values](#event_type-values). An unknown value is rejected at parse time |
 | `--date` | No | all dates | Restrict to one trading date |
 | `--from` | No | - | Start timestamp (inclusive) |
 | `--to` | No | - | End timestamp (inclusive) |
@@ -1163,7 +1163,7 @@ All 23 `order_events` columns are printed (the table is wide), including
 `reject_code` on a `*_REJECT` row and the `msg_id` that joins a row to its
 audit line. `price` and `fill_price` are display money, exactly as stored.
 
-#### `order-lifecycle` — One Order's Event Trail
+#### `order-lifecycle`: one order's event trail
 
 Show every lifecycle event for one order-like ID owned by a gateway. For combo,
 OCO, and quote events, the ID may be a `combo_id`, `oco_id`, or `quote_id` stored
@@ -1181,7 +1181,7 @@ pm-stats-cli --format csv order-lifecycle --gateway TRADER01 --order-id O-AAPL-1
 | `--gateway`  | Yes      | -       | Gateway ID that owns the private event trail          |
 | `--order-id` | Yes      | -       | Order, combo, OCO, or quote identifier to reconstruct |
 
-#### `symbols` — Symbol Discovery
+#### `symbols`: symbol discovery
 
 List all symbols with data in the statistics DB.
 
@@ -1190,7 +1190,7 @@ pm-stats-cli symbols
 pm-stats-cli symbols --date 2026-06-14  # symbols with data on a specific date
 ```
 
-#### `dates` — Trading Date Discovery
+#### `dates`: trading date discovery
 
 List all available trading dates recorded in `daily_stats`.
 
@@ -1209,7 +1209,7 @@ date
 2026-06-13
 ```
 
-#### `index-daily` — Daily Index OHLC Summary
+#### `index-daily`: daily index OHLC summary
 
 Show daily index summary rows from `index_daily_stats`.
 
@@ -1244,11 +1244,11 @@ date       | index_id | open_level | high_level | low_level | close_level | clos
 2026-06-14 | EDU100   | 1042.1     | 1056.3     | 1040.05   | 1048.73     | CLOSED               | 512
 ```
 
-`close_session_state` is `CLOSED` above, so `close_level` (`1048.73`) is confirmed as the final EOD print for that date — see [Getting the EOD index level for a date](#getting-the-eod-index-level-for-a-date) below.
+`close_session_state` is `CLOSED` above, so `close_level` (`1048.73`) is confirmed as the final EOD print for that date: see [Getting the EOD index level for a date](#getting-the-eod-index-level-for-a-date) below.
 
-#### `index-snapshots` — Intraday Index Level History
+#### `index-snapshots`: intraday index level history
 
-Show every recorded index level update from `index_level_snapshots` for one index over a time range. Unlike `snapshots` for instruments, there is no configurable recording interval to tune — every `index.update` event `pm-stats` receives is recorded (`pm-index` has already rate-limited its own publications before `pm-stats` ever sees them).
+Show every recorded index level update from `index_level_snapshots` for one index over a time range. Unlike `snapshots` for instruments, there is no configurable recording interval to tune: every `index.update` event `pm-stats` receives is recorded (`pm-index` has already rate-limited its own publications before `pm-stats` ever sees them).
 
 ```bash
 pm-stats-cli index-snapshots --index-id EDU100
@@ -1287,7 +1287,7 @@ The table renderer prints numbers with up to 15 significant digits, so every
 display price, level and turnover appears exactly as stored; `--format json`
 and `--format csv` give the same values in machine-readable form.
 
-#### `instruments` — Instrument Reference Data
+#### `instruments`: instrument reference data
 
 Show the tick scale for each symbol, from the [`instruments`](#instruments)
 table.
@@ -1306,7 +1306,7 @@ pm-stats-cli instruments --symbol AAPL
 Use this to interpret raw SQL output: divide any tick column by
 `10^tick_decimals` to get display money.
 
-#### `gaps` — Detected Feed Gaps
+#### `gaps`: detected feed gaps
 
 Show messages (trades and other subscribed topics) the recorder never received, from `feed_gaps`.
 
@@ -1342,13 +1342,13 @@ seq | ts                            | stream         | source        | expected_
 `No rows found.` is the healthy result. See the
 [`feed_gaps`](#feed_gaps) warning for what detection does and does not cover.
 
-#### `health` — Recorder and Database Health
+#### `health`: recorder and database health
 
 Check that `pm-stats` is alive and actually recording. By default two fast
 checks run:
 
-- **Process** — a `pm-stats` process is running (found with `pgrep`).
-- **ZMQ ping** — `pm-stats` answers a ping on its health socket (port `5561`)
+- **Process**: a `pm-stats` process is running (found with `pgrep`).
+- **ZMQ ping**: `pm-stats` answers a ping on its health socket (port `5561`)
   with its current UTC time. The reply comes from the recorder's own receive
   loop, so it proves the loop is running, not just that the process exists.
 
@@ -1409,7 +1409,7 @@ The health socket binds to `127.0.0.1:5561` by default; set
 `pm-stats` binds it, and `EDUMATCHER_ENGINE_HOST` /
 `EDUMATCHER_STATS_HEALTH_PORT` to change where `pm-stats-cli` connects.
 
-#### `index-ids` — Index Discovery
+#### `index-ids`: index discovery
 
 List all index IDs with data in the statistics DB.
 
@@ -1418,9 +1418,9 @@ pm-stats-cli index-ids
 pm-stats-cli index-ids --date 2026-06-14  # indexes with data on a specific date
 ```
 
-If no exchange indexes are configured, this returns no rows — that is expected, not an error.
+If no exchange indexes are configured, this returns no rows, that is expected, not an error.
 
-### Order Lifecycle History Queries
+### Order lifecycle history queries
 
 `order_events` can be queried directly with `pm-stats-cli` or through the API
 Gateway history endpoints. Use `pm-stats-cli` for local support, audit, and
@@ -1456,7 +1456,7 @@ API filters for `/api/v1/history/orders`:
 | Query parameter | Required | Description |
 |-----------------|----------|-------------|
 | `symbol` | No | Restrict to one symbol |
-| `event_type` | No | Restrict to one normalized type — see [`event_type` values](#event_type-values). An unknown value returns `400` |
+| `event_type` | No | Restrict to one normalized type: see [`event_type` values](#event_type-values). An unknown value returns `400` |
 | `date` | No | Restrict to one `YYYY-MM-DD` date based on `order_events.ts` |
 | `from` | No | Inclusive ISO timestamp lower bound |
 | `to` | No | Inclusive ISO timestamp upper bound |
@@ -1489,9 +1489,9 @@ Read-only API keys with `gateway_id: null` cannot query private order lifecycle 
 
 
 
-## Output Formats
+## Output formats
 
-### Table Format (default)
+### Table format (default)
 
 Human-readable aligned columns, designed for terminal viewing.
 
@@ -1552,9 +1552,9 @@ pm-stats-cli --format csv --no-header trades --symbol AAPL >> all_trades.csv
 
 
 
-## Common Analyst Workflows
+## Common analyst workflows
 
-### End-of-Day Summary Report
+### End-of-day summary report
 
 Generate a quick summary of all symbols for a given trading date:
 
@@ -1569,7 +1569,7 @@ This shows open/close prices, open/close best bid and ask, volume, trade count, 
 - What was the spread between open bid and close bid?
 - Did any symbol experience a large single trade?
 
-### Intraday Price Volatility Analysis
+### Intraday price volatility analysis
 
 Check mid-price movement for one symbol throughout the day:
 
@@ -1583,7 +1583,7 @@ Look at the `pct_change` column to spot:
 - Potential technical support/resistance levels
 - Times when the book was empty (null bids/asks)
 
-### Trade Flow Analysis
+### Trade flow analysis
 
 Examine all trades for a symbol to identify patterns:
 
@@ -1608,7 +1608,7 @@ print(trades.groupby('hour')['quantity'].mean())
 print(trades['buy_gateway_id'].value_counts() + trades['sell_gateway_id'].value_counts())
 ```
 
-### Participant Performance Analysis
+### Participant performance analysis
 
 Export trade logs and group by participant to see:
 
@@ -1621,10 +1621,10 @@ Then aggregate in your tool of choice:
 - What was their average trade size?
 - Did they tend to be buyers or sellers?
 
-### Multi-Day Price Trends
+### Multi-day price trends
 
 Compare the same symbol across multiple trading dates. A date **range** is
-required — without one, `daily` returns only the latest date:
+required: without one, `daily` returns only the latest date:
 
 ```bash
 pm-stats-cli --format csv daily --symbol AAPL \
@@ -1639,7 +1639,7 @@ pm-stats-cli --format csv daily --symbol AAPL --from-date 1970-01-01 --limit 100
   > aapl_history.csv
 ```
 
-Rows come back oldest first. Check stderr for a truncation warning — if one
+Rows come back oldest first. Check stderr for a truncation warning, if one
 appears, raise `--limit` or page with `--after`.
 
 This gives you historical OHLCV to track trends, seasonal patterns, or
@@ -1647,7 +1647,7 @@ support/resistance zones over time. Remember that prices are **unadjusted**:
 a series spanning a corporate action is discontinuous and returns computed
 across it will be wrong.
 
-### Index Level History
+### Index level history
 
 Chart or export an exchange index's intraday level trajectory:
 
@@ -1655,13 +1655,13 @@ Chart or export an exchange index's intraday level trajectory:
 pm-stats-cli index-snapshots --index-id EDU100 --date 2026-06-14 | head -20
 ```
 
-Look for the same signals `snapshots` gives for instruments — periods of rapid
+Look for the same signals `snapshots` gives for instruments: periods of rapid
 level movement, gaps that may indicate a connectivity issue between
 `pm-index` and `pm-stats`, and the `session_state` column shifting from
 `OPENING_AUCTION`/`CONTINUOUS`/`CLOSED`.
 
 Compare the index's daily performance across dates the same way you would
-for a symbol — again, a date range is required for more than one day:
+for a symbol: again, a date range is required for more than one day:
 
 ```bash
 pm-stats-cli --format csv index-daily --index-id EDU100 \
@@ -1684,7 +1684,7 @@ date       | index_id | open_level | high_level | low_level | close_level | clos
 ```
 
 `close_level` is the answer. For any date in the past this is always safe to
-read directly — no more `index.update` events can arrive for a date once it
+read directly: no more `index.update` events can arrive for a date once it
 has rolled over, so `close_level` cannot change after the fact.
 
 If you are querying **today's** date, confirm the row is actually final
@@ -1698,7 +1698,7 @@ pm-stats-cli --format json index-daily --index-id EDU100 \
 
 If `close_session_state` prints `CLOSED`, `close_level` is the final EOD
 print. Any other value (e.g. `CONTINUOUS`, `OPENING_AUCTION`) means the
-session is still running and `close_level` will keep moving — re-query
+session is still running and `close_level` will keep moving: re-query
 after the close, or wait for `close_session_state` to flip to `CLOSED`.
 
 For scripting, JSON output makes this a one-line check:
@@ -1714,19 +1714,19 @@ print(f\"EOD close for {row['date']} {row['index_id']}: {row['close_level']}\")
 "
 ```
 
-### Validation — Did the Trade Complete Correctly?
+### Validation: did the trade complete correctly?
 
 After a trading session ends, verify key metrics:
 
-0. **Check the recording is complete — do this first:**
+0. Check the recording is complete first:
    ```bash
    pm-stats-cli gaps --date 2026-06-14
    ```
    `No rows found.` means no loss was detected. Any row means the figures
    below are computed from an incomplete trade record, and `volume`,
    `turnover` and `vwap` for the affected symbols will be understated. There
-   is no way to recover the missing trades after the fact — ZeroMQ PUB/SUB has
-   no replay — so treat the day's numbers as approximate and investigate why
+   is no way to recover the missing trades after the fact (ZeroMQ PUB/SUB has
+   no replay) so treat the day's numbers as approximate and investigate why
    `pm-stats` fell behind.
 
    `pm-stats` also logs a session total at `INFO` (visible with `-v`) when it
@@ -1736,13 +1736,13 @@ After a trading session ends, verify key metrics:
    session totals: book_topics=10432, messages_received=12905, trades_persisted=2471
    ```
 
-1. **Check daily summary recorded:**
+1. Check daily summary recorded:
    ```bash
    pm-stats-cli daily --date 2026-06-14
    ```
    Verify: all symbols present, volume > 0, open/close prices are reasonable.
 
-2. **Check trade count:**
+2. Check trade count:
    ```bash
    # --no-header so every line is a trade; --limit must exceed the expected
    # count, or the result is silently truncated.
@@ -1750,7 +1750,7 @@ After a trading session ends, verify key metrics:
    ```
    Verify: matches expected number from the trading floor. If a
    `[WARN] Output truncated` line appears on stderr, the count is **not**
-   complete — raise `--limit` and re-run.
+   complete: raise `--limit` and re-run.
 
    The authoritative count without any limit concerns:
 
@@ -1759,7 +1759,7 @@ After a trading session ends, verify key metrics:
      | python3 -c "import json,sys; print(sum(r['trade_count'] for r in json.load(sys.stdin)))"
    ```
 
-3. **Check for any empty books:**
+3. Check for any empty books:
    ```bash
    pm-stats-cli --format json snapshots --symbol AAPL --date 2026-06-14 \
      | python3 -c "
@@ -1773,13 +1773,13 @@ After a trading session ends, verify key metrics:
    here: `table` and `csv` render a null as an empty cell, so a text search for
    `null` finds nothing.
 
-4. **Check largest trade vs. typical trade size:**
+4. Check largest trade vs. typical trade size:
    ```bash
    pm-stats-cli daily --wide --date 2026-06-14 --symbol AAPL
    ```
    Look at `largest_trade_qty` vs. average (`volume / trade_count`). Outliers warrant investigation.
 
-### Order Lifecycle Investigation
+### Order lifecycle investigation
 
 Use `order_events` when the question is about what happened to a submitted order rather than what trades printed to the market.
 
@@ -1817,7 +1817,7 @@ done
 
 
 
-## Integration with Other Tools
+## Integration with other tools
 
 ### Combining with pm-ticker
 
@@ -1859,7 +1859,7 @@ EOF
 
 !!! note "Carry the session timezone with the export"
     `stats.db` records the session timezone in `stats_meta`, but a CSV export
-    does not — and `date` cannot be interpreted without it. Read it before
+    does not, and `date` cannot be interpreted without it. Read it before
     exporting and keep it with the file:
 
     ```bash
@@ -1868,12 +1868,12 @@ EOF
     ```
 
     Tick size and price precision **are** now recorded, in the
-    [`instruments`](#instruments) table — export it alongside your data and
+    [`instruments`](#instruments) table: export it alongside your data and
     the prices become interpretable on their own. Currency still is not:
     EduMatcher has no currency model, and `instruments.currency` is a reserved
     NULL rather than a value to read.
 
-### Python / Pandas Integration
+### Python / pandas integration
 
 Query and analyze directly in Python:
 
@@ -1904,21 +1904,21 @@ print(daily[['symbol', 'return_pct']])
 
 ## Troubleshooting
 
-### No data recorded — where did the trades go?
+### No data recorded: where did the trades go?
 
-1. **Verify `pm-stats` is running:**
+1. Verify `pm-stats` is running:
    ```bash
    ps aux | grep pm-stats
    ```
    If not running, start it.
 
-2. **Check that `pm-stats` connected to the engine:**
+2. Check that `pm-stats` connected to the engine:
    ```bash
    pm-engine --verbose
    ```
    Look for log messages showing that `pm-stats` sent a `book.snapshot_request`.
 
-3. **Verify the database file exists and has the right tables:**
+3. Verify the database file exists and has the right tables:
    ```bash
    sqlite3 data/stats.db ".tables"
    ```
@@ -1926,40 +1926,40 @@ print(daily[['symbol', 'return_pct']])
    `index_daily_stats`, `index_level_snapshots`, `feed_gaps`, `instruments`,
    and `stats_meta`.
 
-4. **Check for recent trades:**
+4. Check for recent trades:
    ```bash
    pm-stats-cli trades --limit 5
    ```
    If empty, no trades have executed yet. Execute a test trade first.
 
-5. **Check for order lifecycle history:**
+5. Check for order lifecycle history:
    ```bash
    sqlite3 data/stats.db "SELECT ts,event_type,order_id,gateway_id,symbol FROM order_events ORDER BY seq DESC LIMIT 5;"
    ```
    If empty, no private order lifecycle topics have reached `pm-stats` yet. Submit, amend, cancel, or fill an order while `pm-stats` is running.
 
-### No index data recorded — where did the index updates go?
+### No index data recorded: where did the index updates go?
 
 1. **Confirm the exchange actually has an index configured.** If
    `engine_config.yaml` has no `indexes:` block, `pm-index` publishes
    nothing and `index_daily_stats`/`index_level_snapshots` staying empty is
    correct behavior, not a bug.
 
-2. **Verify `pm-index` is running:**
+2. Verify `pm-index` is running:
    ```bash
    ps aux | grep pm-index
    ```
    `pm-stats` connects to `pm-index`'s own PUB socket (default port 5558),
-   separate from the engine's PUB socket — if `pm-index` isn't running,
+   separate from the engine's PUB socket, if `pm-index` isn't running,
    there is nothing for `pm-stats` to receive.
 
-3. **Check for recorded index updates:**
+3. Check for recorded index updates:
    ```bash
    pm-stats-cli index-ids
    pm-stats-cli index-snapshots --index-id EDU100 --limit 5
    ```
    If `index-ids` returns nothing, `pm-stats` has not received any
-   `index.update` event yet — confirm `pm-index` is up and has finished its
+   `index.update` event yet: confirm `pm-index` is up and has finished its
    own startup index calculation.
 
 4. **Check `pm-stats` logs at `-vv`/`DEBUG`** for
@@ -1969,31 +1969,31 @@ print(daily[['symbol', 'return_pct']])
 
 ### Queries return "No rows found" but I know data should exist
 
-1. **Check the date format:**
+1. Check the date format:
    ```bash
    pm-stats-cli dates  # What dates are actually in the DB?
    ```
    Use the exact date returned, e.g., `--date 2026-06-14`.
 
-2. **Verify the symbol exists:**
+2. Verify the symbol exists:
    ```bash
    pm-stats-cli symbols
    ```
    `pm-stats-cli` upper-cases `--symbol`, `--gateway` and `--index-id` before
    querying, so `--symbol aapl` and `--symbol AAPL` behave identically. The
-   values stored in the database are whatever the engine published — if those
+   values stored in the database are whatever the engine published, if those
    are not upper-case, the CLI cannot match them and you must query with
    `sqlite3` directly.
 
 3. **Check the session timezone.** `--date` selects a *trading day* in the
    `--timezone` you pass. If `pm-stats-cli` uses a different `--timezone` than
    `pm-stats` recorded with, `--date` resolves to the wrong window and returns
-   too few rows, too many, or none — with no error:
+   too few rows, too many, or none, with no error:
    ```bash
    pm-stats-cli --timezone Europe/Stockholm trades --date 2026-06-14
    ```
 
-4. **Check the time window for snapshots/trades:**
+4. Check the time window for snapshots/trades:
    ```bash
    pm-stats-cli snapshots --symbol AAPL --date 2026-06-14
    ```
@@ -2015,7 +2015,7 @@ print(daily[['symbol', 'return_pct']])
    rollups (see "One recorder per database" above). Use `pm-stats-cli` for
    queries and keep a single recorder per file.
 
-3. **If you need to copy the DB for backup**, do it online — do not `cp` the
+3. **If you need to copy the DB for backup**, do it online: do not `cp` the
    file. In WAL mode a plain `cp` can capture a torn database without the
    companion `-wal` file:
    ```bash
@@ -2041,7 +2041,7 @@ print(daily[['symbol', 'return_pct']])
 
 - The **first** `book.*` message for a symbol always writes a snapshot. After that, a snapshot is written when a `book.*` message arrives **and** the configured interval has elapsed since the last one for that symbol.
 - The default interval is **15 minutes** (`--snapshot-interval 900`). If you need finer resolution, start `pm-stats` with a smaller value, e.g. `--snapshot-interval 60` for one-minute snapshots.
-- If trading is light and no book updates occur during the interval, no snapshot is recorded for that period. This is by design — snapshots only record when the market moves.
+- If trading is light and no book updates occur during the interval, no snapshot is recorded for that period. This is by design: snapshots only record when the market moves.
 
 To verify:
 
@@ -2090,7 +2090,7 @@ print('turnover/vol :', row['turnover'] / row['volume'])  # turnover is money to
 ```
 
 Because prices are stored as exact integers, the recomputation should now
-agree to full precision rather than merely to within rounding — `turnover` is
+agree to full precision rather than merely to within rounding: `turnover` is
 an integer sum that does not depend on the order the trades were added.
 
 If the figures disagree, check in this order:
@@ -2105,14 +2105,14 @@ If the figures disagree, check in this order:
 
 
 
-## See Also
+## See also
 
 **In this book:**
 
-- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md) — `pm-audit-cli` for querying the full event log
-- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md) — where all data files are stored
+- [Audit Trail](../../operator-gateways-and-recovery/part-2-observe-and-recover/020-audit-trail.md): `pm-audit-cli` for querying the full event log
+- [Persistence](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md): where all data files are stored
 
 **Reference Manual:**
 
-- [Processes — pm-stats](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-stats-statistics-recorder) and [pm-stats-cli](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-stats-cli-statistics-query-cli) — full process documentation
-- [Processes — pm-ticker](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-ticker-scrolling-market-ticker) — live ticker that uses statistics data
+- [Processes — pm-stats](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-stats-statistics-recorder) and [pm-stats-cli](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-stats-cli-statistics-query-cli): full process documentation
+- [Processes — pm-ticker](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-ticker-scrolling-market-ticker): live ticker that uses statistics data

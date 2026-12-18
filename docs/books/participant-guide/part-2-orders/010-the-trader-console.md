@@ -12,17 +12,17 @@
     - The full ALF command set: order entry, amendments, cancels, quotes,
       combos, OCO, monitoring, and session control
 
-    **Prerequisites**: [Gateways and How You Connect](../part-1-trading-basics/010-gateways-and-how-you-connect.md) — what a gateway
+    **Prerequisites**: [Gateways and How You Connect](../part-1-trading-basics/010-gateways-and-how-you-connect.md): what a gateway
     is, why real exchanges have several, and why this process is not one.
-    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — you need a valid `engine_config.yaml`
+    [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): you need a valid `engine_config.yaml`
     with your gateway ID and role configured before connecting.
     [Order Types](020-order-types.md) comes right after this chapter, not before
-    it — a genuine circular dependency: this chapter needs its command syntax,
+    it: a genuine circular dependency: this chapter needs its command syntax,
     and it needs this chapter's console to try the examples. This chapter gives
     every field and example for `NEW`, `AMEND`, `OCO`, and `COMBO`; read Order
     Types alongside or straight after it for *why* each type behaves as it
     does (stop triggers, TIF lifetimes, combo risk).
-    [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md) — for the raw two-frame format underlying every
+    [Messages](../../protocols-and-clients/part-5-message-reference/010-message-reference.md): for the raw two-frame format underlying every
     response.
 
 ## `pm-alf-console` is not a gateway
@@ -31,8 +31,8 @@ Despite sitting alongside the gateway chapters in this guide, `pm-alf-console`
 is not a gateway by the definition in [Gateways and How You Connect](../part-1-trading-basics/010-gateways-and-how-you-connect.md#what-is-a-gateway):
 it does not terminate a TCP port and it cannot accept a connection from another
 process or another host. Instead, it is an **ALF client** that connects
-directly to the matching engine's internal ZeroMQ bus — a PUSH socket to the
-engine's PULL port and a SUB socket to the engine's PUB port — exactly like
+directly to the matching engine's internal ZeroMQ bus, a PUSH socket to the
+engine's PULL port and a SUB socket to the engine's PUB port, exactly like
 `pm-viewer`, `pm-audit`, or any other internal observer process.
 
 !!! warning "Local machine only"
@@ -44,8 +44,7 @@ engine's PULL port and a SUB socket to the engine's PUB port — exactly like
     For programmatic clients or any client running on a **different host**, use
     [`pm-alf-gwy`](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) instead.  That process is the real ALF
     *gateway*: it binds a TCP port (default `5565`), accepts multiple ALF
-    connections over the network, and bridges them to the engine's ZMQ bus —
-    without any client needing ZMQ access.
+    connections over the network, and bridges them to the engine's ZMQ bus, without any client needing ZMQ access.
 
 The rest of this page documents `pm-alf-console` as a trading client: what it
 does, how to start it, its full command set, and how to read its responses.
@@ -71,7 +70,7 @@ Responsibilities of `pm-alf-console`:
 
 `pm-alf-console` sits **directly on the ZMQ bus**.  It holds a ZMQ PUSH socket
 (sends commands to the engine) and a ZMQ SUB socket (receives engine events).
-There is no TCP layer between the operator and the engine — commands flow
+There is no TCP layer between the operator and the engine: commands flow
 directly over ZeroMQ, which is why the process must run on the same host or
 at least have direct network access to the engine's ZMQ ports.
 
@@ -88,7 +87,7 @@ flowchart TB
   EVT --> GW
 ```
 
-For clients on **another host**, `pm-alf-gwy` — the real ALF gateway — adds a
+For clients on **another host**, `pm-alf-gwy`, the real ALF gateway, adds a
 TCP accept loop in front of the same ZMQ bridge, so the client only needs a
 plain TCP socket:
 
@@ -107,13 +106,13 @@ flowchart LR
 See [ALF TCP Gateway](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md) for full documentation of `pm-alf-gwy`.
 
 
-## When to use ALF — protocol comparison
+## When to use ALF: protocol comparison
 
 EduMatcher offers multiple interfaces. Use this quick guide to choose the right one.
 
 | Interface | Transport | Best for | Not suitable for |
 |----------|-----------|----------|------------------|
-| **ALF** (`pm-alf-console`) | ZMQ direct (local only) | Human/manual trading at the same machine — demos, learning, ad-hoc testing | Remote clients; any process on a different host |
+| **ALF** (`pm-alf-console`) | ZMQ direct (local only) | Human/manual trading at the same machine: demos, learning, ad-hoc testing | Remote clients; any process on a different host |
 | **ALF** (`pm-alf-gwy`) | TCP text `:5565` | External bots, remote scripts, any language, any host | Interactive terminal workflows (no tab completion, no P&L display) |
 | **CALF** (`pm-md-gwy`) | TCP text | External market data (`TOP`, `TRADE`, `STATE`, `INDEX`) | Order entry |
 | **RALF** (`pm-ralf-gwy`) | TCP text | External post-trade feeds (`CLEARING`, `DROP_COPY`, `AUDIT`) | Pre-trade market data, order entry |
@@ -149,7 +148,7 @@ The ID must be preconfigured in `engine_config.yaml` under `participants`.
 | Flag | Default | Description |
 |---|---|---|
 | `--id GW_ID` | *(required)* | Unique gateway identifier (e.g. `GW01`, `ALICE`). Must be listed under `participants` in `engine_config.yaml` |
-| `--drop-copy` | off | Enable the drop-copy relay on startup (equivalent to sending `DC\|STATE=ON` immediately after connecting). Can also be toggled at runtime — see [DC — Toggle Drop-Copy Relay](#dc-toggle-drop-copy-relay) |
+| `--drop-copy` | off | Enable the drop-copy relay on startup (equivalent to sending `DC\|STATE=ON` immediately after connecting). Can also be toggled at runtime: see [DC — Toggle Drop-Copy Relay](#dc-toggle-drop-copy-relay) |
 | `--log-level` | `WARNING` | Explicit level: `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG` |
 | `-v` / `--verbose` | off | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`) |
 | `-q` / `--quiet` | off | Explicit WARNING log level (the default) |
@@ -188,7 +187,7 @@ can tell the cases apart.
     default `5559`) and a SUB socket to its PUB port
     (`EDUMATCHER_INDEX_PUB_PORT`, default `5558`), subscribed to `index.update`,
     `index.history.{ID}`, and `index.error.{ID}`. These back the `INDEX` command
-    family below and are independent of gateway authentication — `pm-index` does
+    family below and are independent of gateway authentication: `pm-index` does
     not need to be running for the rest of the console to work, but `INDEX` and
     `INDEX|HISTORY` will simply produce no output if it is not.
 
@@ -196,7 +195,7 @@ can tell the cases apart.
     `pm-alf-console` also connects a SUB socket to the engine's drop-copy PUB
     port (`DROP_COPY_PUB_ADDR`, default `:5557`), subscribed to this
     participant's own `drop_copy.event.{ID}` for the whole session; its fills
-    are shown only while `DC|STATE=ON` (or `--drop-copy` at startup) — see
+    are shown only while `DC|STATE=ON` (or `--drop-copy` at startup): see
     [DC — Toggle Drop-Copy Relay](#dc-toggle-drop-copy-relay) below.
 
 ```mermaid
@@ -307,7 +306,7 @@ do not carry an `RTAG`.
 
 If a command is not allowed for your configured role, the terminal prints a rejection.
 
-### QUOTE — Submit/Replace A Two-Sided MM Quote
+### QUOTE: Submit/Replace A Two-Sided MM Quote
 
 !!! tip
     For automated quoting, see [The Market-Maker Bot (`pm-mm-bot`)](../part-3-market-making/030-the-market-maker-bot.md).
@@ -330,13 +329,13 @@ Rules:
 - `BID_QTY` and `ASK_QTY` must be positive integers
 - Existing quote for the same gateway+symbol is replaced
 
-### QUOTE_CANCEL — Cancel Active Quote
+### QUOTE_CANCEL: Cancel Active Quote
 
 ```
 QUOTE_CANCEL|SYM=<symbol>
 ```
 
-### QLEGS — Inspect MM Quote Legs and Fill Flags
+### QLEGS: Inspect MM Quote Legs and Fill Flags
 
 `QLEGS` prints a local quote-leg projection for the current session.
 It is intended for `MARKET_MAKER` ALF sessions where operators need a compact,
@@ -346,14 +345,14 @@ already traded.
 !!! note "`pm-alf-console` vs. `pm-alf-gwy`"
     This section describes `pm-alf-console`'s `QLEGS`, which renders entirely
     from its own **local, session-scoped cache** built by observing this
-    session's own quote/fill/cancel events — it never asks the engine.
+    session's own quote/fill/cancel events: it never asks the engine.
     `pm-alf-gwy` also supports `QLEGS` with the same command syntax and
     column semantics described below, but forwards the request to the engine
     (`system.quote_legs_request`) and renders the engine's authoritative
-    reply instead of a local cache — see
+    reply instead of a local cache: see
     [ALF TCP Gateway → QLEGS](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#qlegs-quote-leg-snapshot-active-recent).
     The `RECENT`/`ALL` history in both cases is real and current; it is kept
-    in memory only and does not survive an engine restart — see
+    in memory only and does not survive an engine restart: see
     [Persistence → What is deliberately not persisted](../../operator-gateways-and-recovery/part-2-observe-and-recover/010-persistence.md#data-files-at-a-glance).
 
 ```
@@ -368,7 +367,7 @@ QLEGS[|SYM=<symbol>][|SHOW=ACTIVE|RECENT|ALL]
 Output columns:
 
 - `Symbol`, `Quote`, `Leg` (`BUY`/`SELL`), `Order`
-- `Price` — the leg's limit price in display money, `-` when unknown
+- `Price`: the leg's limit price in display money, `-` when unknown
 - `Qty`, `Rem`, `Filled`, `Filled?`
 - `Leg status`, `Quote status`, `Time`
 
@@ -422,7 +421,7 @@ answer the only question that usually matters.
 `QLEGS` is read-only. It does not send modify/cancel actions to the engine.
 Use `QUOTE`, `QUOTE_CANCEL`, or `KILL` for control actions.
 
-### QBOOT — Request Quote Bootstrap State
+### QBOOT: request quote bootstrap state
 
 `QBOOT` asks the engine for the current active quote slot state for this
 session. It is intended for MM startup/reconnect workflows where quote legs may
@@ -464,7 +463,7 @@ Typical startup use:
 3. If exactly one healthy two-leg quote is returned, adopt it.
 4. If state is missing/partial, cancel and re-issue.
 
-### INDEX — Show Live Index Level / Structural History
+### INDEX: show live index level / structural history
 
 `INDEX` prints the most recent index level update received from `pm-index`.
 `INDEX|HISTORY` requests the structural/audit history (index creation,
@@ -482,13 +481,12 @@ INDEX|HISTORY[|INDEX=<index_id>][|FROM=<date>][|TO=<date>]
 | `TO`    | No       | now                                                | End of the history window                      |
 
 Bare `INDEX` reads from an in-memory cache populated by the `index.update`
-feed and does not send a request to the engine or `pm-index` — if no
+feed and does not send a request to the engine or `pm-index`: if no
 `index.update` has been received yet, it prints
 `No index data received yet. Is pm-index running?`.
 
 `INDEX|HISTORY` sends a request to `pm-index` and prints a **structural**
-history table (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST` records) —
-it is not a level/EOD time series. For level and EOD history, use
+history table (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST` records): it is not a level/EOD time series. For level and EOD history, use
 `pm-stats-cli index-daily` / `index-snapshots` instead; see
 [Statistics and Reporting](../../operator-market/part-2-measure-and-close/060-statistics-and-reporting.md).
 
@@ -516,7 +514,7 @@ Example:
 # prints a "Index structural history" table of corporate-action-style records
 ```
 
-### KILL — Trigger Kill-Switch
+### KILL: trigger kill-switch
 
 ```
 KILL
@@ -525,7 +523,7 @@ KILL|SYM=<symbol>
 
 `KILL` cancels active quote legs and non-quote resting orders for the gateway.
 
-### DC — Toggle Drop-Copy Relay
+### DC: toggle drop-copy relay
 
 ```
 DC|STATE=ON
@@ -533,7 +531,7 @@ DC|STATE=OFF
 ```
 
 `DC` shows (or hides) this session's events from the engine's drop-copy feed
-(`DropCopyPublisher`, ZMQ PUB `:5557` — see [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)),
+(`DropCopyPublisher`, ZMQ PUB `:5557`: see [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)),
 scoped to **this gateway's own fills only**. The console is subscribed to its
 own drop-copy topic for the whole session; `DC` only switches the display, and
 prints `DC ON` or `DC OFF` at once. Once `DC|STATE=ON` is active,
@@ -559,9 +557,9 @@ pm-alf-console --id GW01 --drop-copy
     `FILL` (from `order.fill.{GW_ID}` on `:5556`) is the trading session's
     own fill notification and always arrives regardless of `DC` state.
     `DC_FILL` is a second, independent notification sourced from the
-    engine's dedicated drop-copy feed (`:5557`) — the same feed a real
+    engine's dedicated drop-copy feed (`:5557`): the same feed a real
     exchange would deliver to a separate risk/back-office recipient. Both
-    carry `LIQUIDITY`/`liquidity_flag` (`MAKER`/`TAKER`/`AUCTION`) — they must always
+    carry `LIQUIDITY`/`liquidity_flag` (`MAKER`/`TAKER`/`AUCTION`): they must always
     agree, since both derive it from the same trade. Seeing both for the
     same fill (with different envelopes: `DC_FILL` carries the drop-copy
     `seq`, not the order-lifecycle `remaining`/`status` fields `FILL`
@@ -569,10 +567,10 @@ pm-alf-console --id GW01 --drop-copy
     session and their firm's drop-copy recipient receive independent copies
     of the same execution.
     `pm-alf-gwy` supports the identical `DC|STATE=ON`/`DC|STATE=OFF`
-    command for external TCP clients — see
+    command for external TCP clients: see
     [ALF TCP Gateway → DC](../../operator-gateways-and-recovery/part-1-gateways/010-alf-gateway.md#dc-toggle-drop-copy-relay).
 
-### NEW — Submit an Order
+### NEW: submit an order
 
 ```
 NEW|SYM=<symbol>|SIDE=<BUY|SELL>|TYPE=<order-type>|QTY=<quantity>[|PRICE=<price>][|STOP=<price>][|TRAIL=<offset>][|TIF=<DAY|GTC>][|VISIBLE=<n>][|SMP=<action>][|TAG=<order-tag>]
@@ -582,7 +580,7 @@ NEW|SYM=<symbol>|SIDE=<BUY|SELL>|TYPE=<order-type>|QTY=<quantity>[|PRICE=<price>
 SMP prevents you from accidentally trading against your own resting orders. If
 `SMP` is omitted, the engine falls back to the gateway's configured
 `participants[].smp_action` (or `NONE` if none is configured) rather than a
-fixed default — see
+fixed default: see
 [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) for the
 config field, and
 [Risk Controls — Self-Match Prevention](../../operator-market/part-1-open-the-market/040-risk-controls.md#self-match-prevention-smp)
@@ -626,7 +624,7 @@ per-order value and the gateway default interact.
 
 
 
-### NEW (Combo) — Submit a Multi-Leg Order
+### NEW (combo): submit a multi-leg order
 
 ```
 NEW|TYPE=COMBO|COMBO_ID=<label>|COMBO_TYPE=AON|TIF=<DAY|GTC>|LEG_COUNT=<n>|LEG0.SYM=<sym>|LEG0.SIDE=<BUY|SELL>|LEG0.QTY=<n>|LEG0.PRICE=<p>|LEG1.SYM=...
@@ -647,7 +645,7 @@ NEW|TYPE=COMBO|COMBO_ID=<label>|COMBO_TYPE=AON|TIF=<DAY|GTC>|LEG_COUNT=<n>|LEG0.
 | `LEG<i>.PRICE`     | Yes*     | Limit price (*required for LIMIT, FOK, IOC and STOP_LIMIT legs; refused on MARKET and STOP legs) |
 | `LEG<i>.STOP`      | Yes*     | Stop price (*required for STOP and STOP_LIMIT legs; refused on the others) |
 | `LEG<i>.TYPE`      | No       | `LIMIT` (default), `MARKET`, `STOP`, `STOP_LIMIT`, `FOK` or `IOC`; an `ICEBERG` or `TRAILING_STOP` leg is refused |
-| `SMP=<action>`     | No       | Self-match prevention, applied to every leg; same values as `NEW`'s `SMP`. If omitted, falls back to the gateway's configured `participants[].smp_action` (else `NONE`) — see [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
+| `SMP=<action>`     | No       | Self-match prevention, applied to every leg; same values as `NEW`'s `SMP`. If omitted, falls back to the gateway's configured `participants[].smp_action` (else `NONE`): see [Configuration — Participant Fields](../../operator-setup/part-2-configure/010-the-configuration-workflow.md#participant-fields) |
 
 #### Examples
 
@@ -664,14 +662,14 @@ NEW|TYPE=COMBO|COMBO_ID=<label>|COMBO_TYPE=AON|TIF=<DAY|GTC>|LEG_COUNT=<n>|LEG0.
 
 
 
-### AMEND — Amend a Resting Order
+### AMEND: amend a resting order
 
 ```
 AMEND|ID=<full-order-id>[|PRICE=<new-price>][|QTY=<new-total-qty>][|RTAG=<request-tag>]
 ```
 
 At least one of `PRICE=` or `QTY=` must be present. Only resting `LIMIT` and
-`ICEBERG` orders can be amended — amending any other order type is rejected
+`ICEBERG` orders can be amended: amending any other order type is rejected
 with `Cannot amend <TYPE> orders`.
 
 | Field   | Required    | Description                                      |
@@ -685,15 +683,15 @@ with `Cannot amend <TYPE> orders`.
 
 | Change                 | Time priority                                                        |
 |------------------------|------------------------------------------------------------------------|
-| Quantity decrease only | **Preserved** — the order keeps its queue position                   |
-| Price change           | **Lost** — the order moves to the back of the queue at the new price |
-| Quantity increase      | **Lost** — the order moves to the back of the queue                  |
+| Quantity decrease only | **Preserved**: the order keeps its queue position                   |
+| Price change           | **Lost**: the order moves to the back of the queue at the new price |
+| Quantity increase      | **Lost**: the order moves to the back of the queue                  |
 
 Reply: `AMENDED <id>  price=<p> qty=<q> remaining=<r> [(priority reset)] rtag=<request-tag>` on success (the `(priority reset)` suffix appears only when the amend cost the order its time priority; `rtag` appears only when `RTAG` was supplied), or a rejection via `REJECTED` with a reason.
 
 
 
-### NEW (OCO) — Submit a One-Cancels-Other Pair
+### NEW (OCO): Submit a One-Cancels-Other Pair
 
 An OCO pair links two orders on the same symbol so that when one fills or is cancelled, the engine automatically cancels the other.
 
@@ -706,8 +704,8 @@ NEW|TYPE=OCO|OCO_ID=<label>|SYM=<symbol>|QTY=<qty>[|TIF=<DAY|GTC>]
 | Field        | Required           | Description                                    |
 |--------------|--------------------|--------------------------------------------------|
 | `OCO_ID`     | Yes                | Client label for the pair                      |
-| `SYM`        | Yes                | Instrument ticker — shared by both legs        |
-| `QTY`        | Yes                | Quantity — shared by both legs                 |
+| `SYM`        | Yes                | Instrument ticker: shared by both legs        |
+| `QTY`        | Yes                | Quantity: shared by both legs                 |
 | `TIF`        | No                 | `DAY` or `GTC`; defaults to `DAY`              |
 | `LEG1_SIDE`  | Yes                | `BUY` or `SELL`                                |
 | `LEG1_TYPE`  | Yes                | Order type for leg 1                           |
@@ -716,7 +714,7 @@ NEW|TYPE=OCO|OCO_ID=<label>|SYM=<symbol>|QTY=<qty>[|TIF=<DAY|GTC>]
 | `LEG1_TRAIL` | Conditional        | Required for `TRAILING_STOP` legs              |
 | `LEG2_*`     | Same rules as LEG1 | Second leg fields                              |
 
-#### Example — bracket order
+#### Example: bracket order
 
 Buy limit below the market + stop-loss above (common bracket structure for a short position):
 
@@ -746,7 +744,7 @@ sequenceDiagram
 
 
 
-### CANCEL — Cancel a Resting Order, Combo, or OCO
+### CANCEL: Cancel a Resting Order, Combo, or OCO
 
 ```
 CANCEL|ID=<full-order-id>[|RTAG=<request-tag>]  # single-leg order
@@ -754,7 +752,7 @@ CANCEL|COMBO_ID=<combo-label>      # combo and all its resting legs
 CANCEL|OCO_ID=<oco-label>          # both legs of an OCO pair
 ```
 
-Every event line (`ACK`, `FILL`, `CANCELLED`, `AMENDED`, quote and OCO events) and the `ORDERS` table show the full 32-character order ID; copy it from either. In a narrow terminal the `ORDERS` table may shorten the ID column with `…` — widen the window, or copy the ID from the event line.
+Every event line (`ACK`, `FILL`, `CANCELLED`, `AMENDED`, quote and OCO events) and the `ORDERS` table show the full 32-character order ID; copy it from either. In a narrow terminal the `ORDERS` table may shorten the ID column with `…`: widen the window, or copy the ID from the event line.
 
 For a single-order cancel, `RTAG` is echoed on the `CANCELLED` event or rejected
 ACK. Group cancels are identified by `COMBO_ID` or `OCO_ID` and do not use
@@ -764,7 +762,7 @@ Cancelling a combo or OCO is atomic: all resting child legs are cancelled, but f
 
 
 
-### STATUS — View Gateway Summary
+### STATUS: view gateway summary
 
 `STATUS` prints a quick local summary for the current session.
 
@@ -777,11 +775,11 @@ order counts by lifecycle state, cached quote legs, and position symbols without
 opening the full order table.
 
 !!! note "Order inspection is via ORDERS"
-    `STATUS` is a summary command. For detailed order inspection — full order
-    IDs, quantities, remaining quantity, price, TIF, and current status — use
+    `STATUS` is a summary command. For detailed order inspection (full order
+    IDs, quantities, remaining quantity, price, TIF, and current status) use
     `ORDERS`.
 
-### ORDERS — Inspect This Gateway's Orders
+### ORDERS: inspect this gateway's orders
 
 ```
 ORDERS
@@ -793,14 +791,14 @@ the primary command for order inspection inside `pm-alf-console`.
 
 !!! note
     Combo child orders ARE resting orders like any other and do appear in the
-    `ORDERS` table once accepted — there is nothing in the table to identify
+    `ORDERS` table once accepted: there is nothing in the table to identify
     them as combo legs versus single-leg orders. Combo-level lifecycle
     (acceptance, partial/full match, cascade-cancel) is tracked separately via
     real-time `combo.ack` and `combo.status` messages printed as they arrive.
 
 
 
-### POS — View Current Positions
+### POS: view current positions
 
 ```
 POS
@@ -844,16 +842,16 @@ traded:
 !!! tip
     Use `POS` after each fill to monitor your exposure without switching to `pm-orders`.
 
-### POS|GW=&lt;gateway_id&gt; — Query Another Gateway's Position
+### POS|GW=&lt;gateway_id&gt;: Query Another Gateway's Position
 
 ```
 POS|GW=MM_AAPL_01
 ```
 
 Unlike bare `POS` above, this does **not** use this session's local fill
-ledger. It asks the *engine* what the given `gateway_id` — typically a
+ledger. It asks the *engine* what the given `gateway_id` (typically a
 running `pm-mm-bot` instance, but any connected gateway works, including
-your own — is currently holding, via `system.position_request` /
+your own) is currently holding, via `system.position_request` /
 `system.position_snapshot.{gateway_id}`. The reply is rendered as a
 simpler table (the engine's ledger has no P&L, only net position and
 average cost):
@@ -882,13 +880,12 @@ flat (no open positions).` when that gateway is not logged on.
   it.
 - A mistyped or offline `gateway_id` also prints `flat (no open
   positions)`: the engine answers an unknown id with an empty snapshot.
-- This works for *any* gateway_id known to the engine, not just MM bots —
-  it is exactly the same query a `pm-mm-bot`'s own inventory-skewing logic
+- This works for *any* gateway_id known to the engine, not just MM bots: it is exactly the same query a `pm-mm-bot`'s own inventory-skewing logic
   effectively answers itself, just visible to an operator from outside.
   See [Market-Maker Bot → Inventory skewing](../part-3-market-making/030-the-market-maker-bot.md#inventory-skewing)
   for the bot side of this.
 
-### SYMBOLS — List Active Instruments
+### SYMBOLS: list active instruments
 
 ```
 SYMBOLS
@@ -935,14 +932,14 @@ When metadata is available, the columns mean:
     startup authentication. If your ID is not listed under `participants`,
     the engine refuses the connection.
 
-### SESSION — Query Current Trading Session State
+### SESSION: query current trading session state
 
 ```
 SESSION
 ```
 
-Asks the engine for its current trading session state — `PRE_OPEN`,
-`OPENING_AUCTION`, `CONTINUOUS`, `CLOSING_AUCTION`, or `CLOSED` — right now,
+Asks the engine for its current trading session state (`PRE_OPEN`,
+`OPENING_AUCTION`, `CONTINUOUS`, `CLOSING_AUCTION`, or `CLOSED`) right now,
 rather than waiting for the next unsolicited session-phase-change event.
 This is the fastest way to discover the current phase immediately after
 connecting or reconnecting.
@@ -964,12 +961,12 @@ is printed:
 !!! note
     Sending the `SESSION` command asks the engine for its current state
     on demand. The terminal does **not** subscribe to unsolicited session
-    phase-change broadcasts — see the "Session phase changes" note under
+    phase-change broadcasts: see the "Session phase changes" note under
     [System Events](#system-events) below.
 
 
 
-### HELP — Command Reference
+### HELP: command reference
 
 ```
 HELP
@@ -977,7 +974,7 @@ HELP
 
 
 
-### EXIT / QUIT — Disconnect
+### EXIT / QUIT: Disconnect
 
 ```
 EXIT
@@ -1063,7 +1060,7 @@ A line that fails in a way the console did not foresee prints `Command failed:
 |------------------------------------------------------------|-------------------------------------------------------------------------------|
 | `QUOTE ACK  <quote_id>  bid=<order-id> ask=<order-id>` | Both quote legs accepted and posted to the book; full leg order IDs       |
 | `QUOTE REJ  <quote_id>  <reason>`                        | Quote rejected by the engine (e.g. missing `MARKET_MAKER` role, obligation breached). A `BID` not below `ASK` is refused locally first, with `QUOTE requires BID < ASK` |
-| `QUOTE <status>  <quote_id>  [reason]`                   | Quote lifecycle update — status is `ACTIVE`, `INACTIVE_BID_FILLED`, `INACTIVE_ASK_FILLED` or `CANCELLED` |
+| `QUOTE <status>  <quote_id>  [reason]`                   | Quote lifecycle update: status is `ACTIVE`, `INACTIVE_BID_FILLED`, `INACTIVE_ASK_FILLED` or `CANCELLED` |
 | `QUOTE CXL OK <symbol>  legs cancelled=<n>`              | Your `QUOTE_CANCEL` was carried out (`QUOTE CXL REJ <symbol>  <code> <reason>` if refused) |
 
 ### OCO Events
@@ -1096,13 +1093,13 @@ A line that fails in a way the console did not foresee prints `Command failed:
 
 ### Drop-Copy Events
 
-Only printed while `DC` is enabled (`DC|STATE=ON` or `--drop-copy`) — see
+Only printed while `DC` is enabled (`DC|STATE=ON` or `--drop-copy`): see
 [DC — Toggle Drop-Copy Relay](#dc-toggle-drop-copy-relay).
 
 | Message | Meaning |
 |---|---|
 | `DC ON` / `DC OFF` | Confirms the display was switched locally (printed immediately, no round trip to the engine) |
-| `DC_FILL  <id>  <symbol>  qty=<n> @<price>  [<MAKER\|TAKER\|AUCTION>]  #<seq>  (drop_copy.event.<GW_ID>)` | One event per fill, sourced from the engine's drop-copy feed (`:5557`) rather than the main event bus — arrives in addition to the ordinary `FILL` line |
+| `DC_FILL  <id>  <symbol>  qty=<n> @<price>  [<MAKER\|TAKER\|AUCTION>]  #<seq>  (drop_copy.event.<GW_ID>)` | One event per fill, sourced from the engine's drop-copy feed (`:5557`) rather than the main event bus: arrives in addition to the ordinary `FILL` line |
 
 ### System Events
 
@@ -1159,7 +1156,7 @@ Recommended habits:
 
 ## Multiple `pm-alf-console` Sessions
 
-Run as many sessions as needed — each in its own terminal window:
+Run as many sessions as needed: each in its own terminal window:
 
 ```bash
 # Terminal A
@@ -1207,9 +1204,9 @@ Press **Tab** to cycle through suggestions.
 ### Command History
 
 Press **↑** / **↓** arrow keys to navigate through previously entered commands
-(in-memory, session-scoped — history is not persisted across restarts).
+(in-memory, session-scoped: history is not persisted across restarts).
 
-### Background Event Display
+### Background event display
 
 A background thread listens on the SUB socket and prints events (fills, cancels,
 stop triggers, combo status changes) in real-time, interleaved cleanly with
@@ -1235,19 +1232,19 @@ phase changes are not printed; `SESSION` asks for the current one.
 
 **In this book:**
 
-- [Gateways and How You Connect](../part-1-trading-basics/010-gateways-and-how-you-connect.md) — what a gateway is, and why `pm-alf-console` is not one
-- [Order Types](020-order-types.md) — full semantics for every order type accepted by the terminal
+- [Gateways and How You Connect](../part-1-trading-basics/010-gateways-and-how-you-connect.md): what a gateway is, and why `pm-alf-console` is not one
+- [Order Types](020-order-types.md): full semantics for every order type accepted by the terminal
 
 **Operator's Guide:**
 
-- ALF TCP Gateway — the real ALF gateway, for remote/external clients
-- Configuration — gateway roles, allowlists, disconnect behaviour, and MM obligations
-- Risk Controls — how the engine enforces collars, halts, and kill switches on gateway flow
-- Running the Engine — how to start `pm-alf-console` and verify the connection
-- Index — `pm-index` process, index composition, and the `index.update`/`index.history` feed behind the `INDEX` command
-- Statistics and Reporting — `pm-stats-cli index-daily`/`index-snapshots` for level/EOD history (vs. `INDEX|HISTORY`'s structural records)
+- ALF TCP Gateway: the real ALF gateway, for remote/external clients
+- Configuration: gateway roles, allowlists, disconnect behaviour, and MM obligations
+- Risk Controls: how the engine enforces collars, halts, and kill switches on gateway flow
+- Running the Engine: how to start `pm-alf-console` and verify the connection
+- Index: `pm-index` process, index composition, and the `index.update`/`index.history` feed behind the `INDEX` command
+- Statistics and Reporting: `pm-stats-cli index-daily`/`index-snapshots` for level/EOD history (vs. `INDEX|HISTORY`'s structural records)
 
 **Protocols and Clients:**
 
-- ALF Protocol Reference — formal ABNF grammar and field rules for the pipe-delimited syntax
-- Messages — the ZeroMQ messages the terminal publishes and subscribes to
+- ALF Protocol Reference: formal ABNF grammar and field rules for the pipe-delimited syntax
+- Messages: the ZeroMQ messages the terminal publishes and subscribes to

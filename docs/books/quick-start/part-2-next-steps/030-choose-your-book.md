@@ -4,8 +4,8 @@
     After this chapter you will know which book to open next for what you
     want to do, and in what order to read it.
 
-You have run an exchange, traded on it, operated a trading day and deployed a
-configuration of your own. From here there is no single order: pick the path
+You have run an exchange, traded on it, operated a trading day, watched and
+traded in a simulated market and deployed a configuration of your own. From here there is no single order: pick the path
 that matches what you want to do. A rule of thumb for the whole library:
 **read a chapter when you have a question it answers**, not before. Only the
 Training Guide is meant to be worked through from start to finish.
@@ -25,7 +25,7 @@ Training Guide is meant to be worked through from start to finish.
 | [Protocols and Clients](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) | write a program that trades on, or listens to, the exchange |
 | [Architecture and Developer Guide](../../architecture-and-development/part-1-architecture/010-architecture-overview.md) | understand how EduMatcher is built, or change it |
 | [Reference Manual](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md) | look up one command, option, configuration field or term |
-| [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md) | run a market that trades on its own — AI traders, hidden values, news — for days or weeks |
+| [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md) | run a market that trades on its own (AI traders, hidden values, news) for days or weeks |
 | [How an Exchange Works](../../../how-exchange-works.md) | understand exchanges in general, without any software |
 
 ## Reading paths by role
@@ -35,8 +35,9 @@ Training Guide is meant to be worked through from start to finish.
 1. [How an Exchange Works](../../../how-exchange-works.md), if markets are new to you.
 2. Training Guide, chapters 00–08: placing, amending and cancelling orders,
    order types, time in force and auctions.
-3. Participant Guide, as background whenever an exercise raises a question —
-   start with [The Order Book](../../participant-guide/part-1-trading-basics/020-the-order-book.md)
+3. The simulation from [A Market That Trades Itself](015-a-market-that-trades-itself.md),
+   to practise what you learned against AI traders.
+4. Participant Guide, as background whenever an exercise raises a question, start with [The Order Book](../../participant-guide/part-1-trading-basics/020-the-order-book.md)
    and [Order Types](../../participant-guide/part-2-orders/020-order-types.md).
 
 ### Instructor running a class
@@ -47,7 +48,7 @@ Training Guide is meant to be worked through from start to finish.
    and [Risk Controls](../../operator-market/part-1-open-the-market/040-risk-controls.md).
 3. Training Guide, chapters 00–19, to know exactly what your students will do.
 4. [AI Traders and Market Simulation](../../ai-traders/00-front/010-how-to-use-this-book.md),
-   to make a classroom market look alive — or leave one running all term.
+   to make a classroom market look alive, or leave one running all term.
 
 ### Market maker
 

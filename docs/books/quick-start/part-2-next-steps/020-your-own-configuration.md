@@ -28,7 +28,7 @@ startup. Editing the YAML alone changes nothing until you deploy it and
 restart. That is deliberate: in a system of many processes, the alternative is
 processes that disagree about the rules.
 
-## Step 1 — Generate a starting point
+## Step 1: Generate a starting point
 
 You rarely write a configuration from scratch. `pm-config-gen` writes a
 complete, valid one from a few options:
@@ -59,8 +59,8 @@ What the options do:
 | `--output` | Where to write the YAML |
 
 Open `my_exchange.yaml` in an editor and read it: every section carries
-comments. `pm-config-gen --help` lists the many other options — schedules,
-risk limits, combos, an index — and the Configuration GUI at
+comments. `pm-config-gen --help` lists the many other options (schedules,
+risk limits, combos, an index) and the Configuration GUI at
 <http://localhost:8092> does the same job with forms.
 
 !!! tip "On the container route"
@@ -86,26 +86,34 @@ risk limits, combos, an index — and the Configuration GUI at
     The verifier then needs to see the file inside the exchange, so on this
     route the check of Step 2 is part of Step 3.
 
-## Step 2 — Check it
+## Step 2: Check it
 
 ```bash
 pm-cverifier my_exchange.yaml
 ```
 
-`pm-cverifier` checks the YAML, every field, and the rules between fields — a
+`pm-cverifier` checks the YAML, every field, and the rules between fields (a
 market maker without a quote, a schedule with phases out of order, a symbol
-whose risk settings contradict each other — and explains each problem in
+whose risk settings contradict each other) and explains each problem in
 plain words. A clean run ends with:
 
 ```text
 Verdict:  ✓ OK — no issues found
 ```
 
+Above the verdict the verifier lists what it noticed. For the configuration
+generated above it prints four `INFO` advisories, for example:
+
+```text
+[C009] INFO  sessions_enabled is false and no schedule is configured. The exchange will start in CONTINUOUS state immediately.
+  → This is the expected setup for simple or always-on deployments. No action required unless you want session-based trading phases.
+```
+
 Warnings and advisories are fine to leave alone at this stage; **errors** must
 be fixed, because the engine will refuse to start. Running the verifier every
 time is much faster than finding a problem when the engine will not start.
 
-## Step 3 — Deploy and restart
+## Step 3: Deploy and restart
 
 **Python package:**
 

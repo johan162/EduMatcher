@@ -1,4 +1,4 @@
-# ALF Gateway — Order Entry
+# ALF Gateway: Order Entry
 
 <a id="configuration-reference"></a>
 <a id="pm-alf-gwy-alf-tcp-gateway"></a>
@@ -21,7 +21,7 @@
 ## What this process is
 
 `pm-alf-gwy` is the **ALF TCP gateway**.  The interactive `pm-alf-console`
-terminal is designed for a human at a keyboard — it reads stdin, prints to
+terminal is designed for a human at a keyboard: it reads stdin, prints to
 stdout, and connects to the engine ZMQ sockets directly.  That architecture
 cannot serve an external bot or a process on another host.
 
@@ -63,18 +63,18 @@ flowchart LR
 
 | Unsupported command | Reason |
 |---------------------|--------|
-| `STATUS` | Console session summary display — use `ORDERS` + `SYMBOLS` instead |
+| `STATUS` | Console session summary display: use `ORDERS` + `SYMBOLS` instead |
 | `HELP` | Interactive terminal reference text |
 
-A bare `POS` (no `GW=`) is also rejected — `pm-alf-console`'s bare `POS`
+A bare `POS` (no `GW=`) is also rejected: `pm-alf-console`'s bare `POS`
 renders from its own local, session-scoped fill ledger, which `pm-alf-gwy`
 has no equivalent of. `POS|GW=<gateway_id>` **is** supported (see the
 [command reference](#posgwgateway_id-query-another-gateways-position)
 below) since that form is always a genuine engine round trip, never a local
-ledger — asking about your own connected gateway_id or any other gateway's
+ledger: asking about your own connected gateway_id or any other gateway's
 (such as a running `pm-mm-bot`'s) works identically.
 
-`QLEGS` **is** supported — see the [command reference](#qlegs-quote-leg-snapshot-active-recent)
+`QLEGS` **is** supported: see the [command reference](#qlegs-quote-leg-snapshot-active-recent)
 below. Unlike `pm-alf-console`'s `QLEGS` (which renders from its own local,
 session-scoped cache), `pm-alf-gwy` forwards the request to the engine over
 `system.quote_legs_request` and renders the engine's reply, including real
@@ -112,7 +112,7 @@ alf_gateway:
   error_window_sec: 60
 ```
 
-The gateway reads gateway roles from the existing `participants` list — no
+The gateway reads gateway roles from the existing `participants` list: no
 separate credentials block is needed.  Any gateway ID listed in `participants`
 can connect to `pm-alf-gwy`.
 
@@ -134,7 +134,7 @@ can connect to `pm-alf-gwy`.
 ### One live connection per ID, and the engine heartbeat
 
 A participant ID can have only **one** live connection to the exchange at a
-time, whichever process holds it — `pm-alf-gwy`, `pm-balf-gwy`, `pm-alf-console`
+time, whichever process holds it: `pm-alf-gwy`, `pm-balf-gwy`, `pm-alf-console`
 or `pm-api-gwy`.  If the ID is already connected, the engine refuses the
 second connect and `WELCOME` never arrives: the gateway answers
 `ERR|CODE=AUTH_FAILED|DETAIL=Gateway already connected: TRADER01 — if that session is gone, the ID is freed within 12 s`
@@ -160,7 +160,7 @@ held, for at most 15 seconds.
 This engine heartbeat is **separate from** the `HB` / `PING` / `idle_timeout_sec`
 mechanism above, which is between your TCP client and the gateway and is much
 quicker (30 s by default).  Your ALF client needs to do nothing extra for the
-engine heartbeat — the gateway sends it on the client's behalf.  Its debug log
+engine heartbeat: the gateway sends it on the client's behalf.  Its debug log
 line is `engine heartbeat sent gateway_id=<ID>` (run the gateway with
 `--log-level DEBUG`).
 
@@ -196,7 +196,7 @@ CLI override options:
 | `-v` / `--verbose` | off | Increase verbosity (`-v` → `INFO`, `-vv` → `DEBUG`) |
 | `-q` / `--quiet` | off | Explicit WARNING log level (the default) |
 | `--log-target` | `server` | Where this process's own log records go: `server` (auto-detected `pm-log-srv`), `stdout`, or `file` |
-| `--log-file` | — | Operational log file path — required when `--log-target file` |
+| `--log-file` | — | Operational log file path: required when `--log-target file` |
 | `--log-failover-timeout` | `30` | Grace window in seconds before falling back to a local log file once `pm-log-srv` becomes unreachable |
 
 **Config file location**
@@ -263,7 +263,7 @@ sequenceDiagram
     Note over G: TCP closed
 ```
 
-### Step 1 — Send `HELLO`
+### Step 1: Send `HELLO`
 
 The **first line** must be a `HELLO`:
 
@@ -276,18 +276,18 @@ HELLO|CLIENT=mybot|PROTO=ALF1|ID=TRADER01
 | `CLIENT` | Yes | Free-text label for logging (max 32 chars) |
 | `PROTO` | Yes | Must be exactly `ALF1` |
 | `ID` | Yes | Gateway ID that must be in `participants` in config: a letter, then up to 31 letters, digits or `_` (connection closed with `INVALID_VALUE` otherwise) |
-| `FEED` | No | `ALL` (default) or `ORDERS`. `ORDERS` turns off the public [broadcast events](#broadcast-events) (`SESSION`, `HALT`, `RESUME`, `TRADE`) for this session, for clients that take market data elsewhere — such as the AI traders, which would otherwise each parse every trade on the exchange. Replies to your own commands and your own order events are unaffected |
+| `FEED` | No | `ALL` (default) or `ORDERS`. `ORDERS` turns off the public [broadcast events](#broadcast-events) (`SESSION`, `HALT`, `RESUME`, `TRADE`) for this session, for clients that take market data elsewhere: such as the AI traders, which would otherwise each parse every trade on the exchange. Replies to your own commands and your own order events are unaffected |
 
 On any other first line the gateway sends `ERR|CODE=AUTH_REQUIRED|...` and closes
 the connection.
 
-### Step 2 — Authentication round trip
+### Step 2: Authentication round trip
 
 The gateway sends `system.gateway_connect` to the engine and waits for the
 `system.gateway_auth.<ID>` reply.  The engine is authoritative: if the ID is not
 in the allowlist the gateway sends `ERR|CODE=AUTH_FAILED|DETAIL=...` and closes.
 
-### Step 3 — Receive `WELCOME`
+### Step 3: Receive `WELCOME`
 
 ```text
 WELCOME|PROTO=ALF1|GW=alf-gwy01|ID=TRADER01|HBINT=5|IDLE=30
@@ -296,12 +296,12 @@ WELCOME|PROTO=ALF1|GW=alf-gwy01|ID=TRADER01|HBINT=5|IDLE=30
 The gateway immediately follows the `WELCOME` with a `SYMBOLS` multi-line
 response so the client knows which instruments are configured.
 
-### Step 4 — Send commands
+### Step 4: Send commands
 
 After `WELCOME`, any supported command may be sent.  Responses and broadcast
 events arrive asynchronously.
 
-### Step 5 — Disconnect
+### Step 5: Disconnect
 
 Send `EXIT` (or `QUIT`) for a graceful close.  The gateway notifies the engine
 and shuts down the TCP connection after flushing pending output.
@@ -310,12 +310,12 @@ and shuts down the TCP connection after flushing pending output.
 ## Command reference
 
 All commands follow the ALF line format: `VERB|FIELD=VALUE|FIELD=VALUE\n`.
-Field names are **case-insensitive** — the gateway normalises names and values
+Field names are **case-insensitive**: the gateway normalises names and values
 to uppercase before parsing. The exception is the order `ID` on `AMEND` and
 `CANCEL`, which is passed through unchanged, since order IDs are lowercase
 hexadecimal.
 
-### `NEW` — submit order
+### `NEW`: submit order
 
 Single-leg order:
 
@@ -368,12 +368,12 @@ available for that fill.
 `FILL` also includes `LIQUIDITY=<MAKER|TAKER|AUCTION>`: `MAKER` if this order
 was resting on the book and got matched into, `TAKER` if it crossed the spread
 and matched immediately, `AUCTION` on both sides of an auction uncross. It is the same maker/taker attribution the drop-copy
-`DC_FILL` line has always carried, now on the ordinary session fill too — no
+`DC_FILL` line has always carried, now on the ordinary session fill too: no
 need to enable `DC` or cross-reference the drop-copy feed just to know which
 side of a trade you were on.
 
 `FILL` also names the order's `SYMBOL` and `SIDE`, so a client can book a fill
-into the right position even for an order it is not (or no longer) tracking —
+into the right position even for an order it is not (or no longer) tracking:
 an OCO leg that fills before its `OCO_ACK` arrives, or an order placed before a
 reconnect.
 
@@ -383,8 +383,8 @@ Gateway-local validation errors use `ERR|CODE=...|REJECT_CODE=...|DETAIL=...`
 and echo `TAG=...` when the rejected command carried a correlating tag.
 
 !!! warning "`PRICE`, `STOP` and `TRAIL` must be on the tick grid"
-    Every price must be an exact multiple of the instrument's tick size —
-    `SYMBOLS` reports it per symbol as `TICK`. One that is not is rejected by
+    Every price must be an exact multiple of the instrument's tick size:
+`SYMBOLS` reports it per symbol as `TICK`. One that is not is rejected by
     the gateway before it reaches the engine:
 
     ```
@@ -396,12 +396,12 @@ and echo `TAG=...` when the rejected command carried a correlating tag.
     floating-point arithmetic is safe: a price your code computed as
     `100.00 - 3 * 0.01` is accepted as `99.97`.
 
-    `SYMBOLS_NOT_READY` covers the startup window — the gateway will not price
+    `SYMBOLS_NOT_READY` covers the startup window: the gateway will not price
     an order for a symbol whose tick precision it has not yet received from the
     engine, because converting against a default precision would move the
     price. Retry once the symbol list has arrived.
 
-### `AMEND` — amend resting order
+### `AMEND`: amend resting order
 
 ```text
 AMEND|ID=<order-id>|PRICE=151.00[|RTAG=<request-tag>]
@@ -415,7 +415,7 @@ rejected `ACK`.
 
 **Response:** `AMENDED|ORDER_ID=...|PRICE=...|QTY=...|REMAINING=...|PRIORITY_RESET=TRUE|FALSE[|RTAG=...]`
 
-### `CANCEL` — cancel order / OCO / combo
+### `CANCEL`: cancel order / OCO / combo
 
 ```text
 CANCEL|ID=<order-id>[|RTAG=<request-tag>]
@@ -430,7 +430,7 @@ request and is echoed on `CANCELLED` or the rejected `ACK`.
 **Response for OCO:** `OCO_CANCELLED|OCO_ID=...|CANCELLED_ID=...|REASON=...`  
 **Response for combo:** `COMBO_STATUS|COMBO_ID=...|STATUS=CANCELLED|REASON=...`
 
-### `QUOTE` — submit/replace two-sided quote (MARKET_MAKER role)
+### `QUOTE`: submit/replace two-sided quote (MARKET_MAKER role)
 
 ```text
 QUOTE|SYM=AAPL|BID=150.00|ASK=150.10|BID_QTY=500|ASK_QTY=500
@@ -441,7 +441,7 @@ Requires gateway role `MARKET_MAKER`.  `BID` must be strictly less than `ASK`.
 
 **Response:** `QUOTE_ACK|QUOTE_ID=...|SYM=AAPL|ACCEPTED=TRUE|BID_ID=...|ASK_ID=...`
 
-### `QUOTE_CANCEL` — cancel active quote (MARKET_MAKER role)
+### `QUOTE_CANCEL`: cancel active quote (MARKET_MAKER role)
 
 ```text
 QUOTE_CANCEL|SYM=AAPL
@@ -449,7 +449,7 @@ QUOTE_CANCEL|SYM=AAPL
 
 **Response:** `QUOTE_ACK|QUOTE_ID=...|SYM=AAPL|ACCEPTED=TRUE|...`
 
-### `KILL` — gateway kill-switch
+### `KILL`: gateway kill-switch
 
 ```text
 KILL
@@ -461,7 +461,7 @@ scoped to one symbol.
 
 **Response:** `KILL_ACK|ACCEPTED=TRUE|ORDERS=N|QUOTES=N`
 
-### `DC` — toggle drop-copy relay
+### `DC`: toggle drop-copy relay
 
 ```text
 DC|STATE=ON
@@ -469,22 +469,22 @@ DC|STATE=OFF
 ```
 
 Subscribes (or unsubscribes) this session to the engine's drop-copy feed
-(`DropCopyPublisher`, ZMQ PUB `:5557` — a separate socket from the main
+(`DropCopyPublisher`, ZMQ PUB `:5557`: a separate socket from the main
 event bus on `:5556`, see [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md)), scoped to this
 session's own `gateway_id`. Unlike CALF/RALF, the drop-copy feed has no
-handshake or role model of its own — `pm-alf-gwy` maintains a single
+handshake or role model of its own: `pm-alf-gwy` maintains a single
 refcounted subscription per gateway ID on its drop-copy SUB socket and fans
 it out only to the session(s) that requested it.
 
 Disabled by default per session. There is no gateway-wide config flag to
-force it on — each connecting client opts in independently with `DC|STATE=ON`,
+force it on: each connecting client opts in independently with `DC|STATE=ON`,
 mirroring how a real drop-copy relay is provisioned per participant, not
 per venue.
 
 **Response:** `DC_ACK|STATE=ON` or `DC_ACK|STATE=OFF`
 
-**Live events (while enabled):** `DC_FILL|SEQ=..|ORDER_ID=..|SYMBOL=..|FILL_QTY=..|FILL_PRICE=..|LIQUIDITY=..`
-— one per fill, delivered asynchronously in addition to (not instead of) the
+**Live events (while enabled):** `DC_FILL|SEQ=..|ORDER_ID=..|SYMBOL=..|FILL_QTY=..|FILL_PRICE=..|LIQUIDITY=..`:
+one per fill, delivered asynchronously in addition to (not instead of) the
 ordinary `FILL` message. `SEQ` and `LIQUIDITY` (`MAKER`/`TAKER`) come from
 the drop-copy envelope and are not present on `FILL`; `DC_FILL` does not
 carry `REMAINING`/`STATUS` the way `FILL` does. See
@@ -498,7 +498,7 @@ DC_ACK|STATE=ON
 DC_FILL|SEQ=42|ORDER_ID=ORD-001|SYMBOL=AAPL|FILL_QTY=100|FILL_PRICE=150.05|LIQUIDITY=TAKER
 ```
 
-### `SYMBOLS` — instrument list
+### `SYMBOLS`: instrument list
 
 ```text
 SYMBOLS
@@ -514,7 +514,7 @@ SYMBOL|SYM=TSLA|TICK=0.01
 END|TYPE=SYMBOLS
 ```
 
-### `ORDERS` — resting order list
+### `ORDERS`: resting order list
 
 ```text
 ORDERS
@@ -529,7 +529,7 @@ ORDER|ID=def456|SYM=MSFT|SIDE=SELL|TYPE=LIMIT|QTY=200|REMAINING=200|PRICE=415.00
 END|TYPE=ORDERS
 ```
 
-### `QBOOT` — quote bootstrap state
+### `QBOOT`: quote bootstrap state
 
 ```text
 QBOOT
@@ -544,7 +544,7 @@ QUOTE|QUOTE_ID=...|SYM=AAPL|BID=150.00|ASK=150.10|BID_QTY=500|ASK_QTY=500|STATUS
 END|TYPE=QBOOT
 ```
 
-### `QLEGS` — quote leg snapshot (active + recent)
+### `QLEGS`: quote leg snapshot (active + recent)
 
 ```text
 QLEGS
@@ -566,7 +566,7 @@ quote-level summaries drawn from the engine's bounded, in-memory,
 per-gateway history of recently-inactivated quotes. Each `RECENT_LEG` line
 is optionally followed by `RECENT_BID_LEG` and/or `RECENT_ASK_LEG` lines
 carrying that leg's final price/qty/remaining/filled/status snapshot at the
-moment it was cancelled — these are emitted only when the engine had that
+moment it was cancelled: these are emitted only when the engine had that
 leg's final order state available at removal time, which is the common
 case for every normal inactivation path (see
 [`system.quote_legs_request`](../../protocols-and-clients/part-5-message-reference/010-message-reference.md#systemquote_legs_request)
@@ -575,7 +575,7 @@ for when a leg's snapshot can be absent). See
 for the column semantics, which `pm-alf-console` and `pm-alf-gwy` now share.
 
 !!! note "`PRICE` on leg lines"
-    `PRICE` is display money — the leg's limit price, the same number the
+    `PRICE` is display money: the leg's limit price, the same number the
     `QUOTE` command was given. A quote leg is always a priced limit order,
     so it is normally present; an empty value means the engine had no price
     for that order, not that the leg was unpriced.
@@ -600,10 +600,10 @@ END|TYPE=QLEGS
 
 An unconnected/unknown gateway still gets a well-formed, empty reply
 (`QLEGS|COUNT=0|RECENT_COUNT=0|SHOW=...` followed immediately by
-`END|TYPE=QLEGS`) rather than an error — `QLEGS` never fails on a bad
+`END|TYPE=QLEGS`) rather than an error: `QLEGS` never fails on a bad
 gateway ID, it simply has nothing to report.
 
-### `POS|GW=<gateway_id>` — query another gateway's position
+### `POS|GW=<gateway_id>`: query another gateway's position
 
 ```text
 POS|GW=MM_AAPL_01
@@ -611,7 +611,7 @@ POS|GW=MM_AAPL_01
 
 | Field | Required | Default | Description                                                  |
 |-------|----------|---------|----------------------------------------------------------------|
-| `GW`  | Yes      | —       | The `gateway_id` to ask about — any connected gateway, not just your own |
+| `GW`  | Yes      | —       | The `gateway_id` to ask about: any connected gateway, not just your own |
 
 A bare `POS` (no `GW=`) is rejected with `ERR|CODE=MISSING_FIELD` (`POS
 requires GW=<gateway_id>`).
@@ -643,7 +643,7 @@ empty reply (`POSITION|GW=<gateway_id>|COUNT=0|STATUS=OK` followed
 immediately by `END|TYPE=POSITION`) rather than an error, as does an
 unknown one (with `STATUS=UNKNOWN_GATEWAY`).
 
-### `SESSION` — query current trading session state
+### `SESSION`: query current trading session state
 
 ```text
 SESSION
@@ -662,7 +662,7 @@ SESSION|STATE=CONTINUOUS|PREV_STATE=|SESSIONS_ENABLED=TRUE
 ```
 
 This reuses the same `SESSION` message type as the
-[unsolicited session-state broadcast](#broadcast-events) below — a queried
+[unsolicited session-state broadcast](#broadcast-events) below: a queried
 response is simply a `SESSION` line with `PREV_STATE` left empty (a query
 has no "previous state" to report) and an additional `SESSIONS_ENABLED`
 field indicating whether session-state gating is active for this engine.
@@ -710,8 +710,8 @@ These messages are addressed to your gateway ID and arrive on your session only.
 | `ACK` | `ORDER_ID`, `ACCEPTED`, `REASON`, `REJECT_CODE`, `SYMBOL`, `SIDE`, `TYPE`, `TAG`, `RTAG` |
 | `FILL` | `ORDER_ID`, `FILL_QTY`, `FILL_PRICE`, `REMAINING`, `STATUS`, `SYMBOL`, `SIDE`, `TRADE_IDS`, `LIQUIDITY`, `TAG` |
 | `AMENDED` | `ORDER_ID`, `PRICE`, `QTY`, `REMAINING`, `PRIORITY_RESET`, `TAG`, `RTAG` |
-| `TRIGGERED` | `ORDER_ID`, `SYMBOL`, `TYPE`, `STOP`, `BECOMES`, `TRADE_ID`, `TRADE_PRICE`, `TAG` — a stop fired, sent before its `FILL`s; see [TRAILING_STOP](../../protocols-and-clients/part-2-specifications/010-alf.md#trailing_stop) |
-| `CANCELLED` | `ORDER_ID`, `TAG`, `RTAG`, `CANCEL_REASON` — see [Unsolicited cancels](#unsolicited-cancels) |
+| `TRIGGERED` | `ORDER_ID`, `SYMBOL`, `TYPE`, `STOP`, `BECOMES`, `TRADE_ID`, `TRADE_PRICE`, `TAG`: a stop fired, sent before its `FILL`s; see [TRAILING_STOP](../../protocols-and-clients/part-2-specifications/010-alf.md#trailing_stop) |
+| `CANCELLED` | `ORDER_ID`, `TAG`, `RTAG`, `CANCEL_REASON`: see [Unsolicited cancels](#unsolicited-cancels) |
 | `EXPIRED` | `ORDER_ID`, `TAG` |
 | `QUOTE_ACK` | `QUOTE_ID`, `SYM`, `ACCEPTED`, `REASON`, `BID_ID`, `ASK_ID` |
 | `QUOTE_STATUS` | `QUOTE_ID`, `STATUS`, `REASON` |
@@ -720,8 +720,8 @@ These messages are addressed to your gateway ID and arrive on your session only.
 | `OCO_ACK` | `OCO_ID`, `ACCEPTED`, `LEG1_ID`, `LEG2_ID`, `REASON` |
 | `OCO_CANCELLED` | `OCO_ID`, `CANCELLED_ID`, `REASON` |
 | `KILL_ACK` | `ACCEPTED`, `REASON`, `ORDERS`, `QUOTES` |
-| `DC_ACK` | `STATE` (`ON`/`OFF`) — reply to `DC`, not unsolicited |
-| `DC_FILL` | `SEQ`, `ORDER_ID`, `SYMBOL`, `FILL_QTY`, `FILL_PRICE`, `LIQUIDITY` — only while `DC\|STATE=ON` is active, see [`DC`](#dc-toggle-drop-copy-relay) |
+| `DC_ACK` | `STATE` (`ON`/`OFF`): reply to `DC`, not unsolicited |
+| `DC_FILL` | `SEQ`, `ORDER_ID`, `SYMBOL`, `FILL_QTY`, `FILL_PRICE`, `LIQUIDITY`, only while `DC\|STATE=ON` is active, see [`DC`](#dc-toggle-drop-copy-relay) |
 
 !!! note "`SYM` on `QUOTE_ACK`"
     Quote events are addressed to a *gateway*, not to a symbol, so a client
@@ -729,7 +729,7 @@ These messages are addressed to your gateway ID and arrive on your session only.
     it sent last and match replies by send order. That breaks the moment one
     reply is missed. `SYM` names the instrument on the ack itself, so no
     client-side bookkeeping is needed. It is empty only when the quote was
-    rejected before its symbol was known — a malformed payload, or a missing
+    rejected before its symbol was known: a malformed payload, or a missing
     `SYM=` on the request.
 
     `QUOTE_ID` remains the correlation key for the *specific quote*: supply
@@ -739,7 +739,7 @@ These messages are addressed to your gateway ID and arrive on your session only.
 
 Every one of these carries `TAG` when the order was submitted with one, so a
 client correlates an event to its own order without matching on arrival order.
-That includes events you did not ask for — an expiry hours after you last
+That includes events you did not ask for: an expiry hours after you last
 touched the order, or a cancel the exchange decided on.
 
 ### Unsolicited cancels
@@ -747,8 +747,8 @@ touched the order, or a cancel the exchange decided on.
 A `CANCELLED` line does not always answer a `CANCEL` you sent. The exchange
 cancels orders on its own: self-match prevention, the unfillable remainder of a
 `MARKET` or `IOC` order, a kill switch, an OCO sibling. (An order whose time
-in force runs out — `DAY` at the end of the day, `ATO` / `ATC` at the end of
-their auction — is not cancelled: it arrives as `EXPIRED`.) Two fields tell
+in force runs out (`DAY` at the end of the day, `ATO` / `ATC` at the end of
+their auction) is not cancelled: it arrives as `EXPIRED`.) Two fields tell
 you which happened:
 
 | Field | Meaning |
@@ -762,7 +762,7 @@ CANCELLED|ORDER_ID=ORD-7f3a|TAG=ORDER-001|CANCEL_REASON=SELF_MATCH_PREVENTED
 
 | `CANCEL_REASON` | Meaning |
 |---|---|
-| `SELF_MATCH_PREVENTED` | The order would have traded against another order from your own gateway. Which order is cancelled — the aggressor, the resting one, or both — follows the `SMP` action in force |
+| `SELF_MATCH_PREVENTED` | The order would have traded against another order from your own gateway. Which order is cancelled (the aggressor, the resting one, or both) follows the `SMP` action in force |
 | `INSUFFICIENT_LIQUIDITY` | A `MARKET` or `IOC` order ran out of book. Whatever traded is reported by the preceding `FILL` lines; this cancels the remainder, which never rests |
 | `KILL_SWITCH` | A gateway kill switch cancelled this order |
 | `CIRCUIT_BREAKER_HALT` | Cancelled as part of a circuit-breaker halt |
@@ -778,7 +778,7 @@ absent is treated: new members may be added, but existing ones are never
 removed or renamed.
 
 `CANCEL_REASON` deliberately does not share the `REJECT_CODE` vocabulary. A
-cancel is not a rejection — the order was accepted, and may well have traded.
+cancel is not a rejection: the order was accepted, and may well have traded.
 
 
 ## Error codes
@@ -789,7 +789,7 @@ When the rejected command carried `TAG` or `RTAG`, the gateway also echoes it as
 
 | Code | When it occurs | Connection kept? |
 |------|---------------|-----------------|
-| `AUTH_REQUIRED` | Any command before `HELLO` completes | No — closed immediately |
+| `AUTH_REQUIRED` | Any command before `HELLO` completes | No: closed immediately |
 | `AUTH_TIMEOUT` | No `HELLO` received within `handshake_timeout_sec` (default 10s) of connecting | No |
 | `AUTH_FAILED` | Engine rejected the gateway ID | No |
 | `PROTO_MISMATCH` | `HELLO` with wrong `PROTO` value | No |
@@ -798,8 +798,8 @@ When the rejected command carried `TAG` or `RTAG`, the gateway also echoes it as
 | `BAD_MESSAGE` | Empty line, non-UTF-8, or line > 4096 bytes | Yes |
 | `UNKNOWN_COMMAND` | Unrecognised command verb | Yes |
 | `MISSING_FIELD` | Required field absent | Yes |
-| `INVALID_VALUE` | Field value fails validation (e.g. `PRICE=NaN`, or a price off the instrument's tick grid — the latter carries `REJECT_CODE=TICK_VIOLATION`) | Yes |
-| `SYMBOLS_NOT_READY` | Any command naming a symbol before the engine's symbol list has reached the gateway (`REJECT_CODE=SYMBOL_NOT_READY`) — transient, retry | Yes |
+| `INVALID_VALUE` | Field value fails validation (e.g. `PRICE=NaN`, or a price off the instrument's tick grid: the latter carries `REJECT_CODE=TICK_VIOLATION`) | Yes |
+| `SYMBOLS_NOT_READY` | Any command naming a symbol before the engine's symbol list has reached the gateway (`REJECT_CODE=SYMBOL_NOT_READY`): transient, retry | Yes |
 | `SYMBOL_NOT_CONFIGURED` | Unknown symbol (after symbols are loaded) | Yes |
 | `ROLE_DENIED` | Command not allowed for this gateway's role (e.g. `QUOTE` for non-MM) | Yes |
 | `RATE_LIMITED` | Commands arriving faster than `max_commands_per_second` | Yes |
@@ -824,7 +824,7 @@ When the rejected command carried `TAG` or `RTAG`, the gateway also echoes it as
 ## Example libraries and interactive clients
 
 The `docs/examples/alf/` directory contains ready-to-run Python and C libraries that
-replicate the workflow of `pm-alf-console` as an **external TCP client** — no
+replicate the workflow of `pm-alf-console` as an **external TCP client**: no
 ZeroMQ, no `edumatcher` package import, only a plain socket.
 
 ```
@@ -841,7 +841,7 @@ docs/examples/alf/
 
 ### Python
 
-**Library — `alf_parser.py`**
+**Library: `alf_parser.py`**
 
 ```python
 from alf_parser import parse_alf_line, build_alf_line, AlfSession, AlfMessage
@@ -862,7 +862,7 @@ Response values preserve case; use the complete order ID unchanged in
 For a complete `AlfSession` query loop with keepalives and cleanup, see
 [Building your own application](#building-your-own-application) below.
 
-**Interactive client — `alf_client.py`**
+**Interactive client: `alf_client.py`**
 
 ```bash
 cd docs/examples/alf/python
@@ -1063,7 +1063,7 @@ telnet 127.0.0.1 5565
 ```
 
 Type `HELLO|CLIENT=test|PROTO=ALF1|ID=TRADER01` and press Enter.  `telnet`
-echoes characters locally so the line appears duplicated in the terminal —
+echoes characters locally so the line appears duplicated in the terminal:
 the `WELCOME` response confirms the gateway accepted it.  Press `Ctrl-]`,
 then type `quit` to close.
 
@@ -1096,18 +1096,18 @@ Expected output ends with `BYE` or a clean connection close immediately after `W
 
 **In this book:**
 
-- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md) — `alf_gateway:` section and `participants` allowlist
+- [The Configuration Workflow](../../operator-setup/part-2-configure/010-the-configuration-workflow.md): `alf_gateway:` section and `participants` allowlist
 
 **Participant Guide:**
 
-- [ALF Console](../../participant-guide/part-2-orders/010-the-trader-console.md) — interactive command reference for `pm-alf-console`
+- [ALF Console](../../participant-guide/part-2-orders/010-the-trader-console.md): interactive command reference for `pm-alf-console`
 
 **Reference Manual:**
 
-- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-alf-gwy-alf-tcp-gateway) — process topology and ZMQ message tables
+- [Processes](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-alf-gwy-alf-tcp-gateway): process topology and ZMQ message tables
 
 **Protocols and Clients:**
 
-- [ALF Protocol Reference](../../protocols-and-clients/part-2-specifications/010-alf.md) — formal wire syntax and full field/enum definitions
-- [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md) — the engine's drop-copy feed (`:5557`) that `DC|STATE=ON` relays
-- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md) — protocol comparison and selection guide
+- [ALF Protocol Reference](../../protocols-and-clients/part-2-specifications/010-alf.md): formal wire syntax and full field/enum definitions
+- [Drop Copy](../../protocols-and-clients/part-3-session-behaviour/060-drop-copy.md): the engine's drop-copy feed (`:5557`) that `DC|STATE=ON` relays
+- [External Protocols Overview](../../protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview.md): protocol comparison and selection guide

@@ -26,7 +26,7 @@ Think of it as two sorted lists:
 
 The **spread** here is $150.35 − $150.34 = $0.01. The **mid price** is ($150.34 + $150.35) / 2 = $150.345. Assume the quoted orders are still there and eligible when a market sell for 3,500 shares reaches the engine, with no hidden liquidity, protections or routing changing the result. It fills 2,000 shares at $150.34 (exhausting that level), then 1,500 at $150.33 (also exhausting that level). The new best bid is $150.32 with 3,200 shares remaining at that level.
 
-## A Note on Implementation
+## A note on implementation
 
 It is probably safe to say that no other data structure in an exchange is as heavily optimised as the order book. A modern exchange may maintain tens of thousands of order books simultaneously (one per tradeable symbol) and process millions of operations per second across them. Shaving a microsecond ($10^{-6}$s) from each operation or reducing the per-order memory footprint by a few bytes can translate directly into measurable throughput and latency gains at scale. Understanding *why* involves looking at how software architecture is shaped by hardware constraints.
 
@@ -68,7 +68,7 @@ A matching loop that follows pointers from one order to the next can spend more 
 
 The cumulative effect of these techniques is that a modern exchange can process an order, match it against resting liquidity, update the book, generate execution reports, and publish market data within a few tens of microseconds of the network packet arriving, and the fastest venues advertise internal latencies in single-digit microseconds.
 
-## The Data Structure in Detail: Three Operations, Step by Step
+## The data structure in detail: three operations, step by step
 
 The principles above describe *what* properties the structure should have. Here we walk through three core operations in a continuous **price-time** book with displayed limit orders only. The sweep assumes the incoming order has already passed its checks; it does not implement all-or-none conditions, self-match prevention or price bands. Auctions, hidden liquidity and other allocation rules are outside the example. The goal is to make the costs of individual steps, such as unlinking a node or reading the best price, tangible enough to implement.
 
@@ -252,7 +252,7 @@ The estimated **slippage relative to the initial best ask** is $150.395 − $150
 
 A **price level** is a single specific price at which one or more orders are resting. All orders at $150.30 form one price level on the bid side. When all orders at a given price level have been filled or cancelled, that price level disappears from the book. (In the implementation above, this is the `pool.release_level` step, and it is also the moment the best pointer may need to advance.)
 
-## The Order Book Is Not the Market Price
+## The order book is not the market price
 
 This is a subtle but important point: quotes and trades answer different questions. A quote describes interest that is still waiting to trade. A trade records something that already happened. A trading screen can show the last sale and the current quotes side by side; a change to one does not automatically change the other.
 
@@ -276,6 +276,6 @@ When the auction sets the close, it can reflect more competing interest than the
 
 For exchange developers, keep the official close distinct from the last trade, the collar reference and the clearing settlement price, even if they happen to be equal. Persist and publish the official close with its session identifier so downstream systems know which session it belongs to and can use it where their own rules call for it.
 
-## What the World Sees vs What the Engine Knows
+## What the world sees vs what the engine knows
 
 A **market-by-price** feed publishes aggregate displayed quantity at each covered level; some feeds also give the order count, but not the individual order details. A **market-by-order** feed provides more detail, but still does not expose the engine's private state. For example, an iceberg with 100 displayed shares and 900 in reserve contributes 100, not 1,000, to displayed depth. In the simple book above, the internal and displayed totals are the same. An engine supporting reserve orders must maintain the distinction on insert, cancel, fill and refresh.

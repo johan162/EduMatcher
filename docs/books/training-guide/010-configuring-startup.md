@@ -29,8 +29,8 @@ In addition you have become familiar with the three tools:
 
 EduMatcher requires two essential processes:
 
-1. **pm-engine** — the matching engine.
-2. **pm-scheduler** — drives session phase transitions.
+1. **pm-engine**: the matching engine.
+2. **pm-scheduler**: drives session phase transitions.
 
 A **gateway** (`pm-alf-console`) connects traders to the engine.
 
@@ -51,14 +51,14 @@ source and forgot to redeploy. Exercise 12 walks through both.
 
  
 
-## Exercise 1: Create a Minimal Configuration
+## Exercise 1: Create a minimal configuration
 
 Create a file called `engine_config.yaml` in your working folder (the one you
 set up in [chapter 00](000-installation.md); on the container route that is
 `~/.edumatcher/data/training` on your computer, which you reach as
 `/data/training` after `cd /data/training` inside `./edumatcher.sh shell`).
-Every file this chapter and the next ones create or edit — `generated.yaml`,
-`schedule.yaml`, `mm_aapl.yaml` and the rest — lives in that same folder, and
+Every file this chapter and the next ones create or edit (`generated.yaml`,
+`schedule.yaml`, `mm_aapl.yaml` and the rest) lives in that same folder, and
 every command that reads one is run from it.
 
 ```yaml
@@ -104,17 +104,17 @@ refused with `Gateway already connected: GW_ADMIN`.
 
     `last_buy_price` / `last_sell_price` seed the reference price used by the
     price-collar checks. Without them a symbol has no reference and its collar
-    is never enforced — which is exactly the trap Chapter 11 Exercise 2 depends
+    is never enforced, which is exactly the trap Chapter 11 Exercise 2 depends
     on avoiding.
 
-    Keys the engine does not recognise — `tick_size`, `last_price`,
-    `description` on a *symbol* — are silently ignored rather than rejected, so
+    Keys the engine does not recognise (`tick_size`, `last_price`,
+    `description` on a *symbol*) are silently ignored rather than rejected, so
     a typo here fails quietly. `pm-cverifier` in Exercise 3 is how you catch
     that.
 
 :material-checkbox-blank-outline: **Checkpoint:** file saved, YAML is valid (no tabs!).
 
-This file is only the **authored source** — nothing reads it yet. `pm-engine`
+This file is only the **authored source**: nothing reads it yet. `pm-engine`
 will not see any of this until you compile and install it with
 `pm-config-deploy` in Exercise 5.
 
@@ -138,8 +138,8 @@ pm-config-gen \
   --output generated.yaml --force
 ```
 
-This writes `generated.yaml` beside your hand-written file — it does **not**
-replace it — with:
+This writes `generated.yaml` beside your hand-written file, it does **not**
+replace it, with:
 
 - Three symbols (AAPL, MSFT, TSLA) with 2-decimal tick precision.
 - Two trader gateways and two admin gateways (one for each operator client).
@@ -154,10 +154,10 @@ cat generated.yaml
 
 Compare it with your hand-written `engine_config.yaml`. Two differences
 matter. The generated file spells out many settings you left to their
-defaults, with a comment on each — a good way to discover what can be
+defaults, with a comment on each: a good way to discover what can be
 configured. And it has **no reference prices** (`last_buy_price` /
 `last_sell_price`): `pm-config-gen` cannot know what a stock is worth, and the
-verifier warns about it (`C001`) — run `pm-cverifier generated.yaml` once you
+verifier warns about it (`C001`): run `pm-cverifier generated.yaml` once you
 have met the verifier in the next exercise. Price collars and
 several later exercises need those prices, so **keep using your hand-written
 `engine_config.yaml`** for the rest of the training; `generated.yaml` is for
@@ -202,8 +202,8 @@ echo $?
 Expected for this chapter config:
 
 - Verdict is `OK`, with no errors and no warnings. Above it you will see a
-  few `INFO` advisories (`M004`, `C003`, `C004`, `C007`) — suggestions, not
-  problems — and the layer lines count them: `i Semantic: 1 advisory`,
+  few `INFO` advisories (`M004`, `C003`, `C004`, `C007`) (suggestions, not
+  problems) and the layer lines count them: `i Semantic: 1 advisory`,
   `i Completeness: 3 advisories`.
 - Exit code is `0` when there are no warnings/errors, `1` when warnings exist, and `2` when hard errors exist. Here it is `0`.
 
@@ -225,7 +225,7 @@ expect, so its verdict is `WARN` and its exit code `1`.
 
 :material-checkbox-blank-outline: **Checkpoint:** you can run `pm-cverifier`, read the verdict, and interpret its exit code.
 
-## Exercise 4: Practice Fixing Verifier Findings
+## Exercise 4: Practice fixing verifier findings
 
 Create a temporary broken config and use `pm-cverifier` to diagnose it:
 
@@ -248,9 +248,9 @@ You should see only one finding:
 
 - `S010` error (invalid `tick_decimals`).
 
-Where are the missing admin gateways? The verifier works in layers — YAML
+Where are the missing admin gateways? The verifier works in layers (YAML
 syntax, then the schema of every field (`S` codes), then the rules *between*
-fields (`M` codes), then completeness advice (`C` codes) — and it stops after
+fields (`M` codes), then completeness advice (`C` codes)) and it stops after
 the first layer that finds an error, because later checks would be judging a
 file it already knows is broken. Fix `tick_decimals` and run it again: now
 you see
@@ -265,7 +265,7 @@ rerun until the verdict is `OK` again.
 
 ## Exercise 5: Compile and Deploy the Config with pm-config-deploy
 
-Verified YAML is still just a file on disk — no process reads it until it is
+Verified YAML is still just a file on disk: no process reads it until it is
 compiled and installed. Check that it compiles without installing anything:
 
 ```bash
@@ -309,14 +309,12 @@ ls -la "$EDUMATCHER_DATA_DIR/ref_data"
 Expected behavior:
 
 - `--check` validates and reports symbol/gateway counts but writes nothing
-- deploying overwrites the previous `ref_data/engine_config.json` atomically —
-  a process reading it mid-deploy sees either the old configuration or the
+- deploying overwrites the previous `ref_data/engine_config.json` atomically: a process reading it mid-deploy sees either the old configuration or the
   new one, never a half-written file
 - if `engine_config.yaml` fails validation, deploy fails and prints
   `[ERROR] ...` followed by `Nothing was deployed.`; any previous deployment
   is left untouched
-- deploying does **not** restart any already-running `pm-engine`/`pm-scheduler`
-  — they must be (re)started to pick up the new artifact, which Exercise 6
+- deploying does **not** restart any already-running `pm-engine`/`pm-scheduler`: they must be (re)started to pick up the new artifact, which Exercise 6
   does next
 
 :material-checkbox-blank-outline: **Checkpoint:** you can explain, in one
@@ -325,7 +323,7 @@ sentence, the difference between `engine_config.yaml` and
 
  
 
-## Exercise 6: Start the Engine
+## Exercise 6: Start the engine
 
 Open a terminal and run:
 
@@ -333,7 +331,7 @@ Open a terminal and run:
 pm-engine --verbose
 ```
 
-`pm-engine` takes no config path on its command line — it always reads
+`pm-engine` takes no config path on its command line: it always reads
 whatever is currently deployed at `$EDUMATCHER_DATA_DIR/ref_data/engine_config.json`,
 which is exactly the artifact Exercise 5 just installed.
 
@@ -358,14 +356,14 @@ exchange.
 
 The stable way to confirm the engine actually loaded your config, independent
 of log wording, is to query it from a gateway once connected (Exercise 8) with
-`SYMBOLS` — if it lists `AAPL`, `MSFT`, and `TSLA`, the engine started correctly
+`SYMBOLS`: if it lists `AAPL`, `MSFT`, and `TSLA`, the engine started correctly
 regardless of what the startup banner said.
 
 :material-checkbox-blank-outline: **Checkpoint:** engine is running without errors.
 
  
 
-## Exercise 7: Start the Scheduler
+## Exercise 7: Start the scheduler
 
 In a **second terminal**:
 
@@ -455,7 +453,7 @@ logged as a `WARNING` (`no confirmation that the engine applied …`) and
 
  
 
-## Exercise 8: Connect a Gateway
+## Exercise 8: Connect a gateway
 
 In a **third terminal**:
 
@@ -471,13 +469,13 @@ Gateway TRADER01 connected.   — Alice — first trader Type HELP for commands.
 [TRADER01]>
 ```
 
-Try typing `ORDERS` — it should report no resting orders for this gateway.
+Try typing `ORDERS`: it should report no resting orders for this gateway.
 
 :material-checkbox-blank-outline: **Checkpoint:** gateway prompt is interactive and connected.
 
  
 
-## Exercise 9: Verify the Setup
+## Exercise 9: Verify the setup
 
 From the gateway prompt, confirm the three symbols are available by attempting
 a tiny limit order:
@@ -509,9 +507,9 @@ Repeat for `MSFT` and `TSLA` to confirm all three books are active.
 
  
 
-## Exercise 10: Connect the Operator Console
+## Exercise 10: Connect the operator console
 
-!!! important "Two different consoles — this trips everyone up once"
+!!! important "Two different consoles: this trips everyone up once"
     EduMatcher has **two** interactive consoles, and they accept different
     commands. Mixing them up is the most common early mistake, because the
     error is just `Unknown command`.
@@ -521,7 +519,7 @@ Repeat for `MSFT` and `TSLA` to confirm all three books are active.
     | Who it is | A **trader** | The **exchange operator** |
     | Prompt | `[TRADER01]> ` | `[GW_ADMIN|ADMIN]> ` |
     | Commands | `NEW`, `AMEND`, `CANCEL`, `STATUS`, `ORDERS`, `POS`, `QUOTE`, `QLEGS`, `SYMBOLS`, `SESSION`, `INDEX` | `BOOK`, `ORDERS|GW=`, `HALT`, `HALT_SYM`, `RESUME_SYM`, `CANCEL_SYM`, `KILL|GW=`, `KICK`, `QCANCEL`, `SESSION|STATE=`, `SESSION_STATUS`, `SCHEDULE`, `GATEWAYS`, `VOLUME` |
-    | Sees the whole book? | No — only its own orders | Yes |
+    | Sees the whole book? | No: only its own orders | Yes |
 
     A trader cannot inspect the order book, halt a symbol, or move the session.
     Those are operator powers, and they live in `pm-admin`.
@@ -536,7 +534,7 @@ In a **fourth terminal**, start the operator console. Note this is
 pm-admin --id GW_ADMIN
 ```
 
-`GW_ADMIN` must be a gateway with `role: ADMIN` in your configuration — your
+`GW_ADMIN` must be a gateway with `role: ADMIN` in your configuration: your
 hand-written file from Exercise 1 has one.
 
 Now look at the order book, which no trader console can do:
@@ -570,8 +568,8 @@ it does not move the phase behind your back, then move the phase yourself:
 ```
 
 `SESSION_STATUS` should now report `CONTINUOUS`. The engine only accepts the
-phase changes of a real trading day, in order — from `CLOSED` the only legal
-step is `PRE_OPEN` — so it takes two commands. If you try to skip one, for
+phase changes of a real trading day, in order, from `CLOSED` the only legal
+step is `PRE_OPEN`, so it takes two commands. If you try to skip one, for
 example `SESSION|STATE=CONTINUOUS` straight from `CLOSED`, the engine refuses
 the request and the console prints its reason,
 `SESSION  REJECTED  Invalid transition CLOSED → CONTINUOUS (allowed: PRE_OPEN)`;
@@ -610,7 +608,7 @@ belongs to.
 
 !!! tip "Keep both terminals open from here on"
     Every later chapter assumes you have a trader console *and* an operator
-    console available. Leaving both running saves restarting them — except
+    console available. Leaving both running saves restarting them: except
     after an engine restart, when each must be started again (see above).
 
  
@@ -624,7 +622,7 @@ From any connected gateway:
 ```
 
 Besides the symbol names, the table shows each symbol's tick size and its
-market-maker obligation settings — whether they are enforced, the maximum
+market-maker obligation settings: whether they are enforced, the maximum
 spread in ticks and the minimum quoted quantity:
 
 ```
@@ -636,7 +634,7 @@ spread in ticks and the minimum quoted quantity:
 
  
 
-## Exercise 12: Break — and Recognise — the Artifact's Hash Checks
+## Exercise 12: Break, and recognise, the artifact's hash checks
 
 The compiled artifact records two independent SHA-256 hashes in its `meta`
 block: `content_sha256` (the artifact against itself) and `source_sha256`
@@ -647,10 +645,10 @@ afternoon. See [Configuration — Verifying the Deployed
 Artifact](../operator-setup/part-2-configure/010-the-configuration-workflow.md#verifying-the-deployed-artifact)
 for the full explanation this exercise is drilling.
 
-**Part A — trip the content-digest check (an error).**
+**Part A: trip the content-digest check (an error).**
 
 In the engine's terminal, stop it with `Ctrl-C`. Then hand-edit the
-*deployed* artifact directly — something `pm-config-deploy` never does and
+*deployed* artifact directly: something `pm-config-deploy` never does and
 nothing should:
 
 ```bash
@@ -692,7 +690,7 @@ again.)
 !!! note "A second, different message can come from the same digest check"
     The content-digest check actually distinguishes two separate causes for
     the same mismatch, and reports each with a different message. What you
-    just triggered — editing the payload's *values* — is reported as
+    just triggered, editing the payload's *values*, is reported as
     `compiled config has been modified since it was compiled (payload digest
     ... does not match the recorded ...)`. If instead the artifact's on-disk
     bytes are untouched but a newer/older build of EduMatcher declares a
@@ -701,15 +699,15 @@ again.)
     compiled against a different configuration schema ... Nothing has been
     edited — run pm-config-deploy to recompile it`. Both are fixed the same
     way (`pm-config-deploy`), but only the second one means nobody touched
-    anything — the check tells the two apart by separately hashing the
+    anything: the check tells the two apart by separately hashing the
     payload exactly as it sits on disk, so don't go hunting for an edit that
     never happened if you see that second message after, say, upgrading
     EduMatcher itself without redeploying.
 
-**Part B — trip the source-staleness check (a warning).**
+**Part B: trip the source-staleness check (a warning).**
 
 Leave this engine running. In another terminal, edit the *authored* YAML and
-deliberately skip the deploy step — this only changes the file on disk, it
+deliberately skip the deploy step: this only changes the file on disk, it
 does not affect the already-running engine:
 
 ```bash
@@ -727,7 +725,7 @@ Expected: the engine **starts anyway**, but logs a warning that
 compiled and that the exchange is still serving the previous one. Confirm
 with `SYMBOLS` from a gateway (restart your trader console first, as the engine
 was restarted) that the symbols still report the old tick size (`0.01`, not
-`0.001`) — the warning told the truth, nothing was silently applied.
+`0.001`): the warning told the truth, nothing was silently applied.
 
 Restore the file and redeploy to clear the warning:
 
@@ -740,7 +738,7 @@ pm-config-deploy engine_config.yaml
     A hand-edited artifact is refused outright because a process cannot tell
     a malicious edit from a benign one, and either way the file no longer
     means what it claims to. A stale *source* file is only a warning because
-    the deployed artifact is still perfectly valid — you just have an edit
+    the deployed artifact is still perfectly valid: you just have an edit
     sitting uncommitted next to it. `pm-config-deploy` is the only fix for
     either case.
 
@@ -750,30 +748,30 @@ state which of the two blocks startup and which only warns.
 
  
 
-## Exercise 13: Weekday / Weekend / Holiday Scheduling
+## Exercise 13: Weekday / weekend / holiday scheduling
 
 Exercise 2's `--sessions-enabled` config (and your hand-written one) used the
-built-in default schedule — the same five times every day, Monday through Friday, with
+built-in default schedule: the same five times every day, Monday through Friday, with
 Saturday, Sunday and bank holidays all `CLOSED`. Real exchanges are rarely
 that uniform: some run a short Friday, some trade weekends, and all of them
 close (or shorten hours) on bank holidays that fall on an otherwise-ordinary
 weekday. `pm-config-gen` can generate all three variations, and this
 exercise walks through each. The generated files go to a separate
-`schedule.yaml`, so your hand-written `engine_config.yaml` — the one with
-reference prices that later chapters need — stays untouched.
+`schedule.yaml`, so your hand-written `engine_config.yaml`, the one with
+reference prices that later chapters need, stays untouched.
 
 Resolving which schedule applies to a given calendar day always happens in
 this order:
 
 1. If the day is a bank holiday in the configured `locale.country`, the
-   `holidays:` block applies — or `CLOSED`, if no `--holidays` block was
+   `holidays:` block applies, or `CLOSED`, if no `--holidays` block was
    generated.
 2. Otherwise, the day's own entry applies: `mon`..`fri` (from `weekdays:`,
    unless overridden by `--weekend`) or `sat`/`sun` (from `weekend:`, only
    if `--weekend` was passed).
 
-Any day left with no resolved entry — including Saturday and Sunday by
-default — is `CLOSED` all day, exactly like today's config already leaves
+Any day left with no resolved entry, including Saturday and Sunday by
+default, is `CLOSED` all day, exactly like today's config already leaves
 them.
 
 **Add a weekend session.**
@@ -800,7 +798,7 @@ pm-config-gen \
   --output schedule.yaml --force
 ```
 
-Inspect the generated `schedule:` block — Saturday and Sunday now carry
+Inspect the generated `schedule:` block: Saturday and Sunday now carry
 their own five transition times instead of being absent.
 
 **Add a holiday session, and set the country.**
@@ -838,18 +836,18 @@ pm-config-gen \
 
 `--country` is what tells `pm-scheduler` *which* calendar of bank holidays
 to check a date against before it decides whether the `holidays:` block
-even applies — it generates the `locale.country` key in the config's
+even applies: it generates the `locale.country` key in the config's
 `locale:` block. It accepts a country name (`"Sweden"`) or an ISO 3166-1
-alpha-2 code (`"DE"`), and it does **only** that — it has no effect on the
+alpha-2 code (`"DE"`), and it does **only** that: it has no effect on the
 session timezone (that is the sibling `locale.session_timezone` key,
 generated by `--session-timezone`, out of scope here). Get it wrong and the
 consequence is silent, not a crash: an unrecognised value makes
 `pm-cverifier` raise a `M026` warning, and at runtime `pm-scheduler` logs a
-warning and falls back to `"Sweden"` — so a Germany-based deployment left
+warning and falls back to `"Sweden"`, so a Germany-based deployment left
 at the default, or given a typo'd country name, will silently follow the
 Swedish holiday calendar instead, trading straight through a local bank
 holiday it should have been closed for (or vice versa). There is no
-separate validation step for this — run `pm-cverifier` (Exercise 3) after
+separate validation step for this: run `pm-cverifier` (Exercise 3) after
 any change to `locale.country` or the schedule and read its output, don't
 just deploy.
 
@@ -876,7 +874,7 @@ operator console for the schedule the engine is really running:
 [GW_ADMIN|ADMIN]> SCHEDULE
 ```
 
-`SCHEDULE` prints the weekly table — five transition times for each of Mon–Sun
+`SCHEDULE` prints the weekly table: five transition times for each of Mon–Sun
 and a final `Holidays` column. Saturday and Sunday now read 10:00 / 10:25 /
 10:30 / 14:00 / 14:05 and the `Holidays` column 10:00 / 10:25 / 10:30 /
 13:00 / 13:05. (The trader console's `SESSION` only reports the current
@@ -896,12 +894,11 @@ and operator consoles, and reopen the market with `SESSION|STATE=PRE_OPEN` and
 
 !!! tip "`weekend:` and `sat:`/`sun:` are mutually exclusive"
     `--weekend` generates a single shared block for both days. There is no
-    `pm-config-gen` flag for giving Saturday and Sunday *different* hours —
-    that requires hand-editing the generated `sat:`/`sun:` keys directly in
+    `pm-config-gen` flag for giving Saturday and Sunday *different* hours: that requires hand-editing the generated `sat:`/`sun:` keys directly in
     `engine_config.yaml` (see [Session Scheduling — Configuring the
     schedule](../operator-market/part-1-open-the-market/030-sessions-and-scheduling.md#configuring-the-schedule)).
     A config that sets both `weekend:` and an individual `sat:`/`sun:` block
-    is rejected at load — they say two different things about the same day.
+    is rejected at load: they say two different things about the same day.
 
 :material-checkbox-blank-outline: **Checkpoint:** generated config has a
 `weekend:` block, a `holidays:` block, and `locale.country: DE`;
@@ -924,7 +921,7 @@ You now have:
 - Firsthand experience of the artifact's content-digest error and
   source-staleness warning, and which fix (`pm-config-deploy`) clears both.
 - A schedule with weekend trading, a bank-holiday session, and the correct
-  `locale.country` for its holiday calendar — and the ability to tell, from
+  `locale.country` for its holiday calendar, and the ability to tell, from
   `pm-cverifier`, when `locale.country` isn't one.
 
 ## Reflection
@@ -939,13 +936,12 @@ the engine kept running?
 through one compiled artifact (`pm-config-deploy`) solve that letting each
 process parse its own copy of the YAML would not?
 
-Exercise 12's two checks fail at different severities — one refuses to
+Exercise 12's two checks fail at different severities: one refuses to
 start, the other only warns. Why is a hand-edited *artifact* treated as more
 serious than a stale *source* file, given that both mean the running
 configuration is not what `engine_config.yaml` currently says?
 
-An unrecognised `locale.country` doesn't stop the config from deploying —
-it only warns, both from `pm-cverifier` (M026) and from `pm-scheduler` at
+An unrecognised `locale.country` doesn't stop the config from deploying: it only warns, both from `pm-cverifier` (M026) and from `pm-scheduler` at
 runtime, then silently falls back to Sweden's holiday calendar. Why might a
 design choose "warn and fall back" here instead of refusing to deploy, the
 way an invalid or incomplete schedule block does? What's different about

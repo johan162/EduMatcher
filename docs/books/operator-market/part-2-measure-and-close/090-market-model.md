@@ -18,7 +18,7 @@
 
 Prices on the exchange are whatever the participants agree on. `pm-market-sim`
 adds what a real market has behind its prices: a *true value* for every
-symbol, moving the way company values move — together with the market, with
+symbol, moving the way company values move: together with the market, with
 the sector, on its own, and now and then in a jump. Bots that trade on value
 pull prices toward it; noise and momentum traders push them away; the gap is
 what students can learn to read.
@@ -36,7 +36,7 @@ only.
 | `pm-market-sim --status --id OPS01` | Where the market is furthest from the value |
 
 The model also publishes *news*: headlines that move the values (see
-[News](#news)). Headlines are public — every API key, `pm-ticker` and both
+[News](#news)). Headlines are public: every API key, `pm-ticker` and both
 GUIs show them; what a headline does to the value is not.
 
 ## The model
@@ -64,8 +64,8 @@ For each symbol, one step of trading time Δ (in days) moves the log value by
   restart` instead.
 
 The model steps only during continuous trading. A day's variance accrues over
-the continuous phase *as the engine reports it* — from its start to the
-scheduler's countdown to the close — so a day compressed with
+the continuous phase *as the engine reports it* (from its start to the
+scheduler's countdown to the close) so a day compressed with
 `pm-scheduler --speed` moves as much as a real one. A `pm-market-sim` that
 starts, or restarts, during continuous trading takes the phase's start and the
 countdown from the engine's session status, so it keeps the day's pace too.
@@ -153,8 +153,8 @@ toward the value; leave it off to let the value traders do the work.
 
 <a id="pm-news"></a>
 
-A headline has a *scope* — one or more symbols, one or more sectors, or the
-whole market — a *kind* (`EARNINGS`, `GUIDANCE`, `MNA`, `REGULATORY`,
+A headline has a *scope* (one or more symbols, one or more sectors, or the
+whole market), a *kind* (`EARNINGS`, `GUIDANCE`, `MNA`, `REGULATORY`,
 `PRODUCT`, `LEGAL`, `MANAGEMENT`, `MACRO`, `OPERATIONS`, `RESEARCH`,
 `CONTRACT`, `ESG`), a public *sentiment* from −1 (bad)
 to 1 (good), and a secret *impact*: the log move of the true value (0.10 is
@@ -162,8 +162,8 @@ about +10.5%). A sector headline moves each of its symbols by `β_s` times the
 impact, a market headline every symbol by `β_m` times it.
 
 A headline can start as a **rumour**. A rumour carries a *credibility* (0 to
-1) and moves nothing; it is later **confirmed** — a second headline, and the
-value moves then — or **retracted**, and nothing ever moves. Prices may well
+1) and moves nothing; it is later **confirmed** (a second headline, and the
+value moves then) or **retracted**, and nothing ever moves. Prices may well
 move on a rumour anyway: that is traders betting on it.
 
 | Who | Reads the news through |
@@ -178,7 +178,7 @@ move on a rumour anyway: that is traders betting on it.
 Without anyone doing anything, `pm-market-sim` publishes news at random during
 continuous trading: on average 6 symbol, 0.5 sector and 0.3 market headlines
 per trading day across the whole exchange. 30% start as rumours, which resolve
-on their own 0.02 to 0.15 trading days later — confirmed 60% of the time; a
+on their own 0.02 to 0.15 trading days later: confirmed 60% of the time; a
 rumour that will be confirmed tends to carry a higher credibility. About a
 third of symbol headlines are *events*: fires, breakthroughs, trial results,
 big contracts, protests and recalls. They go one way, move the value 3–10 %,
@@ -227,7 +227,7 @@ pm-news past --date 2026-10-14     # one session date
 
 `inject` prints the new headline's id. `--headline` sets the text; without it
 one is written from the kind and the sentiment. A rumour you inject waits for
-your `confirm` or `retract` — it never resolves on its own. Commands from a
+your `confirm` or `retract`: it never resolves on its own. Commands from a
 participant that is not ADMIN are refused.
 
 ### Scenarios

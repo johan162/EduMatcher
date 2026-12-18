@@ -32,7 +32,7 @@ market_maker_quotes:
 
 To force a re-injection without changing the config, remove the restored
 quote. The seed check looks at the quotes restored from `gtc_orders.json`, so
-stop the engine and delete that file — note that this discards **every**
+stop the engine and delete that file: note that this discards **every**
 participant's resting orders, not just the market maker's quote:
 
 ```bash
@@ -43,7 +43,7 @@ rm "$EDUMATCHER_DATA_DIR/gtc_orders.json"    # with the engine stopped
 ### Why did `pm-scheduler` exit immediately?
 
 Because no configuration is deployed. The scheduler exits with a fatal error
-rather than falling back to its built-in default times — running a timetable
+rather than falling back to its built-in default times: running a timetable
 the engine has never seen is worse than not starting at all.
 
 ```bash
@@ -111,7 +111,7 @@ pm-config-deploy --show        # print the path it deployed to
 
 There is no `--config` flag and no `EDUMATCHER_CONFIG` variable. Both used to
 exist, and the reason they no longer do is that they let one process be
-started against a configuration the rest of the exchange had never seen — the
+started against a configuration the rest of the exchange had never seen: the
 resulting symptom (a gateway reporting no instruments while the engine happily
 traded ten) gave no hint of the cause.
 
