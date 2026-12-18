@@ -222,6 +222,7 @@
           
             
 
+
 <nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
   <div class="md-grid">
     <ul class="md-tabs__list">
@@ -297,9 +298,25 @@
           
             
             
+            
+              
+            
+              
+            
+              
+            
+              
+            
+              
+            
+              
+            
+            
   
   
-  <li class="md-tabs__item md-tabs__item--group">
+    
+  
+  <li class="md-tabs__item md-tabs__item--group md-tabs__item--active">
     <a href="../../../quick-start/00-front/010-how-to-use-this-book/" class="md-tabs__link">
       Guide
     </a>
@@ -323,6 +340,24 @@
           </a>
         </li>
       
+        <li class="md-tabs__item">
+          <a href="../../00-front/010-how-to-use-this-book/" class="md-tabs__link">
+            Operator's Guide: VI: Setup
+          </a>
+        </li>
+      
+        <li class="md-tabs__item">
+          <a href="../../../operator-market/00-front/010-how-to-use-this-book/" class="md-tabs__link">
+            Operator's Guide: VII: Market
+          </a>
+        </li>
+      
+        <li class="md-tabs__item">
+          <a href="../../../operator-gateways-and-recovery/00-front/010-how-to-use-this-book/" class="md-tabs__link">
+            Operator's Guide: VII: Gateways
+          </a>
+        </li>
+      
     </ul>
   </li>
 
@@ -333,95 +368,9 @@
         
       
         
-          
-          
-            
-          
-            
-          
-          
-            
-  
-  
-  
-    
-  
-  
-    
-    
-      <li class="md-tabs__item md-tabs__item--active">
-        <a href="../../00-front/010-how-to-use-this-book/" class="md-tabs__link">
-          
-  
-  
-  Operator's Guide, Volume 1: Platform Setup
-
-        </a>
-      </li>
-    
-  
-
-          
-        
       
         
-          
-          
-            
-          
-            
-          
-          
-            
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../../operator-market/00-front/010-how-to-use-this-book/" class="md-tabs__link">
-          
-  
-  
-  Operator's Guide, Volume 2: Running a Market
-
-        </a>
-      </li>
-    
-  
-
-          
-        
       
-        
-          
-          
-            
-          
-            
-          
-          
-            
-  
-  
-  
-  
-    
-    
-      <li class="md-tabs__item">
-        <a href="../../../operator-gateways-and-recovery/00-front/010-how-to-use-this-book/" class="md-tabs__link">
-          
-  
-  
-  Operator's Guide, Volume 3: Gateways, Audit and Recovery
-
-        </a>
-      </li>
-    
-  
-
-          
         
       
         
@@ -464,6 +413,12 @@
             
           
           
+            
+            
+            
+              
+            
+              
             
             
   
@@ -977,6 +932,34 @@
     
   
     Run a Trading Session
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../quick-start/part-2-next-steps/015-a-market-that-trades-itself/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A Market That Trades Itself
   
 
     
@@ -2011,7 +1994,7 @@
   <span class="md-ellipsis">
     
   
-    Trader Information Terminal — "TapeDeck" (`pm-terminal`)
+    Trader Information Terminal: "TapeDeck" (`pm-terminal`)
   
 
     
@@ -2615,7 +2598,7 @@
   <a href="#composeyaml-the-exchange" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compose.yaml — the exchange
+        compose.yaml: the exchange
       
     </span>
   </a>
@@ -2626,7 +2609,7 @@
   <a href="#composezmqyaml-the-raw-message-bus" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compose.zmq.yaml — the raw message bus
+        compose.zmq.yaml: the raw message bus
       
     </span>
   </a>
@@ -2637,7 +2620,7 @@
   <a href="#composesshyaml-ssh-into-the-exchange" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compose.ssh.yaml — SSH into the exchange
+        compose.ssh.yaml: SSH into the exchange
       
     </span>
   </a>
@@ -2648,7 +2631,7 @@
   <a href="#composeguisyaml-the-six-connected-web-guis" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compose.guis.yaml — the six connected web GUIs
+        compose.guis.yaml: the six connected web GUIs
       
     </span>
   </a>
@@ -2659,7 +2642,7 @@
   <a href="#composeconfig-guiyaml-the-configuration-builder" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compose.config-gui.yaml — the configuration builder
+        compose.config-gui.yaml: the configuration builder
       
     </span>
   </a>
@@ -2670,7 +2653,7 @@
   <a href="#composeai-simyaml-the-self-trading-market" class="md-nav__link">
     <span class="md-ellipsis">
       
-        compose.ai-sim.yaml — the self-trading market
+        compose.ai-sim.yaml: the self-trading market
       
     </span>
   </a>
@@ -4056,7 +4039,7 @@
   <span class="md-ellipsis">
     
   
-    ALF Gateway — Order Entry
+    ALF Gateway: Order Entry
   
 
     
@@ -4084,7 +4067,7 @@
   <span class="md-ellipsis">
     
   
-    BALF Gateway — Binary Order Entry
+    BALF Gateway: Binary Order Entry
   
 
     
@@ -4112,7 +4095,7 @@
   <span class="md-ellipsis">
     
   
-    CALF Gateway — Market Data
+    CALF Gateway: Market Data
   
 
     
@@ -4140,7 +4123,7 @@
   <span class="md-ellipsis">
     
   
-    RALF Gateway — Post-Trade Dissemination
+    RALF Gateway: Post-Trade Dissemination
   
 
     
@@ -4284,7 +4267,7 @@
   <span class="md-ellipsis">
     
   
-    Persistence — Data Across Trading Sessions
+    Persistence: Data Across Trading Sessions
   
 
     
@@ -8947,6 +8930,90 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../ai-traders/part-3-run-it/110-the-simulation-container/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Simulation Container
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ai-traders/part-3-run-it/120-accelerated-time/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accelerated Time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../ai-traders/part-3-run-it/100-a-complete-setup-by-hand/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    A Complete Set-up by Hand
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../participant-guide/part-4-automated-trading/010-ai-traders/" class="md-nav__link">
         
   
@@ -9011,90 +9078,6 @@
     
   
     The Market Model (`pm-market-sim`)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../ai-traders/part-3-run-it/100-a-complete-setup-by-hand/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    A Complete Set-up by Hand
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../ai-traders/part-3-run-it/110-the-simulation-container/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    The Simulation Container
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../ai-traders/part-3-run-it/120-accelerated-time/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Accelerated Time
   
 
     
@@ -9405,7 +9388,7 @@ each one means in an EduMatcher deployment.</p>
 <tr>
 <td><strong>Published port</strong></td>
 <td>A port on your machine forwarded to a port in a container</td>
-<td>How <em>you</em> — your browser, <code>curl</code>, a protocol client — reach the system. The containers do not use them to reach each other</td>
+<td>How <em>you</em> (your browser, <code>curl</code>, a protocol client) reach the system. The containers do not use them to reach each other</td>
 </tr>
 </tbody>
 </table>
@@ -9713,7 +9696,7 @@ tools, pip caches and temporary files therefore never reach the image you run.</
     end
     B4 --&gt;|"only the venv"| R3
     R6 --&gt; A1</code></pre>
-<p><strong>Stage 1 — <code>builder</code>.</strong> Creates a Python virtual environment and installs
+<p><strong>Stage 1: <code>builder</code>.</strong> Creates a Python virtual environment and installs
 EduMatcher into it. Where the package comes from is decided by what is in the
 <code>.wheel/</code> drop box and by one build argument:</p>
 <pre class="mermaid"><code>flowchart TD
@@ -9726,7 +9709,7 @@ or <code>VERSION=</code>, in which case it empties the drop box first. That is w
 "build from my checkout" the default. A build log line
 <code>Installing local wheel: /tmp/wheel/edumatcher-...whl</code> confirms your code went
 in.</p>
-<p><strong>Stage 2 — <code>runtime</code>.</strong> A clean copy of the same base image, plus five small
+<p><strong>Stage 2: <code>runtime</code>.</strong> A clean copy of the same base image, plus five small
 OS packages, each there for a reason:</p>
 <table>
 <thead>
@@ -9776,7 +9759,7 @@ the image's environment, so it needs them there.</p>
 <li><strong><code>ENTRYPOINT</code></strong> runs <code>tini</code>, which runs <code>entrypoint.sh</code>. See
   <a href="#what-happens-when-the-exchange-container-starts">What happens when the exchange container starts</a>.</li>
 </ul>
-<p><strong>Stage 3 — <code>ai-sim</code>.</strong> Adds nothing but default settings on top of
+<p><strong>Stage 3: <code>ai-sim</code>.</strong> Adds nothing but default settings on top of
 <code>runtime</code>. The <code>edumatcher-ai-sim</code> image is the same software, preset to deploy
 the <code>s300-sim</code> example, run the <code>ai-sim</code> profile on Stockholm trading hours,
 and restart any process that dies. A plain <code>podman build</code> with no <code>--target</code>
@@ -10013,7 +9996,7 @@ only by compose itself to fill in the file and never reach a container,
 for example <code>BIND_ADDR</code>, the GUI host ports and <code>IMAGE_NAME</code>. The tables
 below say which is which.</p>
 </div>
-<h3 id="composeyaml-the-exchange"><code>compose.yaml</code> — the exchange<a class="headerlink" href="#composeyaml-the-exchange" title="Permanent link">&para;</a></h3>
+<h3 id="composeyaml-the-exchange"><code>compose.yaml</code>: the exchange<a class="headerlink" href="#composeyaml-the-exchange" title="Permanent link">&para;</a></h3>
 <p>The base file defines one service, <code>edumatcher</code>, built from the Dockerfile's
 <code>runtime</code> stage.</p>
 <pre class="mermaid"><code>flowchart LR
@@ -10130,7 +10113,7 @@ below say which is which.</p>
 <code>EM_RESTART_DEAD</code> and <code>EM_STOP_TIMEOUT</code>, which the overlays and the AI-sim
 stack set (the last one nothing sets: see
 <a href="#variables-only-entrypointsh-reads">the table below</a>).</p>
-<h3 id="composezmqyaml-the-raw-message-bus"><code>compose.zmq.yaml</code> — the raw message bus<a class="headerlink" href="#composezmqyaml-the-raw-message-bus" title="Permanent link">&para;</a></h3>
+<h3 id="composezmqyaml-the-raw-message-bus"><code>compose.zmq.yaml</code>: the raw message bus<a class="headerlink" href="#composezmqyaml-the-raw-message-bus" title="Permanent link">&para;</a></h3>
 <p>Adds eight ports and two environment variables to the <code>edumatcher</code> service, so
 tools on your machine (<code>pm-calf-spy</code>, <code>pm-dc-spy</code>, <code>pm-index-cli</code>, your own
 ZeroMQ clients) can attach to the bus directly.</p>
@@ -10165,7 +10148,7 @@ ZeroMQ clients) can attach to the bus directly.</p>
 <p>Anything that can reach 5555 can submit orders as if it were a gateway.
 Keep <code>BIND_ADDR=127.0.0.1</code> while this overlay is on.</p>
 </div>
-<h3 id="composesshyaml-ssh-into-the-exchange"><code>compose.ssh.yaml</code> — SSH into the exchange<a class="headerlink" href="#composesshyaml-ssh-into-the-exchange" title="Permanent link">&para;</a></h3>
+<h3 id="composesshyaml-ssh-into-the-exchange"><code>compose.ssh.yaml</code>: SSH into the exchange<a class="headerlink" href="#composesshyaml-ssh-into-the-exchange" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
 <tr>
@@ -10197,7 +10180,7 @@ key files it does not own with mode <code>0600</code>. The container's host keys
 generated once and kept in <code>data/ssh-hostkeys/</code>, so recreating the container
 does not trigger a "host key changed" warning. No key material is ever built
 into the image.</p>
-<h3 id="composeguisyaml-the-six-connected-web-guis"><code>compose.guis.yaml</code> — the six connected web GUIs<a class="headerlink" href="#composeguisyaml-the-six-connected-web-guis" title="Permanent link">&para;</a></h3>
+<h3 id="composeguisyaml-the-six-connected-web-guis"><code>compose.guis.yaml</code>: the six connected web GUIs<a class="headerlink" href="#composeguisyaml-the-six-connected-web-guis" title="Permanent link">&para;</a></h3>
 <p>Adds six services in the <strong>same compose project</strong> as the exchange. That is
 the important part: being in one project puts them on one private network,
 where the exchange answers to the hostname <code>edumatcher</code>.</p>
@@ -10290,12 +10273,12 @@ reach it across the private network. The log console's live stream on
 on <code>0.0.0.0</code> inside the container, and the network carries the traffic. The
 same holds for the dashboard and <code>pm-monitor</code>'s 5611, which
 <code>EDUMATCHER_GATEWAY_BIND_HOST</code> opens inside the container.</p>
-<h3 id="composeconfig-guiyaml-the-configuration-builder"><code>compose.config-gui.yaml</code> — the configuration builder<a class="headerlink" href="#composeconfig-guiyaml-the-configuration-builder" title="Permanent link">&para;</a></h3>
+<h3 id="composeconfig-guiyaml-the-configuration-builder"><code>compose.config-gui.yaml</code>: the configuration builder<a class="headerlink" href="#composeconfig-guiyaml-the-configuration-builder" title="Permanent link">&para;</a></h3>
 <p>One service, <code>config-gui</code>, on port 8092. It writes configuration files in the
 browser and talks to nothing else, so it is kept out of <code>compose.guis.yaml</code>
 and added only with <code>CONFIG_GUI=1</code>. Unlike the other GUIs it has no
 <code>depends_on</code>.</p>
-<h3 id="composeai-simyaml-the-self-trading-market"><code>compose.ai-sim.yaml</code> — the self-trading market<a class="headerlink" href="#composeai-simyaml-the-self-trading-market" title="Permanent link">&para;</a></h3>
+<h3 id="composeai-simyaml-the-self-trading-market"><code>compose.ai-sim.yaml</code>: the self-trading market<a class="headerlink" href="#composeai-simyaml-the-self-trading-market" title="Permanent link">&para;</a></h3>
 <p>A different kind of file: <strong>self-contained</strong>, not an overlay. It sets its own
 project name (<code>name: edumatcher-sim</code>) and pulls every image from GHCR by
 default. It needs no <code>.env</code> and no build.</p>
@@ -10430,7 +10413,7 @@ and finally the directory name.</p>
 <p class="admonition-title">One stack at a time</p>
 <p>A source-built stack and a curl install have the <strong>same project name, the
 same container names and the same host ports</strong>. If one is running, the
-other would quietly attach to its containers. Both tools check for this
+other would attach to its containers. Both tools check for this
 and refuse to start: <code>make up-all</code> checks via <code>check-foreign</code>, and
 <code>./edumatcher.sh start</code> checks that the existing <code>edumatcher</code> container
 mounts <em>its own</em> <code>data</code> directory. Stop one before starting the other.
@@ -11278,7 +11261,7 @@ selects <code>compose.ai-sim.yaml</code>; otherwise it uses <code>compose.yaml</
 <tr>
 <td><code>./edumatcher.sh upgrade [-y]</code> (or <code>--upgrade</code>)</td>
 <td>—</td>
-<td>Find the newest release, pull it, then — if the system was running, and after a warning and a question (<code>-y</code> skips it) — stop, replace the images, remove the old ones and restart. A stopped system is only upgraded, not started. A failed pull changes nothing</td>
+<td>Find the newest release, pull it, then (if the system was running, and after a warning and a question (<code>-y</code> skips it)) stop, replace the images, remove the old ones and restart. A stopped system is only upgraded, not started. A failed pull changes nothing</td>
 </tr>
 <tr>
 <td><code>./edumatcher.sh pull</code></td>
@@ -11292,7 +11275,7 @@ selects <code>compose.ai-sim.yaml</code>; otherwise it uses <code>compose.yaml</
 </tr>
 <tr>
 <td><code>./edumatcher.sh urls</code> / <code>mounts</code></td>
-<td>— / <code>make mounts</code></td>
+<td>: / <code>make mounts</code></td>
 <td></td>
 </tr>
 <tr>
@@ -11332,7 +11315,7 @@ use <code>podman</code> and <code>podman-compose</code>; replace them with <code
 <div class="admonition warning">
 <p class="admonition-title">Always give <code>--target</code></p>
 <p>Without it, the build produces the <em>last</em> stage, <code>ai-sim</code>, tagged with
-whatever name you gave it. An <code>edumatcher:local</code> that quietly starts the
+whatever name you gave it. An <code>edumatcher:local</code> that starts the
 300-symbol simulation is a confusing thing to debug.</p>
 </div>
 <p>Add <code>--no-cache</code> to rebuild every layer, for example after a base image
