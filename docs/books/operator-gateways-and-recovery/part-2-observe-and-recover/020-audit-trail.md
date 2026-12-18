@@ -109,7 +109,7 @@ pm-audit [options]
 | `--terminal` / `-t` | off | Also print each entry to stdout (useful during demos) |
 | `--buffer-size N` | `100` | Number of messages to buffer in memory before flushing to disk |
 | `--flush-interval SECONDS` | `10.0` | Maximum seconds to wait before flushing buffer regardless of size |
-| `--max-file-mb MB` | `10` | Close the audit log as a day part when it reaches this size: see [Day parts and archives](#day-parts-and-archives) |
+| `--max-file-mb MB` | `10` | Close the audit log as a day part when it reaches this size; the part is then compressed to its own `.zst`: see [Day parts and archives](#day-parts-and-archives) |
 | `--keep-days N` | `0` | Delete daily archives older than N days; `0` keeps them all |
 | `--fsync-interval SECONDS` | `1.0` | Sync the active file to disk at most this often; `0` syncs every flush: see [What can be lost](#what-can-be-lost) |
 | `--log-level` | `WARNING` | Explicit level: `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG` |

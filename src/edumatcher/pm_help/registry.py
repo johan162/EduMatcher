@@ -500,7 +500,9 @@ _CORE_RUNTIME: tuple[CommandInfo, ...] = (
             "Subscribes to everything published on :5556 with an empty topic prefix "
             "and appends each entry to the active log file, closing it as a numbered day "
             "part (audit/audit-YYYY-MM-DD.N.log) at midnight in the session timezone or "
-            "at 10 MB, never deleting anything. Entries are buffered to reduce disk wear. On shutdown, buffered messages are always "
+            "at 10 MB. A low-priority child compresses each closed part to its own "
+            "audit-YYYY-MM-DD.N.log.zst and each closed day to one audit-YYYY-MM-DD.log.zst, "
+            "deleting plain parts only once their compressed form is verified. Entries are buffered to reduce disk wear. On shutdown, buffered messages are always "
             "flushed before exit.",
         ),
         options=(
@@ -523,7 +525,8 @@ _CORE_RUNTIME: tuple[CommandInfo, ...] = (
             Option(
                 "--max-file-mb MB",
                 "10",
-                "Close the audit log as a day part when it reaches this size",
+                "Close the audit log as a day part when it reaches this size; "
+                "the part is then compressed to its own .zst",
             ),
             Option(
                 "--keep-days N",

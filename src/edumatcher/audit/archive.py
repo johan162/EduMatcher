@@ -94,6 +94,17 @@ def format_part_result(result: PartResult, human: tuple[str, str]) -> str:
     return f"{result.name}: {human[0]} -> {human[1]} ({result.ratio:.1f}:1)"
 
 
+_PART_RESULT_RE = re.compile(
+    r"^audit-\d{4}-\d{2}-\d{2}\.\d+\.log: .*\(\d+(?:\.\d+)?:1\)$"
+)
+
+
+def is_part_result(line: str) -> bool:
+    """Whether ``line`` is a ``format_part_result`` line (a compressed part);
+    pm-audit counts them apart from the day archives ``parse_ratio`` reads."""
+    return _PART_RESULT_RE.match(line.strip()) is not None
+
+
 def parse_ratio(line: str) -> float | None:
     """The ratio on a ``format_result`` line, or None for any other line."""
     m = _RESULT_RE.match(line.strip())

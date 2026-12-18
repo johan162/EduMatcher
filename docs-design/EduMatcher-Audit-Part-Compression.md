@@ -24,8 +24,8 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit)
 | 2 | PC2 | `compress_part`: one part to one `.zst`, verified, crash-safe | PC1 | 0.5 d | ☑ | 2026-12-18 |
 | 3 | PC3 | Day archive and `pending_days` accept compressed parts; free-space rule; `pm-eod` housekeeping | PC1, PC2 | 0.5 d | ☑ | 2026-12-18 |
 | 4 | PC4 | `pm-audit-cli archive`: compress step first, output lines, ratio parsing | PC2, PC3 | 0.5 d | ☑ | 2026-12-18 |
-| 5a | PC5a | Audit-GUI snapshots survive a pinned plain part being compressed (Q5, §5 F4) | PC1 | 0.5 d | ☐ | |
-| 5 | PC5 | `pm-audit` starts the archiver when a part closes; metrics, help | PC4, PC5a | 0.5 d | ☐ | |
+| 5a | PC5a | Audit-GUI snapshots survive a pinned plain part being compressed (Q5, §5 F4) | PC1 | 0.5 d | ☑ | 2026-12-18 |
+| 5 | PC5 | `pm-audit` starts the archiver when a part closes; metrics, help | PC4, PC5a | 0.5 d | ☑ | 2026-12-18 |
 | 6 | PC6 | Measure level and daytime footprint; docs and book numbers | PC5 | 0.5 d | ☐ | |
 | 7 | PC7 | Optional: merge a day by joining frames, no recompression | PC6 | 0.5 d | ☐ | |
 
@@ -44,7 +44,7 @@ every reader must understand a file before anything writes one.
 
 ## Open decisions
 
-Recommended answers in **bold**. Q1-Q4 decided as recommended (2026-12-18); Q5 open.
+Recommended answers in **bold**. Q1-Q5 decided as recommended (Q1-Q4 and Q5 on 2026-12-18).
 
 | # | Question | Options | Affects |
 |---|---|---|---|
@@ -468,3 +468,47 @@ two audit e2e files passed 3/3 alone.
 - **J4 (PC6).** The operator book's "Day parts and archives" section still
   describes parts as staying plain until midnight and the 25 % free-space rule
   as before PC3; PC6 rewrites it with the measured numbers.
+
+### PC5a (2026-12-18)
+
+`audit/service/snapshot.py`: `Snapshot.paths()` resolves a pinned plain part
+that is gone to its `.zst` (`_retained`); `_check_retained` and the verify job
+hash a compressed form's decompressed content against the pin (`_content`),
+and `check_sources` caches it by the `.zst`'s size and mtime as before. A part
+pinned when it was already compressed is still checked by its own bytes. 6 new
+tests in `test_audit_service_snapshot.py`.
+
+- **K1, not in the plan.** `rerunjob._data_dir` symlinks every pinned file
+  into a private data dir under its pinned name. With the `.zst` behind it the
+  link would be named `audit-D.N.log` and hold zstd bytes, and readers choose
+  the decoder by suffix. The link now takes the `.zst` name. Tested by reading
+  the data dir with `rawlines` against the collection itself.
+- **K2.** A compressed form that does not decompress, or holds other content,
+  makes the snapshot `SOURCE_CHANGED` (the verify job: `changed`), not a crash.
+- **K3 (unchanged).** The midnight day merge still deletes the parts and so
+  still ends a snapshot of that day's live trail (`SOURCE_MISSING`), as before
+  this plan.
+
+### PC5 (2026-12-18)
+
+`AuditFile(on_part_closed=...)`, called after a size roll succeeds (a day roll
+keeps calling `on_day_closed`; pm-audit sets the same flag from both).
+`archive.is_part_result` reads the child's part lines; `audit.parts_compressed`
+counts them, `audit.archives` and `audit.archive_ratio` still come from day
+lines only. Help: module docstring, `--max-file-mb`, `pm_help`, the zsh
+completion, and the `--max-file-mb` rows of the operator book, the reference
+manual and the ai-traders setup table. 7 new tests (writer 2, archiver 5,
+one of them with the real child at start-up).
+
+- **K4, live check.** `tools/verify_audit_trail.sh` with pm-audit at the default
+  10 MB: both parts closed during the run were compressed while it ran
+  (10.5 MB -> about 740 KB each, about 14:1), `audit.log` stayed plain, and the
+  replay over the mixed trail found nothing (48170 lines, 27547 episodes).
+  The script's trail is in `src/data/` (the `DATA_DIR` of a checkout), not
+  `data/`.
+- **K5.** A part line is logged at DEBUG, a day line at INFO as before: at the
+  default load a part closes every few minutes, about 400 lines a day.
+- **K6 (PC6).** pm-monitor watches only `audit.archive_errors`. A failed part
+  makes the child exit 1, which counts one error per run, the same as a failed
+  day. `audit.parts_compressed` is not shown anywhere yet; the "What grows"
+  numbers in PC6 can use it.

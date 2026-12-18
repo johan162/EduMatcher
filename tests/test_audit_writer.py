@@ -138,6 +138,37 @@ class TestAuditFile:
         )
         assert file_day(log, timezone.utc) is None
 
+    def test_a_size_roll_reports_the_closed_part_and_a_day_roll_the_day(
+        self, tmp_path: Path
+    ) -> None:
+        events: list[str] = []
+        f = AuditFile(
+            tmp_path / "audit.log",
+            200,
+            timezone.utc,
+            on_day_closed=lambda: events.append("day"),
+            on_part_closed=lambda: events.append("part"),
+        )
+        f.write("2026-10-24", ["z" * 250])  # past 200 bytes: a size roll
+        assert events == ["part"]
+        f.write("2026-10-24", ["x"])
+        f.write("2026-10-25", ["y"])  # the date change: a day roll
+        f.close()
+        assert events == ["part", "day"]
+
+    def test_a_failed_size_roll_reports_no_part(self, tmp_path: Path) -> None:
+        (tmp_path / "audit").write_text("")  # a file, so the parts dir cannot be made
+        events: list[str] = []
+        f = AuditFile(
+            tmp_path / "audit.log",
+            10,
+            timezone.utc,
+            on_part_closed=lambda: events.append("part"),
+        )
+        f.write("2026-10-24", ["line-0-xxxx"])
+        f.close()
+        assert events == []
+
     def test_a_failing_roll_keeps_every_line_and_is_retried(
         self, tmp_path: Path
     ) -> None:
