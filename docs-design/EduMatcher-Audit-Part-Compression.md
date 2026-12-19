@@ -600,3 +600,13 @@ names, snapshots, retention, health, stats, pm-eod, emo).
   noise for a real fault.
 - **M6, nit fixed.** The `archive.py` module docstring's first paragraph was
   left unwrapped by PC1.
+
+### wp27 soak (2026-12-19)
+
+The 7 h regression soak at 300 traders and speed 24 (Midnight workplan §29)
+confirms PC1-PC5 under full load, across midnight and two restarts: 53 PASS
++ 6 INFO; 55 parts closed, 54 compressed 4-8 s after the close, the 55th
+merged plain into the day archive at midnight (99 s); `parts_compressed`
+54, `archive_errors` 0, `pm-audit-cli verify` OK; peak 1.37 GB on disk
+against 14.8 GB written; no latency cost against wp26, also in the merge
+minutes.
