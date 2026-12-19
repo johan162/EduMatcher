@@ -214,10 +214,23 @@ def date_to_range(date_str: str) -> tuple[datetime, datetime]:
 # ---------------------------------------------------------------------------
 
 
-#: Closed parts of a day: ``audit-2026-10-25.3.log`` (in ``<dir>/audit/``).
-_PART_RE = re.compile(r"^audit-(\d{4}-\d{2}-\d{2})\.(\d+)\.log$")
+#: Closed parts of a day: ``audit-2026-10-25.3.log`` (in ``<dir>/audit/``),
+#: or the same part compressed, ``audit-2026-10-25.3.log.zst``.
+_PART_RE = re.compile(r"^audit-(\d{4}-\d{2}-\d{2})\.(\d+)\.log(\.zst)?$")
 #: One archive per archived day: ``audit-2026-10-24.log.zst``.
 _ARCHIVE_RE = re.compile(r"^audit-(\d{4}-\d{2}-\d{2})\.log\.zst$")
+
+
+def _parts(parts_dir: Path) -> list[tuple[str, int, Path]]:
+    """Every closed part in ``parts_dir`` as (day, number, path), ordered by
+    day and number, one per number: the plain form when both exist."""
+    found: dict[tuple[str, int], Path] = {}
+    for candidate in parts_dir.iterdir():
+        if m := _PART_RE.match(candidate.name):
+            key = (m.group(1), int(m.group(2)))
+            if key not in found or not m.group(3):
+                found[key] = candidate
+    return [(day, n, found[(day, n)]) for day, n in sorted(found)]
 
 
 def is_explicit_file(log_file: Path) -> bool:
@@ -230,8 +243,9 @@ def discover_day_files(
 ) -> list[Path]:
     """The files holding trading day ``day`` (session timezone), oldest first.
 
-    Its archive if there is one, else its parts, then ``audit.log`` if that
-    holds the day too (today, or a day pm-audit has not yet closed).
+    Its archive if there is one, else its parts (plain or compressed), then
+    ``audit.log`` if that holds the day too (today, or a day pm-audit has not
+    yet closed).
     """
     search_dir = log_dir if log_dir is not None else log_file.parent
     parts_dir = search_dir / "audit"
@@ -239,12 +253,7 @@ def discover_day_files(
     if archive.exists():
         files = [archive]
     elif parts_dir.is_dir():
-        found = [
-            (int(m.group(2)), p)
-            for p in parts_dir.iterdir()
-            if (m := _PART_RE.match(p.name)) and m.group(1) == day
-        ]
-        files = [p for _, p in sorted(found)]
+        files = [p for d, _, p in _parts(parts_dir) if d == day]
     else:
         files = []
     if log_file.exists() and file_day(log_file, tz) == day:
@@ -256,7 +265,10 @@ def discover_log_files(log_file: Path, log_dir: Path | None = None) -> list[Path
     """Return the live trail in chronological order (oldest first).
 
     That is every closed day part not yet archived, ordered by (date, part
-    number), then the active log.  Archives are not included: they are read
+    number), then the active log.  A part is plain (``audit-D.N.log``) or
+    compressed (``audit-D.N.log.zst``); when both forms of one part exist (a
+    crash after the compressed one was renamed into place) the plain one is
+    read, once.  Archives are not included: they are read
     by explicit path (which is returned alone) or by ``discover_day_files``.
     A day that has an archive but still has parts (a crash between the
     archive's rename and the parts' deletion) is read from its archive only,
@@ -268,17 +280,14 @@ def discover_log_files(log_file: Path, log_dir: Path | None = None) -> list[Path
     search_dir = log_dir if log_dir is not None else log_file.parent
     parts_dir = search_dir / "audit"
 
-    parts: list[tuple[str, int, Path]] = []
-    archived: set[str] = set()
+    ordered: list[Path] = []
     if parts_dir.is_dir():
-        for candidate in parts_dir.iterdir():
-            if m := _PART_RE.match(candidate.name):
-                parts.append((m.group(1), int(m.group(2)), candidate))
-            elif m := _ARCHIVE_RE.match(candidate.name):
-                archived.add(m.group(1))
-
-    parts.sort(key=lambda t: t[:2])
-    ordered: list[Path] = [p for day, _, p in parts if day not in archived]
+        archived = {
+            m.group(1)
+            for candidate in parts_dir.iterdir()
+            if (m := _ARCHIVE_RE.match(candidate.name))
+        }
+        ordered = [p for day, _, p in _parts(parts_dir) if day not in archived]
 
     if log_file.exists():
         ordered.append(log_file)
@@ -291,14 +300,35 @@ def discover_log_files(log_file: Path, log_dir: Path | None = None) -> list[Path
 # ---------------------------------------------------------------------------
 
 
+def _compressed_form(path: Path) -> Path:
+    """The compressed form of the plain part ``path``; ``path`` itself for
+    any other file."""
+    if path.suffix != ".zst" and _PART_RE.match(path.name):
+        return path.with_name(path.name + ".zst")
+    return path
+
+
 def open_log_file(path: Path) -> Iterator[str]:
-    """Yield raw text lines from a plain or zstd-compressed (``.zst``) file."""
-    if path.suffix == ".zst":
-        with zstd.open(path, "rt", encoding="utf-8", errors="replace") as fh:
-            yield from fh
-    else:
-        with path.open("r", encoding="utf-8", errors="replace") as fh:
-            yield from fh
+    """Yield raw text lines from a plain or zstd-compressed (``.zst``) file.
+
+    A plain part that is gone by the time it is opened was replaced by its
+    compressed form (``<part>.zst``) after the caller discovered it, so that
+    one is read instead.
+    """
+    if path.suffix != ".zst":
+        try:
+            fh = path.open("r", encoding="utf-8", errors="replace")
+        except FileNotFoundError:
+            compressed = _compressed_form(path)
+            if not compressed.exists():
+                raise
+            path = compressed
+        else:
+            with fh:
+                yield from fh
+            return
+    with zstd.open(path, "rt", encoding="utf-8", errors="replace") as zfh:
+        yield from zfh
 
 
 def parse_line(
@@ -472,7 +502,7 @@ def iter_entries(
     ties_seen = 0
     floor = _stamp_floor(after_ts, from_dt)
     for path in log_files:
-        if not path.exists():
+        if not path.exists() and not _compressed_form(path).exists():
             continue
         file_name = str(path)
         # Counted over raw lines, not parsed ones: the ordinal has to be what

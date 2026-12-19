@@ -7,7 +7,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from edumatcher.audit.archive import format_result, parse_ratio, ArchiveResult
+from edumatcher.audit.archive import (
+    ArchiveResult,
+    PartResult,
+    format_part_result,
+    format_result,
+    is_part_result,
+    parse_ratio,
+)
 from edumatcher.audit.main import AuditProcess
 from edumatcher.audit.query import discover_log_files
 from edumatcher.monitor.activity import WATCHED_INCREASES
@@ -201,3 +208,95 @@ def test_a_busy_lock_asks_for_another_run_later(tmp_path: Path) -> None:
 
 def test_write_errors_are_a_watched_monitor_increase() -> None:
     assert WATCHED_INCREASES["audit.write_errors"] == "audit_write_errors"
+
+
+# --- PC5: a part closing starts the archiver too --------------------------------
+
+_PARTS = (
+    "print('audit-2026-10-24.1.log: 256.0MB -> 20.0MB (12.8:1)');"
+    "print('audit-2026-10-24.2.log: 256.0MB -> 19.0MB (13.5:1)')"
+)
+
+
+def _close_a_part(proc: AuditProcess) -> None:
+    """Write past --max-file-mb, so the writer closes audit.log as a part."""
+    proc._file._max_bytes = 1
+    proc._add_to_buffer("2026-10-24", "[2026-10-24T12:00:00.000+00:00] a")
+    with proc._buffer_lock:
+        proc._flush_locked()
+
+
+def test_a_size_roll_starts_the_archiver(tmp_path: Path) -> None:
+    proc, spawned = _process(tmp_path)
+    _close_a_part(proc)
+    assert (tmp_path / "audit" / "audit-2026-10-24.1.log").exists()
+    proc._service_archiver()
+    _wait(proc)
+    assert spawned == [1]
+    proc._file.close()
+
+
+def test_parts_closing_while_it_runs_start_one_more_child_not_two(
+    tmp_path: Path,
+) -> None:
+    proc, spawned = _process(tmp_path, "import time; time.sleep(0.3)")
+    _close_a_part(proc)
+    proc._service_archiver()
+    _close_a_part(proc)
+    _close_a_part(proc)
+    proc._service_archiver()
+    assert spawned == [1]
+    _wait(proc)
+    assert spawned == [1, 1]
+    _wait(proc)
+    assert spawned == [1, 1]
+    proc._file.close()
+
+
+def test_compressed_parts_are_counted_apart_from_archives(tmp_path: Path) -> None:
+    proc, _ = _process(tmp_path, _PARTS + ";" + _OK)
+    _close_a_part(proc)
+    proc._service_archiver()
+    _wait(proc)
+    assert _sample(proc, "audit.parts_compressed") == 2
+    assert _sample(proc, "audit.archives") == 1
+    assert _sample(proc, "audit.archive_ratio") == 13.5
+    proc._file.close()
+
+
+def test_the_part_line_round_trips_and_a_day_line_is_not_a_part() -> None:
+    line = format_part_result(
+        PartResult("audit-2026-10-24.7.log", 1280, 100), ("1.3KB", "100B")
+    )
+    assert is_part_result(line)
+    assert parse_ratio(line) is None
+    day = format_result(ArchiveResult("2026-10-24", 3, 1350, 100), ("1.3KB", "100B"))
+    assert not is_part_result(day)
+    assert not is_part_result("[ERROR] audit-2026-10-24.7.log: verification failed")
+
+
+def test_a_real_archiver_at_start_up_compresses_parts_left_plain(
+    tmp_path: Path,
+) -> None:
+    """pm-audit was stopped mid-day: its closed parts are still plain. A day
+    after every real today, so the part is never a closed day's."""
+    parts = tmp_path / "audit"
+    parts.mkdir()
+    (parts / "audit-2999-01-01.1.log").write_text("[2999-01-01T10:00:00.000+00:00] a\n")
+    with (
+        patch("edumatcher.audit.main.make_subscriber"),
+        patch("edumatcher.audit.main.make_replier"),
+    ):
+        proc = AuditProcess(tmp_path / "audit.log", False)
+    proc._archiver_command = lambda: [
+        c for c in AuditProcess._archiver_command(proc) if c not in ("nice", "-n", "10")
+    ]
+    proc._running = False
+    with patch.object(proc, "_receive"):
+        proc.run()
+    proc._service_archiver()
+    _wait(proc)
+    names = sorted(p.name for p in parts.iterdir() if p.name.startswith("audit-"))
+    assert names == ["audit-2999-01-01.1.log.zst"]
+    assert _sample(proc, "audit.parts_compressed") == 1
+    assert _sample(proc, "audit.archive_errors") == 0

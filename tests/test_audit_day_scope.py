@@ -12,7 +12,12 @@ from compression import zstd
 
 from edumatcher.audit.archive import archive_day
 from edumatcher.audit.cli import main as cli_main
-from edumatcher.audit.query import discover_day_files, discover_log_files, iter_entries
+from edumatcher.audit.query import (
+    discover_day_files,
+    discover_log_files,
+    iter_entries,
+    open_log_file,
+)
 from edumatcher.audit.replay import index as episode_index
 from edumatcher.audit.replay.cli import main as replay_main
 from tests.conftest import REPLAY_FIXTURES
@@ -247,6 +252,171 @@ class TestHealthStats:
         assert (after["parts"], after["archives"]) == (0, 1)
         assert after["archives_content_bytes"] == before["parts_bytes"]
         assert after["archives_bytes"] > 0
+
+
+def _compress(part: Path, *, keep: bool = False) -> Path:
+    """``part`` as the compressed part ``<part>.zst``; the plain one is
+    deleted unless ``keep`` (a crash between rename and delete)."""
+    out = part.with_name(part.name + ".zst")
+    with zstd.open(out, "wb") as fh:
+        fh.write(part.read_bytes())
+    if not keep:
+        part.unlink()
+    return out
+
+
+class TestCompressedParts:
+    """PC1: ``audit-D.N.log.zst`` is a closed part, read like the plain one."""
+
+    def test_a_compressed_part_reads_like_the_plain_one(self, trail: Path) -> None:
+        log = trail / "audit.log"
+        plain = [e.to_dict() for e in iter_entries(discover_log_files(log))]
+        first = _compress(trail / "audit" / f"audit-{DAY}.1.log")
+        files = discover_log_files(log)
+        assert files == [first, trail / "audit" / f"audit-{DAY}.2.log", log]
+        mixed = [e.to_dict() for e in iter_entries(files)]
+        for row in plain + mixed:
+            row.pop("file")
+        assert mixed == plain
+
+    def test_the_parts_order_by_number_not_by_name(self, tmp_path: Path) -> None:
+        for n in (2, 10):
+            _write(tmp_path / "audit" / f"audit-{DAY}.{n}.log", [_line(DAY, n)])
+        _compress(tmp_path / "audit" / f"audit-{DAY}.2.log")
+        assert [
+            e.order_id for e in iter_entries(discover_log_files(tmp_path / "audit.log"))
+        ] == [f"{DAY}-2", f"{DAY}-10"]
+
+    def test_both_forms_of_one_part_are_read_once_from_the_plain_one(
+        self, trail: Path
+    ) -> None:
+        part = trail / "audit" / f"audit-{DAY}.1.log"
+        _compress(part, keep=True)
+        log = trail / "audit.log"
+        assert discover_log_files(log)[0] == part
+        assert discover_day_files(log, DAY, timezone.utc)[0] == part
+        ids = [e.order_id for e in iter_entries(discover_log_files(log))]
+        assert ids == [f"{DAY}-1", f"{DAY}-2", f"{DAY}-3", f"{NEXT}-1"]
+
+    def test_a_day_with_an_archive_ignores_its_leftover_compressed_parts(
+        self, trail: Path
+    ) -> None:
+        part = trail / "audit" / f"audit-{DAY}.1.log"
+        content = part.read_bytes()
+        archive_day(trail / "audit", DAY, today=NEXT)
+        part.write_bytes(content)
+        _compress(part)
+        log = trail / "audit.log"
+        archive = trail / "audit" / f"audit-{DAY}.log.zst"
+        assert discover_log_files(log) == [log]
+        assert discover_day_files(log, DAY, timezone.utc) == [archive]
+
+    def test_discover_day_files_takes_the_compressed_parts(self, trail: Path) -> None:
+        second = _compress(trail / "audit" / f"audit-{DAY}.2.log")
+        assert discover_day_files(trail / "audit.log", DAY, timezone.utc) == [
+            trail / "audit" / f"audit-{DAY}.1.log",
+            second,
+        ]
+
+    def test_a_compressed_part_path_is_read_alone(self, trail: Path) -> None:
+        part = _compress(trail / "audit" / f"audit-{DAY}.2.log")
+        assert discover_log_files(part) == [part]
+        assert [e.order_id for e in iter_entries([part])] == [f"{DAY}-3"]
+
+    def test_a_part_compressed_after_discovery_is_read_from_the_zst(
+        self, trail: Path
+    ) -> None:
+        # The archiver replaces a plain part between a reader's discovery and
+        # its open: every reader, not only --follow, reads the compressed one.
+        files = discover_log_files(trail / "audit.log")
+        _compress(trail / "audit" / f"audit-{DAY}.1.log")
+        ids = [e.order_id for e in iter_entries(files)]
+        assert ids == [f"{DAY}-1", f"{DAY}-2", f"{DAY}-3", f"{NEXT}-1"]
+
+    def test_only_a_part_falls_back_to_a_compressed_form(self, tmp_path: Path) -> None:
+        _write(tmp_path / "audit.log.zst", ["not a part"])
+        with pytest.raises(FileNotFoundError):
+            list(open_log_file(tmp_path / "audit.log"))
+
+    def test_rawlines_reads_archives_and_compressed_parts_once(
+        self, trail: Path
+    ) -> None:
+        from edumatcher.audit.rawlines import audit_files
+
+        _write(trail / "audit" / f"audit-{NEXT}.1.log", [_line(NEXT, 0)])
+        archive_day(trail / "audit", DAY, today=NEXT)
+        part = _compress(trail / "audit" / f"audit-{NEXT}.1.log", keep=True)
+        assert audit_files(trail) == [
+            trail / "audit" / f"audit-{DAY}.log.zst",
+            part.with_name(f"audit-{NEXT}.1.log"),
+            trail / "audit.log",
+        ]
+        part.with_name(f"audit-{NEXT}.1.log").unlink()
+        assert audit_files(trail)[1] == part
+        assert [e.order_id for e in iter_entries(audit_files(trail))] == [
+            f"{DAY}-1",
+            f"{DAY}-2",
+            f"{DAY}-3",
+            f"{NEXT}-0",
+            f"{NEXT}-1",
+        ]
+
+    def test_follow_reads_a_part_compressed_between_polls(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        trail: Path,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        log = trail / "audit.log"
+        calls = {"n": 0}
+        real_discover = discover_log_files
+
+        def discover(*args: object, **kwargs: object) -> list[Path]:
+            found = real_discover(*args, **kwargs)  # type: ignore[arg-type]
+            if calls["n"] == 1:  # the archiver runs between discover and open
+                _compress(trail / "audit" / f"audit-{DAY}.1.log")
+            return found
+
+        def sleep(_s: float) -> None:
+            calls["n"] += 1
+            if calls["n"] == 1:
+                with log.open("a", encoding="utf-8") as fh:
+                    fh.write(_line(NEXT, 2) + "\n")
+            elif calls["n"] > 1:
+                raise KeyboardInterrupt
+
+        monkeypatch.setattr(time, "sleep", sleep)
+        monkeypatch.setattr("edumatcher.audit.cli.discover_log_files", discover)
+        assert _cli(monkeypatch, trail, "--format", "json", "events", "--follow") == 0
+        seen: list[str] = []
+        decoder = json.JSONDecoder()
+        text = capsys.readouterr().out.strip()
+        i = 0
+        while i < len(text):
+            obj, i = decoder.raw_decode(text, i)
+            seen += [r["order_id"] for r in obj]
+            while i < len(text) and text[i].isspace():
+                i += 1
+        assert seen == [f"{DAY}-1", f"{DAY}-2", f"{DAY}-3", f"{NEXT}-1", f"{NEXT}-2"]
+
+
+class TestHealthStatsCompressedParts:
+    def test_compressed_parts_are_counted_apart_from_archives(
+        self, trail: Path
+    ) -> None:
+        from edumatcher.audit.cli import _collect_log_stats
+
+        part = _compress(trail / "audit" / f"audit-{DAY}.1.log")
+        stats = _collect_log_stats(trail / "audit.log", None, None)
+        assert (stats["parts"], stats["compressed_parts"], stats["archives"]) == (
+            1,
+            1,
+            0,
+        )
+        assert stats["compressed_parts_bytes"] == part.stat().st_size
+        assert stats["total_size_bytes"] == sum(
+            p.stat().st_size for p in (trail / "audit.log", *trail.glob("audit/*"))
+        )
 
 
 def _split_fixture(root: Path) -> Path:

@@ -21,7 +21,8 @@ Options
   --terminal       Also print each entry to stdout
   --buffer-size    Number of messages to buffer before writing to disk (default: 100)
   --flush-interval Maximum seconds a buffered message waits for the disk (default: 10)
-  --max-file-mb    Close the audit log as a day part at this size in MB (default: 10)
+  --max-file-mb    Close the audit log as a day part at this size in MB, then
+                   compress the part to its own .zst (default: 10)
   --keep-days      Delete archives older than N days (default: 0 = keep all)
   --fsync-interval Sync the active file to disk at most this often (default: 1)
 
@@ -32,10 +33,12 @@ A receive loop that dies of anything else ends the process with status 1.
 The active file holds one trading day (midnight in the engine config's
 ``locale.session_timezone``, by each line's receive time).  At the date change
 or at --max-file-mb it is closed as ``audit/audit-YYYY-MM-DD.N.log`` beside
-it.  Closed days are compressed to ``audit-YYYY-MM-DD.log.zst`` by a child
-``pm-audit-cli archive --pending`` (at start-up and after each day closes),
-which deletes a day's parts only once its archive is verified; beyond that,
-only --keep-days deletes anything, and only archives.
+it.  A low-priority child, ``pm-audit-cli archive --pending``, started at
+start-up and whenever a part or a day closes, compresses each closed part to
+``audit-YYYY-MM-DD.N.log.zst`` and each closed day to one
+``audit-YYYY-MM-DD.log.zst``; it deletes a plain part or a day's parts only
+once their compressed form is verified.  Beyond that, only --keep-days deletes
+anything, and only archives.
 
 This process's own *operational* logging (``log.info(...)``/``log.warning(...)``
 calls below, distinct from the audit trail above) is sent to ``pm-log-srv``
@@ -68,7 +71,12 @@ import zmq
 from edumatcher.config_artifact import exit_on_config_error
 from edumatcher.health import HealthReporter, counter, gauge
 from edumatcher.models.generated.health import MetricSample
-from edumatcher.audit.archive import ARCHIVE_BUSY_LINE, parse_ratio, session_timezone
+from edumatcher.audit.archive import (
+    ARCHIVE_BUSY_LINE,
+    is_part_result,
+    parse_ratio,
+    session_timezone,
+)
 from edumatcher.audit.writer import AuditFile
 from edumatcher.config import AUDIT_HEALTH_BIND_ADDR, AUDIT_LOG_FILE, ENGINE_PUB_ADDR
 from edumatcher.log_srv.config import (
@@ -195,7 +203,10 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=_DEFAULT_MAX_FILE_MB,
         metavar="MB",
-        help=f"Close the audit log as a day part at this size (default: {_DEFAULT_MAX_FILE_MB})",
+        help=(
+            "Close the audit log as a day part at this size; the part is then "
+            f"compressed to its own .zst (default: {_DEFAULT_MAX_FILE_MB})"
+        ),
     )
     parser.add_argument(
         "--keep-days",
@@ -322,6 +333,7 @@ class AuditProcess:
         #: The running archiver's (stdout, stderr).
         self._archiver_output: tuple[IO[str], IO[str]] | None = None
         self._archives = 0
+        self._parts_compressed = 0
         self._archive_errors = 0
         self._archive_ratio = 0.0
         #: Wall clock; audit timestamps are wall time even under a fast
@@ -332,6 +344,7 @@ class AuditProcess:
             max_file_mb * 1024 * 1024,
             session_tz,
             on_day_closed=self._want_archive,
+            on_part_closed=self._want_archive,
             fsync_interval=fsync_interval,
             announce_start=True,
         )
@@ -483,7 +496,8 @@ class AuditProcess:
             self._file.close_days_before(today)
 
     def _want_archive(self) -> None:
-        """A day just closed (called under the buffer lock, from any thread)."""
+        """A part or a day just closed (called under the buffer lock, from any
+        thread)."""
         self._archive_wanted = True
 
     def _archiver_command(self) -> list[str]:
@@ -503,11 +517,12 @@ class AuditProcess:
         ]
 
     def _service_archiver(self) -> None:
-        """Reap a finished archiver, then start one if a day closed meanwhile.
+        """Reap a finished archiver, then start one if a part or a day closed
+        meanwhile.
 
         Runs on the receive thread.  At most one archiver runs at a time; a
-        day that closes while one runs is picked up by the next, since
-        ``--pending`` takes every closed day it finds.
+        part or day that closes while one runs is picked up by the next, since
+        ``--pending`` takes every closed part and day it finds.
         """
         child = self._archiver
         if child is not None:
@@ -525,6 +540,10 @@ class AuditProcess:
                     self._archives += 1
                     self._archive_ratio = ratio
                     log.info("audit archive: %s", line.strip())
+                elif is_part_result(line):
+                    # Every few minutes under load: not worth an INFO line each.
+                    self._parts_compressed += 1
+                    log.debug("audit part: %s", line.strip())
                 elif line.strip() == ARCHIVE_BUSY_LINE:
                     # A manual run held the lock: the day that closed is
                     # still to archive; ask again once it has likely finished.
@@ -775,6 +794,7 @@ class AuditProcess:
             counter("audit.missed_messages", self._missed),
             counter("audit.sequence_discontinuities", self._sequence_discontinuities),
             counter("audit.archives", self._archives),
+            counter("audit.parts_compressed", self._parts_compressed),
             counter("audit.archive_errors", self._archive_errors),
             gauge("audit.archive_ratio", self._archive_ratio),
             gauge("audit.feed_lag_ms", round(lag)),

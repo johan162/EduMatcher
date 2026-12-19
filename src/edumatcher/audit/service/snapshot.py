@@ -36,7 +36,11 @@ gives the same snapshot. ``open_snapshot`` reads through a snapshot: the
 pinned copy of the active file, and the retained files after checking they
 still have the pinned size and hash. Appending to the trail never changes
 what a snapshot reads; changing or removing a retained file makes it
-unavailable rather than silently different.
+unavailable rather than silently different. A plain part that pm-audit's
+archiver compressed after the pin (``audit-D.N.log`` became
+``audit-D.N.log.zst``) is still retained: it is read from the compressed form,
+whose decompressed content must have the pinned size and SHA-256. The day's
+archive at midnight replaces the parts, which ends the snapshot as before.
 
 Descriptors and pinned copies live in a derivative store (one directory per
 snapshot). Sources are only ever read, through the audit trail's own parsers
@@ -54,8 +58,10 @@ import tempfile
 from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, replace
 from datetime import datetime, timezone
-from pathlib import Path
-from typing import Any
+from pathlib import Path, PurePosixPath
+from typing import Any, BinaryIO, cast
+
+from compression import zstd
 
 from edumatcher.audit import manifest as evidence_manifest
 from edumatcher.audit.query import AuditEntry, iter_entries
@@ -93,8 +99,13 @@ from edumatcher.audit.service.forensics import (
     attach,
 )
 
-#: A part's or archive's day: ``audit-2026-06-15.3.log``, ``audit-2026-06-15.log.zst``.
+#: A part's or archive's day: ``audit-2026-06-15.3.log``, ``audit-2026-06-15.3.log.zst``,
+#: ``audit-2026-06-15.log.zst``.
 _DAY_RE = re.compile(r"^audit-(\d{4}-\d{2}-\d{2})\.")
+#: The day's archive, as distinct from a compressed part.
+_ARCHIVE_RE = re.compile(r"^audit-\d{4}-\d{2}-\d{2}\.log\.zst$")
+#: A plain closed part, which the archiver may replace by ``<part>.zst``.
+_PLAIN_PART_RE = re.compile(r"^audit-\d{4}-\d{2}-\d{2}\.\d+\.log$")
 #: A snapshot id: ``s-`` and 20 hex digits of the content hash.
 _SNAPSHOT_ID = re.compile(r"^s-[0-9a-f]{20}$")
 _CHUNK = 1 << 20
@@ -281,7 +292,7 @@ class Snapshot:
         they are, the active one as pinned."""
         root = Path(self.descriptor.source_root)
         return [
-            self._dir / _PINNED if f.kind == "active" else root / f.name
+            self._dir / _PINNED if f.kind == "active" else _retained(root / f.name)
             for f in self.descriptor.files
         ]
 
@@ -413,16 +424,24 @@ def _pin(path: Path, root: Path, copy_to: Path) -> SourceFile:
     if name == "audit.log":
         size, cutoff, sha = _copy_complete_lines(path, copy_to)
         return SourceFile(name, "active", size, cutoff, sha, None)
-    # Stat before reading: a write while hashing leaves a later mtime, so
-    # the file is hashed again (and fails) on its next check.
-    mtime_ns = path.stat().st_mtime_ns
+    try:
+        fh = path.open("rb")
+    except FileNotFoundError:
+        if (compressed := _retained(path)) == path:
+            raise
+        # The archiver compressed this part after the trail was listed.
+        return _pin(compressed, root, copy_to)
     digest = hashlib.sha256()
     size = 0
-    with path.open("rb") as fh:
+    with fh:
+        # Stat before reading: a write while hashing leaves a later mtime, so
+        # the file is hashed again (and fails) on its next check.
+        mtime_ns = os.fstat(fh.fileno()).st_mtime_ns
         while chunk := fh.read(_CHUNK):
             digest.update(chunk)
             size += len(chunk)
-    kind = "archive" if path.suffix == ".zst" else "part"
+    # A compressed part (audit-D.N.log.zst) is a part, not the day's archive.
+    kind = "archive" if _ARCHIVE_RE.match(path.name) else "part"
     return SourceFile(
         name,
         kind,
@@ -521,17 +540,7 @@ def verify_snapshot(
         if not path.is_file():
             state = "missing"
         else:
-            digest = hashlib.sha256()
-            size = 0
-            with path.open("rb") as fh:
-                while chunk := fh.read(_CHUNK):
-                    digest.update(chunk)
-                    size += len(chunk)
-            state = (
-                "ok"
-                if (size, digest.hexdigest()) == (f.cutoff, f.sha256)
-                else "changed"
-            )
+            state = "ok" if _content(path, f) == (f.cutoff, f.sha256) else "changed"
         done += f.cutoff
         files.append({"name": f.name, "state": state})
     report("hashing", done, total)
@@ -551,6 +560,41 @@ def _iso_ns(stamp: str) -> int:
     return int(when.timestamp()) * 1_000_000_000 + when.microsecond * 1000
 
 
+def _retained(path: Path) -> Path:
+    """Where the pinned file ``path`` is now: itself, or for a plain part the
+    archiver has compressed since, its ``.zst``."""
+    if not path.exists() and _PLAIN_PART_RE.match(path.name):
+        compressed = path.with_name(path.name + ".zst")
+        if compressed.exists():
+            return compressed
+    return path
+
+
+def _is_compressed_form(path: Path, pinned: SourceFile) -> bool:
+    """``path`` is the compressed form of the plain part ``pinned``."""
+    return path.name == PurePosixPath(pinned.name).name + ".zst"
+
+
+def _content(path: Path, pinned: SourceFile) -> tuple[int, str] | None:
+    """Size and SHA-256 of what ``pinned`` names, now at ``path``: its bytes,
+    or a compressed part's decompressed content. None when the compressed
+    form does not decompress."""
+    digest = hashlib.sha256()
+    size = 0
+    try:
+        with (
+            cast(BinaryIO, zstd.ZstdFile(path, "rb"))
+            if _is_compressed_form(path, pinned)
+            else path.open("rb")
+        ) as fh:
+            while chunk := fh.read(_CHUNK):
+                digest.update(chunk)
+                size += len(chunk)
+    except zstd.ZstdError, EOFError:
+        return None
+    return size, digest.hexdigest()
+
+
 def _check_retained(path: Path, pinned: SourceFile) -> None:
     try:
         size = path.stat().st_size
@@ -558,12 +602,14 @@ def _check_retained(path: Path, pinned: SourceFile) -> None:
         raise SnapshotUnavailable(
             Reason.SOURCE_MISSING, f"{pinned.name} was removed after the snapshot"
         ) from None
-    digest = hashlib.sha256()
-    if size == pinned.size:
-        with path.open("rb") as fh:
-            while chunk := fh.read(_CHUNK):
-                digest.update(chunk)
-    if size != pinned.size or digest.hexdigest() != pinned.sha256:
+    # A plain file of another size cannot match; a compressed form's size on
+    # disk says nothing about its content.
+    content = (
+        _content(path, pinned)
+        if size == pinned.size or _is_compressed_form(path, pinned)
+        else None
+    )
+    if content != (pinned.size, pinned.sha256):
         raise SnapshotUnavailable(
             Reason.SOURCE_CHANGED,
             f"{pinned.name} changed after the snapshot (pinned {pinned.size} "

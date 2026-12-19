@@ -75,6 +75,19 @@ class TestAuditFile:
         assert (parts / "audit-2026-10-24.7.log").read_text() == "old\n"
         assert _lines(parts / "audit-2026-10-24.8.log") == ["a"]
 
+    def test_a_compressed_part_keeps_its_number(self, tmp_path: Path) -> None:
+        # Reusing number 7 would put a new plain part beside the compressed
+        # one, and readers take the plain form of a number.
+        parts = tmp_path / "audit"
+        parts.mkdir()
+        (parts / "audit-2026-10-24.6.log").write_text("old\n")
+        (parts / "audit-2026-10-24.7.log.zst").write_bytes(b"")
+        f = AuditFile(tmp_path / "audit.log", 1 << 20, timezone.utc)
+        f.write("2026-10-24", ["a"])
+        f.roll()
+        f.close()
+        assert _lines(parts / "audit-2026-10-24.8.log") == ["a"]
+
     def test_an_empty_file_is_not_rolled(self, tmp_path: Path) -> None:
         f = AuditFile(tmp_path / "audit.log", 1 << 20, timezone.utc)
         f.roll()
@@ -124,6 +137,37 @@ class TestAuditFile:
             f"{header_line()}\n{RECORDER_START_PREFIX}pm-audit=1 started=x\n"
         )
         assert file_day(log, timezone.utc) is None
+
+    def test_a_size_roll_reports_the_closed_part_and_a_day_roll_the_day(
+        self, tmp_path: Path
+    ) -> None:
+        events: list[str] = []
+        f = AuditFile(
+            tmp_path / "audit.log",
+            200,
+            timezone.utc,
+            on_day_closed=lambda: events.append("day"),
+            on_part_closed=lambda: events.append("part"),
+        )
+        f.write("2026-10-24", ["z" * 250])  # past 200 bytes: a size roll
+        assert events == ["part"]
+        f.write("2026-10-24", ["x"])
+        f.write("2026-10-25", ["y"])  # the date change: a day roll
+        f.close()
+        assert events == ["part", "day"]
+
+    def test_a_failed_size_roll_reports_no_part(self, tmp_path: Path) -> None:
+        (tmp_path / "audit").write_text("")  # a file, so the parts dir cannot be made
+        events: list[str] = []
+        f = AuditFile(
+            tmp_path / "audit.log",
+            10,
+            timezone.utc,
+            on_part_closed=lambda: events.append("part"),
+        )
+        f.write("2026-10-24", ["line-0-xxxx"])
+        f.close()
+        assert events == []
 
     def test_a_failing_roll_keeps_every_line_and_is_retried(
         self, tmp_path: Path

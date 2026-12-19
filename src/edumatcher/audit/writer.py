@@ -28,7 +28,9 @@ from edumatcher.cli_version import package_version
 #: The audit line format (``[ts] [topic] [meta] {json}``) this writer writes.
 AUDIT_FORMAT_VERSION = 1
 
-_PART_NUMBER_RE = re.compile(r"\.(\d+)\.log$")
+#: A part's number, plain (``audit-D.N.log``) or compressed (``.log.zst``):
+#: a compressed part keeps its number, which is never reused.
+_PART_NUMBER_RE = re.compile(r"\.(\d+)\.log(?:\.zst)?$")
 
 log = logging.getLogger(__name__)
 
@@ -91,6 +93,7 @@ class AuditFile:
         tz: tzinfo,
         on_day_closed: Callable[[], None] = lambda: None,
         *,
+        on_part_closed: Callable[[], None] = lambda: None,
         fsync_interval: float = 1.0,
         announce_start: bool = False,
         clock: Callable[[], float] = time.monotonic,
@@ -107,6 +110,8 @@ class AuditFile:
         self._announce_start = announce_start
         #: Called when a roll closes a day that has ended (not on a size roll).
         self._on_day_closed = on_day_closed
+        #: Called when a size roll closes a part (not on a day roll).
+        self._on_part_closed = on_part_closed
         self._path = path
         self._parts_dir = path.parent / "audit"
         self._max_bytes = max_bytes
@@ -145,8 +150,8 @@ class AuditFile:
             # again. The sync stays due; the recorder's loop retries it with
             # sync_if_due and counts a failure there.
             log.error("cannot sync %s: %s", self._path, exc)
-        if self._size >= self._max_bytes:
-            self._try_roll()
+        if self._size >= self._max_bytes and self._try_roll():
+            self._on_part_closed()
 
     def _undo_partial_write(self) -> None:
         """Cut ``audit.log`` back to its last whole write, so a retry of the
@@ -214,7 +219,7 @@ class AuditFile:
     def _next_part_number(self) -> int:
         numbers = [
             int(m.group(1))
-            for p in self._parts_dir.glob(f"audit-{self._day}.*.log")
+            for p in self._parts_dir.glob(f"audit-{self._day}.*.log*")
             if (m := _PART_NUMBER_RE.search(p.name))
         ]
         return max(numbers, default=0) + 1

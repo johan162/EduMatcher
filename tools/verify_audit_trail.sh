@@ -158,7 +158,11 @@ mkdir -p "$DATA_DIR"
 # one's. The dataset is seeded, so both runs carry the SAME order ids: every
 # one of them looked accepted twice and its fills looked doubled. 1073
 # findings, none of them real.
-rm -f "$AUDIT_LOG" "$(dirname "$AUDIT_LOG")"/audit/audit-*.log
+# Compressed parts (audit-<date>.<n>.log.zst) are parts too; the pattern does
+# not match a day archive (audit-<date>.log.zst), which no reader of the live
+# trail reads.
+rm -f "$AUDIT_LOG" "$(dirname "$AUDIT_LOG")"/audit/audit-*.log \
+  "$(dirname "$AUDIT_LOG")"/audit/audit-*.*.log.zst
 echo "[AUDIT] Trail: $AUDIT_LOG"
 poetry run pm-audit --audit-log-file "$AUDIT_LOG" &
 AUDIT_PID=$!
@@ -179,9 +183,14 @@ AUDIT_PID=""
 # Across every part, for the same reason STEP A deletes them all: this is
 # what STEP D is about to read, and counting only the active file under-reports
 # a rotated run by several times.
-# `cat` fails on the unmatched glob when nothing rotated (a short run), and
-# pipefail + set -e would end the script before STEP D: `|| true` it.
-LINES="$( (cat "$AUDIT_LOG" "$(dirname "$AUDIT_LOG")"/audit/audit-*.log 2>/dev/null || true) | wc -l | tr -d ' ')"
+# Read through the live-trail discovery, which also reads compressed parts
+# and reads a part once when both of its forms exist.
+LINES="$(poetry run python -c '
+import sys
+from pathlib import Path
+from edumatcher.audit.query import discover_log_files, open_log_file
+print(sum(1 for f in discover_log_files(Path(sys.argv[1])) for _ in open_log_file(f)))
+' "$AUDIT_LOG")"
 echo "[AUDIT] Recorded $LINES line(s)."
 if [[ "$LINES" -eq 0 ]]; then
   echo "[AUDIT] ERROR: the trail is empty — pm-audit recorded nothing."

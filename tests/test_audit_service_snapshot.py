@@ -228,6 +228,158 @@ def test_an_archived_day_is_read_from_its_archive(tmp_path: Path) -> None:
     assert topics["trade.executed"] == len(aw.EXECUTIONS)
 
 
+def test_a_compressed_part_is_pinned_as_a_part_of_an_unsealed_day(
+    tmp_path: Path,
+) -> None:
+    from compression import zstd
+
+    world = build(tmp_path / "w", rotated=True)
+    plain = world.parts_dir / f"audit-{aw.DAY}.1.log"
+    compressed = plain.with_name(plain.name + ".zst")
+    with zstd.open(compressed, "wb") as fh:
+        fh.write(plain.read_bytes())
+    plain.unlink()
+    store = _store(tmp_path)
+    d = create_snapshot(_collection(world), store)
+    kinds = {f.name: f.kind for f in d.files}
+    assert kinds[f"audit/{compressed.name}"] == "part"
+    assert "archive" not in kinds.values()
+    day = next(x for x in d.days if x.day == aw.DAY)
+    assert day.state == "unsealed"
+    assert f"audit/{compressed.name}" in day.files
+    topics = Counter(e.topic for e in open_snapshot(store, d.snapshot_id).entries())
+    assert topics["trade.executed"] == len(aw.EXECUTIONS)
+
+
+def test_a_part_compressed_between_listing_and_pinning_is_pinned_compressed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The archiver may finish a part after the trail was listed and before the
+    # part is hashed: the pin takes the compressed form, as if found so.
+    from edumatcher.audit.archive import compress_part
+    from edumatcher.audit.rawlines import audit_files
+
+    world = build(tmp_path / "w", rotated=True)
+    plain = world.parts_dir / f"audit-{aw.DAY}.1.log"
+    listed = audit_files(world.data)
+
+    def listed_then_compressed(_root: Path) -> list[Path]:
+        compress_part(world.parts_dir, plain)
+        return listed
+
+    monkeypatch.setattr(
+        "edumatcher.audit.service.snapshot.audit_files", listed_then_compressed
+    )
+    store = _store(tmp_path)
+    d = create_snapshot(_collection(world), store)
+    kinds = {f.name: f.kind for f in d.files}
+    assert kinds[f"audit/{plain.name}.zst"] == "part"
+    topics = Counter(e.topic for e in open_snapshot(store, d.snapshot_id).entries())
+    assert topics["trade.executed"] == len(aw.EXECUTIONS)
+
+
+def _compress_after_pin(tmp_path: Path) -> tuple[World, Path, Any]:
+    """A rotated world pinned while part 1 is plain, then part 1 compressed
+    as the archiver does (PC5a, Q5)."""
+    from edumatcher.audit.archive import compress_part
+
+    world = build(tmp_path / "w", rotated=True)
+    store = _store(tmp_path)
+    d = create_snapshot(_collection(world), store)
+    plain = world.parts_dir / f"audit-{aw.DAY}.1.log"
+    before = [e.to_dict() for e in open_snapshot(store, d.snapshot_id).entries()]
+    compress_part(world.parts_dir, plain)
+    assert not plain.exists()
+    return world, plain, (store, d, before)
+
+
+def test_a_part_compressed_after_the_pin_reads_the_same_records(
+    tmp_path: Path,
+) -> None:
+    _, plain, (store, d, before) = _compress_after_pin(tmp_path)
+    snap = open_snapshot(store, d.snapshot_id)
+    verified: set[tuple[str, int, int]] = set()
+    snap.check_sources(verified)
+    assert snap.paths()[0].name == f"{plain.name}.zst"
+    after = [e.to_dict() for e in snap.entries()]
+    # Same records, still named by the pinned file and line.
+    assert after == before
+
+
+def test_a_compressed_part_is_decompressed_once_per_check_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from edumatcher.audit.service import snapshot as mod
+
+    _, _, (store, d, _) = _compress_after_pin(tmp_path)
+    snap = open_snapshot(store, d.snapshot_id)
+    calls: list[str] = []
+    real = mod._check_retained
+
+    def spy(path: Path, pinned: Any) -> None:
+        calls.append(path.name)
+        real(path, pinned)
+
+    monkeypatch.setattr(mod, "_check_retained", spy)
+    verified: set[tuple[str, int, int]] = set()
+    snap.check_sources(verified)
+    snap.check_sources(verified)
+    assert calls == [f"audit-{aw.DAY}.1.log.zst"]
+
+
+def test_a_compressed_part_with_other_content_is_changed(tmp_path: Path) -> None:
+    from compression import zstd
+
+    _, plain, (store, d, _) = _compress_after_pin(tmp_path)
+    compressed = plain.with_name(plain.name + ".zst")
+    with zstd.open(compressed, "rb") as fh:
+        data = fh.read()
+    compressed.write_bytes(zstd.compress(data.replace(b"TRADER02", b"TRADER09", 1)))
+    snap = open_snapshot(store, d.snapshot_id)
+    with pytest.raises(SnapshotUnavailable) as caught:
+        snap.check_sources(set())
+    assert caught.value.reason is Reason.SOURCE_CHANGED
+    assert plain.name in str(caught.value)
+    with pytest.raises(SnapshotUnavailable):
+        list(snap.entries())
+
+
+def test_a_compressed_part_that_does_not_decompress_is_changed(
+    tmp_path: Path,
+) -> None:
+    _, plain, (store, d, _) = _compress_after_pin(tmp_path)
+    compressed = plain.with_name(plain.name + ".zst")
+    compressed.write_bytes(compressed.read_bytes()[:40])
+    with pytest.raises(SnapshotUnavailable) as caught:
+        open_snapshot(store, d.snapshot_id).check_sources(set())
+    assert caught.value.reason is Reason.SOURCE_CHANGED
+
+
+def test_the_verify_job_finds_a_compressed_part_ok(tmp_path: Path) -> None:
+    from edumatcher.audit.service.snapshot import verify_snapshot
+
+    _, plain, (store, d, _) = _compress_after_pin(tmp_path)
+    result = verify_snapshot(open_snapshot(store, d.snapshot_id), lambda *_: None)
+    states = {f["name"]: f["state"] for f in result["files"]}
+    assert states[f"audit/{plain.name}"] == "ok"
+    assert set(states.values()) == {"ok"}
+
+
+def test_the_rerun_data_dir_links_the_compressed_form_by_its_name(
+    tmp_path: Path,
+) -> None:
+    from edumatcher.audit.rawlines import audit_files, lines
+    from edumatcher.audit.service.rerunjob import _data_dir
+
+    world, plain, (store, d, _) = _compress_after_pin(tmp_path)
+    data = _data_dir(open_snapshot(store, d.snapshot_id), tmp_path / "data")
+    link = data / "audit" / f"{plain.name}.zst"
+    assert link.is_symlink() and not (data / "audit" / plain.name).exists()
+    ours = [ln for ln in lines(audit_files(data))]
+    theirs = [ln for ln in lines(audit_files(world.data))]
+    assert ours and ours == theirs
+
+
 def test_a_retained_file_changed_after_the_snapshot_is_detected(
     tmp_path: Path,
 ) -> None:

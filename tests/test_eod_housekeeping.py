@@ -43,6 +43,17 @@ class TestArchiveAudit:
         assert (audit / "audit-2026-07-02.1.log").exists()
         assert "2026-06-30" in result.message
 
+    def test_a_day_of_compressed_parts_is_archived(self, tmp_path: Path) -> None:
+        audit = tmp_path / "audit"
+        self._parts(audit)
+        (audit / "audit-2026-06-30.1.log.zst").write_bytes(zstd.compress(b"a\nb\n"))
+        (audit / "audit-2026-06-30.1.log").unlink()
+        result = archive_audit(audit, today="2026-07-02")
+        assert result.status == "ok" and "2026-06-30" in result.message
+        with zstd.open(audit / "audit-2026-06-30.log.zst", "rb") as fh:
+            assert fh.read() == b"a\nb\n"
+        assert not (audit / "audit-2026-06-30.1.log.zst").exists()
+
     def test_nothing_pending(self, tmp_path: Path) -> None:
         result = archive_audit(tmp_path / "audit", today="2026-07-02")
         assert result.status == "ok" and "nothing" in result.message

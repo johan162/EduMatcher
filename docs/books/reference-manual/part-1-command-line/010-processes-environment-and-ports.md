@@ -871,7 +871,7 @@ pm-audit [--audit-log-file data/audit.log] [--terminal] [--buffer-size 100] [--f
 | `--terminal` / `-t`   | off              | Also print each entry to stdout                              |
 | `--buffer-size`       | 100              | Number of messages to buffer in memory before writing to disk |
 | `--flush-interval`    | 10.0             | Maximum seconds a buffered message waits for the disk        |
-| `--max-file-mb`       | 10               | Close the audit log as a day part when it reaches this size in MB |
+| `--max-file-mb`       | 10               | Close the audit log as a day part when it reaches this size in MB; the part is then compressed to its own `.zst` |
 | `--keep-days`         | 0                | Delete daily archives older than N days (0 keeps all)        |
 | `--fsync-interval`    | 1.0              | Sync the active file to disk at most this often; `0` syncs every flush |
 | `--log-level`         | `WARNING`        | Explicit log level: `CRITICAL`, `ERROR`, `WARNING`, `INFO`, `DEBUG` |
@@ -971,7 +971,7 @@ pm-audit-cli [--log-file data/audit.log] [--log-dir PATH] [--format table|json|c
 | `timeline` | 500  | Raw chronological event stream for session replay            | `--from`, `--to`, `--topic`, `--gateway`, `--symbol`, `-f`/`--follow`, `--interval SEC` |
 | `stats`    | —    | Summary statistics about audit log files                     | `--verbose`                                                                |
 | `index`    | —    | Build the optional SQLite index from scratch, or add to it   | `--output PATH`, `--incremental`, `--days N`, `--from`, `--to`             |
-| `archive`  | —    | Compress closed days' parts into one verified `audit-D.log.zst` per day | `--date D` or `--pending`, `--level N` (default 9), `--keep-days N` |
+| `archive`  | —    | Compress closed parts to `audit-D.N.log.zst` (`--pending`, days not yet closed) and closed days' parts into one verified `audit-D.log.zst` per day | `--date D` or `--pending`, `--level N` (default 9), `--keep-days N` |
 | `verify`   | —    | Check the archived days against the evidence manifest's hash chain; exit `1` on any problem | `--date D` (that day's archive only; the chain is always checked whole) |
 | `health`   | —    | Check the `pm-audit` process and ping its health socket; `--extended` adds the audit log read/write and last-entry check | `--extended`, `-v`/`--verbose`, `-q`/`--quiet` (print nothing; exit `0` when healthy, `1` otherwise) |
 

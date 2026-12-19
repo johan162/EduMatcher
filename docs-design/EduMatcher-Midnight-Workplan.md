@@ -2954,3 +2954,156 @@ No finding in the engine, the swarm or the oracle.
 | WP-SK01 | T1: `halts.py` reads the archived `audit-*.log.zst` days | tool | a data dir with one `.zst` day and one plain part: `halts.py` counts both. **Done 2026-12-18, uncommitted**: `tools/soak/halts.py`, `tests/test_soak_tools.py::test_halts_reads_an_archived_zst_day_and_the_plain_parts`; it now gives 3 236 for wp25 and 3 124 for wp26, the monitor's HALT counts |
 
 No decisions open. The next soak is still the rc1 gate (WP-REL12).
+
+## 28. wp27 soak — planned 2026-12-18 21:50
+
+A regression soak after the audit part compression (EduMatcher-Audit-Part-Compression.md,
+PC1-PC5): `pm-audit` now compresses each 256 MB part to `audit-D.N.log.zst`
+within seconds of closing, by its low-priority archiver child, and the
+midnight archive is built from compressed parts. PC6 measured it at real
+speed with 100 traders for two hours (§ PC6 of that plan); this is the first
+run with 300 traders, at speed 24, across midnight and through two restarts.
+Same setup as wp25 (§24) so the runs compare line by line. Not the rc1 gate
+(WP-REL12).
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.92.1-wp27` from commit `7f8ee9d75` (HEAD, PC5), built 2026-12-18 21:00 by `tools/soak/build-image.sh wp27` (image id `73b2e817b971`, the same as the PC6 run's). The uncommitted PC6 changes (the snapshot `_pin` fix and docs) are not in it; no soak path uses them |
+| Run | 2026-12-18 21:50 → 2026-12-19 04:50 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 05:40. Run root `~/soaks/wp27-runs`, timer `edumatcher-wp27-soak` |
+| Phases | Start minute :50, as wp25: continuous trading :51:39–:07:54 of each hour; 23:51:39–00:07:54 crosses midnight |
+| Kill 1 | `pm-engine` SIGTERM, `long`, requested 00:02: down ~60 s, inside the session that began before midnight (the X62 case), and two minutes after the wall-clock midnight at which pm-audit closes 2026-12-18 and archives it from its compressed parts |
+| Kill 2 | `pm-alf-gwy` SIGTERM at 02:57, ~5 minutes into a session. Alternating with wp25/wp26's market-sim kill; last done in wp22 |
+| Audit watcher | `~/soaks/wp27-watch/auditwatch.py` (a copy of the PC6 watcher) samples `audit/` every second and the footprint every 30 s into `~/soaks/wp27-watch/wp27-audit-*.csv` |
+| Host | Idle (load 0.4), 609 GB free. Full suite on this tree at 20:40: 17 819 passed, 2 skipped; `make test-e2e` 50 passed; `tools/verify_audit_trail.sh` passed |
+
+**Pass criteria.** As §24, compared with wp25 (§25) and wp26 (§27):
+
+- Forensics **53 PASS + 6 INFO** with 2 engine starts; A5 (audit
+  completeness) reads the day archive of 2026-12-18 and the compressed parts
+  of 2026-12-19.
+- Engine restart: H6 `down_s` ≥ 55 s, `missing` empty; 0 `MAX_ERRORS`; every
+  AI gateway holding orders KILLs within 2 s of its first logon; 300
+  SHUTDOWN checkpoints; scheduler one "engine restarted; bringing it from
+  CLOSED".
+- Gateway restart: the engine applies CANCEL_ALL to every AI session (C13
+  passes); pm-alf-gwy back within about a minute and every AI session logged
+  on again within about 70 s of that.
+- STOP_LIMIT collar refusals ≤ 3 % of stop-limits sent.
+- **New for PC1-PC5:**
+  - Every closed part is compressed: at any sample at most one plain part
+    (two only if a part closes while the previous one is still being
+    compressed), each plain part gone within 30 s of appearing; at the end
+    no plain part but the last one closed.
+  - `audit.parts_compressed` equals the number of parts closed;
+    `audit.archive_errors` 0; `audit.archives` 1 (2026-12-18, at midnight),
+    with its manifest entry, and `pm-audit-cli verify` passes on the data dir
+    after the stop.
+  - The audit's disk use stays under the compressed parts plus the active
+    file plus two plain parts in every footprint sample.
+  - The archiver child costs the exchange nothing visible: engine
+    `handle_us_p99`, `queue_ms_p99`, the recorder lags (`audit`, `stats`,
+    `clearing`, `swarm.feed_lag_ms`) and `gwy.order_ack_ms_p99` no worse than
+    wp26 beyond its own run-to-run spread.
+- No new WARNING template against wp26 that this section does not explain.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/wp27-runs --previous ~/soaks/wp26-runs`,
+then the soak skill's steps and the audit criteria from the watcher's CSVs
+and `metrics.db`.
+
+## 29. The wp27 soak — analysed 2026-12-19
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:0.92.1-wp27`, commit `7f8ee9d75` (PC1-PC5), as planned in §28 |
+| Run | 2026-12-18 21:50:41 → 2026-12-19 04:50:54 CET, 7 h; forensics until 05:40:12 (exit 0) |
+| Restarts | `pm-engine` SIGTERM 00:03:07 (`long`), down **63.4 s**, 6 968 orders restored in 0.25 s, back in phase 0.79 s, all sessions back 1.01 s, first trade 0.76 s (H6). `pm-alf-gwy` SIGTERM 02:57:48 (`short`), listening again 02:58:30 (**42 s**) |
+| Health | 0 feed gaps (B7), 0 `AUTH_FAILED`, 292 `AUTH_REQUIRED` after the engine restart (wp26 35, wp25 632) |
+| Audit | 14.8 GB written, 21.4 M records; 55 parts closed, 54 compressed, the 55th merged plain into the day archive; 1.24 GB on disk at the stop |
+| Forensics | **53 PASS, 6 INFO, 0 FAIL**, as wp25 and wp26 |
+
+Verdict: every §28 criterion is met. Two of the new audit criteria were
+worded too tightly in §28 and miss in exactly the cases the design
+intends (29.1, rows marked *as designed*). No finding.
+
+### 29.1 The pass criteria of §28
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**, 1 restart in H6: met. A5 read the 2026-12-18 day archive and the 35 compressed parts of 2026-12-19 |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.4 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | none in log.db or the container log: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300** KILLs after run 2's logons; logon → KILL p50 **0.33 s**, p99 0.54 s, max **0.55 s** (wp26 max 0.59 s): met |
+| 300 SHUTDOWN checkpoints; scheduler restart line | **300** at 23:03Z and **300** at the stop; one "engine restarted; bringing it from CLOSED to the schedule": met |
+| Gateway restart: CANCEL_ALL to every AI session (C13) | C13 **PASS**: met |
+| pm-alf-gwy back within about a minute, sessions back within ~70 s | back after **42 s**; all 300 "ALF session restored" between 01:58:30.5Z and 01:58:40.5Z, **10 s** after it listened: met |
+| STOP_LIMIT collar refusals ≤ 3 % | **1.82 %** (452 of 24 875; wp26 1.94 %): met |
+| At most one plain part per sample (two while one compresses) | max **1** in 860 footprint samples: met |
+| Each plain part gone within 30 s | 54 of 55 gone in 4–8 s (p50 6 s), the compressed part written 6 s after the close (p90 7 s). The 55th, `audit-2026-12-18.20.log` (212 MB, closed at midnight), lived **99 s**: a closed day's plain parts are left to `archive_day`, which reads them directly (`src/edumatcher/audit/archive.py:457`). *As designed*; §28 should have excluded the day's last part |
+| No plain part at the end but the last one closed | none at 04:00Z (the watcher's last sample) or at the stop: met |
+| `audit.parts_compressed` = parts closed | **54** = 19 compressed parts of 2026-12-18 + 35 of 2026-12-19 (the 55th went into the archive plain): met |
+| `archive_errors` 0; `archives` 1 with manifest entry | **0**; **1**, `audit-2026-12-18.log.zst` 412 MB at 23:01:39Z, manifest line with 7 873 934 lines, 5.31 GB plain: met |
+| `pm-audit-cli verify` after the stop | "OK: 1 day(s) in the manifest, 0 problem(s)" in 17 s: met |
+| Disk use ≤ compressed parts + active + two plain parts | 859 of 860 samples. At 23:01:19Z, during the midnight merge, **1 101 MB** against a bound of 1 020 MB: the day archive (386 MB so far) is written while its 19 compressed parts and the plain 20th still exist. *As designed*; the right bound for that minute is the free-space rule of `020-audit-trail.md` (a quarter of the plain parts plus the compressed ones, 448 MB here, for a 412 MB archive). Peak of the run 1.37 GB at 03:21Z, against 14.8 GB written |
+| The archiver costs the exchange nothing visible | wp26 in brackets: `engine.handle_us_p99` p99 2 811 µs (2 939), `engine.queue_ms_p99` p99 315 ms (336), `audit.feed_lag_ms` p99 233 ms (224), `stats` 738 (706), `clearing` 347 (369), swarm 46–54 ms (49–55), `gwy.order_ack_ms_p99` 216 ms (294). Merge minutes 22:59–23:02Z: queue p99 ≤ 98 ms, handle ≤ 2 494 µs, audit lag ≤ 73 ms, as before and after them: met |
+| No unexplained new WARNING template | three new against wp26, all explained in 29.2: met |
+
+Method: `verdict.py`, `analyze.py` and `halts.py`; the watcher's
+`~/soaks/wp27-watch/wp27-audit-{events,footprint}.csv`; metrics.db
+`counter_last` and `samples_1m`; `audit/manifest.jsonl`; `pm-audit-cli
+--log-file ~/soaks/wp27-runs/300/audit.log verify`; the audit's
+`system.gateway_auth`, `risk.kill_switch` and `system.book_checkpoint`
+lines; log.db and the monitor's `PROCESS_STATUS` events for the gateway
+kill; eod.db `eod_runs`. The scripts are in the session scratchpad
+*(measured)*.
+
+### 29.2 Observations
+
+- **Midnight.** pm-audit closed `audit-2026-12-18.20.log` at 23:00:00Z,
+  the archive's `.part` showed up at 23:00:19Z and the archive replaced the
+  20 parts at 23:01:39Z: 99 s from the close, in continuous trading
+  (the 23:51–00:07 session). The engine kill at 23:03:07Z came after the
+  merge, so the two did not overlap. The 2026-12-18 day archive is
+  412 MB for 5.31 GB of plain lines (7.8 %), at the same level 9 as the
+  parts (`audit/archive.py:35`); its 19 compressed parts held 395 MB before
+  the merge, the plain 20th 212 MB.
+- **New WARNING templates** against wp26:
+  - 2 196 "cannot reach ALF gateway … Connection refused" from pm-ai-swarm,
+    all 01:57:48–01:58:30Z: the gateway kill (wp26 killed pm-market-sim
+    instead). With them 895 `GATEWAY_SHUTDOWN` and 800 "session lost"
+    lines, from both restarts.
+  - 4 "reject breaker tripped; pausing 5s" (AI066, AI299 twice, AI135),
+    23:03:23–23:03:55Z: during the engine outage.
+  - 1 "`--on-close command exited 3`" at 23:09Z (00:09 CET): pm-eod's
+    "the close snapshot of 2026-12-18 changed after it was settled (the
+    date closed again)". The same warning as wp25 (§25), which also started
+    at :50 and so also closes one date twice; wp26 started at 23:55 and
+    did not. Exit 3 = warnings.
+- **`INTERNAL_ERROR` in the AI stop summaries** 10 632 (wp26 7 231). This is
+  pm-alf-gwy's mapping of `ENGINE_UNAVAILABLE` (`alf_gwy/protocol.py:54`,
+  raised when the PUSH to the engine is full, `gateway.py:2569`).
+  `gwy.errors_total` counts **32 906** errors, all in 23:03–23:04Z (wp26
+  30 577, also all in those two minutes); none at the gateway kill. Orders
+  sent during the 63 s outage, as since wp20.
+- **`AUTH_REQUIRED`** 292 from 84 gateways, all at 00:04 CET (wp26 35 from
+  32, wp25 632 from 129): orders that reached the restarted engine before
+  their logon. The count varies by an order of magnitude from run to run.
+- **Lags.** The longer `gwy.order_ack_ms_p99` tail that §27 left open (wp26
+  294 ms against wp25 164) is 216 ms here, max 538 ms, 84 slow minutes of
+  2 043 as in wp26. `engine.queue_ms_p99` max 1 205 ms is the restart
+  minute 23:04Z, as in wp26 (1 246 ms, same minute).
+- **Halts.** 3 371 (L1 3 279, L2 90, L3 2), the monitor's count;
+  reopen no-cross 46 of 3 362 (**1.4 %**, wp26 1.1 %, wp25 1.5 %).
+- Forensics INFO against wp26: H2 241 unexplained lasting jumps (284), H3
+  136 spikes (135), H4 79 measured with median 102 % after 60 s, H5
+  3 089 553 orders in 50 combinations (3 113 352, 51). Engine messages
+  6.42 M (6.39 M).
+
+No finding in the engine, the swarm, pm-audit or the oracle.
+
+### 29.3 Work packages
+
+None. The PC6 changes (the snapshot `_pin` fix, docs) are committed in
+`47ee35996` after this image was built; no soak path uses them. The next
+soak is the rc1 gate (WP-REL12); its audit criteria should take the two
+corrections of 29.1 (the day's last part is merged plain; the merge minute
+needs the free-space rule, not the two-part bound).

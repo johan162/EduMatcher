@@ -8,14 +8,20 @@ from pathlib import Path
 LINE = re.compile(r"^\[([^\]]+)\] \[([a-z_.]+)\.([A-Za-z0-9_.-]+)\] \[[^\]]*\] (\{.*\})$")
 WANT = ("circuit_breaker.halt", "circuit_breaker.resume", "auction.result", "session.transition")
 
-# A plain part (audit-<date>.<n>.log) or an archived day (audit-<date>.log.zst).
-NAME = re.compile(r"audit-(\d{4}-\d{2}-\d{2})\.(?:(\d+)\.log|log\.zst)$")
+# A part, plain (audit-<date>.<n>.log) or compressed (.log.zst), or an
+# archived day (audit-<date>.log.zst). One file per part (the plain form when
+# both exist); a day with an archive is read from the archive only.
+NAME = re.compile(r"audit-(\d{4}-\d{2}-\d{2})\.(?:(\d+)\.log(\.zst)?|log\.zst)$")
 
 def files(d):
-    def key(p):
-        m = NAME.match(p.name)
-        return (m.group(1), int(m.group(2) or -1))
-    return sorted((p for p in (Path(d) / "audit").iterdir() if NAME.match(p.name)), key=key)
+    found = {}
+    for p in (Path(d) / "audit").iterdir():
+        if m := NAME.match(p.name):
+            key = (m.group(1), int(m.group(2) or -1))
+            if key not in found or not m.group(3):
+                found[key] = p
+    archived = {day for day, n in found if n == -1}
+    return [found[k] for k in sorted(found) if k[1] == -1 or k[0] not in archived]
 
 def opened(f):
     if f.suffix == ".zst":

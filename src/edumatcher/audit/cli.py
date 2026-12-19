@@ -28,7 +28,7 @@ Commands
   stats       Show summary statistics about log files
   index       Build or update the optional SQLite index
   health      Check the pm-audit process (and, with --extended, its log file)
-  archive     Compress closed days' parts into one verified .zst per day
+  archive     Compress closed parts (one .zst each) and closed days (one .zst per day)
   verify      Check the archived days against the evidence manifest
 
 ``events`` and ``timeline`` accept ``-f``/``--follow``: like ``tail -f``, they
@@ -59,7 +59,10 @@ from edumatcher.audit.archive import (
     archive_content_size,
     archive_day,
     archive_lock,
+    compress_part,
+    format_part_result,
     format_result,
+    open_parts,
     pending_days,
     session_timezone,
     today_in,
@@ -125,8 +128,12 @@ class _HealthProcessReport(TypedDict):
 
 class _HealthLogFileStats(TypedDict):
     size_bytes: int
+    #: Plain closed parts not yet archived.
     parts: int
     parts_bytes: int
+    #: Closed parts compressed one by one (``audit-D.N.log.zst``).
+    compressed_parts: int
+    compressed_parts_bytes: int
     archives: int
     archives_bytes: int
     #: Uncompressed size of the archives, None when one does not record it.
@@ -475,7 +482,10 @@ def build_parser() -> argparse.ArgumentParser:
     # ----------------------------------------------------------------- archive
     ar = sub.add_parser(
         "archive",
-        help="Compress closed days' parts into one verified .zst archive per day",
+        help=(
+            "Compress closed parts (one verified .zst each) and closed days "
+            "(one verified .zst archive per day)"
+        ),
         formatter_class=argparse.RawTextHelpFormatter,
     )
     which = ar.add_mutually_exclusive_group(required=True)
@@ -485,7 +495,10 @@ def build_parser() -> argparse.ArgumentParser:
     which.add_argument(
         "--pending",
         action="store_true",
-        help="Archive every closed day that still has parts, oldest first",
+        help=(
+            "Compress the open day's closed parts, then archive every closed day\n"
+            "(oldest first). A part becomes audit-D.N.log.zst, a day audit-D.log.zst"
+        ),
     )
     ar.add_argument(
         "--level",
@@ -930,23 +943,28 @@ def _collect_log_stats(
     log_file: Path, log_dir: Path | None, last_entry_ts: str | None
 ) -> _HealthLogFileStats:
     """Active file, day parts and archives, for --extended --verbose."""
-    parts = [p for p in discover_log_files(log_file, log_dir) if p != log_file]
+    closed = [p for p in discover_log_files(log_file, log_dir) if p != log_file]
+    parts = [p for p in closed if p.suffix != ".zst"]
+    compressed = [p for p in closed if p.suffix == ".zst"]
     search_dir = log_dir if log_dir is not None else log_file.parent
-    archives = sorted((search_dir / "audit").glob("audit-*.log.zst"))
+    archives = sorted((search_dir / "audit").glob("audit-????-??-??.log.zst"))
     sizes = [archive_content_size(a) for a in archives]
     size = log_file.stat().st_size
     parts_bytes = sum(p.stat().st_size for p in parts)
+    compressed_bytes = sum(p.stat().st_size for p in compressed)
     archives_bytes = sum(a.stat().st_size for a in archives)
     return {
         "size_bytes": size,
         "parts": len(parts),
         "parts_bytes": parts_bytes,
+        "compressed_parts": len(compressed),
+        "compressed_parts_bytes": compressed_bytes,
         "archives": len(archives),
         "archives_bytes": archives_bytes,
         "archives_content_bytes": (
             None if any(s is None for s in sizes) else sum(s or 0 for s in sizes)
         ),
-        "total_size_bytes": size + parts_bytes + archives_bytes,
+        "total_size_bytes": size + parts_bytes + compressed_bytes + archives_bytes,
         "last_entry_ts": last_entry_ts,
     }
 
@@ -1104,6 +1122,10 @@ def _handle_health(
                     f"  day parts: {stats['parts']} "
                     f"({format_bytes(stats['parts_bytes'])})"
                 )
+                print(
+                    f"  compressed parts: {stats['compressed_parts']} "
+                    f"({format_bytes(stats['compressed_parts_bytes'])})"
+                )
                 content = stats["archives_content_bytes"]
                 ratio = (
                     f", {content / stats['archives_bytes']:.1f}:1"
@@ -1136,6 +1158,23 @@ def _handle_archive(args: argparse.Namespace, log_file: Path, audit_dir: Path) -
         open_day = file_day(log_file, tz)
         closed_before = min(today, open_day) if open_day is not None else today
         with archive_lock(audit_dir):
+            # Parts of the days not merged now are compressed one by one, so
+            # the day's footprint stays small until its archive is made.
+            for part in open_parts(audit_dir, closed_before) if args.pending else []:
+                try:
+                    done = compress_part(audit_dir, part, level=args.level)
+                except (ArchiveError, OSError, zstd.ZstdError) as exc:
+                    # The part stays plain in the live trail; the next run retries.
+                    print(f"[ERROR] {part.name}: {exc}", file=sys.stderr)
+                    failed += 1
+                    continue
+                if done is not None:
+                    print(
+                        format_part_result(
+                            done,
+                            (format_bytes(done.bytes_in), format_bytes(done.bytes_out)),
+                        )
+                    )
             days = (
                 pending_days(audit_dir, closed_before) if args.pending else [args.date]
             )

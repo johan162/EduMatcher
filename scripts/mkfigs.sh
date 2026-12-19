@@ -137,6 +137,11 @@ CHROME="$(_find_chrome)" || {
     exit 1
 }
 
+GS=""
+if command -v gs >/dev/null 2>&1; then
+    GS="$(command -v gs)"
+fi
+
 mkdir -p "$OUTPUT_DIR"
 
 # ---------------------------------------------------------------------------
@@ -188,6 +193,55 @@ for html in "${HTML_FILES[@]}"; do
     # headless Chrome processes (e.g. parallel `make -jN`) race on the
     # shared default profile's lock and fail to render.
     CHROME_PROFILE_DIR="$(mktemp -d)"
+
+    if [[ "$BASENAME" == cover-* ]]; then
+        if [[ -z "$GS" ]]; then
+            _say "FAILED"
+            echo "ERROR: cover rendering requires gs (Ghostscript)." >&2
+            ERRORS=$(( ERRORS + 1 ))
+            rm -rf "$CHROME_PROFILE_DIR"
+            continue
+        fi
+
+        rm -f "$OUTPUT_PNG"
+        RENDER_DIR="$(mktemp -d)"
+        if "$CHROME" \
+            --headless=new \
+            --disable-gpu \
+            --no-sandbox \
+            --disable-dev-shm-usage \
+            --hide-scrollbars \
+            --no-pdf-header-footer \
+            --virtual-time-budget=3000 \
+            --user-data-dir="$CHROME_PROFILE_DIR" \
+            --print-to-pdf="$RENDER_DIR/cover.pdf" \
+            "file://${html}" \
+            2>/dev/null; then
+
+            if "$GS" -dSAFER -dBATCH -dNOPAUSE -dQUIET \
+                -dFirstPage=1 -dLastPage=1 -sDEVICE=png16m \
+                -r300 -g2480x3508 -o "$RENDER_DIR/cover.png" \
+                "$RENDER_DIR/cover.pdf" >/dev/null 2>&1; then
+                mv "$RENDER_DIR/cover.png" "$OUTPUT_PNG"
+            else
+                ERRORS=$(( ERRORS + 1 ))
+            fi
+
+            if [[ -f "$OUTPUT_PNG" ]]; then
+                _say "done → $(basename "$OUTPUT_PNG")"
+            else
+                _say "FAILED"
+                echo "ERROR: rasterizing cover PDF failed for $html" >&2
+            fi
+        else
+            _say "FAILED"
+            echo "ERROR: rendering cover to PDF failed for $html" >&2
+            ERRORS=$(( ERRORS + 1 ))
+        fi
+
+        rm -rf "$RENDER_DIR" "$CHROME_PROFILE_DIR"
+        continue
+    fi
 
     if "$CHROME" \
         --headless=new \
