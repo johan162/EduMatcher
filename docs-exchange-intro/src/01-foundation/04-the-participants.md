@@ -5,21 +5,21 @@ Before diving into mechanics, it helps to know who is actually in the room.
 
 ![The participants of this chapter at a glance. Investors reach the exchange through brokers, market makers and other professional firms connect directly, trades flow on to the clearing house, and regulators oversee all of them.](assets/participants-map-small.png)
 
-## Traders and Investors
+## Traders and investors
 
 The broadest category of participant is anyone who buys or sells for themselves, whether they are profit-seeking or managing risk.
 
-**Retail investors** are individuals trading their own money, typically through brokerage apps (Robinhood, Fidelity, Schwab, eToro). Retail orders tend to be small (a few hundred shares at most), arrive randomly throughout the day, and, critically, are considered **uninformed flow** by market makers, meaning they are statistically unlikely to be based on superior information about the company's near-term prospects. Retail flow is therefore profitable to serve. A market maker who trades with a retail investor keeps the spread and rarely suffers **adverse selection**: the risk of trading with someone who knows more than you do, and finding out a moment later that the price has moved against you.
+**Retail investors** are individuals trading their own money, typically through brokerage apps (Robinhood, Fidelity, Schwab, eToro). Retail orders tend to be small (a few hundred shares at most), arrive randomly throughout the day, and are considered **uninformed flow** by market makers, meaning they are statistically unlikely to be based on superior information about the company's near-term prospects. Retail flow is therefore profitable to serve. A market maker who trades with a retail investor keeps the spread and rarely suffers **adverse selection**: the risk of trading with someone who knows more than you do, and finding out a moment later that the price has moved against you.
 
-**Institutional investors** are organisations managing money on behalf of others: pension funds, mutual funds, **hedge funds** (lightly regulated investment funds for wealthy and professional investors, free to use almost any strategy), insurance companies, sovereign wealth funds, endowments. They trade in sizes that can move markets, a pension fund rebalancing its portfolio may need to buy or sell millions of shares over days or weeks without moving the price against itself. Their orders typically go through execution desks that slice each large order into many small pieces over hours or days (the classic example is a **VWAP algorithm**, which aims to match the day's volume-weighted average price), hide some of it in dark pools, and use **smart order routing** (software that sends each piece to whichever venue offers the best price) to keep their **market impact**, the price move their own trading causes, as small as possible. The largest institutional investors (BlackRock manages over $10 trillion in assets) have more market influence than many sovereign nations.
+**Institutional investors** are organisations managing money on behalf of others: pension funds, mutual funds, **hedge funds** (lightly regulated investment funds for wealthy and professional investors, free to use almost any strategy), insurance companies, sovereign wealth funds, endowments. They trade in sizes that can move markets: a pension fund rebalancing its portfolio may need to buy or sell millions of shares over days or weeks without moving the price against itself. Their orders typically go through execution desks that slice each large order into many small pieces over hours or days (the classic example is a **VWAP algorithm**, which aims to match the day's volume-weighted average price), hide some of it in dark pools, and use **smart order routing** (software that sends each piece to whichever venue offers the best price) to keep their **market impact**, the price move their own trading causes, as small as possible. The largest institutional investors (BlackRock manages over $10 trillion in assets) have more market influence than many sovereign nations.
 
-The distinction between retail and institutional matters for exchange designers because the two populations have different latency tolerances, different order sizes, different information sets, and different legal frameworks governing their trading. **Payment for Order Flow (PFOF)**, where a market maker pays a retail broker to send it the broker's customer orders, exists because retail flow is genuinely more profitable to serve than institutional flow, and it shapes where retail brokers send their orders.
+The distinction between retail and institutional matters for exchange designers because the two populations have different latency tolerances, different order sizes, different information sets, and different legal frameworks governing their trading. **Payment for Order Flow (PFOF)**, where a market maker pays a retail broker to send it the broker's customer orders, exists because retail flow is more profitable to serve than institutional flow, and it shapes where retail brokers send their orders.
 
-In exchange terminology, when a participant submits an aggressive order that immediately executes against a resting order in the book, they are called a **taker**, they are "taking" liquidity that was already available. The participant whose resting order was filled is the **maker** (they "made" liquidity available).
+In exchange terminology, when a participant submits an aggressive order that immediately executes against a resting order in the book, they are called a **taker**: they are "taking" liquidity that was already available. The participant whose resting order was filled is the **maker** (they "made" liquidity available).
 
-## High-Frequency Trading (HFT) and Proprietary Trading Firms
+## High-frequency trading (HFT) and proprietary trading firms
 
-A distinct and important participant type that does not fit neatly into the retail/institutional or maker/taker classification is the **high-frequency trading (HFT) firm** and broader class of **proprietary trading firms** (often called "prop shops").
+A participant type that does not fit neatly into the retail/institutional or maker/taker classification is the **high-frequency trading (HFT) firm** and broader class of **proprietary trading firms** (often called "prop shops").
 
 These firms trade entirely for their own account, with their own capital, using automated strategies. They do not manage client money and do not act as brokers. Well-known firms include Citadel Securities, Virtu Financial, Jane Street, Jump Trading, and IMC. Some (like Citadel Securities and Virtu) are primarily market makers; others run **arbitrage** strategies, which profit from small price differences between related instruments or between venues, and their statistical cousins, which bet that such differences will shrink back to normal.
 
@@ -27,9 +27,9 @@ HFT firms are estimated to account for approximately 50% of equity trading volum
 
 For exchange developers, HFT firms are the most technically demanding participants. Their latency requirements drive the design of **co-location** services (renting space for their servers inside the exchange's own data centre), the nanosecond timestamping standards, and the deterministic processing guarantees that define high-performance matching engine architecture. When an exchange system must process millions of messages per second with microsecond response times, it is largely because HFT participants require it.
 
-## Market Makers
+## Market makers
 
-This is a concept worth understanding deeply, because it is central to how exchanges actually work in practice, and because the exchange system you are building contains a significant amount of code dedicated specifically to managing market makers.
+Market makers are central to how exchanges work in practice, and the exchange system you are building contains a lot of code dedicated to managing them.
 
 A **market maker** is a professional participant who continuously quotes both a buy price and a sell price for an instrument. They are simultaneously willing to buy from anyone who wants to sell, and to sell to anyone who wants to buy. In exchange for taking on this obligation, they earn the **spread**, the small gap between the price they will buy at and the price they will sell at. Market makers are the reason you can usually buy or sell a stock immediately without waiting for a human counterparty to appear. Their standing orders are already in the book, waiting.
 
@@ -47,7 +47,7 @@ A broker does not trade for their own account. They are an intermediary: they re
 
 ## The exchange itself
 
-The exchange is not a passive infrastructure provider. It is a regulated entity that enforces rules, monitors for manipulation, reports trades to regulators, and ensures the market functions fairly. In many jurisdictions, exchanges are themselves public companies listed on exchanges (NYSE's parent company, ICE, is listed on NYSE; NASDAQ lists on Nasdaq).
+The exchange is a regulated entity that enforces rules, monitors for manipulation, reports trades to regulators, and ensures the market functions fairly. In many jurisdictions, exchanges are themselves public companies listed on exchanges (NYSE's parent company, ICE, is listed on NYSE; NASDAQ lists on Nasdaq).
 
 A significant historical shift: exchanges used to be **member-owned mutuals**, non-profit organisations run for the benefit of their broker-dealer members. Over the past 30 years, most major exchanges have **demutualised**, converting to for-profit public companies. NYSE demutualised and became a public company in 2006; the London Stock Exchange demutualised in 2000 and listed its own shares in 2001. This shift changed the incentive structure of exchanges: they now compete for order flow and listing fees, and their technology investment decisions are driven partly by shareholder returns.
 
@@ -59,7 +59,7 @@ Three more players never touch the order book but appear in every trade. A **cle
 
 ## Regulators
 
-Regulators are not participants in the traditional sense, they do not submit orders, but they are the most consequential stakeholders in exchange system design. Every audit trail format, kill switch requirement, pre-trade check, and trade report exists to satisfy a regulatory obligation.
+Regulators are not participants in the traditional sense (they do not submit orders), but they are the most consequential stakeholders in exchange system design. Every audit trail format, kill switch requirement, pre-trade check, and trade report exists to satisfy a regulatory obligation.
 
 In the US, the **SEC** oversees equity exchanges and broker-dealers. The **CFTC** oversees futures and derivatives exchanges. **FINRA** (Financial Industry Regulatory Authority) is a self-regulatory organisation that oversees broker-dealers. Exchanges themselves are also self-regulatory organisations (SROs): they have obligations to monitor their own markets and report suspicious activity.
 

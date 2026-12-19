@@ -7,11 +7,11 @@ Every rule in this chapter has already appeared in this book, and each one fits 
 
 The trouble starts when they act on each other inside a single millisecond. A trade triggers a stop; the stop trades and triggers another; one of those trades trips a breaker; the auction that ends the halt prints a price that triggers a new batch of stops; and the order in which the engine processes them decides which trades happen at all. Many people who have built or traded on electronic markets have been burnt by exactly this: by underestimating what many individually simple concepts do together.
 
-I did not set out to create the stop avalanche described in this chapter, the sequence was not scripted. it was discovered. It happened during a long, randomised soak test of the reference market simulator that accompanies this book. Over seven simulated trading days, 300 traders placed orders; I would not have been able to come up with the scenario these four milliseconds shows. This (edge case) was only discovered thanks to the randomized tests. COP is a fictional company here; these are not prices from a real market. However, every price, quantity and timestamp below comes from the run's real audit trail whcih is detailed enough to re-create every single print sequence of events the engine goes through with the help of the replay and forensics tools shipped with the simulator.
+I did not set out to create the stop avalanche described in this chapter: nobody scripted the sequence. It happened during a long, randomised soak test of the reference market simulator that accompanies this book. Over seven simulated trading days, 300 traders placed orders; I would not have come up with the scenario these four milliseconds show. Only the randomised tests found this edge case. COP is a fictional company here; these are not prices from a real market. However, every price, quantity and timestamp below comes from the run's real audit trail, which is detailed enough to re-create every step the engine took, using the replay and forensics tools shipped with the simulator.
 
-When I replayed those four milliseconds, the matching engine and the model I had written to check it disagreed about whether a trade had taken place. The mistake was mine: I thought I had specified what happened when one stop triggered another, but I had left room for two different answers. It seems an obvious case to test now that I have seen it. However, I doubt, or rather I know I wouldn't have thought of the way they came together in those four milliseconds beforehand. That is why I value long, randomised soak tests alongside the cases I write by hand. I can write a test for a thin order book, a reopening auction or a queue of stops. What I missed was the particular order in which the three came together. The long run gave that sequence a chance to occur; the audit trail let me get back and understand it.
+When I replayed those four milliseconds, the matching engine and the model I had written to check it disagreed about whether a trade had taken place. The mistake was mine: I thought I had specified what happened when one stop triggered another, but I had left room for two different answers. Now that I have seen it, it seems an obvious case to test. But I know I would not have thought beforehand of the way the rules came together in those four milliseconds. That is why I value long, randomised soak tests alongside the cases I write by hand. I can write a test for a thin order book, a reopening auction or a queue of stops. What I missed was the particular order in which the three came together. The long run gave that sequence a chance to occur; the audit trail let me go back and understand it.
 
-## The Ingredients
+## The ingredients
 
 Three rules of this market are worth keeping in mind as you follow the trades:
 
@@ -79,7 +79,7 @@ At 16:59:42 the book, frozen by the halt, looked like this:
 
 The book is crossed (bids above asks), which is normal during a call phase: the auction resolves it.
 
-## Act 3: The Reopening (16:59:42.591 – 16:59:42.595)
+## Act 3: the reopening (16:59:42.591 – 16:59:42.595)
 
 The minimum three minutes plus a random 13 seconds had passed. What happened next took four milliseconds.
 
@@ -111,7 +111,7 @@ This is not hypothetical. When I tested the reference market simulator by replay
 
 **The tie in the auction.** Every price from 165.24 to 167.26 executed the same volume with the same surplus, and the reference exchange's last rule picked the lowest. Other venues break such ties differently. Xetra's market model, for example, picks as a last resort the price closest to a reference price, the last traded price, which here was 167.27 [Deutsche Börse, *T7 Market Model for the Trading Venue Xetra*, Release 14.1]. At 167.26 neither S1's stop (166.91) nor S2's (166.73) would have triggered, and T's stop (169.05) would not have been reached. **Nothing in Act 3 would have happened.** A tie-break rule that most participants never read decided whether COP reopened into a cascade and a new halt, or reopened without incident.
 
-## Act 4: Whipsaw (16:59:42 – 17:05:24)
+## Act 4: whipsaw (16:59:42 – 17:05:24)
 
 The second halt ran its three minutes plus 17 seconds. At 17:02:59.99 COP reopened by auction at **171.88**, close to where the cascade had left it, and traded once at 171.92.
 

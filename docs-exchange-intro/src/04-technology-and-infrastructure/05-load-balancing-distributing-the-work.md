@@ -5,7 +5,7 @@ A single exchange may serve dozens of gateways simultaneously, each handling ord
 
 ## Horizontal scaling across symbols
 
-The most natural scaling approach for an exchange is to distribute different symbols across different matching engine instances. The AAPL book and the MSFT book are completely independent, they can run on different servers, different processes, even in different data centres.
+The most natural scaling approach for an exchange is to distribute different symbols across different matching engine instances. The AAPL book and the MSFT book are completely independent: they can run on different servers, different processes, even in different data centres.
 
 This is called **partitioning by symbol**. It scales well: adding a new server lets you handle more symbols, without requiring coordination between servers (since no order crosses symbol boundaries except through combo order handling at a higher level).
 
@@ -17,9 +17,9 @@ In some designs a **load balancer** sits in front of the gateways, distributing 
 
 ## The unique order number challenge
 
-This is where scaling creates a genuinely complex problem, and it is worth understanding in detail.
+This is where scaling creates a hard problem.
 
-Every order must have a **unique identifier**, a number or string that unambiguously identifies it across the entire system, forever. The order ID appears in trade records, audit logs, regulatory reports, and clearing messages. It must be:
+Every order must have a **unique identifier**: a number or string that unambiguously identifies it across the entire system, forever. The order ID appears in trade records, audit logs, regulatory reports, and clearing messages. It must be:
 
 1. **Unique:** No two orders should ever have the same ID.
 2. **Monotonically increasing:** A later order should always have a higher (or at least not lower) ID than an earlier order. This property helps with sequencing, for detecting missed events, and for regulatory audit trails that can be sorted by order arrival.
@@ -27,9 +27,9 @@ Every order must have a **unique identifier**, a number or string that unambiguo
 
 **The straightforward solution:** A single, central counter. Every time an order arrives, atomically increment the counter and assign the result. Order IDs are 1, 2, 3, 4... This is perfectly monotonic and unique.
 
-**The problem:** A single central counter is a single point of failure. If that counter's database is unavailable, no new orders can be accepted, the entire exchange halts. It is also a bottleneck, every order, from every gateway, must go through the same counter.
+**The problem:** A single central counter is a single point of failure. If that counter's database is unavailable, no new orders can be accepted; the entire exchange halts. It is also a bottleneck: every order, from every gateway, must go through the same counter.
 
-**Solution 1: Pre-allocated ranges.** An allocation manager hands out *blocks* of IDs. The primary works through its current block, say 1–1,000,000, and asks for the next block before it runs out. If the primary fails, the secondary asks for a fresh block, which is always above every block handed out before, say 1,000,001–2,000,000. No IDs collide, IDs keep increasing, and coordination is needed only once per block rather than once per order. (Giving the secondary a fixed range in advance does not work: once the primary has moved on to a later block, a failover would start issuing *lower* IDs again.)
+**Solution 1: Pre-allocated ranges.** An allocation manager hands out *blocks* of IDs. The primary works through its current block (say 1–1,000,000) and asks for the next block before it runs out. If the primary fails, the secondary asks for a fresh block, which is always above every block handed out before (say 1,000,001–2,000,000). No IDs collide, IDs keep increasing, and coordination is needed only once per block rather than once per order. (Giving the secondary a fixed range in advance does not work: once the primary has moved on to a later block, a failover would start issuing *lower* IDs again.)
 
 The challenge: if the primary used IDs 1–50,000 before failing and the secondary starts from 1,000,001, there is a large gap in the ID sequence. This is not strictly a problem (the IDs are still unique and monotonically increasing) but it can confuse monitoring systems that expect dense sequences.
 
@@ -47,5 +47,5 @@ The nanosecond timestamp on each order must be monotonically increasing, not jus
 
 This requires clock synchronisation (with **NTP** or **PTP**, protocols that keep computer clocks in step; PTP, the Precision Time Protocol, reaches sub-microsecond accuracy), monotonic enforcement via a wrapper that guarantees strictly increasing values, and site coordination when the secondary takes over.
 
-**An important nuance:** in practice, deterministic sequencing identifiers matter more than absolute wall-clock timestamp precision. Production exchange systems frequently tolerate small amounts of clock drift and same-timestamp collisions, because the canonical ordering of events is defined by **sequencing infrastructure**, the order in which the single-threaded engine processes messages from its queue, not by the wall-clock value of the timestamp. Timestamps are primarily for auditability and observability; the sequencing of the input queue defines what actually happens. The monotonic enforcement described here prevents the most obvious failures (a clock jumping backward and assigning a "past" timestamp to a new order), but it is the engine's input queue, not the clock, that ultimately determines priority.
+**An important nuance:** in practice, deterministic sequencing identifiers matter more than absolute wall-clock timestamp precision. Production exchange systems frequently tolerate small amounts of clock drift and same-timestamp collisions, because the canonical ordering of events is defined by **sequencing infrastructure** (the order in which the single-threaded engine processes messages from its queue), not by the wall-clock value of the timestamp. Timestamps are primarily for auditability and observability; the sequencing of the input queue defines what actually happens. The monotonic enforcement described here prevents the most obvious failures (a clock jumping backward and assigning a "past" timestamp to a new order), but it is the engine's input queue, not the clock, that ultimately determines priority.
 

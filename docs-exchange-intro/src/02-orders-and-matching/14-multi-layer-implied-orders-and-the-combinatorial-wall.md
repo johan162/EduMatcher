@@ -17,7 +17,7 @@ We need a precise way to say how "deep" an implied quote is. This chapter uses t
 
 Venues word this differently. CME's matching-priority documentation, for instance, labels outright orders "generation 0" and spread orders "1st generation" when ordering sources for allocation [CME Group Client Systems Wiki, *Futures Implied Order Matching Priority*]. What matters is the underlying quantity: *how many real orders must execute together for one implied lot to trade*. That number drives every cost in this chapter.
 
-## A Real Multi-Generation Example (ICE)
+## A real multi-generation example (ICE)
 
 Trader X wants to **sell five Sep/Nov spreads**: sell September and buy November in one order. No one has placed a bid in the Sep/Nov book. A generation-1 engine still finds no bid there, but a generation-2 engine can fill all five spreads at **−1.45**. What can the deeper engine see that the other one cannot?
 
@@ -237,7 +237,7 @@ The algorithm keeps a table "cheapest known cost to get long each month" and imp
 
 | Round (max orders) | Jan | Feb | Mar | What changed |
 |---|---|---|---|---|
-| 0 | — | — | — | Start: only $ is reachable, at cost 0. |
+| 0 | – | – | – | Start: only $ is reachable, at cost 0. |
 | 1 (generation 0) | 70.00 | 70.70 | 71.20 | Each month via its own real ask. |
 | 2 (generation ≤ 1) | 70.00 | **70.60** | **71.10** | Feb: 70.00 + 0.60 = 70.60 beats 70.70. Mar: candidates 71.20 (real), 70.70 + 0.45 = 71.15 (via real Feb), 70.00 + 1.10 = 71.10 (via Jan/Mar spread); best 71.10. |
 | 3 (generation ≤ 2) | 70.00 | 70.60 | **71.05** | Mar: 70.60 (round-2 Feb) + 0.45 = 71.05 beats 71.10. |
@@ -385,7 +385,7 @@ Two further practical restrictions appear in venue documentation. On some produc
 
 ## What this means when you build one
 
-If you are designing an implied-capable engine, the lesson is not "implement Bellman–Ford and you are done". It is:
+If you are designing an implied-capable engine, "implement Bellman–Ford" is only the start. The rest is:
 
 1. **Make the implication depth an explicit, per-product configuration value**, defaulting to 1, and give every increase a measured latency budget. Depth is a product decision with an engineering price tag, not a free feature.
 2. **Bound the instrument graph.** Decide which spreads participate in implication and keep the group small enough to live on one sequencing thread, so that atomicity comes from serialisation rather than from a distributed commit protocol.
@@ -395,7 +395,7 @@ If you are designing an implied-capable engine, the lesson is not "implement Bel
 
 > **Key idea:** More generations expose more routes, not more underlying orders. In the uncrossed 1:1 model, shortest paths can find the best raw price without enumerating the routes. Executing or publishing that price still requires eligible orders, valid leg prices and a quantity that respects shared capacity and priority. The route count is where the factorial growth lies; the engine must measure how much of that work it takes on.
 
-## Self-Check Exercises
+## Self-check exercises
 
 *Convention: spread price = near − far; all spreads are calendar spreads of one lot per leg.*
 
@@ -518,7 +518,7 @@ Routes like Feb → Jan → Apr look odd (going "backwards" in time) but are per
 
 *(b)* An edge records "long one month, short one month, one lot each". The butterfly is long January, long March, and short *two* February at once: three months, with a 2 in the middle. No single arrow from one node to another can express that. Implying *into* the butterfly from two ordinary spreads (part a) still works, because each ingredient is an ordinary edge. Using a resting butterfly as an *ingredient* is the hard direction: the engine must find other orders whose vectors cancel the right entries in the right multiples, which is the integer-programming search described in point 6.
 
-*(c)* Add the vectors: (Jan +1, Feb −2, Mar +1) + (Jan −1) = (Feb −2, Mar +1). That is "sell two February, buy one March", a 2:1 ratio that matches no listed book, so **nothing** is implied. Compare: butterfly bid + Feb/Mar spread *bid* (Feb +1, Mar −1) gives (Jan +1, Feb −1), a valid Jan/Feb spread. Finding which combinations work requires trying them, and with multi-legged instruments the number of combinations to try is what explodes. That is why point 4 of *What This Means When You Build One* recommends a small set of explicitly listed templates instead of a general search.
+*(c)* Add the vectors: (Jan +1, Feb −2, Mar +1) + (Jan −1) = (Feb −2, Mar +1). That is "sell two February, buy one March", a 2:1 ratio that matches no listed book, so **nothing** is implied. Compare: butterfly bid + Feb/Mar spread *bid* (Feb +1, Mar −1) gives (Jan +1, Feb −1), a valid Jan/Feb spread. Finding which combinations work requires trying them, and with multi-legged instruments the number of combinations to try is what explodes. That is why point 4 of *What this means when you build one* recommends a small set of explicitly listed templates instead of a general search.
 
 **E11.**
 

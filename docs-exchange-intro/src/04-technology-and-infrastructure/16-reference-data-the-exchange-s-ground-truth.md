@@ -19,7 +19,7 @@ For each tradeable symbol, the exchange maintains:
 - **Tick size:** The minimum price increment. For AAPL on NASDAQ, $0.01. For E-mini S&P 500 futures on CME, 0.25 index points.
 - **Tick decimals / price scale:** The number of decimal places in a price. Used to convert between human-readable display prices and the integer tick counts used internally.
 - **Price currency:** USD, EUR, GBP, JPY. An exchange may list instruments denominated in different currencies.
-- **Contract multiplier (derivatives):** For futures and options, the dollar value of one price unit. The E-mini S&P 500 has a multiplier of $50, a 1-point move in the index is worth $50 per contract.
+- **Contract multiplier (derivatives):** For futures and options, the dollar value of one price unit. The E-mini S&P 500 has a multiplier of $50: a 1-point move in the index is worth $50 per contract.
 
 **Quantity parameters**
 - **Minimum lot size:** The smallest tradeable quantity. In some Asian markets, equities trade in lots of 100 or 1000 shares.
@@ -39,7 +39,7 @@ For each tradeable symbol, the exchange maintains:
 
 ## Why reference data is so dangerous to get wrong
 
-Because reference data is read by every component, matching engine, gateway, clearing, market data, surveillance, a single wrong value can corrupt all of them simultaneously.
+Because reference data is read by every component (matching engine, gateway, clearing, market data, surveillance), a single wrong value can corrupt all of them simultaneously.
 
 **Tick size error:** If the reference data says the tick size for AAPL is $0.10 instead of $0.01, the matching engine will reject every order whose price is not a multiple of ten cents as "tick-misaligned." The exchange will appear broken, even though the matching engine itself is working correctly.
 
@@ -57,11 +57,11 @@ A prominent real-world example, already met in *Primary and Secondary Sites*: on
 
 For developers, reference data has several important architectural properties:
 
-**It changes rarely but critically.** Most reference data for a given instrument is stable for months. But corporate actions (the *Corporate Actions* chapter earlier in this Part) change it: a stock split can move a stock into a different tick-size band, any split or reverse split changes the prices and quantities of resting orders, and a name change can alter the symbol. These changes must be propagated atomically, all components must switch to the new values at the same moment, not over a period of minutes.
+**It changes rarely but critically.** Most reference data for a given instrument is stable for months. But corporate actions (the *Corporate Actions* chapter earlier in this Part) change it: a stock split can move a stock into a different tick-size band, any split or reverse split changes the prices and quantities of resting orders, and a name change can alter the symbol. These changes must be propagated atomically: all components must switch to the new values at the same moment, not over a period of minutes.
 
 **It is loaded at startup and cached aggressively.** The matching engine reads tick sizes and price scales for every order it processes. If it had to query a database for each order, latency would be unacceptable. Reference data is loaded into memory at engine startup and cached. The flip side: if a cached value is stale, every order processed during the stale period is affected.
 
 **Version control and audit matter.** Reference data changes must be versioned and audited. Regulators may ask: "What were the circuit breaker parameters for AAPL at 2:43pm on the day of the halt?" If reference data is overwritten rather than versioned, that question cannot be answered.
 
-> **Key idea:** Reference data is the configuration that all exchange software depends on. Treat it with the same rigour as code changes, version controlled, tested before deployment, applied atomically, and auditable after the fact. A wrong tick size is just as dangerous as a bug in the matching loop.
+> **Key idea:** Reference data is the configuration that all exchange software depends on. Treat it with the same rigour as code changes: version controlled, tested before deployment, applied atomically, and auditable after the fact. A wrong tick size is just as dangerous as a bug in the matching loop.
 

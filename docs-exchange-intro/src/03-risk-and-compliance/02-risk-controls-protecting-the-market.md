@@ -3,13 +3,13 @@
 
 An exchange has a duty to its participants and to market stability as a whole. The risk controls described in this chapter exist because markets can go very wrong, very fast.
 
-## Circuit Breakers
+## Circuit breakers
 
 A **circuit breaker** is a rule that interrupts trading when a specified market or security condition is met. The name comes from electrical circuit breakers, but the analogy has limits: a trading halt cannot reverse a price move or guarantee that a market will reopen calmly. Exchanges and regulators use different mechanisms, including market-wide halts, single-security pauses, and volatility auctions.
 
 **Why they exist:** A rapid price move can reflect new information, a temporary liquidity imbalance, or an erroneous order; a halt can give participants time to assess the situation and can support a more orderly reopening. It cannot determine which explanation is correct or prevent every cascade. The **2010 Flash Crash** saw the Dow Jones Industrial Average fall nearly 1,000 points in minutes before recovering [7]. The event informed later reforms, including the US single-stock LULD plan, but the present LULD rules were not in place to stop the 2010 episode.
 
-The origin of circuit breakers is the **Black Monday crash of 19 October 1987**, when the Dow Jones Industrial Average fell 22.6% in a single day. The Presidential Task Force on Market Mechanisms (the Brady Commission) recommended coordinated market-wide pause mechanisms in its January 1988 report, directly leading to the first exchange circuit breakers being implemented. The full history is in the *Black Monday and the Origin of Circuit Breakers* section of Part I.
+The origin of circuit breakers is the **Black Monday crash of 19 October 1987**, when the Dow Jones Industrial Average fell 22.6% in a single day. The Presidential Task Force on Market Mechanisms (the Brady Commission) recommended coordinated market-wide pause mechanisms in its January 1988 report, directly leading to the first exchange circuit breakers being implemented. The full history is in the *Black Monday and the origin of circuit breakers* section of Part I.
 
 **The basic mechanism:** The exact trigger and response depend on the rule. A venue may monitor a reference price and interrupt trading when an auction's indicative price or the market's quotes move outside a permitted range. Some rules prohibit trades outside price bands and trigger a pause only if the market remains at a limit state; others halt all covered securities when an index crosses a threshold. During many pauses, orders can still be submitted or cancelled, and the affected instrument later reopens through an auction. These are common patterns, not universal behaviour: order handling, expiry and the reopening process are venue-specific.
 
@@ -54,7 +54,7 @@ For individual stocks, the US LULD system takes a complementary approach: rather
 
 (ETPs, exchange-traded products, are the wider family that includes ETFs. The near-close doubling applies to Tier 1 securities and to Tier 2 securities priced at or below $3. Bands use a rolling five-minute reference price and are updated at least 30 seconds apart when the new reference differs by at least 1%. A Tier 1 or Tier 2 security whose market reaches a **limit state** and remains there for 15 seconds enters a five-minute trading pause; the primary listing exchange may extend it by a further five minutes. A separate **straddle state** can also lead to a discretionary pause when the quotes are outside the bands and trading is behaving abnormally. The price bands are not an order-by-order fat-finger filter, and the plan's conditions for low-priced securities should be read from its current specification. The parameters have changed over time, so they belong in rule data, not hardcoded assumptions.)
 
-## The 2020 COVID-19 Circuit Breaker Events
+## The 2020 COVID-19 circuit breaker events
 
 The most recent real-world test of the US market-wide circuit breaker system was the four Level 1 halts triggered in March 2020. These are the only four Level 1 events under the modern market-wide circuit-breaker rules, through 2026. They show the mechanism's specified pauses in operation; they do not establish that halts prevented losses or reliably calm a market.
 
@@ -69,7 +69,7 @@ Each halt lasted the mandatory 15 minutes. Trading resumed through reopening pro
 
 Several operational characteristics of these events are worth noting for exchange system developers:
 
-**Level 2 was not triggered**, even though the Dow Jones Industrial Average fell about 13% on March 16. The market-wide circuit breakers use the **S&P 500**, not the Dow. The S&P 500's intraday low was 2,380.94, about 12.2% below the previous close of 2,711.02, short of the 13% threshold [FRED; S&P 500 intraday data]. Every level is measured from the *previous day's close*: the reference does not reset after a Level 1 halt. (A Level 1 or Level 2 halt can occur only once per day; after a Level 1 halt, only a 13% decline can halt trading again that day.) For a developer implement exactly what the rule says: which index, which reference price, and which percentage.
+**Level 2 was not triggered**, even though the Dow Jones Industrial Average fell about 13% on March 16. The market-wide circuit breakers use the **S&P 500**, not the Dow. The S&P 500's intraday low was 2,380.94, about 12.2% below the previous close of 2,711.02, short of the 13% threshold [FRED; S&P 500 intraday data]. Every level is measured from the *previous day's close*: the reference does not reset after a Level 1 halt. (A Level 1 or Level 2 halt can occur only once per day; after a Level 1 halt, only a 13% decline can halt trading again that day.) For a developer, the lesson is to implement exactly what the rule says: which index, which reference price, and which percentage.
 
 **Market-wide circuit breakers do not apply before 9:30am.** The March 16 halt triggered at the opening, after CME equity-index futures had also reached their own limit overnight. Futures and cash-equity circuit breakers are distinct systems: the equity rule applies during the regular session, while pre-market stock trading and futures trading have separate venue rules and protections.
 
@@ -82,9 +82,9 @@ There is no single Europe-wide percentage threshold or pause duration for every 
 
 **A cautionary counter-example: China's four-day circuit breaker, January 2016**
 
-It is worth pausing on one prominent case where a circuit breaker design was widely criticised, because it shows how a pause can interact with participant expectations.
+One prominent case where a circuit breaker design was widely criticised shows how a pause can interact with participant expectations.
 
-On 1 January 2016, China's CSRC introduced a market-wide circuit-breaker system for the CSI 300 index, modelled in broad outline on the US approach described above but with its own thresholds: a 5% decline triggered a 15-minute market-wide halt, and a 7% decline closed the market for the remainder of the day. The system was live for only four trading days. On 4 January 2016, the market fell 5%, triggering the 15-minute halt; trading resumed only to fall through the 7% threshold within minutes, closing the market for the day. On 7 January, the same sequence repeated even faster, the market closed for the day within roughly thirty minutes of the open. The CSRC suspended the entire mechanism after this second event, just four days after introducing it.
+On 1 January 2016, China's CSRC introduced a market-wide circuit-breaker system for the CSI 300 index, modelled in broad outline on the US approach described above but with its own thresholds: a 5% decline triggered a 15-minute market-wide halt, and a 7% decline closed the market for the remainder of the day. The system was live for only four trading days. On 4 January 2016, the market fell 5%, triggering the 15-minute halt; trading resumed only to fall through the 7% threshold within minutes, closing the market for the day. On 7 January, the same sequence repeated even faster: the market closed for the day within roughly thirty minutes of the open. The CSRC suspended the entire mechanism after this second event, just four days after introducing it.
 
 The **narrow gap between thresholds** (5% and 7%) was widely criticised. Once the first halt ended, participants could fear that a further small decline would close the market for the day, potentially encouraging them to sell into the reopening. Analysts also pointed to market structure and the operation of the thresholds. It is difficult to attribute the sell-off to a single design feature, but the rapid second declines and suspension of the rule show that a halt can concentrate activity rather than calm it. Thresholds, reopening rules and local market structure all matter; no single spacing formula guarantees a good outcome [CSRC statements, January 2016; Reuters, 7 January 2016].
 
@@ -94,7 +94,7 @@ JPX (Japan Exchange Group) uses **daily price limits** for domestic shares: the 
 
 ## Design implications for exchange system developers
 
-A well-designed circuit breaker subsystem is not a single boolean "halt or not halt." It is a configurable, multi-tier system with the following parameters per instrument (or instrument group):
+A well-designed circuit breaker subsystem is more than a single boolean "halt or not halt": it is a configurable, multi-tier system with the following parameters per instrument (or instrument group):
 
 - **Reference price source:** Last auction price? Rolling 5-minute reference? Opening price?
 - **Measurement window:** How far back does the comparison look? (Some use the last trade; others use the last 5 minutes of trades to avoid single-trade noise.)
@@ -119,7 +119,7 @@ There are typically two bands:
 
 **Static collar (fat-finger filter):** One common design compares a submitted price with a fixed reference, such as the prior close or an auction price. If it is too far away, the venue may reject the order or route the instrument into another protection process. This can catch a "fat finger" error, such as accidentally adding or dropping a zero. The reference, permitted range and action are venue-specific; a low-priced sell limit is not automatically a typo.
 
-The term **fat finger** is industry slang for typing errors, accidentally pressing the wrong key. A famous fat-finger incident occurred in 2005 when a Mizuho Securities trader accidentally sold 610,000 shares of a Japanese company at 1 yen each instead of 1 share at 610,000 yen. The resulting chaos cost the firm hundreds of millions of dollars and prompted stricter controls globally. [16]
+The term **fat finger** is industry slang for typing errors: accidentally pressing the wrong key. A famous fat-finger incident occurred in 2005 when a Mizuho Securities trader accidentally sold 610,000 shares of a Japanese company at 1 yen each instead of 1 share at 610,000 yen. The resulting chaos cost the firm hundreds of millions of dollars and prompted stricter controls globally. [16]
 
 **Dynamic collar (reference price filter):** Another design compares the price with a moving reference, which may be based on recent trades or quotes. A narrow moving band can catch a sudden jump from the current market, even after the price has moved far from the previous close. A moving reference can also follow a gradual change, so it does not necessarily limit the instrument's total move over the day.
 
@@ -180,7 +180,7 @@ Note also that in this example the widening is **additive on the reference price
 
 > **Key idea:** An expanding-collar auction is one possible way to handle an indicative price outside a permitted range. Its trigger, reference price, order handling, widening steps and termination conditions are venue-specific; do not assume every instrument will reopen automatically.
 
-## Self-Match Prevention (SMP)
+## Self-match prevention (SMP)
 
 A participant may configure **Self-Match Prevention (SMP)** so that orders sharing a venue-defined identifier do not execute against one another. If a participant has a resting sell order at $150.35 and submits a buy order at $150.40 with the same SMP key, the venue applies the configured policy instead of executing the match. A self-match is not automatically a legally defined **wash trade**: that depends on the applicable law and facts, including whether the trade was intended to create a misleading appearance of activity. SMP is an execution control, not a substitute for market-abuse surveillance.
 
@@ -192,7 +192,7 @@ SMP detects a potential match using a venue-defined key, such as a self-match-pr
 
 Different strategies suit different circumstances. A market maker who is re-quoting (sending new bids and asks continuously) might prefer Cancel Resting to ensure their latest quote is the active one. A participant who wants to protect their standing orders would choose Cancel Aggressor.
 
-## Kill Switch
+## Kill switch
 
 A **kill switch** is an emergency control intended to stop trading and cancel a defined scope of a participant's unexecuted orders. The scope might be a session, participant, account, gateway or set of instruments; cancellation and reactivation behaviour depend on the venue.
 
@@ -207,13 +207,13 @@ Regulations require risk controls, and European rules require investment firms a
 
 ## Mass cancel, not the same as a kill switch
 
-These two mechanisms are frequently confused because they both result in orders being cancelled. They serve entirely different purposes and have entirely different consequences for the participant.
+These two mechanisms are frequently confused because they both result in orders being cancelled. They serve different purposes and have different consequences for the participant.
 
-**Mass cancel** is an order management message, a normal, operational request submitted by the participant themselves to cancel multiple orders at once. It is intentional, deliberate, and routine. Examples:
+**Mass cancel** is an order management message: a normal, operational request submitted by the participant themselves to cancel multiple orders at once. It is deliberate and routine. Examples:
 
-- "Cancel all my resting orders in AAPL", a trader repositioning ahead of earnings.
-- "Cancel all DAY orders across all symbols", an end-of-session cleanup.
-- "Cancel all my orders on the bid side", a market maker pausing one side of their quotes while reassessing direction.
+- "Cancel all my resting orders in AAPL" (a trader repositioning ahead of earnings).
+- "Cancel all DAY orders across all symbols" (an end-of-session cleanup).
+- "Cancel all my orders on the bid side" (a market maker pausing one side of their quotes while reassessing direction).
 
 After a mass cancel executes, the participant's session normally remains active and can submit new orders, subject to the venue's rules and any separate risk action. The mass cancel is a fast way to request cancellation of multiple eligible orders; exact targeting, acknowledgements and whether any orders are excluded are protocol- and venue-specific.
 
@@ -229,7 +229,7 @@ Each cancelled order must be reflected in the exchange's order state and audit r
 | Re-enable | Not normally needed | Venue/user process varies |
 | Audit record | Request and affected order-state changes | Trigger, scope, affected orders and re-enable action |
 | Can target a subset of orders | Often, within the venue's supported filters | Scope varies; may be broad or configurable |
-| Used for scheduled cleanup | Yes | No, misusing it would lock out the participant |
+| Used for scheduled cleanup | Yes | No; misusing it would lock out the participant |
 
 A market maker may use mass cancel to withdraw eligible quotes when a market-maker protection fires or a feed becomes stale. A kill switch is broader: it is intended to stop further order entry until the problem is assessed, though the exact reactivation process is venue-specific.
 

@@ -72,7 +72,7 @@ Some companies have more than one listed share class. An index may include one c
 
 ## Corporate actions and the divisor
 
-Here is where index maintenance becomes genuinely delicate. Some corporate actions change the inputs to the index calculation without representing a market gain or loss. The provider's methodology specifies how to handle each one.
+Here is where index maintenance becomes delicate. Some corporate actions change the inputs to the index calculation without representing a market gain or loss. The provider's methodology specifies how to handle each one.
 
 **Stock splits.** A company does a 2-for-1 split: every share becomes two, and the price halves. A $200 stock becomes a $100 stock with twice as many shares. The market cap is *unchanged*: the company is worth exactly what it was a second earlier. In a cap-weighted index nothing else needs to happen, *provided* the new price and the new share count are switched in at the same moment. If the index plugged in the new $100 price without noticing the doubled share count, it would appear to halve that constituent's contribution, and the index would drop for no real reason. (In a price-weighted index such as the Dow, a split really does change the sum of the prices, so there the divisor must be adjusted.)
 
@@ -103,11 +103,11 @@ From then on, Delta's price moves feed into the index just as Gamma's used to.
 
 ![The worked example over a few hours of trading. At the moment Gamma is replaced by Delta, the naive calculation (old divisor) jumps by 5.6% although no price moved; with the rescaled divisor the index carries on from exactly where it was.](assets/index-divisor-continuity-small.png)
 
-The continuity this provides is not a nicety, it is the whole point. An index is only meaningful if a move from 4000 to 4040 always means "the market rose 1%," never "a constituent happened to split last night."
+This continuity is the whole point of the divisor. An index is only meaningful if a move from 4000 to 4040 always means "the market rose 1%," never "a constituent happened to split last night."
 
-## Getting Into the Index: The S&P 500 Example
+## Getting into the index: the S&P 500 example
 
-Membership in a major index is coveted, and the criteria are strict. The S&P 500 is instructive because it is *not* purely mechanical, a committee makes the final call, which surprises many people who assume it is simply "the 500 biggest US companies."
+Membership in a major index is coveted, and the criteria are strict. The S&P 500 is instructive because it is *not* purely mechanical: a committee makes the final call, which surprises many people who assume it is simply "the 500 biggest US companies."
 
 To be eligible for the S&P 500, a company must broadly satisfy rules such as [S&P Dow Jones Indices, *U.S. Indices Methodology*]:
 
@@ -143,7 +143,7 @@ This is also why the integrity of index *membership decisions* matters: index ch
 
 ## Why correct index calculation is critical
 
-It is tempting to treat an index as a cosmetic summary. It is anything but. Consider everything that depends, in legally and financially binding ways, on the published number:
+An index is not a cosmetic summary. Consider everything that depends, in legally and financially binding ways, on the published number:
 
 - **Some derivatives settle against an index value.** The contract specifies the settlement value and calculation time; it may not be the ordinary closing index level. An error in the value used for settlement can change contract payments.
 - **Index-tracking funds use it as a target.** An ETF's market price is set by trading and can differ from its net asset value. An incorrect index value can affect tracking calculations and derivative products, but does not directly set every ETF trade price.
@@ -192,7 +192,7 @@ Indexes feed risk control in other ways too:
 
 > **Key idea:** An index is a *measurement* that can be the reference for tradable products and risk controls. In the US, an S&P 500 decline can trigger a coordinated pause in NMS-stock trading under specific time and threshold rules.
 
-## Key Takeaways
+## Key takeaways
 
 - An **index** condenses a basket of instruments into one number; it is a measurement, but enormous sums are invested, settled, and risk-managed against it.
 - Many broad indexes are **market-capitalisation-weighted** and **float-adjusted**, though formulas and constituent caps vary.

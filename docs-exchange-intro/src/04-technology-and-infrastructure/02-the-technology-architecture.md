@@ -5,9 +5,9 @@ Now let us look at how all these concepts are realised in a production technolog
 
 ![The exchange technology stack. Participants connect through a load balancer to the gateway layer, which authenticates, validates and translates their orders. Validated orders are pushed to the single-threaded matching engine, and ACKs and fills flow back to the gateways and on to the participants. Every trade, fill and book update is published on the message bus, where clearing, the audit log, the market data feed, the stats recorder and the drop copy feed each subscribe.](assets/tech-architecture-overview-small.png)
 
-## The Gateway
+## The gateway
 
-The **gateway** is the participant-facing interface, the "door" through which participants connect to the exchange. Each participant connects through their assigned gateway. The gateway's responsibilities:
+The **gateway** is the participant-facing interface: the "door" through which participants connect to the exchange. Each participant connects through their assigned gateway. The gateway's responsibilities:
 
 - **Authentication:** Verifying the participant's identity and credentials.
 - **Session management:** Tracking active connections, handling reconnections.
@@ -20,7 +20,7 @@ In many architectures, the gateway performs only structural and session checks, 
 ```
 8=FIX.4.2|35=D|49=CLIENT1|56=EXCHANGE|11=ORDER001|55=AAPL|54=1|38=100|44=150.30|40=2|59=0
 ```
-(Note: the `|` separator here is a display convention. On the wire, FIX uses the SOH character, ASCII value 1, a non-printable control character, as the field delimiter. Tools and documentation almost always substitute `|` or `^A` for readability.)
+(Note: the `|` separator here is a display convention. On the wire, FIX uses the SOH character (ASCII value 1, a non-printable control character) as the field delimiter. Tools and documentation almost always substitute `|` or `^A` for readability.)
 
 All eleven fields in this message have meaning. (A complete message on the wire also carries a few mandatory housekeeping fields, such as BodyLength (tag 9), MsgSeqNum (34), SendingTime (52), and a CheckSum (10) at the end, and FIX 4.2 also requires HandlInst (21) and TransactTime (60) on a new order; all omitted here for readability.)
 
@@ -40,35 +40,35 @@ All eleven fields in this message have meaning. (A complete message on the wire 
 
 Most exchanges accept FIX for order entry, and many also offer faster binary protocols, described next. (For market data, FIX has a compressed encoding called FAST, "FIX Adapted for STreaming", although most venues now use their own binary formats.) A simplified FIX-inspired text format for internal gateway commands might look like: `NEW|SYM=AAPL|SIDE=BUY|TYPE=LIMIT|QTY=100|PRICE=150.30`.
 
-## Binary Protocols: ITCH and OUCH
+## Binary protocols: ITCH and OUCH
 
 FIX is human-readable and widely compatible but inefficient for high-throughput, low-latency environments. Every order message is a text string that must be scanned for field separators and parsed into numeric types. At a million messages per second, this overhead matters.
 
 Production exchanges use **binary protocols** for the critical paths. The most widely deployed are those developed by NASDAQ and adopted or adapted by many exchanges globally:
 
-**NASDAQ ITCH (market data)** is a binary UDP-based protocol for publishing the full order book feed. Instead of text like `35=D|44=150.30`, an ITCH message is a fixed-width binary structure. The 44-byte ITCH 5.0 trade message, for example, contains a message type (1 byte), a stock locate code and a tracking number (2 bytes each), a timestamp in nanoseconds since midnight (6 bytes), the order reference number (8 bytes), side (1 byte), shares (4 bytes), stock symbol (8 bytes, space-padded), price (4 bytes, an integer with four implied decimal places), and a match number (8 bytes). An ITCH message is 2–5× smaller than its FIX equivalent and requires no text parsing; the fields are at fixed offsets and read directly as integers. ITCH 5.0 is the current version and is publicly documented by NASDAQ. Other venues publish protocols in the same spirit, the London Stock Exchange's MITCH, for example [NASDAQ ITCH 5.0 specification].
+**NASDAQ ITCH (market data)** is a binary UDP-based protocol for publishing the full order book feed. Instead of text like `35=D|44=150.30`, an ITCH message is a fixed-width binary structure. The 44-byte ITCH 5.0 trade message, for example, contains a message type (1 byte), a stock locate code and a tracking number (2 bytes each), a timestamp in nanoseconds since midnight (6 bytes), the order reference number (8 bytes), side (1 byte), shares (4 bytes), stock symbol (8 bytes, space-padded), price (4 bytes, an integer with four implied decimal places), and a match number (8 bytes). An ITCH message is 2–5× smaller than its FIX equivalent and requires no text parsing; the fields are at fixed offsets and read directly as integers. ITCH 5.0 is the current version and is publicly documented by NASDAQ. Other venues publish protocols in the same spirit: the London Stock Exchange's MITCH, for example [NASDAQ ITCH 5.0 specification].
 
 **NASDAQ OUCH (order submission)** is the binary counterpart for order entry. Where FIX is session-based and feature-rich, OUCH is minimal: an "Enter Order" message is a fixed binary layout of a few dozen bytes. OUCH is transmitted over TCP (for reliability) in the same way FIX is, but the compact binary format dramatically reduces serialisation overhead.
 
 **CME MDP3 (Market Data Platform 3)** is CME Group's binary market data protocol, based on the **SBE (Simple Binary Encoding)** standard. SBE is schema-driven: a protocol specification file defines every message type's field layout, and code generators produce optimised parsers for multiple languages. The generated parsers decode directly from the raw buffer with no heap allocation, which is critical for deterministic latency. CME's GLOBEX matching engine publishes all market data in MDP3 format [CME Group MDP3 specification].
 
-For exchange developers, the practical implication is that systems dealing with high-volume data, market data normalisation, risk engines, algo trading systems, will almost always use binary protocols on the critical path, with FIX reserved for session management and less latency-sensitive channels.
+For exchange developers, the practical implication is that systems dealing with high-volume data (market data normalisation, risk engines, algo trading systems) will almost always use binary protocols on the critical path, with FIX reserved for session management and less latency-sensitive channels.
 
-## TCP vs UDP: Why Market Data and Order Submission Use Different Transports
+## TCP vs UDP: why market data and order submission use different transports
 
-Order submission uses **TCP** (Transmission Control Protocol). TCP guarantees reliable, in-order delivery: if a packet is lost, TCP automatically retransmits it. For order management, this is essential, a lost order acknowledgement or fill notification must eventually arrive. TCP also provides backpressure: if the receiver falls behind, the sender slows down automatically.
+Order submission uses **TCP** (Transmission Control Protocol). TCP guarantees reliable, in-order delivery: if a packet is lost, TCP automatically retransmits it. For order management, this is essential: a lost order acknowledgement or fill notification must eventually arrive. TCP also provides backpressure: if the receiver falls behind, the sender slows down automatically.
 
-Market data uses **UDP multicast**. UDP (User Datagram Protocol) has no reliability guarantee, packets can be lost and are not retransmitted automatically. But UDP's advantages are significant:
+Market data uses **UDP multicast**. UDP (User Datagram Protocol) has no reliability guarantee: packets can be lost and are not retransmitted automatically. But UDP's advantages are significant:
 
 - **One-to-many delivery:** A single UDP multicast packet can be received by hundreds of subscribers simultaneously. With TCP, the exchange would need to maintain a separate connection and send a separate copy of each message to each subscriber, which does not scale.
 - **No connection overhead:** UDP is connectionless; there is no TCP handshake, no per-connection state.
 - **Lower latency:** No TCP acknowledgement flow, no retransmission delay.
 
-How does UDP's unreliability get handled? Through **sequence numbers**. Every ITCH/MDP3 message carries a sequence number. If a subscriber receives message 1000 followed by 1002, it knows 1001 was lost. It requests a retransmission via a separate **TCP unicast recovery channel** (specifically for replay requests). This hybrid design, UDP multicast for the live feed plus a separate recovery path (a TCP replay service, or periodically published snapshots on their own multicast channel), is standard across major exchange market data architectures.
+How does UDP's unreliability get handled? Through **sequence numbers**. Every ITCH/MDP3 message carries a sequence number. If a subscriber receives message 1000 followed by 1002, it knows 1001 was lost. It requests a retransmission via a separate **TCP unicast recovery channel** (specifically for replay requests). This hybrid design is standard across major exchange market data architectures: UDP multicast for the live feed plus a separate recovery path (a TCP replay service, or periodically published snapshots on their own multicast channel).
 
 ![Market data over UDP multicast with TCP recovery. The matching engine sends each sequenced packet once, and multicast delivers it to every subscriber. Subscriber C sees 46 followed by 48, knows 47 was lost, and asks the TCP replay channel for that one message, while subscribers A and B carry on undisturbed.](assets/tech-md-gap-recovery-small.png)
 
-Order submission uses the reverse pattern, TCP from participant to exchange, because every order must be reliably received and acknowledged.
+Order submission uses the reverse pattern: TCP from participant to exchange, because every order must be reliably received and acknowledged.
 
 ## The matching engine
 
@@ -76,15 +76,15 @@ The matching engine is the exchange's core computational component: the software
 
 ## The message bus
 
-The matching engine communicates with all other components through a **message bus**, a pub/sub (publish/subscribe) messaging system. The engine publishes events (trades, order status changes, book snapshots) to topics, and subscribers connect to the topics they care about.
+The matching engine communicates with all other components through a **message bus**: a pub/sub (publish/subscribe) messaging system. The engine publishes events (trades, order status changes, book snapshots) to topics, and subscribers connect to the topics they care about.
 
 **ZeroMQ (ZMQ)** is a commonly used messaging library for educational and smaller production implementations. The engine can use a PUSH/PULL socket pair with the gateways (for commands flowing in) and a PUB socket (for market data and events flowing out to subscribers). In high-performance production environments, alternatives purpose-built for financial infrastructure include **Aeron** (developed by Real Logic, used by several exchanges and clearing houses for its deterministic low latency), **Chronicle Queue** (a persistent, low-latency IPC mechanism), and custom UDP multicast implementations. The conceptual pub/sub model is the same regardless of the underlying transport.
 
 Topics on the PUB socket might include:
-- `trade.executed.AAPL`, a trade happened in AAPL
-- `order.fill.GW01`, a fill event for Gateway 01's participant
-- `book.snapshot.AAPL`, current state of the AAPL order book
-- `session.state`, the trading session changed state
+- `trade.executed.AAPL`: a trade happened in AAPL
+- `order.fill.GW01`: a fill event for Gateway 01's participant
+- `book.snapshot.AAPL`: current state of the AAPL order book
+- `session.state`: the trading session changed state
 
 Subscribers filter by topic, receiving only the events relevant to them.
 
@@ -100,9 +100,9 @@ Any process that connects to the engine's PUB socket and processes events is a *
 
 The key design principle: subscribers are passive receivers. They observe the market through event streams. They do not write to the order book.
 
-## Book Snapshots
+## Book snapshots
 
-Subscribers that start up mid-session need a way to get caught up on current book state without replaying every event since the start of day. The engine periodically publishes **book snapshots**, a complete current view of all resting orders, aggregated by price level, to the market data feed. A subscriber that misses events can simply wait for the next snapshot. How often snapshots are published is a design choice (the reference exchange in this book publishes one every 500 milliseconds per symbol); real venues range from sub-second to tens of seconds, often on a separate snapshot channel.
+Subscribers that start up mid-session need a way to get caught up on current book state without replaying every event since the start of day. The engine periodically publishes **book snapshots** (a complete current view of all resting orders, aggregated by price level) to the market data feed. A subscriber that misses events can simply wait for the next snapshot. How often snapshots are published is a design choice (the reference exchange in this book publishes one every 500 milliseconds per symbol); real venues range from sub-second to tens of seconds, often on a separate snapshot channel.
 
 Snapshots include:
 - All bid price levels with total resting quantity

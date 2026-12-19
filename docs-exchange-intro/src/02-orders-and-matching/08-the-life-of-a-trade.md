@@ -3,7 +3,7 @@
 
 Let us trace a single trade from start to finish.
 
-## Order Submission
+## Order submission
 
 Participant A, connected through Gateway GW01, submits a limit buy order: "Buy 500 shares of AAPL at $150.30, DAY." The order arrives as a **FIX message** (Financial Information eXchange, the standard protocol for order submission in financial markets, covered in full in *The Technology Architecture* chapter of Part IV). The gateway validates the basic format and forwards it to the matching engine.
 
@@ -14,7 +14,7 @@ The engine receives the order and assigns it:
 
 The engine publishes an **acknowledgment (ACK)** back to GW01 confirming the order is live. The order now rests in the book.
 
-## The Match
+## The match
 
 Moments later, Participant B, connected through Gateway GW02, submits a sell limit order: "Sell 500 shares of AAPL at $150.30, DAY." Or perhaps a market sell order. Either way, the engine determines that this sell order can match the resting buy order.
 
@@ -34,9 +34,9 @@ A **trade record** is created, capturing:
 - The timestamp
 - Which side was the **aggressor** (which order arrived and "took" the fill)
 
-The aggressor field is more than just a label. It matters for several reasons. First, for **fee calculation**: most exchanges charge takers (aggressors) a fee and pay makers (resting orders) a rebate, so correctly identifying which side was aggressive determines the billing for each trade. Second, for **market data and surveillance**: many venues (CME among them) publish the aggressor side with every trade, and the exchange's own surveillance team uses it to reconstruct who was pushing the price and in which direction. Third, for **market analysis**: the sequence of buyer-initiated and seller-initiated trades is a standard input to microstructure models that infer order flow direction and predict short-term price movement. Where a venue does not publish the aggressor, analysts have to guess it from prices, which is one reason exchanges that do publish it are popular with researchers.
+The aggressor field matters for several reasons. First, for **fee calculation**: most exchanges charge takers (aggressors) a fee and pay makers (resting orders) a rebate, so correctly identifying which side was aggressive determines the billing for each trade. Second, for **market data and surveillance**: many venues (CME among them) publish the aggressor side with every trade, and the exchange's own surveillance team uses it to reconstruct who was pushing the price and in which direction. Third, for **market analysis**: the sequence of buyer-initiated and seller-initiated trades is a standard input to microstructure models that infer order flow direction and predict short-term price movement. Where a venue does not publish the aggressor, analysts have to guess it from prices, which is one reason exchanges that do publish it are popular with researchers.
 
-## Partial Fills
+## Partial fills
 
 If Order A was for 500 shares but only 300 shares were available at $150.30, a **partial fill** occurs: 300 shares trade, Order A's status becomes **PARTIAL** with 200 shares remaining, and it continues resting at $150.30 waiting for more sellers.
 

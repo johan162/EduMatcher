@@ -49,7 +49,7 @@ Here is the important distinction from debt: **there is no promise of repayment*
 
 **What does ownership mean for the company?**
 
-Issuing equity capital has an important advantage over debt: the company is not obligated to make regular payments, and there is no maturity date on which it must repay anything. This flexibility is why many high-growth companies prefer equity, they can invest in long-term projects without the burden of fixed interest payments.
+Issuing equity capital has an important advantage over debt: the company is not obligated to make regular payments, and there is no maturity date on which it must repay anything. This flexibility is why many high-growth companies prefer equity: they can invest in long-term projects without the burden of fixed interest payments.
 
 The trade-off is **dilution**: selling shares means selling a portion of the company. The founders and early investors own a smaller fraction of the whole. If a founder owned 100% of a company worth $1 million and raises $250,000 by selling a 20% stake to new investors, the company is now worth $1.25 million ($1 million of existing business value plus the $250,000 cash just raised). The founder owns 80% of $1.25 million, still $1 million in absolute terms, but a smaller fraction of the whole. The investors own 20% of $1.25 million = $250,000, exactly what they paid. Managed carefully, dilution is acceptable; managed carelessly, founders can lose control of their own companies.
 
@@ -61,7 +61,7 @@ When a company IPOs, most preferred shares convert to common shares. For exchang
 
 ## The difference between debt and equity
 
-A useful mental model: when a company issues bonds, it is renting capital, borrowing it with the obligation to return it. When a company issues equity, it is selling a permanent stake, the investor becomes a partial owner, sharing in the future of the business.
+A useful mental model: when a company issues bonds, it is renting capital, borrowing it with the obligation to return it. When a company issues equity, it is selling a permanent stake: the investor becomes a partial owner, sharing in the future of the business.
 
 The consequence:
 
@@ -75,9 +75,9 @@ The consequence:
 | Dilutes ownership? | No | Yes |
 | Upside potential | For conventional debt, the company owes only the payments in the contract | No fixed ceiling (a successful company's shares can rise many times over) |
 
-A sophisticated investor builds a **portfolio** that mixes both: bonds for predictable income and capital preservation, equities for growth potential. The entire investment industry, pension funds, mutual funds, hedge funds, is built around managing this balance.
+A sophisticated investor builds a **portfolio** that mixes both: bonds for predictable income and capital preservation, equities for growth potential. The entire investment industry (pension funds, mutual funds, hedge funds) is built around managing this balance.
 
-## Going Public: The Initial Public Offering (IPO)
+## Going public: the initial public offering (IPO)
 
 Early in a company's life, its shares are held by a small, private group: the founders, early employees (who often receive shares as part of their compensation), and **venture capital (VC) investors** who provided early funding in exchange for equity stakes. These shares are not available to the general public; the company is **private**.
 

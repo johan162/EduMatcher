@@ -1,9 +1,9 @@
 # Determinism, Replay, and Persistence, The Exchange Must Not Forget
 
 
-These three properties, determinism, replay, and persistence, are the engineering foundations that allow an exchange to be trusted over long periods. They are closely related and each depends on the others.
+These three properties (determinism, replay, and persistence) are the engineering foundations that allow an exchange to be trusted over long periods. They are closely related and each depends on the others.
 
-## Deterministic Replay
+## Deterministic replay
 
 A matching engine is **deterministic** if, given the same initial state, the same configuration and software version, and the same ordered sequence of input messages, it always produces exactly the same outputs: the same fills, the same cancellations, the same book state, and the same sequence of events.
 
@@ -15,7 +15,7 @@ Determinism matters because:
 
 **Disaster recovery.** If the primary matching engine crashes, a standby rebuilds the book by loading the last snapshot and replaying the input log from that point. Because the engine is deterministic, the rebuilt state is identical to the primary's state after the last input that reached the log.
 
-### Hidden Inputs
+### Hidden inputs
 
 The key implication for software design: anything that can influence a matching decision must either be removed from the matching path or enter it as a recorded input. Anything else is a **hidden input**: it changed what the engine did but is missing from the log, so a replay cannot reproduce it. Hidden inputs are rarely obvious, and the list is longer than one might expect:
 
@@ -28,21 +28,21 @@ The key implication for software design: anything that can influence a matching 
 - **The trading date.** "What day is it?" sounds trivial, but an engine that derives its trading date from the clock can disagree with itself around midnight, especially when its servers run on UTC and its market on local time. The trading date is state, set by an explicit session event, not the result of a clock read.
 - **Iteration order and arithmetic.** Iterating over a hash-based collection whose order is unspecified can change which of two equal-priority items is handled first. Java's `HashMap` makes no ordering guarantee, and Python randomises string hashing per process, so the iteration order of a set of strings can differ from one run to the next. When one event triggers several others, such as a trade that triggers several stop orders, the processing order must be defined by the rules (for example, the order in which the stops were entered) and implemented exactly that way. Prices are held as integer ticks rather than floating-point numbers, so that no result depends on rounding behaviour that can differ between compilers or hardware.
 
-> **Key idea:** The matching engine's determinism is a design requirement, not an implementation detail. Every source of variation, the clock, timers, random draws, configuration, iteration order, must either be removed from the matching path or turned into a recorded input.
+> **Key idea:** The matching engine's determinism is a design requirement, not an implementation detail. Every source of variation (the clock, timers, random draws, configuration, iteration order) must either be removed from the matching path or turned into a recorded input.
 
 ### Two kinds of replay
 
 The word *replay* covers two different operations, and it pays to keep them apart.
 
-**Re-reading the output record.** The exchange's outputs, acknowledgements, fills, cancellations, trades and book updates, are themselves an account of what happened. An order's full story, or the state of the book at 10:31:04, can be reconstructed by reading the outputs in order, without running the engine at all. Most audit questions are answered this way. It does not require determinism, only a record that is complete and correctly ordered.
+**Re-reading the output record.** The exchange's outputs (acknowledgements, fills, cancellations, trades and book updates) are themselves an account of what happened. An order's full story, or the state of the book at 10:31:04, can be reconstructed by reading the outputs in order, without running the engine at all. Most audit questions are answered this way. It does not require determinism, only a record that is complete and correctly ordered.
 
 **Re-executing the inputs.** The recorded inputs are fed through a fresh engine, and every output it produces is compared with the original. This is the test of determinism itself, and the only way to answer questions such as "would the new release have done the same?". When the two runs disagree, the *first* difference is the one that matters: after it, the two books differ and every later message may differ too. There are only three possible explanations: the engine is non-deterministic, the log is missing an input, or the code has changed since the original run.
 
 A re-execution must also be harmless. A replayed engine behaves exactly like the production engine, including everything it does on the side: persisting its book, writing end-of-day files, publishing market data, sending reports. Unless every one of those effects is redirected into a scratch area, a replay of yesterday's close can overwrite yesterday's real end-of-day records. Parallel replays must not share any mutable state either, for example a single configuration object that each engine updates as it runs, or they will contaminate each other's results.
 
-## Sequence Numbers
+## Sequence numbers
 
-Exchange systems use **sequence numbers** pervasively. Every message on a given channel, a market-data stream, a FIX session, a drop-copy feed, carries a sequence number that increases by exactly one per message. Merely increasing is not enough: only consecutive numbering makes a missing message visible. The protocol defines the scope of the numbering (per session, per channel, per day) and when it resets. This enables:
+Exchange systems use **sequence numbers** pervasively. Every message on a given channel (a market-data stream, a FIX session, a drop-copy feed) carries a sequence number that increases by exactly one per message. Merely increasing is not enough: only consecutive numbering makes a missing message visible. The protocol defines the scope of the numbering (per session, per channel, per day) and when it resets. This enables:
 
 - **Gap detection:** A subscriber that receives sequence 1001 after 999 knows it missed 1000.
 - **Replay:** A subscriber can request retransmission of specific sequence numbers.
@@ -53,9 +53,9 @@ Sequence numbers only detect duplicates within one session. A client that loses 
 
 Choosing the scope of a sequence number is a design decision with consequences. A subscriber that takes only trades from a channel that also carries book updates would see a gap after every update it filtered out, so each separately subscribable stream needs its own consecutive numbering. A recorder that must prove that nothing at all was lost needs the opposite: one number across everything the engine publishes. Many systems carry both. Sequence numbers, and identifiers built from them, also typically restart when the engine restarts. Unless an identifier includes something like a run or session number, trade 1,001 from this morning and trade 1,001 after a midday restart are indistinguishable, and a replay that spans the restart must treat it as an explicit boundary.
 
-Sequence numbers are distinct from order IDs. An order ID identifies an order throughout its lifetime; a sequence number identifies a message in a specific channel at a specific moment. The same order generates multiple messages (new, partial fill, fill, cancel), each message has its own sequence number.
+Sequence numbers are distinct from order IDs. An order ID identifies an order throughout its lifetime; a sequence number identifies a message in a specific channel at a specific moment. The same order generates multiple messages (new, partial fill, fill, cancel); each message has its own sequence number.
 
-## Trusting the Record
+## Trusting the record
 
 A replay is only as good as the record it reads. Two questions must be answerable from the record itself: is it in the right order, and is it complete?
 
@@ -67,11 +67,11 @@ A replay is only as good as the record it reads. Two questions must be answerabl
 
 **Clock accuracy.** Timestamps still matter, for example when regulators compare events across venues and firms. In the EU, RTS 25 requires a trading venue to keep its business clocks within 100 microseconds of UTC, with timestamps of 1 microsecond or finer, if its gateway-to-gateway latency is 1 millisecond or less, and within 1 millisecond otherwise. Clocks synchronised to that standard, typically with PTP, are good enough to compare events *between* systems, but they never replace the engine's own sequence number for ordering events *within* it.
 
-## Persistence and Recovery
+## Persistence and recovery
 
 A production exchange cannot lose state across restarts or failures. This requires deliberate persistence design.
 
-**Write-ahead logging (WAL):** Every input message is written to a durable, append-only log before the engine acts on it. The term comes from databases, where the write-ahead log records changes to the data; an exchange's log usually records the inputs themselves, and the engine's determinism turns them back into state. This style is also called an **input journal** or **event sourcing**. The log is the source of truth. The in-memory state (the order book) is a derived, transient representation. If the engine crashes, it recovers by loading a recent **snapshot**, a complete dump of the book state at a known point, and then replaying the log entries that follow it.
+**Write-ahead logging (WAL):** Every input message is written to a durable, append-only log before the engine acts on it. The term comes from databases, where the write-ahead log records changes to the data; an exchange's log usually records the inputs themselves, and the engine's determinism turns them back into state. This style is also called an **input journal** or **event sourcing**. The log is the source of truth. The in-memory state (the order book) is a derived, transient representation. If the engine crashes, it recovers by loading a recent **snapshot** (a complete dump of the book state at a known point) and then replaying the log entries that follow it.
 
 *Durable* has a precise meaning here: the record has been forced to disk (with `fsync` or an equivalent) or received by another machine, not merely handed to the operating system, which can still lose it in a power failure. Forcing every message to disk individually is slow, so systems write several messages in one operation (**group commit**). The invariant that matters is simple: no acknowledgement or fill reaches a participant before the input that caused it is durable. LMAX Exchange, whose architecture has been described in public, journals each input to disk and replicates it to its standby nodes before its single-threaded business logic processes it. It does not journal its outputs at all, because the deterministic logic can always recompute them [Martin Fowler, "The LMAX Architecture", 2011].
 

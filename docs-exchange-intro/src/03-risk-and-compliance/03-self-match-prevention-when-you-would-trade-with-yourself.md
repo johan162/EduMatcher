@@ -1,9 +1,9 @@
 # Self-Match Prevention, When You Would Trade with Yourself
 
 
-**Self-match prevention (SMP)** deserves its own treatment because it is one of the most commonly misunderstood features of exchange systems, and because it has both regulatory and operational dimensions.
+**Self-match prevention (SMP)** gets its own chapter because it is one of the most commonly misunderstood features of exchange systems, and because it has both regulatory and operational dimensions.
 
-## The Problem
+## The problem
 
 Imagine a market maker who runs two algorithms simultaneously: one rests bids in the book, the other trades aggressively whenever its model says so. If the first algorithm is bidding $150.30 and the second decides to sell, sending a sell order at $150.30 or lower, the two orders match against each other. Both sides belong to the same firm, so beneficial ownership does not pass between independent parties, but the exchange has still recorded an execution.
 
@@ -13,7 +13,7 @@ This is a **self-match**. It is not automatically a legally defined wash trade; 
 - A sequence of such trades can create misleading price or supply-and-demand signals.
 - Deliberate wash trading is prohibited under market-manipulation rules in many jurisdictions, including the EU Market Abuse Regulation, Section 9(a)(1) of the US Securities Exchange Act for securities, and the Commodity Exchange Act for futures. Whether a particular self-match violates a rule depends on the applicable law and facts.
 
-## The SMP Mechanism
+## The SMP mechanism
 
 SMP detects a potential self-match, using the venue's configured identifiers, and applies one of several policies before any fill occurs:
 
@@ -21,11 +21,11 @@ SMP detects a potential self-match, using the venue's configured identifiers, an
 
 **Cancel the resting order**: The resting order is cancelled; the incoming order continues to sweep looking for a different counterparty. Use this when the new order reflects a more current view of value and should supersede the old one.
 
-**Cancel both**: Both the resting and incoming order are cancelled. Use this when you want to eliminate both sides cleanly, for example, when re-positioning and wanting neither order to remain active.
+**Cancel both**: Both the resting and incoming order are cancelled. Use this when you want to eliminate both sides cleanly: for example, when re-positioning and wanting neither order to remain active.
 
 **Allow the match (no SMP)**: A venue may permit a match when the orders do not share an SMP key, even if they arrive through the same gateway; sharing a gateway alone does not establish that the orders belong to the same SMP group. Venues differ in the default: some apply SMP to every order, while others (CME, for example) make it optional and leave it to the participant to tag orders that must never match each other. Defaults for the policy differ too: when a CME participant tags its orders but does not say which side to cancel, Globex cancels the *resting* order.
 
-## How SMP Identifies a Self-Match
+## How SMP identifies a self-match
 
 How the matching engine identifies orders from the same participant is exchange specific.
 Exchanges can identify these traders using one or several of the following mechanisms:
@@ -45,7 +45,7 @@ Exchanges can identify these traders using one or several of the following mecha
 
 ## Why this matters for developers
 
-SMP is implemented inside the matching sweep loop, it runs after price compatibility is checked but before any fill is committed. The code path must handle all three cancellation outcomes, generate appropriate event notifications (the cancelled order receives a cancellation event, not a fill), and continue the sweep to look for non-self counterparties if the resting order was cancelled.
+SMP is implemented inside the matching sweep loop; it runs after price compatibility is checked but before any fill is committed. The code path must handle all three cancellation outcomes, generate appropriate event notifications (the cancelled order receives a cancellation event, not a fill), and continue the sweep to look for non-self counterparties if the resting order was cancelled.
 
 > **Key idea:** Self-match prevention can stop unwanted executions between orders sharing a configured key, but it does not by itself determine whether conduct is market abuse. The rules, identifiers and policies are venue-specific, and participants remain responsible for their trading activity.
 

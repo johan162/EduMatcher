@@ -143,7 +143,7 @@ Oil rose in all three scenarios, so the overall oil price tells you nothing. Onl
 
 The convention is logical, but it produces four effects that look wrong the first time you see them. Name them now, and they will not ambush you later.
 
-**Confusion 1: spread prices are routinely negative.** When the far month is more expensive than the near month (a market in **contango**, normal when oil is plentiful and has to be stored, Level 0 fact 4), S is negative. When the near month is more expensive (**backwardation**, when oil is scarce today), S is positive. Both are completely normal. Read S = −$2.00 in plain words as "the market charges $2.00 per barrel to have the oil one month later", the cost of carry from Level 0:
+**Confusion 1: spread prices are routinely negative.** When the far month is more expensive than the near month (a market in **contango**, normal when oil is plentiful and has to be stored, Level 0 fact 4), S is negative. When the near month is more expensive (**backwardation**, when oil is scarce today), S is positive. Both are normal. Read S = −$2.00 in plain words as "the market charges $2.00 per barrel to have the oil one month later", the cost of carry from Level 0:
 
 | Spread price | Meaning | A spread *buyer* does, for example |
 |---|---|---|
@@ -177,7 +177,7 @@ When a spread trades at −$2.00, the clearing house still needs a concrete pric
 
 ## Why implied orders exist
 
-You now know what a spread is and why people trade one. Before any more arithmetic, it is worth seeing the problem that implied orders solve, because once the problem is clear the solution feels almost inevitable. This is the refinery's problem from the start of the chapter, told properly.
+You now know what a spread is and why people trade one. Before any more arithmetic, look at the problem that implied orders solve; once the problem is clear, the solution follows almost by itself. This is the refinery's problem from the start of the chapter, told properly.
 
 ### The problem: too many books, too little liquidity in each
 
@@ -263,7 +263,7 @@ The January legs cancel. What remains sells one February lot and receives $77.00
 
 Two consequences follow immediately and should be memorised:
 
-1. **Implied prices come from adding cash amounts**, so they are *exact* sums and differences of real order prices, no averaging, no estimation.
+1. **Implied prices come from adding cash amounts**, so they are *exact* sums and differences of real order prices, with no averaging or estimation.
 2. **Legs must cancel against an order on the opposite side.** The January leg of the spread bid (+1) cancels only against a January *sell* (−1). A January *bid* would add +1 to +1 and produce a two-lot January purchase, which is not an order in any book. This is the formal version of "an implied order needs every leg to be executable".
 
 ### The six first-generation implied prices
@@ -307,11 +307,11 @@ A mnemonic: implied **in**to the spread book, implied **out** of the spread book
 
 !!! note "Two spreads can imply a third"
 
-    The examples in Levels 2 and 3 focus on the two combinations just described: a spread plus an outright implies an outright, or two outrights imply a spread. There is another first-generation combination: two calendar spreads that share a month can cancel that leg and imply a third spread. For example, Jan/Feb and Feb/Mar orders can combine to imply Jan/Mar. To force an enhanced understanding this is partly (under adult supervision) left to the reader to work through exercise E18 to discover how, step by step. This is in keeping with the spirit of Richard Feynmann to give the reader "the pleasure of finding thngs out"!
+    The examples in Levels 2 and 3 focus on the two combinations just described: a spread plus an outright implies an outright, or two outrights imply a spread. There is another first-generation combination: two calendar spreads that share a month can cancel that leg and imply a third spread. For example, Jan/Feb and Feb/Mar orders can combine to imply Jan/Mar. This case is left to the reader (under adult supervision): exercise E18 works through it step by step. It follows Richard Feynman's idea of giving the reader "the pleasure of finding things out"!
 
 **How to never get a formula wrong.** Do not memorise the table. When you need a formula, write down the two vectors and add them. If the unwanted legs cancel, you have an implied order and its price falls out of the cash sum. If they do not cancel, there is no implied order, however tempting the arithmetic looks. Exercise E2 at the end of the chapter is a deliberate trap built on exactly this point.
 
-## Level 3: Implied OUT, a Complete Worked Example
+## Level 3: implied OUT, a complete worked example
 
 A spread order plus an outright order jointly produce a quote in a book that may otherwise be completely empty.
 
@@ -458,7 +458,7 @@ Cash per barrel: −58.00 for the tank-farm owner, −760.00 for the March selle
 
 Four points carry over to every wider spread:
 
-1. **Only the two leg months count.** At generation 1, every spread book has exactly two relevant outright books, however wide it is. The reverse direction is where the work grows: the June book is a leg of *every* spread that contains June, up to 11 of them in a 12-month strip, so one June order can change quotes in all of them. *Engineering Deep-Dive* below counts this fan-out.
+1. **Only the two leg months count.** At generation 1, every spread book has exactly two relevant outright books, however wide it is. The reverse direction is where the work grows: the June book is a leg of *every* spread that contains June, up to 11 of them in a 12-month strip, so one June order can change quotes in all of them. *Engineering deep-dive* below counts this fan-out.
 2. **The formulas do not care about distance.** Only the names change.
 3. **Wider spreads have larger prices.** Three months of carry makes the spread about three times as wide as a one-month spread (−6.00 rather than −2.00). The tick size and the arithmetic are unchanged.
 4. **A route through the middle months is a different, deeper construction.** Mar/Apr, Apr/May and May/Jun spread orders together *do* add up to a Mar/Jun spread, because the April and May legs cancel. But that combination uses three real orders, which makes it a second-generation implied quote, and building implied quotes from spreads alone is a subject of the next chapter.
@@ -476,7 +476,7 @@ C's net result: long 20 February at an effective $75.00 + $2.00 = $77.00 per bar
 
 **Argument 2: the same lot must never be counted twice.** In Level 3's books, A's 50 January lots appear on screens in *two places*: as 50 lots in the January book, and (30 of them) inside the 30-lot implied February ask. It is tempting to add up what the screens show and conclude that 80 lots are for sale. That is wrong. If a January buyer takes all 50 of A's lots, the implied February ask **disappears**, because one of its ingredients is gone. The displayed quantities across related books are *alternative* uses of the same underlying commitments, not additional ones.
 
-**Argument 3: the removal test.** Cancel A's January order and the implied February ask vanishes in the same processing step: there is nothing left to build it from. Cancel B's spread order and it vanishes too. An implied quote that survives the cancellation of one of its ingredients is not a harmless display glitch; it is the engine advertising a price it cannot honour.
+**Argument 3: the removal test.** Cancel A's January order and the implied February ask vanishes in the same processing step: there is nothing left to build it from. Cancel B's spread order and it vanishes too. An implied quote that survives the cancellation of one of its ingredients is the engine advertising a price it cannot honour.
 
 **Argument 4: conservation in the arithmetic.** In Level 3, before the match, the system held 50 committed January lots and 30 committed spread lots. After C's trade, it held 30 January lots and 10 spread lots, and C held 20 February lots that each consumed *exactly one* of A's lots and *exactly one* of B's spreads. The vector sum of every trade is zero (Level 3). No lot was ever used twice, and none was conjured.
 
@@ -494,9 +494,9 @@ C's net result: long 20 February at an effective $75.00 + $2.00 = $77.00 per bar
 
     **Does an implied quote keep its place in the queue?** No. Implied quotes have no time priority, and at the same price real orders trade first (Level 7).
 
-    **Is implication always switched on?** No. Each venue decides, product by product, which kinds of implication run (see *Real-World Implementations*, and the next chapter for why the limits exist).
+    **Is implication always switched on?** No. Each venue decides, product by product, which kinds of implication run (see *Real-world implementations*, and the next chapter for why the limits exist).
 
-## Level 6: Quantity Rules, min(), Shared Legs, Depth, and Recomputation
+## Level 6: quantity rules, min(), shared legs, depth, and recomputation
 
 The min() rule from Level 3 generalises, and the generalisation is where implementations start to acquire bugs.
 
@@ -557,7 +557,7 @@ Two further CME rules are worth distinguishing from the continuous-trading examp
 
 ## Level 8: price improvement and closing cross-book gaps
 
-Implication does not just fill empty books; it can *beat* the real book. Suppose:
+Implication can also *beat* the real book. Suppose:
 
 | Book | Side | Price | Lots |
 |---|---|---|---|
@@ -593,7 +593,7 @@ K's bid is now used up, so the implied spread ask disappears, and B's remaining 
 
 The $0.02 that an arbitrageur would have pocketed goes instead to B, a real participant, as a better price than B asked for. (Had K's February bid been the last order to arrive instead, K would have been the incoming order: it would have bought 10 February from the implied ask at $76.95, and the same $0.02 would have gone to K. Either way, the improvement goes to whichever real order arrives last, because trades happen at the resting side's price.) This is the deeper purpose of implied functionality: it keeps the whole *family* of related books mutually consistent, so that cross-book gaps are closed by the exchange in favour of real participants rather than harvested by the fastest outsider.
 
-There is one limit to this guarantee, and it explains the rule "implied bids do not trade against implied offers". An arriving order is checked only against real quotes and first-generation implied quotes, which means against combinations of at most two other real orders. An implied bid and an implied offer in the same book together involve **four** real orders, one step beyond what a first-generation engine ever checks. Such a pair can therefore be locked or crossed without any bug, and CME states plainly that implied bids "can exist at the same or inverted price levels with implied offers" and do not trade against them [Wilson, CME Group, *Liquidity in implied inter-commodity spread markets*, 2024]. The rule is not a bug guard but a scope boundary: closing gaps that need more real orders than the engine checks is left to participants. The next chapter, which has the tools to look at four orders at once, works through a concrete example and shows why venues do not simply check deeper.
+There is one limit to this guarantee, and it explains the rule "implied bids do not trade against implied offers". An arriving order is checked only against real quotes and first-generation implied quotes, which means against combinations of at most two other real orders. An implied bid and an implied offer in the same book together involve **four** real orders, one step beyond what a first-generation engine ever checks. Such a pair can therefore be locked or crossed without any bug, and CME states plainly that implied bids "can exist at the same or inverted price levels with implied offers" and do not trade against them [Wilson, CME Group, *Liquidity in implied inter-commodity spread markets*, 2024]. The rule is a scope boundary: closing gaps that need more real orders than the engine checks is left to participants. The next chapter, which has the tools to look at four orders at once, works through a concrete example and shows why venues do not simply check deeper.
 
 ## Level 9: tick alignment and leg prices, where arithmetic meets reality
 
@@ -648,7 +648,7 @@ Even a venue that publishes an implied book may not publish everything it calcul
 
 A market-data consumer must know which policy a venue uses, or its reconstructed book will disagree with the venue's, a classic source of "our depth doesn't match the exchange's" support tickets. And recall Level 6: implied depth beyond the first level or two is path-dependent, which is one reason venues keep the published implied book shallow.
 
-## Engineering Deep-Dive
+## Engineering deep-dive
 
 With the mechanics established, the engineering can be stated precisely.
 
@@ -869,7 +869,7 @@ Treat these as indicative figures, not a specification. They exclude order valid
 
 The practical optimisations follow directly from the table: use `ON_CHANGE` rather than recomputing everything, stop each `pair()` at the published depth, keep the top of each book in compact arrays that fit in the cache, and publish only quotes that actually changed. The next chapter shows why this comfortable microsecond budget disappears once implied quotes may themselves be used as ingredients.
 
-> **Key idea:** Implied orders are not free liquidity. They are the engine expressing, in one book, commitments already resting in others, so that related markets stay consistent, empty months stay tradeable, and cross-book price gaps are closed by the exchange rather than harvested by the fastest participant. When an implied order matches, real orders in real books are consumed, exactly once, atomically. Everything difficult about implementing implied orders (shared-leg quantities, depth, priority, tick rounding, fan-out, double-execution races) follows from taking that atomic, exactly-once consumption seriously.
+> **Key idea:** Implied orders are the engine expressing, in one book, commitments already resting in others, so that related markets stay consistent, empty months stay tradeable, and cross-book price gaps are closed by the exchange rather than harvested by the fastest participant. When an implied order matches, real orders in real books are consumed, exactly once, atomically. Everything difficult about implementing implied orders (shared-leg quantities, depth, priority, tick rounding, fan-out, double-execution races) follows from taking that atomic, exactly-once consumption seriously.
 
 ## A short history
 
@@ -877,11 +877,11 @@ The precise date and venue of the very first implied order is not well documente
 
 - **By 2001, first-generation implication was established practice.** The background section of NYMEX's patent application *Implied market trading system* (filed 4 October 2001 by Matt N. Morano, Iain West and Kai Neumann) already treats implied orders derived from real outright and spread orders as known technology. The invention it claimed went one step further: deriving implied markets from other implied, or even non-tradeable "bridge", markets (helper prices that exist only inside the engine), so as to create "all implied markets that are inherent in the combination of futures, calendar spread and inter-commodity spread real orders" [US Patent 7,039,610, granted 2 May 2006]. The patent was filed by NYMEX; patent records now list ICE Futures Europe (the former International Petroleum Exchange of London) as its owner. Chaining implied orders in this way is exactly the subject of the next chapter.
 - **2003–2004: implied spreads help move Eurodollars to the screen.** CME's Eurodollar futures (contracts on short-term US dollar interest rates, listed quarterly for years ahead and therefore a long strip with many spreads), then the world's most actively traded short-term interest rate contract, were still traded almost entirely in the Chicago pit: electronic trading accounted for "nearly 4 percent" of total Eurodollar volume in 2003. CME had expanded Globex functionality "to improve spread trading capabilities for Eurodollar futures" in January 2003 [CME news release, 12 January 2004]. By March 2004 Globex offered implied calendar spreads for Eurodollars across "the first five years of the yield curve" [CME press release, 8 March 2004], and in October 2004 CME added implied butterfly spreads (three-month combinations, covered in the next chapter), generating both implied IN and implied OUT prices, "unlike most other futures exchanges". In the same release CME reported that Globex carried about 65 percent of Eurodollar futures volume in September 2004 [CME press release, 18 October 2004]. Many factors drove that migration, but CME's own announcements consistently presented spread and implied functionality as part of making the electronic market usable for the spread-heavy trading that dominated Eurodollars.
-- **Today: a standard feature of futures venues.** CME Globex, ICE Futures and Eurex (under the name *synthetic matching*) all offer implied functionality, each with its own rules about which combinations are implied; the *Real-World Implementations* section below summarises them.
+- **Today: a standard feature of futures venues.** CME Globex, ICE Futures and Eurex (under the name *synthetic matching*) all offer implied functionality, each with its own rules about which combinations are implied; the *Real-world implementations* section below summarises them.
 
 The pattern behind this history is the one this chapter has made precise: once trading moves from people to an engine, the engine must take over the job of connecting related books, or liquidity fragments and spread traders stay away.
 
-## Real-World Implementations
+## Real-world implementations
 
 **CME Globex** is the reference implementation for futures: implied IN and implied OUT per product, implied depth disseminated on MDP 3.0, and per-product documentation of which implied types are enabled. CME has extended implied functionality steadily for two decades; in 2004, for example, it announced that its revised implied functionality would "link contract liquidity in butterfly spread trades on GLOBEX with that in underlying markets" for Eurodollar futures, then among the most actively traded futures in the world [CME press release, 8 March 2004]. **Eurex T7** offers the same idea under the name *synthetic matching*: "orders of different simple and complex instruments are executed against each other", supported for futures spreads and inter-product spreads [Eurex, *Matching principles*]. **ICE Futures** runs implied pricing across its energy futures and their spreads, including implied prices derived from other implied prices, the subject of the next chapter [ICE, *ICE Futures Implied Prices* FAQ]. The vocabulary differs from venue to venue; the three-book mechanics of this chapter are the common core.
 
@@ -900,7 +900,7 @@ If the chapter has done its job, you can now:
 
 The exercises below test each of these.
 
-## Self-Check Exercises
+## Self-check exercises
 
 *Answers follow; attempt each before reading on. Convention throughout: S = Near − Far, and all prices are per barrel with a $0.01 tick.*
 
@@ -934,7 +934,7 @@ The exercises below test each of these.
 
 **E15.** Resting orders: April ask $78.00 × 10; May ask $80.10 × 5; July bid $83.95 × 6; Apr/Jul spread bid −$6.20 × 8. No other orders rest. (a) List every first-generation implied quote, with type (IN or OUT), price and quantity. (b) Which resting order plays no part, and why?
 
-**E16.** March asks: $76.00 × 5, then $76.02 × 10. Mar/Jun spread bids: −$6.00 × 8, then −$6.03 × 10. Run `pair()` from the *Engineering Deep-Dive* by hand, with `max_levels = 2`, to build the implied June ask ladder. Show each step and the ingredients of each level.
+**E16.** March asks: $76.00 × 5, then $76.02 × 10. Mar/Jun spread bids: −$6.00 × 8, then −$6.03 × 10. Run `pair()` from the *Engineering deep-dive* by hand, with `max_levels = 2`, to build the implied June ask ladder. Show each step and the ingredients of each level.
 
 **E17.** An exchange lists six consecutive months and every calendar spread between them, with implied IN and OUT only. (a) How many order books are there, and how many `pair()` computations does recomputing every implied quote take? (b) One side of an outright book changes. How many implied quotes become dirty, and how many `pair()` computations does recalculating them take? (c) The same for one side of a spread book.
 
@@ -985,7 +985,7 @@ Trader F2 is a fund that is long 10 January contracts. It wants to roll them str
 
 **E5.** The spread price fell from +0.40 to +0.15, a change of −0.25 per barrel. You are long the spread, so you lose: −0.25 × 1,000 barrels × 3 lots = **−$750**. (Check with legs: suppose you bought January at $76.40 and sold February at $76.00; later January is $76.00 and February $75.85. January: −0.40; February short: +0.15; net −0.25 per barrel.)
 
-**E6.** Books: January ask $75.00 × 20 (A); spread bid −$2.00 × 20 (B), so implied February ask $77.00 × 20. Event 1: an ordinary January buyer takes 15 of A's lots. A has 5 left, so the true implied quantity is min(5, 20) = 5. The decrement-only implementation saw no fill *in the February implied book* and still advertises 20. Event 2: a February buyer sends an order to buy 12 at $77.00. The engine can construct only 5 lots: it must either reject a fill against a quote it published, fill against a phantom, or (worst of all) begin an atomic commit that cannot complete. Recomputation on every event in the group is not an optimisation opportunity; it is the correctness mechanism.
+**E6.** Books: January ask $75.00 × 20 (A); spread bid −$2.00 × 20 (B), so implied February ask $77.00 × 20. Event 1: an ordinary January buyer takes 15 of A's lots. A has 5 left, so the true implied quantity is min(5, 20) = 5. The decrement-only implementation saw no fill *in the February implied book* and still advertises 20. Event 2: a February buyer sends an order to buy 12 at $77.00. The engine can construct only 5 lots: it must either reject a fill against a quote it published, fill against a phantom, or (worst of all) begin an atomic commit that cannot complete. Recomputation on every event in the group is the correctness mechanism, so it cannot be optimised away.
 
 **E7.** Before the February bid arrives, the engine publishes an implied February ask of 75.10 − (−2.00) = $77.10 × 10. The incoming bid of $77.05 is below $77.10, so it does **not** cross: nothing trades, and the bid rests. Now look for implied quotes involving the new order: January ask plus February bid imply a spread ask of 75.10 − 77.05 = **−$1.95**, and the resting spread bid is −$2.00, which does not reach −1.95 either. The books are consistent and nothing trades. (Had the February bid been $77.10 or higher, it would have traded 10 lots at $77.10 through the implied construction. The price is always the *resting* side's price, and here the resting side is the implied ask.)
 
@@ -1207,4 +1207,4 @@ Nobody's result changes. Each trader is long one month and short another, so mov
 
 The pattern is the one from Level 2: *any two books imply the third*, with one bid formula and one ask formula per target. The side rule follows from the arithmetic. To imply the wide spread (Jan/Mar), you *add* two narrow spreads on the same side. To imply a narrow spread, you *subtract* the other narrow spread from the wide one, and subtracting flips the side, just as a spread bid becomes a February ask in Confusion 3. A quick check with this exercise's numbers: if a real Jan/Mar bid at −$3.50 and a real Feb/Mar ask at −$1.50 were resting, they would imply a Jan/Feb bid of −3.50 − (−1.50) = **−$2.00**, which is B1's price. That is how it should be, since the three prices satisfy −2.00 + (−1.50) = −3.50.
 
-Why did the chapter leave these quotes out? They use only two real orders, so they are as "first-generation" as anything in Levels 3 and 4. However, they fit neither of CME's definitions, because both implied IN and implied OUT involve the outright market. They also need manufactured leg prices, as (f) showed. Most importantly, they multiply the work: in a 12-month strip every set of three months forms such a triangle of spreads, which is 220 triangles of 6 formulas each, raising the 396 `pair()` computations of the *Engineering Deep-Dive* to **1,716**. The next chapter starts from exactly this point.
+Why did the chapter leave these quotes out? They use only two real orders, so they are as "first-generation" as anything in Levels 3 and 4. However, they fit neither of CME's definitions, because both implied IN and implied OUT involve the outright market. They also need manufactured leg prices, as (f) showed. Most importantly, they multiply the work: in a 12-month strip every set of three months forms such a triangle of spreads, which is 220 triangles of 6 formulas each, raising the 396 `pair()` computations of the *Engineering deep-dive* to **1,716**. The next chapter starts from exactly this point.

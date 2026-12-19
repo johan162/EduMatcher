@@ -23,13 +23,13 @@ The leading corporate finance textbook, used in business schools worldwide. Cove
 
 **[4]** De la Vega, Joseph. *Confusión de Confusiones* (written 1688). Translated by Hermann Kellenbenz. Harvard University Graduate School of Business Administration, Kress Library of Business and Economics, 1957.
 
-The oldest known book about stock market trading, written in Amsterdam in 1688 by Joseph de la Vega, a Spanish-born Sephardic Jewish merchant. Describes, in dialogues, the practices of the Amsterdam VOC share market, including resting orders, market making, and speculative trading. A remarkable primary source demonstrating that many modern concepts are centuries old. The Kellenbenz edition includes a scholarly introduction providing historical context.
+The oldest known book about stock market trading, written in Amsterdam in 1688 by Joseph de la Vega, a Spanish-born Sephardic Jewish merchant. Describes, in dialogues, the practices of the Amsterdam VOC share market, including resting orders, market making, and speculative trading. A primary source that shows many modern concepts are centuries old. The Kellenbenz edition includes a scholarly introduction providing historical context.
 
 
 
 **[5]** Petram, Lodewijk. *The World's First Stock Exchange*. Translated by Lynne Richards. Columbia Business School Publishing, 2014. ISBN 978-0-231-16378-1. (Originally published in Dutch as *De bakermat van de beurs*. Uitgeverij Atlas Contact, 2011.)
 
-The definitive modern history of the Amsterdam Exchange and the VOC share market. Covers the founding of the VOC (1602), the development of the first secondary market in shares, Isaac Le Maire's 1609 short selling campaign against VOC stock, the 1610 Amsterdam edict attempting to ban short selling, and the broader financial innovations that originated in 17th-century Amsterdam. Directly cited for the Le Maire material in this document.
+The standard modern history of the Amsterdam Exchange and the VOC share market. Covers the founding of the VOC (1602), the development of the first secondary market in shares, Isaac Le Maire's 1609 short selling campaign against VOC stock, the 1610 Amsterdam edict attempting to ban short selling, and the broader financial innovations that originated in 17th-century Amsterdam. Directly cited for the Le Maire material in this document.
 
 
 
@@ -76,13 +76,13 @@ An edited volume of scholarly essays examining the historical development of fin
 
 **[12]** Natenberg, S. *Option Volatility and Pricing*. McGraw-Hill, 2nd edition, 1994. ISBN 978-1-55738-486-7.
 
-The practitioner standard. Used as the internal training text at options market making firms for decades. Covers every significant multi-leg strategy, spreads, straddles, strangles, ratio spreads, butterflies, condors, with worked examples from first principles. It explains synthetic positions in depth: synthetic long stock (long call + short put at the same strike), synthetic short stock (short call + long put), synthetic calls and puts, and how put-call parity makes them equivalent. It explains why these constructions exist, delta hedging, volatility trading, arbitrage, not just what they are. The section on volatility spreads directly connects to why exchanges need to support combo orders natively.
+The practitioner standard. Used as the internal training text at options market making firms for decades. Covers every significant multi-leg strategy (spreads, straddles, strangles, ratio spreads, butterflies, condors) with worked examples from first principles. It explains synthetic positions in depth: synthetic long stock (long call + short put at the same strike), synthetic short stock (short call + long put), synthetic calls and puts, and how put-call parity makes them equivalent. It explains why these constructions exist (delta hedging, volatility trading, arbitrage) as well as what they are. The section on volatility spreads directly connects to why exchanges need to support combo orders natively.
 
 
 
 **[13]** Hull, John C. *Options, Futures, and Other Derivatives*. 11th edition. Pearson, 2021. ISBN 978-0-13-693997-9.
 
-The authoritative academic and practitioner reference for all derivatives. Chapter 12 covers trading strategies involving options in detail, spreads (bull, bear, box, butterfly), combinations (straddles, strangles, strips, straps), with numerical examples and payoff diagrams. The chapters on futures also cover calendar spreads and the basis. Hull grounds everything in put-call parity and arbitrage relationships, which is what makes synthetics work. More mathematical than Natenberg but more complete.
+The authoritative academic and practitioner reference for all derivatives. Chapter 12 covers trading strategies involving options in detail: spreads (bull, bear, box, butterfly) and combinations (straddles, strangles, strips, straps), with numerical examples and payoff diagrams. The chapters on futures also cover calendar spreads and the basis. Hull grounds everything in put-call parity and arbitrage relationships, which is what makes synthetics work. More mathematical than Natenberg but more complete.
 
 
 
@@ -157,7 +157,7 @@ CME Group provides open-access engineering wikis that map out their continuous m
 * **Implied Orders:** CME Group, *Client Systems Wiki, Implied Orders* (overview of implied IN / implied OUT functionality, per-product enablement, and implied dissemination on MDP3): https://cmegroupclientsite.atlassian.net/wiki/ (search: "Implied Orders")
 
 
-## Cboe US Options Complex Book Architecture
+## Cboe US options complex book architecture
 
 Cboe details its execution logic for multi-leg derivative allocations, net premium sorting, and atomicity verification.
 
@@ -165,18 +165,18 @@ Cboe details its execution logic for multi-leg derivative allocations, net premi
 * **Complex Book Fundamentals:** For a structural layout of multi-leg order handling constraints and leg ratio normalization, review the [Cboe Titanium Complex Order Basics](https://www.cboe.com/document/tech-spec/content/technical-specifications/cboe-titanium-u.s.-options-complex-book-process/complex-order-basics).
 * **Complex Book Process Guide:** To dive into the complete structural manual, which covers signed values on the Complex Book (debit vs. credit), order sorting mechanisms, and Complex Order Auctions (COA), see the comprehensive [Cboe Titanium Complex Book Process Document](https://www.cboe.com/document/tech-spec/document/technical-specifications/cboe-titanium-u.s.-options-complex-book-process).
 
-## Intercontinental Exchange (ICE) Order Books
+## Intercontinental Exchange (ICE) order books
 
-ICE manages highly nested energy and financial spreads that utilize synthetic order generation.
+ICE runs nested energy and financial spreads that use synthetic order generation.
 
 * **Implied Prices and Generations:** ICE's FAQ on implied prices, including the Sep/Oct/Nov multi-generation example used in Part II: [ICE Futures Implied Prices](https://www.ice.com/publicdocs/technology/Additional_Implieds_FAQ.pdf).
 * **Market Data & Connectivity Controls:** For foundational parameters on data fields, systemic electronic metrics, and electronic volume calculations within the ICE infrastructure, refer to the [Intercontinental Exchange Connect User Guide](https://www.ice.com/publicdocs/Connect_Web_User_Guide_.pdf).
 
 ## NYSE Pillar (equity trading platform)
 
-The core documentation for understanding order behavior, priority categories, and amendment rules across the NYSE (New York Stock Exchange) platform
+The core documentation for understanding order behavior, priority categories, and amendment rules across the NYSE (New York Stock Exchange) platform.
 
-* Pillar is NYSE technology platform which enables members to access NYSE equities and options markets using standard protocols, [NYSE Pillar](https://www.nyse.com/trade/pillar)
+* Pillar is the NYSE technology platform that enables members to access NYSE equities and options markets using standard protocols, [NYSE Pillar](https://www.nyse.com/trade/pillar)
 
 * The structural and architectural details are broken down in the official NYSE [Pillar Functional Differences Guide](https://www.nyse.com/publicdocs/nyse/markets/nyse/Functional_Differences_NYSE_Pillar.pdf). This resource outlines how market collars, auction imbalances, and continuous trading interactions operate inside the core matching engine.
 

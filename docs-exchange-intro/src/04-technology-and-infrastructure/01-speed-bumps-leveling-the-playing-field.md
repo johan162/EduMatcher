@@ -9,7 +9,7 @@ A **speed bump** is a deliberate artificial delay introduced by the exchange to 
 
 ## IEX: the most famous speed bump
 
-**IEX (Investors Exchange)**, founded as a company in 2012, began operating as a dark pool in 2013, and became a registered national securities exchange in 2016, introduced the speed bump concept to mainstream exchange operation [6]. IEX routes all orders through 38 miles of coiled fibre-optic cable (housed in a small box nicknamed the "magic shoebox") before they reach the matching engine. The cable introduces a fixed 350-microsecond delay.
+**IEX (Investors Exchange)** introduced the speed bump concept to mainstream exchange operation [6]. It was founded as a company in 2012, began operating as a dark pool in 2013, and became a registered national securities exchange in 2016. IEX routes all orders through 38 miles of coiled fibre-optic cable (housed in a small box nicknamed the "magic shoebox") before they reach the matching engine. The cable introduces a fixed 350-microsecond delay.
 
 IEX's founders, the central characters of Michael Lewis's *Flash Boys* (2014) [6], argued that speed advantages primarily benefit HFT firms at the expense of long-term investors. The speed bump was their answer.
 

@@ -1,19 +1,19 @@
 # Market Data Architecture, How the Market Sees Itself
 
 
-The order book and trade data produced by the matching engine are published as **market data**, real-time feeds that participants and their systems consume to make trading decisions. Market data architecture is a significant engineering domain in its own right.
+The order book and trade data produced by the matching engine are published as **market data**: real-time feeds that participants and their systems consume to make trading decisions. Market data architecture is a significant engineering domain in its own right.
 
 ## Snapshots vs incremental updates
 
 A **snapshot** is a complete picture of the current book state: all resting price levels, their quantities, the last trade price, recent trade history. An **incremental update** (also called a **delta**) describes only what changed since the previous message: an order was added, a fill occurred, or a level was removed.
 
-Sending full snapshots is wasteful, most of the book did not change. Production systems send incremental updates continuously and periodic full snapshots (e.g., every second or every 5 seconds) so that subscribers who missed messages can resynchronise.
+Sending full snapshots is wasteful: most of the book did not change. Production systems send incremental updates continuously and periodic full snapshots (e.g., every second or every 5 seconds) so that subscribers who missed messages can resynchronise.
 
-## Sequence Numbers
+## Sequence numbers
 
-Every market data message carries a **sequence number**, a monotonically increasing integer. Subscribers track the last received sequence number. If a message with sequence number 1000 arrives followed by 1002, the subscriber knows message 1001 was lost (a **gap**). The subscriber must either request a replay of message 1001 or wait for the next full snapshot to resynchronise.
+Every market data message carries a **sequence number**: a monotonically increasing integer. Subscribers track the last received sequence number. If a message with sequence number 1000 arrives followed by 1002, the subscriber knows message 1001 was lost (a **gap**). The subscriber must either request a replay of message 1001 or wait for the next full snapshot to resynchronise.
 
-Without sequence numbers, a subscriber has no reliable way to detect data loss. A subscriber that silently misses a cancellation event would have a stale view of the book, showing a resting order that no longer exists, and any trading decisions based on that view could be incorrect.
+Without sequence numbers, a subscriber has no reliable way to detect data loss. A subscriber that silently misses a cancellation event would have a stale view of the book (showing a resting order that no longer exists), and any trading decisions based on that view could be incorrect.
 
 ## Sequencing scope and session boundaries
 
@@ -34,13 +34,13 @@ The replay buffer typically holds the last N seconds of messages, enough to cove
 
 ## Conflation
 
-When the exchange is under high load, market data messages may queue behind each other. **Conflation** is the process of merging consecutive updates for the same price level into a single message, reducing message volume at the cost of losing intermediate states. A subscriber using conflated data may not see every individual order addition and cancellation, it only sees the net effect on each price level. This is acceptable for display purposes but not for analytical systems that need complete tick data.
+When the exchange is under high load, market data messages may queue behind each other. **Conflation** is the process of merging consecutive updates for the same price level into a single message, reducing message volume at the cost of losing intermediate states. A subscriber using conflated data may not see every individual order addition and cancellation; it only sees the net effect on each price level. This is acceptable for display purposes but not for analytical systems that need complete tick data.
 
-## Tick-to-Trade Latency
+## Tick-to-trade latency
 
 **Tick-to-trade latency** is the time between a trading firm's system receiving a market data message (the "tick") and sending out an order in response. It is usually measured at the firm's own network card, so it covers only what the firm controls; some firms also quote the full round trip including the network to and from the exchange. It is a critical performance metric for market makers and HFT firms. Reducing it means optimising every step in the path: data parsing, decision logic, order serialisation, and the network hop to the exchange.
 
-## Top-of-Book vs Depth-of-Book
+## Top-of-book vs depth-of-book
 
 Some participants subscribe only to **top-of-book** data (best bid and ask prices and quantities only, Level 1). Others subscribe to **depth-of-book** (multiple price levels, Level 2). Depth data requires more bandwidth and processing but enables more sophisticated analysis of near-term price pressure.
 

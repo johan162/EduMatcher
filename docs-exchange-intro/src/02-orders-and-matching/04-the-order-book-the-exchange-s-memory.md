@@ -5,7 +5,7 @@ The **order book** (also called the **limit order book** or **LOB**) is the cent
 
 ![The Order Book](assets/order-book-illustration-small2.png)
 
-***Figure 1:** The most important data structure in an Exchange - the book.*
+***Figure 1:** The most important data structure in an exchange: the book.*
 
 > **Key idea:** A continuous book records quantities still waiting to trade, including the remainder of a partly filled order. The best bid and ask describe current quotes; the last trade describes an execution that already happened. Neither is a single price at which the whole market trades.
 
@@ -116,7 +116,7 @@ function insert_resting(order):                 # order: {id, side, price, qty, 
 Cost analysis, tying back to the design principles:
 
 - `price_map.find` / `insert` costs O(1) for a direct-indexed array or O(log n) for a balanced tree with n occupied levels. Appending and adjusting the cached total are O(1); the ID index is a separate hash-map cost and resizing it can be expensive.
-- `list_append_tail` is O(1) because the level caches its tail pointer, this is why time priority (append at back) is cheap, while an order that sets a new best price is handled purely by the best-pointer update.
+- `list_append_tail` is O(1) because the level caches its tail pointer; this is why time priority (append at back) is cheap, while an order that sets a new best price is handled purely by the best-pointer update.
 - `update_best_pointer_on_insert` points to the new level if that side was empty, or if the price is higher for a bid or lower for an ask. It does not have to search.
 - Both `acquire_level` and `acquire_node` come from startup-allocated pools, honouring "no allocation on the hot path."
 
@@ -196,7 +196,7 @@ Two properties of this loop are worth making explicit because both were asserted
 
 Nothing in the three functions above reads a clock, consults a random source, or depends on iteration order of a hash map during matching (the `order_index` is used only for direct point lookups, never iterated during a match). This is deliberate, and it is what makes the engine replayable in the sense the *Determinism, Replay, and Persistence* chapter requires: given the same book state and the same ordered input, these functions produce identical trades in identical order. Introducing, say, a `map` whose iteration order varies between runs, or reading wall-clock time to break a tie, would silently destroy that guarantee.
 
-## The Spread
+## The spread
 
 The **spread**, first met in *The Language of the Market*, is the gap between the best bid (highest price a buyer will pay) and the best ask (lowest price a seller will accept). If the best bid is $150.30 and the best ask is $150.35, the spread is $0.05.
 
@@ -212,9 +212,9 @@ The **mid price** is the arithmetic average of the best bid and best ask: (150.3
 
 The names vary by feed. **Level 1** generally includes the best displayed bid and ask and their sizes, and may include trades. **Market-by-price** data (often called **Level 2**) aggregates displayed quantity at each published price level. **Market-by-order** data shows individual displayed orders rather than just price-level totals, usually with order IDs rather than customer identities. Do not assume that a product labelled "Level 3" is a market-by-order feed, or that even a full-depth feed includes hidden orders or reserve quantity.
 
-## Measuring Depth
+## Measuring depth
 
-Depth is not a single number, it is a shape. Practitioners and algorithms use several derived measures to quantify it for different purposes.
+Depth is a shape, not a single number. Practitioners and algorithms use several derived measures to quantify it for different purposes.
 
 **Quantity at a price level.** If three displayed sell orders at $150.35 show 200, 500, and 300 shares respectively, the displayed quantity is 1,000 shares. This is the quantity a market-by-price feed reports for that level. It equals the example's `level.total_quantity` because the example has no hidden liquidity.
 
@@ -248,15 +248,15 @@ The estimated **slippage relative to the initial best ask** is $150.395 − $150
 
 **Volume-at-touch vs total displayed depth.** *Volume at touch* is the displayed quantity at the best bid or best ask. *Total displayed depth* includes all displayed price levels; a feed limited to the first few levels shows only part of that depth. Even a full-depth feed does not show iceberg reserves or liquidity resting at another venue, such as a dark pool.
 
-## Price Levels
+## Price levels
 
 A **price level** is a single specific price at which one or more orders are resting. All orders at $150.30 form one price level on the bid side. When all orders at a given price level have been filled or cancelled, that price level disappears from the book. (In the implementation above, this is the `pool.release_level` step, and it is also the moment the best pointer may need to advance.)
 
 ## The order book is not the market price
 
-This is a subtle but important point: quotes and trades answer different questions. A quote describes interest that is still waiting to trade. A trade records something that already happened. A trading screen can show the last sale and the current quotes side by side; a change to one does not automatically change the other.
+Quotes and trades answer different questions. A quote describes interest that is still waiting to trade. A trade records something that already happened. A trading screen can show the last sale and the current quotes side by side; a change to one does not automatically change the other.
 
-This means there are actually several distinct "prices" in play at any moment, each used for a different purpose:
+This means there are several distinct "prices" in play at any moment, each used for a different purpose:
 
 **Last trade price.** The price of the most recent trade eligible to update the last-sale field on the feed you are looking at. A venue's last sale can differ from the consolidated last sale. If the quotes move but there is no new eligible trade, the last-sale price stays where it was.
 

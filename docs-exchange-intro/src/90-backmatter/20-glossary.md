@@ -1,7 +1,7 @@
 
 # Glossary
 
-The following definitions are written to be concise and standalone, useful as a quick reference after reading the document.
+The following definitions are short and standalone, for quick reference after reading the book.
 
 ```{=latex}
 \setcounter{secnumdepth}{1}
@@ -14,7 +14,7 @@ The following definitions are written to be concise and standalone, useful as a 
 
 **Adverse Selection:** The risk a market maker faces when their quote is hit by a counterparty who has superior information about where prices are heading, causing the market maker to trade at a price that will quickly move against them. A market maker who is repeatedly adversely selected will lose money even while quoting at "correct" prices. MMP exists specifically to limit adverse selection damage.
 
-**Aggressive order:** (also called a **taker**), an incoming order that immediately
+**Aggressive order:** An incoming order (also called a **taker**) that immediately
 trades against resting orders. It "sweeps" the book.
 
 **Aggressor / Taker:** The participant whose incoming order triggered a match by crossing the spread to meet a resting order. The aggressor "takes" liquidity that was already available. Contrast with *Maker*, the participant whose resting order was already in the book.
@@ -27,7 +27,7 @@ trades against resting orders. It "sweeps" the book.
 
 **Alternative Trading System (ATS):** A trading venue that matches orders but is not a registered national securities exchange. Includes ECNs and dark pools. Subject to lighter regulation than exchanges in some jurisdictions.
 
-**Arbitrage:** The simultaneous purchase and sale of the same (or equivalent) asset on different markets to profit from a price difference. Pure arbitrage is risk-free (buy cheap here, sell expensive there at the same moment); in practice, most arbitrage involves some timing or execution risk. Arbitrage is the mechanism by which prices on different venues are kept consistent, arbitrageurs quickly eliminate price discrepancies, making markets more efficient. **Latency arbitrage** is a specific form exploiting the time it takes for price changes to propagate between venues.
+**Arbitrage:** The simultaneous purchase and sale of the same (or equivalent) asset on different markets to profit from a price difference. Pure arbitrage is risk-free (buy cheap here, sell expensive there at the same moment); in practice, most arbitrage involves some timing or execution risk. Arbitrage is the mechanism by which prices on different venues are kept consistent: arbitrageurs quickly eliminate price discrepancies, making markets more efficient. **Latency arbitrage** is a specific form exploiting the time it takes for price changes to propagate between venues.
 
 **Ask / Offer:** The price at which a seller is willing to sell. The best (lowest) ask is the top of the sell side of the order book.
 The collection of all active asks forms the sell side of the book.
@@ -40,7 +40,7 @@ The collection of all active asks forms the sell side of the book.
 
 **Auction Imbalance:** The excess of buy orders over sell orders (or vice versa) at the indicative uncross price during an auction. Published by exchanges to encourage offsetting orders before uncrossing.
 
-**Audit Trail:** The complete, immutable, time-ordered record of every event in the exchange system, every order, fill, cancellation, and rejection, with precise timestamps. Required for regulatory reporting and replay-based recovery.
+**Audit Trail:** The complete, immutable, time-ordered record of every event in the exchange system (every order, fill, cancellation, and rejection), with precise timestamps. Required for regulatory reporting and replay-based recovery.
 
 
 ## B {#glossary-b}
@@ -49,18 +49,18 @@ The collection of all active asks forms the sell side of the book.
 
 **Backwardation:** A futures market in which near-dated contracts are more expensive than later-dated ones, so a calendar spread priced as near minus far is positive. The opposite of *contango*.
 
-**Basis:** In derivatives and futures markets, the price difference between two related instruments, most commonly between the spot/cash price and a futures price on the same underlying, or between two futures contracts with different expiry dates. In the implied-order examples in this document (the *Implied Orders and Synthetic Liquidity* chapter of Part II), the spread price of −$2 between the January and February crude oil contracts is the basis between those two contract months: January is $2 cheaper than February. The basis is not fixed; it changes continuously as supply and demand for the near and far months evolve independently. **Basis risk** is the risk that the expected relationship between two instruments diverges unexpectedly, a spread trader who expected the two legs to move together may find they do not, leaving an unintended net exposure. See *Implied Order*, *Calendar Spread*.
+**Basis:** In derivatives and futures markets, the price difference between two related instruments, most commonly between the spot/cash price and a futures price on the same underlying, or between two futures contracts with different expiry dates. In the implied-order examples in this document (the *Implied Orders and Synthetic Liquidity* chapter of Part II), the spread price of −$2 between the January and February crude oil contracts is the basis between those two contract months: January is $2 cheaper than February. The basis is not fixed; it changes continuously as supply and demand for the near and far months evolve independently. **Basis risk** is the risk that the expected relationship between two instruments diverges unexpectedly: a spread trader who expected the two legs to move together may find they do not, leaving an unintended net exposure. See *Implied Order*, *Calendar Spread*.
 
 **Bear Market:** By convention, a decline of 20% or more from a recent market peak. The market sense of "bear" dates from early 18th-century London, where a "bearskin jobber" was a speculator who sold stock he did not yet own, after the proverb about selling the bear's skin before catching the bear; the image of a bear swiping downward is a later memory aid. Contrast with *Bull Market*.
 
-**Best Ask:** The lowest resting sell price in the order book, the price at which a buyer
+**Best Ask:** The lowest resting sell price in the order book: the price at which a buyer
 can trade immediately.
 
-**Best Bid:** The highest resting buy price in the order book, the price at which a seller
+**Best Bid:** The highest resting buy price in the order book: the price at which a seller
 can trade immediately.
 
 
-**Best Execution:** The regulatory obligation for brokers and investment firms to take all reasonable steps to achieve the best possible result for their clients when executing orders. "Best" considers price, execution costs, speed, likelihood of execution, and market impact simultaneously, not just the quoted price in isolation. Mandated by MiFID II in the EU; in the US a long-standing duty of brokers, codified in FINRA Rule 5310. Best execution is the regulatory foundation that makes smart order routing (SOR) necessary: brokers must demonstrate their routing decisions genuinely serve clients' interests, not just the broker's economics.
+**Best Execution:** The regulatory obligation for brokers and investment firms to take all reasonable steps to achieve the best possible result for their clients when executing orders. "Best" considers price, execution costs, speed, likelihood of execution, and market impact simultaneously, not just the quoted price in isolation. Mandated by MiFID II in the EU; in the US a long-standing duty of brokers, codified in FINRA Rule 5310. Best execution is the regulatory foundation that makes smart order routing (SOR) necessary: brokers must demonstrate their routing decisions serve clients' interests, not just the broker's economics.
 
 **Bid:** The price at which a buyer is willing to buy. The best (highest) bid is the top of the buy side of the order book.
 
@@ -68,7 +68,7 @@ can trade immediately.
 
 **Black-Scholes-Merton Model:** The option-pricing model published by Fischer Black and Myron Scholes, and by Robert Merton, in 1973. Because an option can be hedged with the underlying, its value follows from five inputs (underlying price, strike, time to expiry, interest rate and volatility) without any assumption about the stock's expected return. Its arrival, in the same year Cboe opened, made listed options practical to price, quote and hedge. See *Implied Volatility*.
 
-**Blue Chip:** A large, financially sound, well-established company, the most prestigious tier of the equity market. The term originates from poker, where blue chips represent the highest denomination.
+**Blue Chip:** A large, financially sound, well-established company (the most prestigious tier of the equity market). The term originates from poker, where blue chips represent the highest denomination.
 
 **Bond:** A standardised debt instrument. The issuing company borrows money and promises to pay periodic interest (coupon payments) and return the face value (principal) at maturity. Bondholders are creditors, not owners, and are paid before equity holders in a bankruptcy. Bonds trade on secondary markets after issuance, allowing investors to exit before maturity. The word is a variant of *band*, "something that binds", from the same root as the verb *bind*; by the late 16th century it also meant a deed by which a person bound themselves to pay a sum of money, which is exactly what a bond still is.
 
@@ -97,9 +97,9 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 ## C {#glossary-c}
 
-**Calendar Spread:** A derivatives strategy involving the simultaneous purchase and sale of contracts on the same underlying instrument but with different expiry dates, for example, buy the March futures contract, sell the June futures contract. Used to profit from expected changes in the price difference (the "spread") between contract months. On CME and most futures venues it is also a listed instrument with its own order book, priced as near month minus far month; *buying* the spread means buying the near month and selling the far month, so the buyer profits when that difference rises. Spread prices are routinely negative. Requires cross-symbol coordination in the matching engine. See *Implied Order*.
+**Calendar Spread:** A derivatives strategy involving the simultaneous purchase and sale of contracts on the same underlying instrument but with different expiry dates: for example, buy the March futures contract, sell the June futures contract. Used to profit from expected changes in the price difference (the "spread") between contract months. On CME and most futures venues it is also a listed instrument with its own order book, priced as near month minus far month; *buying* the spread means buying the near month and selling the far month, so the buyer profits when that difference rises. Spread prices are routinely negative. Requires cross-symbol coordination in the matching engine. See *Implied Order*.
 
-**Call auction:**  Synonym for auction, "call" refers to the fact that all participants are "called" to submit orders before a single price is determined.
+**Call auction:**  Synonym for auction; "call" refers to the fact that all participants are "called" to submit orders before a single price is determined.
 
 **Capital Appreciation:** An increase in the market price of a share (or other asset) above the price paid. The primary way equity investors generate returns.
 
@@ -115,7 +115,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Circuit Breaker:** An automatic trading halt triggered when price movement exceeds a threshold within a time window, designed to prevent cascading automated trading crashes.
 
-**Clearly Erroneous Execution (CEE):** A trade whose price deviates from a reference price by more than a published, price-tiered percentage threshold, making it eligible for cancellation (busting) or price adjustment under exchange rules. Reviewed execution-by-execution within a short time window (commonly 30 minutes); multi-venue events require coordinated rulings across exchanges. Distinct from a trade that is merely unwelcome to the participant who sent it, the test is an objective price deviation, not the sender's intent. See *Trade Busting and Clearly Erroneous Trades*, Part III.
+**Clearly Erroneous Execution (CEE):** A trade whose price deviates from a reference price by more than a published, price-tiered percentage threshold, making it eligible for cancellation (busting) or price adjustment under exchange rules. Reviewed execution-by-execution within a short time window (commonly 30 minutes); multi-venue events require coordinated rulings across exchanges. Distinct from a trade that is merely unwelcome to the participant who sent it: the test is an objective price deviation, not the sender's intent. See *Trade Busting and Clearly Erroneous Trades*, Part III.
 
 **Conformance Testing:** The process by which a prospective exchange participant's trading system is verified, against a prescribed test script in a certification (UAT) environment, to correctly implement the exchange's protocol and expected behaviours before being granted production credentials.
 
@@ -125,7 +125,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Covered Call:** A call option written by someone who already owns the underlying shares, so that an assignment can be met by simply handing them over. Contrast with a *naked* (uncovered) call, whose writer must buy the shares in the market if assigned.
 
-**Crossed Market:** A condition where the best bid on one trading venue is higher than the best ask on another venue for the same instrument, a transient artefact of fragmentation and quote-propagation latency across independent venues, and a theoretical risk-free arbitrage opportunity for whoever can act on it fastest. See *Locked Market*.
+**Crossed Market:** A condition where the best bid on one trading venue is higher than the best ask on another venue for the same instrument: a transient artefact of fragmentation and quote-propagation latency across independent venues, and a theoretical risk-free arbitrage opportunity for whoever can act on it fastest. See *Locked Market*.
 
 **Cure Period:** The window (commonly 180 days, sometimes extended) an exchange gives a listed company to regain compliance with a continued listing standard after a deficiency notice, before involuntary delisting proceedings begin.
 
@@ -143,9 +143,9 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Continuous Trading:** The normal trading mode where orders match as soon as they arrive and a compatible counterparty is present. Contrasts with auction mode.
 
-**Contract Multiplier:** For futures and options, the dollar (or other currency) value of a one-unit price move per contract. The E-mini S&P 500 has a multiplier of $50, a 1-point move in the index is worth $50 per contract. Essential reference data: a wrong multiplier affects every P&L and margin calculation.
+**Contract Multiplier:** For futures and options, the dollar (or other currency) value of a one-unit price move per contract. The E-mini S&P 500 has a multiplier of $50: a 1-point move in the index is worth $50 per contract. Essential reference data: a wrong multiplier affects every P&L and margin calculation.
 
-**Corporate Action:** An event affecting a company's share structure, stock splits, dividends, mergers, delistings. Requires adjustments to all open orders, positions, and reference data in exchange systems.
+**Corporate Action:** An event affecting a company's share structure (stock splits, dividends, mergers, delistings). Requires adjustments to all open orders, positions, and reference data in exchange systems.
 
 **Cost of Carry:** The total cost of holding a physical commodity from one date to a later one: storage, insurance and the interest on the money tied up in it. In a futures market with ample supply it roughly limits how far a later delivery month can trade above an earlier one (*contango*).
 
@@ -155,7 +155,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Crossing the Spread:** Submitting an order at a price that matches an existing resting order, triggering an immediate fill.
 
-**Cum-Dividend:** The period during which a share trades *with* entitlement to a declared dividend, the buyer receives the upcoming payment. A share trades cum-dividend from the dividend announcement up to (but not including) the ex-dividend date. After the ex-dividend date the share trades *ex-dividend* and the buyer is not entitled to the payment. The price typically drops by approximately the dividend amount on the ex-dividend date.
+**Cum-Dividend:** The period during which a share trades *with* entitlement to a declared dividend: the buyer receives the upcoming payment. A share trades cum-dividend from the dividend announcement up to (but not including) the ex-dividend date. After the ex-dividend date the share trades *ex-dividend* and the buyer is not entitled to the payment. The price typically drops by approximately the dividend amount on the ex-dividend date.
 
 **CUSIP:** A 9-character identifier for US and Canadian securities used in clearing and settlement. Analogous to ISIN.
 
@@ -184,7 +184,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **DAY:** An order TIF valid only for the current trading session.
 
-**Delivery versus Payment (DvP):** The settlement principle that the transfer of securities and cash happen simultaneously and conditionally, neither is released without the other. Eliminates principal risk in settlement.
+**Delivery versus Payment (DvP):** The settlement principle that the transfer of securities and cash happen simultaneously and conditionally: neither is released without the other. Eliminates principal risk in settlement.
 
 **Delta:** The change in an option's value for a small change in the underlying price; equivalently, the amount of the underlying that hedges the option's price risk. A call's delta lies between 0 and 1 per unit of underlying, a put's between −1 and 0.
 
@@ -200,7 +200,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Dilution:** The reduction in existing shareholders' ownership percentage when new shares are issued. Selling 20% of a company to new investors reduces existing owners to 80%.
 
-**Dividend:** A cash payment made by a company to its shareholders, distributed from retained profits. Not guaranteed, the board of directors decides whether, when, and how much to pay. Companies that pay regular dividends are typically mature, profitable businesses with stable cash flows. High-growth companies often pay no dividend, choosing to reinvest profits in expansion. The key dates are: the *declaration date* (when the board announces the dividend), the *ex-dividend date* (buyers on or after this date do not receive the payment), the *record date* (the register of shareholders eligible to receive payment), and the *payment date* (when the cash is distributed).
+**Dividend:** A cash payment made by a company to its shareholders, distributed from retained profits. Not guaranteed: the board of directors decides whether, when, and how much to pay. Companies that pay regular dividends are typically mature, profitable businesses with stable cash flows. High-growth companies often pay no dividend, choosing to reinvest profits in expansion. The key dates are: the *declaration date* (when the board announces the dividend), the *ex-dividend date* (buyers on or after this date do not receive the payment), the *record date* (the register of shareholders eligible to receive payment), and the *payment date* (when the cash is distributed).
 
 **Drop Copy:** A private stream of execution reports and, depending on the venue and subscription, other order events, delivered separately from order entry to an authorised recipient such as a firm's risk system or clearing broker.
 
@@ -236,7 +236,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **FIFO (First-In, First-Out):** Within a price level, orders are filled in the order they arrived. Earlier arrivals have priority.
 
-**Fill:** An execution, a match between a buy and sell order resulting in a trade. Partial fills consume part of an order; a complete fill consumes all of it.
+**Fill:** An execution: a match between a buy and sell order resulting in a trade. Partial fills consume part of an order; a complete fill consumes all of it.
 
 **FOK (Fill-Or-Kill):** An order that must be completely filled immediately or is rejected entirely; it never rests and never partially fills.
 
@@ -252,7 +252,7 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Funding Rate:** The periodic payment (commonly every eight hours) between the long and short sides of a *Perpetual Future*, set so that the perp's price stays close to the spot price of its underlying.
 
-**Futures Contract:** A standardised agreement to buy or sell a specified quantity of an underlying asset (commodity, index, currency, interest rate) at a predetermined price on a specified future date. Obligations are legally binding. Futures are exchange-traded, margined, and marked-to-market daily. Unlike equity ownership, futures are not ownership of an underlying asset, they are an obligation about a future transaction.
+**Futures Contract:** A standardised agreement to buy or sell a specified quantity of an underlying asset (commodity, index, currency, interest rate) at a predetermined price on a specified future date. Obligations are legally binding. Futures are exchange-traded, margined, and marked-to-market daily. Unlike equity ownership, futures are not ownership of an underlying asset; they are an obligation about a future transaction.
 
 
 ## G {#glossary-g}
@@ -289,13 +289,13 @@ stop-loss STOP, typically implemented as an OCO pair.
 
 **Immediate-Or-Cancel (IOC):** An order that fills as much as possible immediately and cancels any unfilled remainder. Never rests in the book.
 
-**Implementation Shortfall (IS) / Arrival Price Algorithm:** An execution algorithm that minimises the difference between the *decision price* (the market price when the investment decision was made) and the actual average execution price. IS algos trade faster when the price moves against the position (urgency increases to avoid further shortfall) and slower when price moves favourably. More adaptive and sophisticated than VWAP or TWAP; preferred by quantitative funds whose models predict short-term price moves.
+**Implementation Shortfall (IS) / Arrival Price Algorithm:** An execution algorithm that minimises the difference between the *decision price* (the market price when the investment decision was made) and the actual average execution price. IS algos trade faster when the price moves against the position (urgency increases to avoid further shortfall) and slower when price moves favourably. More adaptive than VWAP or TWAP; preferred by quantitative funds whose models predict short-term price moves.
 
 **Implied Generation:** A count of how many real orders an implied quote combines, minus one. A first-generation implied quote is built from two real orders; a second-generation quote uses a first-generation implied quote as an ingredient and so combines three. Venues restrict how many generations they compute because the work grows explosively. See *Multi-Layer Implied Orders and the Combinatorial Wall*, Part II.
 
 **Implied Matching:** A technique used in derivatives markets where the exchange combines resting spread and outright orders (in different books) into a synthetic order in a third book, and lets incoming orders trade against it, all contributing orders executing together. For example: a resting spread order to buy March/sell June combined with a resting outright June bid creates an implied March bid. Implemented on CME Globex, ICE, and (as "synthetic matching") Eurex. Implied matching creates no new liquidity: it makes existing orders reachable from another book.
 
-**Implied Order:** An order derived by the matching engine from a combination of existing spread and outright orders. Not submitted by any participant, computed from pre-existing orders and published in the relevant outright or spread book. When an implied order matches, all contributing orders execute simultaneously and atomically. If any contributing order is cancelled or filled by other means, the implied order shrinks or disappears in the same processing step. Implied orders never act as the aggressor, and at the same price real orders trade before them.
+**Implied Order:** An order derived by the matching engine from a combination of existing spread and outright orders. Not submitted by any participant; computed from pre-existing orders and published in the relevant outright or spread book. When an implied order matches, all contributing orders execute simultaneously and atomically. If any contributing order is cancelled or filled by other means, the implied order shrinks or disappears in the same processing step. Implied orders never act as the aggressor, and at the same price real orders trade before them.
 
 **Implied IN:** In CME's terminology, an implied order in the *spread* book created from orders in the outright books. Example: a January bid at $74.40 and a February ask at $76.60 together imply a Jan/Feb spread *bid* at 74.40 − 76.60 = −$2.20.
 
@@ -310,13 +310,13 @@ stop-loss STOP, typically implemented as an OCO pair.
 **Information Asymmetry:** A situation where some market participants have access to information (faster
 data, better analytics) that others do not, giving them a trading advantage. Auctions reduce information asymmetry by letting all participants submit orders before any execution occurs.
 
-**Informed Flow:** Order flow that originates from participants who have an informational advantage about near-term price direction, for example, participants who have seen relevant news before others. When a market maker is repeatedly hit by informed flow, they accumulate inventory at prices that are about to move against them. Informed flow is the root cause of adverse selection.
+**Informed Flow:** Order flow that originates from participants who have an informational advantage about near-term price direction: for example, participants who have seen relevant news before others. When a market maker is repeatedly hit by informed flow, they accumulate inventory at prices that are about to move against them. Informed flow is the root cause of adverse selection.
 
 **Initial Listing Standards:** The quantitative (minimum share price, public float value, shareholder count) and qualitative thresholds a company must meet before an exchange will admit its shares to trading for the first time. Distinct from *Continued Listing Standards*, which apply on an ongoing basis thereafter.
 
 **Initial Margin:** Collateral sized to cover the loss a CCP (or broker) could suffer while closing out a defaulter's position, typically the worst expected move over one to several days at 99% confidence or higher. Recalculated at least daily from volatility and position size; for cash equities the CCP charges it only on unsettled positions.
 
-**Insider Trading:** Trading on material, non-public information, for example, buying shares before a publicly unannounced merger is announced. Illegal in all major jurisdictions. The exchange's audit trail is a key source of evidence in insider trading investigations, as regulators can reconstruct exactly who traded, when, and at what prices relative to when news became public.
+**Insider Trading:** Trading on material, non-public information: for example, buying shares before a publicly unannounced merger is announced. Illegal in all major jurisdictions. The exchange's audit trail is a key source of evidence in insider trading investigations, as regulators can reconstruct exactly who traded, when, and at what prices relative to when news became public.
 
 **Instrument / Symbol:** The specific financial product being traded. Each instrument has its own order book.
 
@@ -355,7 +355,7 @@ the limit price and any unfilled remainder is immediately cancelled. Never rests
 
 **Level 1 Data:** The best bid and ask prices and quantities only.
 
-**Level 2 Data (Market Depth):** The full order book, all price levels and their quantities.
+**Level 2 Data (Market Depth):** The full order book: all price levels and their quantities.
 
 **Limit Order:** An order to trade at a specified price or better. May rest in the book if not immediately matched.
 
@@ -367,10 +367,10 @@ the limit price and any unfilled remainder is immediately cancelled. Never rests
 
 **Lock-Up:** A contractual agreement, typically 180 days, under which insiders and pre-IPO investors promise not to sell their shares after an IPO. It is a contract with the underwriters, not a legal rule, and its expiry can put pressure on the share price.
 
-**Locked Market:** A condition where the best bid on one venue equals the best ask on another venue for the same instrument, a transient artefact of fragmentation and quote-propagation latency. See *Crossed Market*.
+**Locked Market:** A condition where the best bid on one venue equals the best ask on another venue for the same instrument: a transient artefact of fragmentation and quote-propagation latency. See *Crossed Market*.
 
 **Long Position:** Owning a positive quantity of shares. You profit if the price rises. Expressed
-as a positive number  P&L ledger.
+as a positive number in the P&L ledger.
 
 **Lot:** The standard unit of quantity for an instrument.
 
@@ -387,7 +387,7 @@ as a positive number  P&L ledger.
 
 **Market capitalisation (market cap):** The total market value of all a company's outstanding shares, calculated as share price multiplied by the total number of shares in existence. If Apple has approximately 15.4 billion shares outstanding and each trades at $190 (roughly its position in 2023), Apple's market cap is roughly $2.9 trillion. Market cap is the most widely used shorthand for a company's size. When rankings refer to "the world's largest exchange by listed market cap," they are summing the market caps of every company listed there.
 
-**Market Fragmentation:** The distribution of trading volume for a single instrument across multiple competing venues, exchanges, dark pools, ATSs, and internalisers. Modern equity markets are highly fragmented; in the US, AAPL may trade simultaneously across a dozen registered exchanges plus numerous alternative venues. Fragmentation improves competition and reduces fees but complicates order routing and best-execution analysis. Regulatory frameworks like Regulation NMS (US) and MiFID II (EU) were introduced partly in response to fragmentation.
+**Market Fragmentation:** The distribution of trading volume for a single instrument across multiple competing venues (exchanges, dark pools, ATSs, and internalisers). Modern equity markets are highly fragmented; in the US, AAPL may trade simultaneously across a dozen registered exchanges plus numerous alternative venues. Fragmentation improves competition and reduces fees but complicates order routing and best-execution analysis. Regulatory frameworks like Regulation NMS (US) and MiFID II (EU) were introduced partly in response to fragmentation.
 
 **Market Impact / Slippage:** The adverse price movement caused by a large order sweeping through multiple price levels.
 
@@ -401,7 +401,7 @@ as a positive number  P&L ledger.
 
 **Marketable Limit Order:** A limit order whose limit price is good enough to trade immediately against the opposite side of the book (a buy at or above the best ask, a sell at or below the best bid).
 
-**Mass Cancel:** A participant-initiated message type that cancels multiple resting orders simultaneously, all orders for a symbol, all orders of a given type, or all orders system-wide. The gateway connection remains active after a mass cancel; the participant can submit new orders immediately. Contrast with *Kill Switch*, which inactivates the gateway and requires re-authentication.
+**Mass Cancel:** A participant-initiated message type that cancels multiple resting orders simultaneously: all orders for a symbol, all orders of a given type, or all orders system-wide. The gateway connection remains active after a mass cancel; the participant can submit new orders immediately. Contrast with *Kill Switch*, which inactivates the gateway and requires re-authentication.
 
 **Matching Engine:** The core software that manages order books and matches buy and sell orders to produce trades.
 
@@ -413,7 +413,7 @@ as a positive number  P&L ledger.
 
 **Mid Price:** The average of the best bid and best ask: (best_bid + best_ask) / 2.
 
-**Midpoint Peg Order:** An order whose price continuously tracks the current mid price (the average of the best bid and best ask). Executes only when a counterparty arrives whose order is also willing to trade at the midpoint. The mid is a *better* price for both parties than the quoted bid or ask, the buyer pays less than the ask, the seller receives more than the bid; the spread is shared rather than fully paid. Provides price improvement at the cost of uncertain execution timing: there is no guarantee a counterparty will appear. Common in dark pools; also supported on IEX on the lit market. Never competes in the regular price-time priority queue, maintained as a separate midpoint matching layer.
+**Midpoint Peg Order:** An order whose price continuously tracks the current mid price (the average of the best bid and best ask). Executes only when a counterparty arrives whose order is also willing to trade at the midpoint. The mid is a *better* price for both parties than the quoted bid or ask (the buyer pays less than the ask, the seller receives more than the bid); the spread is shared rather than fully paid. Provides price improvement at the cost of uncertain execution timing: there is no guarantee a counterparty will appear. Common in dark pools; also supported on IEX on the lit market. Never competes in the regular price-time priority queue; it is maintained as a separate midpoint matching layer.
 
 **Mixed Lot:** An order or execution for more than one round lot that is not a whole multiple of it, for example 150 shares where the round lot is 100: one round lot plus an odd-lot remainder. See *Odd Lot*, *Round Lot*.
 
@@ -430,11 +430,11 @@ as a positive number  P&L ledger.
 
 **NBBO (National Best Bid and Offer):** The best available bid and ask prices aggregated across all US exchanges, as required by Regulation NMS. Brokers must offer clients execution at or better than the NBBO.
 
-**NAV (Net Asset Value):** The total value of a fund's holdings divided by the number of shares outstanding. For mutual funds, NAV is computed daily using the official **closing price** of each holding, one reason the closing price matters so much.
+**NAV (Net Asset Value):** The total value of a fund's holdings divided by the number of shares outstanding. For mutual funds, NAV is computed daily using the official **closing price** of each holding; this is one reason the closing price matters so much.
 
 **Netting (Multilateral):** Offsetting all of a participant's buys and sells in a security against the CCP, so that only the net quantity and net cash are settled. The NSCC's Continuous Net Settlement (CNS) system nets away about 98% of the value of the trades it clears.
 
-**Notional (Value):** The total value of the assets a trade or position refers to, quantity × price × multiplier. A futures position with a small margin deposit can have a very large notional value.
+**Notional (Value):** The total value of the assets a trade or position refers to: quantity × price × multiplier. A futures position with a small margin deposit can have a very large notional value.
 
 **Novation:** The legal process by which a CCP replaces the original buyer-seller relationship: the CCP becomes buyer to the seller and seller to the buyer, eliminating bilateral counterparty risk.
 
@@ -449,7 +449,7 @@ as a positive number  P&L ledger.
 
 **OCO (One-Cancels-Other):** Two linked orders where filling either automatically cancels the other.
 
-**OHLCV:** Open, High, Low, Close, Volume, the five standard summary statistics recorded for each trading session (or any time period). Open: the first traded price. High: the highest traded price. Low: the lowest traded price. Close: the last traded price (the official closing price in a closing auction). Volume: total shares traded. OHLCV data forms the basis of almost all price charts and historical market analysis.
+**OHLCV:** Open, High, Low, Close, Volume: the five standard summary statistics recorded for each trading session (or any time period). Open: the first traded price. High: the highest traded price. Low: the lowest traded price. Close: the last traded price (the official closing price in a closing auction). Volume: total shares traded. OHLCV data forms the basis of almost all price charts and historical market analysis.
 
 **Open Outcry:** The historical method of trading on exchange floors, where traders shouted bids and asks and used hand signals in a sunken circular area called a pit. Largely replaced by electronic trading.
 
@@ -457,7 +457,7 @@ as a positive number  P&L ledger.
 
 **Order:** An instruction to buy or sell a quantity of an instrument at a specified price or better.
 
-**Order Book:** The central data structure of a matching engine, all resting buy and sell orders for a symbol, organised by price.
+**Order Book:** The central data structure of a matching engine: all resting buy and sell orders for a symbol, organised by price.
 
 **Order ID:** A unique identifier assigned to each order upon submission. Must be unique across the entire system.
 
@@ -486,7 +486,7 @@ as a positive number  P&L ledger.
 
 **Post-Only Order:** A limit order that must rest in the book. If it would trade immediately on arrival it is rejected (or, on some venues, repriced one tick away). Used by market makers to make sure they earn the maker rebate rather than pay the taker fee.
 
-**Pre-Trade Risk Controls:** Checks applied to orders before they reach the matching engine, quantity limits, notional limits, fat-finger filters, credit checks, and rate limiting. The gateway is typically the enforcement layer.
+**Pre-Trade Risk Controls:** Checks applied to orders before they reach the matching engine: quantity limits, notional limits, fat-finger filters, credit checks, and rate limiting. The gateway is typically the enforcement layer.
 
 **PRE_OPEN:**  Session phase before the opening auction.  Orders are accepted and rest on the book, but no matching occurs.
 
@@ -521,11 +521,11 @@ as a positive number  P&L ledger.
 
 ## Q {#glossary-q}
 
-**Quote:** A two-sided order submitted by a market maker containing both a bid (buy) and an ask (sell) simultaneously. Unlike a regular order, the two legs are linked, what happens to one (a fill, a cancellation) triggers a defined response on the other according to the quote refresh policy.
+**Quote:** A two-sided order submitted by a market maker containing both a bid (buy) and an ask (sell) simultaneously. Unlike a regular order, the two legs are linked: what happens to one (a fill, a cancellation) triggers a defined response on the other according to the quote refresh policy.
 
 **Quote Leg:** One side (bid or ask) of a two-sided market maker quote. Filling one leg triggers the quote refresh policy for the other leg.
 
-**Quote Refresh Policy:** The rule governing what happens to the surviving leg of a two-sided quote when the other leg is filled. Three main variants: (1) cancel both sides immediately, the most conservative, used by Eurex-style inactivation; (2) cancel only the filled side, leave the other active; (3) leave both active. The choice reflects the market maker's balance between speed of re-entry and risk of holding stale inventory.
+**Quote Refresh Policy:** The rule governing what happens to the surviving leg of a two-sided quote when the other leg is filled. Three main variants: (1) cancel both sides immediately (the most conservative, used by Eurex-style inactivation); (2) cancel only the filled side, leave the other active; (3) leave both active. The choice reflects the market maker's balance between speed of re-entry and risk of holding stale inventory.
 
 **Quote Stuffing:** A market manipulation practice where a participant rapidly submits and cancels a very large number of orders to consume exchange bandwidth, slow down competitors' systems, and create artificial confusion in market data. A form of denial-of-service abuse in electronic markets.
 
@@ -542,7 +542,7 @@ as a positive number  P&L ledger.
 position. Once realized, it cannot be reversed by subsequent price moves.
 
 
-**Reference Data / Instrument Master:** The configuration data describing a tradeable instrument, tick size, price scale, session schedule, contract multiplier, trading status, expiry date, position limits. Read by every exchange component; an error propagates system-wide. Treat it with the same rigour as code: version-controlled, tested, applied atomically.
+**Reference Data / Instrument Master:** The configuration data describing a tradeable instrument: tick size, price scale, session schedule, contract multiplier, trading status, expiry date, position limits. Read by every exchange component; an error propagates system-wide. Treat it with the same rigour as code: version-controlled, tested, applied atomically.
 
 **Regulation NMS:** A US Securities and Exchange Commission regulation (adopted 2005) whose Order Protection Rule prohibits trading venues from executing orders at prices worse than the best displayed, immediately accessible quotes on other venues (no "trade-throughs"). It also contains the access-fee cap (Rule 610) and the sub-penny rule (Rule 612). A primary driver of US market fragmentation.
 
@@ -571,7 +571,7 @@ position. Once realized, it cannot be reversed by subsequent price moves.
 
 **Secondary Site / Backup Site:** A standby data centre that can take over exchange operation if the primary site fails.
 
-**Securities Lending / Stock Borrow:** The temporary transfer of securities from a lender (typically a long-term investor or custodian) to a borrower (typically a short seller) in exchange for collateral and a lending fee (borrow rate). Short sellers must borrow shares before selling short. The lender retains economic ownership (receives manufactured dividends and can recall the shares) but transfers legal title temporarily. Recall risk, the lender demanding shares back at an inconvenient time, is a key risk for short sellers.
+**Securities Lending / Stock Borrow:** The temporary transfer of securities from a lender (typically a long-term investor or custodian) to a borrower (typically a short seller) in exchange for collateral and a lending fee (borrow rate). Short sellers must borrow shares before selling short. The lender retains economic ownership (receives manufactured dividends and can recall the shares) but transfers legal title temporarily. Recall risk (the lender demanding shares back at an inconvenient time) is a key risk for short sellers.
 
 **S-1 (Form S-1):** The registration statement a US company files with the SEC under the Securities Act of 1933 before an IPO. It contains the prospectus, audited financials, risk factors and the *use of proceeds*. Foreign issuers use the equivalent Form F-1.
 
@@ -617,7 +617,7 @@ orders in thin books experience more slippage.
 
 **State Machine:** A formal model consisting of a finite set of states and explicit rules about which transitions between states are allowed.
 
-**Static Price Collar (Fat-Finger Filter):** A pre-trade risk control that rejects any order whose submitted price deviates more than a configured percentage from the last official close price. Designed to catch obvious fat-finger errors, an order at $15.00 on a stock trading at $150.00 is almost certainly a decimal error. Because the reference is the previous close, the static collar is stable throughout the trading day. Contrast with *Dynamic Price Collar*, which tracks the most recent trade instead.
+**Static Price Collar (Fat-Finger Filter):** A pre-trade risk control that rejects any order whose submitted price deviates more than a configured percentage from the last official close price. Designed to catch obvious fat-finger errors: an order at $15.00 on a stock trading at $150.00 is almost certainly a decimal error. Because the reference is the previous close, the static collar is stable throughout the trading day. Contrast with *Dynamic Price Collar*, which tracks the most recent trade instead.
 
 **Stop Order:** A conditional order that is dormant until the market price reaches the stop price, then converts to another order type.
 
@@ -627,7 +627,7 @@ orders in thin books experience more slippage.
 
 **Stop-Loss:** A sell stop order used to automatically exit a losing long position if the price falls to a specified level.
 
-**Surplus:** The absolute difference between cumulative buy and sell quantity at the equilibrium price, the quantity that cannot be matched.
+**Surplus:** The absolute difference between cumulative buy and sell quantity at the equilibrium price: the quantity that cannot be matched.
 
 **Strip:** The full set of listed delivery months of one futures contract (January, February, March, and so on), and by extension the calendar spreads between them.
 
@@ -644,7 +644,7 @@ orders in thin books experience more slippage.
 
 **Tick Count / Tick-Based Price:** A price represented as an integer number of minimum increments, rather than a decimal. Tick counts are exact; floating-point decimals are not.
 
-**Tick Size:** The value of one tick, the minimum price increment for an instrument.
+**Tick Size:** The value of one tick: the minimum price increment for an instrument.
 
 **Tick Size Pilot Program:** A US SEC study (October 2016 – September 2018) that widened the tick size to five cents for roughly 1,200 small-capitalisation stocks to test whether coarser ticks improve market-making economics and liquidity for thinly traded names. Results were mixed: quoted spreads and costs for small trades rose, displayed size at the best prices rose sharply, but the hoped-for improvement in overall liquidity and capital formation did not appear, and no permanent wider-tick regime was adopted. See *Tick Sizes and Fractional Ticks*, Part II.
 
@@ -692,18 +692,18 @@ realized P&L when the position is closed.
 
 **Venture Capital (VC):** Private investment firms that provide funding to early-stage companies in exchange for equity stakes, before those companies are large enough to go public.
 
-**VIX (Volatility Index):** A real-time index calculated by Cboe from the prices of S&P 500 options, representing the market's expectation of 30-day price volatility in the S&P 500. Commonly called the "fear gauge", when markets are uncertain or falling sharply, participants buy put options for protection, driving up option prices and therefore the VIX. Values above 30 typically indicate high market stress; values below 20 indicate relative calm. Derivatives on the VIX itself trade on Cboe.
+**VIX (Volatility Index):** A real-time index calculated by Cboe from the prices of S&P 500 options, representing the market's expectation of 30-day price volatility in the S&P 500. Commonly called the "fear gauge": when markets are uncertain or falling sharply, participants buy put options for protection, driving up option prices and therefore the VIX. Values above 30 typically indicate high market stress; values below 20 indicate relative calm. Derivatives on the VIX itself trade on Cboe.
 
-**VWAP (Volume-Weighted Average Price):** An average price weighted by the quantity traded at each price. Applied to a participant's own fills it gives the position's average cost, the entry price for P&L; applied to all trades in an instrument over a period it is the market VWAP, the standard execution benchmark.
+**VWAP (Volume-Weighted Average Price):** An average price weighted by the quantity traded at each price. Applied to a participant's own fills it gives the position's average cost (the entry price for P&L); applied to all trades in an instrument over a period it is the market VWAP (the standard execution benchmark).
 $\text{VWAP} = \frac{\sum(\text{price}_i \times \text{qty}_i)}{\sum \text{qty}_i}$
 
 
-**VWAP Algorithm:** An execution algorithm that slices a large order and executes it throughout the day in proportion to expected trading volume, more during high-volume periods (open, close) and less during low-volume periods (mid-day). The goal is to achieve an average execution price close to or better than the day's volume-weighted average price. The most widely used institutional execution benchmark. Distinct from *VWAP (Volume-Weighted Average Price)*, which is a measurement; the VWAP algorithm is the execution strategy aimed at matching that measurement.
+**VWAP Algorithm:** An execution algorithm that slices a large order and executes it throughout the day in proportion to expected trading volume: more during high-volume periods (open, close) and less during low-volume periods (mid-day). The goal is to achieve an average execution price close to or better than the day's volume-weighted average price. The most widely used institutional execution benchmark. Distinct from *VWAP (Volume-Weighted Average Price)*, which is a measurement; the VWAP algorithm is the execution strategy aimed at matching that measurement.
 
 
 ## W {#glossary-w}
 
-**Wash Trading / Wash Trade:** A transaction where the same participant is on both sides, generating artificial trading volume with no real change of ownership. Illegal in all major jurisdictions under market manipulation regulations (the EU's Market Abuse Regulation, Section 9(a)(1) of the US Securities Exchange Act, the Commodity Exchange Act for futures, and others). Not to be confused with a *wash sale*, a US tax term for selling at a loss and buying back within 30 days. Sometimes performed accidentally, see *Self-Match Prevention (SMP)*, but when deliberate, it is a form of market abuse used to inflate trading volume figures or create false impressions of liquidity.
+**Wash Trading / Wash Trade:** A transaction where the same participant is on both sides, generating artificial trading volume with no real change of ownership. Illegal in all major jurisdictions under market manipulation regulations (the EU's Market Abuse Regulation, Section 9(a)(1) of the US Securities Exchange Act, the Commodity Exchange Act for futures, and others). Not to be confused with a *wash sale*, a US tax term for selling at a loss and buying back within 30 days. Sometimes performed accidentally (see *Self-Match Prevention (SMP)*), but when deliberate, it is a form of market abuse used to inflate trading volume figures or create false impressions of liquidity.
 
 **Write-Ahead Log (WAL):** A persistent, append-only log of all input messages to the matching engine, also called an input journal. Each input is made durable (forced to disk or received by a replica) before the engine releases any output it causes; used for recovery and replay. The source of truth from which all derived state (the in-memory order book) can be reconstructed.
 

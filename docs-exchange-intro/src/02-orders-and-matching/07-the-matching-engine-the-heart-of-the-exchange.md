@@ -44,7 +44,7 @@ flowchart TD
     C -->|No| H --> K --> A
 ```
 
-## The Sweep
+## The sweep
 
 When an aggressive order arrives and begins filling against the resting book, this process is called **sweeping** the book. The aggressive order works through price levels one by one, from best to worst, until either it is fully filled or it reaches its limit price (or the book runs out of orders).
 
@@ -55,29 +55,29 @@ For example, a market buy order for 5,000 shares arrives:
 - Takes 300 shares at $150.50.
 - Fully filled. Total cost: a weighted average of these prices.
 
-The price impact of sweeping through multiple levels is called **slippage** or **market impact**, the large order moved the effective price away from the initial best ask.
+The price impact of sweeping through multiple levels is called **slippage** or **market impact**: the large order moved the effective price away from the initial best ask.
 
-## Single-Threaded by Design
+## Single-threaded by design
 
-Perhaps counterintuitively, most matching engines are **single-threaded**, they process orders one at a time, in strict sequence, with no parallel processing of orders. This is not a performance limitation; it is a deliberate design choice.
+Perhaps counterintuitively, most matching engines are **single-threaded**: they process orders one at a time, in strict sequence, with no parallel processing of orders. This is a deliberate design choice.
 
 The order book is a shared, stateful data structure. If two threads tried to modify it simultaneously, you would need complex locking mechanisms to prevent corruption, and you might still end up with non-deterministic outcomes. In a system where fairness and determinism are legally required, this is unacceptable.
 
 By processing orders in a single thread, the engine guarantees that the outcome is perfectly deterministic: given the same sequence of orders, the same sequence of trades will always result.
 
-> **Key idea:** Single-threaded design is a feature, not a limitation. It makes the matching engine auditable, replayable, and legally defensible. Performance comes from algorithmic efficiency, not from parallelism inside a book. (Parallelism *across* books, giving different symbols to different threads or machines, is fine, because the books never interact.)
+> **Key idea:** Single-threaded design is deliberate. It makes the matching engine auditable, replayable, and legally defensible. Performance comes from algorithmic efficiency, not from parallelism inside a book. (Parallelism *across* books, giving different symbols to different threads or machines, is fine, because the books never interact.)
 
 The performance requirement is achieved through algorithmic efficiency (correct data structures, avoiding unnecessary computation) rather than parallelism. The world's fastest matching engines process an order in a few microseconds or less. For scale: in 2025 CME Group's venues traded a record average of 28.1 million *contracts* per day [CME Group press release, 5 January 2026], and the number of *messages* (new orders, modifications, cancellations) behind those trades is far larger still, because most orders are cancelled or modified without ever trading. Major equity exchanges typically acknowledge an order within tens of microseconds, and the fastest co-located trading firms, often using FPGA hardware, can react to a market data update with an order in well under a microsecond. These numbers drive the entire hardware and architecture design: no garbage-collection pauses, no dynamic memory allocation in the critical path, no operating system calls that can introduce variable latency. (Some well-known engines are written in Java, a garbage-collected language; they get away with it by never creating garbage on the hot path in the first place.)
 
 ## One book per symbol
 
-The matching engine maintains one order book per tradeable symbol. AAPL trades in one book, MSFT in another. These books are entirely independent, an order in the AAPL book cannot interact directly with an order in the MSFT book (combo orders handle cross-symbol interaction at a higher level).
+The matching engine maintains one order book per tradeable symbol. AAPL trades in one book, MSFT in another. These books are entirely independent: an order in the AAPL book cannot interact directly with an order in the MSFT book (combo orders handle cross-symbol interaction at a higher level).
 
-Conceptually, one logical order book per symbol is the correct mental model. In production systems, the implementation may be distributed differently, books may be sharded across cores, replicated for high availability, or partitioned by instrument group across multiple machines, but the logical behaviour is identical: each symbol has its own independent price-time priority queue.
+Conceptually, one logical order book per symbol is the correct mental model. In production systems, the implementation may be distributed differently (books may be sharded across cores, replicated for high availability, or partitioned by instrument group across multiple machines), but the logical behaviour is identical: each symbol has its own independent price-time priority queue.
 
 **Where symbol independence breaks down:** Several order types and matching mechanisms require coordination *across* symbols, and developers should not over-generalise the "symbols are independent" rule:
 
-- **Spread orders and calendar spreads** (CME): a single order to buy a March futures contract and sell a June contract simultaneously. The exchange must evaluate both legs together, filling only one is leg risk.
+- **Spread orders and calendar spreads** (CME): a single order to buy a March futures contract and sell a June contract simultaneously. The exchange must evaluate both legs together; filling only one is leg risk.
 
 - **Implied matching** (derivatives markets): if there is a resting spread order to buy March and sell June, and a resting outright order to sell March, the two together are a synthetic offer to sell June, and the exchange can publish it as an *implied* order in the June book and fill an incoming June buyer against both of them at once. CME Globex implements implied matching across many contract months. This topic gets two full chapters at the end of this Part.
 
@@ -89,7 +89,7 @@ For exchange system developers, this means the "separate process per symbol" arc
 
 ## The role of data structures
 
-*The Order Book* chapter already walked through one concrete design in detail; this section steps back to the general picture. The order book needs to answer one question extremely fast: "What is the best available price right now?" Priority queues and heap-like structures are conceptually useful for understanding this, a heap gives O(1) access to the minimum or maximum element, and O(log n) insertion and deletion, which suits the matching engine's primary operations well.
+*The Order Book* chapter already walked through one concrete design in detail; this section steps back to the general picture. The order book needs to answer one question extremely fast: "What is the best available price right now?" Priority queues and heap-like structures are conceptually useful for understanding this: a heap gives O(1) access to the minimum or maximum element, and O(log n) insertion and deletion, which suits the matching engine's primary operations well.
 
 Production exchange engines, however, often use more specialised data structures optimised for FIFO ordering within price levels, cache locality, and deterministic latency: balanced trees, skip lists, or intrusive linked lists indexed by price level are common. The conceptual model of "best price always accessible in O(1)" is correct regardless of the underlying structure; the heap is a pedagogically useful approximation of what these structures achieve.
 

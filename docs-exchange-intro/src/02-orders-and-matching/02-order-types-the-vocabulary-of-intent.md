@@ -2,7 +2,7 @@
 
 The type of an order describes the conditions under which it should execute. Understanding order types is fundamental to understanding exchange system code, because the matching engine has different logic for each type.
 
-## Limit Orders
+## Limit orders
 
 A **limit order** says: "I am willing to trade at this price or better, but no worse."
 
@@ -15,7 +15,7 @@ Limit orders are by far the most common order type in most markets.
 
 ### You trade at the resting order's price
 
-An important and often surprising behaviour in the continuous limit order book used in this book: **an incoming limit order that crosses an ordinary resting limit order trades at the resting order's price, not at its own limit price**. An auction works differently: it sets a single clearing price for the orders it matches.
+An often surprising behaviour in the continuous limit order book used in this book: **an incoming limit order that crosses an ordinary resting limit order trades at the resting order's price, not at its own limit price**. An auction works differently: it sets a single clearing price for the orders it matches.
 
 Example: the best ask is $150.30 (someone is selling at $150.30). You submit a buy limit order at $150.40. Your order says "I am willing to pay up to $150.40", but since the best available seller is only asking $150.30, you trade at $150.30, $0.10 per share better than your limit. Your limit of $150.40 was the *worst* price you were willing to accept, not the target.
 
@@ -26,13 +26,13 @@ This applies in both directions:
 
 The limit price is a *floor* for sellers and a *ceiling* for buyers. The actual execution price is set by the resting order, and it will always be at least as good as the limit.
 
-### Price Improvement
+### Price improvement
 
 Traders sometimes loosely call that $0.10 "improvement over the limit", but in the industry the term **price improvement** means something narrower: a fill at a better price than the best price publicly quoted at that moment. If the best displayed ask across the market is $150.30 and your buy order fills at $150.28, you received $0.02 of price improvement. This happens when your order meets hidden liquidity inside the spread, for example a midpoint order (described later in this chapter), or a market maker who chooses to fill you at a better price than its public quote.
 
 Price improvement matters for execution quality analysis. In the US, SEC Rule 605 requires covered firms to publish monthly execution-quality statistics, including measures of price improvement relative to the **national best bid and offer** (NBBO). The NBBO is the consolidated best eligible displayed bid and offer, not necessarily the best price at the venue that executes the order.
 
-## Market Orders
+## Market orders
 
 A **market order** says: "Trade now at the best available prices." The participant sets no limit price, though the venue may apply price protections of its own. In continuous trading, the order takes eligible resting liquidity, starting at the best available price.
 
@@ -44,18 +44,18 @@ The **Flash Crash** of 6 May 2010 shows how extreme the result can be when liqui
 
 Because they have no price to wait at, market orders cannot rest in the book. On most equity venues, any part that cannot immediately fill (for example, because there are no sellers at all) is cancelled. Some futures venues instead protect the market order with a price limit: CME Globex, for example, converts market orders into limit orders at a "protection" price a set distance from the best price, and any unfilled remainder rests at that limit.
 
-## Stop Orders
+## Stop orders
 
 A **stop order** sits dormant until its price reference reaches or passes a specified trigger level (the **stop price**). The trigger reference is part of the venue or broker's rule: it may be the last trade or, for a quote-triggered variant, a specified bid or offer. When triggered, the order becomes eligible for execution under its resulting order type. The stop price is a trigger, not a promised execution price.
 
 - A **stop-loss order** is a sell stop: "If the price falls to $145, automatically sell for me." Used by investors to automatically exit a losing position and limit further losses.
-- A **buy stop** triggers when the price rises to the stop price. Used to enter a position on upward momentum: "If the stock breaks above $155, buy it, that confirms the uptrend."
+- A **buy stop** triggers when the price rises to the stop price. Used to enter a position on upward momentum: "If the stock breaks above $155, buy it; that confirms the uptrend."
 
-Stop orders do not sit in the regular bid/ask book, they are held in a separate dormant queue and injected into the book only when triggered. Not every exchange supports stop orders natively: some exchanges handle stops internally as described here; others leave stop order logic to brokers or client-side systems, sending only the resulting limit or market order to the exchange once the trigger is reached. The exchange system you are building handles stops natively, this is a deliberate design choice.
+Stop orders do not sit in the regular bid/ask book; they are held in a separate dormant queue and injected into the book only when triggered. Not every exchange supports stop orders natively: some exchanges handle stops internally as described here; others leave stop order logic to brokers or client-side systems, sending only the resulting limit or market order to the exchange once the trigger is reached. The exchange system you are building handles stops natively; this is a deliberate design choice.
 
 A triggered stop trades, and its trade can trigger the next stop. Such a **stop cascade** looks simple, but it interacts with circuit breakers and reopening auctions in ways that are hard to foresee: the order in which the engine runs the triggered stops can decide which trades happen at all. The last chapter of Part III, *When Simple Rules Collide, Anatomy of a Stop Avalanche*, follows one such cascade millisecond by millisecond, once the auctions and risk controls it depends on have been introduced.
 
-## Stop-Limit Orders
+## Stop-limit orders
 
 A **stop-limit order** is a stop order that, when triggered, converts to a **limit order** rather than a market order. This gives the trader price protection but introduces the risk of non-execution.
 
@@ -75,13 +75,13 @@ The mechanism that advances the stop in the favourable direction is called the *
 
 ## How a trailing stop actually executes
 
-This is a point of frequent confusion, so it deserves careful explanation.
+This point often causes confusion.
 
 **The trailing stop is not a resting sell order in the book.** In this example, the exchange holds the order outside the active book and uses the last trade price as the trigger reference. The order does not compete with other sell orders or queue behind them. It waits for the trigger.
 
 The question "how can a trailing stop ever execute if there is always a better sell order in the book?" contains a false premise: the trailing stop is not *in* the book. Other sellers at higher prices are irrelevant to it.
 
-**What happens when the stop triggers.** When the last traded price falls to or below the stop price, the trailing stop converts into a **market sell order** and is injected into the book. A market sell order goes directly to the *buy side*, it matches against the best available bid. Other sell orders are completely irrelevant at this point. The market sell does not queue behind limit sells; it sweeps across to the buyers.
+**What happens when the stop triggers.** When the last traded price falls to or below the stop price, the trailing stop converts into a **market sell order** and is injected into the book. A market sell order goes directly to the *buy side*: it matches against the best available bid. Other sell orders are completely irrelevant at this point. The market sell does not queue behind limit sells; it sweeps across to the buyers.
 
 To make this concrete with the example above: the stop price has ratcheted up to $165. The price starts falling. At $165.50, nothing. At $165.01, nothing. At $165.00, the stop triggers. A market sell order is born and immediately matches against whatever buyer is sitting at the top of the bid queue. If the best bid is $164.95, the fill occurs at $164.95. The trailing stop has executed.
 
@@ -91,7 +91,7 @@ To make this concrete with the example above: the stop price has ratcheted up to
 
 Trailing stop logic may run at the exchange, at the broker, or in the trading application. The ratchet is the common idea; the reference price and the order sent on trigger depend on the implementation. A trailing stop-limit, for instance, releases a limit order rather than a market order.
 
-## Iceberg Orders
+## Iceberg orders
 
 An **iceberg order** (also called a **reserve order**) is a large order that conceals most of its size. (A **hidden order**, which many venues also offer, goes one step further and shows nothing at all.) It shows only a small visible portion, the **peak** or **tip**, to other participants. When the visible portion is consumed by fills, the order automatically replenishes from its hidden reserve, showing a new peak.
 
@@ -154,7 +154,7 @@ Midpoint pegs can suit an institutional investor with a large order who can wait
 
 **The trade-offs.**
 
-The critical limitation is that **there is no guarantee of execution**. A midpoint peg buy will only fill if a seller willing to trade at the midpoint appears. In a liquid market this may happen quickly. In a thin or one-sided market the order may wait indefinitely. If the market moves strongly against you while you wait, the price rises while you hold a midpoint peg buy, the opportunity to buy at the original mid price may have passed by the time a counterparty appears. The participant must accept that improved price comes at the cost of execution certainty.
+The critical limitation is that **there is no guarantee of execution**. A midpoint peg buy will only fill if a seller willing to trade at the midpoint appears. In a liquid market this may happen quickly. In a thin or one-sided market the order may wait indefinitely. If the market moves strongly against you while you wait (the price rises while you hold a midpoint peg buy), the opportunity to buy at the original mid price may have passed by the time a counterparty appears. The participant must accept that improved price comes at the cost of execution certainty.
 
 The mid price itself moves. An institution submitting a midpoint buy when the mid is $150.325 may find the mid has moved to $150.50 by the time a seller appears. If the buyer set a limit of $150.40, it cannot pay $150.50. The peg supplies a moving reference; the limit, if supplied, still sets the worst acceptable price.
 
@@ -168,7 +168,7 @@ On IEX (a lit exchange), a non-displayed midpoint peg can match an incoming orde
 
 The matching engine needs an authoritative reference quote and must update the effective peg when that reference changes, even if the local book has not moved. For a midpoint match it must check the venue's priority and eligibility rules, including the orders' limits and what happens when the reference market is one-sided, locked or crossed. A separate priority queue is one implementation, not a requirement. Compute the midpoint as (best_bid + best_ask) / 2 using the reference quote, and apply the venue's execution-price rules: the exact midpoint can be a valid fill price even when it is not a valid quoted price. The *Tick Sizes and Fractional Ticks* chapter works through the arithmetic.
 
-## Post-Only Orders
+## Post-only orders
 
 A **post-only order** is a limit order with an extra instruction to add liquidity rather than take it on arrival. On a venue with strict post-only behaviour, a marketable order is rejected, cancelled or repriced to rest, depending on the venue's rules. Market makers use it to control how they interact with the book. Whether a subsequent fill earns a rebate or incurs a fee depends on the venue's fee schedule; merely resting earns nothing.
 
@@ -185,13 +185,13 @@ Suppose the linkage cancels on the first fill. If A sells shares at $215, B is c
 
 OCO links are often maintained by the broker or trading front end. If both orders are live and the broker sends a cancellation only after learning about the first fill, the other can fill before that cancellation takes effect. A matching engine that applies the fill and the cancellation atomically can prevent that race for orders it controls.
 
-## Combo Orders
+## Combo orders
 
 A **combo order** (also called a **spread order** or **strategy order**) is a single instruction to simultaneously execute orders in multiple instruments. Each component is called a **leg**. [12]
 
 Example: A **pairs trade**, buy 100 shares of AAPL and sell 50 shares of MSFT. The trader is betting that AAPL will outperform MSFT. The two positions may offset some broad market risk, but a share ratio alone does not make the trade market-neutral. Whether both legs can be submitted as a single exchange order depends on the venue.
 
-Combo orders are critical in derivatives markets. On CME, a futures trader might simultaneously buy a March contract and sell a June contract on the same underlying, a **calendar spread**. Eurex offers a rich set of combination strategies for options. (A **call** is an option to buy, a **put** is an option to sell, and the **strike** is the fixed price written into the option.) Popular combinations include straddles (buy a call and buy a put at the same strike), strangles (buy a call and buy a put at different strikes), and butterflies (buy one option at a low strike, sell two at a middle strike and buy one at a high strike).
+Combo orders are critical in derivatives markets. On CME, a futures trader might simultaneously buy a March contract and sell a June contract on the same underlying, a **calendar spread**. Eurex offers many combination strategies for options. (A **call** is an option to buy, a **put** is an option to sell, and the **strike** is the fixed price written into the option.) Popular combinations include straddles (buy a call and buy a put at the same strike), strangles (buy a call and buy a put at different strikes), and butterflies (buy one option at a low strike, sell two at a middle strike and buy one at a high strike).
 
 The execution challenge is **leg risk**: if one leg fills and the other does not, the trader is left with an unintended position. In a native strategy that matches atomically, every filled strategy unit includes all its legs in the specified ratio. An order for ten strategy units can fill only three, but those three are complete combinations. A broker or application that sends the legs as separate orders cannot promise the same result: one leg can fill while the other is still waiting.
 
