@@ -318,7 +318,9 @@ compressed, into one zstd stream, `audit-D.log.zst`, with the same checks,
 and only then deletes the parts. A crash at any point leaves the parts, or
 the archive and the parts, never neither; the next run finishes the job.
 `zstdcat audit-2026-10-24.log.zst | grep …` works, since the archive is the
-day's log byte for byte.
+day's log byte for byte. The part closed at midnight belongs to a closed day,
+so it is not compressed on its own: it stays plain until the day's archive,
+which reads it directly, replaces it together with the other parts.
 
 A 100-trader AI simulation at real speed wrote 7.9 GB in its first two hours
 of trading (about 170 MB a minute after the open, 35 MB a minute two hours

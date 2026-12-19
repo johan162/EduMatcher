@@ -558,7 +558,8 @@ threads, load about 5 during the open.
   `audit/service/jobs.py:136` (`PRAGMA journal_mode=WAL`): the three api-gwy
   instances create the audit-GUI `jobs.db` at the same moment, and switching
   a new database to WAL does not wait out the connection's busy timeout.
-  EM_RESTART_DEAD restarted it within a minute. For the maintainer to place.
+  EM_RESTART_DEAD restarted it within a minute. Placed as L048 in
+  `EduMatcher-For-Later-ToDo.md` (2026-12-19).
 
 Docs: the operator book's "Day parts and archives" (rewritten: compressed
 parts, measured figures, the free-space rule after PC3, the new refusals,

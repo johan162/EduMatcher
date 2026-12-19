@@ -153,6 +153,7 @@ way.
 | L045 | 2026-11-23 | deployment (container stop) | `stop_grace_period` is 30 s (60 s for ai-sim) while `pm-opctl-cli stop` may wait up to four 15 s waves; a slow engine stop is SIGKILLed by Docker before the recorders' wave (pm-opctl review 2026-11 §9) | Low | Fixed 2026-11-24 (`stop --timeout`, entrypoint budget 60 s, grace 70 s) |
 | L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x) |
 | L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Open |
+| L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Open |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2081,3 +2082,23 @@ the uplink's error path.
 `writeFallback`, count it, and write the record to stderr instead; one test
 per copy, or move the package to one shared workspace.
 
+
+## L048 — Concurrent first creation of the audit-GUI job store
+
+**Found:** 2026-12-18, the PC6 run of the audit part compression plan
+(`EduMatcher-Audit-Part-Compression.md` §5, L7).
+
+**Finding.** At container start `api-desk-gwy` died once with
+`sqlite3.OperationalError: database is locked`, raised by
+`conn.execute("PRAGMA journal_mode=WAL")` in `JobStore.__init__`
+(`src/edumatcher/audit/service/jobs.py:136`). The three api-gwy instances of
+the ai-sim profile create the same `jobs.db` at the same moment. The
+connection has `timeout=30`, yet the error came at once, so the busy timeout
+did not cover the switch to WAL *(not reproduced; the mechanism is
+inferred)*. EM_RESTART_DEAD restarted the process within a minute. Not seen
+in the wp25, wp26 or wp27 soaks (0 lines in log.db).
+
+**Recommendation.** Reproduce with a test that starts several processes on a
+fresh path and constructs `JobStore` in each; if it fails, retry the
+`journal_mode` switch on `OperationalError` for a bounded time, or create the
+store once before the instances start.
