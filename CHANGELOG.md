@@ -1,3 +1,40 @@
+## [v0.93.0] - 2026-12-19
+
+Release Type: major
+
+### 📋 Summary
+This release compresses the audit trail during the day: `pm-audit` now
+compresses each day part to its own `.zst` as soon as it closes, instead of
+waiting for the day to close. In a two-hour real-speed run with 100 traders,
+the audit stayed under 0.9 GB on disk against 7.9 GB written.
+
+### ⚠️ Breaking Changes
+- Closed audit day parts no longer stay as plain `audit-YYYY-MM-DD.N.log` until midnight: a few seconds after a part closes it is replaced by a verified `audit-YYYY-MM-DD.N.log.zst`. Every EduMatcher reader handles both forms, but external scripts that read the plain part files during the day must also accept the `.zst` form. The part closed at midnight stays plain and goes straight into the day archive
+
+### ✨ Additions
+- Added part compression to `pm-audit`: when a part closes at `--max-file-mb`, its low-priority archiver child compresses it to `audit-D.N.log.zst`, checks the result by decompressing it, and only then deletes the plain part. A new metric, `audit.parts_compressed`, counts the parts it has compressed
+- Added part compression to `pm-audit-cli archive --pending`: it first compresses the closed parts of days it does not archive in that run, printing one line per part. A part that fails is reported as an ERROR and the others still run
+
+### 🚀 Improvements
+- Audit queries, day files, raw lines, snapshots and the trail verifier read a part in either plain or compressed form, and a part compressed after it was listed is read from its `.zst`
+- Day archives can be built from plain parts, compressed parts or a mix of both, and a source that cannot be decompressed now raises an `ArchiveError` that names the file instead of a bare decoding error
+- Rerun snapshots whose pinned plain part has since been compressed now read the `.zst` and check it against the pinned size and SHA-256
+- Reduced the order-event retention the `ai-sim` command passes to `pm-stats` from 2 days to 1, to reduce the disk space needed
+
+### 🐛 Bug Fixes
+- Fixed a race where pinning an audit snapshot failed if the archiver compressed a part between listing the trail and opening the part
+- Fixed a race in the Exchange Intro `cover-parts` build: each part cover is now its own Make target, and the front cover is rendered with Ghostscript
+
+### 📚 Documentation
+- Updated the audit-trail, persistence, closing-the-day, file-format and long-running chapters, and the `--max-file-mb` help text and `pm-help` entries, to describe part compression and its measured disk-space and CPU figures
+- Updated the stats-retention figures in the setup and long-running chapters
+
+### 🛠 Internal
+- Added the audit part-compression design (WP-PC1–PC6) with its measurements, and updated the zstd audit design
+- Made the soak forensics tool, `tools/verify_audit_trail.sh`, and the soak data-source notes handle compressed parts
+- Recorded the wp27 regression soak, which confirms part compression, and added audit criteria for the rc1 soak
+
+
 ## [v0.92.1] - 2026-12-18
 
 Release Type: patch
