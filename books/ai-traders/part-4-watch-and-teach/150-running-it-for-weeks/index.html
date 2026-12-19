@@ -8866,7 +8866,7 @@
 <td><code>latest</code> changes with every release; a restart would bring a different exchange</td>
 </tr>
 <tr>
-<td><strong>Free disk</strong>: at least 80 GB for the default 100 traders, more for 300</td>
+<td><strong>Free disk</strong>: at least 50 GB for the default 100 traders, more for 300</td>
 <td>See <a href="#what-grows">What grows</a> and <a href="#the-nightly-backup">The nightly backup</a></td>
 </tr>
 <tr>
@@ -8923,9 +8923,8 @@
 </tbody>
 </table>
 <h2 id="what-grows">What grows<a class="headerlink" href="#what-grows" title="Permanent link">&para;</a></h2>
-<p>The data directory grows during each trading day, shrinks at midnight when
-the day's audit trail is compressed, and stops growing after about a week,
-when the oldest records start to be deleted. What the <code>ai-sim</code> profile
+<p>The data directory grows during each trading day and stops growing after
+about a week, when the oldest records start to be deleted. What the <code>ai-sim</code> profile
 keeps:</p>
 <table>
 <thead>
@@ -8939,11 +8938,11 @@ keeps:</p>
 <tr>
 <td><code>audit.log</code>, <code>audit/</code></td>
 <td>7 days of archives</td>
-<td>Every bus message, written in 256 MB parts during the day: the biggest writer by far. At midnight the day's parts are compressed into one archive, about 13 to 1</td>
+<td>Every bus message, written in 256 MB parts during the day: the biggest writer by far. Each part is compressed, about 12 to 1, a few seconds after it closes, and at midnight the day's parts become one archive</td>
 </tr>
 <tr>
 <td><code>stats.db</code>, order events</td>
-<td>2 days; your students' own 7 days</td>
+<td>1 day; your students' own 7 days</td>
 <td>Most of <code>stats.db</code></td>
 </tr>
 <tr>
@@ -9005,15 +9004,15 @@ by about 88 MB a minute of continuous trading:</p>
 <tbody>
 <tr>
 <td><code>audit.log</code>, <code>audit/</code> parts</td>
-<td>75 MB</td>
-<td>29 GB, compressed at midnight to about 2.2 GB</td>
-<td>11 GB of archives (7 calendar days)</td>
+<td>75 MB written, 6 MB on disk</td>
+<td>29 GB written, about 2.4 GB on disk once its parts are compressed</td>
+<td>12 GB of archives (7 calendar days)</td>
 </tr>
 <tr>
 <td><code>stats.db</code> order events and their indexes</td>
 <td>13 MB</td>
 <td>5 GB</td>
-<td>10 GB (2 days)</td>
+<td>5 GB (1 day)</td>
 </tr>
 <tr>
 <td><code>stats.db</code> trades</td>
@@ -9029,14 +9028,20 @@ by about 88 MB a minute of continuous trading:</p>
 </tr>
 </tbody>
 </table>
-<p>So after a week the directory holds <strong>about 35 GB</strong> in the morning and
-<strong>about 65 GB</strong> on a weekday evening, until the day's audit parts are
-compressed at midnight. On top of that, the nightly backup briefly needs
-room for an uncompressed copy of <code>clearing.db</code> (below). Keep at least
-<strong>80 GB free</strong> for 100 traders and more for 300, and <strong>check the real figure
-after the first week</strong> with <code>du -sh data</code>. These rates are from one
-16-minute run, extrapolated; a whole week at real speed has not been
-measured. To use less disk, lower the swarm's <code>budget</code>
+<p>So after a week the directory holds <strong>about 30 GB</strong> in the morning and
+<strong>about 35 GB</strong> on a weekday evening. On top of that, the nightly backup
+briefly needs room for an uncompressed copy of <code>clearing.db</code> (below). Keep
+at least <strong>50 GB free</strong> for 100 traders and more for 300, and <strong>check the
+real figure after the first week</strong> with <code>du -sh data</code>. These rates are from
+one 16-minute run, extrapolated; a whole week at real speed has not been
+measured.</p>
+<p><strong>The audit at real speed.</strong> In a two-hour real-speed run of release 0.92.1
+with the default 100 traders, the audit wrote 7.9 GB and never held more
+than 0.9 GB on disk: the compressed parts, the active <code>audit.log</code> and, for
+about 6 seconds after each part closed, that one part uncompressed. It
+wrote about 170 MB a minute just after the open, falling to about 35 MB a
+minute two hours later, so the 29 GB of a whole day above is likely on the
+high side. To use less disk, lower the swarm's <code>budget</code>
 (<a href="../../part-2-how-it-works/060-tuning-the-traders/#the-swarm">Tuning the Traders</a>)
 or the audit's <code>--keep-days</code>.</p>
 <p><strong>Disk at a faster calendar.</strong> The exchange's work, and so the growth, is
@@ -9073,8 +9078,8 @@ databases are big:</p>
 <ul>
 <li><strong>Two days are kept</strong>, not the default seven (<code>--backup-keep-days 2</code>).</li>
 <li><strong><code>stats.db</code> is not backed up</strong> (<code>--backup-skip stats.db</code>). It is one of the
-  largest files here, about 17 GB after the first week, and most of it is order events that are
-  thrown away after two days anyway. What cannot be recreated is
+  largest files here, about 12 GB after the first week, and most of it is order events that are
+  thrown away after a day anyway. What cannot be recreated is
   <code>clearing.db</code> (the trades) and <code>eod.db</code> (the balances), and those are
   backed up.</li>
 </ul>
@@ -9095,7 +9100,7 @@ databases are big:</p>
 (<code>./edumatcher.sh shell pm-opctl-cli init</code> writes the file; see
 <a href="../../part-3-run-it/110-the-simulation-container/#your-own-traders-or-process-flags">Your own traders or process flags</a>).
 For example, add <code>--backup-skip clearing.db</code> to skip that backup as well, or
-remove <code>--backup-skip stats.db</code> to back up everything (and keep about 17 GB
+remove <code>--backup-skip stats.db</code> to back up everything (and keep about 12 GB
 more free).</p>
 <h2 id="backups">Backups<a class="headerlink" href="#backups" title="Permanent link">&para;</a></h2>
 <p>The whole state is the install's <code>data</code> directory. To copy it consistently,

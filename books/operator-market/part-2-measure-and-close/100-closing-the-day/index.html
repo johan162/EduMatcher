@@ -10648,10 +10648,11 @@ ready-made input. A minimal script that prints one draft message per trader
 <p>After the money work, <code>pm-eod</code> tidies up. All three steps are <strong>safe to
 repeat</strong> and report problems as warnings.</p>
 <h3 id="audit-the-audit-trail-safety-net"><code>audit</code>: the audit-trail safety net<a class="headerlink" href="#audit-the-audit-trail-safety-net" title="Permanent link">&para;</a></h3>
-<p><code>pm-audit</code> already compresses each audit-trail day into
-<code>audit/audit-&lt;date&gt;.log.zst</code> shortly after midnight. The <code>audit</code> step is a
-<strong>safety net</strong>: it compresses any earlier day that was missed (for instance
-because <code>pm-audit</code> was stopped over midnight). It never touches today's data.</p>
+<p><code>pm-audit</code> already compresses each audit-trail part as it closes, and joins
+each day's parts into <code>audit/audit-&lt;date&gt;.log.zst</code> shortly after midnight.
+The <code>audit</code> step is a <strong>safety net</strong>: it archives any earlier day that was
+missed (for instance because <code>pm-audit</code> was stopped over midnight). It
+never touches today's data.</p>
 <p>The message <code>nothing pending</code> is the normal outcome. Note that the day that has
 <em>just</em> closed cannot be archived yet (a day is only archivable once it is over),
 so it is <code>pm-audit</code> that archives it after midnight.</p>

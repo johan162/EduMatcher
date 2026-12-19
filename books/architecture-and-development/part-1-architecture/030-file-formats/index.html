@@ -8820,11 +8820,15 @@ derived from retained audit logs and can be rebuilt.</p>
 kinds of file under the data directory: <code>audit.log</code>, the active file holding
 one trading day (midnight in <code>locale.session_timezone</code>, by each line's receive
 time); <code>audit/audit-YYYY-MM-DD.N.log</code>, closed parts of a day, numbered in write
-order and never renamed; and <code>audit/audit-YYYY-MM-DD.log.zst</code>, one zstd stream
-per archived day, the day's parts concatenated, so decompressing it yields the
-day's log byte for byte. The archive's frame header records the uncompressed
-size. Readers take the live trail (unarchived parts, then <code>audit.log</code>) by
-default and a day's archive by <code>--date</code> or by path.</p>
+order and never renumbered, each replaced within seconds by
+<code>audit-YYYY-MM-DD.N.log.zst</code>, its own zstd frame; and
+<code>audit/audit-YYYY-MM-DD.log.zst</code>, one zstd stream per archived day, the day's
+parts concatenated, so decompressing it yields the day's log byte for byte.
+Each frame header records the uncompressed size. Readers take the live trail
+(unarchived parts, plain or compressed, then <code>audit.log</code>) by default and a
+day's archive by <code>--date</code> or by path; when a part exists in both forms (a
+crash between the compressed copy's rename and the plain part's deletion),
+the plain one is read.</p>
 <p>Trading prices and notionals in the statistics and clearing stores use integer
 ticks and require the row's <code>tick_decimals</code> to convert to display currency.
 Index levels and some derived values are <code>REAL</code> values. Timestamps may be UTC

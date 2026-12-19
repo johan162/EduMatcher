@@ -9288,7 +9288,7 @@ dedicated query tool.</p>
 <tr>
 <td><code>audit.log</code>, <code>audit/</code></td>
 <td><code>pm-audit</code></td>
-<td>Continuously (buffered flush); <code>audit.log</code> holds today and is closed as <code>audit/audit-DATE.N.log</code> at midnight or 10 MB; each past day is compressed to <code>audit/audit-DATE.log.zst</code></td>
+<td>Continuously (buffered flush); <code>audit.log</code> holds today and is closed as <code>audit/audit-DATE.N.log</code> at midnight or 10 MB, then compressed to <code>audit-DATE.N.log.zst</code>; each past day becomes one <code>audit/audit-DATE.log.zst</code></td>
 <td>Full chronological trail of every message on the bus</td>
 <td><strong><code>pm-audit-cli</code></strong>: see <a href="../020-audit-trail/">Audit Trail</a></td>
 </tr>
@@ -9918,8 +9918,9 @@ bracket-delimited token on the same line, and the <code>[META]</code> section, w
 present, is a further bracketed token between the topic and the payload.</p>
 <p><strong>Day closing</strong>: <code>audit.log</code> holds one trading day (session timezone). At the
 date change, or at <code>--max-file-mb</code> (10 MB), it is closed as
-<code>audit/audit-YYYY-MM-DD.N.log</code>; nothing is deleted. Each closed day is
-compressed to one <code>audit/audit-YYYY-MM-DD.log.zst</code> (zstd, ≈ 13:1), and
+<code>audit/audit-YYYY-MM-DD.N.log</code>, and a few seconds later compressed to
+<code>audit/audit-YYYY-MM-DD.N.log.zst</code> (zstd, ≈ 12:1). Each closed day's parts are
+joined into one <code>audit/audit-YYYY-MM-DD.log.zst</code>, and
 <code>--keep-days N</code> deletes archives older than N days. See
 <a href="../020-audit-trail/#day-parts-and-archives">Audit Trail</a>.</p>
 <p><strong>Useful grep patterns</strong>:</p>

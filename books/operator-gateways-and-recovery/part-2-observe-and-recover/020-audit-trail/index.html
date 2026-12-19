@@ -9368,7 +9368,7 @@ appear on disk, not whether the subscription receives them.</p>
 <tr>
 <td><code>--max-file-mb MB</code></td>
 <td><code>10</code></td>
-<td>Close the audit log as a day part when it reaches this size: see <a href="#day-parts-and-archives">Day parts and archives</a></td>
+<td>Close the audit log as a day part when it reaches this size; the part is then compressed to its own <code>.zst</code>: see <a href="#day-parts-and-archives">Day parts and archives</a></td>
 </tr>
 <tr>
 <td><code>--keep-days N</code></td>
@@ -9612,39 +9612,62 @@ causality; the timestamp only establishes when <code>pm-audit</code> saw it.</p>
 <p><code>audit.log</code> always holds <strong>one trading day</strong>: the day is midnight to midnight
 in the exchange's <code>locale.session_timezone</code> (as in <code>pm-stats</code>), judged by each
 line's receive time. At the date change, or when it reaches <code>--max-file-mb</code>,
-<code>pm-audit</code> closes it as a numbered part of its day. Parts are never renamed
-again and <strong>nothing is ever deleted</strong> by the recorder:</p>
+<code>pm-audit</code> closes it as a numbered part of its day. A few seconds later the
+part is compressed to its own <code>.zst</code>, under the same name and number; a part
+is never renumbered, and the recorder deletes <strong>no line</strong>, only a plain part
+whose compressed copy is verified:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>data/audit.log                          ← active: today's lines, being written
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>data/audit/audit-2026-10-25.1.log       ← closed parts of a day, in write order
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>data/audit/audit-2026-10-25.2.log
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>data/audit/audit-2026-10-24.log.zst     ← one archive per past day
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>data/audit/audit-2026-10-25.1.log.zst   ← closed parts of a day, compressed, in write order
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>data/audit/audit-2026-10-25.2.log.zst
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>data/audit/audit-2026-10-25.3.log       ← a part just closed, compressed in seconds
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>data/audit/audit-2026-10-24.log.zst     ← one archive per past day
 </code></pre></div>
 <p>A line received at 23:59:59.990 and flushed at 00:00:05 still lands in the
 old day's part, so every line in <code>audit-D.*</code> was received on day D. A day that
 ends while the exchange is idle, or while <code>pm-audit</code> is down, is closed when
 <code>pm-audit</code> next starts.</p>
-<p><strong>Archives.</strong> Right after closing a day, and once at start-up, <code>pm-audit</code>
-starts a low-priority child process, <code>pm-audit-cli archive --pending</code>. It
-concatenates the day's parts into one zstd stream, <code>audit-D.log.zst</code>
-(≈ 13:1 on this data, ~140 MB/s at the default level 9), checks it by
-decompressing and comparing a SHA-256 and the line count, renames it into
-place and only then deletes the parts. A crash at any point leaves the parts,
-or the archive and the parts, never neither; the next run finishes the job.
+<p><strong>Compressed parts.</strong> Right after closing a part or a day, and once at
+start-up, <code>pm-audit</code> starts a low-priority child process (<code>nice</code> 10),
+<code>pm-audit-cli archive --pending</code>. It first compresses each plain part of the
+current day to <code>audit-D.N.log.zst</code> (zstd level 9, about 12:1 on this data),
+checks the copy by decompressing it and comparing a SHA-256 and the line
+count, renames it into place and only then deletes the plain part. A crash at
+any point leaves the plain part, or both forms with the same content, never
+neither; readers take the plain one, and the next run finishes the job. A
+256 MB part takes about 5 seconds of one core, also while the exchange is
+busy. Every reader (<code>pm-audit-cli</code>, <code>pm-audit-replay</code>, the Audit GUI) reads
+plain and compressed parts alike, and <code>zstdcat audit-2026-10-25.1.log.zst</code>
+gives the part back byte for byte. <code>--show-source</code> still names a line by its
+part's plain name (<code>audit-2026-10-25.1.log:118</code>); after compression the line
+is in <code>audit-2026-10-25.1.log.zst</code>.</p>
+<p><strong>Archives.</strong> Then the same child joins every closed day's parts, plain or
+compressed, into one zstd stream, <code>audit-D.log.zst</code>, with the same checks,
+and only then deletes the parts. A crash at any point leaves the parts, or
+the archive and the parts, never neither; the next run finishes the job.
 <code>zstdcat audit-2026-10-24.log.zst | grep …</code> works, since the archive is the
-day's log byte for byte.</p>
-<p>A 100-trader AI simulation writes about 1.2 GB an hour, so a day is 10–14 GB
-as parts and about 1 GB as an archive. Disk use is governed by <code>--keep-days</code>:</p>
+day's log byte for byte. The part closed at midnight belongs to a closed day,
+so it is not compressed on its own: it stays plain until the day's archive,
+which reads it directly, replaces it together with the other parts.</p>
+<p>A 100-trader AI simulation at real speed wrote 7.9 GB in its first two hours
+of trading (about 170 MB a minute after the open, 35 MB a minute two hours
+later), and the audit never held more than 0.9 GB on disk: the compressed
+parts, <code>audit.log</code>, and one plain part for the few seconds it takes to
+compress. Joining those parts into the day's archive took 2.5 minutes of one
+core. Disk use is governed by <code>--keep-days</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>pm-audit<span class="w"> </span>--max-file-mb<span class="w"> </span><span class="m">256</span><span class="w"> </span>--keep-days<span class="w"> </span><span class="m">7</span><span class="w">    </span><span class="c1"># what the ai-sim emo profile runs</span>
 </code></pre></div>
 <p>Only archives are ever deleted, and only those older than <code>--keep-days</code> days.</p>
-<p><strong>Recovering a failed archive by hand.</strong> A failed archive leaves the day's
-parts in place, where they are still read as part of the live trail, and logs
-an ERROR (<code>pm-log-srv</code>) and counts <code>audit.archive_errors</code>, which pm-monitor
-shows as an <code>audit_archive_errors</code> WARN. Free the cause (usually disk space:
-the archive needs about a tenth of the parts' size, but the run refuses below
-25 %) and run it yourself:</p>
+<p><strong>Recovering a failed run by hand.</strong> A part that fails to compress stays
+plain, and a day that fails to archive keeps its parts; either way they are
+still read as part of the live trail. The run logs an ERROR (<code>pm-log-srv</code>)
+and counts <code>audit.archive_errors</code>, which pm-monitor shows as an
+<code>audit_archive_errors</code> WARN; the next part that closes tries again.
+<code>audit.parts_compressed</code> counts the parts compressed. Free the cause
+(usually disk space: the run refuses unless the free space is at least a
+quarter of the plain parts' size plus the full size of the compressed ones)
+and run it yourself:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>pm-audit-cli<span class="w"> </span>archive<span class="w"> </span>--date<span class="w"> </span><span class="m">2026</span>-10-24<span class="w">      </span><span class="c1"># one day, must be before today</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pm-audit-cli<span class="w"> </span>archive<span class="w"> </span>--pending<span class="w">              </span><span class="c1"># every closed day that has parts</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>pm-audit-cli<span class="w"> </span>archive<span class="w"> </span>--pending<span class="w">              </span><span class="c1"># every closed day; today's closed parts one by one</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>pm-audit-cli<span class="w"> </span>archive<span class="w"> </span>--pending<span class="w"> </span>--level<span class="w"> </span><span class="m">12</span><span class="w"> </span>--keep-days<span class="w"> </span><span class="m">30</span>
 </code></pre></div>
 <p>Two runs never overlap; a second one exits at once with a note. A leftover
@@ -9656,7 +9679,10 @@ crash left while deleting them (they are the archive's tail, and are deleted)
 or lines of that day written after it was archived (they are appended to it).
 If the archive itself cannot be decompressed, the run refuses that day and
 leaves both: check it with <code>zstd -t audit-D.log.zst</code>, and only if it is
-damaged and the parts are known to be the whole day, move it aside and re-run.</p>
+damaged and the parts are known to be the whole day, move it aside and re-run.
+A compressed part that cannot be decompressed is refused the same way, and so
+is a part found in both forms with different content: the run deletes
+neither and names them.</p>
 <h3 id="proving-a-day-is-unchanged-the-evidence-manifest">Proving a day is unchanged: the evidence manifest<a class="headerlink" href="#proving-a-day-is-unchanged-the-evidence-manifest" title="Permanent link">&para;</a></h3>
 <p>Each archive appends one line to <code>data/audit/manifest.jsonl</code>: the day, its
 line and byte counts, and the SHA-256 of its uncompressed content. Every line
@@ -9947,7 +9973,7 @@ always stream the trail's files and never consult the SQLite index.
 on argument errors (exit <code>2</code>) or I/O failures (exit <code>1</code>).</p>
 <h3 id="which-files-are-read">Which files are read<a class="headerlink" href="#which-files-are-read" title="Permanent link">&para;</a></h3>
 <p>By default <code>pm-audit-cli</code> reads the <strong>live trail</strong>: every closed day part that
-is not yet archived, oldest first, then <code>audit.log</code>. That is today, plus any
+is not yet archived, plain or compressed, oldest first, then <code>audit.log</code>. That is today, plus any
 day that has not been archived yet. Archives are not read unless you ask:</p>
 <table>
 <thead>
@@ -10972,7 +10998,7 @@ exist; a missing file is only reported as a failure under <code>--extended</code
 </tr>
 <tr>
 <td><code>-v</code>, <code>--verbose</code></td>
-<td>List exactly which checks ran; with <code>--extended</code>, also print the log size, day parts, archives (with the compression ratio) and last entry time</td>
+<td>List exactly which checks ran; with <code>--extended</code>, also print the log size, day parts (plain and compressed), archives (with the compression ratio) and last entry time</td>
 </tr>
 <tr>
 <td><code>-q</code>, <code>--quiet</code></td>
@@ -10992,9 +11018,10 @@ log file figures. Day parts and archives are found under <code>&lt;dir&gt;/audit
 <a id="__codelineno-33-7" name="__codelineno-33-7" href="#__codelineno-33-7"></a>  path: data/audit.log
 <a id="__codelineno-33-8" name="__codelineno-33-8" href="#__codelineno-33-8"></a>  size: 2.1MB
 <a id="__codelineno-33-9" name="__codelineno-33-9" href="#__codelineno-33-9"></a>  day parts: 2 (10.3MB)
-<a id="__codelineno-33-10" name="__codelineno-33-10" href="#__codelineno-33-10"></a>  archives: 3 (2.1MB, 13.4:1)
-<a id="__codelineno-33-11" name="__codelineno-33-11" href="#__codelineno-33-11"></a>  total size: 14.5MB
-<a id="__codelineno-33-12" name="__codelineno-33-12" href="#__codelineno-33-12"></a>  last entry: 2026-07-08T16:29:59.874+00:00
+<a id="__codelineno-33-10" name="__codelineno-33-10" href="#__codelineno-33-10"></a>  compressed parts: 0 (0B)
+<a id="__codelineno-33-11" name="__codelineno-33-11" href="#__codelineno-33-11"></a>  archives: 3 (2.1MB, 13.4:1)
+<a id="__codelineno-33-12" name="__codelineno-33-12" href="#__codelineno-33-12"></a>  total size: 14.5MB
+<a id="__codelineno-33-13" name="__codelineno-33-13" href="#__codelineno-33-13"></a>  last entry: 2026-07-08T16:29:59.874+00:00
 </code></pre></div>
 <p>The exit code is <code>0</code> when healthy and <code>1</code> otherwise. With <code>--quiet</code> nothing is
 printed and the exit code is the same.</p>

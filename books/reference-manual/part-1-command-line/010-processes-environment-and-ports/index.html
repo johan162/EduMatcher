@@ -11881,7 +11881,7 @@ or redirected the viewer behaves exactly as it always did.</p>
 <tr>
 <td><code>--max-file-mb</code></td>
 <td>10</td>
-<td>Close the audit log as a day part when it reaches this size in MB</td>
+<td>Close the audit log as a day part when it reaches this size in MB; the part is then compressed to its own <code>.zst</code></td>
 </tr>
 <tr>
 <td><code>--keep-days</code></td>
@@ -12092,7 +12092,7 @@ changing the raw event log format.</p>
 <tr>
 <td><code>archive</code></td>
 <td style="text-align: right;">—</td>
-<td>Compress closed days' parts into one verified <code>audit-D.log.zst</code> per day</td>
+<td>Compress closed parts to <code>audit-D.N.log.zst</code> (<code>--pending</code>, days not yet closed) and closed days' parts into one verified <code>audit-D.log.zst</code> per day</td>
 <td><code>--date D</code> or <code>--pending</code>, <code>--level N</code> (default 9), <code>--keep-days N</code></td>
 </tr>
 <tr>
