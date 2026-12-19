@@ -27,7 +27,7 @@ else
     PUPPETEER_EXECUTABLE_PATH ?= /usr/bin/google-chrome
 endif
 
-.PHONY: all pdf-docs pdf-parts-a4 epub-docs epub-docs-verify help clean really-clean check-latex-engine cover back-cover bundle-quiz
+.PHONY: all pdf-docs pdf-parts-a4 epub-docs epub-docs-verify help clean really-clean check-latex-engine cover cover-parts back-cover bundle-quiz
 
 
 # Makefile itself as a dependency to ensure it is re-evaluated when changed
@@ -236,6 +236,8 @@ PART_3_COVER := assets/cover-exchange-intro-part-III.png
 PART_4_PDF   := $(PARTS_A4_DIST_DIR)/exchange-intro-part-IV-$(VERSION).pdf
 PART_4_BUILD := $(BUILD_DIR)/part-4
 PART_4_COVER := assets/cover-exchange-intro-part-IV.png
+
+PART_COVERS := $(PART_1_COVER) $(PART_2_COVER) $(PART_3_COVER) $(PART_4_COVER)
 # $(info EXCHANGE_INTRO_A4_PDF_BUILT: $(EXCHANGE_INTRO_A4_PDF_BUILT))
 
 # Source and Test Files
@@ -333,29 +335,34 @@ $(BACK_COVER_PNG): $(BACK_COVER_HTML)
 		--no-pdf-header-footer --user-data-dir="$$work/profile" \
 		--print-to-pdf="$$work/cover.pdf" "file://$(abspath $<)" \
 		>"$$work/chrome.log" 2>&1 || { cat "$$work/chrome.log" >&2; exit 1; }
-	@pdftocairo -png -singlefile -r 300 -W 2079 -H 2953 "$$work/cover.pdf" "$$work/cover"
+	@if command -v gs >/dev/null 2>&1; then \
+		gs -dSAFER -dBATCH -dNOPAUSE -dQUIET -dFirstPage=1 -dLastPage=1 \
+			-sDEVICE=png16m -r300 -g2079x2953 -o "$$work/cover.png" "$$work/cover.pdf"; \
+	else \
+		echo -e "$(RED)✗ gs (Ghostscript) is not installed.$(NC)" >&2; \
+		exit 127; \
+	fi
 	@mv "$$work/cover.png" "$@"
 
-cover-parts: ## Build cover for the split by PART of the book
-	@echo -e "$(DARKYELLOW)- Building cover images for each PART ...$(NC)"
-	@TITLE_I="Foundation \& History" 
-	@TITLE_II="Orders \& Matching"
-	@TITLE_III="Risk \& Compliance" 
-	@TITLE_IV="Technology \& Infra" 
-	@echo -e "$(DARKYELLOW)  - Injecting version number $(BRIGHTCYAN)v$(VERSION)$(DARKYELLOW) into cover templates...$(NC)"
-	@echo -e "$(DARKYELLOW)  - Injecting chapter count $(BRIGHTCYAN)$(NUM_CHAPTERS)$(DARKYELLOW) and glossary count $(BRIGHTCYAN)$(NUM_GLOSSARY)$(DARKYELLOW) into cover template...$(NC)"
-	@for part in I II III IV; do \
-	    _title="TITLE_$${part}" && \
-		echo -e "${BLUE}  PART $${part} - $${!_title} ...${NC}" && \
-		sed -e "s/@@VERSION@@/v$(VERSION)/g" \
-		-e "s/@@TITLE@@/PART $$part - $${!_title}/" \
+cover-parts: $(PART_COVERS) ## Build cover for the split by PART of the book
+	@echo -e "$(GREEN)✓ Cover images for PART I,II,III,IV built under $(ASSETS_DIR)$(NC)"
+
+$(ASSETS_DIR)/cover-exchange-intro-part-%.png: $(ASSETS_DIR)/cover-exchange-intro-part-template.html $(SCRIPTS_DIR)/mkfigs.sh Makefile version.toml
+	@case "$*" in \
+		I) title="Foundation \& History" ;; \
+		II) title="Orders \& Matching" ;; \
+		III) title="Risk \& Compliance" ;; \
+		IV) title="Technology \& Infra" ;; \
+		*) echo "Unknown part: $*" >&2; exit 1 ;; \
+	esac
+	@echo -e "$(DARKYELLOW)  - Building PART $* - $$title ...$(NC)"
+	@sed -e "s/@@VERSION@@/v$(VERSION)/g" \
+		-e "s|@@TITLE@@|PART $* - $$title|" \
 		-e 's/@@CHAPTERS@@/${NUM_CHAPTERS}/g' \
 		-e 's/@@GLOSSARY@@/${NUM_GLOSSARY}/g' \
-		$(ASSETS_DIR)/cover-exchange-intro-part-template.html > $(ASSETS_DIR)/cover-exchange-intro-part-$$part.html; \
-		${SCRIPTS_DIR}/mkfigs.sh -q -o $(ASSETS_DIR) -s $(ASSETS_DIR) cover-exchange-intro-part-$$part; \
-		rm -f $(ASSETS_DIR)/cover-exchange-intro-part-$$part.html; \
-	done
-	@echo -e "$(GREEN)✓ Cover images for PART I,II,III,IV built under $(ASSETS_DIR)$(NC)"
+		$< > $(ASSETS_DIR)/cover-exchange-intro-part-$*.html
+	@$(SCRIPTS_DIR)/mkfigs.sh -q -o $(ASSETS_DIR) -s $(ASSETS_DIR) cover-exchange-intro-part-$*
+	@rm -f $(ASSETS_DIR)/cover-exchange-intro-part-$*.html
 
 # ============================================================================================
 # Macro: BUILD_EXCHANGE_INTRO_PDF
