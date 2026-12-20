@@ -28,8 +28,9 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **Open.** Post-1.0.0. Decisions Q1–Q3 are needed before WP-MCP01,
-WP-MCP05 and WP-MCP07.
+Status: **In progress.** WP-MCP01 done 2026-12-20 (uncommitted; `mcp` tests
+50 passed). Q1 taken as recommended; Q2 and Q3 are needed before WP-MCP05
+and WP-MCP07.
 
 ---
 
@@ -64,7 +65,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 
 | # | WP | Content | Findings | Depends on | Est. | Status | Done on |
 |---|---|---|---|---|---|---|---|
-| 1 | WP-MCP01 | A tool can only reach its own endpoint | H1, D1 | Q1 | 0.5 d | ☐ | |
+| 1 | WP-MCP01 | A tool can only reach its own endpoint | H1, D1 | Q1 | 0.5 d | ☑ | 2026-12-20 |
 | 2 | WP-MCP02 | `get_events` reports resets, drops and gaps instead of hiding events | C1, C2, C3 | — | 1 d | ☐ | |
 | 3 | WP-MCP03 | Combo tools and skills describe leg risk | C4 | — | 0.25 d | ☐ | |
 | 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☐ | |
@@ -359,6 +360,8 @@ buffer size, not by the session length.
 
 ## 7. Decisions
 
+Q1 taken as recommended (2026-12-20, with the start of WP-MCP01).
+
 | # | Question | Recommendation |
 |---|---|---|
 | Q1 | How to close H1: (a) quote each path argument as one segment *and* check every request against the catalogue in `_call`; (b) quoting only; (c) validate ids with patterns (32-hex order ids, symbol pattern) | **(a)**. Quoting alone is correct today but leaves the typed tools outside the whitelist the README describes; the catalogue check makes "a typed tool can reach at most what `call_api` can" a property tested in one place. (c) needs a pattern per id kind and still fails open for a kind nobody listed (OCO and combo ids are user-chosen) |
@@ -387,6 +390,32 @@ not resolve. README and the `call_api` docstring say the whitelist covers
 every tool.
 
 **Exit criteria.** Tests 1–4 pass; `mcp` checks green.
+
+**Outcome (2026-12-20).** Q1(a), with one change of design on the way.
+The first version quoted each id and then checked the *concrete* path with
+`catalog.match`, which refuses `%`; that also refused legitimate ids that
+need escaping (the gateway accepts any non-empty `combo_id`,
+`schemas.py:405`, so `cancel_combo("pair 1")` worked before and would have
+failed). The final design: a typed tool names its endpoint by the catalogue's
+template (`"/api/v1/orders/{order_id}/replace"`) and passes the ids
+separately; `_call` checks the template with the new `catalog.find` (exact
+method and template) and fills each id with `quote(value, safe="")`, so `/`,
+`?` and `#` stay inside the segment. `.`, `..` and the empty id are refused
+with "is not a valid id", since httpx would still resolve them. `call_api`
+keeps matching its concrete path, now in `_call` for every request, and
+`catalog.match` also refuses `#` (httpx cut `x#/replace` to `/orders/x`, so
+the path checked was not the path sent). README: the whitelist covers every
+tool. The crafted ids of H1 now reach only their own endpoint, escaped
+(`POST /api/v1/orders/..%2Fadmin%2Fmarket%2Fhalt%3Fx%3D/replace`); a FastAPI
+app with the same two routes answers that path 404 and still routes
+`/orders/pair%201/replace` with `order_id="pair 1"` *(repro)*.
+Tests: `test_typed_tools_cannot_leave_their_endpoint` (8 cases; 7 failed
+first by sending the admin path, `cancel_combo("pair 1")` passed before and
+after), `test_a_dot_segment_is_not_an_id` (9 cases, all failed first),
+`test_call_api_refuses_a_fragment` (failed first), and
+`test_typed_tools_still_reach_their_endpoint` (27 cases, every typed tool and
+path, passed before and after). `mcp` suite 50 passed; mypy strict, pyright
+strict, black, flake8 and `sync_catalog.py --check` clean.
 
 ### WP-MCP02: `get_events` reports resets, drops and gaps (C1, C2, C3)
 

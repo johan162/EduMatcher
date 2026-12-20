@@ -13,6 +13,7 @@ import os
 import time
 from dataclasses import dataclass
 from typing import Any, Literal
+from urllib.parse import quote
 
 import httpx
 from mcp.server.mcpserver import MCPServer
@@ -87,9 +88,41 @@ def _require_stream() -> EventStream:
     return stream
 
 
+def _path(template: str, ids: dict[str, str]) -> str:
+    """Fill *template*'s ``{name}`` fields, each id escaped as one path segment.
+
+    Escaping keeps ``/``, ``?`` and ``#`` inside the segment; ``.`` and ``..``
+    would still be resolved by httpx, so they are refused, as is an empty id.
+    """
+    for name, value in ids.items():
+        if value in ("", ".", ".."):
+            raise ToolError(f"{name}={value!r} is not a valid id")
+    return template.format_map({k: quote(v, safe="") for k, v in ids.items()})
+
+
 async def _call(
-    method: str, path: str, *, params: dict[str, Any] | None = None, body: Any = None
+    method: str,
+    path: str,
+    *,
+    ids: dict[str, str] | None = None,
+    params: dict[str, Any] | None = None,
+    body: Any = None,
 ) -> Any:
+    """Send one request, which must be a catalogued endpoint.
+
+    Typed tools name their endpoint by its catalogue template and pass the ids
+    separately; call_api passes a concrete path, matched as given. Either way
+    no tool reaches an admin or market-maker quoting endpoint.
+    """
+    if ids is None:
+        exposed = catalog.match(method, path.split("?", 1)[0])
+    else:
+        exposed = catalog.find(method, path)
+        path = _path(path, ids)
+    if exposed is None:
+        raise ToolError(
+            f"{method} {path} is not an exposed endpoint; see list_endpoints"
+        )
     try:
         return await _require().rest.request(method, path, params=params, json=body)
     except ApiError as exc:
@@ -98,8 +131,8 @@ async def _call(
         raise ToolError(f"{method} {path} failed: {type(exc).__name__}: {exc}") from exc
 
 
-def _get(path: str, **params: Any) -> Any:
-    return _call("GET", path, params=params)
+def _get(path: str, ids: dict[str, str] | None = None, /, **params: Any) -> Any:
+    return _call("GET", path, ids=ids, params=params)
 
 
 def _body(**fields: Any) -> dict[str, Any]:
@@ -198,13 +231,13 @@ async def get_reference(
 @server.tool(annotations=READ)
 async def get_company(symbol: str) -> Any:
     """Company profile for a symbol: name, sector, description, fundamentals."""
-    return await _get(f"/api/v1/companies/{symbol}")
+    return await _get("/api/v1/companies/{symbol}", {"symbol": symbol})
 
 
 @server.tool(annotations=READ)
 async def get_book(symbol: str, levels: int = 10) -> Any:
     """Order book snapshot (aggregated price levels per side) for one symbol."""
-    return await _get(f"/api/v1/book/{symbol}", levels=levels)
+    return await _get("/api/v1/book/{symbol}", {"symbol": symbol}, levels=levels)
 
 
 @server.tool(annotations=READ)
@@ -329,12 +362,14 @@ async def list_orders() -> Any:
 @server.tool(annotations=READ)
 async def get_order(order_id: str, timeline: bool = False) -> Any:
     """One of your orders; timeline=True adds its full event history."""
-    order = await _get(f"/api/v1/orders/{order_id}")
+    order = await _get("/api/v1/orders/{order_id}", {"order_id": order_id})
     if not timeline:
         return order
     return {
         "order": order,
-        "timeline": await _get(f"/api/v1/history/orders/{order_id}"),
+        "timeline": await _get(
+            "/api/v1/history/orders/{order_id}", {"order_id": order_id}
+        ),
     }
 
 
@@ -426,7 +461,13 @@ async def amend_order(
     """Change price and/or total quantity of a working order (quantity is the new
     total, not an increment). Price changes and size increases lose time priority."""
     body = _body(price=price, quantity=quantity)
-    return await _call("PATCH", f"/api/v1/orders/{order_id}", params=ACK, body=body)
+    return await _call(
+        "PATCH",
+        "/api/v1/orders/{order_id}",
+        ids={"order_id": order_id},
+        params=ACK,
+        body=body,
+    )
 
 
 @server.tool(annotations=WRITE)
@@ -460,14 +501,20 @@ async def replace_order(
         client_tag,
     )
     return await _call(
-        "POST", f"/api/v1/orders/{order_id}/replace", params=ACK, body=body
+        "POST",
+        "/api/v1/orders/{order_id}/replace",
+        ids={"order_id": order_id},
+        params=ACK,
+        body=body,
     )
 
 
 @server.tool(annotations=DESTRUCTIVE)
 async def cancel_order(order_id: str) -> Any:
     """Cancel one working order."""
-    return await _call("DELETE", f"/api/v1/orders/{order_id}", params=ACK)
+    return await _call(
+        "DELETE", "/api/v1/orders/{order_id}", ids={"order_id": order_id}, params=ACK
+    )
 
 
 @server.tool(annotations=DESTRUCTIVE)
@@ -505,7 +552,9 @@ async def place_oco(
 @server.tool(annotations=DESTRUCTIVE)
 async def cancel_oco(oco_id: str) -> Any:
     """Cancel both legs of an OCO pair."""
-    return await _call("DELETE", f"/api/v1/oco/{oco_id}", params=ACK)
+    return await _call(
+        "DELETE", "/api/v1/oco/{oco_id}", ids={"oco_id": oco_id}, params=ACK
+    )
 
 
 @server.tool(annotations=WRITE)
@@ -533,7 +582,9 @@ async def place_combo(
 @server.tool(annotations=DESTRUCTIVE)
 async def cancel_combo(combo_id: str) -> Any:
     """Cancel a working combo order."""
-    return await _call("DELETE", f"/api/v1/combos/{combo_id}", params=ACK)
+    return await _call(
+        "DELETE", "/api/v1/combos/{combo_id}", ids={"combo_id": combo_id}, params=ACK
+    )
 
 
 # --- live events -------------------------------------------------------------
@@ -629,10 +680,6 @@ async def call_api(
     call_api("GET", "/api/v1/clearing/exposure"). Fill path parameters in
     `path`; query parameters go in `params`, JSON bodies in `body`.
     Admin and market-maker endpoints are not available."""
-    if catalog.match(method, path.split("?", 1)[0]) is None:
-        raise ToolError(
-            f"{method} {path} is not an exposed endpoint; see list_endpoints"
-        )
     return await _call(method, path, params=params, body=body)
 
 

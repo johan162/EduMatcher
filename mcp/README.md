@@ -12,7 +12,9 @@ public HTTP interface, so it does not import `edumatcher`.
 - **Scope:** trading (orders, OCO, combos, positions, fills), market data
   (book, trades, OHLC, index levels, news, companies, reference data), clearing
   and audit. Admin and market-maker quoting endpoints are deliberately not
-  exposed. A trader key sees its own clearing data; exchange-wide clearing
+  exposed: every request, from a typed tool or `call_api`, must be an endpoint
+  of the catalogue below, and an id is sent as one escaped path segment, so an
+  id such as `../admin/market/halt` cannot reach another endpoint. A trader key sees its own clearing data; exchange-wide clearing
   views and all audit endpoints need an `ADMIN`-role key (otherwise
   `ROLE_DENIED`). Most audit reads need a `snapshot_id` from
   `POST /api/v1/audit/snapshots`; the `market-analyst` skill describes the
@@ -87,7 +89,7 @@ for skills, e.g. `~/.copilot/skills/` (GitHub Copilot), `~/.claude/skills/`
 
 ## Endpoint catalogue
 
-`src/edumatcher_mcp/catalog.json` lists the endpoints `call_api` may reach. It
+`src/edumatcher_mcp/catalog.json` lists the endpoints any tool may reach. It
 is generated from the gateway's spec and must be regenerated when the REST
 contract changes (after `make openapi` in the repository root):
 

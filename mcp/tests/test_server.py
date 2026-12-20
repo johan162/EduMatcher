@@ -134,6 +134,175 @@ async def test_call_api_only_reaches_catalogued_endpoints(gateway: FakeGateway) 
     assert gateway.requests[-1].url.params["date"] == "2026-01-02"
 
 
+ORDER = {"symbol": "AAPL", "side": "BUY", "quantity": 1, "price": 1.0}
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "sent"),
+    [
+        (
+            "replace_order",
+            {"order_id": "../admin/market/halt?x=", **ORDER},
+            "POST /api/v1/orders/..%2Fadmin%2Fmarket%2Fhalt%3Fx%3D/replace",
+        ),
+        (
+            "replace_order",
+            {"order_id": "../admin/market/kill-switch#", **ORDER},
+            "POST /api/v1/orders/..%2Fadmin%2Fmarket%2Fkill-switch%23/replace",
+        ),
+        (
+            "cancel_oco",
+            {"oco_id": "../admin/gateways/MM01/quotes/AAPL"},
+            "DELETE /api/v1/oco/..%2Fadmin%2Fgateways%2FMM01%2Fquotes%2FAAPL",
+        ),
+        (
+            "get_company",
+            {"symbol": "../admin/orders"},
+            "GET /api/v1/companies/..%2Fadmin%2Forders",
+        ),
+        (
+            "get_book",
+            {"symbol": "../admin/risk/state#"},
+            "GET /api/v1/book/..%2Fadmin%2Frisk%2Fstate%23",
+        ),
+        (
+            "cancel_order",
+            {"order_id": "x?wait=none"},
+            "DELETE /api/v1/orders/x%3Fwait%3Dnone",
+        ),
+        (
+            "amend_order",
+            {"order_id": "../../admin/orders", "price": 1.0},
+            "PATCH /api/v1/orders/..%2F..%2Fadmin%2Forders",
+        ),
+        ("cancel_combo", {"combo_id": "pair 1"}, "DELETE /api/v1/combos/pair%201"),
+    ],
+)
+async def test_typed_tools_cannot_leave_their_endpoint(
+    gateway: FakeGateway, tool: str, args: dict[str, Any], sent: str
+) -> None:
+    """An id is one path segment: a slash, query or fragment in it is escaped."""
+    async with Client(srv.server) as client:
+        await call(client, "connect", api_key=KEY, stream=False)
+        before = len(gateway.requests)
+        await call(client, tool, **args)
+    requests = [
+        f"{r.method} {r.url.raw_path.decode().split('?')[0]}"
+        for r in gateway.requests[before:]
+    ]
+    assert requests == [sent]
+
+
+@pytest.mark.parametrize("bad", ["", ".", ".."])
+@pytest.mark.parametrize(
+    ("tool", "key"),
+    [("get_order", "order_id"), ("cancel_combo", "combo_id"), ("get_book", "symbol")],
+)
+async def test_a_dot_segment_is_not_an_id(
+    gateway: FakeGateway, tool: str, key: str, bad: str
+) -> None:
+    """httpx resolves `.` and `..`, so escaping cannot keep them in their segment."""
+    async with Client(srv.server) as client:
+        await call(client, "connect", api_key=KEY, stream=False)
+        before = len(gateway.requests)
+        is_error, text = await call(client, tool, **{key: bad})
+    assert is_error and "not a valid id" in text
+    assert len(gateway.requests) == before
+
+
+async def test_call_api_refuses_a_fragment(gateway: FakeGateway) -> None:
+    """`x#` passes the catalogue as an id, but httpx would send POST /orders/x."""
+    async with Client(srv.server) as client:
+        await call(client, "connect", api_key=KEY, stream=False)
+        sent = len(gateway.requests)
+        is_error, text = await call(
+            client, "call_api", method="POST", path="/api/v1/orders/x#/replace"
+        )
+    assert is_error and "not an exposed endpoint" in text
+    assert len(gateway.requests) == sent
+
+
+@pytest.mark.parametrize(
+    ("tool", "args", "method", "path"),
+    [
+        ("whoami", {}, "GET", "/api/v1/status"),
+        ("market_overview", {}, "GET", "/api/v1/news"),
+        ("list_symbols", {}, "GET", "/api/v1/reference/symbols"),
+        ("list_symbols", {"tradable_only": True}, "GET", "/api/v1/symbols"),
+        ("get_reference", {"kind": "risk"}, "GET", "/api/v1/reference/risk"),
+        ("get_reference", {}, "GET", "/api/v1/reference"),
+        ("get_company", {"symbol": "BRK.B"}, "GET", "/api/v1/companies/BRK.B"),
+        ("get_book", {"symbol": "AAPL"}, "GET", "/api/v1/book/AAPL"),
+        ("get_news", {}, "GET", "/api/v1/news"),
+        ("get_trades", {}, "GET", "/api/v1/history/trades"),
+        ("get_price_history", {}, "GET", "/api/v1/history/daily"),
+        (
+            "get_price_history",
+            {"symbol": "AAPL", "interval": "intraday"},
+            "GET",
+            "/api/v1/history/price-snapshots",
+        ),
+        ("get_index_history", {}, "GET", "/api/v1/history/index-daily"),
+        (
+            "get_index_history",
+            {"index_id": "EDU50", "interval": "intraday"},
+            "GET",
+            "/api/v1/history/index-snapshots",
+        ),
+        ("get_positions", {}, "GET", "/api/v1/positions"),
+        ("list_orders", {}, "GET", "/api/v1/orders"),
+        (
+            "get_order",
+            {"order_id": "O1", "timeline": True},
+            "GET",
+            "/api/v1/history/orders/O1",
+        ),
+        ("get_fills", {}, "GET", "/api/v1/history/fills"),
+        ("place_order", ORDER, "POST", "/api/v1/orders"),
+        ("amend_order", {"order_id": "O1", "price": 2.0}, "PATCH", "/api/v1/orders/O1"),
+        (
+            "replace_order",
+            {"order_id": "O1", **ORDER},
+            "POST",
+            "/api/v1/orders/O1/replace",
+        ),
+        ("cancel_order", {"order_id": "O1"}, "DELETE", "/api/v1/orders/O1"),
+        ("cancel_all", {}, "POST", "/api/v1/mass-cancel"),
+        (
+            "place_oco",
+            {
+                "oco_id": "AAPL-bracket-1",
+                "symbol": "AAPL",
+                "quantity": 1,
+                "leg1": {"side": "SELL", "order_type": "LIMIT", "price": 2.0},
+                "leg2": {"side": "SELL", "order_type": "STOP", "stop_price": 0.5},
+            },
+            "POST",
+            "/api/v1/oco",
+        ),
+        (
+            "cancel_oco",
+            {"oco_id": "AAPL-bracket-1"},
+            "DELETE",
+            "/api/v1/oco/AAPL-bracket-1",
+        ),
+        ("place_combo", {"combo_id": "pair-1", "legs": []}, "POST", "/api/v1/combos"),
+        ("cancel_combo", {"combo_id": "pair-1"}, "DELETE", "/api/v1/combos/pair-1"),
+    ],
+)
+async def test_typed_tools_still_reach_their_endpoint(
+    gateway: FakeGateway, tool: str, args: dict[str, Any], method: str, path: str
+) -> None:
+    async with Client(srv.server) as client:
+        await call(client, "connect", api_key=KEY, stream=False)
+        is_error, text = await call(client, tool, **args)
+    assert not is_error, text
+    assert any(
+        r.method == method and r.url.raw_path.split(b"?")[0].decode() == path
+        for r in gateway.requests
+    ), [f"{r.method} {r.url.raw_path.decode()}" for r in gateway.requests]
+
+
 async def test_stream_buffers_events_and_resends_subscriptions(
     gateway: FakeGateway,
 ) -> None:
