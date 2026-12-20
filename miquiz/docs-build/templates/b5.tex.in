@@ -1,0 +1,211 @@
+%% miquiz handbook, B5 light.
+%% Filled in by the Makefile: @@BOOK_TITLE@@, @@BOOK_SUBTITLE@@, @@VERSION@@,
+%% @@AUTHOR@@ and @@FONT_DIR@@ (vendored Montserrat); the body replaces the content marker.
+%% The cover image is assets/cover.jpg next to report.tex.
+\documentclass[10pt,b5paper,twoside,openright]{book}
+\raggedbottom
+
+\usepackage{fontspec}
+%% \setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=MatchLowercase]
+\newfontfamily\brandfont{Montserrat}[Path=@@FONT_DIR@@/,Extension=.otf,UprightFont=*-SemiBold,BoldFont=*-Black]
+% Latin Modern has no check mark (the app's "Saved ✓"): take it from DejaVu Sans.
+\usepackage{newunicodechar}
+\newfontfamily\symbolfont{DejaVu Sans}
+\newunicodechar{✓}{{\symbolfont ✓}}
+\usepackage[b5paper,top=1.6cm,left=0.5cm,right=0.5cm,bottom=1.6cm]{geometry}
+\usepackage{graphicx}
+\usepackage{calc}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amssymb}
+\usepackage{fancyhdr}
+\usepackage{soul}
+
+\PassOptionsToPackage{hyphens}{url}
+\usepackage{xurl}
+\usepackage[dvipsnames]{xcolor}
+\input{latex-tables.tex}
+\usepackage{hyperref}
+\urlstyle{same}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=brandteal,   % internal links (TOC, refs)
+  urlcolor=brandindigo,     % external URLs
+  citecolor=ForestGreen, % citations
+  hypertexnames=false,
+  pdfborder={0 0 0}
+}
+\usepackage{eso-pic}
+\usepackage{setspace}
+\usepackage{parskip}
+\usepackage{fancyvrb}
+\usepackage{shorttoc}
+\usepackage{etoolbox}
+\usepackage[explicit]{titlesec}
+\usepackage[skins,breakable]{tcolorbox}
+\definecolor{codebg}{HTML}{F5F5F5}
+\definecolor{codeborder}{HTML}{C0C0C0}
+\fvset{fontsize=\small}
+
+% Shaded background for verbatim: manual minipage with colorbox
+\newenvironment{shadedverbatim}{%
+  \VerbatimEnvironment
+  \begin{minipage}{\dimexpr\linewidth-4mm}%
+  \columncolor{codebg}%
+  \begin{Verbatim}%
+}{%
+  \end{Verbatim}%
+  \end{minipage}%
+}
+
+% Override verbatim to use a snugshade-style background via save-box approach
+\newsavebox{\verbbox}
+\renewenvironment{verbatim}{%
+  \VerbatimEnvironment
+  \begin{lrbox}{\verbbox}%
+  \begin{minipage}{\dimexpr\linewidth-8mm}%
+  \begin{Verbatim}%
+}{%
+  \end{Verbatim}%
+  \end{minipage}%
+  \end{lrbox}%
+  \noindent\colorbox{codebg}{\usebox{\verbbox}}%
+}
+
+\setstretch{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+
+% Pandoc may emit \tightlist in list environments.
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+% Pandoc 3.x wraps images in \pandocbounded{...}: scale each to fit the line
+% width (in a table cell, the column) and the text height, never enlarge
+% (pandoc's own definition). The screenshots are 1200 px wide.
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{%
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi}
+\makeatother
+
+\definecolor{brandteal}{HTML}{0C7885}
+\definecolor{brandindigo}{HTML}{5B5BD6}
+\definecolor{brandgray}{HTML}{4B5563}
+
+% Modern chapter heading: accent rule + title + full-width rule
+\makeatletter
+\pretocmd{\section}{\phantomsection}{}{}
+\makeatother
+
+\titleformat{\chapter}[display]
+  {\normalfont\brandfont}
+  {%
+    \color{brandteal}\rule{1.5cm}{3pt}\hspace{6pt}%
+    {\large\bfseries CHAPTER\ \thechapter}%
+  }
+  {8pt}
+  {\LARGE\bfseries\color{brandteal}\raggedright\parbox[t]{\linewidth}{#1}}
+  [\vspace{4pt}{\color{brandteal}\noindent\rule{\linewidth}{1.5pt}}\vspace{2pt}]
+
+% Part pages in the brand font, like the chapter openings.
+\titleformat{\part}[display]
+  {\centering\normalfont\brandfont}
+  {{\color{brandteal}\rule{1.5cm}{3pt}}\\[10pt]{\Large\color{brandteal}PART\ \thepart}}
+  {14pt}
+  {\Huge\bfseries #1}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{brandgray}{@@BOOK_TITLE@@}}
+\fancyhead[R]{\textcolor{brandgray}{\leftmark}}
+\fancyfoot[C]{\thepage}
+\setlength{\headheight}{14pt}
+
+
+\setcounter{secnumdepth}{0}
+
+\begin{document}
+
+
+{%
+  \thispagestyle{empty}%
+  \IfFileExists{assets/cover.jpg}{%
+    \AddToShipoutPictureBG*{\AtPageLowerLeft{\includegraphics[width=\paperwidth,height=\paperheight]{assets/cover.jpg}}}%
+    \null
+  }{%
+    \null\vfill
+  }%
+  \clearpage
+}
+% Cover verso / imprint page.
+% A bare \newpage does not ship out an empty page; TeX needs actual content.
+{%
+  \thispagestyle{empty}%
+  \null\vfill
+  {\small\color{brandgray}%
+  \textbf{@@BOOK_TITLE@@}\\
+  For miquiz version @@VERSION@@\\
+  Copyright \textcopyright\ @@AUTHOR@@\\
+  Generated on \today\\
+   Prepared with \LaTeX\ from Markdown sources for duplex printing. 
+  Sources for documentation available at\\ 
+  \url{https://github.com/johan162/EduMatcher} (directory \texttt{miquiz/}). 
+  \par}%
+  % \vfill\null
+  \clearpage
+}
+
+\frontmatter
+
+
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\begin{titlepage}
+  \centering
+  \vspace*{2.0cm}
+  {\brandfont\Huge\bfseries\color{brandteal}@@BOOK_TITLE@@\par}
+  \vspace{1.2cm}
+  {\Large \texttt{miquiz} version @@VERSION@@\par}
+  \vspace{1.2cm}
+  {\Large @@BOOK_SUBTITLE@@\par}
+  \vfill
+  {\large @@AUTHOR@@\par}
+  {\large Generated on \today\par}
+\end{titlepage}
+
+% Ensure exactly one blank page after title before short TOC.
+% Locally downgrade chapter's openright behavior inside shorttoc.
+\clearpage
+\thispagestyle{empty}\null\clearpage
+\begingroup
+\shorttoc{Chapters}{0}
+\endgroup
+\cleardoublepage
+
+\begingroup
+\setcounter{tocdepth}{1}
+\renewcommand{\contentsname}{Contents}
+\tableofcontents
+\endgroup
+\cleardoublepage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\mainmatter
+
+%%__BOOK_CONTENT__%%
+
+\end{document}

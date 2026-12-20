@@ -1,0 +1,30 @@
+title = "IPO Valuation Guide"
+subtitle = "Value a company, price an IPO, and use pm-valuation"
+slug = "valuation-guide"
+
+[frontmatter]
+files = ["00-front/010-how-to-use-this-book.md"]
+
+[[parts]]
+title = "Part I: The finance of an IPO"
+dir = "part-1-the-finance"
+files = [
+  "010-going-public.md",
+  "020-time-value-of-money.md",
+  "030-company-value-and-forecast.md",
+  "040-dcf-comparables-uncertainty.md",
+  "050-the-ipo-process.md",
+  "060-the-black-magic.md",
+]
+
+[[parts]]
+title = "Part II: Using pm-valuation"
+dir = "part-2-the-tool"
+files = [
+  "070-getting-started.md",
+  "080-the-interview.md",
+  "090-the-live-preview.md",
+  "100-report-scenarios-listing.md",
+  "110-exit-status-and-options.md",
+  "120-field-reference.md",
+]

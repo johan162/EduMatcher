@@ -1,0 +1,40 @@
+{% from "_macros.html" import csrf with context %}
+{#- Forms to set or remove one assignment (design §6.2), for the group and
+    student pages. ``base`` is the page's path; ``current`` the assignment of
+    this kind, if any; ``profiles`` the live profiles of this kind. -#}
+{% macro assign_form(base, kind, profiles, current, zone, v=None) %}
+<form class="form assign-form" method="post" action="{{ base }}/assign">
+  {{ csrf() }}
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <div class="settings-row">
+    <div class="field">
+      <label for="{{ kind }}-profile">{{ kind|capitalize }} profile</label>
+      <select id="{{ kind }}-profile" name="profile_id" required>
+        <option value="">Choose…</option>
+        {% for p in profiles %}<option value="{{ p.id }}"{% if current and current.profile_id == p.id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if kind == "real" %}
+    <div class="field">
+      <label for="{{ kind }}-opens">Window opens <span class="muted">({{ zone }})</span></label>
+      <input id="{{ kind }}-opens" name="opens_at" type="datetime-local" value="{{ v.opens if v else '' }}">
+    </div>
+    <div class="field">
+      <label for="{{ kind }}-closes">Window closes <span class="muted">({{ zone }})</span></label>
+      <input id="{{ kind }}-closes" name="closes_at" type="datetime-local" value="{{ v.closes if v else '' }}">
+    </div>
+    {% endif %}
+  </div>
+  {% if kind == "real" %}<p class="hint">Leave the window empty for no limit. An exam started near the close ends when the window closes.</p>{% endif %}
+  <div class="actions">
+    <button type="submit">{{ "Change" if current else "Assign" }}</button>
+  </div>
+</form>
+{% if current %}
+<form class="inline-form" method="post" action="{{ base }}/unassign">
+  {{ csrf() }}
+  <input type="hidden" name="kind" value="{{ kind }}">
+  <button type="submit" class="button-danger">Remove the {{ kind }} assignment</button>
+</form>
+{% endif %}
+{% endmacro %}

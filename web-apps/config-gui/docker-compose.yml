@@ -1,0 +1,29 @@
+# Single-service deployment of the EduMatcher Config Builder.
+#
+#   docker compose up --build
+#
+# Then open http://localhost:${WEB_PORT:-8092}. See docs/books/operator-setup/part-2-configure/030-config-gui.md.
+services:
+  config-gui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        USE_PROXY_CA: 
+        NPM_STRICT_SSL: 
+        CA_CERT_FILE: 
+        HTTP_PROXY: 
+        HTTPS_PROXY:
+        NO_PROXY: 
+        WEB_PORT: "${WEB_PORT:-8092}"
+    image: edumatcher-config-gui:latest
+    ports:
+      - "${WEB_PORT:-8092}:${WEB_PORT:-8092}"
+    environment:
+      HOST: "0.0.0.0"
+      # Fastify will listen on this port inside the container. The host port is mapped to this port.
+      PORT: "${WEB_PORT:-8092}"
+      # Restrict this to your site origin when exposed beyond localhost.
+      CORS_ORIGIN: "*"
+      # STATIC_DIR is baked into the image; override only if you relocate assets.
+    restart: unless-stopped

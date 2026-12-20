@@ -1,0 +1,35 @@
+title = "Operator's Guide, Volume 3: Gateways, Audit and Recovery"
+subtitle = "Operate the gateways, keep the record, and recover from failure"
+slug = "operator-gateways-and-recovery"
+
+[frontmatter]
+files = ["00-front/010-how-to-use-this-book.md"]
+
+[[parts]]
+title = "Part I: Gateways"
+dir = "part-1-gateways"
+files = [
+  "010-alf-gateway.md",
+  "020-balf-gateway.md",
+  "030-calf-gateway.md",
+  "040-ralf-gateway.md",
+  "050-api-gateway.md",
+  "060-drop-copy-gateway.md",
+]
+
+[[parts]]
+title = "Part II: Observe and recover"
+dir = "part-2-observe-and-recover"
+files = [
+  "010-persistence.md",
+  "020-audit-trail.md",
+  "030-audit-replay.md",
+  "035-answering-a-dispute.md",
+  "040-log-server.md",
+  "050-log-console.md",
+  "060-health-monitor.md",
+  "070-operator-dashboard.md",
+  "080-clearing-gui.md",
+  "090-audit-gui.md",
+  "095-behavioural-detectors.md",
+]

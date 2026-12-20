@@ -1,0 +1,1705 @@
+# Canonical specification for the `order` message family.
+#
+# Scope (docs-design/EduMatcher-Message-Generator.md section 8):
+#   Phase 4b - execution_report, the BALF binary frame.
+#   Phase 5.1a - the five engine -> gateway order events below.
+#   Phase 5.1b - the three inbound gateway -> engine commands.
+# The combo/OCO topics are 5.1c and are deliberately absent rather than
+# half-specified.
+#
+# PRESENCE. These events are the reason section B.7.2 exists. They carry three
+# kinds of field: always present; present but nullable; and absent entirely
+# when unset. The last is `omit_when_none`, and it is used wherever the
+# hand-written code omitted a key - which models/message.py::group_ids
+# documents as deliberate: "an ordinary single order carries none of these,
+# and its events should not grow four empty fields to say so".
+#
+# LAYOUT AUTHORITY. Every offset, size and enum value below comes from
+# ../../docs/books/protocols-and-clients/part-2-specifications/020-balf.md, which declares itself "the normative
+# reference for BALF 1.0.0", and is cross-checked against
+# src/edumatcher/balf_gwy/codec.py (the gateway that emits these frames) and
+# tests/test_balf_gwy_unit.py (which asserts side at body offset 48).
+#
+# It deliberately does NOT follow docs/examples/balf/balf_parser.py, which was
+# the source for this design's original example and is wrong: it models
+# `order_id` as a 16-byte string where the protocol defines a u64, making it
+# eight bytes too large on every message that carries one. See section 4.1's
+# correction note.
+
+family: order
+version: 1
+
+# Record types shared by the messages below. Declared here rather than inline
+# so a type used by more than one message generates a single definition (see
+# design section 15.5).
+types:
+  OcoLeg:
+    doc: >
+      One side of an OCO pair. It has no symbol or quantity of its own: both
+      legs trade the same instrument in the same size, and the OCO carries
+      those. That is what makes it a different record from a combo leg, which
+      does own a symbol and a quantity.
+    fields:
+      - { name: side, type: enum, values: [BUY, SELL] }
+      - { name: order_type, type: enum,
+          values: [MARKET, LIMIT, STOP, STOP_LIMIT, FOK, ICEBERG, IOC,
+                   TRAILING_STOP] }
+      - { name: price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "Limit price in engine ticks. Absent for a leg with none.
+                The scale is `order.oco.tick_decimals`: both legs trade one
+                instrument, so one scale covers the pair." }
+      - { name: stop_price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true }
+      - { name: trail_offset_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true }
+
+  ComboLeg:
+    doc: >
+      One leg of a combo. Unlike an OcoLeg it owns a symbol and a quantity:
+      the legs of a combo trade different instruments, in sizes that need not
+      match. That is why the two are separate types rather than one shared
+      `leg` - an early draft of design section 15 assumed they could be merged
+      and was wrong.
+    fields:
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - { name: side, type: enum, values: [BUY, SELL] }
+      - { name: order_type, type: enum,
+          values: [MARKET, LIMIT, STOP, STOP_LIMIT, FOK, ICEBERG, IOC,
+                   TRAILING_STOP] }
+      - { name: quantity, type: int, unit: shares, validate: { gt: 0 } }
+      - name: tick_decimals
+        type: int
+        unit: dimensionless
+        validate: { ge: 0, le: 8 }
+        doc: >
+          Decimal scale for this leg's tick prices; 1 tick = 10^-tick_decimals.
+          Per leg rather than on the combo, because a combo's legs trade
+          different instruments and two instruments need not share a scale -
+          which is exactly the distinction that makes ComboLeg a separate
+          record from OcoLeg.
+          The engine refuses a combo with a priced leg whose scale is not
+          that leg's symbol's.
+      - { name: price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true,
+          doc: "Limit price in engine ticks; null for a leg with none." }
+      - { name: stop_price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true }
+      - name: smp_action
+        type: enum
+        values: [NONE, CANCEL_AGGRESSOR, CANCEL_RESTING, CANCEL_BOTH]
+        required: false
+        nullable: true
+        doc: >
+          Null means the client did not specify SMP, which is distinct from an
+          explicit NONE. Combo-level in the ALF protocols, so every leg carries
+          the same value.
+
+  OrderDisplay:
+    doc: >
+      One resting order as the engine reports it in an `order.orders` snapshot,
+      in display units. It is `Order.to_dict()` with price, stop_price and
+      trail_offset converted from ticks to display money - the projection
+      `order_to_display_dict` builds so an operator reads prices in the same
+      money the book shows, not raw ticks. `timestamp` is carried through as
+      `ts_ns` unconverted (AR-0.3b): unlike price, a raw nanosecond integer is
+      exactly what a post-mortem needs to compare against `trade.executed.ts_ns`
+      and the rest of the wire's ordering convention, and converting it to
+      seconds here would only have to be undone by anything that wanted to
+      compare it. `spec/messages/index.yaml`'s family made the same call for
+      the same reason in AR-0.3; this type was out of scope for that pass
+      (it is not part of the index family) and CP-0's own checklist item 3
+      is what caught it being left behind.
+      Gateway_id is not included here; it is topic-only (part of the message
+      topic as order.orders.{gateway_id}, not part of the record). The record
+      contains the order state (id, symbol, side, etc.) exactly as Order.to_dict()
+      produces, minus gateway_id; the eleven nullable ones ride as null when unset.
+    fields:
+      - { name: id, type: string, validate: { max_len: 64 },
+          doc: "Engine order id; a UUID string." }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - { name: side, type: enum, values: [BUY, SELL] }
+      - { name: order_type, type: enum,
+          values: [MARKET, LIMIT, STOP, STOP_LIMIT, FOK, ICEBERG, IOC,
+                   TRAILING_STOP] }
+      - { name: tif, type: enum, values: [DAY, GTC, ATO, ATC] }
+      - { name: quantity, type: int, unit: shares,
+          doc: "Total original quantity.", validate: { gt: 0 } }
+      - { name: remaining_qty, type: int, unit: shares,
+          doc: "Quantity yet to be filled.", validate: { ge: 0 } }
+      - { name: trail_offset, type: float, unit: display_price,
+          required: false, nullable: true,
+          doc: "TRAILING_STOP: trail distance, in display money." }
+      - { name: oco_group_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - name: ts_ns
+        type: int
+        unit: epoch_nanos
+        validate: { ge: 0 }
+        doc: >
+          Client-supplied submission time (Order.timestamp, unconverted).
+          NOT the book's time priority key - see arrival_seq. AR-0.3b:
+          previously named "timestamp" and expressed as a seconds-based
+          float; see OrderDisplay's type doc for why that was out of step
+          with the rest of the wire and got fixed here rather than left
+          as the one field of that kind outside log.yaml.
+      - { name: status, type: enum,
+          values: [NEW, PARTIAL, FILLED, CANCELLED, REJECTED, EXPIRED] }
+      - { name: price, type: float, unit: display_price, required: false,
+          nullable: true,
+          doc: "Limit price in display money. Null for MARKET, which has none." }
+      - { name: stop_price, type: float, unit: display_price, required: false,
+          nullable: true, doc: "STOP / STOP_LIMIT / TRAILING_STOP trigger." }
+      - { name: visible_qty, type: int, unit: shares, required: false,
+          nullable: true, doc: "ICEBERG: fixed peak size." }
+      - { name: displayed_qty, type: int, unit: shares, required: false,
+          nullable: true, doc: "ICEBERG: current visible slice on the book." }
+      - name: smp_action
+        type: enum
+        values: [NONE, CANCEL_AGGRESSOR, CANCEL_RESTING, CANCEL_BOTH]
+        required: false
+        nullable: true
+        doc: >
+          Self-match prevention. Null means the client did not specify SMP at
+          all, distinct from an explicit NONE. See SmpAction's docstring.
+      - { name: combo_parent_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - { name: leg_index, type: int, unit: dimensionless, required: false,
+          nullable: true, doc: "Position in the parent combo's legs, 0-based." }
+      - { name: origin, type: enum, values: [ORDER, QUOTE, IMPLIED],
+          required: false, default: "ORDER",
+          doc: "Defaulted rather than nullable: to_dict always supplies ORDER." }
+      - name: is_seed
+        type: bool
+        required: false
+        default: false
+        doc: >
+          True when this order was created by config-driven startup seeding
+          (market_maker_quotes / market_maker_combos in the engine config)
+          rather than a live gateway submission. Purely observational —
+          nothing in the engine branches on it; origin still governs
+          routing. Lets a post-mortem tell a config bootstrap apart from
+          real participant activity without depending on id-naming
+          conventions. Absent on records written before this field existed.
+      - { name: quote_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - { name: client_tag, type: string, required: false, nullable: true,
+          validate: { max_len: 64 },
+          doc: "Client correlation tag, echoed on every lifecycle event." }
+      - name: arrival_seq
+        type: int
+        unit: dimensionless
+        required: false
+        default: 0
+        doc: "Engine-assigned monotonic arrival sequence; 0 = unassigned."
+
+  PriceLevelOrder:
+    doc: >
+      One resting order as reported by order.price_level_orders — the same
+      projection as OrderDisplay (order_to_display_dict, including its
+      ts_ns field — see OrderDisplay's doc for why that one is not
+      converted to display units the way price/stop_price/trail_offset
+      are), with one field added: gateway_id. OrderDisplay can leave
+      gateway_id topic-only because an order.orders reply is always about a
+      single, already-known gateway; a price_level_orders reply spans every
+      gateway resting at a symbol/price, so each record must say whose
+      order it is. The generator has no type-extension mechanism, so this
+      duplicates OrderDisplay's field list rather than referencing it — keep
+      the two in sync by hand if OrderDisplay's fields change.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 },
+          doc: "Owning gateway — the one piece of information OrderDisplay
+                omits because its own topic already says it." }
+      - { name: id, type: string, validate: { max_len: 64 },
+          doc: "Engine order id; a UUID string." }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - { name: side, type: enum, values: [BUY, SELL] }
+      - { name: order_type, type: enum,
+          values: [MARKET, LIMIT, STOP, STOP_LIMIT, FOK, ICEBERG, IOC,
+                   TRAILING_STOP] }
+      - { name: tif, type: enum, values: [DAY, GTC, ATO, ATC] }
+      - { name: quantity, type: int, unit: shares,
+          doc: "Total original quantity.", validate: { gt: 0 } }
+      - { name: remaining_qty, type: int, unit: shares,
+          doc: "Quantity yet to be filled.", validate: { ge: 0 } }
+      - { name: trail_offset, type: float, unit: display_price,
+          required: false, nullable: true,
+          doc: "TRAILING_STOP: trail distance, in display money." }
+      - { name: oco_group_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - name: ts_ns
+        type: int
+        unit: epoch_nanos
+        validate: { ge: 0 }
+        doc: >
+          Client-supplied submission time (Order.timestamp, unconverted).
+          NOT the book's time priority key - see arrival_seq. AR-0.3b:
+          previously named "timestamp" and expressed as a seconds-based
+          float; see OrderDisplay's type doc for why that was out of step
+          with the rest of the wire and got fixed here rather than left
+          as the one field of that kind outside log.yaml.
+      - { name: status, type: enum,
+          values: [NEW, PARTIAL, FILLED, CANCELLED, REJECTED, EXPIRED] }
+      - { name: price, type: float, unit: display_price, required: false,
+          nullable: true,
+          doc: "Limit price in display money. Null for MARKET, which has none." }
+      - { name: stop_price, type: float, unit: display_price, required: false,
+          nullable: true, doc: "STOP / STOP_LIMIT / TRAILING_STOP trigger." }
+      - { name: visible_qty, type: int, unit: shares, required: false,
+          nullable: true, doc: "ICEBERG: fixed peak size." }
+      - { name: displayed_qty, type: int, unit: shares, required: false,
+          nullable: true, doc: "ICEBERG: current visible slice on the book." }
+      - name: smp_action
+        type: enum
+        values: [NONE, CANCEL_AGGRESSOR, CANCEL_RESTING, CANCEL_BOTH]
+        required: false
+        nullable: true
+        doc: >
+          Self-match prevention. Null means the client did not specify SMP at
+          all, distinct from an explicit NONE. See SmpAction's docstring.
+      - { name: combo_parent_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - { name: leg_index, type: int, unit: dimensionless, required: false,
+          nullable: true, doc: "Position in the parent combo's legs, 0-based." }
+      - { name: origin, type: enum, values: [ORDER, QUOTE, IMPLIED],
+          required: false, default: "ORDER",
+          doc: "Defaulted rather than nullable: to_dict always supplies ORDER." }
+      - name: is_seed
+        type: bool
+        required: false
+        default: false
+        doc: >
+          True when this order was created by config-driven startup seeding
+          (market_maker_quotes / market_maker_combos in the engine config)
+          rather than a live gateway submission. Purely observational —
+          nothing in the engine branches on it; origin still governs
+          routing. Lets a post-mortem tell a config bootstrap apart from
+          real participant activity without depending on id-naming
+          conventions. Absent on records written before this field existed.
+      - { name: quote_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - { name: client_tag, type: string, required: false, nullable: true,
+          validate: { max_len: 64 },
+          doc: "Client correlation tag, echoed on every lifecycle event." }
+      - name: arrival_seq
+        type: int
+        unit: dimensionless
+        required: false
+        default: 0
+        doc: "Engine-assigned monotonic arrival sequence; 0 = unassigned."
+
+messages:
+  - name: execution_report
+    # BALF-only: a private per-order fill sent to the owning gateway session.
+    # No `topic:` - this message never travels on the internal bus. It is NOT
+    # the public trade.executed print; see section 4.6 and risk R13 on why the
+    # two are separate messages rather than one message on two transports.
+    transport: [balf]
+
+    doc:
+      motivation: >
+        Private per-order fill notification, sent to the gateway session that
+        owns the order. Both sides of a match receive their own report.
+      published_by: [gateway]
+      since: "1.0"
+      see_also: ["trade.executed"]
+      example_note: >
+        Sent for every partial or full fill, so a single order may produce
+        several. remaining_qty reaching zero is what marks the order done;
+        status FILLED says the same thing and the two must agree.
+
+    fields:
+      - name: client_order_id
+        type: int
+        required: true
+        unit: dimensionless
+        doc: Echoed from the original NEW_ORDER so a client can correlate.
+
+      - name: order_id
+        type: int
+        required: true
+        unit: dimensionless
+        doc: >
+          Session-scoped BALF order id assigned by the gateway. A u64 on the
+          wire, not a string - this is the field the reference example got
+          wrong.
+
+      - name: fill_price
+        type: float
+        required: true
+        unit: display_price
+        doc: >
+          Execution price in display money. On the wire it is an i64 scaled by
+          the fixed BALF PRICE_SCALE of 10^8, never by the instrument's
+          tick_decimals.
+        validate: { gt: 0 }
+
+      - name: fill_qty
+        type: int
+        required: true
+        unit: shares
+        doc: Quantity matched in this event, not cumulatively.
+        validate: { gt: 0 }
+
+      - name: remaining_qty
+        type: int
+        required: true
+        unit: shares
+        doc: Unfilled quantity after this fill; zero means the order is done.
+        validate: { ge: 0 }
+
+      - name: timestamp_ns
+        type: int
+        required: true
+        unit: epoch_nanos
+        doc: Trade time in nanoseconds since the Unix epoch.
+        validate: { ge: 0 }
+
+      - name: symbol
+        type: string
+        required: true
+        doc: Instrument, echoed for convenience; matches the original order.
+        validate: { max_len: 8, pattern: '^[A-Z0-9._]+$' }
+
+      - name: side
+        type: enum
+        values: [BUY, SELL]
+        required: true
+        doc: Side of the filled order.
+
+      - name: status
+        type: enum
+        values: [PARTIAL, FILLED]
+        required: true
+        doc: >
+          Whether this fill completed the order. Only these two values exist on
+          BALF - there is no NEW or CANCELLED execution report.
+
+    encoding:
+      balf:
+        msg_type: 0x20
+        # Total bytes on the wire = 8-byte header + 56-byte body. MUST equal
+        # codec.FRAME_SIZE[0x20]; a test asserts it.
+        frame_size: 64
+        # Fixed for every BALF price. The 8-byte header (magic 0xBA,
+        # version 0x01, msg_type, flags, seq_no u32 LE) is prepended by the
+        # generator and must not appear in `layout`.
+        price_scale: 100000000
+        layout:
+          - { field: client_order_id, repr: u64,     offset: 0 }
+          - { field: order_id,        repr: u64,     offset: 8 }
+          - { field: fill_price,      repr: i64,     offset: 16, scale: price_scale }
+          - { field: fill_qty,        repr: u32,     offset: 24 }
+          - { field: remaining_qty,   repr: u32,     offset: 28 }
+          - { field: timestamp_ns,    repr: u64,     offset: 32 }
+          - { field: symbol,          repr: "char[8]", offset: 40 }
+          - { field: side,            repr: u8,      offset: 48, enum_map: { BUY: 1, SELL: 2 } }
+          - { field: status,          repr: u8,      offset: 49, enum_map: { PARTIAL: 1, FILLED: 2 } }
+          # "Must be zero" per the normative reference.
+          - { reserved: 6, offset: 50 }
+
+  - name: stop_triggered
+    # BALF-only, like execution_report: the gateway's rendering of
+    # order.triggered.{GW} for the owning session.
+    transport: [balf]
+
+    doc:
+      motivation: >
+        A stop, stop-limit or trailing stop of this session has fired. Sent
+        before the order's own execution reports, so a client knows why its
+        stop traded -- the FIX analogue is ExecType=L.
+      published_by: [gateway]
+      since: "1.3"
+      see_also: ["order.triggered.{GW_ID}", "execution_report"]
+
+    fields:
+      - name: client_order_id
+        type: int
+        required: true
+        unit: dimensionless
+        doc: Echoed from the original NEW_ORDER.
+
+      - name: order_id
+        type: int
+        required: true
+        unit: dimensionless
+        doc: Session-scoped BALF order id assigned by the gateway.
+
+      - name: stop_price
+        type: float
+        required: true
+        unit: display_price
+        doc: >
+          The trigger price it fired at (a trailing stop's ratcheted one), in
+          display money; i64 x 10^8 on the wire.
+        validate: { gt: 0 }
+
+      - name: trigger_price
+        type: float
+        required: true
+        unit: display_price
+        doc: >
+          The price of the trade that reached the trigger; 0 when the last
+          price came from a restart.
+        validate: { ge: 0 }
+
+      - name: symbol
+        type: string
+        required: true
+        validate: { max_len: 8, pattern: '^[A-Z0-9._]+$' }
+
+      - name: order_type
+        type: enum
+        values: [STOP, STOP_LIMIT, TRAILING_STOP]
+        required: true
+        doc: The order as it was armed (NEW_ORDER's order_type codes).
+
+      - name: becomes
+        type: enum
+        values: [MARKET, LIMIT]
+        required: true
+        doc: STOP and TRAILING_STOP become MARKET; STOP_LIMIT becomes LIMIT.
+
+    encoding:
+      balf:
+        msg_type: 0x21
+        frame_size: 56
+        price_scale: 100000000
+        layout:
+          - { field: client_order_id, repr: u64,     offset: 0 }
+          - { field: order_id,        repr: u64,     offset: 8 }
+          - { field: stop_price,      repr: i64,     offset: 16, scale: price_scale }
+          - { field: trigger_price,   repr: i64,     offset: 24, scale: price_scale }
+          - { field: symbol,          repr: "char[8]", offset: 32 }
+          - { field: order_type,      repr: u8,      offset: 40, enum_map: { STOP: 5, STOP_LIMIT: 6, TRAILING_STOP: 8 } }
+          - { field: becomes,         repr: u8,      offset: 41, enum_map: { MARKET: 1, LIMIT: 2 } }
+          - { reserved: 6, offset: 42 }
+
+  # --------------------------------------------------------------------------
+  # Phase 5.1a: engine -> gateway order events.
+  #
+  # All five share a parameterised topic keyed on the destination gateway, and
+  # all five carry the group identifiers that tie an order to the structure it
+  # belongs to (GROUP_ID_FIELDS in models/message.py).
+  # --------------------------------------------------------------------------
+
+  - name: order_ack
+    topic: "order.ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        Acknowledge acceptance or rejection of a new order, addressed to the
+        gateway that submitted it.
+      published_by: [engine]
+      since: "1.0"
+      see_also: ["order.fill.{GW_ID}", "order.new"]
+      example_note: >
+        The order-detail fields are present only when the engine had the order
+        to hand; on a rejection before lookup they are absent. reason is empty
+        on an acceptance.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: order_id, type: string, validate: { max_len: 64 } }
+      - { name: accepted, type: bool }
+      - { name: reason, type: string, required: false, default: "",
+          doc: "Rejection detail; empty when accepted.", validate: { max_len: 256 } }
+      - name: reject_code
+        type: enum
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          Machine-readable rejection classification, stable across every
+          order-entry transport (ALF, BALF, REST) and every layer
+          (gateway-local validation and engine-side business rules). Absent
+          when accepted; present on every rejection. The human-readable detail
+          rides in reason; this field never carries data values. New members
+          may be added; existing members are never removed or renamed. A
+          client must treat an unrecognised code as UNKNOWN.
+        values:
+          - MALFORMED_MESSAGE
+          - MISSING_FIELD
+          - INVALID_VALUE
+          - UNSUPPORTED_FIELD
+          - AUTH_REQUIRED
+          - AUTH_FAILED
+          - ROLE_DENIED
+          - NOT_OWNER
+          - RATE_LIMITED
+          - GATEWAY_NOT_CONFIGURED
+          - UNKNOWN_SYMBOL
+          - SYMBOL_NOT_READY
+          - TICK_VIOLATION
+          - LOT_VIOLATION
+          - PRICE_OUT_OF_RANGE
+          - QTY_OUT_OF_RANGE
+          - COLLAR_BREACH
+          - MAX_ORDER_QTY
+          - MAX_ORDER_VALUE
+          - POSITION_LIMIT
+          - KILL_SWITCH_ACTIVE
+          - MARKET_CLOSED
+          - SESSION_NOT_PERMITTED
+          - INSTRUMENT_HALTED
+          - CIRCUIT_BREAKER_ACTIVE
+          - ORDER_NOT_FOUND
+          - ORDER_ALREADY_TERMINAL
+          - AMEND_NOT_PERMITTED
+          - DUPLICATE_ORDER
+          - INSUFFICIENT_LIQUIDITY
+          - SELF_MATCH_PREVENTED
+          - INTERNAL_ERROR
+          - UNKNOWN
+      - name: ts_ns
+        type: int
+        unit: epoch_nanos
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { ge: 0 }
+        doc: >
+          The engine's clock when it decided this order's fate (accepted or refused), in Unix epoch nanoseconds from the same strictly increasing source as trade.executed.ts_ns, so an ack sorts against the prints around it. Absent on a record written before the field existed.
+      - { name: symbol, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 16 } }
+      - { name: side, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 8 } }
+      - { name: order_type, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 16 } }
+      - { name: tif, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 8 } }
+      - { name: qty, type: int, required: false, nullable: true,
+          omit_when_none: true, unit: shares }
+      - { name: price, type: float, required: false, nullable: true,
+          omit_when_none: true, unit: display_price,
+          doc: "Absent for a MARKET order, which has no limit price." }
+      - { name: stop_price, type: float, required: false, nullable: true,
+          omit_when_none: true, unit: display_price,
+          doc: "STOP / STOP_LIMIT / TRAILING_STOP trigger. Absent for a
+                type that carries none." }
+      - { name: visible_qty, type: int, required: false, nullable: true,
+          omit_when_none: true, unit: shares,
+          doc: "ICEBERG: fixed peak size. Absent for a type that carries
+                none." }
+      - { name: trail_offset, type: float, required: false, nullable: true,
+          omit_when_none: true, unit: display_price,
+          doc: "TRAILING_STOP: trail distance, in display money. Absent for
+                a type that carries none." }
+      - name: smp_action
+        type: enum
+        values: [NONE, CANCEL_AGGRESSOR, CANCEL_RESTING, CANCEL_BOTH]
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          Self-match prevention. Null means the client did not specify SMP
+          at all, distinct from an explicit NONE. See SmpAction's docstring.
+      - { name: client_tag, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - name: request_tag
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 64 }
+        doc: >
+          Client correlation tag for this request, echoed on the resulting
+          event or rejection. Distinct from the target order's client_tag,
+          which identifies the order rather than the request acting on it.
+          A client may have several requests outstanding against one order.
+      - name: request
+        type: enum
+        values: [NEW, CANCEL, AMEND]
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          Which request this ack answers: a new order (accepted or refused),
+          or a cancel or amend the engine refused (an accepted cancel or amend
+          is answered by order.cancelled or order.amended instead). A refused
+          CANCEL or AMEND leaves the order it targets as it was, still
+          resting; only a refused NEW order ends as REJECTED. request_tag
+          cannot tell them apart, because a cancel or amend carries one only
+          when the client set it. The engine sets this on every order.ack.
+      - { name: oco_group_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: combo_parent_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: quote_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: leg_index, type: int, required: false, nullable: true,
+          omit_when_none: true, unit: dimensionless }
+      - name: is_seed
+        type: bool
+        required: false
+        default: false
+        doc: >
+          True when this order was created by config-driven startup seeding
+          rather than a live gateway submission. See OrderDisplay.is_seed
+          (above) for the full rationale; this is the ack-time echo of the
+          same fact. A seeded order has no order.new (the engine made it, no
+          gateway sent it), so its order.ack is the first audit-visible event
+          for it; a live order's order.new is echoed into the trail first.
+      - name: tick_decimals
+        type: int
+        required: false
+        nullable: true
+        omit_when_none: true
+        unit: dimensionless
+        validate: { ge: 0, le: 9 }
+        doc: >
+          Decimal scale of the `*_ticks` prices in this message (1 tick =
+          10^-tick_decimals) -- the symbol's. Every message that carries a tick
+          price carries its scale, so a reader of one line, or of a window of
+          the trail that begins long after the book snapshot that declared it,
+          can turn it into money without guessing. Absent when the message
+          carries no tick price.
+      - { name: price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "`price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals." }
+      - { name: stop_price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "`stop_price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals." }
+      - { name: trail_offset_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "`trail_offset` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_fill
+    topic: "order.fill.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        Private fill notification for one order, addressed to the gateway that
+        owns it. The public counterpart is trade.executed.
+      published_by: [engine]
+      since: "1.0"
+      see_also: ["trade.executed"]
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: order_id, type: string, validate: { max_len: 64 } }
+      - { name: fill_qty, type: int, unit: shares }
+      - { name: fill_price, type: float, unit: display_price }
+      - { name: remaining_qty, type: int, unit: shares }
+      - name: status
+        type: enum
+        values: [PARTIAL, FILLED]
+        doc: >
+          Whether this fill completed the order. The same two values BALF's
+          execution_report uses, and the same vocabulary as
+          order.new.status - there is one name for an order state across the
+          system.
+
+          This was the only status field the spec left as an unconstrained
+          string, and it drifted: six publish sites derived the value from
+          OrderStatus and sent PARTIAL while the continuous-matching hot path
+          and _publish_amend_rematch sent PARTIAL_FILL, so a fill on a quote
+          leg reported a different status from a fill on an ordinary order.
+          Nothing in the system ever branched on PARTIAL_FILL - every consumer
+          passed it through - so the two outliers were corrected rather than
+          the six.
+
+          BREAKING for anything matching the string: the ALF FILL line, the
+          REST order cache and a bot written against
+          docs-design/EduMatcher-AI-trading-bot-v2.md all carried
+          PARTIAL_FILL verbatim. Nothing reads the old spelling any more,
+          pm-audit-replay included - a log containing it does not describe a
+          wire this build speaks.
+      - { name: symbol, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 16 } }
+      - { name: side, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 8 } }
+      - { name: order_type, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 16 } }
+      - { name: tif, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 8 } }
+      - { name: qty, type: int, required: false, nullable: true,
+          omit_when_none: true, unit: shares }
+      - { name: price, type: float, required: false, nullable: true,
+          omit_when_none: true, unit: display_price }
+      - { name: client_tag, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: oco_group_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: combo_parent_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: quote_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: leg_index, type: int, required: false, nullable: true,
+          omit_when_none: true, unit: dimensionless }
+      - name: is_seed
+        type: bool
+        required: false
+        default: false
+        doc: >
+          True when this order was created by config-driven startup seeding
+          rather than a live gateway submission. See OrderDisplay.is_seed
+          for the full rationale; carried here too so a fill reached after
+          the originating order.ack has rotated out of the audit log still
+          says whether the filled order was a config seed.
+      - name: ts_ns
+        type: int
+        unit: epoch_nanos
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { ge: 0 }
+        doc: >
+          The match time of the trade behind this fill, in Unix epoch nanoseconds: identical to trade.executed.ts_ns (the last trade, when a sweep was coalesced into one fill). A fill and the print it reports carry one clock read. Absent on a record written before the field existed.
+      - name: trade_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          The public trade.executed id(s) that composed this fill event.
+          Usually one; more than one when an aggressor swept several resting
+          orders and the engine coalesced them into a single VWAP fill
+          (H5/H6). Every current call site only publishes order_fill from a
+          real trade, so in practice this is never empty; it is typed as a
+          list (not required) defensively, for a fill notification that
+          might one day exist without one. Lets a reader link a private fill
+          to the public trade tape without re-deriving the join.
+      - name: liquidity_flag
+        type: enum
+        values: [MAKER, TAKER, AUCTION]
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          Derived from the trade's aggressor side: the aggressor is the TAKER
+          and the resting side the MAKER; both sides of an uncross print are
+          AUCTION (same derivation as
+          drop_copy.yaml::liquidity_flag). Nullable/omit_when_none for the
+          same reason trade_ids is typed as an empty-able list: every current
+          call site only publishes order_fill from a real trade, so this is
+          never actually absent today, but nothing enforces that a future
+          fill notification always has a trade behind it.
+      - { name: fill_notional_ticks, type: int, unit: notional_ticks, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "Σ price_ticks × quantity of the trades in `trade_ids`: the fill's money exactly (`fill_price` is its VWAP, rounded for display)." }
+      - { name: cum_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "Quantity the order has filled in all, this fill included." }
+      - { name: cum_notional_ticks, type: int, unit: notional_ticks, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "Σ price_ticks × quantity of every fill of the order so far; with `cum_qty`, the exact average price." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_cancelled
+    topic: "order.cancelled.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Confirm that a resting order has been cancelled."
+      published_by: [engine]
+      since: "1.0"
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: order_id, type: string, validate: { max_len: 64 } }
+      - name: symbol
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 16 }
+        doc: >
+          Instrument this order belonged to. The engine has always had this
+          at the publish site (the cancelled Order's own .symbol); it was
+          simply never carried on the wire, which made order.cancelled
+          invisible to a --symbol filter (AR-0.2). Nullable/omit_when_none,
+          like old_price/old_qty on order.amended below, so archived
+          records written before this field existed still parse.
+      - { name: client_tag, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - name: request_tag
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 64 }
+        doc: >
+          Client correlation tag for this cancel request. Engine-initiated
+          cancels publish with request_tag=null.
+      - name: cancel_reason
+        type: enum
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          Why the exchange cancelled this order, when the exchange decided it
+          rather than the client. Null for a client-requested cancel, and for
+          engine-initiated cancels whose cause is not yet classified - so
+          request_tag=null together with cancel_reason=null still means "the
+          exchange did this, cause unstated". Deliberately not the same
+          vocabulary as order_ack.reject_code: a cancel is not a rejection,
+          and most reject codes can never apply to one. COMBO_FAILED: this
+          order was a leg of an all-or-none combo that failed because another
+          leg ended without filling; the exchange cancelled the legs still
+          resting. New members may be added; existing members are never
+          removed or renamed. A client must ignore a value it does not
+          recognise.
+        values:
+          - SELF_MATCH_PREVENTED
+          - INSUFFICIENT_LIQUIDITY
+          - KILL_SWITCH
+          - CIRCUIT_BREAKER_HALT
+          - GATEWAY_DISCONNECT
+          - ADMIN_CANCEL_SYMBOL
+          - QUOTE_REPLACED
+          - QUOTE_LEG_FILLED
+          - COMBO_FAILED
+      - { name: oco_group_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: combo_parent_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: quote_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: leg_index, type: int, required: false, nullable: true,
+          omit_when_none: true, unit: dimensionless }
+      - name: command_id
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 64 }
+        doc: >
+          The admin/kill-switch command_id (see system.admin_action) that
+          caused this cancel, when one exists — lets a post-mortem join this
+          event back to the exact command that triggered it. Null for a
+          client-requested cancel and for engine-initiated cancels with no
+          originating command (e.g. self-match prevention, insufficient
+          liquidity, a quote leg cancelled because its sibling filled).
+      - { name: remaining_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "Quantity left unfilled when the order was cancelled." }
+      - { name: cum_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "Quantity the order had filled before it was cancelled." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_expired
+    topic: "order.expired.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        An order has expired because its time-in-force window ended. The
+        optional reason distinguishes auction-only expiry from end-of-day
+        expiry while remaining compatible with existing consumers. A sweep
+        publishes its orders in (gateway_id, order_id) order, per symbol book,
+        so the sequence does not depend on how the book was built (arrival
+        order live, price priority after a restart).
+      published_by: [engine]
+      since: "1.0"
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: order_id, type: string, validate: { max_len: 64 } }
+      - name: symbol
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 16 }
+        doc: >
+          Instrument this order belonged to. Same AR-0.2 rationale as
+          order.cancelled.symbol above - the engine already has it at the
+          publish site, it was simply never carried.
+      - { name: client_tag, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: oco_group_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: combo_parent_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: quote_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+      - { name: leg_index, type: int, required: false, nullable: true,
+          omit_when_none: true, unit: dimensionless }
+      - { name: remaining_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "Quantity left unfilled when the order expired." }
+      - { name: cum_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "Quantity the order had filled before it expired." }
+      - name: reason
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          Why the order expired: "Opening auction ended", "Closing auction
+          ended", or "Trading day ended".
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_triggered
+    topic: "order.triggered.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        A stop, stop-limit or trailing stop has fired: the trade that
+        reached its trigger, and what the order became. Published before
+        the order's own fills, so a client knows why its stop traded --
+        the FIX analogue is ExecType=L.
+      published_by: [engine]
+      since: "1.3"
+      see_also: ["order.fill.{GW_ID}", "engine.trace.{SYMBOL}"]
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: order_id, type: string, validate: { max_len: 64 } }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - name: order_type
+        type: enum
+        values: [STOP, STOP_LIMIT, TRAILING_STOP]
+        doc: "The order as it was armed."
+      - name: tick_decimals
+        type: int
+        required: false
+        nullable: true
+        omit_when_none: true
+        unit: dimensionless
+        validate: { ge: 0, le: 9 }
+        doc: >
+          Decimal scale of the `*_ticks` prices in this message (1 tick =
+          10^-tick_decimals) -- the symbol's. Every message that carries a tick
+          price carries its scale, so a reader of one line, or of a window of
+          the trail that begins long after the book snapshot that declared it,
+          can turn it into money without guessing. Absent when the message
+          carries no tick price.
+      - { name: stop_price_ticks, type: ticks, unit: ticks,
+          doc: "The trigger price it fired at (a trailing stop's ratcheted one)." }
+      - { name: trigger_trade_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 },
+          doc: "The trade that reached the trigger; absent when the last price came from a restart." }
+      - { name: trigger_price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "That trade's price." }
+      - name: becomes
+        type: enum
+        values: [MARKET, LIMIT]
+        doc: "STOP and TRAILING_STOP become MARKET; STOP_LIMIT becomes LIMIT at its limit."
+      - { name: client_tag, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: engine_trace
+    topic: "engine.trace.{symbol}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        What the book did that no trade or order message shows, for the
+        audit trail (no gateway forwards it): an order resting or arming
+        and the place in the queue it got, an iceberg refilling its slice
+        at the back of its level, a trailing stop ratcheting its trigger.
+        A replay can then compare its model of priority and of trailing
+        triggers with the engine's own, instead of inferring them. Three
+        kinds say why the engine decided (S36): UNCROSS_PRICE (which rule
+        chose an uncross's price, among which tied prices), AON_PREFLIGHT
+        (per leg of an all-or-none combo, what could fill, and whether the
+        combo matches, rests or is rejected) and SMP_DECISION (the
+        same-gateway pair self-match prevention met, and the policy
+        applied).
+      published_by: [engine]
+      since: "1.3"
+      see_also: ["order.triggered.{GW_ID}", "order.amended.{GW_ID}"]
+      example_note: >
+        `priority_seq` is the book's arrival sequence; it orders orders at
+        one price, nothing more. A trailing stop rests in a list checked
+        in arming order, so its RESTED has no `priority_seq`. UNCROSS_PRICE
+        names no order; AON_PREFLIGHT names the combo and the leg, not an
+        order (the leg's order does not exist yet).
+    fields:
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - name: kind
+        type: enum
+        values: [RESTED, ICEBERG_REFILL, TRAILING_RATCHET, UNCROSS_PRICE,
+                 AON_PREFLIGHT, SMP_DECISION]
+      - { name: order_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 },
+          doc: "The order the record is about; SMP_DECISION: the order whose policy applied (the aggressor; in an uncross the bid, unless only the ask has a policy)." }
+      - { name: priority_seq, type: int, unit: dimensionless, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 } }
+      - { name: displayed_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "ICEBERG_REFILL: the new visible slice." }
+      - name: tick_decimals
+        type: int
+        required: false
+        nullable: true
+        omit_when_none: true
+        unit: dimensionless
+        validate: { ge: 0, le: 9 }
+        doc: >
+          Decimal scale of the `*_ticks` prices in this message (1 tick =
+          10^-tick_decimals) -- the symbol's. Every message that carries a tick
+          price carries its scale, so a reader of one line, or of a window of
+          the trail that begins long after the book snapshot that declared it,
+          can turn it into money without guessing. Absent when the message
+          carries no tick price.
+      - { name: stop_price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "TRAILING_RATCHET: the new trigger." }
+      - { name: last_price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "TRAILING_RATCHET: the trade price that moved it." }
+      - { name: auction_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 32 },
+          doc: "UNCROSS_PRICE: the uncross, as on its `auction.result`." }
+      - { name: eq_price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "UNCROSS_PRICE: the price the uncross runs at (it prints nothing there when `eq_qty` is 0: SMP or an OCO pair took the whole overlap)." }
+      - { name: eq_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "UNCROSS_PRICE: the executable quantity at that price." }
+      - { name: surplus, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "UNCROSS_PRICE: the unmatched quantity at that price." }
+      - name: rule
+        type: enum
+        values: [VOLUME, SURPLUS, LOWEST_PRICE, OVERRIDE]
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          UNCROSS_PRICE: what decided -- the most volume (one price had it),
+          then the least surplus among those, then the lowest price; OVERRIDE
+          when the price was imposed (closing backstop, ADMIN_MANUAL).
+      - name: tied_prices_ticks
+        type: list
+        item: int
+        required: false
+        omit_when_empty: true
+        doc: >
+          UNCROSS_PRICE: the prices still tied when `rule` decided, lowest
+          first (one price for VOLUME; the most-volume prices for SURPLUS;
+          those with the least surplus too for LOWEST_PRICE). In ticks.
+      - { name: combo_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 },
+          doc: "AON_PREFLIGHT: the client's combo id." }
+      - { name: leg_index, type: int, unit: dimensionless, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "AON_PREFLIGHT: the leg, in the combo's order." }
+      - { name: quantity, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "AON_PREFLIGHT: the leg's quantity." }
+      - { name: fillable_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "AON_PREFLIGHT: what the leg could fill now, the gateway's own orders left out under its SMP policy." }
+      - { name: fillable_no_smp_qty, type: int, unit: shares, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "AON_PREFLIGHT: what the leg would trade now counting the gateway's own orders (more than 0 on a blocked combo is what rejects it)." }
+      - name: outcome
+        type: enum
+        values: [MATCH, REST, REJECT]
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          AON_PREFLIGHT: the combo's outcome, the same on every leg -- every
+          leg fills in full and the legs match; a leg is short and the legs
+          rest unmatched; or a leg is short and one would trade now, so the
+          combo fails at its first leg (INSUFFICIENT_LIQUIDITY). Halted
+          symbols and phases without matching rest.
+      - { name: other_order_id, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 },
+          doc: "SMP_DECISION: the same gateway's order on the other side." }
+      - name: smp_action
+        type: enum
+        values: [CANCEL_AGGRESSOR, CANCEL_RESTING, CANCEL_BOTH]
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: >
+          SMP_DECISION: the policy applied, of `order_id`'s order: which of
+          the two was cancelled (both for CANCEL_BOTH). An unfillable FOK
+          meets each same-gateway order in its range: one record each.
+    encoding:
+      engine_pub:
+        frames: [topic, json_payload]
+        include: [symbol, kind, order_id, priority_seq, displayed_qty,
+                  stop_price_ticks, last_price_ticks, tick_decimals,
+                  auction_id, eq_price_ticks, eq_qty, surplus, rule,
+                  tied_prices_ticks, combo_id, leg_index, quantity,
+                  fillable_qty, fillable_no_smp_qty, outcome,
+                  other_order_id, smp_action]
+
+  - name: order_amended
+    topic: "order.amended.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Confirm an accepted amendment and report the resulting order."
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        price is nullable but always present: a MARKET order has no limit
+        price, and the field says so with null rather than by being absent.
+        This is the one message in the group that emits null rather than
+        omitting - it is what the hand-written builder did.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: order_id, type: string, validate: { max_len: 64 } }
+      - name: symbol
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 16 }
+        doc: >
+          Instrument this order belonged to. Same AR-0.2 rationale as
+          order.cancelled.symbol above - the engine already has it at the
+          publish site, it was simply never carried.
+      - { name: price, type: float, required: false, nullable: true,
+          unit: display_price,
+          doc: "New limit price, or null for an order that has none." }
+      - { name: qty, type: int, unit: shares }
+      - { name: remaining_qty, type: int, unit: shares }
+      - { name: priority_reset, type: bool,
+          doc: "True when the amendment lost the order its time priority." }
+      - name: old_price
+        type: float
+        required: false
+        nullable: true
+        omit_when_none: true
+        unit: display_price
+        doc: >
+          The order's limit price immediately before this amendment, or
+          null for an order that had none. Lets a post-mortem replay the
+          amend without re-deriving the prior state from an earlier
+          message. Absent on records written before this field existed.
+      - name: old_qty
+        type: int
+        required: false
+        nullable: true
+        omit_when_none: true
+        unit: shares
+        doc: >
+          The order's qty immediately before this amendment. Same
+          replay rationale as old_price; absent on records written before
+          this field existed.
+      - { name: client_tag, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 },
+          doc: "Client correlation tag for the amended order." }
+      - name: request_tag
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 64 }
+        doc: >
+          Client correlation tag for this amend request. Engine-initiated
+          cancels publish with request_tag=null.
+      - name: tick_decimals
+        type: int
+        required: false
+        nullable: true
+        omit_when_none: true
+        unit: dimensionless
+        validate: { ge: 0, le: 9 }
+        doc: >
+          Decimal scale of the `*_ticks` prices in this message (1 tick =
+          10^-tick_decimals) -- the symbol's. Every message that carries a tick
+          price carries its scale, so a reader of one line, or of a window of
+          the trail that begins long after the book snapshot that declared it,
+          can turn it into money without guessing. Absent when the message
+          carries no tick price.
+      - { name: price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "`price` in engine ticks. Canonical; the float beside it is for display. Scale: the symbol's tick_decimals." }
+      - { name: priority_seq, type: int, unit: dimensionless, required: false,
+          nullable: true, omit_when_none: true, validate: { ge: 0 },
+          doc: "The order's place in its book after the amendment (the book's arrival sequence): changed when `priority_reset`." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  # --------------------------------------------------------------------------
+  # Phase 5.1b: gateway -> engine inbound commands.
+  #
+  # PRESENCE, AND WHY IT IS THE OPPOSITE OF 5.1a. The five events above use
+  # `omit_when_none` throughout, because the hand-written builders omitted and
+  # every reader used `.get()`. These three do not, and the rule that decides
+  # both is the same: describe what the *consumer* requires, then reproduce the
+  # bytes of the dominant producer.
+  #
+  # The consumer is models/order.py::Order.from_dict, which states its contract
+  # field by field and partitions all 23 exactly onto section B.7.0's three
+  # regimes:
+  #   d["x"]                -> required          (10 fields)
+  #   d.get("x")            -> nullable          (11 fields)
+  #   d.get("x", <default>) -> required: false + default   (origin, arrival_seq)
+  # For the middle group absent and null are the same value to that reader -
+  # from_dict's own smp_action comment says so: "Absent key or explicit null
+  # both mean 'client did not specify'". So the two shapes seen in production
+  # were never two contracts, only two points inside this one.
+  #
+  # The dominant producer is Order.to_dict(), used by api_gateway, alf_console
+  # and alf_gwy, which always emits all 23. `nullable` without `omit_when_none`
+  # therefore reproduces it byte for byte. balf_gwy's translate.py builds its
+  # dict by hand and omits some of the 11; those keys become explicit nulls,
+  # which from_dict already reads identically.
+  #
+  # FIELD ORDER below is Order.to_dict()'s emission order, not from_dict's read
+  # order and not a tidied one. trail_offset and oco_group_id sitting at
+  # positions 9-10 looks like an accident of editing, but it is the wire today
+  # and byte-identity is the acceptance bar.
+  #
+  # UNITS. price, stop_price and trail_offset are ENGINE TICKS here, not the
+  # display money that order.ack and order.amended carry. balf_gwy converts
+  # with to_ticks() before publishing. Getting this wrong would typecheck.
+  # --------------------------------------------------------------------------
+
+  - name: order_new
+    topic: "order.new"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        Submit a new order to the matching engine. Sent over PUSH/PULL rather
+        than the pub bus, but it carries a topic so the audit log can classify
+        it alongside everything else.
+      published_by: [gateway]
+      since: "1.0"
+      see_also: ["order.ack.{GW_ID}", "order.cancel", "order.amend"]
+      example_note: >
+        The payload is exactly Order.to_dict(). Eleven fields are nullable and
+        are emitted as null when unset rather than omitted - a MARKET order
+        carries "price_ticks": null. The engine's Order.from_dict reads absent
+        and null alike, so a producer that omits them is still accepted.
+    fields:
+      - { name: id, type: string, doc: "Engine order id; a UUID string.",
+          validate: { max_len: 64 } }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - { name: side, type: enum, values: [BUY, SELL] }
+      - { name: order_type, type: enum,
+          values: [MARKET, LIMIT, STOP, STOP_LIMIT, FOK, ICEBERG, IOC,
+                   TRAILING_STOP] }
+      - { name: tif, type: enum, values: [DAY, GTC, ATO, ATC] }
+      - { name: quantity, type: int, unit: shares,
+          doc: "Total original quantity.", validate: { gt: 0 } }
+      - { name: remaining_qty, type: int, unit: shares,
+          doc: "Quantity yet to be filled; equals quantity on submission.",
+          validate: { ge: 0 } }
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - name: tick_decimals
+        type: int
+        unit: dimensionless
+        validate: { ge: 0, le: 8 }
+        doc: >
+          Decimal scale for every `_ticks` field below; 1 tick =
+          10^-tick_decimals. Carried so a reader can turn a tick price into
+          money from this message alone. Without it the scale has to be
+          recovered from a `book` or `trade.executed` for the same symbol,
+          which a reader of a *window* of the audit trail may not have - the
+          snapshot that declared it is usually at session start, hours
+          outside the window being read.
+          The engine refuses an order with a tick price whose scale is not
+          the symbol's configured one (`INVALID_VALUE`).
+      - { name: trail_offset_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true,
+          doc: "TRAILING_STOP: fixed distance to trail the market price." }
+      - { name: oco_group_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - name: ts_ns
+        type: int
+        unit: epoch_nanos
+        validate: { ge: 0 }
+        doc: >
+          Client-supplied submission time. NOT what the book uses for time
+          priority - see arrival_seq. BALF has no timestamp field on
+          NEW_ORDER, so balf_gwy stamps one at ingress.
+      - { name: status, type: enum,
+          values: [NEW, PARTIAL, FILLED, CANCELLED, REJECTED, EXPIRED],
+          doc: "Always NEW on submission; the enum is the full lifecycle." }
+      - { name: price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true,
+          doc: "Limit price in ticks. Null for MARKET, which has none." }
+      - { name: stop_price_ticks, type: ticks, unit: ticks, required: false,
+          nullable: true, doc: "STOP / STOP_LIMIT / TRAILING_STOP trigger." }
+      - { name: visible_qty, type: int, unit: shares, required: false,
+          nullable: true, doc: "ICEBERG: fixed peak size." }
+      - { name: displayed_qty, type: int, unit: shares, required: false,
+          nullable: true, doc: "ICEBERG: ignored on input; the engine sets the first slice from visible_qty." }
+      - name: smp_action
+        type: enum
+        values: [NONE, CANCEL_AGGRESSOR, CANCEL_RESTING, CANCEL_BOTH]
+        required: false
+        nullable: true
+        doc: >
+          Self-match prevention. Null means the client did not specify SMP at
+          all, which is distinct from an explicit NONE: the engine resolves
+          null to the gateway's configured default. See SmpAction's docstring.
+      - { name: combo_parent_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - { name: leg_index, type: int, unit: dimensionless, required: false,
+          nullable: true, doc: "Position in the parent combo's legs, 0-based." }
+      - { name: origin, type: enum, values: [ORDER, QUOTE, IMPLIED],
+          required: false, default: "ORDER",
+          doc: "Defaulted rather than nullable: from_dict supplies ORDER." }
+      - name: is_seed
+        type: bool
+        required: false
+        default: false
+        doc: >
+          True when this order was created by config-driven startup seeding
+          rather than a live gateway submission. See OrderDisplay.is_seed
+          for the full rationale.
+      - { name: quote_id, type: string, required: false, nullable: true,
+          validate: { max_len: 64 } }
+      - { name: client_tag, type: string, required: false, nullable: true,
+          doc: "Client correlation tag, echoed on every lifecycle event.",
+          validate: { max_len: 64 } }
+      - name: arrival_seq
+        type: int
+        unit: dimensionless
+        required: false
+        default: 0
+        doc: >
+          Engine-assigned monotonic arrival sequence; time priority is keyed
+          on this, not on timestamp, so a back-dated payload cannot jump the
+          queue. Zero means unassigned, which is what a submission carries.
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_cancel
+    topic: "order.cancel"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: "Request cancellation of one resting order by id."
+      published_by: [gateway]
+      since: "1.0"
+      see_also: ["order.cancelled.{GW_ID}"]
+    fields:
+      - { name: order_id, type: string, validate: { max_len: 64 } }
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - name: request_tag
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 64 }
+        doc: >
+          Client correlation tag for this cancel request, echoed on the
+          resulting cancellation event or rejection.
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_amend
+    topic: "order.amend"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: "Request a price and/or quantity change to a resting order."
+      published_by: [gateway]
+      since: "1.0"
+      see_also: ["order.amended.{GW_ID}"]
+      example_note: >
+        price and qty are omitted when not being changed, and the engine reads
+        that absence as "leave this alone" - so unlike order.new these two DO
+        take omit_when_none. tests/test_messages.py pins the omission directly.
+        price here is display money, not the ticks that order.new carries.
+    fields:
+      - { name: order_id, type: string, validate: { max_len: 64 } }
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: price, type: float, unit: display_price, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "New limit price; absent means the price is unchanged." }
+      - { name: qty, type: int, unit: shares, required: false, nullable: true,
+          omit_when_none: true,
+          doc: "New quantity; absent means the quantity is unchanged." }
+      - name: request_tag
+        type: string
+        required: false
+        nullable: true
+        omit_when_none: true
+        validate: { max_len: 64 }
+        doc: >
+          Client correlation tag for this amend request, echoed on the
+          resulting amendment event or rejection.
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  # --------------------------------------------------------------------------
+  # Phase 5.1c, part one: the two structure-cancel commands.
+  #
+  # order.combo and order.oco themselves are NOT here, and cannot be until the
+  # IDL grows `nested` and `list[T]` (design appendix B). Their payloads carry
+  # a list of leg objects, two named leg objects, a list of strings and two
+  # integer-keyed maps - none of which SCALAR_TYPES can describe. Specifying
+  # them as flat scalars would be a lie the generator would then enforce.
+  # See section 15 for the full finding and the units trap inside it.
+  #
+  # These two are flat, and identical in shape to order.cancel.
+  #
+  # PRESENCE follows the consumer, as in 5.1b - but the consumer here is
+  # lenient where order.cancel's was strict. _handle_combo_cancel and
+  # _handle_oco_cancel both read `payload.get("...", "")`, so the fields are
+  # `required: false` with an empty-string default rather than `required`.
+  # Declaring them required would be stricter than the engine and would make
+  # validate() reject a frame the engine handles today, which is a behaviour
+  # change this migration has no business making. Both builders always emit
+  # both keys, so the bytes are unchanged either way.
+  # --------------------------------------------------------------------------
+
+  - name: order_combo_cancel
+    topic: "order.combo_cancel"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: "Cancel a combo order and all of its resting child legs."
+      published_by: [gateway]
+      since: "1.0"
+      see_also: ["order.combo", "order.cancel"]
+    fields:
+      - { name: combo_id, type: string, required: false, default: "",
+          doc: "Client-supplied combo label, not the internal UUID.",
+          validate: { max_len: 64 } }
+      - { name: gateway_id, type: string, required: false, default: "",
+          validate: { max_len: 32 } }
+      - { name: request_tag, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 64 },
+          doc: "Echoed on combo.cancel_ack, so the caller can attribute the outcome." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_combo
+    topic: "order.combo"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        Submit a combo: two or more orders on different instruments that the
+        engine posts together and tracks as one aggregate.
+      published_by: [gateway]
+      since: "1.0"
+      see_also: ["combo.ack.{GW_ID}", "order.combo_cancel"]
+      example_note: >
+        This is the message the whole of design section 15 is about. It was
+        unspecifiable for three separate reasons, and each turned out to be the
+        wire being wrong rather than the IDL being short: leg prices whose unit
+        depended on their runtime type (15.2), engine lifecycle state riding on
+        a client submission (15.4), and finally the ordinary need for `nested`
+        and `list[T]` (15.5). The payload below is `ComboOrder.
+        to_submission_dict()` and carries no engine state at all.
+    fields:
+      # As with order.oco, presence follows _handle_combo_order - which builds
+      # through ComboOrder.from_submission_dict, whose reads are strict.
+      - { name: combo_id, type: string, validate: { max_len: 64 },
+          doc: "Client-supplied tracking label, not the engine's internal id." }
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: combo_type, type: enum, values: [AON],
+          doc: "All-or-none: the combo completes only when every leg fills." }
+      - { name: tif, type: enum, values: [DAY, GTC, ATO, ATC] }
+      - name: legs
+        type: list
+        ref: ComboLeg
+        doc: >
+          The child orders. The bounds below were previously enforced only by
+          api_gateway's pydantic schema, which left the ALF console and gateway
+          free to submit a one-legged combo.
+        validate: { min_items: 2, max_items: 10 }
+      - { name: client_tag, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 },
+          doc: "Client correlation tag for this combo submission." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_oco
+    topic: "order.oco"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        Submit a One-Cancels-Other pair: two orders on the same instrument, of
+        which a fill on either cancels the other.
+      published_by: [gateway]
+      since: "1.0"
+      see_also: ["oco.ack.{GW_ID}", "order.oco_cancel"]
+      example_note: >
+        The first message in any spec to use a nested record. Both legs are
+        `OcoLeg`, and their prices are engine ticks at `tick_decimals` - the
+        gateway converts.
+        A leg omits a price it does not have rather than sending null, which
+        is what the three producing gateways already do.
+    fields:
+      # PRESENCE follows _handle_oco_order, which reads every scalar with a
+      # `.get(k, default)` - so none of them is `required`, and the defaults
+      # below are the handler's own.
+      - { name: oco_id, type: string, required: false, default: "",
+          doc: "Client-supplied label for the pair, unique among the gateway's live pairs: a submit reusing one is refused. Free again once the pair is done.", validate: { max_len: 64 } }
+      - { name: gateway_id, type: string, required: false, default: "",
+          validate: { max_len: 32 } }
+      - { name: symbol, type: string, required: false, default: "",
+          doc: "Both legs trade this instrument.", validate: { max_len: 16 } }
+      - name: tick_decimals
+        type: int
+        unit: dimensionless
+        required: false
+        default: 0
+        validate: { ge: 0, le: 8 }
+        doc: >
+          Decimal scale for both legs' `_ticks` prices; 1 tick =
+          10^-tick_decimals. One value for the pair rather than one per leg,
+          because both legs trade the instrument named above.
+          The engine refuses a pair whose scale is not the symbol's.
+      - { name: quantity, type: int, unit: shares, required: false, default: 0,
+          doc: "Size of each leg; they are equal by construction." }
+      - { name: tif, type: enum, values: [DAY, GTC, ATO, ATC],
+          required: false, default: "DAY" }
+      # The legs are `required` even though the handler reads them with
+      # `.get(k, {})`: that empty default immediately fails `_parse_leg`, which
+      # rejects the OCO. Required is the honest description of the behaviour.
+      - { name: leg1, type: nested, ref: OcoLeg }
+      - { name: leg2, type: nested, ref: OcoLeg }
+      - { name: client_tag, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 64 },
+          doc: "Client correlation tag for this OCO submission." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: order_oco_cancel
+    topic: "order.oco_cancel"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: "Cancel an OCO pair and both of its legs."
+      published_by: [gateway]
+      since: "1.0"
+      see_also: ["order.oco", "order.cancel"]
+    fields:
+      - { name: oco_id, type: string, required: false, default: "",
+          doc: "Client-supplied OCO label. Names a pair of the sending gateway only.", validate: { max_len: 64 } }
+      - { name: gateway_id, type: string, required: false, default: "",
+          validate: { max_len: 32 } }
+      - { name: request_tag, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 64 },
+          doc: "Echoed on oco.cancel_ack, so the caller can attribute the outcome." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  # --------------------------------------------------------------------------
+  # Order snapshot query: a caller asks the engine for a gateway's resting
+  # orders, and the engine replies with them in display units. The reply mirrors
+  # system.symbols - gateway_id keys the topic and is dropped from the body by
+  # the default projection, so the body is just {orders: [...]}.
+  # --------------------------------------------------------------------------
+  - name: orders_request
+    topic: "order.orders_request"
+    transport: [engine_push]
+    doc:
+      motivation: >
+        Caller to engine: the resting (unfilled, non-cancelled) orders a
+        gateway currently has on the books, across all symbols.
+      published_by: [admin, api_gateway, gateway]
+      since: "1.0"
+      see_also: ["order.orders.{GW_ID}", "system.symbols_request"]
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 },
+          doc: "Whose resting orders to return, and the reply's correlation
+                key." }
+    encoding:
+      engine_push: { frames: [topic, json_payload] }
+
+  - name: orders
+    topic: "order.orders.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        Engine to caller: the gateway's resting orders in display units, one
+        OrderDisplay record each, connected or not; `status` says which.
+        Empty when the gateway has none or no participant has the id.
+      published_by: [engine]
+      since: "1.0"
+      see_also: ["order.orders_request", "order.new"]
+      example_note: >
+        gateway_id names the caller in the topic and is dropped from the body
+        by the default projection, so the body is a single `orders` list -
+        the same shape system.symbols uses.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 },
+          doc: "Topic-only; dropped from the body by the default projection." }
+      - { name: orders, type: list, ref: OrderDisplay,
+          doc: "Resting orders, as the engine iterates its books." }
+      - name: status
+        type: enum
+        values: [OK, NOT_CONNECTED, UNKNOWN_GATEWAY]
+        required: false
+        default: OK
+        doc: >
+          `OK`: the gateway is connected. `NOT_CONNECTED`: a configured
+          participant that is logged off; the list is still its own, as the
+          engine holds it. `UNKNOWN_GATEWAY`: no participant has this id, so
+          the list is empty.
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  # --------------------------------------------------------------------------
+  # Price-level composition query: an ADMIN participant asks "who makes up
+  # this price level" for a symbol — every resting order across every
+  # gateway, not just their own. order.orders_request/order.orders above are
+  # deliberately single-gateway (a normal participant may only ever see its
+  # own resting orders); this pair is the admin-only, all-gateway analogue,
+  # used by pm-admin's LEVEL command (see docs-design/EduMatcher-
+  # engine-price-ticks.md's sibling investigation and
+  # docs/books/operator-setup/part-3-run/020-admin-console-and-commands.md for the operational motivation:
+  # book.* and order.orders_request only ever show aggregate {price, qty,
+  # count} per level, never which orders and which gateways make it up).
+  # --------------------------------------------------------------------------
+  - name: price_level_orders_request
+    topic: "order.price_level_orders_request"
+    transport: [engine_push]
+    doc:
+      motivation: >
+        ADMIN to engine: every resting order for one symbol, across every
+        gateway, optionally narrowed to a single price level. Rejected for
+        any non-ADMIN participant (see order.price_level_orders' rejection
+        note) since it exposes other participants' resting order detail
+        that order.orders_request deliberately withholds.
+      published_by: [admin]
+      since: "1.0"
+      see_also: ["order.price_level_orders.{GW_ID}", "order.orders_request",
+                 "book.{symbol}"]
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 },
+          doc: "The ADMIN participant asking, and the reply's correlation
+                key — not a filter on whose orders come back." }
+      - { name: symbol, type: string, validate: { max_len: 16 },
+          doc: "Instrument to inspect." }
+      - { name: price, type: float, unit: display_price, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "Narrow to orders resting at exactly this price. A price off
+                the symbol's tick grid is refused, not rounded. Omitted or
+                null returns every resting order for the symbol, across all
+                price levels." }
+    encoding:
+      engine_push: { frames: [topic, json_payload] }
+
+  - name: price_level_orders
+    topic: "order.price_level_orders.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        Engine to ADMIN caller: per-order detail (not just the aggregate
+        {price, qty, count} book.* already carries) for every resting order
+        matching the request — every gateway, ordered by price then by
+        arrival_seq within a price level so time priority is visible.
+        Empty, with rejected=true and a reason, when the requester is not
+        an ADMIN participant, the symbol is unknown, or the price filter is
+        not a number on the symbol's tick grid.
+      published_by: [engine]
+      since: "1.0"
+      see_also: ["order.price_level_orders_request"]
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 },
+          doc: "Topic-only; dropped from the body by the default
+                projection." }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - { name: price, type: float, unit: display_price, required: false,
+          nullable: true, omit_when_none: true,
+          doc: "Echoed from the request when it filtered to one level;
+                omitted when the request asked for the whole symbol." }
+      - { name: rejected, type: bool,
+          doc: "True when the requester was not ADMIN or the symbol is
+                unknown; orders is then always empty." }
+      - { name: reason, type: string, required: false, nullable: true,
+          omit_when_none: true, validate: { max_len: 256 },
+          doc: "Set only when rejected is true." }
+      - { name: orders, type: list, ref: PriceLevelOrder,
+          doc: "Matching resting orders, ordered by price then
+                arrival_seq — empty when rejected, or when nothing rests
+                at the requested level." }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }

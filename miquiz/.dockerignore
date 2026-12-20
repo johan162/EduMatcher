@@ -1,0 +1,17 @@
+# Build context for the Containerfile: a whitelist. Only what the image build
+# needs is sent; everything else stays out, so a plaintext answers.json, a
+# database, a data directory or claim codes can never reach an image
+# (design §12.3). Keep .dockerignore identical (Docker reads only that one).
+*
+!pyproject.toml
+!poetry.lock
+!README.md
+!src/
+
+# Never, even inside src/.
+**/__pycache__
+**/*.pyc
+**/answers.json
+**/*.db
+**/secret.key
+**/claim-codes.csv

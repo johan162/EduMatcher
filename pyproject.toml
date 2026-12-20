@@ -1,0 +1,251 @@
+# Setup poetry configuration
+# poetry config virtualenvs.in-project true
+# poetry install --with dev,docs
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+name = "edumatcher"
+version = "1.0.0rc1"
+description = "Educational multi-process trading simulator"
+authors = ["Johan Persson <johan162@gmail.com>"]
+readme = "README.md"
+packages = [{include = "edumatcher", from = "src"}]
+include = [
+    { path = "docs/examples/**/*.md", format = ["sdist", "wheel"] },
+    { path = "docs/examples/**/*.yaml", format = ["sdist", "wheel"] },
+    { path = "docs/examples/**/*.sh", format = ["sdist", "wheel"] },
+    { path = "docs/examples/**/*.py", format = ["sdist", "wheel"] },
+    { path = "docs/examples/**/*.c", format = ["sdist", "wheel"] },
+    { path = "docs/examples/**/*.h", format = ["sdist", "wheel"] },
+    { path = "docs/examples/**/Makefile", format = ["sdist", "wheel"] },
+]
+keywords = ["finance", "exchange", "matching-engine", "trading", "education", "learning", "order-matching", "market-microstructure"]
+license = "MIT"
+repository = "https://github.com/johan162/EduMatcher"
+
+[tool.poetry.dependencies]
+python = "^3.14"
+pyzmq = "^27.3.0"
+rich = "^15.0.0"
+prompt_toolkit = "^3.0"
+pyyaml = "^6.0.4"
+orjson = "^3.12.0"
+fastapi = ">=0.165.0"
+uvicorn = { version = ">=0.34", extras = ["standard"] }
+holidays = ">=0.109"
+reportlab = ">=5.1.0"
+psutil = "^7.2.2"
+# Parquet notebook exports of the Audit GUI (decision D8): optional; without
+# it an export offers NDJSON and CSV and reports Parquet as unavailable.
+pyarrow = {version = "^26.0.1", optional = true}
+
+[tool.poetry.extras]
+audit = ["pyarrow"]
+
+[tool.poetry.group.dev.dependencies]
+mkdocs = "^1.6"
+mkdocs-material = "^9.8.2"
+pytest = "^9.2.0"
+types-PyYAML = "^6.0.12.20260518"
+pytest-cov = "^7.1.0"
+pytest-xdist = ">=3.8.0"
+twine = ">=6.2.0"
+types-tabulate = "^0.10.0.20260308"
+pyright = "^1.1.414"
+flake8 = "^7.5.0"
+black = "^26.5.1"
+shtab = "1.13.0"  # exact: the committed completion scripts are its byte-for-byte output
+mypy = "^2.4.1"
+types-psutil = "^7.2.2.20261111"
+pandas = "^3.1.1"
+
+
+[tool.poetry.group.docs.dependencies]
+mkdocs = ">=1.5.0"
+mkdocs-material = ">=9.7.6"
+mkdocstrings = {extras = ["python"], version = ">=0.22.0"}
+
+[tool.poetry.scripts]
+pm-engine   = "edumatcher.engine.main:main"
+pm-alf-console = "edumatcher.alf_console.main:main"
+pm-viewer   = "edumatcher.viewer.main:main"
+pm-board    = "edumatcher.board.main:main"
+pm-orders   = "edumatcher.orders.main:main"
+pm-audit    = "edumatcher.audit.main:main"
+pm-audit-cli = "edumatcher.audit.cli:main"
+pm-audit-replay = "edumatcher.audit.replay.cli:main"
+pm-sim-forensics = "edumatcher.sim_forensics.cli:main"
+pm-submit-bug = "edumatcher.submit_bug.cli:main"
+pm-sim-scenarios = "edumatcher.sim_scenarios.cli:main"
+pm-clearing = "edumatcher.clearing.main:main"
+pm-clearing-cli = "edumatcher.clearing.cli:main"
+pm-eod      = "edumatcher.eod.main:main"
+pm-stats    = "edumatcher.stats.main:main"
+pm-stats-cli = "edumatcher.stats.cli:main"
+pm-ticker   = "edumatcher.ticker.main:main"
+pm-scheduler = "edumatcher.scheduler.main:main"
+pm-ai-trader = "edumatcher.ai_trader.main:main"
+pm-admin     = "edumatcher.commands.console:main"
+pm-admin-cli = "edumatcher.commands.cli:main"
+pm-ai-swarm = "edumatcher.ai_trader.swarm:main"
+pm-mm-bot   = "edumatcher.mm_bot.main:main"
+pm-ralf-gwy = "edumatcher.ralf_gateway.main:main"
+pm-md-gwy   = "edumatcher.md_gateway.main:main"
+pm-calf-spy = "edumatcher.calf_spy.cli:main"
+pm-ralf-spy = "edumatcher.ralf_spy.cli:main"
+pm-dc-spy   = "edumatcher.dc_spy.cli:main"
+pm-dc-gwy   = "edumatcher.dc_gateway.main:main"
+pm-alf-gwy  = "edumatcher.alf_gwy.main:main"
+pm-balf-gwy = "edumatcher.balf_gwy.main:main"
+pm-index    = "edumatcher.index.main:main"
+pm-index-cli = "edumatcher.index.cli:main"
+pm-index-admin-cli = "edumatcher.index.admin_cli:main"
+pm-api-gwy = "edumatcher.api_gateway.main:main"
+pm-setup    = "edumatcher.setup_cmd:main"
+pm-config-gen = "edumatcher.config_gen.cli:main"
+pm-config-deploy = "edumatcher.config_deploy:main"
+pm-new-symbol = "edumatcher.new_symbol.main:main"
+pm-ipo = "edumatcher.new_symbol.main:main"
+pm-valuation = "edumatcher.valuation.main:main"
+pm-cverifier  = "edumatcher.cverifier.cli:main"
+pm-config-show = "edumatcher.config_show.cli:main"
+pm-msgen      = "edumatcher.msgen.cli:main"
+pm-market-sim = "edumatcher.market_sim.main:main"
+pm-news       = "edumatcher.market_sim.news_cli:main"
+pm-compdb-cli = "edumatcher.compdb.cli:main"
+pm-log-srv  = "edumatcher.log_srv.main:main"
+pm-log-cli  = "edumatcher.log_cli.main:main"
+pm-monitor  = "edumatcher.monitor.main:main"
+pm-monitor-cli = "edumatcher.monitor.cli:main"
+pm-opctl-cli    = "edumatcher.emo.cli:main"
+pm-help     = "edumatcher.pm_help.cli:main"
+pm-man      = "edumatcher.pm_help.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+markers = [
+    "perf: performance / benchmarking tests (deselect with '-m not perf')",
+    # addopts below has always deselected "heavy", but the marker was never
+    # registered -- so under --strict-markers nothing could actually use it.
+    "heavy: long-running tests, deselected by default (run with '-m heavy')",
+    "real_log_discovery: opt out of the conftest guard that blocks pm-log-srv auto-detection",
+    "real_health_reporter: opt out of the conftest guard that keeps processes from sending health beacons",
+    "e2e: end-to-end tests on a real exchange (fixed ports, serial); deselected by default, run with 'make test-e2e'",
+    "container: end-to-end tests on the deployment/docker container stack (make up-all); deselected by default, run with 'make test-container'",
+    "probabilistic: probabilistic tests",
+    "probabilistic_full: exhaustive probabilistic tests",
+]
+addopts = [
+    "--strict-markers",
+    "-m",
+    "not heavy and not probabilistic and not probabilistic_full and not perf and not e2e and not container",
+    "--cov=edumatcher",
+    "--cov-report=term-missing",
+    "--cov-report=html",
+    "--cov-report=xml",
+]
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["*/tests/*", "*/test_*.py", "*/setup_cmd.py"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "class .*\\bProtocol\\):",
+    "@(abc\\.)?abstractmethod",
+]
+
+[tool.black]
+line-length = 88
+target-version = ["py314"]
+
+[tool.mypy]
+# tests/test_engine_dataset_smoke.py imports the verification generator
+# from tools/, so the type checker needs to know where that lives.
+mypy_path = "tools"
+python_version = "3.14"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+disallow_untyped_calls = true
+disallow_any_generics = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+no_implicit_optional = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_no_return = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = "yaml"
+ignore_missing_imports = true
+
+# reportlab ships no type information and has no maintained stubs; the PDF
+# renderer is its only consumer and is covered by tests instead.
+[[tool.mypy.overrides]]
+module = "reportlab.*"
+ignore_missing_imports = true
+
+# pyarrow (the optional `audit` extra) and pandas (dev, the Parquet export's
+# test) ship no type information; the export writes a few calls into them
+# and is covered by tests instead.
+[[tool.mypy.overrides]]
+module = ["pyarrow", "pyarrow.*", "pandas", "pandas.*"]
+ignore_missing_imports = true
+
+# ...which makes BaseDocTemplate and Canvas implicit Any, so the modules that
+# subclass them need the allowance here rather than on reportlab itself.
+[[tool.mypy.overrides]]
+module = ["edumatcher.config_show.render_pdf", "edumatcher.valuation.report.render_pdf"]
+disallow_subclassing_any = false
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+disallow_incomplete_defs = false
+disallow_untyped_decorators = false
+warn_return_any = false
+check_untyped_defs = false
+disable_error_code = ["assignment", "call-overload", "type-arg"]
+
+
+[tool.pyright]
+pythonVersion = "3.14"
+venvPath = "."
+venv = ".venv"
+# miquiz/ is a separate Poetry project with its own venv and pyright config;
+# the root venv cannot resolve its imports. Setting exclude replaces pyright's
+# defaults, so the first three entries restore them.
+exclude = ["**/node_modules", "**/__pycache__", "**/.*", "miquiz"]
+typeCheckingMode = "strict"
+reportMissingTypeStubs = false
+reportUnknownMemberType = false
+reportUnknownArgumentType = false
+reportUnknownVariableType = false
+reportUnknownParameterType = false
+reportMissingParameterType = false
+reportUntypedFunctionDecorator = false
+reportUntypedBaseClass = false
+reportUnknownLambdaType = false
+executionEnvironments = [
+    { root = "tests", extraPaths = [".", "tools"], reportPrivateUsage = false, reportUnusedVariable = false, reportUnusedFunction = false, reportUnusedImport = false, reportMissingTypeArgument = false, reportArgumentType = false, reportOptionalOperand = false, reportOptionalMemberAccess = false, reportOperatorIssue = false, reportAttributeAccessIssue = false, reportCallIssue = false, reportReturnType = false },
+    { root = "tools", reportUnusedImport = false, reportMissingTypeArgument = false, reportArgumentType = false, reportOptionalMemberAccess = false },
+    { root = "src" },
+]
+
+

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% set c = card %}
+{% block title %}Start {{ "the real exam" if kind == "real" else "a practice exam" }} · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/student">Dashboard</a></p>
+  <h1>{{ "Start the real exam" if kind == "real" else "Start a practice exam" }}</h1>
+  {% if c.p %}
+  <div class="card">
+    <h2>{{ c.a.stored.name }}</h2>
+    {% if c.p.description %}<p>{{ c.p.description }}</p>{% endif %}
+    {% include "_exam_facts.html" %}
+  </div>
+  {% endif %}
+  {% if c.a.allowed %}
+    {% if kind == "real" %}<div class="alert alert-warn"><p><strong>This attempt counts.</strong> Once started it is used, even if you leave{% if c.p.time_limit_minutes %}; the time keeps running{% endif %}.</p></div>{% endif %}
+    {% if shortened %}<div class="alert alert-warn" role="alert"><p>{{ shortened }}</p></div>{% endif %}
+    <form method="post" action="/student/start/{{ kind }}">{{ csrf() }}<button type="submit" class="button-primary">Start now</button> <a class="button" href="/student">Not now</a></form>
+  {% elif c.offer_switch %}
+    <div class="alert alert-info"><p>Your practice exam is still open. You can submit it and start the real exam in one step; its result stays under <a href="/student/results">My results</a>.</p></div>
+    {% if shortened %}<div class="alert alert-warn" role="alert"><p>{{ shortened }}</p></div>{% endif %}
+    <form method="post" action="/student/start/real/after-practice">{{ csrf() }}<button type="submit" class="button-primary">Submit the practice exam and start the real exam</button> <a class="button" href="/student/attempt/{{ c.a.open_attempt.id }}">Back to the practice exam</a></form>
+  {% else %}
+    <div class="alert alert-warn"><ul class="plain-list">{% for r in c.reasons %}<li>{{ r }}</li>{% endfor %}</ul></div>
+    <a class="button" href="/student">Back</a>
+  {% endif %}
+</div>
+{% endblock %}

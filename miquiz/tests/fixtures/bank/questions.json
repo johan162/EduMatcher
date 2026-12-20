@@ -1,0 +1,2375 @@
+{
+  "schema_version": "1.1",
+  "book_version": "1.0.0",
+  "conventions": {
+    "implied-spread": "- Synthetic convention: spread price S = Near leg − Far leg.\n- Buying one spread = buying the near leg and selling the far leg.\n"
+  },
+  "areas": [
+    {
+      "id": "order-types",
+      "name": "Order Types & Time in Force"
+    },
+    {
+      "id": "book-matching",
+      "name": "Order Book & Matching"
+    },
+    {
+      "id": "implied-orders",
+      "name": "Implied Orders"
+    },
+    {
+      "id": "clearing-settlement",
+      "name": "Clearing, Settlement & Options"
+    }
+  ],
+  "questions": [
+    {
+      "id": "QZ-01-01",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 1,
+      "number": 1,
+      "title": "Order Types & Time in Force: question 1",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/02-order-types-the-vocabulary-of-intent.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-01-01-1",
+          "text": "Statement 1 of QZ-01-01"
+        },
+        {
+          "id": "QZ-01-01-2",
+          "text": "Statement 2 of QZ-01-01"
+        },
+        {
+          "id": "QZ-01-01-3",
+          "text": "Statement 3 of QZ-01-01"
+        },
+        {
+          "id": "QZ-01-01-4",
+          "text": "Statement 4 of QZ-01-01"
+        },
+        {
+          "id": "QZ-01-01-5",
+          "text": "Statement 5 of QZ-01-01"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-02",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 2,
+      "title": "Order Types & Time in Force: question 2",
+      "scenario": "Scenario: a worked example for KC-01-02 with a price of 100.00.",
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/03-time-in-force-how-long-should-the-order-live.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-02-1",
+          "text": "Statement 1 of KC-01-02"
+        },
+        {
+          "id": "KC-01-02-2",
+          "text": "Statement 2 of KC-01-02"
+        },
+        {
+          "id": "KC-01-02-3",
+          "text": "Statement 3 of KC-01-02"
+        },
+        {
+          "id": "KC-01-02-4",
+          "text": "Statement 4 of KC-01-02"
+        },
+        {
+          "id": "KC-01-02-5",
+          "text": "Statement 5 of KC-01-02"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-03",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 3,
+      "title": "Order Types & Time in Force: question 3",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/02-order-types-the-vocabulary-of-intent.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-03-1",
+          "text": "An `IOC` order is *not* kept in the book (KC-01-03)"
+        },
+        {
+          "id": "KC-01-03-2",
+          "text": "Statement 2 of KC-01-03"
+        },
+        {
+          "id": "KC-01-03-3",
+          "text": "Statement 3 of KC-01-03"
+        },
+        {
+          "id": "KC-01-03-4",
+          "text": "Statement 4 of KC-01-03"
+        },
+        {
+          "id": "KC-01-03-5",
+          "text": "Statement 5 of KC-01-03"
+        }
+      ]
+    },
+    {
+      "id": "QZ-01-04",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 1,
+      "number": 4,
+      "title": "Order Types & Time in Force: question 4",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/03-time-in-force-how-long-should-the-order-live.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-01-04-1",
+          "text": "Statement 1 of QZ-01-04"
+        },
+        {
+          "id": "QZ-01-04-2",
+          "text": "Statement 2 of QZ-01-04"
+        },
+        {
+          "id": "QZ-01-04-3",
+          "text": "Statement 3 of QZ-01-04"
+        },
+        {
+          "id": "QZ-01-04-4",
+          "text": "Statement 4 of QZ-01-04"
+        },
+        {
+          "id": "QZ-01-04-5",
+          "text": "Statement 5 of QZ-01-04"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-05",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 5,
+      "title": "Order Types & Time in Force: question 5",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/02-order-types-the-vocabulary-of-intent.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-05-1",
+          "text": "Statement 1 of KC-01-05"
+        },
+        {
+          "id": "KC-01-05-2",
+          "text": "Statement 2 of KC-01-05"
+        },
+        {
+          "id": "KC-01-05-3",
+          "text": "Statement 3 of KC-01-05"
+        },
+        {
+          "id": "KC-01-05-4",
+          "text": "Statement 4 of KC-01-05"
+        },
+        {
+          "id": "KC-01-05-5",
+          "text": "Statement 5 of KC-01-05"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-06",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 6,
+      "title": "Order Types & Time in Force: question 6",
+      "scenario": "Scenario: a worked example for KC-01-06 with a price of 100.00.",
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/03-time-in-force-how-long-should-the-order-live.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-06-1",
+          "text": "Statement 1 of KC-01-06"
+        },
+        {
+          "id": "KC-01-06-2",
+          "text": "Statement 2 of KC-01-06"
+        },
+        {
+          "id": "KC-01-06-3",
+          "text": "Statement 3 of KC-01-06"
+        },
+        {
+          "id": "KC-01-06-4",
+          "text": "Statement 4 of KC-01-06"
+        },
+        {
+          "id": "KC-01-06-5",
+          "text": "Statement 5 of KC-01-06"
+        }
+      ]
+    },
+    {
+      "id": "QZ-01-07",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 1,
+      "number": 7,
+      "title": "Order Types & Time in Force: question 7",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/02-order-types-the-vocabulary-of-intent.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-01-07-1",
+          "text": "Statement 1 of QZ-01-07"
+        },
+        {
+          "id": "QZ-01-07-2",
+          "text": "Statement 2 of QZ-01-07"
+        },
+        {
+          "id": "QZ-01-07-3",
+          "text": "Statement 3 of QZ-01-07"
+        },
+        {
+          "id": "QZ-01-07-4",
+          "text": "Statement 4 of QZ-01-07"
+        },
+        {
+          "id": "QZ-01-07-5",
+          "text": "Statement 5 of QZ-01-07"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-08",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 8,
+      "title": "Order Types & Time in Force: question 8",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [
+        "case-study"
+      ],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/03-time-in-force-how-long-should-the-order-live.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-08-1",
+          "text": "Statement 1 of KC-01-08"
+        },
+        {
+          "id": "KC-01-08-2",
+          "text": "Statement 2 of KC-01-08"
+        },
+        {
+          "id": "KC-01-08-3",
+          "text": "Statement 3 of KC-01-08"
+        },
+        {
+          "id": "KC-01-08-4",
+          "text": "Statement 4 of KC-01-08"
+        },
+        {
+          "id": "KC-01-08-5",
+          "text": "Statement 5 of KC-01-08"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-09",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 9,
+      "title": "Order Types & Time in Force: question 9",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/02-order-types-the-vocabulary-of-intent.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-09-1",
+          "text": "Statement 1 of KC-01-09"
+        },
+        {
+          "id": "KC-01-09-2",
+          "text": "Statement 2 of KC-01-09"
+        },
+        {
+          "id": "KC-01-09-3",
+          "text": "Statement 3 of KC-01-09"
+        },
+        {
+          "id": "KC-01-09-4",
+          "text": "Statement 4 of KC-01-09"
+        },
+        {
+          "id": "KC-01-09-5",
+          "text": "Statement 5 of KC-01-09"
+        }
+      ]
+    },
+    {
+      "id": "QZ-01-10",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 1,
+      "number": 10,
+      "title": "Order Types & Time in Force: question 10",
+      "scenario": "Scenario: a worked example for QZ-01-10 with a price of 100.00.",
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/03-time-in-force-how-long-should-the-order-live.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-01-10-1",
+          "text": "Statement 1 of QZ-01-10"
+        },
+        {
+          "id": "QZ-01-10-2",
+          "text": "Statement 2 of QZ-01-10"
+        },
+        {
+          "id": "QZ-01-10-3",
+          "text": "Statement 3 of QZ-01-10"
+        },
+        {
+          "id": "QZ-01-10-4",
+          "text": "Statement 4 of QZ-01-10"
+        },
+        {
+          "id": "QZ-01-10-5",
+          "text": "Statement 5 of QZ-01-10"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-11",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 11,
+      "title": "Order Types & Time in Force: question 11",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/02-order-types-the-vocabulary-of-intent.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-11-1",
+          "text": "Statement 1 of KC-01-11"
+        },
+        {
+          "id": "KC-01-11-2",
+          "text": "Statement 2 of KC-01-11"
+        },
+        {
+          "id": "KC-01-11-3",
+          "text": "Statement 3 of KC-01-11"
+        },
+        {
+          "id": "KC-01-11-4",
+          "text": "Statement 4 of KC-01-11"
+        },
+        {
+          "id": "KC-01-11-5",
+          "text": "Statement 5 of KC-01-11"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-12",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 12,
+      "title": "Order Types & Time in Force: question 12",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/03-time-in-force-how-long-should-the-order-live.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-12-1",
+          "text": "Statement 1 of KC-01-12"
+        },
+        {
+          "id": "KC-01-12-2",
+          "text": "Statement 2 of KC-01-12"
+        },
+        {
+          "id": "KC-01-12-3",
+          "text": "Statement 3 of KC-01-12"
+        },
+        {
+          "id": "KC-01-12-4",
+          "text": "Statement 4 of KC-01-12"
+        },
+        {
+          "id": "KC-01-12-5",
+          "text": "Statement 5 of KC-01-12"
+        }
+      ]
+    },
+    {
+      "id": "QZ-01-13",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 1,
+      "number": 13,
+      "title": "Order Types & Time in Force: question 13",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/02-order-types-the-vocabulary-of-intent.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-01-13-1",
+          "text": "Statement 1 of QZ-01-13"
+        },
+        {
+          "id": "QZ-01-13-2",
+          "text": "Statement 2 of QZ-01-13"
+        },
+        {
+          "id": "QZ-01-13-3",
+          "text": "Statement 3 of QZ-01-13"
+        },
+        {
+          "id": "QZ-01-13-4",
+          "text": "Statement 4 of QZ-01-13"
+        },
+        {
+          "id": "QZ-01-13-5",
+          "text": "Statement 5 of QZ-01-13"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-14",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 14,
+      "title": "Order Types & Time in Force: question 14",
+      "scenario": "Scenario: a worked example for KC-01-14 with a price of 100.00.",
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/03-time-in-force-how-long-should-the-order-live.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-14-1",
+          "text": "Statement 1 of KC-01-14"
+        },
+        {
+          "id": "KC-01-14-2",
+          "text": "Statement 2 of KC-01-14"
+        },
+        {
+          "id": "KC-01-14-3",
+          "text": "Statement 3 of KC-01-14"
+        },
+        {
+          "id": "KC-01-14-4",
+          "text": "Statement 4 of KC-01-14"
+        },
+        {
+          "id": "KC-01-14-5",
+          "text": "Statement 5 of KC-01-14"
+        }
+      ]
+    },
+    {
+      "id": "KC-01-15",
+      "source": "knowledge_check",
+      "source_file": "synthetic/order-types.md",
+      "variant": 1,
+      "number": 15,
+      "title": "Order Types & Time in Force: question 15",
+      "scenario": null,
+      "area": "order-types",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/02-order-types-the-vocabulary-of-intent.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-01-15-1",
+          "text": "Statement 1 of KC-01-15"
+        },
+        {
+          "id": "KC-01-15-2",
+          "text": "Statement 2 of KC-01-15"
+        },
+        {
+          "id": "KC-01-15-3",
+          "text": "Statement 3 of KC-01-15"
+        },
+        {
+          "id": "KC-01-15-4",
+          "text": "Statement 4 of KC-01-15"
+        },
+        {
+          "id": "KC-01-15-5",
+          "text": "Statement 5 of KC-01-15"
+        }
+      ]
+    },
+    {
+      "id": "QZ-02-01",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 2,
+      "number": 1,
+      "title": "Order Book & Matching: question 1",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/04-the-order-book-the-exchange-s-memory.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-02-01-1",
+          "text": "Statement 1 of QZ-02-01"
+        },
+        {
+          "id": "QZ-02-01-2",
+          "text": "Statement 2 of QZ-02-01"
+        },
+        {
+          "id": "QZ-02-01-3",
+          "text": "Statement 3 of QZ-02-01"
+        },
+        {
+          "id": "QZ-02-01-4",
+          "text": "Statement 4 of QZ-02-01"
+        },
+        {
+          "id": "QZ-02-01-5",
+          "text": "Statement 5 of QZ-02-01"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-02",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 2,
+      "title": "Order Book & Matching: question 2",
+      "scenario": "Scenario: the book holds these resting orders.\n\n| Side | Price | Quantity |\n|---|---|---|\n| Bid | 100.00 | 5 |\n| Ask | 100.02 | 3 |\n",
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/05-price-time-priority-the-fairness-rule.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-02-1",
+          "text": "Statement 1 of KC-02-02"
+        },
+        {
+          "id": "KC-02-02-2",
+          "text": "Statement 2 of KC-02-02"
+        },
+        {
+          "id": "KC-02-02-3",
+          "text": "Statement 3 of KC-02-02"
+        },
+        {
+          "id": "KC-02-02-4",
+          "text": "Statement 4 of KC-02-02"
+        },
+        {
+          "id": "KC-02-02-5",
+          "text": "Statement 5 of KC-02-02"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-03",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 3,
+      "title": "Order Book & Matching: question 3",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/04-the-order-book-the-exchange-s-memory.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-03-1",
+          "text": "An `IOC` order is *not* kept in the book (KC-02-03)"
+        },
+        {
+          "id": "KC-02-03-2",
+          "text": "Statement 2 of KC-02-03"
+        },
+        {
+          "id": "KC-02-03-3",
+          "text": "Statement 3 of KC-02-03"
+        },
+        {
+          "id": "KC-02-03-4",
+          "text": "Statement 4 of KC-02-03"
+        },
+        {
+          "id": "KC-02-03-5",
+          "text": "Statement 5 of KC-02-03"
+        }
+      ]
+    },
+    {
+      "id": "QZ-02-04",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 2,
+      "number": 4,
+      "title": "Order Book & Matching: question 4",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/05-price-time-priority-the-fairness-rule.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-02-04-1",
+          "text": "Statement 1 of QZ-02-04"
+        },
+        {
+          "id": "QZ-02-04-2",
+          "text": "Statement 2 of QZ-02-04"
+        },
+        {
+          "id": "QZ-02-04-3",
+          "text": "Statement 3 of QZ-02-04"
+        },
+        {
+          "id": "QZ-02-04-4",
+          "text": "Statement 4 of QZ-02-04"
+        },
+        {
+          "id": "QZ-02-04-5",
+          "text": "Statement 5 of QZ-02-04"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-05",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 5,
+      "title": "Order Book & Matching: question 5",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/04-the-order-book-the-exchange-s-memory.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-05-1",
+          "text": "Statement 1 of KC-02-05"
+        },
+        {
+          "id": "KC-02-05-2",
+          "text": "Statement 2 of KC-02-05"
+        },
+        {
+          "id": "KC-02-05-3",
+          "text": "Statement 3 of KC-02-05"
+        },
+        {
+          "id": "KC-02-05-4",
+          "text": "Statement 4 of KC-02-05"
+        },
+        {
+          "id": "KC-02-05-5",
+          "text": "Statement 5 of KC-02-05"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-06",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 6,
+      "title": "Order Book & Matching: question 6",
+      "scenario": "Scenario: a worked example for KC-02-06 with a price of 100.00.",
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/05-price-time-priority-the-fairness-rule.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-06-1",
+          "text": "Statement 1 of KC-02-06"
+        },
+        {
+          "id": "KC-02-06-2",
+          "text": "Statement 2 of KC-02-06"
+        },
+        {
+          "id": "KC-02-06-3",
+          "text": "Statement 3 of KC-02-06"
+        },
+        {
+          "id": "KC-02-06-4",
+          "text": "Statement 4 of KC-02-06"
+        },
+        {
+          "id": "KC-02-06-5",
+          "text": "Statement 5 of KC-02-06"
+        }
+      ]
+    },
+    {
+      "id": "QZ-02-07",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 2,
+      "number": 7,
+      "title": "Order Book & Matching: question 7",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/04-the-order-book-the-exchange-s-memory.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-02-07-1",
+          "text": "Statement 1 of QZ-02-07"
+        },
+        {
+          "id": "QZ-02-07-2",
+          "text": "Statement 2 of QZ-02-07"
+        },
+        {
+          "id": "QZ-02-07-3",
+          "text": "Statement 3 of QZ-02-07"
+        },
+        {
+          "id": "QZ-02-07-4",
+          "text": "Statement 4 of QZ-02-07"
+        },
+        {
+          "id": "QZ-02-07-5",
+          "text": "Statement 5 of QZ-02-07"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-08",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 8,
+      "title": "Order Book & Matching: question 8",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [
+        "case-study"
+      ],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/05-price-time-priority-the-fairness-rule.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-08-1",
+          "text": "Statement 1 of KC-02-08"
+        },
+        {
+          "id": "KC-02-08-2",
+          "text": "Statement 2 of KC-02-08"
+        },
+        {
+          "id": "KC-02-08-3",
+          "text": "Statement 3 of KC-02-08"
+        },
+        {
+          "id": "KC-02-08-4",
+          "text": "Statement 4 of KC-02-08"
+        },
+        {
+          "id": "KC-02-08-5",
+          "text": "Statement 5 of KC-02-08"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-09",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 9,
+      "title": "Order Book & Matching: question 9",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/04-the-order-book-the-exchange-s-memory.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-09-1",
+          "text": "Statement 1 of KC-02-09"
+        },
+        {
+          "id": "KC-02-09-2",
+          "text": "Statement 2 of KC-02-09"
+        },
+        {
+          "id": "KC-02-09-3",
+          "text": "Statement 3 of KC-02-09"
+        },
+        {
+          "id": "KC-02-09-4",
+          "text": "Statement 4 of KC-02-09"
+        },
+        {
+          "id": "KC-02-09-5",
+          "text": "Statement 5 of KC-02-09"
+        }
+      ]
+    },
+    {
+      "id": "QZ-02-10",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 2,
+      "number": 10,
+      "title": "Order Book & Matching: question 10",
+      "scenario": "Scenario: a worked example for QZ-02-10 with a price of 100.00.",
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/05-price-time-priority-the-fairness-rule.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-02-10-1",
+          "text": "Statement 1 of QZ-02-10"
+        },
+        {
+          "id": "QZ-02-10-2",
+          "text": "Statement 2 of QZ-02-10"
+        },
+        {
+          "id": "QZ-02-10-3",
+          "text": "Statement 3 of QZ-02-10"
+        },
+        {
+          "id": "QZ-02-10-4",
+          "text": "Statement 4 of QZ-02-10"
+        },
+        {
+          "id": "QZ-02-10-5",
+          "text": "Statement 5 of QZ-02-10"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-11",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 11,
+      "title": "Order Book & Matching: question 11",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/04-the-order-book-the-exchange-s-memory.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-11-1",
+          "text": "Statement 1 of KC-02-11"
+        },
+        {
+          "id": "KC-02-11-2",
+          "text": "Statement 2 of KC-02-11"
+        },
+        {
+          "id": "KC-02-11-3",
+          "text": "Statement 3 of KC-02-11"
+        },
+        {
+          "id": "KC-02-11-4",
+          "text": "Statement 4 of KC-02-11"
+        },
+        {
+          "id": "KC-02-11-5",
+          "text": "Statement 5 of KC-02-11"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-12",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 12,
+      "title": "Order Book & Matching: question 12",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/05-price-time-priority-the-fairness-rule.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-12-1",
+          "text": "Statement 1 of KC-02-12"
+        },
+        {
+          "id": "KC-02-12-2",
+          "text": "Statement 2 of KC-02-12"
+        },
+        {
+          "id": "KC-02-12-3",
+          "text": "Statement 3 of KC-02-12"
+        },
+        {
+          "id": "KC-02-12-4",
+          "text": "Statement 4 of KC-02-12"
+        },
+        {
+          "id": "KC-02-12-5",
+          "text": "Statement 5 of KC-02-12"
+        }
+      ]
+    },
+    {
+      "id": "QZ-02-13",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 2,
+      "number": 13,
+      "title": "Order Book & Matching: question 13",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/04-the-order-book-the-exchange-s-memory.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-02-13-1",
+          "text": "Statement 1 of QZ-02-13"
+        },
+        {
+          "id": "QZ-02-13-2",
+          "text": "Statement 2 of QZ-02-13"
+        },
+        {
+          "id": "QZ-02-13-3",
+          "text": "Statement 3 of QZ-02-13"
+        },
+        {
+          "id": "QZ-02-13-4",
+          "text": "Statement 4 of QZ-02-13"
+        },
+        {
+          "id": "QZ-02-13-5",
+          "text": "Statement 5 of QZ-02-13"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-14",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 14,
+      "title": "Order Book & Matching: question 14",
+      "scenario": "Scenario: a worked example for KC-02-14 with a price of 100.00.",
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/05-price-time-priority-the-fairness-rule.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-14-1",
+          "text": "Statement 1 of KC-02-14"
+        },
+        {
+          "id": "KC-02-14-2",
+          "text": "Statement 2 of KC-02-14"
+        },
+        {
+          "id": "KC-02-14-3",
+          "text": "Statement 3 of KC-02-14"
+        },
+        {
+          "id": "KC-02-14-4",
+          "text": "Statement 4 of KC-02-14"
+        },
+        {
+          "id": "KC-02-14-5",
+          "text": "Statement 5 of KC-02-14"
+        }
+      ]
+    },
+    {
+      "id": "KC-02-15",
+      "source": "knowledge_check",
+      "source_file": "synthetic/book-matching.md",
+      "variant": 2,
+      "number": 15,
+      "title": "Order Book & Matching: question 15",
+      "scenario": null,
+      "area": "book-matching",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "02-orders-and-matching/04-the-order-book-the-exchange-s-memory.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-02-15-1",
+          "text": "Statement 1 of KC-02-15"
+        },
+        {
+          "id": "KC-02-15-2",
+          "text": "Statement 2 of KC-02-15"
+        },
+        {
+          "id": "KC-02-15-3",
+          "text": "Statement 3 of KC-02-15"
+        },
+        {
+          "id": "KC-02-15-4",
+          "text": "Statement 4 of KC-02-15"
+        },
+        {
+          "id": "KC-02-15-5",
+          "text": "Statement 5 of KC-02-15"
+        }
+      ]
+    },
+    {
+      "id": "QZ-03-01",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 3,
+      "number": 1,
+      "title": "Implied Orders: question 1",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/13-implied-orders-and-synthetic-liquidity.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-03-01-1",
+          "text": "Statement 1 of QZ-03-01"
+        },
+        {
+          "id": "QZ-03-01-2",
+          "text": "Statement 2 of QZ-03-01"
+        },
+        {
+          "id": "QZ-03-01-3",
+          "text": "Statement 3 of QZ-03-01"
+        },
+        {
+          "id": "QZ-03-01-4",
+          "text": "Statement 4 of QZ-03-01"
+        },
+        {
+          "id": "QZ-03-01-5",
+          "text": "Statement 5 of QZ-03-01"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-02",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 2,
+      "title": "Implied Orders: question 2",
+      "scenario": "Scenario: a worked example for KC-03-02 with a price of 100.00.",
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": true,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/14-multi-layer-implied-orders-and-the-combinatorial-wall.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-02-1",
+          "text": "Statement 1 of KC-03-02"
+        },
+        {
+          "id": "KC-03-02-2",
+          "text": "Statement 2 of KC-03-02"
+        },
+        {
+          "id": "KC-03-02-3",
+          "text": "Statement 3 of KC-03-02"
+        },
+        {
+          "id": "KC-03-02-4",
+          "text": "Statement 4 of KC-03-02"
+        },
+        {
+          "id": "KC-03-02-5",
+          "text": "Statement 5 of KC-03-02"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-03",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 3,
+      "title": "Implied Orders: question 3",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/13-implied-orders-and-synthetic-liquidity.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-03-1",
+          "text": "An `IOC` order is *not* kept in the book (KC-03-03)"
+        },
+        {
+          "id": "KC-03-03-2",
+          "text": "Statement 2 of KC-03-03"
+        },
+        {
+          "id": "KC-03-03-3",
+          "text": "Statement 3 of KC-03-03"
+        },
+        {
+          "id": "KC-03-03-4",
+          "text": "Statement 4 of KC-03-03"
+        },
+        {
+          "id": "KC-03-03-5",
+          "text": "Statement 5 of KC-03-03"
+        }
+      ]
+    },
+    {
+      "id": "QZ-03-04",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 3,
+      "number": 4,
+      "title": "Implied Orders: question 4",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/14-multi-layer-implied-orders-and-the-combinatorial-wall.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-03-04-1",
+          "text": "Statement 1 of QZ-03-04"
+        },
+        {
+          "id": "QZ-03-04-2",
+          "text": "Statement 2 of QZ-03-04"
+        },
+        {
+          "id": "QZ-03-04-3",
+          "text": "Statement 3 of QZ-03-04"
+        },
+        {
+          "id": "QZ-03-04-4",
+          "text": "Statement 4 of QZ-03-04"
+        },
+        {
+          "id": "QZ-03-04-5",
+          "text": "Statement 5 of QZ-03-04"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-05",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 5,
+      "title": "Implied Orders: question 5",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/13-implied-orders-and-synthetic-liquidity.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-05-1",
+          "text": "Statement 1 of KC-03-05"
+        },
+        {
+          "id": "KC-03-05-2",
+          "text": "Statement 2 of KC-03-05"
+        },
+        {
+          "id": "KC-03-05-3",
+          "text": "Statement 3 of KC-03-05"
+        },
+        {
+          "id": "KC-03-05-4",
+          "text": "Statement 4 of KC-03-05"
+        },
+        {
+          "id": "KC-03-05-5",
+          "text": "Statement 5 of KC-03-05"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-06",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 6,
+      "title": "Implied Orders: question 6",
+      "scenario": "Scenario: a worked example for KC-03-06 with a price of 100.00.",
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": true,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/14-multi-layer-implied-orders-and-the-combinatorial-wall.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-06-1",
+          "text": "Statement 1 of KC-03-06"
+        },
+        {
+          "id": "KC-03-06-2",
+          "text": "Statement 2 of KC-03-06"
+        },
+        {
+          "id": "KC-03-06-3",
+          "text": "Statement 3 of KC-03-06"
+        },
+        {
+          "id": "KC-03-06-4",
+          "text": "Statement 4 of KC-03-06"
+        },
+        {
+          "id": "KC-03-06-5",
+          "text": "Statement 5 of KC-03-06"
+        }
+      ]
+    },
+    {
+      "id": "QZ-03-07",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 3,
+      "number": 7,
+      "title": "Implied Orders: question 7",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/13-implied-orders-and-synthetic-liquidity.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-03-07-1",
+          "text": "Statement 1 of QZ-03-07"
+        },
+        {
+          "id": "QZ-03-07-2",
+          "text": "Statement 2 of QZ-03-07"
+        },
+        {
+          "id": "QZ-03-07-3",
+          "text": "Statement 3 of QZ-03-07"
+        },
+        {
+          "id": "QZ-03-07-4",
+          "text": "Statement 4 of QZ-03-07"
+        },
+        {
+          "id": "QZ-03-07-5",
+          "text": "Statement 5 of QZ-03-07"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-08",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 8,
+      "title": "Implied Orders: question 8",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [
+        "case-study"
+      ],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/14-multi-layer-implied-orders-and-the-combinatorial-wall.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-08-1",
+          "text": "Statement 1 of KC-03-08"
+        },
+        {
+          "id": "KC-03-08-2",
+          "text": "Statement 2 of KC-03-08"
+        },
+        {
+          "id": "KC-03-08-3",
+          "text": "Statement 3 of KC-03-08"
+        },
+        {
+          "id": "KC-03-08-4",
+          "text": "Statement 4 of KC-03-08"
+        },
+        {
+          "id": "KC-03-08-5",
+          "text": "Statement 5 of KC-03-08"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-09",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 9,
+      "title": "Implied Orders: question 9",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/13-implied-orders-and-synthetic-liquidity.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-09-1",
+          "text": "Statement 1 of KC-03-09"
+        },
+        {
+          "id": "KC-03-09-2",
+          "text": "Statement 2 of KC-03-09"
+        },
+        {
+          "id": "KC-03-09-3",
+          "text": "Statement 3 of KC-03-09"
+        },
+        {
+          "id": "KC-03-09-4",
+          "text": "Statement 4 of KC-03-09"
+        },
+        {
+          "id": "KC-03-09-5",
+          "text": "Statement 5 of KC-03-09"
+        }
+      ]
+    },
+    {
+      "id": "QZ-03-10",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 3,
+      "number": 10,
+      "title": "Implied Orders: question 10",
+      "scenario": "Scenario: a worked example for QZ-03-10 with a price of 100.00.",
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": true,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/14-multi-layer-implied-orders-and-the-combinatorial-wall.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-03-10-1",
+          "text": "Statement 1 of QZ-03-10"
+        },
+        {
+          "id": "QZ-03-10-2",
+          "text": "Statement 2 of QZ-03-10"
+        },
+        {
+          "id": "QZ-03-10-3",
+          "text": "Statement 3 of QZ-03-10"
+        },
+        {
+          "id": "QZ-03-10-4",
+          "text": "Statement 4 of QZ-03-10"
+        },
+        {
+          "id": "QZ-03-10-5",
+          "text": "Statement 5 of QZ-03-10"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-11",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 11,
+      "title": "Implied Orders: question 11",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/13-implied-orders-and-synthetic-liquidity.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-11-1",
+          "text": "Statement 1 of KC-03-11"
+        },
+        {
+          "id": "KC-03-11-2",
+          "text": "Statement 2 of KC-03-11"
+        },
+        {
+          "id": "KC-03-11-3",
+          "text": "Statement 3 of KC-03-11"
+        },
+        {
+          "id": "KC-03-11-4",
+          "text": "Statement 4 of KC-03-11"
+        },
+        {
+          "id": "KC-03-11-5",
+          "text": "Statement 5 of KC-03-11"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-12",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 12,
+      "title": "Implied Orders: question 12",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/14-multi-layer-implied-orders-and-the-combinatorial-wall.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-12-1",
+          "text": "Statement 1 of KC-03-12"
+        },
+        {
+          "id": "KC-03-12-2",
+          "text": "Statement 2 of KC-03-12"
+        },
+        {
+          "id": "KC-03-12-3",
+          "text": "Statement 3 of KC-03-12"
+        },
+        {
+          "id": "KC-03-12-4",
+          "text": "Statement 4 of KC-03-12"
+        },
+        {
+          "id": "KC-03-12-5",
+          "text": "Statement 5 of KC-03-12"
+        }
+      ]
+    },
+    {
+      "id": "QZ-03-13",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 3,
+      "number": 13,
+      "title": "Implied Orders: question 13",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/13-implied-orders-and-synthetic-liquidity.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-03-13-1",
+          "text": "Statement 1 of QZ-03-13"
+        },
+        {
+          "id": "QZ-03-13-2",
+          "text": "Statement 2 of QZ-03-13"
+        },
+        {
+          "id": "QZ-03-13-3",
+          "text": "Statement 3 of QZ-03-13"
+        },
+        {
+          "id": "QZ-03-13-4",
+          "text": "Statement 4 of QZ-03-13"
+        },
+        {
+          "id": "QZ-03-13-5",
+          "text": "Statement 5 of QZ-03-13"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-14",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 14,
+      "title": "Implied Orders: question 14",
+      "scenario": "Scenario: a worked example for KC-03-14 with a price of 100.00.",
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": true,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/14-multi-layer-implied-orders-and-the-combinatorial-wall.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-14-1",
+          "text": "Statement 1 of KC-03-14"
+        },
+        {
+          "id": "KC-03-14-2",
+          "text": "Statement 2 of KC-03-14"
+        },
+        {
+          "id": "KC-03-14-3",
+          "text": "Statement 3 of KC-03-14"
+        },
+        {
+          "id": "KC-03-14-4",
+          "text": "Statement 4 of KC-03-14"
+        },
+        {
+          "id": "KC-03-14-5",
+          "text": "Statement 5 of KC-03-14"
+        }
+      ]
+    },
+    {
+      "id": "KC-03-15",
+      "source": "knowledge_check",
+      "source_file": "synthetic/implied-orders.md",
+      "variant": 3,
+      "number": 15,
+      "title": "Implied Orders: question 15",
+      "scenario": null,
+      "area": "implied-orders",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": "implied-spread",
+      "book_refs": [
+        "02-orders-and-matching/13-implied-orders-and-synthetic-liquidity.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-03-15-1",
+          "text": "Statement 1 of KC-03-15"
+        },
+        {
+          "id": "KC-03-15-2",
+          "text": "Statement 2 of KC-03-15"
+        },
+        {
+          "id": "KC-03-15-3",
+          "text": "Statement 3 of KC-03-15"
+        },
+        {
+          "id": "KC-03-15-4",
+          "text": "Statement 4 of KC-03-15"
+        },
+        {
+          "id": "KC-03-15-5",
+          "text": "Statement 5 of KC-03-15"
+        }
+      ]
+    },
+    {
+      "id": "QZ-04-01",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 4,
+      "number": 1,
+      "title": "Clearing, Settlement & Options: question 1",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-04-01-1",
+          "text": "Statement 1 of QZ-04-01"
+        },
+        {
+          "id": "QZ-04-01-2",
+          "text": "Statement 2 of QZ-04-01"
+        },
+        {
+          "id": "QZ-04-01-3",
+          "text": "Statement 3 of QZ-04-01"
+        },
+        {
+          "id": "QZ-04-01-4",
+          "text": "Statement 4 of QZ-04-01"
+        },
+        {
+          "id": "QZ-04-01-5",
+          "text": "Statement 5 of QZ-04-01"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-02",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 2,
+      "title": "Clearing, Settlement & Options: question 2",
+      "scenario": "Scenario: a worked example for KC-04-02 with a price of 100.00.",
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-02-1",
+          "text": "Statement 1 of KC-04-02"
+        },
+        {
+          "id": "KC-04-02-2",
+          "text": "Statement 2 of KC-04-02"
+        },
+        {
+          "id": "KC-04-02-3",
+          "text": "Statement 3 of KC-04-02"
+        },
+        {
+          "id": "KC-04-02-4",
+          "text": "Statement 4 of KC-04-02"
+        },
+        {
+          "id": "KC-04-02-5",
+          "text": "Statement 5 of KC-04-02"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-03",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 3,
+      "title": "Clearing, Settlement & Options: question 3",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-03-1",
+          "text": "An `IOC` order is *not* kept in the book (KC-04-03)"
+        },
+        {
+          "id": "KC-04-03-2",
+          "text": "Statement 2 of KC-04-03"
+        },
+        {
+          "id": "KC-04-03-3",
+          "text": "Statement 3 of KC-04-03"
+        },
+        {
+          "id": "KC-04-03-4",
+          "text": "Statement 4 of KC-04-03"
+        },
+        {
+          "id": "KC-04-03-5",
+          "text": "Statement 5 of KC-04-03"
+        }
+      ]
+    },
+    {
+      "id": "QZ-04-04",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 4,
+      "number": 4,
+      "title": "Clearing, Settlement & Options: question 4",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-04-04-1",
+          "text": "Statement 1 of QZ-04-04"
+        },
+        {
+          "id": "QZ-04-04-2",
+          "text": "Statement 2 of QZ-04-04"
+        },
+        {
+          "id": "QZ-04-04-3",
+          "text": "Statement 3 of QZ-04-04"
+        },
+        {
+          "id": "QZ-04-04-4",
+          "text": "Statement 4 of QZ-04-04"
+        },
+        {
+          "id": "QZ-04-04-5",
+          "text": "Statement 5 of QZ-04-04"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-05",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 5,
+      "title": "Clearing, Settlement & Options: question 5",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-05-1",
+          "text": "Statement 1 of KC-04-05"
+        },
+        {
+          "id": "KC-04-05-2",
+          "text": "Statement 2 of KC-04-05"
+        },
+        {
+          "id": "KC-04-05-3",
+          "text": "Statement 3 of KC-04-05"
+        },
+        {
+          "id": "KC-04-05-4",
+          "text": "Statement 4 of KC-04-05"
+        },
+        {
+          "id": "KC-04-05-5",
+          "text": "Statement 5 of KC-04-05"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-06",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 6,
+      "title": "Clearing, Settlement & Options: question 6",
+      "scenario": "Scenario: a worked example for KC-04-06 with a price of 100.00.",
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-06-1",
+          "text": "Statement 1 of KC-04-06"
+        },
+        {
+          "id": "KC-04-06-2",
+          "text": "Statement 2 of KC-04-06"
+        },
+        {
+          "id": "KC-04-06-3",
+          "text": "Statement 3 of KC-04-06"
+        },
+        {
+          "id": "KC-04-06-4",
+          "text": "Statement 4 of KC-04-06"
+        },
+        {
+          "id": "KC-04-06-5",
+          "text": "Statement 5 of KC-04-06"
+        }
+      ]
+    },
+    {
+      "id": "QZ-04-07",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 4,
+      "number": 7,
+      "title": "Clearing, Settlement & Options: question 7",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-04-07-1",
+          "text": "Statement 1 of QZ-04-07"
+        },
+        {
+          "id": "QZ-04-07-2",
+          "text": "Statement 2 of QZ-04-07"
+        },
+        {
+          "id": "QZ-04-07-3",
+          "text": "Statement 3 of QZ-04-07"
+        },
+        {
+          "id": "QZ-04-07-4",
+          "text": "Statement 4 of QZ-04-07"
+        },
+        {
+          "id": "QZ-04-07-5",
+          "text": "Statement 5 of QZ-04-07"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-08",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 8,
+      "title": "Clearing, Settlement & Options: question 8",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [
+        "case-study"
+      ],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-08-1",
+          "text": "Statement 1 of KC-04-08"
+        },
+        {
+          "id": "KC-04-08-2",
+          "text": "Statement 2 of KC-04-08"
+        },
+        {
+          "id": "KC-04-08-3",
+          "text": "Statement 3 of KC-04-08"
+        },
+        {
+          "id": "KC-04-08-4",
+          "text": "Statement 4 of KC-04-08"
+        },
+        {
+          "id": "KC-04-08-5",
+          "text": "Statement 5 of KC-04-08"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-09",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 9,
+      "title": "Clearing, Settlement & Options: question 9",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-09-1",
+          "text": "Statement 1 of KC-04-09"
+        },
+        {
+          "id": "KC-04-09-2",
+          "text": "Statement 2 of KC-04-09"
+        },
+        {
+          "id": "KC-04-09-3",
+          "text": "Statement 3 of KC-04-09"
+        },
+        {
+          "id": "KC-04-09-4",
+          "text": "Statement 4 of KC-04-09"
+        },
+        {
+          "id": "KC-04-09-5",
+          "text": "Statement 5 of KC-04-09"
+        }
+      ]
+    },
+    {
+      "id": "QZ-04-10",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 4,
+      "number": 10,
+      "title": "Clearing, Settlement & Options: question 10",
+      "scenario": "Scenario: a worked example for QZ-04-10 with a price of 100.00.",
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-04-10-1",
+          "text": "Statement 1 of QZ-04-10"
+        },
+        {
+          "id": "QZ-04-10-2",
+          "text": "Statement 2 of QZ-04-10"
+        },
+        {
+          "id": "QZ-04-10-3",
+          "text": "Statement 3 of QZ-04-10"
+        },
+        {
+          "id": "QZ-04-10-4",
+          "text": "Statement 4 of QZ-04-10"
+        },
+        {
+          "id": "QZ-04-10-5",
+          "text": "Statement 5 of QZ-04-10"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-11",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 11,
+      "title": "Clearing, Settlement & Options: question 11",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-11-1",
+          "text": "Statement 1 of KC-04-11"
+        },
+        {
+          "id": "KC-04-11-2",
+          "text": "Statement 2 of KC-04-11"
+        },
+        {
+          "id": "KC-04-11-3",
+          "text": "Statement 3 of KC-04-11"
+        },
+        {
+          "id": "KC-04-11-4",
+          "text": "Statement 4 of KC-04-11"
+        },
+        {
+          "id": "KC-04-11-5",
+          "text": "Statement 5 of KC-04-11"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-12",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 12,
+      "title": "Clearing, Settlement & Options: question 12",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-12-1",
+          "text": "Statement 1 of KC-04-12"
+        },
+        {
+          "id": "KC-04-12-2",
+          "text": "Statement 2 of KC-04-12"
+        },
+        {
+          "id": "KC-04-12-3",
+          "text": "Statement 3 of KC-04-12"
+        },
+        {
+          "id": "KC-04-12-4",
+          "text": "Statement 4 of KC-04-12"
+        },
+        {
+          "id": "KC-04-12-5",
+          "text": "Statement 5 of KC-04-12"
+        }
+      ]
+    },
+    {
+      "id": "QZ-04-13",
+      "source": "quiz",
+      "source_file": null,
+      "variant": 4,
+      "number": 13,
+      "title": "Clearing, Settlement & Options: question 13",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Easy",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "QZ-04-13-1",
+          "text": "Statement 1 of QZ-04-13"
+        },
+        {
+          "id": "QZ-04-13-2",
+          "text": "Statement 2 of QZ-04-13"
+        },
+        {
+          "id": "QZ-04-13-3",
+          "text": "Statement 3 of QZ-04-13"
+        },
+        {
+          "id": "QZ-04-13-4",
+          "text": "Statement 4 of QZ-04-13"
+        },
+        {
+          "id": "QZ-04-13-5",
+          "text": "Statement 5 of QZ-04-13"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-14",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 14,
+      "title": "Clearing, Settlement & Options: question 14",
+      "scenario": "Scenario: a worked example for KC-04-14 with a price of 100.00.",
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Medium",
+      "numerical": true,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-14-1",
+          "text": "Statement 1 of KC-04-14"
+        },
+        {
+          "id": "KC-04-14-2",
+          "text": "Statement 2 of KC-04-14"
+        },
+        {
+          "id": "KC-04-14-3",
+          "text": "Statement 3 of KC-04-14"
+        },
+        {
+          "id": "KC-04-14-4",
+          "text": "Statement 4 of KC-04-14"
+        },
+        {
+          "id": "KC-04-14-5",
+          "text": "Statement 5 of KC-04-14"
+        }
+      ]
+    },
+    {
+      "id": "KC-04-15",
+      "source": "knowledge_check",
+      "source_file": "synthetic/clearing-settlement.md",
+      "variant": 4,
+      "number": 15,
+      "title": "Clearing, Settlement & Options: question 15",
+      "scenario": null,
+      "area": "clearing-settlement",
+      "tags": [],
+      "difficulty": "Hard",
+      "numerical": false,
+      "conventions": null,
+      "book_refs": [
+        "03-risk-and-compliance/05-clearing-and-settlement-when-the-trade-becomes-real.md"
+      ],
+      "statements": [
+        {
+          "id": "KC-04-15-1",
+          "text": "Statement 1 of KC-04-15"
+        },
+        {
+          "id": "KC-04-15-2",
+          "text": "Statement 2 of KC-04-15"
+        },
+        {
+          "id": "KC-04-15-3",
+          "text": "Statement 3 of KC-04-15"
+        },
+        {
+          "id": "KC-04-15-4",
+          "text": "Statement 4 of KC-04-15"
+        },
+        {
+          "id": "KC-04-15-5",
+          "text": "Statement 5 of KC-04-15"
+        }
+      ]
+    }
+  ]
+}

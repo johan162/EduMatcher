@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Delete students? · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/students">Students</a></p>
+  <h1>Delete {{ impact.students|plural("student", "students") }}?</h1>
+  {% if impact.admins_skipped %}
+  <p class="alert alert-info">{{ impact.admins_skipped }} admin {{ "account was" if impact.admins_skipped == 1 else "accounts were" }} left out. Admins are never deleted from this page.</p>
+  {% endif %}
+  {% if not impact.students %}
+  <p>There is no student left to delete.</p>
+  <p><a class="button" href="/admin/students{{ back }}">Back to the list</a></p>
+  {% else %}
+  <p>This removes their accounts, group memberships and {{ impact.attempts|plural("attempt", "attempts") }}, for good. Their names and e-mail addresses are also removed from the audit log. It cannot be undone.</p>
+  {% if impact.in_progress %}
+  <div class="alert alert-warn" role="alert">{{ impact.in_progress|plural("exam", "exams") }} in progress will be lost.</div>
+  {% endif %}
+  <p class="hint">Backups made earlier still hold the data until they are deleted.</p>
+  <form class="card form" method="post" action="/admin/students/bulk/delete">
+    {{ csrf() }}
+    <input type="hidden" name="expected" value="{{ impact.students }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    {% for i in ids %}<input type="hidden" name="ids" value="{{ i }}">{% endfor %}
+    <div class="field">
+      <label for="typed">Type {{ impact.students }} to confirm</label>
+      <input id="typed" name="typed" type="text" inputmode="numeric" autocomplete="off" required>
+    </div>
+    <div>
+      <button type="submit" class="button-danger">Delete {{ impact.students|plural("student", "students") }}</button>
+      <a class="button" href="/admin/students{{ back }}">Cancel</a>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

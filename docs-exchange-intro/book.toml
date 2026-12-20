@@ -1,0 +1,86 @@
+title = "How a Financial Exchange Works"
+
+[frontmatter]
+files = ["src/00-frontmatter/00-preface-intro.md"]
+
+[[parts]]
+title = 'Part I: Foundation — Markets, History, and Participants'
+dir = 'src/01-foundation'
+files = [
+  '00-part.md',
+  '01-before-the-exchange-how-companies-raise-capital.md',
+  '02-what-is-a-financial-exchange-and-why-does-it-exist.md',
+  '03-the-language-of-the-market-a-short-history.md',
+  '04-the-participants.md',
+  '05-a-brief-tour-of-real-world-exchanges.md',
+  '06-listing-and-delisting-mechanics.md',
+]
+
+[[parts]]
+title = 'Part II: Orders, Matching, and the Trading Day'
+dir = 'src/02-orders-and-matching'
+files = [
+  '00-part.md',
+  '01-the-order-the-fundamental-unit.md',
+  '02-order-types-the-vocabulary-of-intent.md',
+  '03-time-in-force-how-long-should-the-order-live.md',
+  '04-the-order-book-the-exchange-s-memory.md',
+  '05-price-time-priority-the-fairness-rule.md',
+  '06-tick-sizes-and-fractional-ticks.md',
+  '07-the-matching-engine-the-heart-of-the-exchange.md',
+  '08-the-life-of-a-trade.md',
+  '09-market-makers-the-providers-of-liquidity.md',
+  '10-the-opening-and-closing-auction.md',
+  '11-trading-sessions-the-day-in-the-life-of-a-market.md',
+  '12-putting-it-all-together.md',
+  '13-implied-orders-and-synthetic-liquidity.md',
+  '14-multi-layer-implied-orders-and-the-combinatorial-wall.md',
+  '15-indexes.md',
+  '16-benchmark-integrity.md',
+]
+
+[[parts]]
+title = 'Part III: Risk, Compliance, and Post-Trade'
+dir = 'src/03-risk-and-compliance'
+files = [
+  '00-part.md',
+  '01-pre-trade-risk-controls-before-the-matching-engine.md',
+  '02-risk-controls-protecting-the-market.md',
+  '03-self-match-prevention-when-you-would-trade-with-yourself.md',
+  '04-drop-copy-the-shadow-record.md',
+  '05-clearing-and-settlement-when-the-trade-becomes-real.md',
+  '06-trade-busting-and-clearly-erroneous-trades.md',
+  '07-regulatory-surveillance-exchanges-are-not-passive.md',
+  '08-a-cautionary-tale-knight-capital-august-1-2012.md',
+  '09-when-simple-rules-collide-anatomy-of-a-stop-avalanche.md',
+]
+
+[[parts]]
+title = 'Part IV: Technology, Infrastructure, and Market Ecology'
+dir = 'src/04-technology-and-infrastructure'
+files = [
+  '00-part.md',
+  '01-speed-bumps-leveling-the-playing-field.md',
+  '02-the-technology-architecture.md',
+  '03-conformance-testing-and-onboarding.md',
+  '04-primary-and-secondary-sites-resilience-architecture.md',
+  '05-load-balancing-distributing-the-work.md',
+  '06-market-data-architecture-how-the-market-sees-itself.md',
+  '07-market-data-economics.md',
+  '08-smart-order-routing-and-market-fragmentation.md',
+  '09-fixed-income.md',
+  '10-cryptocurrency-and-digital-asset-venues.md',
+  '11-latency-and-co-location-the-speed-dimension.md',
+  '12-operational-observability-and-incident-response.md',
+  '13-corporate-actions-when-the-instrument-changes.md',
+  '14-options-mechanics-exercise-assignment-and-expiry.md',
+  '15-determinism-replay-and-persistence-the-exchange-must-not-forget.md',
+  '16-reference-data-the-exchange-s-ground-truth.md',
+]
+
+[backmatter]
+files = [
+  'src/90-backmatter/20-glossary.md',
+  'src/90-backmatter/21-references.md',
+  'src/90-backmatter/30-back-cover.md',
+]

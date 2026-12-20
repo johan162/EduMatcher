@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>miquiz component sheet</title>
+<!-- Every component of theme.css in one page. Open it in a browser
+     (file://) to look at both themes and all text sizes: add
+     data-theme="dark" and data-font-size="XXXL" to <html>. A test checks
+     that every class used here is styled in theme.css. -->
+<link rel="stylesheet" href="../../../src/miquiz/static/css/theme.css">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-bar">
+    <a class="wordmark" href="#">Market Infrastructure Quiz</a>
+    <nav aria-label="Main">
+      <ul class="nav">
+        <li><a href="#" aria-current="page">Dashboard</a></li>
+        <li><a href="#">Students</a></li>
+        <li><a href="#">Groups</a></li>
+        <li><a href="#">Profiles</a></li>
+        <li><a href="#">Attempts</a></li>
+        <li><a href="#">Statistics</a></li>
+        <li><a href="#">Reports</a></li>
+        <li><a href="#">Question bank</a></li>
+        <li><a href="#">Settings</a></li>
+        <li><a href="#">Admins</a></li>
+        <li><a href="#">Audit log</a></li>
+      </ul>
+    </nav>
+    <div class="header-tools">
+      <details class="menu display-menu" open>
+        <summary>Display</summary>
+        <div class="menu-panel">
+          <form class="display-form">
+            <fieldset>
+              <legend class="eyebrow">Theme</legend>
+              <div class="choices">
+                <label class="choice"><input type="radio" name="theme" value="system" checked><span>System</span></label>
+                <label class="choice"><input type="radio" name="theme" value="light"><span>Light</span></label>
+                <label class="choice"><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend class="eyebrow">Text size</legend>
+              <div class="choices">
+                <label class="choice"><input type="radio" name="font_size" value="XS" checked><span>XS</span></label>
+                <label class="choice"><input type="radio" name="font_size" value="S"><span>S</span></label>
+                <label class="choice"><input type="radio" name="font_size" value="M"><span>M</span></label>
+                <label class="choice"><input type="radio" name="font_size" value="L"><span>L</span></label>
+                <label class="choice"><input type="radio" name="font_size" value="XL"><span>XL</span></label>
+                <label class="choice"><input type="radio" name="font_size" value="XXL"><span>XXL</span></label>
+                <label class="choice"><input type="radio" name="font_size" value="XXXL"><span>XXXL</span></label>
+              </div>
+            </fieldset>
+            <button type="submit" class="no-js-only">Apply</button>
+          </form>
+        </div>
+      </details>
+      <details class="menu user-menu">
+        <summary>Anna Andersson</summary>
+        <div class="menu-panel"><p class="muted">anna@school.se</p></div>
+      </details>
+    </div>
+  </div>
+  <div class="progress htmx-indicator htmx-request" id="progress" aria-hidden="true"></div>
+</header>
+<main id="main" tabindex="-1">
+  <p class="eyebrow">Component sheet</p>
+  <h1>Heading one</h1>
+  <h2>Heading two</h2>
+  <h3>Heading three</h3>
+  <p>Body text with a <a href="#">link</a>, <code>inline code</code> and <span class="muted">muted text</span>. Scores use tabular numerals: <span class="num">68.4 %</span>.</p>
+
+  <div class="alert alert-info" role="status">Info: the registration code is optional.</div>
+  <div class="alert alert-ok" role="status">Saved: the profile was updated.</div>
+  <div class="alert alert-warn" role="alert">Warning: this profile cannot be satisfied by the active bank.</div>
+  <div class="alert alert-bad" role="alert">Error: the password is too short.</div>
+  <div class="alert">Plain alert.</div>
+
+  <div class="card reading">
+    <h2>Form</h2>
+    <form class="form">
+      <div class="field">
+        <label for="f-name">Name</label>
+        <input id="f-name" type="text" value="Anna Andersson">
+        <p class="hint">As shown on the certificate.</p>
+      </div>
+      <div class="field">
+        <label for="f-mail">E-mail</label>
+        <input id="f-mail" type="email" value="not-an-address">
+        <p class="field-error">Enter a valid e-mail address.</p>
+      </div>
+      <p>
+        <button type="submit" class="button-primary">Save</button>
+        <button type="button">Cancel</button>
+        <a class="button" href="#">Link button</a>
+        <button type="button" class="button-danger">Delete</button>
+        <button type="button" disabled>Disabled</button>
+      </p>
+    </form>
+  </div>
+
+  <p>
+    <span class="badge">Draft</span>
+    <span class="badge badge-ok">Passed</span>
+    <span class="badge badge-warn">Pending</span>
+    <span class="badge badge-bad">Failed</span>
+    <span class="badge badge-info">Practice</span>
+  </p>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Student</th><th>Profile</th><th>Result</th><th class="num">Score</th></tr></thead>
+      <tbody>
+        <tr><td>Anna Andersson</td><td>Midterm</td><td><span class="badge badge-ok">Passed</span></td><td class="num">34 / 43</td></tr>
+        <tr><td>Bo Berg</td><td>Midterm</td><td><span class="badge badge-bad">Failed</span></td><td class="num">21 / 43</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Exam tiles and timer</h2>
+  <p>Time left: <span class="timer">12:04</span> <span class="timer timer-warn">04:59</span> <span class="timer timer-bad">00:59</span></p>
+  <ul class="tiles">
+    <li><a class="tile tile-answered" href="#">1</a></li>
+    <li><a class="tile tile-answered tile-flagged" href="#">2</a></li>
+    <li><a class="tile tile-current" href="#">3</a></li>
+    <li><a class="tile" href="#">4</a></li>
+    <li><a class="tile tile-flagged" href="#">5</a></li>
+    <li><a class="tile" href="#">6</a></li>
+    <li><a class="tile" href="#">7</a></li>
+    <li><a class="tile" href="#">8</a></li>
+  </ul>
+
+  <div class="empty-state">
+    <h2>No attempts yet</h2>
+    <p>Start a practice exam to see your results here.</p>
+  </div>
+</main>
+<footer class="site-footer"><p>Market Infrastructure Quiz</p></footer>
+</body>
+</html>

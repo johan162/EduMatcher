@@ -1,0 +1,10 @@
+{#- The selection both Statistics and Reports use (design §10.2). -#}
+{% for p in sel.problems %}<div class="alert alert-warn">{{ p }}</div>{% endfor %}
+<form class="filters no-print" method="get" action="{{ action }}">
+  <div class="field"><label for="profile">Profile</label><select id="profile" name="profile"><option value="">Every profile</option>{% for p in profiles %}<option value="{{ p.id }}"{% if sel.raw.profile == p.id|string %} selected{% endif %}>{{ p.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="kind">Kind</label><select id="kind" name="kind">{% for v, l in (("real", "Real exams"), ("practice", "Practice"), ("both", "Both")) %}<option value="{{ v }}"{% if sel.raw.kind == v %} selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="group">Group</label><select id="group" name="group"><option value="">Every student</option>{% for g in groups %}<option value="{{ g.id }}"{% if sel.raw.group == g.id|string %} selected{% endif %}>{{ g.name }}</option>{% endfor %}</select></div>
+  <div class="field"><label for="since">Submitted from <span class="muted">({{ zone }})</span></label><input id="since" name="since" type="date" value="{{ sel.raw.since }}"></div>
+  <div class="field"><label for="until">To</label><input id="until" name="until" type="date" value="{{ sel.raw.until }}"></div>
+  <div class="filter-actions"><button type="submit">Show</button></div>
+</form>

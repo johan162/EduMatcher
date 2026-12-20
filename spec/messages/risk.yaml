@@ -1,0 +1,797 @@
+# Canonical specification for the `risk` message family.
+#
+# Phase 5.3a, part one of two: the three kill switches. `risk` is sixteen
+# topics - eight submissions and eight acks - and splits cleanly by what the
+# command acts on:
+#
+#   * this file, for now: cancelling a GATEWAY'S EXPOSURE, at three scopes.
+#     risk.kill_switch (the caller's own), risk.kill_switch_gateway (one named
+#     participant, ADMIN only) and risk.kill_switch_global (everyone). Beside
+#     them risk.gateway_kick (ADMIN only, L044) ends one named participant's
+#     session.
+#   * 5.3b: acting on INSTRUMENTS. symbol_halt, symbol_resume, cancel_symbol
+#     and the two circuit-breaker sweeps.
+#
+# The two groups share nothing but gateway_id and reason, which is what makes
+# them separately adoptable - there is no half-migrated state between the two
+# sessions.
+#
+# NO NEW IDL CONSTRUCT, AND NONE NEEDED. Every optional field here is a
+# single-key guard: `if note:`, `if command_id:`. That was established before
+# the family was specified - design section 20.1 grepped all thirty of risk's
+# guards while deciding whether DaySummary was the third paired-presence group
+# or merely the third of many. It was the last one. No records, no lists, no
+# variants: this family is regimes 1 and 4 throughout.
+#
+# ONE DELIBERATE ADDITION. risk.kill_switch grows a `note`. The engine's
+# handler already read one and published it to the admin monitor, but the
+# builder had no such parameter and none of the four producers sent one, so
+# `kill_switch.self` was the single admin action whose note was always blank -
+# see design section 22.2.
+
+family: risk
+version: 1
+
+messages:
+  - name: kill_switch
+    topic: "risk.kill_switch"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        Gateway or admin to engine: cancel a gateway's open risk-bearing
+        exposure. The gateway is NOT halted - it may submit again as soon as
+        the ack arrives.
+      published_by: [admin, api_gateway, gateway]
+      since: "1.0"
+      see_also: ["risk.kill_switch_ack.{GW_ID}", "risk.kill_switch_gateway"]
+      example_note: >
+        `symbol` scopes the cancel to one instrument. It is always emitted,
+        as "" for the whole-gateway case, because the handler reads it as
+        `if symbol_filter:` - empty and absent mean the same thing to it, and
+        the hand-written builder always sent the key.
+
+        `gateway_id` names whose exposure is cancelled, not who asked. This
+        message only ever acts on the caller's own gateway; use
+        risk.kill_switch_gateway for one participant acting on another.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: symbol, type: string, required: false, default: "",
+          validate: { max_len: 16 },
+          doc: 'Scope to one instrument; "" cancels across all of them.' }
+      - { name: note, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 256 },
+          doc: "Free-text reason, recorded on the admin monitor." }
+      - name: command_id
+        type: string
+        required: false
+        omit_when_empty: true
+        validate: { max_len: 64 }
+        doc: >
+          Echoed on the ack. A kill-switch ack carries no natural identifier -
+          unlike the symbol acks, which carry `symbol` - so without this two
+          concurrent mass cancels for one gateway are indistinguishable once
+          both acks are in flight.
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: kill_switch_ack
+    topic: "risk.kill_switch_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to caller: what the kill switch cancelled."
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        The counters are always emitted, as 0 on rejection: the hand-written
+        builder put them in the base payload beside `accepted`, and a rejected
+        kill switch cancelled nothing. `reason` is likewise always present,
+        as "" on success.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: cancelled_orders, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_orders, so a caller can
+          tell which orders were hit rather than only how many. A list whose
+          length disagrees with cancelled_orders is itself a detectable
+          defect.
+      - { name: cancelled_quotes, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_quote_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_quotes. Named
+          "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
+          has always counted cancelled quote LEGS, each an independent Order
+          with its own order_id, not quote objects — a quote's own quote_id
+          is client-supplied and optional (see quote.yaml), so it cannot
+          serve as this list's key even when present.
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  - name: kill_switch_gateway
+    topic: "risk.kill_switch_gateway"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        ADMIN to engine: cancel every order and quote belonging to one named
+        participant.
+      published_by: [api_gateway]
+      since: "1.0"
+      see_also: ["risk.kill_switch", "risk.kill_switch_global"]
+      example_note: >
+        The one message in this group where the caller and the affected
+        gateway are allowed to differ. `gateway_id` is the ADMIN making the
+        request - it is what the role and connection checks run against, and
+        what addresses the ack - while `target_gateway_id` is whose exposure
+        is cancelled. Two fields rather than one because they are two
+        different participants, which is exactly what risk.kill_switch cannot
+        express.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 },
+          doc: "The ADMIN caller; the ack is addressed to this id." }
+      - { name: target_gateway_id, type: string, validate: { max_len: 32 },
+          doc: "Whose orders and quotes are cancelled." }
+      - { name: symbol, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 16 },
+          doc: "Scope the cancel to one instrument; omitted cancels across all." }
+      - name: quotes_only
+        type: bool
+        required: false
+        default: false
+        doc: >
+          Cancel only the target's quotes, leaving its other resting orders.
+          With `symbol`, this is an admin pulling one market maker's quote on
+          one instrument -- through this ADMIN message rather than by sending
+          the participant's own quote.cancel, which would put the target's
+          name on the audit trail and fail while it is disconnected.
+      - { name: note, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 256 } }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: kill_switch_gateway_ack
+    topic: "risk.kill_switch_gateway_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to ADMIN: what the gateway-targeted kill switch cancelled."
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        `target_gateway_id` is echoed in the body, unlike `gateway_id`, which
+        the topic already carries. The two are different participants here, so
+        an ack naming only the topic's id would not say who was actually
+        acted on.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: target_gateway_id, type: string, required: false, default: "",
+          validate: { max_len: 32 } }
+      - { name: symbol, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 16 }, doc: "Echoed when the cancel was scoped." }
+      - { name: quotes_only, type: bool, required: false, default: false,
+          doc: "Echoed: whether only quotes were cancelled." }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: cancelled_orders, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_orders, so a caller can
+          tell which orders were hit rather than only how many. A list whose
+          length disagrees with cancelled_orders is itself a detectable
+          defect.
+      - { name: cancelled_quotes, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_quote_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_quotes. Named
+          "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
+          has always counted cancelled quote LEGS, each an independent Order
+          with its own order_id, not quote objects — a quote's own quote_id
+          is client-supplied and optional (see quote.yaml), so it cannot
+          serve as this list's key even when present.
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  - name: gateway_kick
+    topic: "risk.gateway_kick"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        ADMIN to engine: end one named participant's session. The engine
+        applies that participant's configured `disconnect_behaviour`, exactly
+        as for its own logout.
+      published_by: [admin, api_gateway]
+      since: "1.0"
+      see_also: ["system.gateway_disconnect", "risk.kill_switch_gateway"]
+      example_note: >
+        The ADMIN counterpart of system.gateway_disconnect, which names only
+        the gateway it ends and so cannot say who asked: sent on another
+        participant's behalf it reached the audit trail as that participant's
+        own logout, and an unknown id was ignored without an answer (L044).
+        Here `gateway_id` is the ADMIN making the request -- role and
+        connection are checked against it, and the ack is addressed to it --
+        and `target_gateway_id` is the session that is ended. The broadcast
+        system.gateway_bye names the ADMIN in its `reason`.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 },
+          doc: "The ADMIN caller; the ack is addressed to this id." }
+      - { name: target_gateway_id, type: string, validate: { max_len: 32 },
+          doc: "Whose session is ended. Must be configured, connected, and not the caller." }
+      - { name: note, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 256 },
+          doc: "Free-text reason, recorded on the admin monitor and in the bye's reason." }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: gateway_kick_ack
+    topic: "risk.gateway_kick_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to ADMIN: whether the named session was ended."
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        Published after the disconnect's own messages (the bye and any
+        cancels its `disconnect_behaviour` makes), so a caller that has the
+        ack finds the target gone from system.gateways. A refusal names its
+        reason: `Gateway not configured: X`, `Gateway not connected: X`, a
+        caller that is not an ADMIN, or the caller's own id.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: target_gateway_id, type: string, required: false, default: "",
+          validate: { max_len: 32 } }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  - name: kill_switch_global
+    topic: "risk.kill_switch_global"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        ADMIN to engine: cancel every resting order and quote, for every
+        gateway. The full-market emergency stop.
+      published_by: [api_gateway]
+      since: "1.0"
+      see_also: ["risk.circuit_breaker_halt_all"]
+      example_note: >
+        Distinct from risk.circuit_breaker_halt_all, which halts trading but
+        leaves resting orders in place. This one cancels them outright, and
+        does not halt anything - a gateway may submit again immediately.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 },
+          doc: "The ADMIN caller; the ack is addressed to this id." }
+      - { name: note, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 256 } }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: kill_switch_global_ack
+    topic: "risk.kill_switch_global_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to ADMIN: what the market-wide kill switch cancelled."
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        `affected_gateways` is what distinguishes this ack from the other two:
+        the same two counters, plus how many participants they were spread
+        across.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: cancelled_orders, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_orders, so a caller can
+          tell which orders were hit rather than only how many. A list whose
+          length disagrees with cancelled_orders is itself a detectable
+          defect.
+      - { name: cancelled_quotes, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_quote_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_quotes. Named
+          "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
+          has always counted cancelled quote LEGS, each an independent Order
+          with its own order_id, not quote objects — a quote's own quote_id
+          is client-supplied and optional (see quote.yaml), so it cannot
+          serve as this list's key even when present.
+      - { name: affected_gateways, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: affected_gateway_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the gateway ids counted in affected_gateways — every
+          gateway that had at least one order or quote leg cancelled by this
+          sweep.
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  # --------------------------------------------------------------------------
+  # Phase 5.3b: acting on INSTRUMENTS rather than on a gateway's exposure.
+  # Three per-symbol commands and the two market-wide circuit-breaker sweeps.
+  #
+  # THE ASYMMETRY IS REAL, AND LEFT ALONE. The six per-symbol topics carry
+  # `note` and `command_id`; the two sweeps carry neither, on either side -
+  # their handlers read only gateway_id and their acks have no identifier at
+  # all, so two concurrent halt-alls for one gateway are indistinguishable
+  # exactly as two kill switches once were. Unlike risk.kill_switch's `note`
+  # (section 22.2), no consumer here reads a field no producer sends: both
+  # halves agree. Adding correlation would be a feature, not a repair, so the
+  # spec describes what is there and section 23.2 records the gap.
+  # --------------------------------------------------------------------------
+
+  - name: band
+    topic: "risk.band.{symbol}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        A symbol's collar, as the engine will apply it: published once per
+        collared symbol at startup (a reference reload leaves collars as
+        they are). The
+        static band is fixed from these; the dynamic band is
+        `dynamic_band_pct` around each last trade price, so a reader
+        derives it from the trades rather than from a message per trade.
+        Circuit-breaker corridors travel on circuit_breaker.halt/extend.
+      published_by: [engine]
+      since: "1.3"
+      see_also: ["circuit_breaker.halt.{SYMBOL}", "system.startup"]
+    fields:
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - name: kind
+        type: enum
+        values: [COLLAR]
+      - name: tick_decimals
+        type: int
+        required: false
+        nullable: true
+        omit_when_none: true
+        unit: dimensionless
+        validate: { ge: 0, le: 9 }
+        doc: >
+          Decimal scale of the `*_ticks` prices in this message (1 tick =
+          10^-tick_decimals) -- the symbol's. Every message that carries a tick
+          price carries its scale, so a reader of one line can turn it into
+          money without guessing.
+      - { name: reference_price_ticks, type: ticks, unit: ticks,
+          doc: "The static band's reference (last close or the config seed)." }
+      - { name: static_low_ticks, type: ticks, unit: ticks }
+      - { name: static_high_ticks, type: ticks, unit: ticks }
+      - { name: dynamic_band_pct, type: float, unit: dimensionless,
+          validate: { ge: 0 },
+          doc: "The dynamic band's half-width as a fraction of the last trade price (0.02 = 2 %)." }
+    encoding:
+      engine_pub:
+        frames: [topic, json_payload]
+        include: [symbol, kind, reference_price_ticks, static_low_ticks,
+                  static_high_ticks, dynamic_band_pct, tick_decimals]
+
+  - name: symbol_halt
+    topic: "risk.symbol_halt"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: "ADMIN to engine: halt trading on one instrument."
+      published_by: [admin, api_gateway]
+      since: "1.0"
+      see_also: ["risk.symbol_resume", "risk.circuit_breaker_halt_all"]
+      example_note: >
+        With `level` naming one of the symbol's configured
+        circuit_breaker.levels, the halt runs through the same
+        CircuitBreakerState.activate() state machine a price-triggered halt
+        uses - so it gets a real resume_at_ns and ACE corridor, and the normal
+        circuit-breaker tick resumes it. Without one the halt is indefinite,
+        cleared only by an explicit risk.symbol_resume. The engine rejects a
+        level for a symbol that has no circuit breaker configured.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - { name: level, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 32 },
+          doc: "A configured circuit-breaker level; omitted halts indefinitely." }
+      - { name: note, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 256 } }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: symbol_halt_ack
+    topic: "risk.symbol_halt_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to ADMIN: the per-symbol halt's outcome."
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        `symbol` is echoed in the body. It is what tells two concurrent halt
+        acks for one gateway apart - the reason risk.kill_switch needed a
+        command_id and this did not.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: symbol, type: string, required: false, default: "",
+          validate: { max_len: 16 } }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: cancelled_quotes, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 },
+          doc: "Quotes pulled because the instrument stopped trading." }
+      - name: cancelled_quote_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_quotes. Named
+          "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
+          has always counted cancelled quote LEGS, each an independent Order
+          with its own order_id, not quote objects — a quote's own quote_id
+          is client-supplied and optional (see quote.yaml), so it cannot
+          serve as this list's key even when present.
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  - name: symbol_resume
+    topic: "risk.symbol_resume"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: "ADMIN to engine: resume trading on one halted instrument."
+      published_by: [admin, api_gateway]
+      since: "1.0"
+      see_also: ["risk.symbol_halt"]
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - { name: note, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 256 } }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: symbol_resume_ack
+    topic: "risk.symbol_resume_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to ADMIN: the per-symbol resume's outcome."
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        No counters: a resume cancels nothing. The one ack in this family
+        that carries only an outcome and the symbol it applies to.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: symbol, type: string, required: false, default: "",
+          validate: { max_len: 16 } }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  - name: cancel_symbol
+    topic: "risk.cancel_symbol"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        ADMIN to engine: cancel every resting order for one instrument, across
+        every gateway.
+      published_by: [admin, api_gateway]
+      since: "1.0"
+      see_also: ["risk.symbol_halt", "risk.kill_switch"]
+      example_note: >
+        The instrument-scoped counterpart to risk.kill_switch's
+        gateway-scoped sweep: that one cancels one gateway across all symbols,
+        this one cancels one symbol across all gateways. Neither halts
+        anything - trading may resume immediately.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - { name: note, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 256 } }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: cancel_symbol_ack
+    topic: "risk.cancel_symbol_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to ADMIN: what the symbol-wide mass cancel removed."
+      published_by: [engine]
+      since: "1.0"
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: symbol, type: string, required: false, default: "",
+          validate: { max_len: 16 } }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: cancelled_orders, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_orders, so a caller can
+          tell which orders were hit rather than only how many. A list whose
+          length disagrees with cancelled_orders is itself a detectable
+          defect.
+      - { name: cancelled_quotes, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_quote_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_quotes. Named
+          "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
+          has always counted cancelled quote LEGS, each an independent Order
+          with its own order_id, not quote objects — a quote's own quote_id
+          is client-supplied and optional (see quote.yaml), so it cannot
+          serve as this list's key even when present.
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  - name: force_uncross
+    topic: "risk.force_uncross"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        ADMIN to engine: force one symbol to uncross now, optionally asserting
+        the print price, and clear any halt in the same step. The operational
+        recovery for an auction that failed to discover a price - see
+        risk.cancel_symbol for the "abandon and re-collect" alternative.
+      published_by: [admin]
+      since: "1.0"
+      see_also: ["risk.symbol_resume", "risk.cancel_symbol",
+                 "auction.result.{SYMBOL}"]
+      example_note: >
+        `price` is null to open at the naturally computed equilibrium, or a
+        value to assert an operator opening price when no natural equilibrium
+        exists (a failed-auction recovery). It is nullable rather than a
+        sentinel because "no price given" and "a price of zero" are different
+        requests, exactly as auction.result's `eq_price` is null-not-zero.
+
+        `dry_run` peeks the indicative print without mutating any state: no
+        halt is cleared, no uncross runs. It is the on-demand replacement for
+        the auction.indicative feed, which is push-only and skips halted
+        symbols, so an operator would otherwise set `price` blind.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: symbol, type: string, validate: { max_len: 16 } }
+      - name: price
+        type: float
+        required: false
+        nullable: true
+        omit_when_none: true
+        unit: display_price
+        validate: { gt: 0 }
+        doc: "Operator print price; null opens at the computed equilibrium."
+      - { name: dry_run, type: bool, required: false, default: false,
+          doc: "Peek the indicative print without changing any state." }
+      - { name: note, type: string, required: false, omit_when_empty: true,
+          validate: { max_len: 256 },
+          doc: "Free-text reason, recorded on the admin monitor." }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: force_uncross_ack
+    topic: "risk.force_uncross_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: >
+        Engine to ADMIN: the outcome of a force-uncross. On a dry run it
+        carries the indicative figures only; on a live run it also reports
+        what actually printed.
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        `indicative_*` mirror auction.indicative: `indicative_price` is null
+        when the book would not cross. `printed_price` and `traded_qty` are
+        the live-run outcome and stay at null/zero on a dry run or a rejection.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: symbol, type: string, required: false, default: "",
+          validate: { max_len: 16 } }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: dry_run, type: bool, required: false, default: false,
+          doc: "True when this ack answers a peek rather than a live uncross." }
+      - name: indicative_price
+        type: float
+        required: false
+        nullable: true
+        unit: display_price
+        validate: { gt: 0 }
+        doc: "Indicative equilibrium, or null if the book would not cross."
+      - { name: indicative_qty, type: int, unit: shares,
+          required: false, default: 0, validate: { ge: 0 },
+          doc: "Quantity that would execute at the indicative price." }
+      - { name: surplus, type: int, unit: shares,
+          required: false, default: 0, validate: { ge: 0 },
+          doc: "Surplus on `imbalance_side`; zero when balanced." }
+      - name: imbalance_side
+        type: enum
+        values: [BUY, SELL]
+        required: false
+        nullable: true
+        omit_when_none: true
+        doc: "Which side would be left unfilled; absent when balanced."
+      - name: printed_price
+        type: float
+        required: false
+        nullable: true
+        unit: display_price
+        validate: { gt: 0 }
+        doc: "Live-run print price, or null on a dry run or rejection."
+      - { name: traded_qty, type: int, unit: shares,
+          required: false, default: 0, validate: { ge: 0 },
+          doc: "Quantity that actually executed on a live run." }
+      - { name: command_id, type: string, required: false,
+          omit_when_empty: true, validate: { max_len: 64 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  - name: circuit_breaker_halt_all
+    topic: "risk.circuit_breaker_halt_all"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: "ADMIN to engine: halt trading on every known symbol."
+      published_by: [admin]
+      since: "1.0"
+      see_also: ["risk.circuit_breaker_resume_all", "risk.kill_switch_global"]
+      example_note: >
+        Halts, and leaves resting orders in place. risk.kill_switch_global is
+        the other market-wide stop and does the opposite - it cancels
+        everything and halts nothing. The pair is the reason both exist.
+
+        Carries no note and no command_id, on either side. See the block
+        comment above this group.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: circuit_breaker_halt_all_ack
+    topic: "risk.circuit_breaker_halt_all_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to ADMIN: how wide the market-wide halt reached."
+      published_by: [engine]
+      since: "1.0"
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: halted_symbols, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: halted_symbol_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: "AR-0.5: the symbols counted in halted_symbols, by name."
+      - { name: cancelled_quotes, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: cancelled_quote_order_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: >
+          AR-0.5: the order ids counted in cancelled_quotes. Named
+          "*_order_ids" rather than "*_quote_ids" on purpose: cancelled_quotes
+          has always counted cancelled quote LEGS, each an independent Order
+          with its own order_id, not quote objects — a quote's own quote_id
+          is client-supplied and optional (see quote.yaml), so it cannot
+          serve as this list's key even when present.
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }
+
+  - name: circuit_breaker_resume_all
+    topic: "risk.circuit_breaker_resume_all"
+    transport: [engine_pub, engine_push]
+    doc:
+      motivation: >
+        ADMIN to engine: resume every symbol halted by the market-wide halt.
+      published_by: [admin]
+      since: "1.0"
+      see_also: ["risk.circuit_breaker_halt_all"]
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+    encoding:
+      engine_pub: { frames: [topic, json_payload], include: all }
+
+  - name: circuit_breaker_resume_all_ack
+    topic: "risk.circuit_breaker_resume_all_ack.{gateway_id}"
+    transport: [engine_pub]
+    doc:
+      motivation: "Engine to ADMIN: how many symbols came back."
+      published_by: [engine]
+      since: "1.0"
+      example_note: >
+        No cancelled_quotes counterpart: resuming pulls nothing. The halt ack
+        and the resume ack are deliberately different shapes because they
+        report different things, not one shape with a field left at zero.
+    fields:
+      - { name: gateway_id, type: string, validate: { max_len: 32 } }
+      - { name: accepted, type: bool }
+      - { name: reason, type: string, required: false, default: "",
+          validate: { max_len: 512 } }
+      - { name: resumed_symbols, type: int, unit: dimensionless,
+          required: false, default: 0, validate: { ge: 0 } }
+      - name: resumed_symbol_ids
+        type: list
+        item: string
+        required: false
+        default: []
+        doc: "AR-0.5: the symbols counted in resumed_symbols, by name."
+    encoding:
+      engine_pub: { frames: [topic, json_payload] }

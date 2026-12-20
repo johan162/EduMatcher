@@ -1,0 +1,35 @@
+# miquiz with compose (design §12.3). Most schools use the one-command
+# installer instead (deploy/install.sh, docs/install.md), which needs no
+# compose; this file is for those who manage their containers themselves.
+#
+#   echo "MIQUIZ_TAG=1.0.0" > .env      # pin a version for the course
+#   mkdir miquiz-data && podman unshare chown 10001:10001 miquiz-data
+#   podman compose up -d                # or: docker compose up -d
+#   podman compose exec miquiz miquiz-admin create-admin --email t@school.se --name "Teacher"
+#
+# See miquiz/docs/install.md for the ownership table and miquiz/docs/operations.md
+# for backup, restore and upgrade. To run a locally built image instead:
+#   podman compose -f compose.yaml -f compose.build.yaml up --build
+services:
+  miquiz:
+    image: ghcr.io/johan162/miquiz:${MIQUIZ_TAG:-latest}
+    ports: ["${MIQUIZ_PORT:-8700}:8700"]
+    volumes:
+      - ${MIQUIZ_DATA:-./miquiz-data}:/data:Z
+    environment:
+      # Set to "true" behind an HTTPS reverse proxy, with forwarded_allow_ips.
+      MIQUIZ_COOKIE_SECURE: "false"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    stop_grace_period: 15s
+    healthcheck:
+      # A module, not `python -c "..."`: some compose providers split a
+      # one-line program at its spaces. It ignores any http_proxy passed in.
+      test: ["CMD", "python", "-m", "miquiz.healthcheck"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3

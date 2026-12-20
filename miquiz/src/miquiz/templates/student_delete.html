@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Delete {{ target.name }}? · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/students/{{ target.id }}">{{ target.name }}</a></p>
+  <h1>Delete {{ target.name }}?</h1>
+  <p>This removes the account, the group memberships and {{ impact.attempts|plural("attempt", "attempts") }}, for good. The name and e-mail address are also removed from the audit log. It cannot be undone.</p>
+  {% if impact.in_progress %}
+  <div class="alert alert-warn" role="alert">{{ impact.in_progress|plural("exam", "exams") }} in progress will be lost.</div>
+  {% endif %}
+  <p class="hint">Backups made earlier still hold the data until they are deleted.</p>
+  <form method="post" action="/admin/students/{{ target.id }}/delete">
+    {{ csrf() }}
+    <input type="hidden" name="confirm" value="yes">
+    <button type="submit" class="button-danger">Delete for good</button>
+    <a class="button" href="/admin/students/{{ target.id }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

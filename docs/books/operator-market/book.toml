@@ -1,0 +1,26 @@
+title = "Operator's Guide, Volume 2: Running a Market"
+subtitle = "List symbols, schedule sessions, control risk, report and close the day"
+slug = "operator-market"
+
+[frontmatter]
+files = ["00-front/010-how-to-use-this-book.md"]
+
+[[parts]]
+title = "Part I: Open the market"
+dir = "part-1-open-the-market"
+files = [
+  "010-new-symbols.md",
+  "030-sessions-and-scheduling.md",
+  "040-risk-controls.md",
+]
+
+[[parts]]
+title = "Part II: Measure and close"
+dir = "part-2-measure-and-close"
+files = [
+  "060-statistics-and-reporting.md",
+  "070-market-index.md",
+  "080-index-administration.md",
+  "090-market-model.md",
+  "100-closing-the-day.md",
+]

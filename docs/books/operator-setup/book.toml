@@ -1,0 +1,42 @@
+title = "Operator's Guide, Volume 1: Platform Setup"
+subtitle = "Install, configure and start an EduMatcher exchange"
+slug = "operator-setup"
+
+[frontmatter]
+files = ["00-front/010-how-to-use-this-book.md"]
+
+[[parts]]
+title = "Part I: Install and deploy"
+dir = "part-1-install-and-deploy"
+files = [
+  "010-installation.md",
+  "020-vm-runtime-image.md",
+  "030-container-deployment-walkthrough.md",
+  "040-deploying-tapedeck.md",
+  "050-deploying-the-trading-gui.md",
+  "060-deploying-the-order-book-viewer.md",
+]
+
+[[parts]]
+title = "Part II: Configure"
+dir = "part-2-configure"
+files = [
+  "005-the-configuration-file.md",
+  "010-the-configuration-workflow.md",
+  "020-config-verifier.md",
+  "030-config-gui.md",
+  "040-example-configs.md",
+]
+
+[[parts]]
+title = "Part III: Run"
+dir = "part-3-run"
+files = [
+  "010-running-the-exchange.md",
+  "020-admin-console-and-commands.md",
+  "030-ai-trader-swarm.md",
+]
+
+[backmatter]
+title = "Appendices"
+files = ["90-backmatter/010-faq-setup-and-operation.md"]

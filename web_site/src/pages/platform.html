@@ -1,0 +1,322 @@
+---
+title: The Platform — MarketSim
+desc: Architecture, order types, auctions, risk controls, protocols and operations of MarketSim — a full multi-process exchange written in Python.
+nav: platform
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+{{> head}}
+</head>
+<body>
+{{> header}}
+<main id="main">
+
+<section class="page-head">
+  <canvas class="net" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="crumbs">MarketSim / Platform</div>
+    <div class="eyebrow">Underneath the simulation</div>
+    <h1 class="display">Not a toy.<br><span class="accent">A venue.</span></h1>
+    <p class="lede">The simulated market runs on a complete exchange: {{N_COMMANDS}} commands, a brokerless message bus, five order-entry and data protocols, auctions, risk controls, clearing and an audit trail. Every price you watch is made here, by the same rules a real venue applies.</p>
+  </div>
+</section>
+<nav class="subnav" aria-label="On this page"><div class="wrap">
+  <a href="#simulation">Simulation</a><a href="#architecture">Architecture</a><a href="#orders">Orders</a><a href="#day">Trading day</a><a href="#ipo">IPOs</a><a href="#risk">Risk</a><a href="#protocols">Protocols</a><a href="#ops">Operations</a><a href="#quality">Engineering</a><a href="#limits">Limits</a>
+</div></nav>
+
+<!-- ============ SIMULATION ============ -->
+<section class="section band" id="simulation">
+  <div class="wrap">
+    <div class="feature">
+      <div class="copy-col rv">
+        <div class="eyebrow">The market model</div>
+        <h2 class="display">Three processes<br><span class="accent">bring it to life</span></h2>
+        <p class="lede">The simulation adds three processes to the exchange and changes nothing else. The AI traders log on and send orders through the same gateway a student's program uses; their orders are in the books you see, their trades on the tape.</p>
+        <ul class="checks">
+          <li><b><code>pm-market-sim</code></b> keeps a secret <b>true value</b> for every share, moving with the market, its sector and on its own, and jumping on news. It publishes the headlines and rumours.</li>
+          <li><b><code>pm-mm-bot</code></b> quotes a buy and a sell price in every symbol, around a price it moves part of the way toward the true value.</li>
+          <li><b><code>pm-ai-swarm</code></b> runs {{F_SIM_TRADERS}} traders of {{F_SIM_PRESETS}} kinds, from noise traders and scalpers to value investors, institutions and auction players.</li>
+          <li>The exchange's own <b><code>pm-scheduler</code></b> drives real trading days with auctions, or a faster calendar for a lecture.</li>
+        </ul>
+        <div class="btn-row" style="margin-top:22px"><a class="btn ghost sm" href="docs/books/ai-traders/part-1-start-here/010-a-market-that-runs-itself/">How the simulation works</a></div>
+      </div>
+      <div class="rv d1">
+        <div class="grid g2" style="gap:14px">
+          <div class="card flat"><div class="mono accent" style="font-size:34px;line-height:1">{{F_SIM_SYMBOLS}}</div><p class="muted small" style="margin:6px 0 0">symbols, each with its own order book</p></div>
+          <div class="card flat"><div class="mono accent" style="font-size:34px;line-height:1">{{F_SIM_TRADERS}}</div><p class="muted small" style="margin:6px 0 0">AI traders plus one market maker</p></div>
+          <div class="card flat"><div class="mono accent" style="font-size:34px;line-height:1">{{F_SIM_PRESETS}}</div><p class="muted small" style="margin:6px 0 0">trading strategies in the mix</p></div>
+          <div class="card flat"><div class="mono accent" style="font-size:34px;line-height:1">1</div><p class="muted small" style="margin:6px 0 0">command to start it all</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ ARCHITECTURE ============ -->
+<section class="section" id="architecture">
+  <div class="wrap">
+    <div class="feature" style="margin-bottom:46px">
+      <div class="copy-col rv">
+        <div class="eyebrow">Architecture</div>
+        <h2 class="display">Processes, not<br>functions</h2>
+        <p class="lede">Real exchanges are fleets of cooperating services. MarketSim is built the same way: each process owns its state, talks only by message and can run on a different machine.</p>
+        <ul class="checks">
+          <li><b>Brokerless ZeroMQ</b> — PUSH/PULL for commands, PUB/SUB for events. The engine is the only process that binds.</li>
+          <li><b>Private replies over PUB/SUB</b> — acks and fills ride topics only the sender subscribes to.</li>
+          <li><b>Add an observer without touching the engine</b> — audit, clearing and market data are all just subscribers.</li>
+          <li><b>Persistence &amp; recovery</b> — SQLite stores, restart-safe, with an audit replay tool.</li>
+        </ul>
+      </div>
+      <div class="rv d1">
+        <div class="grid g2" style="gap:14px">
+          <div class="card flat"><div class="mono accent" style="font-size:34px;line-height:1">3</div><p class="muted small" style="margin:6px 0 0">engine sockets: commands in, events out, drop-copy out</p></div>
+          <div class="card flat"><div class="mono accent" style="font-size:34px;line-height:1">{{N_COMMANDS}}</div><p class="muted small" style="margin:6px 0 0">installable <code>pm-*</code> commands</p></div>
+          <div class="card flat"><div class="mono accent" style="font-size:34px;line-height:1">0</div><p class="muted small" style="margin:6px 0 0">brokers or external services required</p></div>
+          <div class="card flat"><div class="mono accent" style="font-size:34px;line-height:1">1</div><p class="muted small" style="margin:6px 0 0">YAML file as the single source of reference data</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="diagram rv" data-hl>{{> diagram-architecture}}</div>
+    <div class="legend"><span><i></i>commands in</span><span><i class="b"></i>events out</span><span>Hover a box to follow its connections</span></div>
+  </div>
+</section>
+
+<!-- ============ ORDERS ============ -->
+<section class="section band" id="orders">
+  <div class="wrap">
+    <div class="center rv" style="margin-bottom:44px">
+      <div class="eyebrow">Order handling</div>
+      <h2 class="display">Every order type a trader expects</h2>
+      <p class="lede">From the simplest market order to multi-leg strategies — with the semantics real venues apply: when stops trigger, how icebergs refill, what a fill-or-kill checks before it fires.</p>
+    </div>
+    <div class="grid g4">
+      <div class="card rv"><span class="tag">Aggressive</span><h3>MARKET · IOC · FOK</h3><p class="muted small">Execute now against resting liquidity. FOK pre-checks the whole quantity, including hidden iceberg reserve, before it fires.</p></div>
+      <div class="card rv d1"><span class="tag">Passive</span><h3>LIMIT · ICEBERG</h3><p class="muted small">Rest at a price. Icebergs show only a visible peak and refill from hidden reserve, losing queue position like the real thing.</p></div>
+      <div class="card rv d2"><span class="tag">Conditional</span><h3>STOP · STOP_LIMIT · TRAILING</h3><p class="muted small">Triggered by trades, in deterministic order: stops first, then trailing stops, each in arrival order.</p></div>
+      <div class="card rv d3"><span class="tag">Auction</span><h3>ATO · ATC</h3><p class="muted small">At-the-open and at-the-close orders live only in their auction and expire when it uncrosses.</p></div>
+      <div class="card rv"><span class="tag">Multi-leg</span><h3>OCO · COMBO</h3><p class="muted small">One-cancels-other pairs and coupled combo orders that manage multi-leg exposure.</p></div>
+      <div class="card rv d1"><span class="tag">Liquidity</span><h3>Market-maker quotes</h3><p class="muted small">Two-sided quotes with bootstrap, per-symbol management and a bundled bot that keeps every book alive.</p></div>
+      <div class="card rv d2"><span class="tag">Safety</span><h3>Self-match prevention</h3><p class="muted small">Configurable per gateway and per order, so a participant cannot trade with itself.</p></div>
+      <div class="card rv d3"><span class="tag">Lifecycle</span><h3>AMEND · CANCEL · mass cancel</h3><p class="muted small">Amendments that respect or reset time priority exactly as documented; mass cancel by participant.</p></div>
+    </div>
+    <div class="codebox rv" style="margin-top:34px;max-width:860px;margin-inline:auto">
+      <span class="label">ALF · text order entry</span><button class="copy" data-copy="#alf-sample">copy</button>
+<pre class="code" id="alf-sample"><span class="c"># a 1000-share iceberg that shows only 100 at a time</span>
+<span class="k">NEW</span>|SYM=AAPL|SIDE=BUY|TYPE=ICEBERG|QTY=1000|PRICE=150.00|VISIBLE=100</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TRADING DAY ============ -->
+<section class="section" id="day">
+  <div class="wrap">
+    <div class="center rv" style="margin-bottom:40px">
+      <div class="eyebrow">Market structure</div>
+      <h2 class="display">A trading day with auctions</h2>
+      <p class="lede">Exchanges do not simply match from the first second to the last. A scheduler walks every symbol through pre-open, opening auction, continuous trading and a closing auction — with equilibrium-price uncrossing and imbalance published as it goes.</p>
+    </div>
+    <div class="rv">{{> diagram-day}}</div>
+    <div class="grid g3" style="margin-top:28px">
+      <div class="card flat rv"><h3>Why auctions?</h3><p class="muted small">They concentrate liquidity and neutralise speed advantages at the open and close — the two moments when a reliable price matters most.</p></div>
+      <div class="card flat rv d1"><h3>Calendar-aware</h3><p class="muted small">Weekday-specific schedules, a country holiday calendar and a time zone. The scheduler can run daily for weeks.</p></div>
+      <div class="card flat rv d2"><h3>Visible to everyone</h3><p class="muted small">TapeDeck shows session state, recent auction results, imbalance and active halts live.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ IPO & VALUATION ============ -->
+<section class="section band" id="ipo">
+  <div class="wrap">
+    <div class="center rv" style="margin-bottom:40px">
+      <div class="eyebrow">IPOs &amp; valuation</div>
+      <h2 class="display">Take a company <span class="accent">public</span></h2>
+      <p class="lede">Every listed stock was once a private company with a story and a spreadsheet. With <code>pm-valuation</code> your students value a fictive company, build the book, set the offer price, and list it. Then their classmates' orders in the opening auction show whether they got it right.</p>
+    </div>
+    <div class="rv">{{> diagram-ipo}}</div>
+
+    <div class="feature" style="margin-top:56px">
+      <div class="copy-col rv">
+        <div class="eyebrow">Show your working</div>
+        <h3 class="display">A valuation you can<br>check with a calculator</h3>
+        <p class="muted">A banker's model is usually a black box. Here every number can be traced back to where it came from. A full-screen interview asks about the market, customers, churn, people, costs, capital and discount rates. Each answer is marked <b>you</b>, <b>preset</b>, <b>derived</b> or <b>default</b>, and the live preview recalculates fair value as you type.</p>
+        <ul class="checks">
+          <li><b>Two-stage DCF</b>: ten years of free cash flow, CAPM discount rates with size and execution premia, and a terminal value in which growth has to be paid for.</li>
+          <li><b>Comparables</b>: EV / revenue from the sector, blended 70/30 with the DCF, with a warning when the two methods disagree.</li>
+          <li><b>Uncertainty in plain sight</b>: bear, base and bull cases, a tornado of the drivers that matter, and a 10,000-company Monte Carlo that gives the odds the offer price is too high.</li>
+        </ul>
+      </div>
+      <figure class="fig rv d1" style="min-width:0">
+        {{> diagram-valuation}}
+        <figcaption><b>Football field</b> · the <code>tornfalk</code> classroom case, straight from the report</figcaption>
+      </figure>
+    </div>
+
+    <div class="twin rv" style="margin-bottom:44px">
+      <div class="half">
+        <div class="eyebrow">The science</div>
+        <h3 class="display">Hard finance</h3>
+        <p class="muted small">Time value of money, risk premia, free cash flow and the bridge from enterprise value to a price per share. Given the same assumptions, everyone gets the same answer.</p>
+        <ul><li><b>Fair value</b> 117.45 SEK</li><li><b>Price range</b> 94.50–105.00 SEK, after a 15&nbsp;% IPO discount</li><li><b>P(overpaying)</b> 43.8&nbsp;% of simulated companies</li></ul>
+      </div>
+      <div class="join"><svg viewBox="0 0 80 120" aria-hidden="true"><path d="M8 60 H72" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 7"/><circle cx="40" cy="60" r="16" fill="var(--surface-2)" stroke="var(--amber)" stroke-width="1.6"/><text x="40" y="65" text-anchor="middle" font-size="14" fill="var(--amber)" font-family="var(--font-mono)">vs</text></svg></div>
+      <div class="half">
+        <div class="eyebrow gold">The black magic</div>
+        <h3 class="display">Market mood</h3>
+        <p class="muted small">Investor interest, hype and a coverage target are modelled as clearly labelled heuristics, so students can see which way each force pushes the price.</p>
+        <ul><li><b>Book</b> 11.92× covered at the maximum price</li><li><b>Expected pop</b> 29.8&nbsp;% on the first day</li><li><b>Money left on the table</b> about 1.2 bn SEK</li></ul>
+      </div>
+    </div>
+
+    <div class="grid g3">
+      <div class="card rv"><span class="tag">Repeatable</span><h3>Same seed, same answer</h3><p class="muted small">The Monte Carlo is seeded (42 by default), so a whole class gets identical results. Change the seed to see how much the result moves by chance alone.</p></div>
+      <div class="card rv d1"><span class="tag">Shareable</span><h3>Scenario files</h3><p class="muted small">Save with F9 and only your own answers are written. <code>--with-defaults</code> writes a fully specified case, with every value commented with its source, ready to hand out to the next group.</p></div>
+      <div class="card rv d2"><span class="tag">What-if</span><h3>Back, change, compare</h3><p class="muted small">Go <code>b</code>ack to the interview, change one answer, press F5 and <code>c</code>ompare. Turn the hype down and the valuation stays put while coverage and the pop collapse.</p></div>
+      <div class="card rv"><span class="tag">Realistic</span><h3>18 sector presets</h3><p class="muted small">From SaaS and medtech to retail, heavy industry and wind parks. Each is a coherent set of margins, churn, capex, beta and multiples, with its ICB and SIC code.</p></div>
+      <div class="card rv d1"><span class="tag">Two frameworks</span><h3>Stockholm or New York</h3><p class="muted small">A Swedish prospectus approved by Finansinspektionen, where the top of the range is a hard maximum price, or a US S-1 with <code>--market us</code>, which may price up to 20&nbsp;% outside the range.</p></div>
+      <div class="card rv d2"><span class="tag">Printable</span><h3>A prospectus-style PDF</h3><p class="muted small">Cover, executive summary, six chapters with figures, every assumption and a glossary. <code>--pdf</code> writes it, or press <code>p</code> in the report.</p></div>
+    </div>
+
+    <div class="feature" style="margin-top:56px">
+      <div class="copy-col rv">
+        <div class="eyebrow">In the classroom</div>
+        <h3 class="display">From zero to<br>book-runner</h3>
+        <p class="muted">The IPO Valuation Guide teaches the finance from scratch, from compounding to the growing perpetuity, with worked examples you can check by hand. The Training Guide then has seven exercises built around two shipped cases. <b>Tornfalk</b> is a hot software deal. <b>Halvard</b> is a robotics IPO that has to be postponed, because management will not price below the last private round.</p>
+        <div class="btn-row" style="margin-top:22px"><a class="btn ghost sm" href="docs/books/valuation-guide/part-1-the-finance/010-going-public/">The IPO Valuation Guide</a><a class="btn ghost sm" href="docs/books/training-guide/280-ipo-valuation/">The IPO exercises</a></div>
+      </div>
+      <div class="codebox rv d1"><span class="label">terminal</span><button class="copy" data-copy="#ipo-sample">copy</button>
+<pre class="code" id="ipo-sample"><span class="p">$ </span>pm-valuation --case tornfalk   <span class="c"># interview, F5 for the report</span>
+<span class="p">$ </span>pm-valuation --case tornfalk --no-tui --pdf tornfalk.pdf
+<span class="p">$ </span>pm-valuation --case halvard --no-tui   <span class="c"># POSTPONE: why?</span>
+
+<span class="c"># price it, list it, let the market decide</span>
+<span class="p">$ </span>pm-opctl-cli stop
+<span class="p">$ </span>pm-valuation --case tornfalk --no-tui --mode deterministic --list
+<span class="p">$ </span>pm-opctl-cli start</pre></div>
+    </div>
+    <p class="center muted small rv" style="margin-top:8px">A teaching model, not a pricing engine: presets and sentiment formulas are illustrative and clearly labelled. The first real price is set by the opening auction.</p>
+  </div>
+</section>
+
+<!-- ============ RISK ============ -->
+<section class="section" id="risk">
+  <div class="wrap">
+    <div class="feature">
+      <div class="copy-col rv">
+        <div class="eyebrow">Risk controls</div>
+        <h2 class="display">Defence<br>in depth</h2>
+        <p class="lede">Controls run in the hot path for every order and every match — and they are measured: the benchmark figures include them.</p>
+        <ul class="checks">
+          <li><b>Price collars</b> — static and dynamic, per symbol or exchange-wide.</li>
+          <li><b>Circuit breakers</b> — three market-wide levels modelled on real venues.</li>
+          <li><b>Automated Collar Expansion</b> — the reopening call widens its corridor step by step, modelled on Xetra, until it can uncross.</li>
+          <li><b>Operator override</b> — kill switch, mass cancel, symbol halts and resumes.</li>
+          <li><b>Health monitoring</b> — thresholds on loop lag and heartbeat raise alerts in the dashboard.</li>
+        </ul>
+        <div class="btn-row" style="margin-top:22px"><a class="btn ghost sm" href="docs/books/operator-market/part-1-open-the-market/040-risk-controls/">Risk controls in the Operator's Guide, Vol. 2</a></div>
+      </div>
+      <div class="rv d1">{{> diagram-breakers}}</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROTOCOLS ============ -->
+<section class="section band" id="protocols">
+  <div class="wrap">
+    <div class="center rv" style="margin-bottom:44px">
+      <div class="eyebrow">Wire protocols</div>
+      <h2 class="display">Speak to it in six dialects</h2>
+      <p class="lede">MarketSim defines its own readable protocol family — the ALF family, “ALmost Fix” — and documents every message. Write a client in any language over plain TCP.</p>
+    </div>
+    <div class="tbl-wrap rv">
+      <table class="tbl">
+        <thead><tr><th>Protocol</th><th>Purpose</th><th>Format</th><th>Served by</th></tr></thead>
+        <tbody>
+          <tr><td>ALF</td><td>Human-readable order entry and gateway control</td><td>Text lines, <code>FIELD=VALUE|…</code></td><td><code>pm-alf-gwy</code> · <code>pm-alf-console</code></td></tr>
+          <tr><td>BALF</td><td>Low-latency order entry for programs</td><td>Binary frames, fixed-point <code>i64</code> prices</td><td><code>pm-balf-gwy</code></td></tr>
+          <tr><td>CALF</td><td>Market data: top of book, depth, trades, state, index</td><td>Text over TCP, snapshot + incremental, sequence-aware</td><td><code>pm-md-gwy</code></td></tr>
+          <tr><td>RALF</td><td>Post-trade for clearing, drop-copy and audit roles</td><td>Text over TCP, replay-aware reconnect</td><td><code>pm-ralf-gwy</code></td></tr>
+          <tr><td>LALF</td><td>Centralised process logging</td><td>Text over TCP</td><td><code>pm-log-srv</code></td></tr>
+          <tr><td>REST · WebSocket</td><td>Order entry, history and live events for browsers and tools</td><td>JSON over HTTP + WS, Swagger docs at <code>/docs</code></td><td><code>pm-api-gwy</code></td></tr>
+          <tr><td>DC1</td><td>Plain-TCP view of the drop-copy fill feed</td><td>Text lines</td><td><code>pm-dc-gwy</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="center muted small rv" style="margin-top:18px">Protocol spy tools — <code>pm-calf-spy</code>, <code>pm-ralf-spy</code>, <code>pm-dc-spy</code> — let you watch any feed on the wire while you learn it.</p>
+    <div class="center rv" style="margin-top:22px"><a class="btn ghost" href="docs/books/protocols-and-clients/part-1-choosing-and-connecting/010-protocols-overview/">Protocols and Clients book →</a></div>
+  </div>
+</section>
+
+<!-- ============ OPERATIONS ============ -->
+<section class="section" id="ops">
+  <div class="wrap">
+    <div class="center rv" style="margin-bottom:44px">
+      <div class="eyebrow">Operations</div>
+      <h2 class="display">Run it like you would run one</h2>
+    </div>
+    <div class="grid g3">
+      <div class="card rv"><h3>Configure once</h3><p class="muted small">A single <code>engine_config.yaml</code> defines symbols, participants, sessions, risk and gateways. Edit by hand, generate with <code>pm-config-gen</code>, or build it in the Configuration GUI; lint with <code>pm-cverifier</code>; deploy with <code>pm-config-deploy</code>.</p></div>
+      <div class="card rv d1"><h3>List new symbols</h3><p class="muted small">Add instruments at runtime with <code>pm-new-symbol</code> and run an IPO with <code>pm-valuation</code> to derive a sensible opening price.</p></div>
+      <div class="card rv d2"><h3>Observe everything</h3><p class="muted small">Central structured logs, health beacons from every process, a monitor and the Operator Dashboard. <code>pm-log-cli</code>, <code>pm-monitor-cli</code> and <code>pm-audit-cli</code> for the shell.</p></div>
+      <div class="card rv"><h3>Audit &amp; replay</h3><p class="muted small">Every engine event is written to the audit trail; <code>pm-audit-replay</code> re-runs history for verification and teaching.</p></div>
+      <div class="card rv d1"><h3>Deploy</h3><p class="muted small">Container images for the engine and each GUI, a Compose bundle, a one-line installer for the simulation or a clean exchange, a VM runtime image with a pinned release, or plain <code>pipx</code>.</p></div>
+      <div class="card rv d2"><h3>Multi-host ready</h3><p class="muted small">Internal buses bind to loopback by default; external gateways bind to the network. Put the pieces on different machines when you want to.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ QUALITY ============ -->
+<section class="section band" id="quality">
+  <div class="wrap">
+    <div class="feature" style="margin-bottom:0">
+      <div class="copy-col rv">
+        <div class="eyebrow">Engineering</div>
+        <h2 class="display">Written like it<br>might matter</h2>
+        <p class="lede">An educational code base is only as good as its worst example. MarketSim is held to production-style standards, so what you learn from it is worth learning.</p>
+        <ul class="checks">
+          <li><b>{{N_TESTS}}+ tests</b> across {{N_LOC}}+ lines of source, with a deterministic verification harness for the matching engine.</li>
+          <li><b>Static typing &amp; linting</b> — type hints throughout; black, flake8 and mypy gate every change in CI.</li>
+          <li><b>Documented design decisions</b> — complexity of every core operation, failure modes such as ZeroMQ back-pressure, and the trust model.</li>
+          <li><b>One message specification</b> — <code>pm-msgen</code> generates the Python (and C) bindings for 120+ messages, byte-for-byte deterministic, so docs, code and wire never drift.</li>
+        </ul>
+      </div>
+      <div class="rv d1">
+        <div class="codebox"><span class="label">terminal</span><button class="copy" data-copy="#qa-sample">copy</button>
+<pre class="code" id="qa-sample"><span class="p">$ </span>pm-help                 <span class="c"># every command, grouped</span>
+<span class="p">$ </span>pm-config-show -a       <span class="c"># resolved config, ports, API keys</span>
+<span class="p">$ </span>pm-cverifier engine.yaml <span class="c"># lint a configuration</span>
+<span class="p">$ </span>pm-alf-console          <span class="c"># trade from the terminal</span>
+<span class="p">$ </span>pm-viewer -s AAPL        <span class="c"># live order book</span>
+<span class="p">$ </span>pm-audit-replay          <span class="c"># replay history</span></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIMITS ============ -->
+<section class="section" id="limits">
+  <div class="wrap" style="max-width:900px">
+    <div class="center rv" style="margin-bottom:34px">
+      <div class="eyebrow">Straight talk</div>
+      <h2 class="display">What it deliberately leaves out</h2>
+      <p class="lede">MarketSim keeps the parts of an exchange that matter for learning and simplifies the rest. These are the limits, stated up front.</p>
+    </div>
+    <div class="grid g2">
+      <div class="callout rv"><b>Speed.</b> Roughly {{F_TPS}} orders/s and ~{{F_LATENCY_MEDIAN_US}} µs median engine latency, in Python. Real venues are far faster.</div>
+      <div class="callout rv"><b>Authentication.</b> Participants are identified by configured IDs and API keys; there is no member/firm/user hierarchy.</div>
+      <div class="callout rv"><b>Fault tolerance.</b> One machine runs the exchange; no hot standby, replication or failover.</div>
+      <div class="callout rv"><b>Instruments.</b> Equities only. No implied (synthetic) orders; combos are coupled order books rather than a book of their own.</div>
+    </div>
+    <p class="center muted small rv" style="margin-top:22px">The Reference Manual keeps the full, current <a href="docs/books/reference-manual/90-backmatter/020-known-limitations/">list of known limitations</a>.</p>
+  </div>
+</section>
+
+<section class="section tight"><div class="wrap"><div class="cta rv">
+  <h2 class="display">Seen enough? <span class="accent">Start the market.</span></h2>
+  <div class="btn-row" style="margin-top:20px"><a class="btn primary" href="docs/books/ai-traders/part-1-start-here/020-ten-minute-start/">Ten-minute start</a><a class="btn ghost" href="download.html">Download</a><a class="btn ghost" href="apps.html">See the applications</a></div>
+</div></div></section>
+
+</main>
+{{> footer}}
+</body>
+</html>

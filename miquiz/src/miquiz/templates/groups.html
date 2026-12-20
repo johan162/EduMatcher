@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Groups · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<h1>Groups</h1>
+{% if groups %}
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col" class="num">Students</th><th scope="col">Registration code</th><th scope="col">Description</th></tr>
+    </thead>
+    <tbody>
+      {% for g in groups %}
+      <tr>
+        <td><a href="/admin/groups/{{ g.id }}">{{ g.name }}</a></td>
+        <td class="num">{{ g.students }}</td>
+        <td>{{ "Yes" if g.reg_code else "No" }}</td>
+        <td>{{ g.description }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <h2>No groups yet</h2>
+  <p>A group is a class or a course. Make one below, or import a CSV file with a <code>groups</code> column.</p>
+</div>
+{% endif %}
+
+<h2>New group</h2>
+{% if error %}<p class="alert alert-bad" role="alert">{{ error }}</p>{% endif %}
+<form class="card form reading" method="post" action="/admin/groups/new">
+  {{ csrf() }}
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" value="{{ values.name or '' }}" maxlength="60" required>
+  </div>
+  <div class="field">
+    <label for="description">Description (optional)</label>
+    <input id="description" name="description" type="text" value="{{ values.description or '' }}" maxlength="500">
+  </div>
+  <button type="submit" class="button-primary">Create the group</button>
+</form>
+{% endblock %}

@@ -1,0 +1,10 @@
+symbols:
+  AAPL:
+    tick_decimals: 2
+    last_buy_price: 150.00
+
+participants:
+  - id: MM01
+    role: MARKET_MAKER
+  - id: OPS01
+    role: ADMIN

@@ -1,0 +1,170 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Theme tokens ─────────────────────────────────────────────────────────
+ * RGB channels swapped by a `.dark` class on <html> (see useThemeStore), so one
+ * set of Tailwind class names renders either palette. Dark is the original
+ * trading-terminal palette (§22.3); light follows terminal-gui's. */
+:root,
+html.dark {
+  /* fg-soft/dim/mute/faint are shifted 15% toward white here (and 30% toward
+     black in the light block below) beyond their original values -- the gray
+     text (field labels, secondary copy) read as too low-contrast at the
+     originals in both themes. */
+  --app: 10 10 15;
+  --deep: 13 13 20;
+  --panel: 18 18 26;
+  --raised: 26 26 40;
+  --elevated: 32 32 58;
+  --elevated2: 34 34 58;
+  --line: 42 42 69;
+  --thumb: 58 58 96;
+  --fg: 232 232 240;
+  --fg-soft: 208 208 229;
+  --fg-dim: 161 161 188;
+  --fg-mute: 133 133 161;
+  --fg-faint: 106 106 133;
+  --link: 110 168 254;
+  --bid: 34 197 94;
+  --ask: 239 68 68;
+  --halt: 245 158 11;
+  --accent: 255 160 40;
+  --accent-fg: 10 12 16;
+  /* Brand wordmark version number only (TopBar) — distinct from --bid, which
+     is the price-direction signal and must not be reused for chrome. */
+  --brand-version: 38 208 124;
+}
+
+html:not(.dark) {
+  --app: 255 255 255;
+  --deep: 240 243 247;
+  --panel: 245 247 250;
+  --raised: 234 238 243;
+  --elevated: 221 227 236;
+  --elevated2: 211 218 229;
+  --line: 213 219 227;
+  --thumb: 179 188 201;
+  --fg: 16 20 28;
+  --fg-soft: 33 39 49;
+  --fg-dim: 59 67 78;
+  --fg-mute: 74 82 94;
+  --fg-faint: 90 97 109;
+  --accent: 178 106 0;
+  --accent-fg: 255 255 255;
+  --brand-version: 6 95 70;
+  --link: 11 95 206;
+  --bid: 21 128 61;
+  --ask: 220 38 38;
+  --halt: 180 83 9;
+}
+
+/* Text-only uses of Tailwind's default palette are tuned for a dark page; give
+ * them darker shades on the light one. Solid badges (bg-* + text-white) read
+ * fine on both and are left alone. */
+html:not(.dark) .text-emerald-400,
+html:not(.dark) .hover\:text-emerald-400:hover {
+  color: #047857;
+}
+html:not(.dark) .text-amber-400,
+html:not(.dark) .text-amber-300 {
+  color: #b45309;
+}
+html:not(.dark) .text-red-300,
+html:not(.dark) .text-red-500 {
+  color: #b91c1c;
+}
+html:not(.dark) .text-sky-400 {
+  color: #0369a1;
+}
+
+/* ── Base reset ──────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  background-color: rgb(var(--app));
+  color: rgb(var(--fg));
+  font-family: Inter, system-ui, sans-serif;
+  min-height: 100vh;
+  min-width: 1440px; /* desktop-only — §3.2 non-goal */
+  overflow-x: auto;
+}
+
+#root {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Scrollbars ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgb(var(--panel));
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--thumb));
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--fg-faint));
+}
+
+/* ── Flash cell animations (§17.3.3) ─────────────────────────────────────── */
+@keyframes flash-up {
+  0% {
+    background-color: rgba(34, 197, 94, 0.4);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes flash-down {
+  0% {
+    background-color: rgba(239, 68, 68, 0.4);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.flash-up {
+  animation: flash-up 500ms ease-out forwards;
+}
+.flash-down {
+  animation: flash-down 500ms ease-out forwards;
+}
+
+/* ── Respect reduced-motion (§24.5) ─────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .flash-up,
+  .flash-down {
+    animation: none;
+  }
+}
+
+/* ── Typography utilities ─────────────────────────────────────────────────── */
+.font-tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* ── Monospace numbers for price/qty cells ───────────────────────────────── */
+.price-cell {
+  font-family: "JetBrains Mono", "Fira Code", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}

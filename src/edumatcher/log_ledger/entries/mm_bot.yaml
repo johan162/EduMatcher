@@ -1,0 +1,81 @@
+# Log ledger entries for pm-mm-bot (edumatcher.mm_bot), the market-making bot.
+# Format: docs-design/EduMatcher-Log-Ledger.md §3. Check with `pm-log-cli ledger check`.
+# Actions are double-quoted: a bare YAML string must not contain ": " or start with a backtick.
+
+- logger: edumatcher.mm_bot.bot
+  template: "[%s] startup warning: %s"
+  level: WARNING
+  explanation: >
+    The market-making bot could not authenticate, receive required startup
+    data, or initialize a symbol. It excludes symbols that fail their startup
+    checks and exits if authentication fails, session state is unavailable,
+    or no symbols remain. The message names the gateway and the reason.
+  actions:
+    - "Read the reason and any symbol named in the message; check its configured strategy, gap and bootstrap price range."
+    - "For authentication failures or timeouts, check the gateway credentials, engine addresses and whether the engine is running."
+    - "Correct the startup problem and restart the bot to include excluded symbols."
+
+- logger: edumatcher.mm_bot.bot
+  template: "[%s] [%s] quote REJECTED: %s"
+  level: WARNING
+  explanation: >
+    The engine refused the bot's quote for one symbol; the message names the
+    gateway, the symbol and the engine's reason (a size or spread obligation,
+    a halt, a closed market). The bot keeps retrying with a delay that doubles
+    per refusal, up to one heartbeat interval, and logs a repeat of the same
+    reason at DEBUG only, so this line appears once per reason until a quote
+    is accepted again. The symbol has no quote in the book meanwhile.
+  actions:
+    - "Read the reason; for an obligation, compare the bot's `qty` and `gap` with the gateway's `mm_min_qty` and `mm_max_spread_ticks`."
+    - "Fix the bot's settings or the gateway's obligation and restart the bot; a halt or a closed market clears by itself."
+
+- logger: edumatcher.mm_bot.main
+  template: "%s is gateway-wide; the value given after --symbol %s applies to every symbol"
+  level: WARNING
+  explanation: >
+    An option that applies to the whole bot (such as a logging or engine
+    address option) was given after `--symbol`, as if it were per symbol. The
+    bot uses it for every symbol, which may not be what was meant.
+  actions:
+    - "Move the option before the first `--symbol` on the command line, or into the top level of the bot's config file."
+
+- logger: edumatcher.mm_bot.main
+  template: "cannot read the deployed configuration: %s"
+  level: CRITICAL
+  explanation: >
+    pm-mm-bot was started with `--all-symbols`, which takes its symbols from
+    the deployed configuration, but that configuration could not be read. The
+    bot did not start.
+  actions:
+    - "Read the reason in the message, then check the deployment with `pm-config-show`."
+    - "Run `pm-config-deploy` again if the installed configuration is damaged, and start the bot again."
+
+- logger: edumatcher.mm_bot.main
+  template: "invalid config file: %s"
+  level: CRITICAL
+  explanation: >
+    The file given with `--config` is not a valid pm-mm-bot configuration, so
+    the bot did not start. The reason names the bad key or value.
+  actions:
+    - "Fix the file and start the bot again; `pm-mm-bot --help` lists the settings."
+
+- logger: edumatcher.mm_bot.main
+  template: "invalid configuration: %s"
+  level: CRITICAL
+  explanation: >
+    The bot's settings, after merging the config file, the command line and
+    the per-symbol options, contain a value that is not allowed, so the bot did
+    not start.
+  actions:
+    - "Read the reason in the message; it names the symbol and setting."
+    - "Fix the value on the command line or in the config file and start the bot again."
+
+- logger: edumatcher.mm_bot.main
+  template: "failed to create mm_bot runtime: %s"
+  level: CRITICAL
+  explanation: >
+    The bot's settings were valid but setting up the bot failed, for example
+    because its engine sockets could not be opened. The bot did not start.
+  actions:
+    - "Read the reason in the message."
+    - "Check the `--engine-pull` and `--engine-pub` addresses if they were given."

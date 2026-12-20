@@ -1,0 +1,16 @@
+# Developer override: run an image built from this checkout instead of the
+# one on GHCR. The local image never takes the GHCR name.
+#
+#   podman compose -f compose.yaml -f compose.build.yaml up --build
+#
+# On a network that intercepts TLS, the build needs the proxy's CA, which
+# compose cannot pass to every provider. Build with `make container-build`
+# (it passes the CA as a build secret), then start without --build:
+#   make container-build
+#   podman compose -f compose.yaml -f compose.build.yaml up -d
+services:
+  miquiz:
+    image: localhost/miquiz:dev
+    build:
+      context: .
+      dockerfile: Containerfile

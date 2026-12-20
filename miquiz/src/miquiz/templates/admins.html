@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, post_button with context %}
+{% block title %}Admins · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<h1>Admins</h1>
+<p>Every admin can do everything, including adding and disabling other admins. A forgotten password is reset here by another admin.</p>
+<div class="table-wrap">
+  <table class="table">
+    <thead>
+      <tr><th scope="col">Name</th><th scope="col">E-mail</th><th scope="col">Status</th><th scope="col">Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for a in rows %}
+      <tr>
+        <td>{{ a.name }}{% if a.id == user.id %} <span class="muted">(you)</span>{% endif %}</td>
+        <td>{{ a.email }}</td>
+        <td><span class="badge {{ a.status|status_badge }}">{{ a.status|status_label }}</span>{% if a.is_last_active %} <span class="hint">The last active admin</span>{% endif %}</td>
+        <td>
+          {% if a.id != user.id %}
+          <div class="actions">
+            {{ post_button("/admin/admins/" ~ a.id ~ "/reset", "Reset password") }}
+            {% if a.status == "disabled" %}
+            {{ post_button("/admin/admins/" ~ a.id ~ "/enable", "Enable") }}
+            {% else %}
+            {{ post_button("/admin/admins/" ~ a.id ~ "/disable", "Disable") }}
+            {% endif %}
+          </div>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<h2>Add an admin</h2>
+{% if error %}<p class="alert alert-bad" role="alert">{{ error }}</p>{% endif %}
+<form class="card form reading" method="post" action="/admin/admins/new">
+  {{ csrf() }}
+  <div class="field">
+    <label for="name">Name</label>
+    <input id="name" name="name" type="text" value="{{ values.name or '' }}" maxlength="100" required>
+  </div>
+  <div class="field">
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" value="{{ values.email or '' }}" maxlength="254" required>
+    <p class="hint">They get a temporary password, shown once, and must change it at first sign-in.</p>
+  </div>
+  <button type="submit" class="button-primary">Add the admin</button>
+</form>
+{% endblock %}

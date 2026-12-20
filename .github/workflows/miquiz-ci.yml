@@ -1,0 +1,97 @@
+# Continuous integration for miquiz, the quiz web app in miquiz/ (design D31).
+#
+# miquiz is its own Poetry project (design D1), so it gets its own job here
+# instead of a step in ci.yml, which is unchanged. It also runs the question
+# bank's tests: the bank is the app's input, and no other job covers them.
+name: miquiz CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "miquiz/**"
+      - "docs-exchange-intro/knowledge-check/question-bank/**"
+      - ".github/workflows/miquiz-ci.yml"
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "miquiz/**"
+      - "docs-exchange-intro/knowledge-check/question-bank/**"
+      - ".github/workflows/miquiz-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: miquiz-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.14"
+  POETRY_NO_INTERACTION: "1"
+  POETRY_VIRTUALENVS_IN_PROJECT: "true"
+
+jobs:
+  check:
+    name: Lint, types and tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: miquiz
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install Poetry
+        run: python -m pip install poetry
+
+      - name: Cache the virtualenv
+        uses: actions/cache@v5
+        with:
+          path: miquiz/.venv
+          key: miquiz-venv-docs-${{ runner.os }}-py${{ steps.python.outputs.python-version }}-${{ hashFiles('miquiz/poetry.lock') }}
+
+      - name: Install dependencies
+        run: poetry sync --with docs  # docs-build imports Pillow; mypy checks it
+
+      - name: Formatting (black)
+        run: poetry run black --check src tests docs-build
+
+      - name: Lint (flake8)
+        run: poetry run flake8 src tests docs-build
+
+      - name: Types (mypy)
+        run: poetry run mypy src tests docs-build
+
+      - name: Types (pyright)
+        run: poetry run pyright
+
+      - name: Tests with coverage
+        run: poetry run pytest -n logical --cov-report=xml
+
+      # quizgen needs only the standard library and pytest. Run from the
+      # repository root so the root pytest config applies; --no-cov because
+      # that config measures the edumatcher package, which is not installed.
+      - name: Question-bank tests
+        working-directory: .
+        run: >-
+          miquiz/.venv/bin/python -m pytest
+          docs-exchange-intro/knowledge-check/question-bank/tests
+          --no-cov -p no:cacheprovider
+
+      - name: Upload coverage on failure
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: miquiz-coverage
+          path: miquiz/coverage.xml
+          if-no-files-found: ignore
+          retention-days: 7

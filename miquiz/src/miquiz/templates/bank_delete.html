@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Delete version {{ version.id }}? · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <p class="eyebrow"><a href="/admin/bank">Question bank</a></p>
+  {% if reason %}
+  <h1>Version {{ version.id }} cannot be deleted</h1>
+  <p>{{ reason }}</p>
+  <p><a class="button" href="/admin/bank">Back</a></p>
+  {% else %}
+  <h1>Delete version {{ version.id }}?</h1>
+  <p>Book {{ version.book_version }}, {{ version.n_questions|plural("question", "questions") }}. No exam has been drawn from it. Deleting it removes its questions and answer key from miquiz for good; to get it back, upload both files again.</p>
+  <form method="post" action="/admin/bank/{{ version.id }}/delete">
+    {{ csrf() }}
+    <input type="hidden" name="confirm" value="yes">
+    <button type="submit" class="button-danger">Delete the version</button>
+    <a class="button" href="/admin/bank">Cancel</a>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

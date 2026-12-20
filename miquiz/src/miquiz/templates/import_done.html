@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf with context %}
+{% block title %}Import done · Market Infrastructure Quiz{% endblock %}
+{% block content %}
+<div class="reading">
+  <h1>Import done</h1>
+  <p>Created {{ result.created|plural("student", "students") }}.</p>
+  {% if result.existing %}<p>{{ result.existing }} already existed and {{ "was" if result.existing == 1 else "were" }} not changed.</p>{% endif %}
+  {% if result.invalid %}<p>{{ result.invalid|plural("invalid row", "invalid rows") }} {{ "was" if result.invalid == 1 else "were" }} skipped.</p>{% endif %}
+  {% if result.groups_created %}<p>Created the {{ "group" if result.groups_created|length == 1 else "groups" }} {{ result.groups_created|join(", ") }}.</p>{% endif %}
+  {% if result.memberships_added %}<p>Made {{ result.memberships_added|plural("group membership", "group memberships") }}.</p>{% endif %}
+  {% if download %}
+  <div class="card secret">
+    <h2>Claim codes</h2>
+    <p>Each new student needs their claim code, with their e-mail address, to set a password. Download the list and give each student their own code.</p>
+    <form class="download" method="post" action="{{ download.action }}">
+      {{ csrf() }}
+      <button type="submit" class="button-primary">Download {{ download.filename }}</button>
+    </form>
+  </div>
+  <div class="alert alert-warn" role="alert">The list can be downloaded once, within ten minutes, and is not stored. If you miss it, make a new claim code for each student on their page.</div>
+  {% endif %}
+  <p><a class="button" href="/admin/students">Go to the students</a></p>
+</div>
+{% endblock %}
