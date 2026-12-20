@@ -1,0 +1,520 @@
+# edumatcher-mcp Review: 2026-12 (post-1.0.0)
+
+**Scope:** `mcp/` at `f0b88e1` (edumatcher-mcp 0.1.0, beside EduMatcher
+1.0.0rc2): `src/edumatcher_mcp/server.py` (645 lines, the MCP tools),
+`stream.py` (192, the WebSocket readers and event buffer), `client.py` (59,
+the REST client), `catalog.py` (56, the `call_api` whitelist),
+`catalog.json` (generated), `scripts/sync_catalog.py` (105),
+`tests/test_server.py` (217), the three skills under `skills/` and
+`README.md`. The package does not import `edumatcher`; it talks only to
+`pm-api-gwy`. The gateway's routers, schemas and WebSocket handlers were
+read where they decide what a tool does (`api_gateway/routers/ws.py`,
+`routers/reference.py`, `routers/admin.py`, `sessions.py`, `events.py`,
+`schemas.py`, `spec/rest/openapi.json`), not reviewed as code of their own.
+
+**Focus:** correctness, edge cases, performance, and whether the docstrings
+(which are the agent's documentation), the server instructions, the skills
+and the README say what the code and the gateway do.
+
+**Previous work:** none. No earlier design document or review of the MCP
+server exists, and no book chapter mentions it.
+
+**Method:** every line of the scope was read. *(repro)* findings were
+reproduced in a scratch virtualenv (`mcp>=2.3` resolved to 2.4.0) by calling
+the real tool functions with an `httpx.MockTransport` that records each
+request, or the real `EventStream` with events recorded through its own
+`_record`. *(measured)* means timed on this host. The rest is by inspection,
+with line numbers. The package's own checks were run: 5 tests pass,
+`sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
+flake8 are clean.
+
+Status: **Open.** Post-1.0.0. Decisions Q1–Q3 are needed before WP-MCP01,
+WP-MCP05 and WP-MCP07.
+
+---
+
+## Delivery rule: test first
+
+Every WP follows true TDD:
+
+1. Add one or more tests that express the externally observable behaviour
+   the WP must deliver: the request a tool sends (method, raw path, query,
+   body), the `ToolError` text, the `get_events` result, the feed status.
+2. Run the focused test command and record the expected failure. The test
+   must fail because the behaviour is absent, not because of an import,
+   fixture or assertion mistake.
+3. Implement the smallest production change that makes those tests pass.
+4. Add the boundary and regression cases discovered on the way.
+5. Run `mcp/tests` (`pytest`), `scripts/sync_catalog.py --check`, mypy and
+   pyright strict, black and flake8 inside `mcp/`. Do not start the next WP
+   with a known failing test.
+
+Tests are not backfilled after an implementation. A defect found while
+working a WP becomes a failing regression test before its fix is written.
+One WP at a time; stop after each for review and commit.
+
+The tests use the existing `FakeGateway` fixture in `tests/test_server.py`
+(an `httpx.MockTransport` plus a local WebSocket server). Extend it to record
+the raw path of every request, so a test can assert that nothing at all was
+sent.
+
+## Status
+
+Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) · ⚠ blocked
+
+| # | WP | Content | Findings | Depends on | Est. | Status | Done on |
+|---|---|---|---|---|---|---|---|
+| 1 | WP-MCP01 | A tool can only reach its own endpoint | H1, D1 | Q1 | 0.5 d | ☐ | |
+| 2 | WP-MCP02 | `get_events` reports resets, drops and gaps instead of hiding events | C1, C2, C3 | — | 1 d | ☐ | |
+| 3 | WP-MCP03 | Combo tools and skills describe leg risk | C4 | — | 0.25 d | ☐ | |
+| 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☐ | |
+| 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☐ | |
+| 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☐ | |
+| 7 | WP-MCP07 | CI runs the MCP checks; the books describe the server | C8 | Q3 | 1 d | ☐ | |
+| 8 | WP-MCP08 | Annotations and the endpoint list tell the agent the truth | D2, D3 | — | 0.5 d | ☐ | |
+
+Suggested order: **WP-MCP01 → WP-MCP07 → WP-MCP02 → WP-MCP03 → WP-MCP04 →
+WP-MCP05 → WP-MCP06 → WP-MCP08.** WP-MCP01 first: it closes the only path
+from an agent to the market-wide kill switch. WP-MCP07 second, so every later
+WP runs in CI. WP-MCP02 and WP-MCP03 protect an autonomous trader from
+missing its own fills and from leg risk it was told does not exist.
+
+Estimated sequential effort: about 4.5 days, excluding review time and
+findings discovered on the way.
+
+---
+
+## 1. Overall assessment
+
+The package is small, typed strictly and clean under its own checks. The REST
+client, the session handling (`connect` validates the key and holds it in
+memory only), the WebSocket protocol (first-frame `api_key`, subscribe items
+as `(symbol, channel)` pairs), the separate private and market buffers, the
+long poll, and every query parameter the typed tools send match the gateway
+(§6). `call_api`'s whitelist is generated from the OpenAPI spec and refuses
+dot segments and percent escapes.
+
+The defects are in five places:
+
+- **The typed tools bypass the whitelist (H1).** They put the agent's ids
+  into the URL unescaped. A crafted `order_id`, `oco_id` or `symbol` reaches
+  admin endpoints: with an ADMIN key, which the README asks for to read
+  clearing and audit, one `replace_order` call halts the whole market or
+  fires the market-wide kill switch.
+- **Events go missing without a sign (C1–C3).** After a second `connect` the
+  agent's cursor hides every new event until the new session catches up; a
+  full buffer drops events with no count; `limit=0` crashes the tool.
+- **The combo promise is false (C4).** The tool and the `order-ops` skill
+  say every leg fills or none does; the Reference Manual's Known Limitations
+  say combos carry leg risk.
+- **Who may use it (C5, C6).** A read-only key cannot connect at all; any
+  policy close stops a feed for good.
+- **Nothing runs its checks (C8).** The tests, the catalogue drift check and
+  the strict type checks run nowhere: not in CI, not in `make _check`.
+
+Severity key: **High**: an agent's call reaches an action the package says
+it cannot reach, or moves the market. **Med**: an agent loses its own fills
+or is told something false that it acts on; a check that guards the package
+never runs. **Low**: hardening, clarity, hygiene.
+
+---
+
+## 2. Summary of findings
+
+| ID | Sev | Area | Finding | WP |
+|----|-----|------|---------|----|
+| H1 | High | Tools | Ids are put into the URL unescaped: `replace_order(order_id="../admin/market/halt?x=")` sends `POST /api/v1/admin/market/halt` *(repro)* | MCP01 |
+| C1 | Med | Events | After a second `connect`, `get_events(since=<old cursor>)` returns 0 of 25 new fills *(repro)* | MCP02 |
+| C2 | Med | Events | A full buffer drops events with no count and no gap mark; the gateway's `stream_seq` is ignored *(repro)* | MCP02 |
+| C3 | Low | Events | `get_events(limit=0)` raises `IndexError` *(repro)* | MCP02 |
+| C4 | Med | Combos | `place_combo` and the `order-ops` skill promise "every leg fills or none does"; combos carry leg risk | MCP03 |
+| C5 | Low | Stream | Every 1008 close stops a feed permanently, including an engine refusal that is not a key problem | MCP04 |
+| C6 | Low | Session | `connect` validates with `GET /status`, which refuses read-only keys, so a read-only key cannot use the server at all | MCP05 |
+| C7 | Low | Tools | `get_index_history` has no `after`, `get_news` no `offset`: neither can page past its first page | MCP06 |
+| C8 | Med | Process | The tests, `sync_catalog.py --check` and the strict type checks run nowhere; the server is in no book | MCP07 |
+| D1–D3 | — | Texts | See §5 | MCP01, MCP08 |
+
+---
+
+## 3. Correctness findings
+
+### H1. Typed tools put the agent's ids into the URL unescaped *(repro)*: High
+
+`server.py:201,207,332,337,429,463,470,508,536` build paths with
+f-strings: `f"/api/v1/orders/{order_id}/replace"`,
+`f"/api/v1/companies/{symbol}"`, `f"/api/v1/oco/{oco_id}"` and so on. The
+guard against dot segments and escapes is `catalog.match`
+(`catalog.py:94-103`), and only `call_api` calls it (`server.py:632`). httpx
+resolves `..` segments and treats `?` and `#` in the path string as the start
+of the query and the fragment. Requests recorded with a MockTransport after a
+`connect` (no gateway involved):
+
+| Tool call | Request sent |
+|---|---|
+| `replace_order(order_id="../admin/market/kill-switch#", …)` | `POST /api/v1/admin/market/kill-switch?wait=ack` |
+| `replace_order(order_id="../admin/market/halt?x=", …)` | `POST /api/v1/admin/market/halt?wait=ack` |
+| `cancel_oco(oco_id="../admin/gateways/MM01/quotes/AAPL")` | `DELETE /api/v1/admin/gateways/MM01/quotes/AAPL?wait=ack` |
+| `get_company(symbol="../admin/orders")` | `GET /api/v1/admin/orders` |
+| `get_book(symbol="../admin/risk/state#")` | `GET /api/v1/admin/risk/state?levels=10` |
+
+`halt_market` takes no body (`routers/admin.py:793-801`), so the stray order
+body is ignored and the call halts every symbol; `kill_switch_market` takes
+an optional note (`admin.py:700-704`) and cancels every resting order of every
+participant. The gateway refuses both unless the key holds the ADMIN role
+(`require_admin`). The README and `list_endpoints` send agents there: clearing's
+exchange-wide views and every audit endpoint need an ADMIN key
+(`README.md:16-21`, `server.py:609-616`). So the README's promise that "Admin
+and market-maker quoting endpoints are deliberately not exposed" holds only
+for non-admin keys.
+
+How an id gets crafted: the agent fills these arguments from its context,
+which includes text it fetched (news headlines and bodies, company
+descriptions, other participants' order data in audit reads) and the user's
+own words. One injected instruction is enough.
+
+**Fix.** Two layers (Q1): quote every path argument as one segment
+(`urllib.parse.quote(value, safe="")`) and, in `_call`, refuse any final
+path that `catalog.match` does not resolve to an exposed endpoint, so a typed
+tool cannot reach more than `call_api` can.
+
+### C1. A second `connect` hides the new session's events behind the old cursor *(repro)*: Med
+
+`connect` always closes the old session and starts a new `EventStream`
+(`server.py:128,137`), whose cursor starts at 0 (`stream.py:167`).
+`get_events` returns events with `cursor > since` and answers
+`next_cursor = max(next_cursor, since)` (`server.py:589-590`). An agent that
+reconnects (a dropped key, a changed `base_url`, a `stream=False` session
+switched on) and keeps polling with its cursor sees nothing:
+
+```
+old next_cursor=40; new session has 25 fills;
+get_events(since=40) returns 0, next_cursor=40
+```
+
+The first 40 events of the new session are skipped for good, the agent's own
+fills included, and nothing says so. The `ai-trader` skill tells the agent to
+carry `next_cursor` through its whole loop (`SKILL.md:38,45-47`).
+
+**Fix.** Detect `since > cursor` and answer with the new session's events
+from the start and `cursor_reset: true`; or make cursors unique across
+sessions of the process (WP-MCP02).
+
+### C2. Dropped events leave no trace *(repro)*: Med
+
+Each feed's buffer is a `deque(maxlen=2000)` (`stream.py:164-166`). An agent
+that polls less often than 2 000 events arrive loses the oldest without a
+count:
+
+```
+2500 recorded, capacity 2000: first cursor returned 501,
+no field says 500 were dropped: keys=['events', 'next_cursor']
+```
+
+The docstring says "Buffers are bounded; old events drop"
+(`server.py:576`), but the agent cannot tell *whether* it lost any. The same
+holds across a WebSocket reconnect: the private feed records
+`stream.reconnecting` (`stream.py:221-223`), but the gateway's `stream_seq`
+on every private event, which would show exactly which order events were
+missed, is not used, and the `orders.snapshot` the gateway sends after a
+reconnect (`routers/ws.py:217-226`) is buffered as an ordinary event with no
+hint that it replaces the agent's order state.
+
+**Fix.** Report `dropped` per feed (events evicted with a cursor above
+`since`) and record a `stream.gap` event when a private `stream_seq` jumps;
+say in the docstring that an `orders.snapshot` after a reconnect is the state
+to rebuild from (WP-MCP02).
+
+### C3. `get_events(limit=0)` crashes *(repro)*: Low
+
+`server.py:589`: with `limit=0` the event list is empty and its length equals
+`limit`, so `events[-1]` raises `IndexError: list index out of range`. A
+negative `limit` slices from the end (`merged[:limit]`, `stream.py:276`) and
+returns all but the last events. Neither is refused.
+
+**Fix.** Validate `1 ≤ limit ≤ 1000` with a `ToolError` (WP-MCP02).
+
+### C4. The combo tool promises atomic fills *(inspection)*: Med
+
+`place_combo`'s docstring: "All-or-none multi-symbol order (2-10 legs; every
+leg fills or none do)" (`server.py:519`). The `order-ops` skill: "All-or-none
+across 2–10 legs … Either every leg fills or none does" (`SKILL.md:79,87`),
+and its description offers combos for "trade several symbols atomically"
+(`SKILL.md:3`). The Reference Manual's Known Limitations say the opposite:
+"A combo is a parent with independent child orders on separate books, so it
+has **leg risk** … An `AON` combo only guards the *entry*"
+(`reference-manual/90-backmatter/020-known-limitations.md:33`). An agent
+told that a pair trade cannot leave it with one leg will not check for one,
+and the `ai-trader` loop has no rule for a `FAILED` combo.
+
+**Fix.** Say what AON guarantees and what it does not, and what to do when a
+combo ends `FAILED` with one leg filled (WP-MCP03).
+
+### C5. Any policy close stops a feed for good *(inspection)*: Low
+
+`stream.py:211-216` treats every close with code 1008 as "rejected by
+gateway (bad API key or not authorised)" and returns: no retry, ever. The
+gateway also closes with 1008 when the key is valid but the engine refuses
+the logon, with the reason in an `error` frame first (`routers/ws.py:189-193`).
+Such a refusal can clear (the engine was restarting, a kill switch was
+lifted), but the private feed stays off for the rest of the session, and the
+agent's fills stop arriving while `get_events` keeps answering normally. The
+reason the gateway sent is buffered as an event, but `stream_status` reports
+the generic text.
+
+**Fix.** Stop only when the key itself is refused (the REST session still
+validates it: a `GET /status` probe answers 401); otherwise retry with the
+backoff, and put the gateway's reason in `stream_status` (WP-MCP04).
+
+### C6. A read-only key cannot connect *(inspection)*: Low
+
+`connect` validates the key with `GET /api/v1/status` (`server.py:131`),
+which calls `require_trading` and answers `READ_ONLY` for a read-only key
+(`routers/reference.py:776-779`, `sessions.py:150-155`). Much of what the
+`market-analyst` skill uses is open to read-only keys (the reference bundle
+says "Open to read-only keys", `spec/rest/openapi.json`), and that skill is
+read-only by design. A teacher who hands students the dashboards key for a
+research exercise cannot use the server.
+
+**Fix.** Per Q2 (WP-MCP05).
+
+### C7. Two tools cannot page *(inspection)*: Low
+
+`get_index_history` sends no `after` (`server.py:294-311`) although both
+index endpoints take it; `get_news` sends no `offset` (`server.py:221-228`)
+although `/api/v1/news` takes it. Both stop at their first page (at most 5 000
+index rows, 500 headlines). The other history tools pass `after`. Every other
+query parameter the typed tools send exists in the spec (§6).
+
+**Fix.** Add the parameters (WP-MCP06).
+
+### C8. Nothing runs the package's checks; no book describes it *(inspection)*: Med
+
+The root `pyproject.toml`, `Makefile` and `.github/workflows/*.yml` do not
+mention `mcp/`; root pytest collects only `tests/`. So `mcp/tests` (including
+`test_catalog_matches_gateway_openapi_spec`), the strict mypy and pyright
+settings in `mcp/pyproject.toml`, and black and flake8 run only when someone
+runs them by hand. The catalogue must be regenerated after every
+`make openapi` (`README.md:93-97`); when it is not, `call_api` refuses new
+endpoints or keeps offering removed ones, and nothing fails. The package is
+not published, has no virtualenv in the checkout, and no book mentions it
+(`grep -ril mcp docs/books` is empty).
+
+**Fix.** Per Q3 (WP-MCP07).
+
+---
+
+## 4. Performance findings
+
+Nothing matters at today's sizes. `EventStream.events` copies and sorts both
+buffers on every call and on every wake-up of a long poll. With both buffers
+full (4 000 events) *(measured)*: `since=0, limit=100` 0.37 ms, `since` at
+the cursor 0.13 ms, with a symbol filter 1.17 ms. The cost is bounded by the
+buffer size, not by the session length.
+
+---
+
+## 5. Comments and docstrings
+
+| ID | Where | Problem |
+|----|-------|---------|
+| D1 | `README.md:16-17`, `server.py:631` | "Admin and market-maker quoting endpoints are deliberately not exposed" / "Admin and market-maker endpoints are not available": false for the typed tools until H1 is fixed |
+| D2 | `server.py:621` | `call_api` is annotated `WRITE` with `destructive_hint=False`, but it can `DELETE` orders, OCOs and combos and `POST /mass-cancel`; the typed tools that do the same are `DESTRUCTIVE`. A client that asks before destructive calls does not ask here |
+| D3 | `scripts/sync_catalog.py:82-84`, `server.py:603` | `list_endpoints` gives a request body only as a schema name (`"body": "OrderRequest"`), so an agent using `call_api` for a POST cannot learn the fields; the catalogue keeps parameters but drops body schemas |
+
+---
+
+## 6. Verified as correct
+
+- **The WebSocket protocol.** First frame `{"api_key": …}` within the
+  gateway's 5 s (`routers/ws.py:126-142`); subscribe and unsubscribe items as
+  one `(symbol, channel)` pair each, `*` for every symbol, which is the
+  gateway's pair model (`ws.py:49-110`); resubscription after a reconnect
+  (tested). `wss` follows from `https` (`stream.py:162`).
+- **Separate buffers.** Market data cannot evict the agent's own order
+  events; the merge by cursor keeps one order across both.
+- **The long poll.** `wait` re-checks the cursor under the condition and
+  honours the deadline; filtered-out events advance `next_cursor` so they are
+  not re-read.
+- **Event names in the skills.** Private events are typed by
+  `websocket_type` as `order.ack`, `order.fill`, `order.cancel`,
+  `order.reject` (`events.py:140-167`), as the skills say.
+- **Typed tool parameters.** Every query parameter sent by `get_news`,
+  `get_trades`, `get_price_history`, `get_index_history`, `get_fills` and
+  `get_book` exists on its endpoint, and every fixed path exists in
+  `spec/rest/openapi.json`. The enums (`OrderType`, `Tif`, `SmpAction`) equal
+  `models/order.py`; session states in the skills equal `SessionState`;
+  `client_tag` ≤ 64 matches the schema; the 5 000-row `limit` in the
+  "movers" recipe is the endpoint's maximum.
+- **The catalogue.** Generated from the spec, in sync today; admin, quotes
+  and non-trader bootstrap paths are excluded; `match` anchors the pattern,
+  refuses `%`, `.` and `..`. The README's example (`s300-sim` gives TRADER01–10,
+  MM01, OPS01 on `desk`, port 8080) was checked by deploying it.
+- **Key handling.** The key is held in process memory and sent only as a
+  bearer header and the WebSocket's first frame; error texts carry the URL,
+  not the key.
+- **Static checks.** mypy `--strict`, pyright strict, black and flake8 are
+  clean on `src`, `tests` and `scripts`.
+
+---
+
+## 7. Decisions
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | How to close H1: (a) quote each path argument as one segment *and* check every request against the catalogue in `_call`; (b) quoting only; (c) validate ids with patterns (32-hex order ids, symbol pattern) | **(a)**. Quoting alone is correct today but leaves the typed tools outside the whitelist the README describes; the catalogue check makes "a typed tool can reach at most what `call_api` can" a property tested in one place. (c) needs a pattern per id kind and still fails open for a kind nobody listed (OCO and combo ids are user-chosen) |
+| Q2 | Read-only keys (C6): (a) validate with an endpoint open to read-only keys, record `read_only` in the session, and let order tools fail with a clear `ToolError`; (b) document that a trading key is required | **(a)**. The market-analyst use is read-only by design, and the gateway already enforces what a read-only key may do; (b) blocks a classroom use for no gain |
+| Q3 | Status of the package (C8): (a) stays in the repository as a 1.x add-on: CI job, `make mcp-check`, a chapter in *Protocols and Clients*; (b) also publish `edumatcher-mcp` to PyPI with its own version and release script; (c) leave it as is | **(a)** now, (b) when someone outside the repository uses it. (c) lets the catalogue drift with every REST change |
+
+---
+
+## 8. Work packages
+
+### WP-MCP01: A tool can only reach its own endpoint (H1, D1; after Q1)
+
+**Tests first** (`mcp/tests/test_server.py`):
+
+1. `replace_order(order_id="../admin/market/halt?x=", …)` raises `ToolError`
+   and sends no request. (Fails today.)
+2. The same for `cancel_oco("../admin/gateways/MM01/quotes/AAPL")`,
+   `get_company("../admin/orders")`, `get_book("../admin/risk/state#")`,
+   `cancel_order("x?wait=none")`. (Fails today.)
+3. `get_company("BRK.B")` sends `GET /api/v1/companies/BRK.B`, unchanged.
+4. `call_api` refuses what it refused before, unchanged.
+
+**Change.** A `_path(template, **segments)` helper that quotes each value
+with `quote(value, safe="")`; `_call` refuses a path `catalog.match` does
+not resolve. README and the `call_api` docstring say the whitelist covers
+every tool.
+
+**Exit criteria.** Tests 1–4 pass; `mcp` checks green.
+
+### WP-MCP02: `get_events` reports resets, drops and gaps (C1, C2, C3)
+
+**Tests first:**
+
+1. Reconnect, then `get_events(since=<old cursor>)` returns the new
+   session's events and `cursor_reset: true`. (Fails today.)
+2. 2 500 events into a 2 000-slot buffer, `since=0`: the result has
+   `dropped: {"private": 500}`. (Fails today.)
+3. A private `stream_seq` jump from 7 to 10 records one `stream.gap` event
+   with `missed: 2`. (Fails today.)
+4. `limit=0` and `limit=-1` raise `ToolError`; `limit=1000` works. (Fails
+   today.)
+5. Paging with `next_cursor` and type filters, unchanged.
+
+**Change.** In `EventStream`: count evictions per feed above a cursor, track
+the last private `stream_seq`; in `get_events`: validate `limit`, compare
+`since` with the cursor. Docstring: what `dropped`, `cursor_reset`,
+`stream.gap` and a post-reconnect `orders.snapshot` mean.
+
+**Exit criteria.** Tests 1–5 pass; `mcp` checks green.
+
+### WP-MCP03: Combo tools and skills describe leg risk (C4)
+
+**Tests first:**
+
+1. The `place_combo` description contains neither "every leg fills" nor
+   "none do", and names leg risk. (Fails today.)
+
+**Change.** `place_combo` docstring and `order-ops` §Combos and its
+description: AON guards the entry only; a later partial leg is a real
+position; a combo can end `FAILED` with one leg filled. `ai-trader` §3: after
+a `FAILED` combo, check positions and close the unwanted leg. Wording as in
+the Reference Manual's Known Limitations.
+
+**Exit criteria.** Test 1 passes; the three texts agree with
+`020-known-limitations.md`; `prose-review` clean on the changed text.
+
+### WP-MCP04: A feed stops only on a refused key (C5)
+
+**Tests first** (with the fake WebSocket server):
+
+1. The server sends `{"type": "error", "data": {"message": "engine refused"}}`
+   and closes with 1008 while `GET /status` still answers 200: the feed
+   retries, and `stream_status` shows "engine refused". (Fails today.)
+2. Close 1008 while `GET /status` answers 401: the feed stops with "API key
+   refused", unchanged in effect.
+
+**Change.** On 1008, keep the last `error` frame's message and probe the
+key with the REST client; stop only on 401/403.
+
+**Exit criteria.** Tests 1–2 pass.
+
+### WP-MCP05: Read-only keys can connect (C6; after Q2)
+
+**Tests first:**
+
+1. A key that `/status` refuses with `READ_ONLY` but `/reference` accepts
+   connects; `whoami` reports `read_only: true`. (Fails today.)
+2. `place_order` with that session raises a `ToolError` that says the key is
+   read-only, without calling the gateway. (Fails today.)
+3. A bad key still fails `connect`, unchanged.
+
+**Change.** Per Q2(a). The private feed is not started for a read-only key
+(the gateway would refuse it).
+
+**Exit criteria.** Tests 1–3 pass; README and `market-analyst` say which key
+each skill needs.
+
+### WP-MCP06: Index history and news can be paged (C7)
+
+**Tests first:**
+
+1. `get_index_history(…, after="x")` sends `after=x` on both endpoints.
+   (Fails today.)
+2. `get_news(offset=50)` sends `offset=50`. (Fails today.)
+
+**Change.** The two parameters and their docstring lines.
+
+**Exit criteria.** Tests 1–2 pass.
+
+### WP-MCP07: CI runs the MCP checks; the books describe the server (C8; after Q3)
+
+**Tests first:**
+
+1. A CI job (or a step in `ci.yml`) that creates `mcp/.venv`, runs
+   `pytest`, `sync_catalog.py --check`, mypy and pyright strict, black and
+   flake8 in `mcp/`; a deliberate catalogue drift on a branch fails it.
+   (Fails today: no job.)
+
+**Change.** The job; a root `make mcp-check` target; `make openapi` reminds
+to run `sync_catalog.py` (or runs it). Per Q3(a), a chapter in *Protocols and
+Clients* (install, client configuration, which key, the tools, the skills,
+the safety notes of H1 and C4).
+
+**Exit criteria.** The job is green on `develop` and red on the drift
+branch; the chapter builds under `mkdocs build --strict`.
+
+### WP-MCP08: Annotations and the endpoint list tell the agent the truth (D2, D3)
+
+**Tests first:**
+
+1. `call_api`'s annotations have `destructive_hint=True`. (Fails today.)
+2. A `list_endpoints(search="orders")` entry for `POST /api/v1/orders` lists
+   the body's fields with their types and required flags. (Fails today.)
+
+**Change.** The annotation; `sync_catalog.py` expands the body schema one
+level (field name, type, required) into the catalogue.
+
+**Exit criteria.** Tests 1–2 pass; `sync_catalog.py --check` green after
+regeneration.
+
+---
+
+## 9. Out of scope, noted
+
+- **The data directory falls back silently (L049).** While checking the
+  README's `s300-sim` example, `pm-config-deploy --example s300-sim` with
+  `EDUMATCHER_DATA_DIR` pointing at a directory that did not exist yet wrote
+  its configuration into the checkout's `data/ref_data/` instead
+  (`config.py:230-250` falls back to `./data` with a stderr warning). The
+  directory it created was removed. Recorded as **L049** in
+  `EduMatcher-For-Later-ToDo.md`.
+- **The gateway's combo schema** describes `legs` as "2-10 legs; all must
+  fill (AON)" (`api_gateway/schemas.py:414`), the same promise as C4, and it
+  reaches the OpenAPI spec and the API reference. Fix it with WP-MCP03's
+  wording when that WP runs; it is the gateway's text, not the MCP server's.
+- **The user-level `CLAUDE.md`** mentions `mcp_server.py` and a Poetry
+  `mcp` dependency group. Neither exists: the server is the separate `mcp/`
+  package with its own `pyproject.toml`. Not changed here (it is the user's
+  file).

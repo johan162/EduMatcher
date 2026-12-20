@@ -154,6 +154,7 @@ way.
 | L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x) |
 | L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Open |
 | L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Open |
+| L049 | 2026-12-20 | data directory (`config._resolve_data_dir`, pm-config-deploy) | An explicit `EDUMATCHER_DATA_DIR` that does not exist yet is replaced by `./data` of the current directory, with only a stderr warning: `pm-config-deploy --example s300-sim` wrote its config into the checkout's `data/ref_data/` instead of the directory named | Medium | Open |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2102,3 +2103,28 @@ in the wp25, wp26 or wp27 soaks (0 lines in log.db).
 fresh path and constructs `JobStore` in each; if it fails, retry the
 `journal_mode` switch on `OperationalError` for a bounded time, or create the
 store once before the instances start.
+
+## L049 — An explicit data directory that does not exist yet is silently replaced
+
+**Found:** 2026-12-20, the MCP component review
+(`reviews/EduMatcher-MCP-Review-2026-12.md` §9).
+
+**Finding.** `config._resolve_data_dir` (`src/edumatcher/config.py:230-250`)
+takes `EDUMATCHER_DATA_DIR` first, but when that directory does not exist it
+falls back to `./data` in the current directory and prints only a warning to
+stderr. A command that *creates* data then writes to the fallback.
+*(repro)* From the checkout, with `EDUMATCHER_DATA_DIR` set to a scratch path
+that did not exist, `poetry run pm-config-deploy --example s300-sim` printed
+"Compiled … to /home/…/EduMatcher/data/ref_data/engine_config.json" and
+created `data/ref_data/` in the repository (removed again). `pm-setup` does
+not have the problem: it uses `data_dir.data_dir_preference`, which never
+falls back. An operator who exports a new data directory and deploys a
+configuration before running `pm-setup` gets the configuration somewhere
+else, and every process started later with the variable set finds none.
+
+**Recommendation.** When `EDUMATCHER_DATA_DIR` is set explicitly, never fall
+back: commands that create data (pm-config-deploy, pm-setup) create it, and
+the others stop with "EDUMATCHER_DATA_DIR=<path> does not exist; run pm-setup
+first". Keep the `./data` fallback only for the unset case it was written for
+(a host process beside a container's data volume).
+
