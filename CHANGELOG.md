@@ -1,3 +1,13 @@
+## [v1.0.0rc2] - 2026-12-20
+
+Release Type: major
+
+### 📋 Summary
+Second release candidate for 1.0.0 and the first release of the new
+repository and branch structure: the code of 1.0.0rc1 on a single root commit. It is
+published to TestPyPI and as images without the `latest` tag, for the 1.0.0 release gate.
+
+
 ## [v1.0.0rc1] - 2026-12-19
 
 Release Type: major
