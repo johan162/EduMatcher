@@ -376,3 +376,8 @@ The other gate items of WP-REL12:
 Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rc2-runs
 --previous ~/soaks/wp27-runs`, then the soak skill's steps and the audit
 criteria from the watcher's CSVs and `metrics.db`.
+
+**For the 1.0.0 bump.** The rc2 bump left 7 version strings as
+`1.0.0rc2rc1`/`1.0.0rc2rc2` (`git grep 'rc[0-9]rc[0-9]'`); set them to
+`1.0.0` with the other version strings (EduMatcher-VM-Deployment-Workplan.md
+VM01).
