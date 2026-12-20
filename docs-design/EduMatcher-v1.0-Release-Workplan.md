@@ -63,7 +63,7 @@ and WP-REL12.
 | 9 | WP-REL09 | Clean-History plan §3 R1–R10, test-first: `mkrelease.sh` D3 (`--no-ff` merge to main, R2 "nothing to release" guard after the fetch, `--ff-only` back); tag message from the CHANGELOG section with `--cleanup=verbatim`; exact tag-exists check; coverage 85 in `ci.yml`, `Makefile`, `mkbld.sh`, `mkrelease.sh` (D5); help, WORKFLOW and Phase 5 text; `mkghrelease.sh` `describe --match 'v[0-9]*'`; `test_mkrelease.py`; the release-process chapter | R9's tests fail first, then pass. The modified `mkrelease.sh` itself, run twice against a throwaway bare remote (`gh` stubbed on PATH, `.venv` symlinked, `dist/` present), leaves main == develop, `0 0`, with `###` headings in the tag. Full suite, `make _check` | ☑ |
 | 10 | WP-REL10 | 1.0.0 release notes draft (what 1.0 contains, supported deployment, known 1.x items incl. L039). CHANGELOG stays | Draft ready to edit | ☑ 2026-12-19 |
 | 10b | WP-REL10b | R-D9: 1.0.0rc1 on the current history by the normal routine: bump and `## [v1.0.0rc1]` entry (prepared), `mkbld.sh --intro`, commit, push `develop`, `mkrelease.sh major --dry-run`, `mkrelease.sh major`, `mkghrelease.sh` (suggested `--no-web-upload`, so the public site keeps 0.93.0). Run, `main == develop`, `0 0`; tag message with `###` headings; GitHub pre-release; TestPyPI 1.0.0rc1; GHCR `1.0.0rc1` on all images and `latest` still 0.93.0; `install.sh --version 1.0.0rc1` starts | ☑ 2026-12-20 |
-| 11 | WP-REL11 | Clean-History plan §4 steps 0–13, run manually; reset to one root commit (the version on `develop` then: 1.0.0rc1 after WP-REL10b), bump and release **1.0.0rc2** as the first release of the new history (R-D9) (TestPyPI, images without `latest`), flatten gh-pages, rulesets, local cleanup, then miquiz 0.4.2 (D6, D8) | Clean-History §5 "after rc2" checks all pass; the miquiz installer finds `miquiz-v0.4.2` | ☐ |
+| 11 | WP-REL11 | Clean-History plan §4 steps 0–13, run manually; reset to one root commit (the version on `develop` then: 1.0.0rc1 after WP-REL10b), bump and release **1.0.0rc2** as the first release of the new history (R-D9) (TestPyPI, images without `latest`), flatten gh-pages, rulesets, local cleanup, then miquiz 0.4.2 (D6, D8) | Clean-History §5 "after rc2" checks all pass; the miquiz installer finds `miquiz-v0.4.2` | ☑ 2026-12-20 |
 | 12 | WP-REL12 | rc gate on 1.0.0rc2: image `tools/soak/build-image.sh rc2` from the rc2 commit, 7 h soak with an engine kill (criteria as §22 of the Midnight workplan, without the market-sim items, plus the audit part compression criteria of §28 as corrected in §29.1: each closed part compressed within 30 s except the part closed at midnight, which the day archive reads plain; at most one plain part per sample; `audit.parts_compressed` equal to the parts closed less one per day archived; `audit.archive_errors` 0; one day archive per midnight with its manifest entry; `pm-audit-cli verify` passes after the stop; disk use within the compressed parts, `audit.log` and two plain parts, and during the midnight merge within the free-space rule of the operator book's "Day parts and archives"), full docs/PDF build, Quick Start on the TestPyPI package (rc2). Then 1.0.0 by the normal routine (bump, CHANGELOG, `mkbld.sh`, commit, `mkrelease.sh major`, `mkghrelease.sh`) | 53/53 + 6 INFO, criteria met, docs build clean; Clean-History §5 "after 1.0.0" checks pass | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
@@ -276,3 +276,33 @@ still 0.93.0, all ten GHCR images have `1.0.0rc1` and `latest` stays on
 on every push to `main`. Not run: `install.sh --version 1.0.0rc1`. Noted,
 not fixed: the rc1 CHANGELOG summary has a wording slip and the date
 2026-12-19, while the tag says 2026-12-20.
+
+**WP-REL11 (2026-12-20).** Run. Clean-History §4 steps 0–13,
+each step checked before the next.
+
+- Step 0: bundle 404 MiB, `verify` okay, and its `develop`, `main` and
+  `gh-pages` match the refs file; 205 tags, the six stale `origin/*`
+  branches and the stash are in it; 176 releases listed. Bundle and both
+  lists are in `~/` and `/data1/Backup/` (byte-identical). The restore
+  test's `grep` with a literal tab failed when pasted; §4 step 0 now
+  compares with `awk`.
+- Steps 1–2: root `a1eebe3d9` has exactly the tree of the old `develop`
+  (`c7f8e09fe`); bump `f54cc6792` to 1.0.0rc2.
+- Steps 3–6: 0 releases and 0 tags left on GitHub, no run started by the
+  deletions; 882 workflow runs deleted.
+- Step 7: force-with-lease push; CI on the root passed.
+- Step 8: `release: 1.0.0rc2` (`18c2d582`); CI, Documentation and both
+  publish runs passed; pre-release on GitHub; TestPyPI 1.0.0rc2; images
+  `1.0.0rc2`, `latest` still 0.93.0.
+- Step 9: `gh-pages` is one commit (`4e7adaba6`); Pages build passed,
+  site up.
+- Step 10: rulesets `protect-main` (`main`: deletion, non-fast-forward)
+  and `protect-release-tags` (`v*`: deletion, update), active, no bypass.
+- Step 11: only `develop`, `main`, `origin/{HEAD,develop,main,gh-pages}`
+  and the two tags remain; no worktree, stash or `refs/agents`; size-pack
+  155.75 MiB. A fresh clone is 157 MB (was about 490 MB).
+- Step 12: all §5 "after rc2" checks pass.
+- Step 13: `miquiz-v0.4.2` on `753b9fe`; image `0.4.2`, `0.4`, `latest`
+  and miquiz docs published; the installer's tag lookup returns
+  `miquiz-v0.4.2`. `develop` is one commit ahead of `main` until 1.0.0,
+  as planned.
