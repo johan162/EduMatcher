@@ -569,9 +569,17 @@ async def place_combo(
     smp_action: SmpAction | None = None,
     client_tag: str | None = None,
 ) -> Any:
-    """All-or-none multi-symbol order (2-10 legs; every leg fills or none do).
+    """Multi-symbol AON combo of 2-10 legs, each a child order on its own book.
     Each leg is {symbol, side, order_type, quantity, price?, stop_price?}.
-    combo_id is your own id, used to cancel it."""
+    combo_id is your own id, used to cancel it.
+
+    AON guards the entry only: if every leg can fill completely now, the legs
+    are matched; otherwise none is matched on entry and all rest. Later fills
+    are not atomic, so a combo carries leg risk: one leg can fill while another
+    never does. The combo then ends FAILED (or CANCELLED if you cancel it), the
+    open legs are cancelled, and the filled leg stays a real position. Watch
+    combo.status events (PARTIALLY_MATCHED, MATCHED, FAILED) and check
+    get_positions after a FAILED or CANCELLED combo."""
     body = _body(
         combo_id=combo_id,
         combo_type="AON",

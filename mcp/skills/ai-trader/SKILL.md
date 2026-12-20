@@ -79,6 +79,9 @@ from `list_orders` and `get_positions` before the next decision.
   chase the reopen.
 - Session moving to `CLOSING_AUCTION`/`CLOSED` → stop opening new positions;
   flatten if the mandate says intraday only.
+- A combo that ends `FAILED` or `CANCELLED` may leave one leg filled (leg
+  risk): check `get_positions` and close the unwanted leg, or treat it as a
+  new position with its own exit.
 - Never leave orders working you cannot account for; at the end call
   `list_orders` and cancel strays.
 - Never hold a position without a planned exit.

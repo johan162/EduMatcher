@@ -28,8 +28,9 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **In progress.** WP-MCP01 and WP-MCP07 committed; WP-MCP02 done
-2026-12-20 (uncommitted; `make mcp-check` green, `mcp` tests 58 passed). Q1 and Q3
+Status: **In progress.** WP-MCP01, WP-MCP07 and WP-MCP02 committed;
+WP-MCP03 done 2026-12-20 (uncommitted; `mcp` tests 60 passed, root suite
+17 823 passed). Q1 and Q3
 taken as recommended; Q2 is needed before WP-MCP05.
 
 ---
@@ -67,7 +68,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 |---|---|---|---|---|---|---|---|
 | 1 | WP-MCP01 | A tool can only reach its own endpoint | H1, D1 | Q1 | 0.5 d | ☑ | 2026-12-20 |
 | 2 | WP-MCP02 | `get_events` reports resets, drops and gaps instead of hiding events | C1, C2, C3 | — | 1 d | ☑ | 2026-12-20 |
-| 3 | WP-MCP03 | Combo tools and skills describe leg risk | C4 | — | 0.25 d | ☐ | |
+| 3 | WP-MCP03 | Combo tools and skills describe leg risk | C4 | — | 0.25 d | ☑ | 2026-12-20 |
 | 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☐ | |
 | 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☐ | |
 | 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☐ | |
@@ -497,6 +498,31 @@ the Reference Manual's Known Limitations.
 **Exit criteria.** Test 1 passes; the three texts agree with
 `020-known-limitations.md`; `prose-review` clean on the changed text.
 
+**Outcome (2026-12-20).** All texts now use the Reference Manual's
+wording (Known Limitations, glossary "AON"): AON guards the entry only, later
+fills are not atomic, a combo can end `FAILED` (or `CANCELLED`) with one leg
+filled, and that fill is a real position.
+- `place_combo` docstring: the rule, the statuses to follow (`combo.status`:
+  `PARTIALLY_MATCHED`, `MATCHED`, `FAILED`, from `models/combo.py`) and "check
+  get_positions after a FAILED or CANCELLED combo".
+- `order-ops`: the description no longer offers to "trade several symbols
+  atomically"; §Combos explains leg risk and asks the agent to tell the user
+  about a leg left filled.
+- `ai-trader` §3: after a `FAILED` or `CANCELLED` combo, check positions and
+  close or manage the filled leg.
+- Beyond the WP (§9): the gateway's `ComboRequest.legs` description and the
+  `POST /api/v1/combos` description made the same promise; both now state
+  the entry-only guard and leg risk. `make openapi` changed exactly those two
+  lines of `spec/rest/openapi.json`; the MCP catalogue (summaries only) is
+  unchanged.
+- Tests: `test_the_combo_tool_describes_leg_risk` (reads the description an
+  agent gets from `list_tools`) and `test_the_order_ops_skill_describes_leg_risk`
+  both failed first on the old text. `mcp` suite 60 passed; `make mcp-check`
+  green. Root: full suite 17 823 passed, 2 skipped; lint, mypy, pyright,
+  `openapi-check`, `mcp-catalog-check` and `mkdocs build --strict` clean;
+  black clean on the two changed gateway files (the root venv's Black 26.12.0
+  issue of WP-MCP07 is unchanged).
+
 ### WP-MCP04: A feed stops only on a refused key (C5)
 
 **Tests first** (with the fake WebSocket server):
@@ -616,10 +642,10 @@ regeneration.
   (`config.py:230-250` falls back to `./data` with a stderr warning). The
   directory it created was removed. Recorded as **L049** in
   `EduMatcher-For-Later-ToDo.md`.
-- **The gateway's combo schema** describes `legs` as "2-10 legs; all must
-  fill (AON)" (`api_gateway/schemas.py:414`), the same promise as C4, and it
-  reaches the OpenAPI spec and the API reference. Fix it with WP-MCP03's
-  wording when that WP runs; it is the gateway's text, not the MCP server's.
+- **The gateway's combo schema** described `legs` as "2-10 legs; all must
+  fill (AON)" (`api_gateway/schemas.py:414`), and `POST /combos` said "`AON`
+  fills all legs or none" (`routers/orders.py:829-831`), the same promise as
+  C4, in the OpenAPI spec and the API reference. Fixed in WP-MCP03.
 - **The user-level `CLAUDE.md`** mentions `mcp_server.py` and a Poetry
   `mcp` dependency group. Neither exists: the server is the separate `mcp/`
   package with its own `pyproject.toml`. Not changed here (it is the user's

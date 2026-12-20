@@ -533,3 +533,21 @@ async def test_a_lower_stream_seq_is_a_restart_not_a_gap(gateway: FakeGateway) -
             await call(client, "connect", api_key=KEY, base_url=url)
             page = await drain(client, 0, 5)
     assert "stream.gap" not in [e["type"] for e in page["events"]]
+
+
+# --- combos carry leg risk (WP-MCP03) ----------------------------------------
+
+
+async def test_the_combo_tool_describes_leg_risk() -> None:
+    async with Client(srv.server) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+    text = tools["place_combo"].description or ""
+    assert "leg risk" in text
+    assert "every leg fills" not in text and "none do" not in text
+
+
+def test_the_order_ops_skill_describes_leg_risk() -> None:
+    text = (ROOT / "skills" / "order-ops" / "SKILL.md").read_text()
+    assert "leg risk" in text
+    assert "Either every leg fills or none does" not in text
+    assert "atomically" not in text
