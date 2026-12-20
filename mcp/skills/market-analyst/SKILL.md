@@ -14,7 +14,9 @@ used, and say when data is missing.
 If a tool says "Not connected", ask the user for the API key (and the gateway
 URL if it is not the default `http://127.0.0.1:8080`) and call
 `connect(api_key=..., base_url=...)` once. Do not ask again later in the
-session; the key is remembered. Never echo the key back.
+session; the key is remembered. Never echo the key back. A read-only key is
+enough for everything here except clearing and audit (`connect` then reports
+`read_only: true`; say so if the user asks for those).
 
 ## 2. Pick the cheapest tool that answers the question
 

@@ -19,6 +19,7 @@ from websockets.exceptions import ConnectionClosed
 from edumatcher_mcp import server as srv
 
 KEY = "secret-key"
+READ_KEY = "read-only-key"
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -31,13 +32,24 @@ class FakeGateway:
         self.revoked = False
         #: When set, every request fails as if the gateway were unreachable.
         self.down = False
+        #: When set, the engine refuses KEY's gateway (an operator disabled it):
+        #: gateway-scoped endpoints answer 403 ENGINE_AUTH, the key stays valid.
+        self.disabled = False
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if self.down:
             raise httpx.ConnectError("connection refused", request=request)
-        if self.revoked or request.headers.get("Authorization") != f"Bearer {KEY}":
+        auth = request.headers.get("Authorization")
+        if auth == f"Bearer {READ_KEY}":
+            # A read-only key: market data yes, anything gateway-scoped no.
+            if request.url.path in ("/api/v1/session", "/api/v1/reference"):
+                return httpx.Response(200, json={"path": request.url.path})
+            return httpx.Response(403, json={"error": {"code": "READ_ONLY"}})
+        if self.revoked or auth != f"Bearer {KEY}":
             return httpx.Response(401, json={"detail": "invalid API key"})
+        if self.disabled and request.url.path != "/api/v1/session":
+            return httpx.Response(403, json={"error": {"code": "ENGINE_AUTH"}})
         if request.url.path == "/api/v1/status":
             return httpx.Response(200, json={"gateway_id": "T01", "role": "trader"})
         if request.url.path == "/api/v1/orders" and request.method == "POST":
@@ -652,4 +664,73 @@ async def test_an_unreachable_probe_keeps_the_feed_retrying(
                     break
                 await asyncio.sleep(0.02)
             gateway.down = False
+    assert status["connected"] and fake.private_connections == 2
+
+
+# --- read-only keys (WP-MCP05) -----------------------------------------------
+
+
+async def test_a_read_only_key_connects(gateway: FakeGateway) -> None:
+    async with Client(srv.server) as client:
+        is_error, info = await call(client, "connect", api_key=READ_KEY, stream=False)
+        assert not is_error, info
+        _, me = await call(client, "whoami")
+        is_error, _ = await call(client, "get_reference")
+    assert info["identity"]["read_only"] is True
+    assert me["read_only"] is True
+    assert not is_error
+
+
+async def test_a_read_only_session_refuses_order_tools(gateway: FakeGateway) -> None:
+    async with Client(srv.server) as client:
+        await call(client, "connect", api_key=READ_KEY, stream=False)
+        before = len(gateway.requests)
+        cases: list[tuple[str, dict[str, Any]]] = [
+            ("place_order", ORDER),
+            ("cancel_all", {}),
+            ("call_api", {"method": "POST", "path": "/api/v1/orders", "body": {}}),
+        ]
+        for tool, args in cases:
+            is_error, text = await call(client, tool, **args)
+            assert is_error and "read-only" in text, (tool, text)
+    assert len(gateway.requests) == before
+
+
+async def test_a_bad_key_still_cannot_connect(gateway: FakeGateway) -> None:
+    async with Client(srv.server) as client:
+        is_error, text = await call(client, "connect", api_key="nope", stream=False)
+    assert is_error and "401" in text
+
+
+async def test_a_read_only_session_opens_no_private_feed(
+    gateway: FakeGateway,
+) -> None:
+    fake = RefusingGateway(refusals=0)
+    async with serve(fake, "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=READ_KEY, base_url=url)
+            await asyncio.sleep(0.3)
+            _, status = await call(client, "stream_status")
+    assert fake.private_connections == 0
+    assert "read-only" in str(status["feeds"]["private"]["error"])
+
+
+async def test_a_disabled_gateway_is_retried_not_dropped(
+    gateway: FakeGateway,
+) -> None:
+    """WP-MCP04 follow-up: 403 ENGINE_AUTH is the engine refusing, not the key."""
+    fake = RefusingGateway(refusals=1, reason="Gateway T01 is disabled")
+    async with serve(fake, "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            gateway.disabled = True
+            status: dict[str, Any] = {}
+            for _ in range(200):
+                status = await private_status(client)
+                if status["connected"]:
+                    break
+                await asyncio.sleep(0.02)
+            gateway.disabled = False
     assert status["connected"] and fake.private_connections == 2

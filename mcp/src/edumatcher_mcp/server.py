@@ -66,6 +66,13 @@ class Session:
     rest: RestClient
     identity: Any
     stream: EventStream | None
+    #: A read-only key: market data and reference reads only, no gateway.
+    read_only: bool = False
+
+
+def _error_code(exc: ApiError) -> str | None:
+    detail = exc.detail
+    return str(detail.get("code")) if isinstance(detail, dict) else None
 
 
 _session: Session | None = None
@@ -126,6 +133,11 @@ async def _call(
         raise ToolError(
             f"{method} {path} is not an exposed endpoint; see list_endpoints"
         )
+    if _require().read_only and method.upper() != "GET":
+        raise ToolError(
+            f"{method} {path} needs a trading key; this session's API key is"
+            " read-only (market data and reference reads only)"
+        )
     try:
         return await _require().rest.request(method, path, params=params, json=body)
     except ApiError as exc:
@@ -155,16 +167,26 @@ async def connect(
     """Log on to the exchange's REST gateway with an API key.
 
     The key is validated against GET /api/v1/status and then remembered for the
-    rest of this MCP session; later tools do not take it again. With
-    stream=True, background WebSocket readers start buffering your private order
-    events and the always-on session/halt/news channels (see get_events).
-    Returns who you are (gateway id, role, permissions).
+    rest of this MCP session; later tools do not take it again. A read-only key
+    (the gateway answers READ_ONLY there) is accepted for reading: market data,
+    reference data and news work, order and account tools do not, and there is
+    no private event feed. With stream=True, background WebSocket readers start
+    buffering your private order events and the always-on session/halt/news
+    channels (see get_events). Returns who you are (gateway id, role, or
+    read_only: true).
     """
     global _session
     await disconnect()
     rest = RestClient(base_url, api_key, transport=_transport)
+    read_only = False
     try:
-        identity = await rest.get("/api/v1/status")
+        try:
+            identity = await rest.get("/api/v1/status")
+        except ApiError as exc:
+            if exc.status != 403 or _error_code(exc) != "READ_ONLY":
+                raise
+            await rest.get("/api/v1/session")  # any valid key may read this
+            identity, read_only = {"read_only": True}, True
     except (ApiError, httpx.HTTPError) as exc:
         await rest.aclose()
         raise ToolError(f"Could not log on to {base_url}: {exc}") from exc
@@ -172,19 +194,27 @@ async def connect(
     if stream:
 
         async def key_valid() -> bool:
-            # The WebSocket says 1008 for an unknown key and for an engine
-            # refusal alike; only REST tells a refused key (401/403) apart.
+            # The WebSocket closes with 1008 for an unknown key and for an
+            # engine refusal alike. GET /session takes any valid key, so only
+            # a 401 there means the key itself is refused (a disabled
+            # gateway's 403 ENGINE_AUTH on /status can clear).
             try:
-                await rest.get("/api/v1/status")
+                await rest.get("/api/v1/session")
             except ApiError as exc:
-                return exc.status not in (401, 403)
+                return exc.status != 401
             except httpx.HTTPError:
                 return True
             return True
 
-        events = EventStream(base_url, api_key, start=_last_cursor, key_valid=key_valid)
+        events = EventStream(
+            base_url,
+            api_key,
+            start=_last_cursor,
+            key_valid=key_valid,
+            private=not read_only,
+        )
         events.start()
-    _session = Session(rest, identity, events)
+    _session = Session(rest, identity, events, read_only)
     return {"base_url": rest.base_url, "identity": identity, "streaming": stream}
 
 
@@ -204,7 +234,10 @@ async def disconnect() -> str:
 
 @server.tool(annotations=READ)
 async def whoami() -> Any:
-    """Your gateway identity, role and session status (GET /api/v1/status)."""
+    """Your gateway identity, role and session status (GET /api/v1/status),
+    or {"read_only": true} for a read-only key."""
+    if _require().read_only:
+        return _require().identity
     return await _get("/api/v1/status")
 
 

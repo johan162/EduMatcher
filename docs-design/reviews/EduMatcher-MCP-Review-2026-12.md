@@ -28,8 +28,9 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **In progress.** WP-MCP01, 07, 02 and 03 committed; WP-MCP04 done
-2026-12-20 (uncommitted; `mcp` tests 63 passed). Q1 and Q3
+Status: **In progress.** WP-MCP01, 07, 02, 03 and 04 committed; WP-MCP05 and
+a WP-MCP04 follow-up done 2026-12-20 (uncommitted; `mcp` tests 68 passed).
+Q1–Q3 taken as recommended. Open: WP-MCP06, WP-MCP08. Q1 and Q3
 taken as recommended; Q2 is needed before WP-MCP05.
 
 ---
@@ -69,7 +70,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 2 | WP-MCP02 | `get_events` reports resets, drops and gaps instead of hiding events | C1, C2, C3 | — | 1 d | ☑ | 2026-12-20 |
 | 3 | WP-MCP03 | Combo tools and skills describe leg risk | C4 | — | 0.25 d | ☑ | 2026-12-20 |
 | 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☑ | 2026-12-20 |
-| 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☐ | |
+| 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☑ | 2026-12-20 |
 | 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☐ | |
 | 7 | WP-MCP07 | CI runs the MCP checks; the books describe the server | C8 | Q3 | 1 d | ☑ | 2026-12-20 |
 | 8 | WP-MCP08 | Annotations and the endpoint list tell the agent the truth | D2, D3 | — | 0.5 d | ☐ | |
@@ -367,7 +368,8 @@ buffer size, not by the session length.
 
 Q1 taken as recommended (2026-12-20, with the start of WP-MCP01). Q3 taken as
 recommended (2026-12-20): the package stays in the repository, with CI and a
-book chapter; PyPI later.
+book chapter; PyPI later. Q2 taken as recommended (2026-12-20, with the start of
+WP-MCP05).
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -562,6 +564,18 @@ feed retries with the backoff.
   resubscription test passes unchanged. 63 passed, three runs in a row;
   `make mcp-check` green; `mkdocs build --strict` clean.
 
+**Follow-up (found during WP-MCP05, 2026-12-20).** The key probe above used
+`GET /api/v1/status` and treated any 403 as a refused key. `/status` also
+answers 403 `ENGINE_AUTH` when the engine refuses the key's gateway ("Gateway
+TRADER01 is disabled", `spec/rest/openapi.json`), which an operator can undo,
+and 403 `READ_ONLY` for a read-only key, whose market feed WP-MCP05 opens. So
+a disabled gateway stopped the private feed for good, and a read-only
+session's market feed would have stopped at its first 1008. The probe now
+reads `GET /api/v1/session`, which any valid key may read, and only a 401
+means the key is refused. Test `test_a_disabled_gateway_is_retried_not_dropped`
+(the fake answers 403 `ENGINE_AUTH` on gateway-scoped paths) failed first;
+the WP-MCP04 tests pass unchanged.
+
 ### WP-MCP05: Read-only keys can connect (C6; after Q2)
 
 **Tests first:**
@@ -577,6 +591,30 @@ feed retries with the backoff.
 
 **Exit criteria.** Tests 1–3 pass; README and `market-analyst` say which key
 each skill needs.
+
+**Outcome (2026-12-20).** Q2(a). `connect` still tries `GET /status`;
+a 403 with code `READ_ONLY` is followed by `GET /api/v1/session` (open to any
+key) to prove the key, and the session is marked `read_only` with identity
+`{"read_only": true}`. Any other failure still refuses the connect.
+- `_call` refuses every non-GET request of a read-only session before
+  sending it ("needs a trading key; this session's API key is read-only"),
+  which covers the order tools, `cancel_all` and `call_api`. Read tools that
+  need a gateway (positions, orders, fills) are left to the gateway's own
+  `READ_ONLY` answer.
+- `whoami` returns the stored identity for a read-only session instead of
+  calling `/status`.
+- `EventStream(private=False)` opens only the market feed;
+  `stream_status` says the private feed was "not opened: the API key is
+  read-only".
+- Texts: the `connect` and `whoami` descriptions; the chapter's key table;
+  the README says which key each skill needs; `market-analyst` says a
+  read-only key is enough except for clearing and audit.
+- Tests: the fake gateway gained `READ_KEY`. `test_a_read_only_key_connects`,
+  `test_a_read_only_session_refuses_order_tools` and
+  `test_a_read_only_session_opens_no_private_feed` failed first (connect
+  refused with `READ_ONLY`); `test_a_bad_key_still_cannot_connect` passed
+  before and after. 68 passed; `make mcp-check` green; `mkdocs build
+  --strict` clean.
 
 ### WP-MCP06: Index history and news can be paged (C7)
 

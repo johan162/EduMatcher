@@ -79,11 +79,14 @@ and a `reject_code`.
 `skills/` holds agent skills that teach an agent how to use the tools:
 
 - `market-analyst`: answers questions about symbols, companies, indexes, news
-  and market state (read-only).
+  and market state. It never places orders, so a read-only key is enough
+  (`connect` reports `read_only: true`); the clearing and audit questions
+  need a trader or ADMIN key.
 - `order-ops`: covers order mechanics, including all order types,
-  amend/replace/cancel, OCO brackets, combos and reading rejects.
+  amend/replace/cancel, OCO brackets, combos and reading rejects. Needs a
+  trader key.
 - `ai-trader`: runs a disciplined observe → decide → act → verify loop with a
-  mandate and risk rules.
+  mandate and risk rules. Needs a trader key.
 
 Install them by copying or symlinking each directory where your agent looks
 for skills, e.g. `~/.copilot/skills/` (GitHub Copilot), `~/.claude/skills/`

@@ -82,7 +82,7 @@ port 8080.
 |---|---|
 | Trader | Market data, its own orders, fills and positions, its own clearing data |
 | ADMIN (`OPS01`) | All of the above, plus exchange-wide clearing views and every audit endpoint |
-| Read-only (`dashboards`) | Nothing yet: `connect` checks the key with `GET /api/v1/status`, which answers `READ_ONLY` for such a key |
+| Read-only (`dashboards`) | Market data, reference data, news and history; no orders, no account tools and no private event feed. `connect` reports `read_only: true`, and order tools refuse at once without calling the gateway |
 
 Give an agent the least key that answers the question. An ADMIN key lets it
 read every participant's orders and positions, even though the server offers

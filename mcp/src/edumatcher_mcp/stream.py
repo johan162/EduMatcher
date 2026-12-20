@@ -55,15 +55,19 @@ class EventStream:
         capacity: int = 2000,
         start: int = 0,
         key_valid: Callable[[], Awaitable[bool]] | None = None,
+        private: bool = True,
     ) -> None:
         """*key_valid* answers whether the gateway still accepts the API key.
 
         The gateway closes a socket with 1008 both for an unknown key and when
         the engine refuses a valid key's logon, which can clear; the probe
-        tells them apart. Without one, every 1008 stops the feed.
+        tells them apart. Without one, every 1008 stops the feed. With
+        *private* false (a read-only key, which the gateway refuses there) only
+        the market feed runs.
         """
         self._ws_base = "ws" + base_url.rstrip("/").removeprefix("http")
         self._key_valid = key_valid
+        self._private = private
         self._api_key = api_key
         self._buffers: dict[str, deque[dict[str, Any]]] = {
             feed: deque(maxlen=capacity) for feed in FEEDS
@@ -78,7 +82,10 @@ class EventStream:
         self._tasks: list[asyncio.Task[None]] = []
 
     def start(self) -> None:
-        self._tasks = [asyncio.create_task(self._run(feed)) for feed in FEEDS]
+        feeds = [feed for feed in FEEDS if self._private or feed != "private"]
+        if not self._private:
+            self._errors["private"] = "not opened: the API key is read-only"
+        self._tasks = [asyncio.create_task(self._run(feed)) for feed in feeds]
 
     async def close(self) -> None:
         for task in self._tasks:
