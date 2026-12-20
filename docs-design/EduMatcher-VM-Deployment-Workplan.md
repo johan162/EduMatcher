@@ -68,19 +68,19 @@ are 1.x.
 |---|---|---|---|
 | **VM01** (1.0.0 bump) | F1 | Set the 7 strings to `1.0.0` in the 1.0.0 bump commit (the release routine updates them anyway; the point is to replace `1.0.0rc2rc1`/`rc2rc2`, not `1.0.0rc2`) | `git grep 'rc[0-9]rc[0-9]'` empty; the docs site after 1.0.0 shows `--version 1.0.0` |
 | VM02 | F1, F3 | A test that every `--version <v>` / `EM_VERSION=<v>` in `docs/books/**` and `deployment/**/README.md` is a valid PEP 440 version and is either the current `pyproject.toml` version or a final release (no rc on routes that install from PyPI; see VM03) | the test fails on today's tree and passes after VM01 |
-| VM03 | F2 | Decide (D1) and implement: either the VM/pip examples always name the last *final* release (the bump does not touch them for an rc), or `install_edumatcher.sh`/`mknode.sh` get `--testpypi` (TestPyPI for the package, PyPI for its dependencies, as the WP-REL12 Quick Start check did) | per D1 |
+| VM03 | F2 | D1: the VM and pip examples always name the last *final* release; an rc bump does not touch them, and the release process chapter says so. No `--testpypi` option | an rc bump leaves them unchanged; VM02's test enforces it |
 | VM04 | F4 | `mkupd.sh`: `pm-opctl-cli stop` before the install when a profile is running, `pm-setup --force` (or `pm-config-deploy` of the deployed source) after it, and start again if it was running; README and chapter 020 say what happens to data | a VM updated across a compiled-config change starts cleanly (VM11) |
 | VM05 | F5, F6, F7, F8, F16 | `mknode.sh`/`mkupd.sh`: `set -euo pipefail` with explicit handling where a failure is expected; delete the VM on a launch failure; say "launch failed (timed out or image not found)" with `multipass info` output; `head -1` for the IP; stop before the snapshot if `pm-setup` failed | shellcheck clean; a forced `pm-setup` failure ends non-zero with no snapshot |
 | VM06 | F9 | `curl_setup_vm.sh` refuses `--dev` with "needs a checkout: run deployment/vm/mknode.sh --dev from the repository" | curl path with `--dev` exits 2 with that message |
 | VM07 | F10 | `mkdevnode.sh`: drop `--user` (Multipass has one user) or create the user; remove `multi_launch` | usage and code agree |
 | VM08 | F11–F15 | Doc fixes: exit codes, current examples, "Operator's Guide", the diagram order, the README note block | `prose-review` clean on the changed text |
 | VM09 | F3 | `shellcheck` over `deployment/vm/*.sh` in `make _check` (or CI) | runs in CI |
-| VM10 | — | Decision D2: should the VM route offer the web GUIs (the `--guis` installer next to the VM, as for pipx)? Today the docs say "backend only" | per D2 |
-| VM11 | F2, F4, F5 | A live run on a host where Multipass networking works: `make build VERSION=<final>`, `pm-opctl-cli start`, the printed `curl` against the API from the host, `make status`/`health`, `mkupd.sh` across versions, `make restore`, `make clean`; and the curl bootstrap from `main`. On this host first fix the qemu guest network (firewalld and the Multipass bridge) | every step's output recorded in §4 |
+| VM10 | — | D2: no GUIs on the VM route in 1.x; the container route is the GUI route. Nothing to build; the docs keep "backend only" | closed |
+| VM11 | F2, F4, F5 | A live run on a host where Multipass networking works: `make build VERSION=<final>`, `pm-opctl-cli start`, the printed `curl` against the API from the host, `make status`/`health`, `mkupd.sh` across versions, `make restore`, `make clean`; and the curl bootstrap from `main`. D3: on a second machine, or here after fixing the qemu guest network (firewalld and the Multipass bridge); about 20 minutes, never during a soak | every step's output recorded in a new §5 |
 
-## 4. Decisions
+## 4. Decisions (Johan, 2026-12-20: all three as recommended)
 
-| # | Question | Recommendation |
+| # | Question | Decision |
 |---|---|---|
 | D1 | rc versions on the VM route (VM03) | Keep VM and pip examples on the last final release; do not add `--testpypi`. Release candidates are tested with the container images and the soak, which already cover them |
 | D2 | GUIs on the VM route (VM10) | Not for 1.x unless a class asks for it; the container route is the GUI route |
