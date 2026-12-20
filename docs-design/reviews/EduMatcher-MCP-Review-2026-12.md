@@ -28,8 +28,8 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **In progress.** WP-MCP01 and WP-MCP07 done 2026-12-20
-(uncommitted; `make mcp-check` green, `mcp` tests 50 passed). Q1 and Q3
+Status: **In progress.** WP-MCP01 and WP-MCP07 committed; WP-MCP02 done
+2026-12-20 (uncommitted; `make mcp-check` green, `mcp` tests 58 passed). Q1 and Q3
 taken as recommended; Q2 is needed before WP-MCP05.
 
 ---
@@ -66,7 +66,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | # | WP | Content | Findings | Depends on | Est. | Status | Done on |
 |---|---|---|---|---|---|---|---|
 | 1 | WP-MCP01 | A tool can only reach its own endpoint | H1, D1 | Q1 | 0.5 d | ☑ | 2026-12-20 |
-| 2 | WP-MCP02 | `get_events` reports resets, drops and gaps instead of hiding events | C1, C2, C3 | — | 1 d | ☐ | |
+| 2 | WP-MCP02 | `get_events` reports resets, drops and gaps instead of hiding events | C1, C2, C3 | — | 1 d | ☑ | 2026-12-20 |
 | 3 | WP-MCP03 | Combo tools and skills describe leg risk | C4 | — | 0.25 d | ☐ | |
 | 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☐ | |
 | 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☐ | |
@@ -337,8 +337,13 @@ buffer size, not by the session length.
   honours the deadline; filtered-out events advance `next_cursor` so they are
   not re-read.
 - **Event names in the skills.** Private events are typed by
-  `websocket_type` as `order.ack`, `order.fill`, `order.cancel`,
-  `order.reject` (`events.py:140-167`), as the skills say.
+  `websocket_type` from their topic (`events.py:140-167`): `order.ack`,
+  `order.fill`, `order.amended`, `order.cancelled` and so on (the private
+  event catalogue of `070-websocket.md`); a refusal is an `order.ack` with
+  `accepted: false`. The skills use `order.fill`, which is right.
+  *(Corrected 2026-12-20 during WP-MCP02: this line first named
+  `order.cancel` and `order.reject`, checked against made-up topic names;
+  neither type exists.)*
 - **Typed tool parameters.** Every query parameter sent by `get_news`,
   `get_trades`, `get_price_history`, `get_index_history`, `get_fills` and
   `get_book` exists on its endpoint, and every fixed path exists in
@@ -439,6 +444,42 @@ the last private `stream_seq`; in `get_events`: validate `limit`, compare
 `stream.gap` and a post-reconnect `orders.snapshot` mean.
 
 **Exit criteria.** Tests 1–5 pass; `mcp` checks green.
+
+**Outcome (2026-12-20).** Two changes of design against the plan above.
+- **C1:** instead of answering a stale cursor with `cursor_reset`, cursors
+  now continue across sessions in one server process (`server._last_cursor`,
+  `EventStream(start=...)`), so a cursor kept through a reconnect sees every
+  new event and nothing needs detecting. `cursor_reset: true` remains for a
+  `since` above the current cursor, which only a cursor from an earlier
+  server process can be; the events then start from the oldest buffered.
+- **C2:** `dropped` is the list of feeds whose full buffer evicted events
+  after `since`, not a count: an exact count for an arbitrary `since` needs a
+  record of every evicted cursor, and the agent's remedy (rebuild from
+  `list_orders`/`get_positions`) is the same. Each feed keeps the cursor of
+  its newest evicted event. On the private feed, `_record_private` checks the
+  gateway's contiguous `stream_seq` from each `orders.snapshot` on and
+  records a `stream.gap` event (`after_stream_seq`, `missed`) before the
+  event that jumps; a lower number is a gateway restart, not a gap
+  (`070-websocket.md`).
+- **C3:** `limit` outside 1-1000 is a `ToolError`.
+- The `get_events` docstring explains `dropped`, `stream.gap`,
+  `orders.snapshot` and `cursor_reset` and says to rebuild after any of them;
+  the chapter's live-events section (with a table of the four signals),
+  the README and the `ai-trader` skill's Verify step say the same.
+- Corrected on the way: the chapter of WP-MCP07 and §6 named private types
+  `order.cancel` and `order.reject`, which do not exist (`order.cancelled`;
+  a refusal is `order.ack` with `accepted: false`).
+- Tests: a `ScriptedGateway` fake plays one private script per connection.
+  `test_a_reconnect_does_not_hide_the_new_sessions_events` (got 0 of 25
+  fills first), `test_a_cursor_from_an_earlier_process_starts_again`,
+  `test_dropped_events_are_reported` (2 500 events into 2 000 slots),
+  `test_a_private_stream_seq_jump_is_recorded_as_a_gap` (7 → 10, missed 2)
+  and `test_get_events_refuses_a_limit_out_of_range` (0, -1, 1001) all failed
+  first for the reason stated; `test_a_lower_stream_seq_is_a_restart_not_a_gap`
+  was added as a boundary case. One test assertion was wrong at first (it
+  forgot the `authenticated` frame before the snapshot) and was corrected;
+  the behaviour was right. The suite passed three times in a row (58).
+  `make mcp-check` green; `mkdocs build --strict` clean.
 
 ### WP-MCP03: Combo tools and skills describe leg risk (C4)
 

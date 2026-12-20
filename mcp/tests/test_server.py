@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import subprocess
 import sys
@@ -13,6 +14,7 @@ import pytest
 from mcp import Client
 from mcp_types import TextContent
 from websockets.asyncio.server import ServerConnection, serve
+from websockets.exceptions import ConnectionClosed
 
 from edumatcher_mcp import server as srv
 
@@ -384,3 +386,150 @@ def test_catalog_matches_gateway_openapi_spec() -> None:
         text=True,
     )
     assert result.returncode == 0, result.stderr
+
+
+# --- get_events: resets, drops and gaps (WP-MCP02) ---------------------------
+
+
+def fill(stream_seq: int) -> dict[str, Any]:
+    return {"type": "order.fill", "stream_seq": stream_seq, "data": {"qty": 1}}
+
+
+def snapshot(stream_seq: int) -> dict[str, Any]:
+    return {"type": "orders.snapshot", "stream_seq": stream_seq, "data": {}}
+
+
+class ScriptedGateway:
+    """A WebSocket gateway whose private socket plays one script per connection.
+
+    The market socket only authenticates. A connection with no script left
+    stays open and silent.
+    """
+
+    def __init__(self, scripts: list[list[dict[str, Any]]]) -> None:
+        self.scripts = scripts
+
+    async def __call__(self, ws: ServerConnection) -> None:
+        assert ws.request is not None
+        with contextlib.suppress(ConnectionClosed):
+            json.loads(await ws.recv())
+            await ws.send(json.dumps({"type": "authenticated"}))
+            if ws.request.path.endswith("/private") and self.scripts:
+                for event in self.scripts.pop(0):
+                    await ws.send(json.dumps(event))
+            await ws.wait_closed()
+
+
+async def drain(client: Client, since: int, want: int) -> dict[str, Any]:
+    """Poll until at least *want* private events are buffered after *since*."""
+    page: dict[str, Any] = {}
+    for _ in range(100):
+        _, got = await call(
+            client, "get_events", since=since, feed="private", limit=1000
+        )
+        page = dict(got)
+        if len(page["events"]) >= want:
+            return page
+        await asyncio.sleep(0.02)
+    return page
+
+
+async def test_a_reconnect_does_not_hide_the_new_sessions_events(
+    gateway: FakeGateway,
+) -> None:
+    script = [snapshot(0), *(fill(i) for i in range(1, 41))]
+    second = [snapshot(40), *(fill(i) for i in range(41, 66))]
+    async with serve(ScriptedGateway([script, second]), "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            first = await drain(client, 0, 41)
+            since = first["next_cursor"]
+            await call(client, "connect", api_key=KEY, base_url=url)
+            page = await drain(client, since, 26)
+    fills = [e for e in page["events"] if e["type"] == "order.fill"]
+    assert [e["stream_seq"] for e in fills] == list(range(41, 66))
+    assert not page.get("cursor_reset")
+
+
+async def test_a_cursor_from_an_earlier_process_starts_again(
+    gateway: FakeGateway,
+) -> None:
+    async with serve(
+        ScriptedGateway([[snapshot(0), fill(1), fill(2)]]), "127.0.0.1", 0
+    ) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            await drain(client, 0, 3)
+            _, page = await call(client, "get_events", since=10_000, feed="private")
+    assert page["cursor_reset"] is True
+    assert [e["type"] for e in page["events"]] == [
+        "authenticated",
+        "orders.snapshot",
+        "order.fill",
+        "order.fill",
+    ]
+
+
+async def test_dropped_events_are_reported(gateway: FakeGateway) -> None:
+    script = [snapshot(0), *(fill(i) for i in range(1, 2500))]
+    async with serve(ScriptedGateway([script]), "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            for _ in range(200):
+                _, status = await call(client, "stream_status")
+                if status["feeds"]["private"]["buffered"] == 2000:
+                    break
+                await asyncio.sleep(0.02)
+            await asyncio.sleep(0.2)
+            _, lost = await call(client, "get_events", since=0, feed="private")
+            newest = lost["next_cursor"]
+            _, kept = await call(client, "get_events", since=newest - 5, feed="private")
+    assert lost["dropped"] == ["private"]
+    assert kept["dropped"] == []
+
+
+async def test_a_private_stream_seq_jump_is_recorded_as_a_gap(
+    gateway: FakeGateway,
+) -> None:
+    script = [snapshot(5), fill(6), fill(7), fill(10), fill(11)]
+    async with serve(ScriptedGateway([script]), "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            page = await drain(client, 0, 7)
+    kinds = [(e["type"], e.get("stream_seq"), e.get("missed")) for e in page["events"]]
+    assert kinds[1:] == [
+        ("orders.snapshot", 5, None),
+        ("order.fill", 6, None),
+        ("order.fill", 7, None),
+        ("stream.gap", None, 2),
+        ("order.fill", 10, None),
+        ("order.fill", 11, None),
+    ]
+
+
+@pytest.mark.parametrize("limit", [0, -1, 1001])
+async def test_get_events_refuses_a_limit_out_of_range(
+    gateway: FakeGateway, limit: int
+) -> None:
+    async with serve(ScriptedGateway([]), "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            is_error, text = await call(client, "get_events", limit=limit)
+            ok, _ = await call(client, "get_events", limit=1000)
+    assert is_error and "limit" in text
+    assert not ok
+
+
+async def test_a_lower_stream_seq_is_a_restart_not_a_gap(gateway: FakeGateway) -> None:
+    script = [snapshot(5), fill(6), fill(1), fill(2)]
+    async with serve(ScriptedGateway([script]), "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            page = await drain(client, 0, 5)
+    assert "stream.gap" not in [e["type"] for e in page["events"]]

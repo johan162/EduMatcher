@@ -69,6 +69,9 @@ class Session:
 
 
 _session: Session | None = None
+#: The last event cursor of an earlier session in this process: a new session's
+#: cursors continue from it, so a cursor kept across a reconnect hides nothing.
+_last_cursor = 0
 #: Test hook: an httpx transport used instead of the network.
 _transport: httpx.AsyncBaseTransport | None = None
 
@@ -167,7 +170,7 @@ async def connect(
         raise ToolError(f"Could not log on to {base_url}: {exc}") from exc
     events = None
     if stream:
-        events = EventStream(base_url, api_key)
+        events = EventStream(base_url, api_key, start=_last_cursor)
         events.start()
     _session = Session(rest, identity, events)
     return {"base_url": rest.base_url, "identity": identity, "streaming": stream}
@@ -176,12 +179,13 @@ async def connect(
 @server.tool(annotations=WRITE)
 async def disconnect() -> str:
     """Forget the API key and stop streaming."""
-    global _session
+    global _session, _last_cursor
     session, _session = _session, None
     if session is None:
         return "not connected"
     if session.stream is not None:
         await session.stream.close()
+        _last_cursor = session.stream.cursor
     await session.rest.aclose()
     return "disconnected"
 
@@ -621,12 +625,31 @@ async def get_events(
     """Buffered WebSocket events with cursor > since, oldest first.
 
     Pass the returned next_cursor as `since` on the next call to see only new
-    events. wait_seconds (max 60) long-polls until something arrives. feed
-    'private' = your acks/fills/cancels; 'market' = subscribed market data plus
+    events; cursors continue across connect/disconnect. limit is 1-1000.
+    wait_seconds (max 60) long-polls until something arrives. feed 'private' =
+    your own events (order.ack, order.fill, order.amended, order.cancelled,
+    combo/oco acks...); 'market' = subscribed market data plus
     session/circuit_breaker/news. `types` filters on the event type, e.g.
-    ["trade", "news", "session"]. Buffers are bounded; old events drop.
+    ["trade", "news", "session"].
+
+    Lost events are reported, never hidden:
+    - `dropped` names each feed whose bounded buffer (2000 events) evicted
+      events after `since`;
+    - a `stream.gap` event (`missed`: count) marks private events the gateway
+      dropped for a slow socket;
+    - after a WebSocket reconnect the private feed starts with an
+      `orders.snapshot`: your orders and positions as the engine holds them;
+    - `cursor_reset: true` means `since` came from an earlier server process,
+      so the events start again from the oldest buffered.
+    After a drop, a gap or a reset, rebuild your view with list_orders and
+    get_positions.
     """
+    if not 1 <= limit <= 1000:
+        raise ToolError(f"limit must be between 1 and 1000, not {limit}")
     stream = _require_stream()
+    cursor_reset = since > stream.cursor
+    if cursor_reset:
+        since = 0
     deadline = time.monotonic() + min(wait_seconds, 60.0)
     while True:
         seen = stream.cursor
@@ -638,7 +661,12 @@ async def get_events(
             break
         await stream.wait(seen, remaining)
     next_cursor = events[-1]["cursor"] if len(events) == limit else seen
-    return {"events": events, "next_cursor": max(next_cursor, since)}
+    return {
+        "events": events,
+        "next_cursor": max(next_cursor, since),
+        "dropped": stream.dropped(since, feed),
+        "cursor_reset": cursor_reset,
+    }
 
 
 @server.tool(annotations=READ)

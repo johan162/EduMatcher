@@ -21,7 +21,9 @@ public HTTP interface, so it does not import `edumatcher`.
   workflow.
 - **Live events:** with `connect(stream=True)` (the default), background
   readers on `/ws/private` and `/ws/market-data` buffer events. The agent
-  polls them with `get_events(since=cursor, wait_seconds=...)`.
+  polls them with `get_events(since=cursor, wait_seconds=...)`. Cursors
+  continue across reconnects, and lost events are reported (`dropped`,
+  `stream.gap`, `cursor_reset`) rather than hidden.
 
 ## Install
 

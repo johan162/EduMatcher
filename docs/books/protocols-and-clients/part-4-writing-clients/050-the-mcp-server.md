@@ -121,7 +121,9 @@ description gives the steps.
 
 With `connect(stream=True)`, the default, the server opens two WebSockets:
 `/api/v1/ws/private` for the agent's own order events (`order.ack`,
-`order.fill`, `order.cancel`, `order.reject`) and `/api/v1/ws/market-data`
+`order.fill`, `order.amended`, `order.cancelled` and the OCO and combo acks;
+a refused order is an `order.ack` with `accepted: false`) and
+`/api/v1/ws/market-data`
 for the session, circuit-breaker and news channels plus whatever
 `stream_subscribe` adds (`book`, `trades`, `depth`, `auction`, per symbol or
 for all). Each event gets a local `cursor`, and the agent polls:
@@ -131,11 +133,23 @@ get_events(since=0, wait_seconds=10)        -> events, next_cursor = 41
 get_events(since=41, wait_seconds=10)       -> only what arrived since
 ```
 
-`wait_seconds` (at most 60) waits until something arrives. The private and
-market buffers are separate, so a burst of market data cannot push out the
-agent's own fills, but each holds 2 000 events and drops the oldest when it
-is full. After a new `connect` the cursor starts again at 0, so start
-polling again with `since=0`.
+`wait_seconds` (at most 60) waits until something arrives, and `limit` is
+1 to 1 000. Cursors continue across `disconnect` and `connect`, so an agent
+can keep its cursor through a reconnect.
+
+The private and market buffers are separate, so a burst of market data
+cannot push out the agent's own fills, but each holds 2 000 events and drops
+the oldest when it is full. Lost events are reported, not hidden:
+
+| In the reply | Meaning |
+|---|---|
+| `dropped: ["private"]` | That feed's full buffer evicted events after `since` |
+| a `stream.gap` event with `missed: N` | The gateway dropped N private events for a slow socket (its `stream_seq` jumped) |
+| an `orders.snapshot` event | The private socket reconnected: the agent's orders and positions as the engine holds them |
+| `cursor_reset: true` | `since` came from an earlier server process; the events start again from the oldest kept |
+
+After any of these the agent rebuilds its view with `list_orders` and
+`get_positions`.
 
 
 ## What the server prevents
