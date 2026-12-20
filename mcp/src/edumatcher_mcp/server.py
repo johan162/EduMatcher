@@ -297,12 +297,15 @@ async def get_news(
     status: str | None = None,
     from_: str | None = None,
     to: str | None = None,
+    offset: int | None = None,
 ) -> Any:
     """Latest market news, newest first. `filter` narrows by symbol/sector/text;
-    `from_`/`to` are ISO timestamps or YYYY-MM-DD."""
+    `from_`/`to` are ISO timestamps or YYYY-MM-DD. Page with `offset`: the
+    number of headlines to skip (limit is 1-500 per page)."""
     return await _get(
         "/api/v1/news",
         limit=limit,
+        offset=offset,
         filter=filter,
         sentiment=sentiment,
         status=status,
@@ -369,9 +372,11 @@ async def get_index_history(
     from_: str | None = None,
     to: str | None = None,
     limit: int = 500,
+    after: str | None = None,
 ) -> Any:
     """Index levels: daily OHLC per index, or intraday levels for one index
     (index_id required; `bucket` downsamples). Index ids are in get_reference('indexes').
+    Paginate with `after` = previous next_cursor, keeping the same filters.
     """
     if interval == "daily":
         return await _get(
@@ -379,6 +384,7 @@ async def get_index_history(
             index_id=index_id,
             date=date,
             limit=limit,
+            after=after,
             **{"from": from_, "to": to},
         )
     if index_id is None:
@@ -389,6 +395,7 @@ async def get_index_history(
         interval=bucket,
         date=date,
         limit=limit,
+        after=after,
         **{"from": from_, "to": to},
     )
 

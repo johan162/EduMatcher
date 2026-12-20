@@ -734,3 +734,36 @@ async def test_a_disabled_gateway_is_retried_not_dropped(
                 await asyncio.sleep(0.02)
             gateway.disabled = False
     assert status["connected"] and fake.private_connections == 2
+
+
+# --- index history and news can be paged (WP-MCP06) --------------------------
+
+
+@pytest.mark.parametrize(
+    ("args", "path"),
+    [
+        ({}, "/api/v1/history/index-daily"),
+        (
+            {"index_id": "EDU50", "interval": "intraday"},
+            "/api/v1/history/index-snapshots",
+        ),
+    ],
+)
+async def test_index_history_passes_after(
+    gateway: FakeGateway, args: dict[str, Any], path: str
+) -> None:
+    async with Client(srv.server) as client:
+        await call(client, "connect", api_key=KEY, stream=False)
+        is_error, text = await call(client, "get_index_history", after="c-42", **args)
+    assert not is_error, text
+    request = gateway.requests[-1]
+    assert request.url.path == path
+    assert request.url.params["after"] == "c-42"
+
+
+async def test_news_passes_offset(gateway: FakeGateway) -> None:
+    async with Client(srv.server) as client:
+        await call(client, "connect", api_key=KEY, stream=False)
+        is_error, text = await call(client, "get_news", offset=50)
+    assert not is_error, text
+    assert gateway.requests[-1].url.params["offset"] == "50"

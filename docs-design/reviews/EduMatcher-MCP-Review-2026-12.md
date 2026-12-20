@@ -28,9 +28,9 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **In progress.** WP-MCP01, 07, 02, 03 and 04 committed; WP-MCP05 and
-a WP-MCP04 follow-up done 2026-12-20 (uncommitted; `mcp` tests 68 passed).
-Q1–Q3 taken as recommended. Open: WP-MCP06, WP-MCP08. Q1 and Q3
+Status: **In progress.** WP-MCP01–05 and 07 committed; WP-MCP06 done
+2026-12-20 (uncommitted; `mcp` tests 71 passed). Q1–Q3 taken as recommended.
+Open: WP-MCP08. Q1 and Q3
 taken as recommended; Q2 is needed before WP-MCP05.
 
 ---
@@ -71,7 +71,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 3 | WP-MCP03 | Combo tools and skills describe leg risk | C4 | — | 0.25 d | ☑ | 2026-12-20 |
 | 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☑ | 2026-12-20 |
 | 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☑ | 2026-12-20 |
-| 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☐ | |
+| 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☑ | 2026-12-20 |
 | 7 | WP-MCP07 | CI runs the MCP checks; the books describe the server | C8 | Q3 | 1 d | ☑ | 2026-12-20 |
 | 8 | WP-MCP08 | Annotations and the endpoint list tell the agent the truth | D2, D3 | — | 0.5 d | ☐ | |
 
@@ -627,6 +627,14 @@ key) to prove the key, and the session is marked `read_only` with identity
 **Change.** The two parameters and their docstring lines.
 
 **Exit criteria.** Tests 1–2 pass.
+
+**Outcome (2026-12-20).** `get_index_history` takes `after` and sends it on
+both endpoints; `get_news` takes `offset` ("Headlines to skip, newest first"
+in the spec). Both descriptions say how to page; the `market-analyst` skill's
+paging line now says news pages with `offset`. Tests
+`test_index_history_passes_after` (both endpoints) and
+`test_news_passes_offset` failed first (the parameter was not sent). 71
+passed; `make mcp-check` green.
 
 ### WP-MCP07: CI runs the MCP checks; the books describe the server (C8; after Q3)
 

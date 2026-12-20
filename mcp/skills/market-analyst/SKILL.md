@@ -73,7 +73,8 @@ the question is about one symbol.
 - News is simulated: items have a `kind`, `sentiment`, and may be rumours that
   are later confirmed or retracted. Report the status, not just the headline.
 - Paginated tools return `has_more` / `next_cursor`; pass `after=next_cursor`
-  if the answer needs more rows. Keep `limit` small for overview questions.
+  if the answer needs more rows (news pages with `offset`, the number of
+  headlines to skip). Keep `limit` small for overview questions.
 
 ## 4. "Which stocks moved most?" pattern
 
