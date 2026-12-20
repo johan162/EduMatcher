@@ -306,3 +306,73 @@ each step checked before the next.
   and miquiz docs published; the installer's tag lookup returns
   `miquiz-v0.4.2`. `develop` is one commit ahead of `main` until 1.0.0,
   as planned.
+
+## 5. WP-REL12: the rc2 soak — planned 2026-12-20 21:50
+
+The 1.0.0 release gate (R-D4). Not a soak of one change: it checks that
+the code released as 1.0.0rc2 behaves as wp27 (Midnight workplan §28,
+§29) did. Since wp27's commit `7f8ee9d75` the only change under `src/` is
+the PC6 snapshot fix (`audit/service/snapshot.py` pins the compressed part
+when the archiver compressed a listed plain part; `audit/archive.py`
+comment), committed in `47ee35996` and not on a soak path. So the run is
+compared with wp27 line by line.
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc2-rc2` from tag `v1.0.0rc2` (commit `18c2d58`), built 2026-12-20 08:34 by `tools/soak/build-image.sh rc2 v1.0.0rc2` (image id `431462d61f84`) |
+| Run | 2026-12-20 21:50 → 2026-12-21 04:50 CET (7 h, 300 traders, `EM_SPEED=24`); forensics until about 05:40. Run root `~/soaks/rc2-runs`, timer `edumatcher-rc2-soak` |
+| Phases | Start minute :50, as wp25–wp27: continuous trading :51:39–:07:54 of each hour; 23:51:39–00:07:54 crosses midnight |
+| Kill | `pm-engine` SIGTERM, `long`, requested 2026-12-21 00:02: down ~60 s inside the session that began before midnight (the X62 case), two minutes after pm-audit closes 2026-12-20 and archives it. The only kill: the gate asks for an engine kill, and the market-sim criteria of §22 are left out. wp27 killed `pm-alf-gwy`, wp25 and wp26 `pm-market-sim` |
+| Audit watcher | `~/soaks/rc2-watch/auditwatch.py` (wp27's) samples `audit/` every second and the footprint every 30 s into `~/soaks/rc2-watch/rc2-audit-*.csv`, timer `edumatcher-rc2-watch` from 21:50:30 for 7 h 10 min |
+| Host | Idle (load 0.3), 603 GB free. Before the start: full suite on this tree (code as rc2) 2026-12-20 09:00: 17 822 passed, 2 skipped, coverage 92.67 %; `mkdocs build --strict` clean; Quick Start on the TestPyPI package passed (below). Nothing on the host from 21:50 until the forensics end |
+
+**Pass criteria.** As §28 of the Midnight workplan with the two
+corrections of its §29.1, compared with wp27:
+
+- Forensics **53 PASS + 6 INFO** with 2 engine starts; A5 reads the day
+  archive of 2026-12-20 and the compressed parts of 2026-12-21.
+- Engine restart: H6 `down_s` ≥ 55 s, `missing` empty; 0 `MAX_ERRORS`;
+  every AI gateway holding orders KILLs within 2 s of its first logon
+  (wp27 max 0.55 s); 300 SHUTDOWN checkpoints at the kill and 300 at the
+  stop; pm-scheduler one "engine restarted; bringing it from CLOSED".
+- STOP_LIMIT collar refusals ≤ 3 % of stop-limits sent (wp27 1.82 %).
+- Audit parts:
+  - at most one plain part in every footprint sample (two while one is
+    being compressed);
+  - each plain part gone within 30 s, except the part closed at midnight,
+    which `archive_day` reads plain (`audit/archive.py`);
+  - `audit.parts_compressed` = parts closed less one per day archived;
+  - `audit.archive_errors` 0; `audit.archives` 1 (2026-12-20) with its
+    `manifest.jsonl` entry; `pm-audit-cli --log-file … verify` passes after
+    the stop;
+  - disk use ≤ compressed parts + `audit.log` + two plain parts in every
+    sample, except during the midnight merge, where it stays within the
+    free-space rule of the operator book's "Day parts and archives".
+- Latency no worse than wp27 beyond its run-to-run spread against wp26:
+  `engine.handle_us_p99`, `engine.queue_ms_p99`, the recorder lags
+  (`audit`, `stats`, `clearing`, `swarm.feed_lag_ms`) and
+  `gwy.order_ack_ms_p99`.
+- No new WARNING template against wp27 that the analysis does not explain.
+
+The other gate items of WP-REL12:
+
+- **Docs and PDFs.** `mkghrelease.sh` built and uploaded every book bundle
+  for rc2 without error (19 assets on the GitHub release). Before the soak,
+  `poetry run mkdocs build --strict` on the rc2 tree.
+- **Quick Start on the TestPyPI package**: passed 2026-12-20 08:40–08:43.
+  The `edumatcher-1.0.0rc2` wheel was downloaded from TestPyPI alone
+  (`--no-deps`, so no dependency could come from TestPyPI) and installed with
+  `pipx install --python 3.14` into a scratch `PIPX_HOME`, dependencies from
+  PyPI; 54 commands, `pm-engine --version` 1.0.0rc2. Its files are identical
+  to the GitHub release wheel's; only `WHEEL` and `METADATA` differ (CI
+  builds with poetry-core 2.5.0, which adds a Python 3.15 classifier; the
+  local build used 2.3.0). Chapter 020's Python route: `pm-setup` (s10-basic,
+  10 symbols, output as in the book), `pm-opctl-cli start` (15 processes
+  running). Chapter 030 steps 1–11 with two `pm-alf-console` sessions on a
+  pty: every ACK, FILL, CANCELLED and AMENDED line, the `SYMBOLS`, `POS` and
+  `ORDERS` tables and `pm-clearing-cli pnl` as in the book (TRADER01
+  +200.00 realized, then long 100 at 151.00). Removal as in the book.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rc2-runs
+--previous ~/soaks/wp27-runs`, then the soak skill's steps and the audit
+criteria from the watcher's CSVs and `metrics.db`.
