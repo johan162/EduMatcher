@@ -28,9 +28,9 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **In progress.** WP-MCP01 done 2026-12-20 (uncommitted; `mcp` tests
-50 passed). Q1 taken as recommended; Q2 and Q3 are needed before WP-MCP05
-and WP-MCP07.
+Status: **In progress.** WP-MCP01 and WP-MCP07 done 2026-12-20
+(uncommitted; `make mcp-check` green, `mcp` tests 50 passed). Q1 and Q3
+taken as recommended; Q2 is needed before WP-MCP05.
 
 ---
 
@@ -71,7 +71,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☐ | |
 | 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☐ | |
 | 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☐ | |
-| 7 | WP-MCP07 | CI runs the MCP checks; the books describe the server | C8 | Q3 | 1 d | ☐ | |
+| 7 | WP-MCP07 | CI runs the MCP checks; the books describe the server | C8 | Q3 | 1 d | ☑ | 2026-12-20 |
 | 8 | WP-MCP08 | Annotations and the endpoint list tell the agent the truth | D2, D3 | — | 0.5 d | ☐ | |
 
 Suggested order: **WP-MCP01 → WP-MCP07 → WP-MCP02 → WP-MCP03 → WP-MCP04 →
@@ -360,7 +360,9 @@ buffer size, not by the session length.
 
 ## 7. Decisions
 
-Q1 taken as recommended (2026-12-20, with the start of WP-MCP01).
+Q1 taken as recommended (2026-12-20, with the start of WP-MCP01). Q3 taken as
+recommended (2026-12-20): the package stays in the repository, with CI and a
+book chapter; PyPI later.
 
 | # | Question | Recommendation |
 |---|---|---|
@@ -513,6 +515,40 @@ the safety notes of H1 and C4).
 
 **Exit criteria.** The job is green on `develop` and red on the drift
 branch; the chapter builds under `mkdocs build --strict`.
+
+**Outcome (2026-12-20).** Q3(a).
+- `mcp/pyproject.toml`: the dev group gains mypy, pyright, black and flake8,
+  which its own `[tool.mypy]`/`[tool.pyright]` sections already configured.
+- Root `Makefile`: `mcp-check` creates `mcp/.venv` (stamp
+  `mcp/.venv/.installed`, rebuilt when `mcp/pyproject.toml` changes) and runs
+  pytest, `sync_catalog.py --check`, mypy, pyright, black and flake8 (the root
+  `.flake8`); `mcp-catalog-check` (standard library only) joins `_check`;
+  `make openapi` also regenerates the catalogue. The first `mcp-check`
+  returned **0 on a drifted catalogue**: the Makefile uses `.ONESHELL`
+  without `-e`, so only the last line's status counted. The recipe now starts
+  with `set -e` (the global shell flags are unchanged). With a deliberately
+  edited `catalog.json`: `mcp-check` exit 2, `mcp-catalog-check` exit 2;
+  restored: both 0.
+- CI (`ci.yml`): the `code-check` job gains the catalogue drift step; a new
+  `mcp` job runs the same six checks with `actions/setup-python` and pip
+  (the root Makefile needs Poetry at parse time, `Makefile:37-40`, so the job
+  lists the steps instead of calling `make`). The YAML parses; the job's
+  first run is on GitHub (no `actionlint` here).
+- Book: new chapter *Protocols and Clients* Part IV
+  `050-the-mcp-server.md` (what it is, install, client configuration, which
+  key, the tools, live events, what the server prevents, skills, keeping the
+  catalogue current), in `book.toml`, the generated nav and the book's
+  "How to use this book" table. It states today's behaviour of C1 ("after a
+  new `connect`, poll again with `since=0`") and C6 (read-only keys are
+  refused); WP-MCP02 and WP-MCP05 must update those two passages.
+  `mkdocs build --strict` clean, nav check clean.
+- Root checks: lint, mypy, pyright, msgen, dbdocs, openapi and the new
+  catalogue check pass; `make openapi` leaves no diff. `black --check` fails
+  on five files this WP does not touch (`audit/service/claims.py`,
+  `audit/service/debrief.py`, three tests) with Black's own "produced
+  different code on the second pass" error: the root venv has Black 26.12.0,
+  installed by Poetry at 08:22 today, while `poetry.lock` pins 26.10.1. Not
+  changed here.
 
 ### WP-MCP08: Annotations and the endpoint list tell the agent the truth (D2, D3)
 

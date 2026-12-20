@@ -239,6 +239,7 @@ nav:
       - "Drop-Copy Spy (`pm-dc-spy`)": books/protocols-and-clients/part-4-writing-clients/040-the-spy-tools.md
       - "CALF Protocol Spy (`pm-calf-spy`)": books/protocols-and-clients/part-4-writing-clients/040-the-spy-tools-calf.md
       - "RALF Protocol Spy (`pm-ralf-spy`)": books/protocols-and-clients/part-4-writing-clients/040-the-spy-tools-ralf.md
+      - "The MCP Server: AI Agents as Clients": books/protocols-and-clients/part-4-writing-clients/050-the-mcp-server.md
     - "Part V: Message reference":
       - "Message Reference": books/protocols-and-clients/part-5-message-reference/010-message-reference.md
   - "Architecture and Developer Guide":

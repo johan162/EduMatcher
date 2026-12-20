@@ -18,7 +18,7 @@ gateway behaves, every message, and how to write and test a client.
 | **I. Choosing and connecting** | Which protocol fits which purpose, and how they compare |
 | **II. Specifications** | The normative reference for ALF, BALF, CALF, RALF, LALF and the REST and WebSocket API |
 | **III. Session behavior** | How the market-data and drop-copy feeds behave over time: snapshots, sequence numbers, gaps and replay |
-| **IV. Writing clients** | Example client libraries in Python and C, and the spy tools that show you exactly what a gateway sends |
+| **IV. Writing clients** | Example client libraries in Python and C, the spy tools that show you exactly what a gateway sends, and the MCP server that makes an AI agent a REST client |
 | **V. Message reference** | Every internal message and field, generated from the message specifications |
 
 ## Where to start

@@ -13,7 +13,14 @@ dependencies = [
 edumatcher-mcp = "edumatcher_mcp.server:main"
 
 [dependency-groups]
-dev = ["pytest>=9", "pytest-asyncio>=1.0"]
+dev = [
+    "pytest>=9",
+    "pytest-asyncio>=1.0",
+    "mypy>=1.18",
+    "pyright>=1.1.400",
+    "black>=25",
+    "flake8>=7",
+]
 
 [build-system]
 requires = ["poetry-core>=2.0"]

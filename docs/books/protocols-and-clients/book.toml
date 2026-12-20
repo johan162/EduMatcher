@@ -39,6 +39,7 @@ files = [
   "040-the-spy-tools.md",
   "040-the-spy-tools-calf.md",
   "040-the-spy-tools-ralf.md",
+  "050-the-mcp-server.md",
 ]
 
 [[parts]]
