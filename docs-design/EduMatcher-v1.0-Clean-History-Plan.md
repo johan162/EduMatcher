@@ -239,8 +239,9 @@ gh release list --limit 500 --json tagName,name,isPrerelease,publishedAt \
 #    both lists off the machine.
 git clone -q --mirror ~/edumatcher-pre-1.0.bundle /tmp/restore-test
 for b in develop main gh-pages; do
-  grep -q "^$(git -C /tmp/restore-test rev-parse refs/remotes/origin/$b)	refs/heads/$b$" \
-    ~/edumatcher-pre-1.0-remote-refs.txt && echo "$b ok" || echo "$b MISSING"
+  want=$(awk -v r="refs/heads/$b" '$2 == r { print $1 }' ~/edumatcher-pre-1.0-remote-refs.txt)
+  [ "$(git -C /tmp/restore-test rev-parse refs/remotes/origin/$b)" = "$want" ] \
+    && echo "$b ok" || echo "$b MISSING"
 done
 git -C /tmp/restore-test tag | wc -l     # 204 on 2026-12-19
 rm -rf /tmp/restore-test
