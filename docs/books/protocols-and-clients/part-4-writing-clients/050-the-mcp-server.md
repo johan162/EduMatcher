@@ -111,7 +111,8 @@ fields an order type needs and what a reply means. Two rules matter most:
   AON only guards the entry: one leg can fill later while another does not.
   See [Known Limitations](../../reference-manual/90-backmatter/020-known-limitations.md).
 
-`call_api` reaches the endpoints that `list_endpoints` lists: clearing,
+`call_api` reaches the endpoints that `list_endpoints` lists, each with its
+parameters and request-body fields: clearing,
 audit, history and the rest of the trading and market API. Most audit reads
 need a `snapshot_id` from `POST /api/v1/audit/snapshots`; the tool
 description gives the steps.

@@ -46,12 +46,44 @@ def area_of(path: str) -> str | None:
     return None
 
 
-def _schema_type(schema: dict[str, Any]) -> str:
+def _schema_type(schema: dict[str, Any], spec: dict[str, Any]) -> str:
+    """A short type: `string`, `integer|null`, `enum(BUY,SELL)`,
+    `array[ComboLegRequest]`. A reference to an enum is resolved to its values;
+    a reference to an object keeps its name."""
     if "anyOf" in schema:
-        return "|".join(_schema_type(s) for s in schema["anyOf"])
+        return "|".join(_schema_type(s, spec) for s in schema["anyOf"])
+    if "$ref" in schema:
+        name = schema["$ref"].rsplit("/", 1)[-1]
+        target = spec["components"]["schemas"].get(name, {})
+        return _schema_type(target, spec) if "enum" in target else name
     if "enum" in schema:
         return "enum(" + ",".join(map(str, schema["enum"])) + ")"
-    return str(schema.get("type") or schema.get("$ref", "").rsplit("/", 1)[-1])
+    if schema.get("type") == "array" and "items" in schema:
+        return f"array[{_schema_type(schema['items'], spec)}]"
+    return str(schema.get("type", ""))
+
+
+def _first_line(text: str | None) -> str:
+    return (text or "").split("\n")[0]
+
+
+def _body(schema: dict[str, Any], spec: dict[str, Any]) -> dict[str, Any]:
+    """The request body: its schema name and its fields, one level deep."""
+    name = schema.get("$ref", "").rsplit("/", 1)[-1]
+    target = spec["components"]["schemas"].get(name, schema)
+    required = set(target.get("required", []))
+    return {
+        "schema": name,
+        "fields": [
+            {
+                "name": field,
+                "type": _schema_type(prop, spec),
+                "required": field in required,
+                "description": _first_line(prop.get("description")),
+            }
+            for field, prop in target.get("properties", {}).items()
+        ],
+    }
 
 
 def build(spec: dict[str, Any]) -> list[dict[str, Any]]:
@@ -66,13 +98,13 @@ def build(spec: dict[str, Any]) -> list[dict[str, Any]]:
                     "name": p["name"],
                     "in": p["in"],
                     "required": p.get("required", False),
-                    "type": _schema_type(p.get("schema", {})),
-                    "description": (p.get("description") or "").split("\n")[0],
+                    "type": _schema_type(p.get("schema", {}), spec),
+                    "description": _first_line(p.get("description")),
                 }
                 for p in op.get("parameters", [])
                 if p["in"] in ("path", "query")
             ]
-            entry = {
+            entry: dict[str, Any] = {
                 "area": area,
                 "method": method.upper(),
                 "path": path,
@@ -81,7 +113,7 @@ def build(spec: dict[str, Any]) -> list[dict[str, Any]]:
             }
             body = op.get("requestBody", {}).get("content", {}).get("application/json")
             if body:
-                entry["body"] = body["schema"].get("$ref", "").rsplit("/", 1)[-1]
+                entry["body"] = _body(body["schema"], spec)
             out.append(entry)
     return out
 

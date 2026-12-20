@@ -28,9 +28,11 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **In progress.** WP-MCP01–05 and 07 committed; WP-MCP06 done
-2026-12-20 (uncommitted; `mcp` tests 71 passed). Q1–Q3 taken as recommended.
-Open: WP-MCP08. Q1 and Q3
+Status: **Done, uncommitted** (2026-12-20). WP-MCP01–07 committed; WP-MCP08
+done, uncommitted. Q1–Q3 taken as recommended. `make mcp-check` green with 74
+tests (5 before the review). Beyond the plan: the gateway's own combo texts
+(WP-MCP03), a feed counts as connected only after `authenticated` (WP-MCP04),
+and the WP-MCP04 follow-up found in WP-MCP05. Q1 and Q3
 taken as recommended; Q2 is needed before WP-MCP05.
 
 ---
@@ -73,7 +75,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☑ | 2026-12-20 |
 | 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☑ | 2026-12-20 |
 | 7 | WP-MCP07 | CI runs the MCP checks; the books describe the server | C8 | Q3 | 1 d | ☑ | 2026-12-20 |
-| 8 | WP-MCP08 | Annotations and the endpoint list tell the agent the truth | D2, D3 | — | 0.5 d | ☐ | |
+| 8 | WP-MCP08 | Annotations and the endpoint list tell the agent the truth | D2, D3 | — | 0.5 d | ☑ | 2026-12-20 |
 
 Suggested order: **WP-MCP01 → WP-MCP07 → WP-MCP02 → WP-MCP03 → WP-MCP04 →
 WP-MCP05 → WP-MCP06 → WP-MCP08.** WP-MCP01 first: it closes the only path
@@ -700,6 +702,20 @@ level (field name, type, required) into the catalogue.
 
 **Exit criteria.** Tests 1–2 pass; `sync_catalog.py --check` green after
 regeneration.
+
+**Outcome (2026-12-20).** `call_api` is annotated `DESTRUCTIVE`.
+`sync_catalog.py` now writes each request body as `{"schema", "fields"}`,
+one level deep: per field its name, type, required flag and the first line
+of its description. Types resolve a reference to an enum into its values
+(`side: enum(BUY,SELL)`), keep an object reference's name, and name array
+items (`legs: array[ComboLegRequest]`); the same rule applies to query
+parameters, so one parameter type became `array[string]|null` instead of
+`array|null`. The catalogue grew from 2 468 to about 2 900 lines (70 kB).
+Texts: the `list_endpoints` description, the README's catalogue section and
+the chapter. Tests: `test_call_api_is_marked_destructive`,
+`test_list_endpoints_shows_request_body_fields` and
+`test_list_endpoints_names_nested_array_items` failed first. 74 passed;
+`make mcp-check`, `make mcp-catalog-check` and `mkdocs build --strict` clean.
 
 ---
 

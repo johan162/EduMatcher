@@ -748,7 +748,9 @@ async def list_endpoints(
     area: Literal["trading", "market", "clearing", "audit"] | None = None,
     search: str | None = None,
 ) -> Any:
-    """Discover REST endpoints callable through call_api, with their parameters.
+    """Discover REST endpoints callable through call_api, with their parameters
+    and request-body fields (name, type, required; a nested object is named by
+    its schema, e.g. legs: array[ComboLegRequest]).
     Areas: trading, market (reference, history, news), clearing and audit.
     Clearing: a trader key sees its own positions, exposure, trades, balances,
     settlements and daily P&L; summary, participants, symbols, flows,
@@ -762,7 +764,7 @@ async def list_endpoints(
     return {"count": len(found), "endpoints": found}
 
 
-@server.tool(annotations=WRITE)
+@server.tool(annotations=DESTRUCTIVE)  # it can DELETE orders and mass-cancel
 async def call_api(
     method: Literal["GET", "POST", "PATCH", "DELETE"],
     path: str,

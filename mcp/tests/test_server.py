@@ -767,3 +767,38 @@ async def test_news_passes_offset(gateway: FakeGateway) -> None:
         is_error, text = await call(client, "get_news", offset=50)
     assert not is_error, text
     assert gateway.requests[-1].url.params["offset"] == "50"
+
+
+# --- annotations and body fields (WP-MCP08) ----------------------------------
+
+
+async def test_call_api_is_marked_destructive() -> None:
+    async with Client(srv.server) as client:
+        tools = {t.name: t for t in (await client.list_tools()).tools}
+    annotations = tools["call_api"].annotations
+    assert annotations is not None and annotations.destructive_hint is True
+
+
+async def test_list_endpoints_shows_request_body_fields() -> None:
+    async with Client(srv.server) as client:
+        _, found = await call(client, "list_endpoints", search="orders")
+    entry = next(
+        e
+        for e in found["endpoints"]
+        if e["method"] == "POST" and e["path"] == "/api/v1/orders"
+    )
+    fields = {f["name"]: f for f in entry["body"]["fields"]}
+    assert entry["body"]["schema"] == "OrderRequest"
+    assert fields["symbol"]["required"] is True
+    assert fields["symbol"]["type"] == "string"
+    assert fields["side"]["type"] == "enum(BUY,SELL)"
+    assert fields["price"]["required"] is False
+    assert fields["quantity"]["description"]
+
+
+async def test_list_endpoints_names_nested_array_items() -> None:
+    async with Client(srv.server) as client:
+        _, found = await call(client, "list_endpoints", search="combo")
+    entry = next(e for e in found["endpoints"] if e["method"] == "POST")
+    fields = {f["name"]: f for f in entry["body"]["fields"]}
+    assert fields["legs"]["type"] == "array[ComboLegRequest]"

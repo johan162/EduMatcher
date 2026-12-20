@@ -94,7 +94,8 @@ for skills, e.g. `~/.copilot/skills/` (GitHub Copilot), `~/.claude/skills/`
 
 ## Endpoint catalogue
 
-`src/edumatcher_mcp/catalog.json` lists the endpoints any tool may reach. It
+`src/edumatcher_mcp/catalog.json` lists the endpoints any tool may reach, with
+their parameters and request-body fields. It
 is generated from the gateway's spec and must be regenerated when the REST
 contract changes (after `make openapi` in the repository root):
 
