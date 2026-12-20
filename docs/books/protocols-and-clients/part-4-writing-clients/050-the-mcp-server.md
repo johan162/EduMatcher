@@ -151,6 +151,12 @@ the oldest when it is full. Lost events are reported, not hidden:
 After any of these the agent rebuilds its view with `list_orders` and
 `get_positions`.
 
+`stream_status` shows each feed's state. A feed whose API key the gateway
+refuses stays down. When the gateway refuses the socket for another reason,
+for example because the engine refused the logon, `error` quotes that reason
+and the server keeps retrying, with a backoff of up to 10 s, as it does after
+a network error.
+
 
 ## What the server prevents
 

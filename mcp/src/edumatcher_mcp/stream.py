@@ -20,6 +20,7 @@ import json
 import logging
 import time
 from collections import deque
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from websockets.asyncio.client import ClientConnection, connect
@@ -48,9 +49,21 @@ def event_symbol(event: dict[str, Any]) -> str | None:
 
 class EventStream:
     def __init__(
-        self, base_url: str, api_key: str, capacity: int = 2000, start: int = 0
+        self,
+        base_url: str,
+        api_key: str,
+        capacity: int = 2000,
+        start: int = 0,
+        key_valid: Callable[[], Awaitable[bool]] | None = None,
     ) -> None:
+        """*key_valid* answers whether the gateway still accepts the API key.
+
+        The gateway closes a socket with 1008 both for an unknown key and when
+        the engine refuses a valid key's logon, which can clear; the probe
+        tells them apart. Without one, every 1008 stops the feed.
+        """
         self._ws_base = "ws" + base_url.rstrip("/").removeprefix("http")
+        self._key_valid = key_valid
         self._api_key = api_key
         self._buffers: dict[str, deque[dict[str, Any]]] = {
             feed: deque(maxlen=capacity) for feed in FEEDS
@@ -116,21 +129,31 @@ class EventStream:
     async def _run(self, feed: str) -> None:
         delay = 1.0
         while True:
+            refusal: str | None = None
             try:
                 async with connect(self._ws_base + FEEDS[feed]) as ws:
                     await ws.send(json.dumps({"api_key": self._api_key}))
-                    self._sockets[feed] = ws
-                    if feed == "market" and self._subscriptions:
-                        await ws.send(
-                            json.dumps(self._control("subscribe", self._subscriptions))
-                        )
                     last_seq: int | None = None
                     async for raw in ws:
-                        delay = 1.0
-                        self._errors[feed] = None
                         event = json.loads(raw)
                         if not isinstance(event, dict):
                             continue
+                        if event.get("type") == "error":
+                            data = event.get("data")
+                            if isinstance(data, dict) and data.get("message"):
+                                refusal = str(data["message"])
+                        elif event.get("type") == "authenticated":
+                            # Connected only once the gateway accepted the key;
+                            # subscriptions made meanwhile are in the set.
+                            delay = 1.0
+                            self._errors[feed] = None
+                            self._sockets[feed] = ws
+                            if feed == "market" and self._subscriptions:
+                                await ws.send(
+                                    json.dumps(
+                                        self._control("subscribe", self._subscriptions)
+                                    )
+                                )
                         if feed == "private":
                             last_seq = await self._record_private(event, last_seq)
                         else:
@@ -139,12 +162,14 @@ class EventStream:
                 raise
             except ConnectionClosed as exc:
                 if exc.rcvd is not None and exc.rcvd.code == 1008:
-                    self._errors[feed] = (
-                        "rejected by gateway (bad API key or not authorised)"
-                    )
+                    reason = refusal or "closed with 1008 (policy violation)"
                     self._sockets[feed] = None
-                    return
-                self._errors[feed] = f"connection closed: {exc}"
+                    if self._key_valid is None or not await self._key_valid():
+                        self._errors[feed] = f"API key refused by the gateway: {reason}"
+                        return
+                    self._errors[feed] = f"refused by the gateway: {reason}; retrying"
+                else:
+                    self._errors[feed] = f"connection closed: {exc}"
             except Exception as exc:  # network errors: keep retrying
                 self._errors[feed] = f"{type(exc).__name__}: {exc}"
             self._sockets[feed] = None

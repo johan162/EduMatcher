@@ -27,10 +27,16 @@ class FakeGateway:
 
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
+        #: When set, the key is refused from then on (as after a key rotation).
+        self.revoked = False
+        #: When set, every request fails as if the gateway were unreachable.
+        self.down = False
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
-        if request.headers.get("Authorization") != f"Bearer {KEY}":
+        if self.down:
+            raise httpx.ConnectError("connection refused", request=request)
+        if self.revoked or request.headers.get("Authorization") != f"Bearer {KEY}":
             return httpx.Response(401, json={"detail": "invalid API key"})
         if request.url.path == "/api/v1/status":
             return httpx.Response(200, json={"gateway_id": "T01", "role": "trader"})
@@ -551,3 +557,99 @@ def test_the_order_ops_skill_describes_leg_risk() -> None:
     assert "leg risk" in text
     assert "Either every leg fills or none does" not in text
     assert "atomically" not in text
+
+
+# --- a feed stops only on a refused key (WP-MCP04) ---------------------------
+
+
+class RefusingGateway:
+    """Private socket: the first *refusals* connections are refused with 1008.
+
+    A refusal sends the gateway's error frame first, as `pm-api-gwy` does when
+    the engine refuses the logon (`routers/ws.py`). Later connections are
+    accepted and stay open.
+    """
+
+    def __init__(self, refusals: int, reason: str = "engine refused") -> None:
+        self.refusals = refusals
+        self.reason = reason
+        self.private_connections = 0
+
+    async def __call__(self, ws: ServerConnection) -> None:
+        assert ws.request is not None
+        with contextlib.suppress(ConnectionClosed):
+            json.loads(await ws.recv())
+            if ws.request.path.endswith("/private"):
+                self.private_connections += 1
+                if self.private_connections <= self.refusals:
+                    await ws.send(
+                        json.dumps({"type": "error", "data": {"message": self.reason}})
+                    )
+                    await ws.close(1008)
+                    return
+            await ws.send(json.dumps({"type": "authenticated"}))
+            await ws.wait_closed()
+
+
+async def private_status(client: Client) -> dict[str, Any]:
+    _, status = await call(client, "stream_status")
+    return dict(status["feeds"]["private"])
+
+
+async def test_an_engine_refusal_is_retried_and_reported(
+    gateway: FakeGateway,
+) -> None:
+    fake = RefusingGateway(refusals=1)
+    async with serve(fake, "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            seen_reason = False
+            status: dict[str, Any] = {}
+            for _ in range(200):
+                status = await private_status(client)
+                seen_reason |= "engine refused" in str(status["error"])
+                if status["connected"]:
+                    break
+                await asyncio.sleep(0.02)
+    assert seen_reason
+    assert status["connected"] and fake.private_connections == 2
+
+
+async def test_a_refused_key_stops_the_feed(gateway: FakeGateway) -> None:
+    fake = RefusingGateway(refusals=100, reason="unknown API key")
+    gateway.revoked = True  # the REST probe now answers 401
+    async with serve(fake, "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            gateway.revoked = False
+            await call(client, "connect", api_key=KEY, base_url=url)
+            gateway.revoked = True
+            for _ in range(100):
+                status = await private_status(client)
+                if status["error"]:
+                    break
+                await asyncio.sleep(0.02)
+            await asyncio.sleep(1.5)  # longer than the first backoff
+            status = await private_status(client)
+    assert "API key refused" in str(status["error"])
+    assert not status["connected"] and fake.private_connections == 1
+
+
+async def test_an_unreachable_probe_keeps_the_feed_retrying(
+    gateway: FakeGateway,
+) -> None:
+    fake = RefusingGateway(refusals=1)
+    async with serve(fake, "127.0.0.1", 0) as ws_server:
+        url = f"http://127.0.0.1:{ws_server.sockets[0].getsockname()[1]}"
+        async with Client(srv.server) as client:
+            await call(client, "connect", api_key=KEY, base_url=url)
+            gateway.down = True
+            status: dict[str, Any] = {}
+            for _ in range(200):
+                status = await private_status(client)
+                if status["connected"]:
+                    break
+                await asyncio.sleep(0.02)
+            gateway.down = False
+    assert status["connected"] and fake.private_connections == 2

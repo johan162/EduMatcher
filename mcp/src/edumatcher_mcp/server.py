@@ -170,7 +170,19 @@ async def connect(
         raise ToolError(f"Could not log on to {base_url}: {exc}") from exc
     events = None
     if stream:
-        events = EventStream(base_url, api_key, start=_last_cursor)
+
+        async def key_valid() -> bool:
+            # The WebSocket says 1008 for an unknown key and for an engine
+            # refusal alike; only REST tells a refused key (401/403) apart.
+            try:
+                await rest.get("/api/v1/status")
+            except ApiError as exc:
+                return exc.status not in (401, 403)
+            except httpx.HTTPError:
+                return True
+            return True
+
+        events = EventStream(base_url, api_key, start=_last_cursor, key_valid=key_valid)
         events.start()
     _session = Session(rest, identity, events)
     return {"base_url": rest.base_url, "identity": identity, "streaming": stream}
@@ -679,7 +691,12 @@ async def get_events(
 
 @server.tool(annotations=READ)
 async def stream_status() -> Any:
-    """WebSocket connection state, buffer sizes and active subscriptions."""
+    """WebSocket connection state, buffer sizes and active subscriptions.
+
+    A feed is `connected` once the gateway accepted the key. `error` says why
+    it is not: a feed whose API key the gateway refuses stays down; any other
+    refusal (the gateway's reason is quoted) or network error is retried with
+    a backoff of up to 10 s."""
     return _require_stream().status()
 
 

@@ -28,9 +28,8 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **In progress.** WP-MCP01, WP-MCP07 and WP-MCP02 committed;
-WP-MCP03 done 2026-12-20 (uncommitted; `mcp` tests 60 passed, root suite
-17 823 passed). Q1 and Q3
+Status: **In progress.** WP-MCP01, 07, 02 and 03 committed; WP-MCP04 done
+2026-12-20 (uncommitted; `mcp` tests 63 passed). Q1 and Q3
 taken as recommended; Q2 is needed before WP-MCP05.
 
 ---
@@ -69,7 +68,7 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 1 | WP-MCP01 | A tool can only reach its own endpoint | H1, D1 | Q1 | 0.5 d | ☑ | 2026-12-20 |
 | 2 | WP-MCP02 | `get_events` reports resets, drops and gaps instead of hiding events | C1, C2, C3 | — | 1 d | ☑ | 2026-12-20 |
 | 3 | WP-MCP03 | Combo tools and skills describe leg risk | C4 | — | 0.25 d | ☑ | 2026-12-20 |
-| 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☐ | |
+| 4 | WP-MCP04 | A feed stops only on a refused key | C5 | — | 0.5 d | ☑ | 2026-12-20 |
 | 5 | WP-MCP05 | Read-only keys can connect | C6 | Q2 | 0.5 d | ☐ | |
 | 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☐ | |
 | 7 | WP-MCP07 | CI runs the MCP checks; the books describe the server | C8 | Q3 | 1 d | ☑ | 2026-12-20 |
@@ -537,6 +536,31 @@ filled, and that fill is a real position.
 key with the REST client; stop only on 401/403.
 
 **Exit criteria.** Tests 1–2 pass.
+
+**Outcome (2026-12-20).** `EventStream` takes a `key_valid` probe;
+`connect` builds it on the session's REST client (`GET /api/v1/status`: a
+401 or 403 means the key is refused, any other error, network errors
+included, means try again). `_run` remembers the last `error` frame's
+message. On a 1008 close the feed stops only when the probe says the key is
+refused ("API key refused by the gateway: <reason>"); otherwise
+`stream_status` shows "refused by the gateway: <reason>; retrying" and the
+feed retries with the backoff.
+- Found on the way: a feed counted as `connected` from the moment the socket
+  opened, before the gateway accepted the key, so a refused connection
+  showed `connected: true` for a moment; and a `stream_subscribe` arriving
+  between open and authentication was recorded but never sent. Both sockets
+  answer a good key with an `authenticated` frame first (`routers/ws.py`), so
+  a feed now counts as connected, resets its backoff and (market) re-sends
+  its subscriptions on that frame.
+- Texts: the `stream_status` description and the chapter's live-events
+  section say what `error` means and which refusals are retried.
+- Tests: `RefusingGateway` refuses the first N private connections with the
+  gateway's error frame and 1008. `test_an_engine_refusal_is_retried_and_reported`
+  (the feed stopped for good first) and `test_a_refused_key_stops_the_feed`
+  (wrong message first) failed first; `test_an_unreachable_probe_keeps_the_feed_retrying`
+  is the boundary case (the REST probe raises `ConnectError`). The existing
+  resubscription test passes unchanged. 63 passed, three runs in a row;
+  `make mcp-check` green; `mkdocs build --strict` clean.
 
 ### WP-MCP05: Read-only keys can connect (C6; after Q2)
 
