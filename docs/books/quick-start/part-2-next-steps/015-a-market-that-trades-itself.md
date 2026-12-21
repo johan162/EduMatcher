@@ -43,6 +43,12 @@ form their own (imperfect) view of that value and trade on it, and
 
 ## Step 1: Stop the exchange and install the simulation
 
+If your home directory is on btrfs (the default on Fedora and openSUSE), run
+`mkdir -p ~/.edumatcher-sim/data && chattr +C ~/.edumatcher-sim/data` first:
+the simulation writes its databases all day, and on btrfs's copy-on-write
+they slow down as they grow (see [The filesystem under the data
+directory](../../operator-setup/part-1-install-and-deploy/010-installation.md#the-filesystem-under-the-data-directory)).
+
 ```bash
 cd ~/.edumatcher
 ./edumatcher.sh stop

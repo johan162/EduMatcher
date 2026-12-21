@@ -18,6 +18,7 @@ import contextlib
 import logging
 import os
 import re
+import threading
 import time
 from collections.abc import Callable
 from datetime import datetime, timezone, tzinfo
@@ -84,6 +85,7 @@ class AuditFile:
     """Append-only writer with size and date rollover.
 
     Not thread-safe: the caller serialises ``write`` and the close calls.
+    ``sync_pending`` is the exception, made to be called from another thread.
     """
 
     def __init__(
@@ -95,6 +97,7 @@ class AuditFile:
         *,
         on_part_closed: Callable[[], None] = lambda: None,
         fsync_interval: float = 1.0,
+        sync_on_write: bool = True,
         announce_start: bool = False,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
@@ -102,6 +105,17 @@ class AuditFile:
         #: Bounds what a power loss or kernel crash takes (a killed process
         #: loses nothing already flushed; the OS has it).
         self._fsync_interval = fsync_interval
+        #: False: ``write`` never syncs, and the owner calls ``sync_pending``
+        #: from a thread of its own, so a write never waits for the disk.
+        self._sync_on_write = sync_on_write
+        #: Held while ``_fh`` is used or replaced; ``sync_pending`` holds it
+        #: only to duplicate the descriptor, never during the fsync.
+        self._fh_lock = threading.Lock()
+        #: fsyncs that failed; what they did not sync stays due.
+        self.sync_errors = 0
+        #: Duplicates of parts rolled with unsynced lines (``sync_on_write``
+        #: off): the next ``sync_pending`` or ``close`` syncs and closes them.
+        self._rolled_unsynced: list[int] = []
         self._clock = clock
         self._last_sync: float | None = None
         #: Written since the last fsync (the page cache holds it, not the disk).
@@ -134,22 +148,24 @@ class AuditFile:
         if self._size == 0:
             lines = [header_line(), *lines]
         data = ("\n".join(lines) + "\n").encode("utf-8")
-        try:
-            self._fh.write(data)
-            self._fh.flush()
-        except OSError:
-            self._undo_partial_write()
-            raise
+        with self._fh_lock:
+            try:
+                self._fh.write(data)
+                self._fh.flush()
+            except OSError:
+                self._undo_partial_write()
+                raise
+            self._unsynced = True
         self._announce_start = False
-        self._unsynced = True
         self._size += len(data)
-        try:
-            self.sync_if_due()
-        except OSError as exc:
-            # The lines are written: raising would make the caller write them
-            # again. The sync stays due; the recorder's loop retries it with
-            # sync_if_due and counts a failure there.
-            log.error("cannot sync %s: %s", self._path, exc)
+        if self._sync_on_write:
+            try:
+                self.sync_if_due()
+            except OSError as exc:
+                # The lines are written: raising would make the caller write
+                # them again. The sync stays due for the next write.
+                self.sync_errors += 1
+                log.error("cannot sync %s: %s", self._path, exc)
         if self._size >= self._max_bytes and self._try_roll():
             self._on_part_closed()
 
@@ -181,6 +197,42 @@ class AuditFile:
             self._last_sync = self._clock()
             self._unsynced = False
 
+    def sync_pending(self) -> None:
+        """fsync what was written since the last sync; for another thread.
+
+        The descriptors are duplicated under the lock and synced outside it,
+        so a ``write`` or a roll on the recorder's thread never waits for the
+        disk (WP-REL17). A failure is counted and logged, and what it did not
+        sync stays due for the next call.
+        """
+        with self._fh_lock:
+            rolled, self._rolled_unsynced = self._rolled_unsynced, []
+            current = os.dup(self._fh.fileno()) if self._unsynced else None
+            self._unsynced = False
+        failed: list[int] = []
+        error: OSError | None = None
+        for fd in rolled:
+            try:
+                os.fsync(fd)
+                os.close(fd)
+            except OSError as exc:
+                failed.append(fd)
+                error = exc
+        if current is not None:
+            try:
+                os.fsync(current)
+            except OSError as exc:
+                with self._fh_lock:
+                    self._unsynced = True
+                error = exc
+            finally:
+                os.close(current)
+        if error is not None:
+            with self._fh_lock:
+                self._rolled_unsynced[:0] = failed
+            self.sync_errors += 1
+            log.error("cannot sync %s: %s", self._path, error)
+
     def close_days_before(self, today: str) -> None:
         """Close ``audit.log`` if it holds a day before ``today`` (idle midnight)."""
         if self._day is not None and self._day < today and self._try_roll():
@@ -204,15 +256,20 @@ class AuditFile:
         if self._day is None or self._size == 0:
             return
         self._fh.flush()
-        os.fsync(self._fh.fileno())
-        self._unsynced = False
+        if self._sync_on_write:
+            os.fsync(self._fh.fileno())
+            self._unsynced = False
         self._parts_dir.mkdir(parents=True, exist_ok=True)
         part = self._parts_dir / f"audit-{self._day}.{self._next_part_number()}.log"
-        self._fh.close()
-        try:
-            os.replace(self._path, part)
-        finally:
-            self._fh = self._path.open("ab")
+        with self._fh_lock:
+            if self._unsynced:  # only without sync_on_write
+                self._rolled_unsynced.append(os.dup(self._fh.fileno()))
+                self._unsynced = False
+            self._fh.close()
+            try:
+                os.replace(self._path, part)
+            finally:
+                self._fh = self._path.open("ab")
         self._size = 0
         self._day = None
 
@@ -228,3 +285,9 @@ class AuditFile:
         self._fh.flush()
         os.fsync(self._fh.fileno())
         self._fh.close()
+        for fd in self._rolled_unsynced:
+            try:
+                os.fsync(fd)
+            finally:
+                os.close(fd)
+        self._rolled_unsynced = []

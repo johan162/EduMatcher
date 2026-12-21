@@ -346,8 +346,13 @@ class AuditProcess:
             on_day_closed=self._want_archive,
             on_part_closed=self._want_archive,
             fsync_interval=fsync_interval,
+            # With an interval, the sync thread syncs (run()); 0 syncs each write.
+            sync_on_write=fsync_interval == 0,
             announce_start=True,
         )
+        self._fsync_interval = fsync_interval
+        #: Ends the sync thread (WP-REL17).
+        self._sync_stop = threading.Event()
         self._log_path = log_path
         self._to_terminal = to_terminal
         self._running = True
@@ -360,8 +365,9 @@ class AuditProcess:
         self._records = 0
         self._bytes = 0
         self._decode_errors = 0
-        #: Flushes, syncs and day closes that failed; their lines stay
-        #: buffered and are written by a later try.
+        #: Flushes and day closes that failed; their lines stay buffered and
+        #: are written by a later try. Failed syncs are the file's
+        #: sync_errors; audit.write_errors reports both.
         self._write_errors = 0
         #: Engine messages the recorder can prove it missed: the jumps in the
         #: socket-wide sequence (``eseq``).  A restarted engine begins again
@@ -641,10 +647,6 @@ class AuditProcess:
         if self.sub in socks:
             self._receive_one_message()
         self._flush_if_due()
-        if self._file.sync_due():
-            # A quiet spell: no write comes to sync the last lines.
-            with self._buffer_lock:
-                self._file.sync_if_due()
         return socks
 
     def _write_error(self, exc: OSError) -> None:
@@ -723,6 +725,15 @@ class AuditProcess:
                 except OSError as exc:
                     self._write_error(exc)
 
+    def _sync_loop(self) -> None:
+        """The sync thread: fsyncs the trail every fsync_interval, a quiet
+        tail included. On the receive thread an fsync waited for the disk,
+        up to 307 ms on the rel14 soak host behind other processes'
+        database checkpoints, and every message queued behind it aged
+        (WP-REL17)."""
+        while not self._sync_stop.wait(self._fsync_interval):
+            self._file.sync_pending()
+
     def _receive_or_log(self) -> None:
         """The receive thread: a loop that dies says so in the operational
         log (the default thread hook writes only to stderr)."""
@@ -741,6 +752,12 @@ class AuditProcess:
         self._archive_wanted = True
         t = threading.Thread(target=self._receive_or_log, daemon=True)
         t.start()
+        syncer = None
+        if self._fsync_interval > 0:
+            syncer = threading.Thread(
+                target=self._sync_loop, daemon=True, name="pm-audit-sync"
+            )
+            syncer.start()
         log.info(
             "starting audit runtime log_file=%s terminal=%s buffer_size=%d flush_interval=%ss pub=%s health=%s",
             self._log_path,
@@ -763,6 +780,9 @@ class AuditProcess:
             # or is written to the closed file.
             t.join(timeout=_DRAIN_SEC + 1.0)
             self._flush_buffer()
+            if syncer is not None:
+                self._sync_stop.set()
+                syncer.join()
             self._file.close()
             self._flush_debug_summary(force=True)
             if self._reporter is not None:
@@ -790,7 +810,7 @@ class AuditProcess:
             counter("audit.records", self._records),
             counter("audit.bytes", self._bytes),
             counter("audit.decode_errors", self._decode_errors),
-            counter("audit.write_errors", self._write_errors),
+            counter("audit.write_errors", self._write_errors + self._file.sync_errors),
             counter("audit.missed_messages", self._missed),
             counter("audit.sequence_discontinuities", self._sequence_discontinuities),
             counter("audit.archives", self._archives),

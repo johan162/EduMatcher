@@ -649,6 +649,35 @@ The container images set `EDUMATCHER_DATA_DIR=/data` internally, so the
 container's view and your directory are the same files. Your data is on your
 disk, not inside a container: it survives stop, start, rebuild and update.
 
+### The filesystem under the data directory
+
+On ext4 and XFS there is nothing to do. On **btrfs**, the default on Fedora
+and openSUSE, turn copy-on-write off for the data directory before the
+exchange first writes to it:
+
+```bash
+mkdir -p ~/.edumatcher/data          # or your <DATA_DIR>
+chattr +C ~/.edumatcher/data
+lsattr -d ~/.edumatcher/data         # the C in the attributes means off
+```
+
+Files created in the directory afterwards inherit the setting, and the
+installer and `pm-setup` use a directory that already exists. Files already
+in it keep copy-on-write; to convert them, stop the exchange, move them out
+and copy them back in.
+
+Why: `pm-stats` and `pm-clearing` keep their data in SQLite, which rewrites
+database pages in place, and `pm-audit` syncs its file to disk every second.
+On copy-on-write, every rewritten page becomes a new extent: after a 7-hour
+simulation `stats.db` was in 330 000 pieces. On that host, moving SQLite's
+write-ahead log into the database took 2.7 times as long as with
+copy-on-write off (775 ms against 282 ms on a full-size `stats.db`), and while
+it ran, `pm-audit`'s one-second sync waited up to 307 ms instead of 8 ms.
+Nothing is lost, but the recorders fall behind the engine at the busiest
+moments. The retention options (`pm-stats --keep-days`, `pm-clearing
+--retention-days`) bound how large the files get, and with them how long
+these writes take.
+
 ### Supporting directories
 
 | Path | Created by | Purpose |

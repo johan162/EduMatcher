@@ -179,6 +179,7 @@ from edumatcher.models.message import (
 )
 from edumatcher.models.price import DEFAULT_TICK_DECIMALS
 from edumatcher.stats.event_types import UNKNOWN_EVENT_TYPE
+from edumatcher.wal_checkpointer import WalCheckpointer
 from edumatcher.stats.trading_day import (
     resolve_timezone,
     timezone_name,
@@ -809,7 +810,9 @@ def _configure_sql_trace(conn: sqlite3.Connection, enabled: bool) -> None:
 #: cache_size (64 MB, from the 2 MB default) and temp_store, together with
 #: dropping two unused order_events indexes: 7 600 → 11 700 messages a second,
 #: 36 % less CPU and 24 % fewer bytes written on the same replay. 256 MB of
-#: cache measured no better than 64 MB.
+#: cache measured no better than 64 MB. A running recorder turns the
+#: auto-checkpoint off and checkpoints from a thread of its own
+#: (wal_checkpointer, WP-REL17); 40 000 pages hold for any other writer.
 _PRAGMAS = """
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
@@ -1015,6 +1018,9 @@ class StatsProcess:
         self._prune_pending: list[tuple[str, dict[str, Any]]] = []
         self._prune_deleted = 0
         self._sql_trace = bool(sql_trace)
+        #: Checkpoints the WAL off the receive thread while run() runs
+        #: (WP-REL17); None before run() and for a process that never runs.
+        self._checkpointer: WalCheckpointer | None = None
         # Taken before the database is opened, so a rejected second recorder
         # never touches the file at all.
         self._lock_conn = _acquire_writer_lock(db_path)
@@ -2411,6 +2417,9 @@ class StatsProcess:
         signal.signal(signal.SIGINT, lambda *_: self._stop())
         signal.signal(signal.SIGTERM, lambda *_: self._stop())
 
+        self._checkpointer = WalCheckpointer(self._db_path, name="pm-stats")
+        with self._lock:
+            self._checkpointer.start(self._conn)
         t = threading.Thread(target=self._receive, daemon=True)
         t.start()
 
@@ -2492,6 +2501,10 @@ class StatsProcess:
             counter("stats.records_dropped", self._records_dropped),
             counter("stats.feed_gaps", self._feed_gaps),
             gauge("stats.feed_lag_ms", round(lag)),
+            counter(
+                "stats.checkpoint_failures",
+                0 if self._checkpointer is None else self._checkpointer.failures,
+            ),
         ]
 
     def close(self) -> None:
@@ -2500,6 +2513,8 @@ class StatsProcess:
         self._flush_debug_summary(force=True)
         self._log_session_totals()
         log.info("closing stats process")
+        if self._checkpointer is not None:
+            self._checkpointer.stop()
         # Held so the connection cannot be closed out from under a receive
         # thread that is still inside a transaction.
         with self._lock:

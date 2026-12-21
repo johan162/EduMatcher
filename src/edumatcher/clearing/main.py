@@ -65,6 +65,7 @@ from edumatcher.config_artifact import exit_on_config_error
 from edumatcher.health import HealthReporter, counter, gauge
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.clearing.ledger import Ledger, trade_date
+from edumatcher.wal_checkpointer import WalCheckpointer
 from edumatcher.clearing.store import (
     TradeEventRow,
     close_latest_gateway_session,
@@ -295,6 +296,9 @@ class ClearingProcess:
         self._debug_last_summary = time.monotonic()
 
         self._conn = open_writer_connection(self._db_path, sql_trace=self._sql_trace)
+        #: Checkpoints the WAL off the receive and timer threads while run()
+        #: runs (WP-REL17); None before run() and for a process that never runs.
+        self._checkpointer: WalCheckpointer | None = None
         reconcile_session_timezone(self._conn, self._db_path, str(session_tz))
         log.info("opened clearing DB connection path=%s", self._db_path.resolve())
         if self._sql_trace:
@@ -402,6 +406,9 @@ class ClearingProcess:
         self._running = True
         log.debug("clearing receive/timer loops enabled")
 
+        self._checkpointer = WalCheckpointer(self._db_path, name="pm-clearing")
+        with self._lock:
+            self._checkpointer.start(self._conn)
         timer = threading.Thread(
             target=self._timer_loop, daemon=True, name="clearing-timer"
         )
@@ -469,6 +476,8 @@ class ClearingProcess:
                     exc,
                 )
         self._flush_debug_summary(force=True)
+        if self._checkpointer is not None:
+            self._checkpointer.stop()
         self._conn.close()
         log.info("clearing DB connection closed")
         log.info("shutdown complete")
@@ -486,6 +495,10 @@ class ClearingProcess:
             counter("clearing.trades_settled", self._trades_settled),
             counter("clearing.flush_failures", self._flush_failures),
             gauge("clearing.feed_lag_ms", round(lag)),
+            counter(
+                "clearing.checkpoint_failures",
+                0 if self._checkpointer is None else self._checkpointer.failures,
+            ),
         ]
 
     def stop(self) -> None:

@@ -86,7 +86,8 @@
   level: ERROR
   explanation: >
     The lines were written to the audit log but fsync failed, so a power
-    loss or kernel crash could still lose them. The sync is tried again;
-    a repeat failure is an "audit write failed" error.
+    loss or kernel crash could still lose them. The sync is tried again at
+    the next interval (`--fsync-interval`), and each failure counts in the
+    beacon's `audit.write_errors`.
   actions:
     - "Check the device with `dmesg` and `df -h`; an fsync error usually means a failing disk or a full or lost network mount."

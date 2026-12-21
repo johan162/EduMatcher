@@ -67,6 +67,9 @@ and WP-REL12.
 | 12 | WP-REL12 | rc gate on 1.0.0rc2: image `tools/soak/build-image.sh rc2` from the rc2 commit, 7 h soak with an engine kill (criteria as §22 of the Midnight workplan, without the market-sim items, plus the audit part compression criteria of §28 as corrected in §29.1: each closed part compressed within 30 s except the part closed at midnight, which the day archive reads plain; at most one plain part per sample; `audit.parts_compressed` equal to the parts closed less one per day archived; `audit.archive_errors` 0; one day archive per midnight with its manifest entry; `pm-audit-cli verify` passes after the stop; disk use within the compressed parts, `audit.log` and two plain parts, and during the midnight merge within the free-space rule of the operator book's "Day parts and archives"), full docs/PDF build, Quick Start on the TestPyPI package (rc2). Then 1.0.0 by the normal routine (bump, CHANGELOG, `mkbld.sh`, commit, `mkrelease.sh major`, `mkghrelease.sh`) | 53/53 + 6 INFO, criteria met, docs build clean; Clean-History §5 "after 1.0.0" checks pass | ☐ |
 | 13 | WP-REL13 | Company database for every setup (added 2026-12-20). `pm-setup` builds `<DATA_DIR>/companies.db` whenever it is missing, for every configuration and with `--no-config` (decided 2026-12-21: predictable, and every bundled example's symbols have a profile); never replaced, `--force` included. The entrypoint's own s300-only build step goes, because the container runs `pm-setup` on every start; docs: *AI Traders* "A Complete Set-up by Hand" (step text and data-directory table), the Quick Start's "A Market That Trades Itself" (Step 4), the reference manual's `pm-setup` and `pm-compdb-cli` sections, the `pm-help` entry. Test-first: `tests/test_setup_cmd_company_db.py` | The new tests fail before the `setup_cmd.py` change and pass after; the entrypoint tests pass; full suite and `make _check` after the soak; `mkdocs build --strict`; an image built after the commit builds `companies.db` at a first start (`podman run` on an empty data volume). Before the 1.0.0 bump in WP-REL12 | ☑ 2026-12-21 |
 | 14 | WP-REL14 | X86 (rc2 soak §6.2), test-first: the forensics replay ends an OCO pair whose leg the uncross cancels by SMP before the stops run; the three mypy 2.5.0 findings of the dependency bump (`bc303ba`) | The test fails first, then passes; the replay's checks (C7, D1–D11) pass on `~/soaks/rc2-runs/300`; full suite; `make _check`. Then the re-soak (R-D11) | ☑ 2026-12-21 |
+| 15 | WP-REL15 | Docs: copy-on-write off for the data directory on btrfs (§9.4) | `mkdocs build --strict` | ☑ 2026-12-21 |
+| 16 | WP-REL16 | `tools/soak/run.sh` turns btrfs copy-on-write off for the run root (§9.4) | `lsattr -d` shows `C` on a fresh root | ☑ 2026-12-21 |
+| 17 | WP-REL17 | Disk syncs off the recorders' receive threads: `WalCheckpointer` for pm-stats and pm-clearing, a sync thread for pm-audit (§9.4) | Test-first; full suite; `make _check`; then the re-soak | ☑ 2026-12-21 |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -809,9 +812,82 @@ default 1 000-page auto-checkpoint). pm-audit's `_tick` calls
 |---|---|---|
 | WP-REL15 | Docs: the operator guide's storage requirements (and the Quick Start's sim chapter, in one sentence) say that on btrfs the data directory should have copy-on-write off (`chattr +C` on the empty directory before the first start; files created later inherit it), or live on ext4/XFS; why (SQLite and `fsync` stalls, §9.2); how to check (`lsattr -d`). The reference manual's `pm-stats` retention text says that retention also bounds the recorders' write stalls | `mkdocs build --strict`; prose review |
 | WP-REL16 | Soak tooling: `tools/soak/run.sh` creates the run root with `chattr +C` on btrfs (and says so in `status`); `README.md` | `run.sh` on a fresh root shows `C` in `lsattr -d`; the next soak's numbers are no longer comparable with wp24–rel14, which the plan says |
-| WP-REL17 (post 1.0, For-Later) | Take disk syncs off the receive threads: pm-stats and pm-clearing checkpoint from a second connection on their own thread (`wal_autocheckpoint = 0`), and pm-audit `fsync`s from its writer side; then `loop_lag_ms` is the work, not the disk | Test-first per recorder; a soak whose `proc.loop_lag_ms` stays flat over the run |
+| WP-REL17 | Take disk syncs off the receive threads: pm-stats and pm-clearing checkpoint from a second connection on their own thread (`wal_autocheckpoint = 0`), and pm-audit `fsync`s from its writer side; then `loop_lag_ms` is the work, not the disk | Test-first per recorder; a soak whose `proc.loop_lag_ms` stays flat over the run |
 
 | # | Decision | Recommendation |
 |---|---|---|
 | R-D13 | What before 1.0.0? (a) WP-REL15 + WP-REL16, then one re-soak on a `+C` root to confirm the growth shrinks (it should not vanish: 122 → 282 ms remains); WP-REL17 after 1.0.0; (b) also WP-REL17 before 1.0.0; (c) WP-REL15 only | **(a)**. The cause is measured and has a configuration answer. WP-REL17 changes three recorders' write paths, the riskiest place to touch just before a release, for a lag that loses nothing |
 | R-D14 | Should `pm-setup` set `+C` itself when it creates a data directory on btrfs? (a) No, document it (WP-REL15); (b) yes | **(a)**. It changes a filesystem attribute the operator did not ask for, it only works on an empty directory, and container users create the directory themselves |
+
+Decided 2026-12-21 (Johan): **R-D13 (b)**: WP-REL15, WP-REL16 and WP-REL17
+before 1.0.0, then a re-soak. **R-D14 (a)**, as recommended (not raised
+separately): documented, `pm-setup` leaves the filesystem alone.
+
+### 9.5 Outcomes (2026-12-21)
+
+**WP-REL17.** Before the code, the design was measured with a benchmark that
+inserts `order_events` rows from the rel14 run into a copy of its `stats.db`
+(7.46 M rows) at 3 500 rows a second, the rate of the 11:52Z open
+(195 k rows that minute):
+
+| Checkpointing | No COW: commit p99 / max, WAL high-water | COW: commit p99 / max, WAL high-water |
+|---|---|---|
+| Auto-checkpoint in the writer (before) | 310 / 993 ms, 167 MB | 641 / 1 811 ms, 167 MB |
+| PASSIVE once a second, second connection | 30 / 60 ms, **2.3 GB** | 59 / 163 ms, **2.3 GB** |
+| PASSIVE plus RESTART at 40 000 frames | 86 / 846 ms, 212 MB | 243 / 1 543 ms, 215 MB |
+| PASSIVE, next pass at once while ≥ 4 000 frames remain (shipped) | **19 / 36 ms, 72 MB** | **44 / 120 ms, 105 MB** |
+
+The WAL starts over only when the writer begins a transaction while every
+frame is copied. A writer that commits every 57 ms is nearly always inside
+one when a once-a-second pass ends, so the WAL never reset. A RESTART waits
+for the writer, which is the stall again. Back-to-back passes leave a small
+tail that is copied between two commits. Also found: a checkpoint statement
+read with `fetchone()` stays open and holds a read lock that stops the reset;
+`run_once` uses `fetchall()`.
+
+- `src/edumatcher/wal_checkpointer.py` (new): `WalCheckpointer.start(writer)`
+  sets the writer's `wal_autocheckpoint` to 0 and starts
+  `<name>-checkpoint`. Each pass is PASSIVE; the next follows at once while
+  4 000 or more frames remain, otherwise after 1 s; at 200 000 frames a
+  RESTART as a safety limit. A failure is logged once per outage (new ledger
+  entry `wal_checkpointer.yaml`) and counted.
+- pm-stats and pm-clearing start it in `run()` and stop it before their
+  writer connection closes. Other writers (rebuilds, CLIs) keep SQLite's
+  auto-checkpoint. New beacon counters `stats.checkpoint_failures` and
+  `clearing.checkpoint_failures`.
+- pm-audit: `AuditFile(sync_on_write=False)` never syncs in `write`.
+  `sync_pending()` duplicates the descriptor under a small lock and syncs
+  outside it, from the new `pm-audit-sync` thread every `--fsync-interval`,
+  quiet tail included. A part rolled before its sync is kept as a duplicate
+  descriptor and synced by the next pass or by `close`. The receive loop
+  no longer syncs. A failed sync counts in `audit.write_errors`.
+  `--fsync-interval 0` still syncs every write on the receive thread.
+- Tests (fail first, then pass): `tests/test_wal_checkpointer.py` (8,
+  including the bounded WAL under a steady writer and both recorders' wiring)
+  and `TestBackgroundSync` plus two process tests in
+  `tests/test_audit_writer.py` (7; the old quiet-tail loop test replaced).
+  Found while writing them, and covered: a roll that skipped the sync
+  would have left the part's last lines unsynced.
+- Docs: the audit trail chapter's "What can be lost" row, the ledger entry
+  for `cannot sync`, the pm-stats pragma comment.
+- Full suite **17 843 passed, 3 skipped**; `make _check` clean; the
+  timing-sensitive tests passed 6 times in a row.
+
+**WP-REL16.** `run.sh` runs `chattr +C` on a btrfs run root before any file
+exists and writes `storage fs=… attrs=…` to `status`. The root-setup lines run
+on a fresh directory: `---------------C------`, inherited by a file two levels
+down. `tools/soak/README.md` rule 8 and the soak skill say not to compare lags
+across the change.
+
+**WP-REL15.** The operator guide's installation chapter has a new section
+"The filesystem under the data directory" (what to run, what it changes,
+why, with the §9.2 numbers). The Quick Start's simulation Step 1 gets the
+one-line command for `~/.edumatcher-sim/data`. The reference manual's
+`pm-stats --keep-days` row says the retention also bounds checkpoint time.
+`mkdocs build --strict` passes.
+
+**Next: the re-soak** of a commit with WP-REL15 to WP-REL17, on a `+C` root,
+compared with rel14 for correctness (53 + 6, the §7 criteria) and expected to
+show `proc.loop_lag_ms` and the recorder lags flat over the run and below
+rel14's. That comparison cannot separate the storage change from the code
+change, because both arrive together.

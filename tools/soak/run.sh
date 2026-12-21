@@ -5,7 +5,9 @@
 #   tools/soak/run.sh --root DIR --image IMAGE [--traders N] [--hours H]
 #                     [--speed S] [--start ISO] [--kill 'WHEN PATTERN LABEL [long]']...
 #
-#   --root     run directory (created); holds status, <N>/, <N>-forensics/, CSVs
+#   --root     run directory (created); holds status, <N>/, <N>-forensics/, CSVs.
+#              On btrfs it gets copy-on-write off (chattr +C) before any file
+#              is made in it
 #   --image    built by build-image.sh (its edumatcher.git label is recorded)
 #   --traders  AI traders (default 300)
 #   --hours    wall hours before the stop (default 7)
@@ -59,6 +61,16 @@ fail() {
 trap fail ERR
 
 mkdir -p "$root"
+# On btrfs, copy-on-write off before any file exists (files inherit it): COW
+# made the recorders' SQLite checkpoints and pm-audit's fsync 2-3x slower and
+# growing over the run (Release workplan §9). Recorded, since lags measured
+# with and without it do not compare.
+fs=$(stat -f -c %T "$root")
+if [[ $fs == btrfs ]]; then
+    chattr +C "$root"
+fi
+printf '%s storage fs=%s attrs=%s\n' "$(date -Is)" "$fs" \
+    "$(lsattr -d "$root" 2>/dev/null | cut -d' ' -f1 || echo -)" | tee -a "$root/status"
 printf '%s image=%s image_id=%s git=%s\n' "$(date -Is)" "$image" \
     "$(podman image inspect "$image" --format '{{.Id}}')" \
     "$(podman image inspect "$image" --format '{{index .Labels "edumatcher.git"}}')" | tee -a "$root/status"

@@ -168,6 +168,11 @@ Do it in this order:
   overnight, is a known pattern. Look for changes against the previous run,
   not for absolute counts.
 - **`pm-eod` exit 3** means warnings, not failure.
+- **Storage changed after rel14.** From WP-REL16 on, `run.sh` turns btrfs
+  copy-on-write off for the run root (the `storage` line in `status`). The
+  soaks up to rel14 ran with it on, and their recorder lags are 2–3 times
+  higher at the opens and grow over the run (Release workplan §9). Compare
+  lags only between runs with the same `storage` line.
 
 ## 5. Write up and present
 

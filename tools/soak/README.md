@@ -67,3 +67,11 @@ workplan §16.1):
    before writing a work package.
 7. **Prices.** `clearing.trade_events.price` is already in ticks; stats'
    tables hold display prices.
+8. **Storage.** On btrfs, `run.sh` turns copy-on-write off for the run root
+   (`chattr +C`) before any file is made in it, and writes the filesystem and
+   attributes to `status` (`storage fs=btrfs attrs=…C…`). Copy-on-write made
+   the recorders' database checkpoints and `pm-audit`'s fsync 2–3 times
+   slower, more so as the run went on. Every soak up to rel14
+   (2026-12-21) ran with it on, so their recorder lags
+   (`audit`/`clearing`/`stats.feed_lag_ms`) do not compare with later runs
+   (Release workplan §9).
