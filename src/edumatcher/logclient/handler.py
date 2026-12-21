@@ -174,8 +174,9 @@ class TcpLogHandler(logging.Handler):
     def _build_log_frame(self, record: logging.LogRecord, seq: int = 0) -> bytes:
         message = record.getMessage()
         has_exception = record.exc_info is not None
-        if record.exc_info is not None:
-            formatted = "".join(traceback.format_exception(*record.exc_info))
+        if record.exc_info:  # None, or False in the stubs, means no exception
+            exc_type, exc, tb = record.exc_info
+            formatted = "".join(traceback.format_exception(exc_type, exc, tb))
             if formatted:
                 message = f"{message}\n{formatted}"
 

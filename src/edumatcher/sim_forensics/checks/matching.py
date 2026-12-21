@@ -1281,6 +1281,17 @@ class _Replay:
                 bid=bid,
                 ask=ask,
             )
+        # X86: a leg the uncross cancels (SMP resolving a crossed pair) ends
+        # its OCO pair as a fill does (X61): the engine pulls the sibling
+        # inside the uncross, before the stops run (auction.py
+        # _resolve_self_match -> OrderBook._oco_leg_ended).
+        for o in book.orders.values():
+            if (
+                o.oco is not None
+                and o.id in dying
+                and self.dead.get(o.id) != "OCO_SIBLING"
+            ):
+                self.oco_filled.add((o.gw, o.oco))
         # The stops the print triggers run as one FIFO cascade, the stops
         # their trades release queuing behind them (Engine._run_uncross
         # calls book.run_stops, the same cascade a continuous trade runs).

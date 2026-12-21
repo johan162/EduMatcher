@@ -65,7 +65,8 @@ and WP-REL12.
 | 10b | WP-REL10b | R-D9: 1.0.0rc1 on the current history by the normal routine: bump and `## [v1.0.0rc1]` entry (prepared), `mkbld.sh --intro`, commit, push `develop`, `mkrelease.sh major --dry-run`, `mkrelease.sh major`, `mkghrelease.sh` (suggested `--no-web-upload`, so the public site keeps 0.93.0). Run, `main == develop`, `0 0`; tag message with `###` headings; GitHub pre-release; TestPyPI 1.0.0rc1; GHCR `1.0.0rc1` on all images and `latest` still 0.93.0; `install.sh --version 1.0.0rc1` starts | ☑ 2026-12-20 |
 | 11 | WP-REL11 | Clean-History plan §4 steps 0–13, run manually; reset to one root commit (the version on `develop` then: 1.0.0rc1 after WP-REL10b), bump and release **1.0.0rc2** as the first release of the new history (R-D9) (TestPyPI, images without `latest`), flatten gh-pages, rulesets, local cleanup, then miquiz 0.4.2 (D6, D8) | Clean-History §5 "after rc2" checks all pass; the miquiz installer finds `miquiz-v0.4.2` | ☑ 2026-12-20 |
 | 12 | WP-REL12 | rc gate on 1.0.0rc2: image `tools/soak/build-image.sh rc2` from the rc2 commit, 7 h soak with an engine kill (criteria as §22 of the Midnight workplan, without the market-sim items, plus the audit part compression criteria of §28 as corrected in §29.1: each closed part compressed within 30 s except the part closed at midnight, which the day archive reads plain; at most one plain part per sample; `audit.parts_compressed` equal to the parts closed less one per day archived; `audit.archive_errors` 0; one day archive per midnight with its manifest entry; `pm-audit-cli verify` passes after the stop; disk use within the compressed parts, `audit.log` and two plain parts, and during the midnight merge within the free-space rule of the operator book's "Day parts and archives"), full docs/PDF build, Quick Start on the TestPyPI package (rc2). Then 1.0.0 by the normal routine (bump, CHANGELOG, `mkbld.sh`, commit, `mkrelease.sh major`, `mkghrelease.sh`) | 53/53 + 6 INFO, criteria met, docs build clean; Clean-History §5 "after 1.0.0" checks pass | ☐ |
-| 13 | WP-REL13 | Company database for every setup (added 2026-12-20). `pm-setup` builds `<DATA_DIR>/companies.db` whenever it is missing, for every configuration and with `--no-config` (decided 2026-12-21: predictable, and every bundled example's symbols have a profile); never replaced, `--force` included. The entrypoint's own s300-only build step goes, because the container runs `pm-setup` on every start; docs: *AI Traders* "A Complete Set-up by Hand" (step text and data-directory table), the Quick Start's "A Market That Trades Itself" (Step 4), the reference manual's `pm-setup` and `pm-compdb-cli` sections, the `pm-help` entry. Test-first: `tests/test_setup_cmd_company_db.py` | The new tests fail before the `setup_cmd.py` change and pass after; the entrypoint tests pass; full suite and `make _check` after the soak; `mkdocs build --strict`; an image built after the commit builds `companies.db` at a first start (`podman run` on an empty data volume). Before the 1.0.0 bump in WP-REL12 | ☐ |
+| 13 | WP-REL13 | Company database for every setup (added 2026-12-20). `pm-setup` builds `<DATA_DIR>/companies.db` whenever it is missing, for every configuration and with `--no-config` (decided 2026-12-21: predictable, and every bundled example's symbols have a profile); never replaced, `--force` included. The entrypoint's own s300-only build step goes, because the container runs `pm-setup` on every start; docs: *AI Traders* "A Complete Set-up by Hand" (step text and data-directory table), the Quick Start's "A Market That Trades Itself" (Step 4), the reference manual's `pm-setup` and `pm-compdb-cli` sections, the `pm-help` entry. Test-first: `tests/test_setup_cmd_company_db.py` | The new tests fail before the `setup_cmd.py` change and pass after; the entrypoint tests pass; full suite and `make _check` after the soak; `mkdocs build --strict`; an image built after the commit builds `companies.db` at a first start (`podman run` on an empty data volume). Before the 1.0.0 bump in WP-REL12 | ☑ 2026-12-21 |
+| 14 | WP-REL14 | X86 (rc2 soak §6.2), test-first: the forensics replay ends an OCO pair whose leg the uncross cancels by SMP before the stops run; the three mypy 2.5.0 findings of the dependency bump (`bc303ba`) | The test fails first, then passes; the replay's checks (C7, D1–D11) pass on `~/soaks/rc2-runs/300`; full suite; `make _check`. Then the re-soak (R-D11) | ☑ 2026-12-21 |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -315,6 +316,31 @@ each step checked before the next.
   `miquiz-v0.4.2`. `develop` is one commit ahead of `main` until 1.0.0,
   as planned.
 
+**WP-REL13 (2026-12-21).** Committed by Johan as `1d0f9d2` before the
+verification. Verified afterwards: with `setup_cmd.py` as before the commit,
+5 of the 6 tests of `tests/test_setup_cmd_company_db.py` fail (the database
+is not built; the sixth, every bundled example's symbols have a profile,
+holds either way); with it, they and the entrypoint and first-run tests pass
+(52). Full suite and `make _check` as WP-REL14. The image check (a first
+start on an empty volume builds `companies.db`) is the re-soak's image
+(R-D11): its run directory must hold `companies.db`.
+
+**WP-REL14 (2026-12-21).** X86: `test_a_reopen_cascade_does_not_trigger_the_sibling_of_a_leg_smp_cancelled`
+(`tests/test_sim_forensics_matching.py`) replays GW1's OCO bid K1 meeting
+GW1's own ask in a reopen uncross, SMP cancelling K1, and a triggered stop
+sweeping past K2's stop. It failed with `{'C7': 1}` and nothing else. The
+fix in `_uncross` (`sim_forensics/checks/matching.py`): before the stop
+checkpoint, every OCO leg the dispatch kills other than by the OCO rule
+marks its pair as ended, so `_pulled` takes the sibling as for a fill (X15,
+X61). On `~/soaks/rc2-runs/300`, C7 and D1–D11 all **PASS** (C7: 91 250
+stops triggered). Also the three errors mypy 2.5.0 reports since the
+dependency bump in `bc303ba` (mypy 2.4.1 → 2.5.0), none a behaviour change:
+`logclient/handler.py` unpacks `record.exc_info` after a truth test (the
+stubs allow `False`), `api_gateway/routers/audit.py` types the item it
+returns, `alf_console/main.py` swaps an unused `type: ignore` for a
+pyright-only ignore on the private re-export. `make _check` exit 0; full
+suite 17 829 passed, 3 skipped.
+
 ## 5. WP-REL12: the rc2 soak — planned 2026-12-20 21:50
 
 The 1.0.0 release gate (R-D4). Not a soak of one change: it checks that
@@ -389,3 +415,181 @@ criteria from the watcher's CSVs and `metrics.db`.
 `1.0.0rc2rc1`/`1.0.0rc2rc2` (`git grep 'rc[0-9]rc[0-9]'`); set them to
 `1.0.0` with the other version strings (EduMatcher-VM-Deployment-Workplan.md
 VM01).
+
+## 6. The rc2 soak — analysed 2026-12-21
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc2-rc2`, commit `18c2d58` (tag `v1.0.0rc2`), as planned in §5 |
+| Run | 2026-12-20 21:50:41 → 2026-12-21 04:50:52 CET, 7 h; forensics until 05:40:37 (exit 1, one FAIL) |
+| Restart | `pm-engine` SIGTERM 00:03:07 (`long`), down **63.0 s**, 7 039 orders restored in 0.23 s, back in phase 0.86 s, all sessions back 1.14 s, first trade 0.84 s (H6) |
+| Health | 0 feed gaps (B7), 0 `AUTH_FAILED`, 829 `AUTH_REQUIRED` from 172 gateways, all at 00:04 CET |
+| Audit | 14.9 GB written, 21.4 M records; 55 parts closed, 54 compressed, the 55th merged plain into the day archive; 1.30 GB on disk at the end |
+| Forensics | **52 PASS, 1 FAIL (C7), 6 INFO** |
+
+Verdict: the one FAIL is an oracle defect (X86, 6.2), not the engine. With
+it fixed, C7 passes on this run's data (6.2). Every other criterion of §5
+is met, the same two *as designed* exceptions as wp27 included. Two
+recorder lags are a little above the range of the last five soaks (6.3);
+decision R-D10.
+
+### 6.1 The pass criteria of §5
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **52 + 1 FAIL + 6**; 2 engine starts, A5 read 21.4 M lines in 37 files, 0 missing. The FAIL is X86 (oracle): met once X86 is fixed |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.0 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | none in log.db or the container log: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300** KILLs; logon → KILL p50 **0.37 s**, p99 0.59 s, max **0.60 s** (wp27 max 0.55 s): met |
+| 300 SHUTDOWN checkpoints at the kill and at the stop; scheduler restart line | **300** at 23:03Z and **300** at 03:50Z; one "engine restarted; bringing it from CLOSED to the schedule": met |
+| STOP_LIMIT collar refusals ≤ 3 % | **2.09 %** (501 of 23 942; wp27 1.82 %): met |
+| At most one plain part per sample (two while one compresses) | max **1** in 860 footprint samples: met |
+| Each plain part gone within 30 s, except the part closed at midnight | 54 of 55 gone in 3–8 s (median 6 s). `audit-2026-12-20.20.log` (189 MB, closed at midnight) lived **101 s**, read plain by `archive_day`, as designed: met |
+| `audit.parts_compressed` = parts closed less one per day archived | **54** = 55 − 1: met |
+| `archive_errors` 0; `archives` 1 with manifest entry | **0**; **1**, `audit-2026-12-20.log.zst` 411 MB at 23:01:41Z, manifest line with 7 870 424 lines, 5.29 GB plain; `missed_messages`, `write_errors`, `sequence_discontinuities` 0: met |
+| `pm-audit-cli verify` after the stop | "OK: 1 day(s) in the manifest, 0 problem(s)" in 19 s: met |
+| Disk use ≤ compressed parts + archives + `audit.log` + two plain parts, except during the midnight merge | 859 of 860 samples. The one above: 23:01:19Z, during the merge, 1 020 MB against 977 MB, as wp27 (1 101 MB at the same point): met |
+| Latency no worse than wp27 beyond its spread against wp26 | `verdict.py`, wp27 in brackets: `engine.handle_us_p99` p99 2 986 µs (2 811), `engine.queue_ms_p99` 340 ms (315), `audit.feed_lag_ms` 254 (233), `stats` 810 (738), `clearing` 428 (347), swarm 44–45 (46–54), `gwy.order_ack_ms_p99` 274 (216). By the letter, five of these are above wp27 by more than wp27 differed from wp26. Against the last five soaks (6.3) only the audit and clearing lags are outside the earlier range: **R-D10** |
+| No unexplained new WARNING template | none new against wp27 (`verdict.py` §7): met |
+
+Method: `verdict.py`, `analyze.py`, `halts.py`; the watcher's
+`~/soaks/rc2-watch/rc2-audit-{events,footprint}.csv`; metrics.db
+`counter_last` and `v_samples_1m`; `audit/manifest.jsonl`; `pm-audit-cli
+--log-file ~/soaks/rc2-runs/300/audit.log verify`; the audit's
+`system.gateway_auth`, `risk.kill_switch` and `system.book_checkpoint`
+lines; log.db. The wp27 scripts, rerun with this run's dates, are in the
+session scratchpad *(measured)*.
+
+### 6.2 X86: C7 misses an OCO pair ended by SMP in an uncross (oracle)
+
+The sample: `the replay's triggered stops are not the engine's
+order.triggered`, BABA, chain `01MAATFWF7VYX326G2YVJ62R79` (22:52:21Z),
+the replay naming one stop more than the engine, `143368247caeca33…`.
+
+That chain is the reopen auction after a BABA circuit-breaker halt
+(`circuit_breaker.resume.BABA`). AI037 had an OCO pair
+`AI037-MXWBLZHP-7B9`: a BUY limit `621bf41e…` and a BUY STOP
+`143368…` at 174.59. In the uncross the limit would have bought from
+AI037's own SELL `f105c82c…`; the engine's SMP (CANCEL_AGGRESSOR)
+cancelled it (`engine.trace SMP_DECISION`, `order.cancelled`
+`SELF_MATCH_PREVENTED`), and the OCO rule then cancelled the stop
+(`oco.cancelled`, "OCO sibling 621bf41e reached CANCELLED"). The stops the
+print released (two trailing stops and AI136's stop) then bought up to
+174.60. The replay still held `143368…` armed and triggered it at
+174.60; the engine, which had cancelled it, did not.
+
+The engine is right. In an uncross, `_resolve_self_match` cancels the
+aggressor with `_smp_cancel_resting` (`engine/auction.py:515`), which
+reports the leg through `_oco_leg_ended` (`engine/order_book.py:1870`);
+the engine's callback takes the sibling off the book at once, inside the
+uncross and before `run_stops`, and only queues its `oco.cancelled`
+(`engine/main.py`, `defer`). The replay pulls an OCO leg mid-dispatch only
+when its sibling *fills* (X15 `_pulled`, X61 `_leg_filled` in `_uncross`,
+`sim_forensics/checks/matching.py`); a sibling ended by an SMP cancel in
+the uncross leaves the leg armed for the stop checkpoint that follows.
+
+*(repro)* With the leg's pair marked as ended in `_uncross` before the
+checkpoint (any OCO leg the dispatch kills, except one killed by the OCO
+rule itself), `pm-sim-forensics --check C7` on this run: **PASS**, 91 250 stops
+triggered (one fewer: `143368…`), 343 s.
+
+First seen in this run: 1 of 91 251 triggered stops. It needs an OCO leg
+cancelled by SMP inside a reopen auction while its sibling stop is within
+the cascade's reach.
+
+### 6.3 Observations
+
+- **Recorder lags.** The p99 of the per-minute maximum, the same measure
+  for every run:
+
+  | Series | wp24 | wp25 | wp26 | wp27 | rc2 |
+  |---|---|---|---|---|---|
+  | `engine.handle_us_p99` | 4 073 | 4 536 | 3 401 | 3 329 | 3 278 |
+  | `engine.queue_ms_p99` | 471 | 499 | 486 | 436 | 449 |
+  | `audit.feed_lag_ms` | 544 | 592 | 541 | 437 | **616** |
+  | `stats.feed_lag_ms` | 993 | 946 | 1 079 | 996 | 1 062 |
+  | `clearing.feed_lag_ms` | 676 | 684 | 630 | 637 | **779** |
+  | `gwy.order_ack_ms_p99` (ALF) | 455 | 471 | 522 | 454 | 438 |
+  | `engine.msgs_in` | 6.59 M | 6.24 M | 6.39 M | 6.42 M | 6.52 M |
+
+  The audit and clearing peaks are the opening auctions (:52 UTC) and the
+  closes (:07–:08), the same minutes as wp27's, all below 0.85 s; minutes
+  at or above 500 ms: clearing 29 (wp27 13), audit 9 (wp27 0). Nothing was
+  lost: `audit.missed_messages` 0, no stats feed gaps, clearing ingest
+  complete (A-checks pass). Nothing under `src/` changed on these paths
+  since wp27 (§5). The host was idle but for a few file edits from 23:41
+  CET (22:41Z), no tests or builds; the highest minutes (00:53Z, 02:52Z)
+  are hours later.
+- **`AUTH_REQUIRED`** 829 from 172 gateways, all at 00:04 CET (wp27 292
+  from 84, wp25 632 from 129): orders that reached the restarted engine
+  before their logon, as before.
+- **`INTERNAL_ERROR`** in the AI stop summaries 11 084 (wp27 10 632):
+  `ENGINE_UNAVAILABLE` during the 63 s outage, as since wp20.
+- **pm-eod exit 3** at 23:09Z (00:09 CET): the date closed twice, as in
+  every run that starts at :50 (wp25, wp27).
+- **Halts.** 3 135 (L1 3 040, L2 95); reopen no-cross 28 of 3 126
+  (**0.9 %**, wp27 1.4 %).
+- Forensics INFO against wp27: H2 237 unexplained lasting jumps (241), H3
+  136 spikes (136), H4 80 measured with median 104 % after 60 s, H5
+  3 067 390 orders in 58 combinations. Engine messages 6.52 M (6.42 M).
+
+### 6.4 Work packages and decisions
+
+| WP | What | Exit |
+|---|---|---|
+| WP-REL14 (☑ 2026-12-21, §4) | X86, test-first: a C7 test that replays an OCO pair whose leg the uncross cancels by SMP while its sibling stop is reachable by the stop cascade (fails today: the replay triggers the sibling); then `_uncross` marks the pair as ended before its stop checkpoint | The test fails first, then passes; `pm-sim-forensics --check C7` on `~/soaks/rc2-runs/300` passes, and so do the other checks of the same replay (`matching.py`: the C and D checks), so the fix moves nothing else; full suite; `make _check`. Before the 1.0.0 bump |
+
+Decided 2026-12-21 (Johan): **R-D10 not accepted**: the lags are
+re-analysed after the re-soak, against this run and wp24–wp27. **R-D11 (b)**:
+a re-soak of the 1.0.0 candidate (WP-REL13 and WP-REL14 in the image),
+started as soon as possible (§7).
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D10 | The audit and clearing lags are above the last five soaks' range (616 and 779 ms against at most 592 and 684). (a) Accept: the gate passes with X86 fixed; (b) investigate before 1.0.0; (c) re-soak | **(a)**. Sub-second, at the same burst minutes, no loss, no code change on these paths since wp27, and the run-to-run spread of `stats.feed_lag_ms` across the same five runs is as large (946–1 079). Watch it in the first post-1.0 soak |
+| R-D11 | Does X86 need a re-soak? (a) No: the fix is in the oracle only, and C7 re-run on this run's data proves it; (b) yes | **(a)**. The engine and every other process are unchanged |
+
+## 7. The 1.0.0-candidate re-soak — planned 2026-12-21
+
+R-D11 (b): a re-soak of the code that will be released as 1.0.0, so that
+WP-REL13 (`pm-setup` builds `companies.db`, the entrypoint no longer does)
+and WP-REL14 (the X86 oracle fix, the mypy 2.5.0 fixes) are in the image.
+Started as soon as the image is built (Johan, 2026-12-21), so it does not
+cross midnight: the X62 midnight-restart case and the day archive are not
+exercised again. rc2 passed them (§6.1), and nothing on those paths has
+changed since.
+
+| Item | Value |
+|---|---|
+| Image | `tools/soak/build-image.sh rel14` from the commit holding WP-REL14 (tag and id recorded at the build) |
+| Run | 7 h from the first :50 after the build, 300 traders, `EM_SPEED=24`; forensics about 50 min after the stop. Run root `~/soaks/rel14-runs`, timer `edumatcher-rel14-soak` |
+| Phases | Start minute :50: continuous trading :51:39–:07:54 of each hour |
+| Kill | `pm-engine` SIGTERM, `long`, 1 h 13 min after the start (13 min into the second continuous phase, as rc2's 00:03 was) |
+| Audit watcher | `auditwatch.py` (rc2's), from 30 s after the start for 7 h 10 min, into `~/soaks/rel14-watch/` |
+| Host | Before the start: full suite 17 829 passed, 3 skipped; `make _check` clean (§4, WP-REL14). Nothing on the host from the start until the forensics end: the lags are the open question (R-D10) |
+
+**Pass criteria.** As §5, without the midnight items:
+
+- Forensics **53 PASS + 6 INFO** with 2 engine starts.
+- Engine restart: H6 `down_s` ≥ 55 s, `missing` empty; 0 `MAX_ERRORS`;
+  every AI gateway holding orders KILLs within 2 s of its first logon; 300
+  SHUTDOWN checkpoints at the kill and 300 at the stop; pm-scheduler one
+  "engine restarted; bringing it from CLOSED".
+- STOP_LIMIT collar refusals ≤ 3 % of stop-limits sent.
+- Audit parts: at most one plain part per footprint sample (two while one
+  is compressed); every plain part gone within 30 s (no midnight part
+  this time); `audit.parts_compressed` = parts closed; `archive_errors` 0,
+  `archives` 0; disk use ≤ compressed parts + `audit.log` + two plain parts
+  in every sample; `pm-audit-cli verify` passes after the stop.
+- WP-REL13: the run's data directory holds `companies.db`, built by
+  `pm-setup` at the first start (the container log's pm-setup line).
+- No new WARNING template against rc2 that the analysis does not explain.
+- R-D10, re-analysed: the recorder lags (`audit`, `clearing`, `stats`,
+  `swarm.feed_lag_ms`), `engine.handle_us_p99`, `engine.queue_ms_p99` and
+  `gwy.order_ack_ms_p99`, as the p99 of the per-minute maximum, against rc2
+  and wp24–wp27 (§6.3), with their peak minutes. A daytime run is compared
+  with night runs: the host's own load in the run is checked
+  (`300-resources.csv`, `host.cpu_pct`).
+
+Analysis: `verdict.py ~/soaks/rel14-runs --previous ~/soaks/rc2-runs`, then
+the soak skill's steps.
