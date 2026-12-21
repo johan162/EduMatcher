@@ -717,3 +717,101 @@ steps: the docs/PDF build, the Quick Start on the TestPyPI package, then
 | # | Decision | Recommendation |
 |---|---|---|
 | R-D12 | R-D10 re-analysed (8.2). (a) Accept the lags for 1.0.0 and add a For-Later item for the recorder lag that grows with the sim day; (b) investigate before 1.0.0 | **(a)**. The gate is about correctness and loss, and both are clean. The lags are sub-second at bursts, with no loss and an unchanged host. The growth over the run predates 1.0. Measuring the recorders' per-burst cost against database size is post-1.0 work, not a release blocker |
+
+Decided 2026-12-21 (Johan): **R-D12 (b)**: a lag that grows the same way in
+every run is investigated before 1.0.0 (§9).
+
+## 9. The recorder lag that grows over a run — investigated 2026-12-21
+
+**Result.** The lag comes from stalls in the recorders' own receive
+threads, and the stalls are disk syncs. pm-stats and pm-clearing checkpoint
+SQLite's WAL on the thread that receives the feed, and pm-audit `fsync`s its
+file on its receive thread. A checkpoint takes longer as the tables grow,
+and on the soak host's btrfs (copy-on-write) it takes about 2.7× as long
+again and also stalls pm-audit's `fsync`. Nothing leaks, and the work per
+message does not grow.
+
+### 9.1 What was ruled out *(measured, rel14 data)*
+
+| Suspect | Finding |
+|---|---|
+| More work per burst | Records and bytes at each open (:52) fall slightly over the run (544 k → 473 k records, 571–591 B/record); books and GTC orders are flat (`engine.book_*`) |
+| More CPU per process | Hourly CPU of every process is flat (`300-threads.csv`; e.g. pm-stats' receive thread 9.6–10.6 %). At each open the recorder threads run near one core (75–85 %) in every hour |
+| A memory leak in pm-stats | Its RSS grows 153 MB → 2.36 GB in every run (wp24, wp27, rc2 alike), but that is `stats.db` mapped with `mmap_size` = 4 GB (`stats/main.py:818`): the file's pages, not heap. pm-audit 70–180 MB, pm-clearing 82–128 MB |
+| Host load, runtime | §8.2: host CPU as in the night runs; same Python and libraries as wp27 |
+| The engine's publish path | `swarm.feed_lag_ms`, measured the same way (receive time against the message id's ULID), stays at 44–69 ms |
+
+What does grow is `proc.loop_lag_ms`, the longest single main-loop
+iteration (`health/reporter.py:164`; 300 ms is the poll timeout). The
+highest per hour: pm-audit 303 → 768 ms, pm-clearing 301 → 765, pm-stats
+388 → 1 113. The engine's (with its own GC policy and checkpoint thread)
+and the swarm's stay flat. The same growth is in wp24, wp27 and rc2.
+One iteration that blocks for half a second ages every message queued
+behind it, so the feed lag follows these stalls.
+
+### 9.2 The mechanism *(measured on this host; the 7.5 GB of copies in `~/soaks/fragtest` were removed afterwards)*
+
+The run left `stats.db` (2.5 GB) in **329 686 extents** and `clearing.db`
+(544 MB) in 108 309. The data directory is a bind mount of
+`/home` (btrfs, copy-on-write). Every page SQLite rewrites in place
+becomes a new extent there.
+
+A benchmark (`fragbench.py` in the session scratchpad) inserts 300 000
+`order_events` rows from the run into a copy of `stats.db`, in 500-row
+commits, with pm-stats' pragmas, and checkpoints at pm-stats' 40 000-page
+WAL limit:
+
+| Copy | Extents before → after | Checkpoint p50 / max | Total |
+|---|---|---|---|
+| The run's file (COW, fragmented) | 329 686 → 342 616 | 780 / 870 ms | 26.2 s |
+| Fresh copy (COW) | 19 135 → 169 543 | 689 / 826 ms | 22.9 s |
+| Copy with `chattr +C` (no COW) | 5 → 24 | 297 / 338 ms | 14.6 s |
+| 20 000-row table (COW) | — | 240 / 279 ms | 10.4 s |
+| 20 000-row table (no COW) | — | 122 / 197 ms | 8.1 s |
+
+- **Growth with the table, on any filesystem**: 122 → 282 ms without COW,
+  240 → 775 ms with it. `order_events` has an index on `order_id`, whose
+  values are random hex, so each insert dirties a different leaf page and
+  a checkpoint writes more scattered pages as the index grows.
+- **COW multiplies it**: 2.3–2.8× at either size, and a fresh contiguous
+  copy is fragmented again within seconds.
+- **Coupling into pm-audit**: a probe that appends 2 MB/s and `fsync`s once
+  a second, as pm-audit's writer does (`audit/writer.py:175`), takes
+  2.7 ms alone (max 3.3 ms). It takes up to **307 ms** while the
+  benchmark checkpoints the COW copy, and at most 7.6 ms while it
+  checkpoints the `+C` copy.
+
+Where the stalls happen, by inspection: pm-stats writes on its receive
+thread (`stats/main.py:2414`), where SQLite's auto-checkpoint runs inside
+a commit. pm-clearing commits on its main loop (`clearing/store.py`, the
+default 1 000-page auto-checkpoint). pm-audit's `_tick` calls
+`sync_if_due` on its receive thread (`audit/main.py`).
+
+### 9.3 What it means for 1.0.0
+
+- **No correctness or loss issue.** Every soak since wp24 has 0 missed
+  audit messages and 0 feed gaps, at lags below 1 s (stats below 1.7 s).
+- **In a deployment the growth stops at the retention.** pm-stats keeps
+  `--keep-days` and `--keep-order-events-days` (the `ai-sim` command
+  passes 1 day for order events, CHANGELOG). A 7 h soak never prunes. An
+  `ai-sim` run of 24 h or more holds about 3.4× the rows of this run's end
+  before pruning starts, so its stalls will be longer than any soak
+  measured. That is inferred from the table above, not measured.
+- **btrfs is the default on Fedora and openSUSE.** Nothing in the docs,
+  `pm-setup` or the soak tools mentions it (no `btrfs`, `chattr` or
+  `nodatacow` in `docs/`, `deployment/`, `tools/` or `src/`).
+- **The soaks have measured btrfs as well as the product.** Every soak
+  root was on `/home` (btrfs).
+
+### 9.4 Work packages and decisions
+
+| WP | What | Exit |
+|---|---|---|
+| WP-REL15 | Docs: the operator guide's storage requirements (and the Quick Start's sim chapter, in one sentence) say that on btrfs the data directory should have copy-on-write off (`chattr +C` on the empty directory before the first start; files created later inherit it), or live on ext4/XFS; why (SQLite and `fsync` stalls, §9.2); how to check (`lsattr -d`). The reference manual's `pm-stats` retention text says that retention also bounds the recorders' write stalls | `mkdocs build --strict`; prose review |
+| WP-REL16 | Soak tooling: `tools/soak/run.sh` creates the run root with `chattr +C` on btrfs (and says so in `status`); `README.md` | `run.sh` on a fresh root shows `C` in `lsattr -d`; the next soak's numbers are no longer comparable with wp24–rel14, which the plan says |
+| WP-REL17 (post 1.0, For-Later) | Take disk syncs off the receive threads: pm-stats and pm-clearing checkpoint from a second connection on their own thread (`wal_autocheckpoint = 0`), and pm-audit `fsync`s from its writer side; then `loop_lag_ms` is the work, not the disk | Test-first per recorder; a soak whose `proc.loop_lag_ms` stays flat over the run |
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D13 | What before 1.0.0? (a) WP-REL15 + WP-REL16, then one re-soak on a `+C` root to confirm the growth shrinks (it should not vanish: 122 → 282 ms remains); WP-REL17 after 1.0.0; (b) also WP-REL17 before 1.0.0; (c) WP-REL15 only | **(a)**. The cause is measured and has a configuration answer. WP-REL17 changes three recorders' write paths, the riskiest place to touch just before a release, for a lag that loses nothing |
+| R-D14 | Should `pm-setup` set `+C` itself when it creates a data directory on btrfs? (a) No, document it (WP-REL15); (b) yes | **(a)**. It changes a filesystem attribute the operator did not ask for, it only works on an empty directory, and container users create the directory themselves |
