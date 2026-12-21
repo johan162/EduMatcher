@@ -329,7 +329,7 @@ $(EPUB_COVER): $(ASSETS_DIR)/cover-exchange-intro-template.html $(SCRIPTS_DIR)/m
 
 back-cover: $(BACK_COVER_PNG) ## Render the illustrated back cover at B5 and 300 dpi
 
-$(BACK_COVER_PNG): $(BACK_COVER_HTML)
+$(BACK_COVER_PNG): $(BACK_COVER_HTML) $(ASSETS_DIR)/isbn-978-91-535-3254-5.png
 	@set -eu
 	@echo -e "$(DARKYELLOW)- Rendering the B5 back cover...$(NC)"
 	@work=$$(mktemp -d)
