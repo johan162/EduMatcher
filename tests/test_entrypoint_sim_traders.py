@@ -102,17 +102,6 @@ def test_no_stamp_never_refuses(tmp_path: Path) -> None:
     assert _run("refuse_shrink s300-sim", tmp_path).returncode == 0
 
 
-@pytest.mark.parametrize(
-    ("config", "builds"),
-    [("s300-sim", True), ("s300-sim-300", True), ("s300-load", False)],
-)
-def test_company_db_is_built_for_every_sim_size(
-    tmp_path: Path, config: str, builds: bool
-) -> None:
-    r = _run(f"wants_company_db {config}", tmp_path)
-    assert (r.returncode == 0) is builds
-
-
 @pytest.mark.parametrize("traders", ["", "100", "300"])
 def test_own_config_runs_the_default_swarm(tmp_path: Path, traders: str) -> None:
     stubs = "pm-setup() { :; }; pm-config-deploy() { :; }"
@@ -128,7 +117,7 @@ def test_own_config_runs_the_default_swarm(tmp_path: Path, traders: str) -> None
     assert ("ignored" in r.stdout) is (traders == "300")
 
 
-_STUBS = "pm-setup() { :; }; pm-config-deploy() { :; }; pm-compdb-cli() { :; }"
+_STUBS = "pm-setup() { :; }; pm-config-deploy() { :; }"
 
 
 @pytest.mark.parametrize(
@@ -180,7 +169,7 @@ def test_largest_count_is_remembered_across_own_config(tmp_path: Path) -> None:
 
 # --- WP-TS02: EM_SPEED scales the bundled simulation's breaker timers --------
 
-_RECORDING = 'pm-setup() { echo "pm-setup $*"; }; pm-config-deploy() { echo "pm-config-deploy $*"; }; pm-compdb-cli() { :; }'  # fmt: skip
+_RECORDING = 'pm-setup() { echo "pm-setup $*"; }; pm-config-deploy() { echo "pm-config-deploy $*"; }'  # fmt: skip
 
 
 def _start(data: Path, **env: str) -> subprocess.CompletedProcess[str]:

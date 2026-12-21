@@ -65,12 +65,20 @@ and WP-REL12.
 | 10b | WP-REL10b | R-D9: 1.0.0rc1 on the current history by the normal routine: bump and `## [v1.0.0rc1]` entry (prepared), `mkbld.sh --intro`, commit, push `develop`, `mkrelease.sh major --dry-run`, `mkrelease.sh major`, `mkghrelease.sh` (suggested `--no-web-upload`, so the public site keeps 0.93.0). Run, `main == develop`, `0 0`; tag message with `###` headings; GitHub pre-release; TestPyPI 1.0.0rc1; GHCR `1.0.0rc1` on all images and `latest` still 0.93.0; `install.sh --version 1.0.0rc1` starts | ☑ 2026-12-20 |
 | 11 | WP-REL11 | Clean-History plan §4 steps 0–13, run manually; reset to one root commit (the version on `develop` then: 1.0.0rc1 after WP-REL10b), bump and release **1.0.0rc2** as the first release of the new history (R-D9) (TestPyPI, images without `latest`), flatten gh-pages, rulesets, local cleanup, then miquiz 0.4.2 (D6, D8) | Clean-History §5 "after rc2" checks all pass; the miquiz installer finds `miquiz-v0.4.2` | ☑ 2026-12-20 |
 | 12 | WP-REL12 | rc gate on 1.0.0rc2: image `tools/soak/build-image.sh rc2` from the rc2 commit, 7 h soak with an engine kill (criteria as §22 of the Midnight workplan, without the market-sim items, plus the audit part compression criteria of §28 as corrected in §29.1: each closed part compressed within 30 s except the part closed at midnight, which the day archive reads plain; at most one plain part per sample; `audit.parts_compressed` equal to the parts closed less one per day archived; `audit.archive_errors` 0; one day archive per midnight with its manifest entry; `pm-audit-cli verify` passes after the stop; disk use within the compressed parts, `audit.log` and two plain parts, and during the midnight merge within the free-space rule of the operator book's "Day parts and archives"), full docs/PDF build, Quick Start on the TestPyPI package (rc2). Then 1.0.0 by the normal routine (bump, CHANGELOG, `mkbld.sh`, commit, `mkrelease.sh major`, `mkghrelease.sh`) | 53/53 + 6 INFO, criteria met, docs build clean; Clean-History §5 "after 1.0.0" checks pass | ☐ |
+| 13 | WP-REL13 | Company database for every setup (added 2026-12-20). `pm-setup` builds `<DATA_DIR>/companies.db` whenever it is missing, for every configuration and with `--no-config` (decided 2026-12-21: predictable, and every bundled example's symbols have a profile); never replaced, `--force` included. The entrypoint's own s300-only build step goes, because the container runs `pm-setup` on every start; docs: *AI Traders* "A Complete Set-up by Hand" (step text and data-directory table), the Quick Start's "A Market That Trades Itself" (Step 4), the reference manual's `pm-setup` and `pm-compdb-cli` sections, the `pm-help` entry. Test-first: `tests/test_setup_cmd_company_db.py` | The new tests fail before the `setup_cmd.py` change and pass after; the entrypoint tests pass; full suite and `make _check` after the soak; `mkdocs build --strict`; an image built after the commit builds `companies.db` at a first start (`podman run` on an empty data volume). Before the 1.0.0 bump in WP-REL12 | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
 free. WP-REL11 needs every earlier WP committed (the root commit is the
 tree of `develop` at that moment), changes GitHub and is run manually
 WP-REL12 needs the host free for the soak.
+
+WP-REL13 was added on 2026-12-20, while the rc2 soak ran: a pipx setup of
+the simulation, and any setup but the container's s300-sim, had no company database (the Company tab and
+`GET /companies/{symbol}` answered 503 `COMPANY_DB_UNAVAILABLE`), because only
+the container's entrypoint built it. It changes code after rc2, so 1.0.0
+differs from rc2 there; the change is `pm-setup` and the entrypoint only, and
+its verification runs after the soak's forensics end.
 
 ## 4. Outcomes
 

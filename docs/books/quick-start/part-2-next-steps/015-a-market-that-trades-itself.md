@@ -165,6 +165,13 @@ You can also log in to the Trading GUI at <http://localhost:8093> with
 `TRADER01`'s key, after you have left the console (`EXIT`): one ID can be
 connected only once at a time.
 
+Every symbol has a made-up company behind it, with a sector, a history and
+financial figures. The Trading GUI's Company tab shows it, and so does
+`./edumatcher.sh shell pm-compdb-cli show AAPL`. The container builds this
+company database at its first start. With a `pipx` installation, `pm-setup`
+builds it (see
+[A Complete Set-up by Hand](../../ai-traders/part-3-run-it/100-a-complete-setup-by-hand.md)).
+
 ## Step 5: Stop it, and go back to the exchange
 
 ```bash

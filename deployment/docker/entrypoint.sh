@@ -126,10 +126,6 @@ time_scale_of() {
     fi
 }
 
-wants_company_db() {
-    case "$1" in s300-sim*) return 0 ;; *) return 1 ;; esac
-}
-
 setup_data_dir() {
     mkdir -p "${DATA_DIR}"
     # An engine configuration supplied as a file wins over the example name.
@@ -177,13 +173,8 @@ setup_data_dir() {
         log "note: ${CONFIG} is not a simulation; its circuit-breaker timers stay in wall-clock time"
     fi
     use_sim_traders "${CONFIG}"
-    # The company profiles of the s300 tickers (pm-compdb-cli). Built once and
-    # never overwritten, so companies added in the container survive restarts.
-    if wants_company_db "${CONFIG}" && [ ! -f "${DATA_DIR}/companies.db" ]; then
-        log "building the company database"
-        pm-compdb-cli --db "${DATA_DIR}/companies.db" init \
-            || log "warning: could not build ${DATA_DIR}/companies.db"
-    fi
+    # pm-setup also builds companies.db when it is missing, so companies
+    # added in the container survive restarts.
 }
 
 start_sshd() {

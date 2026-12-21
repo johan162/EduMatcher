@@ -2081,6 +2081,8 @@ edit it. It also holds 100 Swedish and other Nordic companies whose tickers
 `pm-market-sim` does not trade. The companies are made up: each ticker keeps its
 sector and industry from `pm-market-sim` (and so the news it gets), but every
 name, person and number is invented. No running process is needed.
+`pm-setup` builds `<DATA_DIR>/companies.db` when it is missing, whatever
+configuration it deploys; every bundled example's symbols have a profile.
 
 ```bash
 pm-compdb-cli [--db PATH] [--format table|grid|markdown|json|csv] [--no-header] COMMAND [options]
@@ -2090,7 +2092,7 @@ pm-compdb-cli add|update SYMBOL FIELD=VALUE...
 
 | Subcommand | Does |
 |---|---|
-| `init` | Build the database of the 300 bundled companies; `--force` replaces an existing one |
+| `init` | Build the database of the 400 bundled companies (the 300 of the s300 simulation and the 100 Nordic ones); `--force` replaces an existing one |
 | `columns` | List the columns, their types and what each holds |
 | `show SYMBOL...` | Everything about one or more companies |
 | `list` | List companies: `-c`/`--columns` comma-separated columns or `all` (default `symbol,name,sector,industry,market_cap_musd,pe_ratio`); `-w`/`--where COLUMN OP VALUE` with `OP` one of `=` `!=` `<` `<=` `>` `>=` `~` (contains, any case), repeat to narrow; `-s`/`--sort` sort column, `--desc`; `-n`/`--limit` at most N rows |
@@ -3530,7 +3532,9 @@ None.
 It creates the data directory and deploys a bundled sample configuration
 (`s10-basic` unless `--config` names another) to
 `<DATA_DIR>/ref_data/engine_config.json`, so a fresh environment can start the
-exchange immediately.
+exchange immediately. It also builds the company database
+`<DATA_DIR>/companies.db` (see `pm-compdb-cli`) when the file is missing,
+`--no-config` included; `--force` does not replace it.
 
 Use this once per new environment (VM, container volume, or fresh local
 workspace) before starting runtime processes.

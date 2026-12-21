@@ -2406,7 +2406,9 @@ _SETUP_AND_CONFIG: tuple[CommandInfo, ...] = (
         description=(
             "Creates the data directory and deploys the bundled sample config to "
             "<DATA_DIR>/ref_data/engine_config.json. Use once per new environment "
-            "before starting runtime processes.",
+            "before starting runtime processes. It also builds "
+            "<DATA_DIR>/companies.db (pm-compdb-cli) when the file is missing, "
+            "--no-config included; --force does not replace it.",
         ),
         options=(
             Option(

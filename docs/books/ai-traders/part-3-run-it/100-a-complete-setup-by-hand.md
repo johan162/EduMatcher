@@ -44,7 +44,10 @@ still in progress.
 
 `pm-setup --config s300-sim` creates the data directory and deploys the
 bundled `s300-sim` example into it: the engine configuration and the market
-model's `market_sim.yaml`. `pm-opctl-cli start ai-sim` starts the process
+model's `market_sim.yaml`. It also builds `companies.db`, the made-up company
+profiles behind the Trading GUI's Company tab, when the file is missing (it
+does so for every configuration); a re-run never replaces it, so companies you add with `pm-compdb-cli` stay.
+`pm-opctl-cli start ai-sim` starts the process
 profile. Every `pm-*` command finds the data directory through
 `EDUMATCHER_DATA_DIR`, so set it in every terminal you use (or in your shell
 profile).
@@ -151,7 +154,7 @@ Everything lives under `$EDUMATCHER_DATA_DIR` (`/data` in the container,
 | `eod.db`, `settlement/<date>/` | Each trader's running balance; each day's statements, leaderboard and summary | a few hundred KB a day, never pruned |
 | `backup/<date>/` | Compressed copies of `clearing.db` and `eod.db` | the last 2 days |
 | `ai_swarm/<date>-<worker>.jsonl` | Each AI trader's results, one line per trader per day | about 50 KB a day |
-| `companies.db` | The company profiles of the 300 symbols (`pm-compdb-cli`). The container builds it at its first start; by hand, see [pm-compdb-cli](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-compdb-cli-company-database-cli) | no |
+| `companies.db` | The company profiles of the 300 symbols (`pm-compdb-cli`). `pm-setup` builds it when it is missing, in the container and by hand; see [pm-compdb-cli](../../reference-manual/part-1-command-line/010-processes-environment-and-ports.md#pm-compdb-cli-company-database-cli) | no |
 | `indexes/` | The `EDU50` index's state and history | slowly |
 | `emo-config.yaml` | Only after `pm-opctl-cli init`: your copy of the process profiles | no |
 | `gtc_orders.json`, `gtc_combos.json` | Orders that survive the close | no |

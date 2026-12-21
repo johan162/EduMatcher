@@ -28,12 +28,12 @@ with line numbers. The package's own checks were run: 5 tests pass,
 `sync_catalog.py --check` passes, mypy `--strict`, pyright strict, black and
 flake8 are clean.
 
-Status: **Done, uncommitted** (2026-12-20). WP-MCP01–07 committed; WP-MCP08
-done, uncommitted. Q1–Q3 taken as recommended. `make mcp-check` green with 74
-tests (5 before the review). Beyond the plan: the gateway's own combo texts
-(WP-MCP03), a feed counts as connected only after `authenticated` (WP-MCP04),
-and the WP-MCP04 follow-up found in WP-MCP05. Q1 and Q3
-taken as recommended; Q2 is needed before WP-MCP05.
+Status: **WP-MCP01–08 done and committed** (2026-12-20, `7772e5d`). Q1–Q3
+taken as recommended. `make mcp-check` green with 74 tests (5 before the
+review). Beyond the plan: the gateway's own combo texts (WP-MCP03), a feed
+counts as connected only after `authenticated` (WP-MCP04), and the WP-MCP04
+follow-up found in WP-MCP05. **WP-MCP09** (release on PyPI, Q3(b)) added
+2026-12-20, planned after 1.0.0; Q4 and Q5 decided the same day.
 
 ---
 
@@ -76,12 +76,14 @@ Legend: ☐ not started · ◐ in progress · ☑ done (awaiting/after commit) �
 | 6 | WP-MCP06 | Index history and news can be paged | C7 | — | 0.25 d | ☑ | 2026-12-20 |
 | 7 | WP-MCP07 | CI runs the MCP checks; the books describe the server | C8 | Q3 | 1 d | ☑ | 2026-12-20 |
 | 8 | WP-MCP08 | Annotations and the endpoint list tell the agent the truth | D2, D3 | — | 0.5 d | ☑ | 2026-12-20 |
+| 9 | WP-MCP09 | Release `edumatcher-mcp` on PyPI | Q3(b) | 1.0.0, Q4, Q5 | 1 d | ☐ | |
 
 Suggested order: **WP-MCP01 → WP-MCP07 → WP-MCP02 → WP-MCP03 → WP-MCP04 →
 WP-MCP05 → WP-MCP06 → WP-MCP08.** WP-MCP01 first: it closes the only path
 from an agent to the market-wide kill switch. WP-MCP07 second, so every later
 WP runs in CI. WP-MCP02 and WP-MCP03 protect an autonomous trader from
 missing its own fills and from leg risk it was told does not exist.
+WP-MCP09 was added after the others were done and comes after 1.0.0.
 
 Estimated sequential effort: about 4.5 days, excluding review time and
 findings discovered on the way.
@@ -371,13 +373,18 @@ buffer size, not by the session length.
 Q1 taken as recommended (2026-12-20, with the start of WP-MCP01). Q3 taken as
 recommended (2026-12-20): the package stays in the repository, with CI and a
 book chapter; PyPI later. Q2 taken as recommended (2026-12-20, with the start of
-WP-MCP05).
+WP-MCP05). Q4 decided (2026-12-20) as **(a)**, not the recommendation: the
+existing `PYPI_API_TOKEN`, because all PyPI publishing (EduMatcher, miquiz,
+edumatcher-mcp) moves to trusted publishing together after 1.0.0, see §9. Q5
+taken as recommended (2026-12-20).
 
 | # | Question | Recommendation |
 |---|---|---|
 | Q1 | How to close H1: (a) quote each path argument as one segment *and* check every request against the catalogue in `_call`; (b) quoting only; (c) validate ids with patterns (32-hex order ids, symbol pattern) | **(a)**. Quoting alone is correct today but leaves the typed tools outside the whitelist the README describes; the catalogue check makes "a typed tool can reach at most what `call_api` can" a property tested in one place. (c) needs a pattern per id kind and still fails open for a kind nobody listed (OCO and combo ids are user-chosen) |
 | Q2 | Read-only keys (C6): (a) validate with an endpoint open to read-only keys, record `read_only` in the session, and let order tools fail with a clear `ToolError`; (b) document that a trading key is required | **(a)**. The market-analyst use is read-only by design, and the gateway already enforces what a read-only key may do; (b) blocks a classroom use for no gain |
 | Q3 | Status of the package (C8): (a) stays in the repository as a 1.x add-on: CI job, `make mcp-check`, a chapter in *Protocols and Clients*; (b) also publish `edumatcher-mcp` to PyPI with its own version and release script; (c) leave it as is | **(a)** now, (b) when someone outside the repository uses it. (c) lets the catalogue drift with every REST change |
+| Q4 | How the release workflow uploads to PyPI (WP-MCP09): (a) the repository secret `PYPI_API_TOKEN`, as `publish-miquiz-image.yml` does, with the token allowed to upload to `edumatcher-mcp`; (b) PyPI trusted publishing: a publisher for `edumatcher-mcp` bound to this repository and `publish-mcp.yml`, set up as a pending publisher before the first upload | **(b)**. No secret to store or rescope, and an upload is possible only from that workflow in this repository. Moving miquiz to it as well is a separate decision |
+| Q5 | How users get the three skills without a checkout (WP-MCP09): (a) put them in the wheel and add `edumatcher-mcp --install-skills DIR`; (b) leave them in the repository; the README and the chapter link to `mcp/skills/` on GitHub | **(b)** for 0.2.0. A skill is three Markdown files to copy; (a) adds a command and a test for little gain. Revisit if users ask |
 
 ---
 
@@ -717,6 +724,79 @@ the chapter. Tests: `test_call_api_is_marked_destructive`,
 `test_list_endpoints_names_nested_array_items` failed first. 74 passed;
 `make mcp-check`, `make mcp-catalog-check` and `mkdocs build --strict` clean.
 
+### WP-MCP09: Release `edumatcher-mcp` on PyPI (Q3(b); after 1.0.0, Q4, Q5)
+
+**Why.** Today the server is installed from a checkout into `mcp/.venv`, and
+the MCP client's configuration needs an absolute path into that checkout
+(chapter *The MCP Server*, "Register it with an MCP client"). The usual way
+to ship a Python stdio MCP server is a PyPI package that the client starts
+with `uvx`, which installs it into a cached, isolated environment:
+
+```json
+"edumatcher": {
+  "command": "uvx",
+  "args": ["edumatcher-mcp"],
+  "env": { "EDUMATCHER_API_URL": "http://127.0.0.1:8080" }
+}
+```
+
+The name `edumatcher-mcp` is free on PyPI and TestPyPI (both answered 404 on
+2026-12-20). miquiz shows the pattern this repository already uses for a
+package with its own version: `miquiz-v*` tags, `publish-miquiz-image.yml`,
+the PyPI project `edumatcher-miquiz`, no GitHub release.
+
+**Tests first:**
+
+1. A wheel smoke test (`make mcp-wheel-test`): build the wheel in `mcp/`,
+   install it into a fresh venv, start `edumatcher-mcp` over stdio, send an
+   MCP `initialize` and `tools/list`, and call `list_endpoints` (no gateway
+   is needed for it). It checks the tool names and that the catalogue is
+   non-empty, which proves `catalog.json` is in the wheel. (Fails today: no
+   target.)
+2. `edumatcher-mcp --version` prints the version from the package
+   metadata and exits 0 without starting the server. (Fails today: `main`
+   takes no arguments.)
+3. The workflow's verify job fails when the tag's version differs from
+   `mcp/pyproject.toml`, and when the catalogue has drifted from
+   `spec/rest/openapi.json`. Tested with a manual run on a branch, as for
+   miquiz. (Fails today: no workflow.)
+
+**Change.**
+- `mcp/pyproject.toml`: version 0.2.0; `readme`, license, classifiers,
+  keywords and project URLs; an upper bound on each dependency below its
+  next major version (`mcp>=2.3,<3` and the like), so a breaking SDK release
+  cannot break installed copies. Commit `mcp/poetry.lock`, as miquiz does,
+  and let CI install from it.
+- `.github/workflows/publish-mcp.yml` on `mcp-v*` tags, modelled on
+  `publish-miquiz-image.yml` without the image jobs: verify (tag version,
+  the `mcp` gates, the catalogue check, the wheel smoke test), then upload
+  the wheel and sdist that verify built with the repository secret
+  `PYPI_API_TOKEN` (Q4(a)); the token must be allowed to upload to the PyPI
+  project `edumatcher-mcp`. No GitHub release, since
+  `publish-to-pypi.yml` and `publish-images.yml` run on every published
+  release. A release candidate goes to PyPI as a pre-release, as miquiz
+  does; `uvx` and pip skip it unless asked.
+- Compatibility rule, in the README, the PyPI description and the chapter:
+  "for EduMatcher 1.x gateways (`/api/v1`)". The catalogue is a snapshot of
+  the REST contract, so a change to `catalog.json` bumps the minor version,
+  and a new gateway API major version needs a new server major version.
+- The chapter and the README: install with `uvx edumatcher-mcp`; the
+  checkout and `make mcp-check` stay as the way to develop the server. The
+  skills stay in the repository (Q5(b)); both link to `mcp/skills/` on
+  GitHub.
+
+**Not in this WP.** An entry in the official MCP Registry (a `server.json`
+that points at the PyPI package, published with `mcp-publisher`) is a
+follow-up once 0.2.0 is on PyPI. A Claude Desktop bundle (`.mcpb`) and a
+container image are not planned: a bundle has to carry a Python
+interpreter, and a stdio server in a container needs `run -i` and a route to
+a gateway on the host's localhost.
+
+**Exit criteria.** Tests 1–3 pass. `mcp-v0.2.0rc1` is on PyPI as a
+pre-release, and `uvx edumatcher-mcp==0.2.0rc1`, run in a clean container,
+connects to a 1.0.0 gateway and places and cancels an order with a trader
+key. Then `mcp-v0.2.0`.
+
 ---
 
 ## 9. Out of scope, noted
@@ -732,6 +812,11 @@ the chapter. Tests: `test_call_api_is_marked_destructive`,
   fill (AON)" (`api_gateway/schemas.py:414`), and `POST /combos` said "`AON`
   fills all legs or none" (`routers/orders.py:829-831`), the same promise as
   C4, in the OpenAPI spec and the API reference. Fixed in WP-MCP03.
+- **Trusted publishing for every PyPI upload.** Decided with Q4
+  (2026-12-20): after 1.0.0, `publish-to-pypi.yml` (EduMatcher),
+  `publish-miquiz-image.yml` and `publish-mcp.yml` move from the
+  `PYPI_API_TOKEN` secret to PyPI trusted publishing in one change, and the
+  secret is then removed. Not part of this review's WPs.
 - **The user-level `CLAUDE.md`** mentions `mcp_server.py` and a Poetry
   `mcp` dependency group. Neither exists: the server is the separate `mcp/`
   package with its own `pyproject.toml`. Not changed here (it is the user's
