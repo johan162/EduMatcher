@@ -561,11 +561,11 @@ changed since.
 
 | Item | Value |
 |---|---|
-| Image | `tools/soak/build-image.sh rel14` from the commit holding WP-REL14 (tag and id recorded at the build) |
-| Run | 7 h from the first :50 after the build, 300 traders, `EM_SPEED=24`; forensics about 50 min after the stop. Run root `~/soaks/rel14-runs`, timer `edumatcher-rel14-soak` |
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc2-rel14` (id `7fd52c5cb495`), built 2026-12-21 06:43 by `tools/soak/build-image.sh rel14` from `e51780e` (WP-REL13 in `1d0f9d2`, WP-REL14 and the mypy fixes in `e51780e`) |
+| Run | 2026-12-21 06:50 → 13:50 CET (7 h), 300 traders, `EM_SPEED=24`; forensics about 50 min after the stop. Run root `~/soaks/rel14-runs`, timer `edumatcher-rel14-soak` |
 | Phases | Start minute :50: continuous trading :51:39–:07:54 of each hour |
-| Kill | `pm-engine` SIGTERM, `long`, 1 h 13 min after the start (13 min into the second continuous phase, as rc2's 00:03 was) |
-| Audit watcher | `auditwatch.py` (rc2's), from 30 s after the start for 7 h 10 min, into `~/soaks/rel14-watch/` |
+| Kill | `pm-engine` SIGTERM, `long`, at 08:03, 1 h 13 min after the start (13 min into the second continuous phase, as rc2's 00:03 was) |
+| Audit watcher | `auditwatch.py` (rc2's), timer `edumatcher-rel14-watch` from 06:50:30 for 7 h 10 min, into `~/soaks/rel14-watch/` |
 | Host | Before the start: full suite 17 829 passed, 3 skipped; `make _check` clean (§4, WP-REL14). Nothing on the host from the start until the forensics end: the lags are the open question (R-D10) |
 
 **Pass criteria.** As §5, without the midnight items:
@@ -593,3 +593,127 @@ changed since.
 
 Analysis: `verdict.py ~/soaks/rel14-runs --previous ~/soaks/rc2-runs`, then
 the soak skill's steps.
+
+## 8. The 1.0.0-candidate re-soak — analysed 2026-12-21
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc2-rel14` (id `7fd52c5cb495`), commit `e51780e`, as planned in §7 |
+| Run | 2026-12-21 06:50:41 → 13:50:54 CET, 7 h; forensics until 14:40:45 (exit 0) |
+| Restart | `pm-engine` SIGTERM 08:03:17 (`long`), down **63.1 s**, 7 228 orders restored in 0.27 s, back in phase 0.89 s, all sessions back 1.18 s, first trade 0.87 s (H6) |
+| Health | 0 feed gaps (B7), 0 `AUTH_FAILED`, 841 `AUTH_REQUIRED` from 160 gateways, all at 08:04 CET |
+| Audit | 54 parts closed and compressed, 1.15 GB on disk at the end, no day archive (no midnight in the run) |
+| Forensics | **53 PASS, 6 INFO**, 0 FAIL |
+
+Verdict: **the gate passes.** Every criterion of §7 is met, and C7 passes
+with the X86 fix. The recorder lags are in the same range as rc2's. The
+audit lag is again above wp24–wp27 and the clearing lag is close to rc2's.
+Nothing was lost, the host load matched the night runs, and the lags grow
+with the sim day in every run (8.2). No new finding.
+
+### 8.1 The pass criteria of §7
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**; 2 engine starts (`system.startup` 2); C7 PASS: met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.1 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | none in the container log: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300** KILLs; logon → KILL p50 **0.37 s**, p99 0.57 s, max **0.58 s** (rc2 max 0.60 s): met |
+| 300 SHUTDOWN checkpoints at the kill and at the stop; scheduler restart line | **300** at 07Z and **300** at 12Z; one "engine restarted; bringing it from CLOSED to the schedule" (pm-scheduler, 07:04:21Z): met |
+| STOP_LIMIT collar refusals ≤ 3 % | **1.84 %** (470 of 25 592; rc2 2.09 %): met |
+| At most one plain part per sample (two while one compresses) | max **1** in 860 footprint samples: met |
+| Each plain part gone within 30 s | 54 of 54 gone in 4–8 s (median 6 s): met |
+| `audit.parts_compressed` = parts closed | **54** = 54: met |
+| `archive_errors` 0, `archives` 0 | **0**, **0**; `missed_messages`, `write_errors`, `sequence_discontinuities` 0: met |
+| Disk use ≤ compressed parts + `audit.log` + two plain parts | 860 of 860 samples (largest plain part 269 MB): met |
+| `pm-audit-cli verify` after the stop | "OK: 0 day(s) in the manifest, 0 problem(s)": met (no day was archived) |
+| WP-REL13: `companies.db` built by `pm-setup` at the first start | `~/soaks/rel14-runs/300/companies.db`, 364 kB, 06:50; container log line 5: "✓ Company database built: /data/companies.db". The entrypoint's own step is gone, so `pm-setup` built it: met |
+| No unexplained new WARNING template against rc2 | none (`verdict.py` §7): met |
+| R-D10: the lags re-analysed, with the host load | 8.2 |
+
+Method: as §6.1, with the scripts rerun on this run's dates: `verdict.py
+--previous ~/soaks/rc2-runs`, `halts.py`, the watcher's
+`~/soaks/rel14-watch/rel14-audit-{events,footprint}.csv`, metrics.db
+`counter_last` and `v_samples_1m`, log.db, the audit's
+`system.gateway_auth`, `risk.kill_switch` and `system.book_checkpoint`
+lines *(measured)*.
+
+### 8.2 R-D10: the lags, re-analysed
+
+The p99 of the per-minute maximum, as in §6.3:
+
+| Series | wp24 | wp25 | wp26 | wp27 | rc2 | rel14 |
+|---|---|---|---|---|---|---|
+| `engine.handle_us_p99` | 4 073 | 4 536 | 3 401 | 3 329 | 3 278 | 3 338 |
+| `engine.queue_ms_p99` | 471 | 499 | 486 | 436 | 449 | 488 |
+| `audit.feed_lag_ms` | 544 | 592 | 541 | 437 | 616 | **656** |
+| `stats.feed_lag_ms` | 993 | 946 | 1 079 | 996 | 1 062 | 1 076 |
+| `clearing.feed_lag_ms` | 676 | 684 | 630 | 637 | 779 | **753** |
+| `gwy.order_ack_ms_p99` (ALF) | 455 | 471 | 522 | 454 | 438 | 473 |
+| `engine.msgs_in` | 6.59 M | 6.24 M | 6.39 M | 6.42 M | 6.52 M | 6.29 M |
+
+`verdict.py`'s own measure is the p99 of all samples. On that measure every
+lag of this run is at or below rc2's: audit 224 ms (254), clearing 314
+(428), stats 739 (810), queue 319 (340), ALF ack 214 (274).
+
+- **Where.** The peak minutes are the opening auctions (:52 UTC) and the
+  closes (:07–:08), as in rc2 and wp27. The largest minute was 11:52Z (the
+  seventh open): audit 771 ms, clearing 983 ms, stats 1 631 ms. Minutes at
+  or above 500 ms: audit 13 (rc2 9, wp27 0), clearing 34 (rc2 29, wp27 13).
+- **Growth with the sim day, in every run.** The highest minute of each
+  hour of the run:
+
+  | Run | Series | h1 | h2 | h3 | h4 | h5 | h6 | h7 |
+  |---|---|---|---|---|---|---|---|---|
+  | wp26 | clearing | 211 | 402 | 558 | 587 | 599 | 685 | 852 |
+  | wp27 | clearing | 236 | 534 | 425 | 611 | 619 | 679 | 751 |
+  | rc2 | clearing | 196 | 757 | 607 | 779 | 840 | 788 | 792 |
+  | rel14 | clearing | 471 | 441 | 586 | 681 | 765 | 761 | 983 |
+  | wp27 | stats | 734 | 684 | 713 | 910 | 1 107 | 1 041 | 1 326 |
+  | rel14 | stats | 678 | 791 | 1 062 | 1 040 | 1 181 | 1 321 | 1 631 |
+
+  The load does not grow: `engine.msgs_in` per hour in this run was 915,
+  819, 911, 971, 885, 880 and 898 thousand (wp27 similar). By hour 7,
+  `clearing.db` was 544 MB and `stats.db` 2.5 GB. The recorders' cost per
+  burst grows with what they hold, and that drives the p99 of a 7 h run.
+  This was in wp26 and wp27 too, before any 1.0 change (by inspection of the
+  table; the cause inside the recorders is not measured).
+- **Host.** `host.cpu_pct` (per CPU, minute averages) averaged 4.6 % with
+  a p50 of 1.5 % (wp24–wp27 4.3–4.4 % and 1.2–1.3 %, rc2 4.8 % and 1.7 %).
+  The daytime run had no extra host load. The image's runtime is the same
+  as wp27's (Python 3.14.11, pyzmq 27.3.0, orjson 3.13.0).
+- **Nothing lost.** `audit.missed_messages` 0, B7 0 feed gaps, and the A
+  and B checks pass, so clearing and stats are complete.
+
+Conclusion: across two runs of the 1.0 code, the audit lag sits about
+10 % above wp24–wp26 (656 and 616 against 541–592), and wp27's 437 is the
+low outlier. The clearing lag is 0.75–0.78 s, against 0.63–0.68 s before.
+Both stay below a second, at the same burst minutes, with no loss, no
+extra host load, no change to these paths since wp27 (§6.3), and fewer
+engine messages than rc2. The growth over the run is the larger effect,
+and it is older than 1.0.
+
+### 8.3 Observations
+
+- **`AUTH_REQUIRED`** 841 from 160 gateways, all at 08:04 CET (rc2 829
+  from 172): orders that reached the restarted engine before their logon.
+- **`INTERNAL_ERROR`** in the AI stop summaries 11 665 (rc2 11 084):
+  `ENGINE_UNAVAILABLE` during the 63 s outage.
+- **Halts.** 3 351 (L1 3 257, L2 92, L3 2); reopen no-cross 37 of 3 338
+  (**1.1 %**, rc2 0.9 %, wp27 1.4 %).
+- Forensics INFO against rc2: H2 247 unexplained lasting jumps (237), H3
+  134 spikes (136), H4 93 measured with median 101 % after 60 s (80,
+  104 %), H5 3 078 246 orders in 51 combinations (58). In both runs the
+  rarest combinations H5 lists have 1–5 orders each. The seven
+  combinations fewer are of that kind (by inspection of H5's samples); no
+  feature message is missing that rc2 had.
+
+### 8.4 Work packages and decisions
+
+No finding, so no WP before 1.0.0. WP-REL12 goes on with its remaining
+steps: the docs/PDF build, the Quick Start on the TestPyPI package, then
+1.0.0 by the normal routine (with VM01 in the bump).
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D12 | R-D10 re-analysed (8.2). (a) Accept the lags for 1.0.0 and add a For-Later item for the recorder lag that grows with the sim day; (b) investigate before 1.0.0 | **(a)**. The gate is about correctness and loss, and both are clean. The lags are sub-second at bursts, with no loss and an unchanged host. The growth over the run predates 1.0. Measuring the recorders' per-burst cost against database size is post-1.0 work, not a release blocker |
