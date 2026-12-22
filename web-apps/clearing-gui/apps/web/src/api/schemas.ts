@@ -425,6 +425,13 @@ export const SymbolInfo = z.object({
   mm_max_spread_ticks: ticks.nullable().optional(),
   mm_min_qty: int.nullable().optional(),
   prev_close: z.number().nullable().optional(),
+  // The collar as risk.band gives it (X89): declared for the contract test,
+  // not shown.
+  collar_reference_price_ticks: ticks.nullable().optional(),
+  collar_static_low_ticks: ticks.nullable().optional(),
+  collar_static_high_ticks: ticks.nullable().optional(),
+  collar_dynamic_band_pct: z.number().nullable().optional(),
+  last_trade_price_ticks: ticks.nullable().optional(),
 });
 export const SymbolList = z.object({ symbols: z.array(SymbolInfo), count: int });
 
