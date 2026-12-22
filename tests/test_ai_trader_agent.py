@@ -380,6 +380,18 @@ class TestProtection:
         out = agent.step(1.0, 1.0, m)
         assert out == [CancelOco(tag=o.tag, symbol="AAPL")]
 
+    def test_a_shut_collar_protects_with_a_plain_stop(self) -> None:
+        """X88: when the engine's bands do not meet (a last trade 25 % above
+        the static reference), a bracket's limit leg would be refused. The
+        position is protected by a plain STOP, which has no price."""
+        agent, m = self._filled("contrarian")
+        st = m.symbols["AAPL"]
+        st.collar_static_pct, st.collar_dynamic_pct, st.static_ref = 0.2, 0.03, 800
+        assert st.collar_shut()
+        [o] = agent.step(0.0, 0.0, m)
+        assert isinstance(o, NewOrder)
+        assert (o.order_type, o.side, o.price_ticks) == (OrderType.STOP, "SELL", None)
+
     def test_short_position_protects_with_a_buy_above(self) -> None:
         agent = _agent("trend-follower")
         agent.next_decision_at = 1e9
