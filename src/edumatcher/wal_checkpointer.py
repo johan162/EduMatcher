@@ -24,6 +24,11 @@ first second piled up before the first pass: the WAL peaked at 180 MB on a
 copy of the rel17 stats.db, 58 MB at 0.2 s, at the same commit latency
 (Release workplan §12.1). An idle pass costs nothing measurable.
 
+``journal_size_limit`` cuts the `-wal` file back when the WAL starts over;
+without it the file kept its largest burst's size until the database closed.
+That size is all a soak saw of the WAL, so ``take_frames_max`` gives the most
+frames a pass found, for the recorders' ``*.wal_frames_max`` gauge (WP-REL25).
+
 A WAL past ``restart_frames`` (a writer that never pauses) gets a RESTART
 checkpoint, which waits for the writer like the auto-checkpoint did.
 """
@@ -45,6 +50,12 @@ CATCH_UP_FRAMES = 4000
 #: Frames at which a pass is followed by a RESTART checkpoint: about 800 MB,
 #: five times what pm-stats' auto-checkpoint let the WAL reach.
 RESTART_FRAMES = 200_000
+#: Bytes the `-wal` file is cut back to when the WAL starts over. Without a
+#: limit the file keeps the size of its largest burst until the database
+#: closes (257 MB for pm-stats in the rel21 soak, Release workplan §14).
+#: 16 000 frames: above what a pass leaves at the opens, so a busy day does
+#: not grow the file again after every reset.
+JOURNAL_SIZE_LIMIT = 64 * 1024 * 1024
 #: Pause between catch-up passes, so a thread that cannot catch up does not
 #: spin.
 _CATCH_UP_PAUSE_SEC = 0.005
@@ -56,7 +67,9 @@ _STOP_TIMEOUT_SEC = 10.0
 
 class WalCheckpointer:
     """PASSIVE checkpoints of one database, on a thread named
-    ``<name>-checkpoint``. ``failures`` and ``restarts`` count since start."""
+    ``<name>-checkpoint``. ``failures`` and ``restarts`` count since start;
+    ``take_frames_max`` gives the most frames a pass found since it was last
+    called."""
 
     def __init__(
         self,
@@ -66,12 +79,15 @@ class WalCheckpointer:
         interval_sec: float = IDLE_INTERVAL_SEC,
         catch_up_frames: int = CATCH_UP_FRAMES,
         restart_frames: int = RESTART_FRAMES,
+        journal_size_limit: int = JOURNAL_SIZE_LIMIT,
     ) -> None:
         self._db_path = db_path
         self._name = name
         self._interval = interval_sec
         self._catch_up_frames = catch_up_frames
         self._restart_frames = restart_frames
+        self._journal_size_limit = journal_size_limit
+        self._frames_max = 0
         self._stop = threading.Event()
         self._conn: sqlite3.Connection | None = None
         self._thread: threading.Thread | None = None
@@ -81,6 +97,9 @@ class WalCheckpointer:
     def start(self, writer: sqlite3.Connection) -> None:
         """Take the checkpoints over from ``writer`` and start the thread."""
         writer.execute("PRAGMA wal_autocheckpoint = 0")
+        # The writer is the connection that starts the WAL over, and cuts
+        # the file back then.
+        writer.execute(f"PRAGMA journal_size_limit = {self._journal_size_limit}")
         conn = sqlite3.connect(
             str(self._db_path), isolation_level=None, check_same_thread=False
         )
@@ -110,10 +129,18 @@ class WalCheckpointer:
         _busy, frames, _done = self._conn.execute(
             "PRAGMA wal_checkpoint(PASSIVE)"
         ).fetchall()[0]
+        if frames > self._frames_max:
+            self._frames_max = frames
         if frames >= self._restart_frames:
             self._conn.execute("PRAGMA wal_checkpoint(RESTART)").fetchall()
             self.restarts += 1
         return int(frames)
+
+    def take_frames_max(self) -> int:
+        """The most frames one pass found since the previous call, then 0:
+        what the WAL held at its peak, which the file's size does not show."""
+        peak, self._frames_max = self._frames_max, 0
+        return int(peak)
 
     def _run(self) -> None:
         wait = self._interval

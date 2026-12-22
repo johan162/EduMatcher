@@ -17,5 +17,5 @@
     counts every failed try.
   actions:
     - "Check the device with `dmesg` and `df -h`: a full disk or an I/O error is the usual cause."
-    - "Watch the size of the `-wal` file next to the database; it stops growing after the first checkpoint that succeeds (the file keeps its size until the recorder closes the database)."
+    - "Watch `stats.wal_frames_max` or `clearing.wal_frames_max`, the frames the WAL holds; they fall after the first checkpoint that succeeds. The `-wal` file next to the database is cut back to 64 MB once the WAL starts over."
     - "Restart the recorder if the failures go on: closing the database checkpoints it."

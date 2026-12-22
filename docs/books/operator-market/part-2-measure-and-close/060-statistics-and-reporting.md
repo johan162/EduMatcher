@@ -627,6 +627,10 @@ The health beacon's `stats.feed_lag_ms` warns before any row is written: the
 age of the oldest message received since the previous beacon. A lag that grows
 over a burst and then shrinks means `pm-stats` fell behind and caught up. A lag
 still growing when the receive queue is full is what precedes a gap.
+`stats.wal_frames_max` is the most frames (about 4 KB each) that `stats.db`'s
+write-ahead log held at one checkpoint pass since the previous beacon. It
+rises with bursts such as the opens; one that keeps growing means a reader is
+holding a read open and the log cannot start over.
 
 !!! note "What an empty `feed_gaps` does and does not prove"
     A sequence counter restarts when its publisher restarts. For trade ids, the

@@ -128,6 +128,49 @@ def test_the_thread_keeps_the_wal_bounded_under_a_steady_writer(
     assert os.path.getsize(f"{path}-wal") < written / 2
 
 
+def test_the_frame_gauge_holds_the_largest_pass_since_it_was_read(
+    db: tuple[Path, sqlite3.Connection],
+) -> None:
+    """WP-REL25 (R-D20): the `-wal` file's size is a high-water mark, so a
+    soak saw 257 MB without knowing what the WAL held at the peak. The gauge
+    is the most frames one pass found since the previous sample."""
+    path, writer = db
+    cp = WalCheckpointer(path, name="test", interval_sec=60)
+    cp.start(writer)
+    try:
+        for _ in range(5):
+            _write(writer)
+        burst = cp.run_once()
+        _write(writer, rows=1)
+        small = cp.run_once()
+        assert small < burst
+        assert cp.take_frames_max() == burst
+        assert cp.take_frames_max() == 0
+    finally:
+        cp.stop()
+
+
+def test_the_wal_file_shrinks_to_the_limit_when_the_wal_starts_over(
+    db: tuple[Path, sqlite3.Connection],
+) -> None:
+    """WP-REL25 (R-D20): without `journal_size_limit` the `-wal` file keeps
+    the size of its largest burst until the recorder closes the database."""
+    path, writer = db
+    limit = 64 * 1024
+    cp = WalCheckpointer(path, name="test", interval_sec=60, journal_size_limit=limit)
+    cp.start(writer)
+    try:
+        for _ in range(5):
+            _write(writer)
+        wal = Path(f"{path}-wal")
+        assert wal.stat().st_size > 4 * limit
+        cp.run_once()
+        _write(writer, rows=1)
+        assert wal.stat().st_size <= limit
+    finally:
+        cp.stop()
+
+
 def test_an_idle_checkpointer_looks_often_enough_to_catch_a_burst(
     db: tuple[Path, sqlite3.Connection],
 ) -> None:
@@ -236,9 +279,9 @@ def test_pm_stats_checkpoints_on_a_thread_of_its_own(sp: StatsProcess) -> None:
         assert sp.run() == 0
     assert seen == {"autocheckpoint": 0, "thread": True}
     assert not any(t.name == "pm-stats-checkpoint" for t in threading.enumerate())
-    assert {m.name: m.value for m in sp.metric_samples()}[
-        "stats.checkpoint_failures"
-    ] == 0
+    samples = {m.name: m.value for m in sp.metric_samples()}
+    assert samples["stats.checkpoint_failures"] == 0
+    assert samples["stats.wal_frames_max"] >= 0
 
 
 def test_pm_clearing_checkpoints_on_a_thread_of_its_own(tmp_path: Path) -> None:
@@ -250,6 +293,7 @@ def test_pm_clearing_checkpoints_on_a_thread_of_its_own(tmp_path: Path) -> None:
         assert any(t.name == "pm-clearing-checkpoint" for t in threading.enumerate())
         samples = {m.name: m.value for m in cut.process.metric_samples()}
         assert samples["clearing.checkpoint_failures"] == 0
+        assert samples["clearing.wal_frames_max"] >= 0
     finally:
         cut.stop()
     assert not any(t.name == "pm-clearing-checkpoint" for t in threading.enumerate())

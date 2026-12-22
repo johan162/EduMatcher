@@ -77,7 +77,7 @@ and WP-REL12.
 | 21 | WP-REL21 | Re-soak after WP-REL18–20 | As §10 | ☑ 2026-12-22 (§14: 53+6, all met but the stats WAL, X89) |
 | 23 | WP-REL23 | X89 (§14.3): pm-mm-bot takes its band from the symbols reply at start, per R-D21 | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
 | 24 | WP-REL24 | L050's second case; Known limitations text (§15.3, §15.4) | Text only | ☑ 2026-12-22 |
-| 25 | WP-REL25 | R-D20: WAL frame gauge + `journal_size_limit` (§15.3) | Test-first; full suite; `make _check`; docs | ☐ |
+| 25 | WP-REL25 | R-D20: WAL frame gauge + `journal_size_limit` (§15.3) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
 | 26 | WP-REL26 | R-D22: closing prints do not trigger stops (§15.3) | Test-first; oracle; full suite; docs | ☐ |
 | 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☐ |
 | 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☐ |
@@ -1833,6 +1833,32 @@ limitations section in the bump).
   the list. The draft names the reference manual chapter in words, not as
   a link: a relative path would break in the GitHub release text.
 - `mkdocs build --strict` clean.
+
+**WP-REL25 outcome (2026-12-22), R-D20.**
+- **The gauge.** `WalCheckpointer.run_once` keeps the most frames a pass
+  found, and `take_frames_max()` returns it and starts again at 0. pm-stats
+  and pm-clearing report it in each beacon as `stats.wal_frames_max` and
+  `clearing.wal_frames_max` (gauges, in frames of about 4 KB). pm-monitor
+  stores any gauge, so it needed no change. `tools/soak/analyze.py` lists
+  both with the other gauges.
+- **The limit.** `start` sets `journal_size_limit` on the writer, the
+  connection that starts the WAL over, to 64 MB (`JOURNAL_SIZE_LIMIT`,
+  16 000 frames; a constructor argument, as the other limits are). The
+  `-wal` file is cut back to that at each reset, instead of keeping its
+  largest burst's size until the database closes.
+- **Tests first** (`tests/test_wal_checkpointer.py`): the gauge holds a
+  burst's pass and is 0 after being read (failed: no `take_frames_max`);
+  the `-wal` file shrinks to the limit when the WAL starts over (failed on
+  the size, 515 032 bytes against a 65 536 limit, with the argument in
+  place and the pragma not yet); both recorders' samples carry the gauge
+  (failed: `KeyError`).
+- **Docs:** the persistence chapter's note on `-wal` files, the statistics
+  chapter after `stats.feed_lag_ms`, and the log ledger's action for a
+  failed checkpoint, which said the file keeps its size until the
+  recorder closes the database.
+- Focused 1 013 passed; full suite 17 872 passed, 3 skipped; `make _check`
+  and `mkdocs build --strict` clean. For WP-REL30: report the gauge's
+  maximum per recorder against the `-wal` file sizes of `walwatch.sh`.
 
 ### 15.4 Draft: Known limitations for the 1.0.0 CHANGELOG and GitHub release
 

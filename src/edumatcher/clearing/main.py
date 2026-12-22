@@ -489,7 +489,8 @@ class ClearingProcess:
     def metric_samples(self) -> list[MetricSample]:
         """Design §8.5: trades persisted to clearing.db since start, and
         feed_lag_ms: the age of the oldest message received since the
-        previous sample (0 when idle), as pm-stats reports it."""
+        previous sample (0 when idle), as pm-stats reports it; wal_frames_max:
+        the most frames a WAL checkpoint pass found since the previous sample."""
         lag, self._feed_lag_ms = self._feed_lag_ms, 0.0
         return [
             counter("clearing.trades_settled", self._trades_settled),
@@ -498,6 +499,14 @@ class ClearingProcess:
             counter(
                 "clearing.checkpoint_failures",
                 0 if self._checkpointer is None else self._checkpointer.failures,
+            ),
+            gauge(
+                "clearing.wal_frames_max",
+                (
+                    0
+                    if self._checkpointer is None
+                    else self._checkpointer.take_frames_max()
+                ),
             ),
         ]
 

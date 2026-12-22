@@ -2494,7 +2494,9 @@ class StatsProcess:
     def metric_samples(self) -> list[MetricSample]:
         """Design §8.5, plus records_dropped: events that failed to persist,
         and feed_lag_ms: the age of the oldest message received since the
-        previous sample (0 when idle), how far behind the feed recording is."""
+        previous sample (0 when idle), how far behind the feed recording is;
+        wal_frames_max: the most frames a WAL checkpoint pass found since the
+        previous sample."""
         lag, self._feed_lag_ms = self._feed_lag_ms, 0.0
         return [
             counter("stats.events_recorded", self._events_recorded),
@@ -2504,6 +2506,14 @@ class StatsProcess:
             counter(
                 "stats.checkpoint_failures",
                 0 if self._checkpointer is None else self._checkpointer.failures,
+            ),
+            gauge(
+                "stats.wal_frames_max",
+                (
+                    0
+                    if self._checkpointer is None
+                    else self._checkpointer.take_frames_max()
+                ),
             ),
         ]
 
