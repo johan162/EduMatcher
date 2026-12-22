@@ -79,7 +79,7 @@ and WP-REL12.
 | 24 | WP-REL24 | L050's second case; Known limitations text (§15.3, §15.4) | Text only | ☑ 2026-12-22 |
 | 25 | WP-REL25 | R-D20: WAL frame gauge + `journal_size_limit` (§15.3) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
 | 26 | WP-REL26 | R-D22: closing prints do not trigger stops (§15.3) | Test-first; oracle; full suite; docs | ☑ 2026-12-22 |
-| 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☐ |
+| 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☑ 2026-12-22 |
 | 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☐ |
 | 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☐ |
 | 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3) | As §13/§14 | ☐ |
@@ -1909,6 +1909,43 @@ limitations section in the bump).
   (msgen).
 - Full suite 17 883 passed, 3 skipped; `make _check` and
   `mkdocs build --strict` clean.
+
+**WP-REL27 outcome (2026-12-22), R-D25: the one-shot start-up messages.**
+`Engine._startup` (`engine/main.py:1681`) publishes, in order:
+`system.startup`, the restore's `system.startup_recovery` and
+`system.recovery_item`, the restored halts (`_publish_restart_halts`), a
+`book.<SYM>` for every book when orders came back, the restore's trace,
+`risk.band.<SYM>` and `system.book_checkpoint.<SYM>` (`STARTUP`). The
+engine waits `START_ANNOUNCE_GRACE_SEC` (0.3 s) after binding, so clients
+that were subscribed before the restart get these (X81). A client that
+starts with the engine or after it misses them. For each message: who
+needs it, and how a late subscriber learns the same state (all by
+inspection):
+
+| Message | Who needs it | How a late subscriber learns it | Gap |
+|---|---|---|---|
+| `system.startup` | pm-audit (start of a run), pm-scheduler (an engine restart), the audit GUI | pm-audit is a recorder that runs before the engine. pm-scheduler also polls `system.session_status` while it waits, and a `CLOSED` reply after another state is a restart (`scheduler/main.py:1020-1030`, X81) | None |
+| `system.startup_recovery`, `system.recovery_item` | pm-api-gwy, pm-balf-gwy (orders that did not come back) | Both already handle a missed recovery message (X81): pm-api-gwy reconciles the ids it holds (`api_gateway/engine_client.py:243`), pm-balf-gwy expires them (`balf_gwy/gateway.py:174`) | None |
+| `circuit_breaker.halt` / `.resume` from `_publish_restart_halts` | Every client that shows or acts on halts | `system.halt_status` request: pm-md-gwy (`md_gateway/gateway.py:202`), the AI traders (`ai_trader/worker.py:220`), pm-api-gwy's bootstrap (`routers/bootstrap.py:166`). pm-mm-bot never asks (below). pm-alf-gwy's `HALT`/`RESUME` lines are a live feed to connected sessions; the state is pm-md-gwy's or the REST API's | Low (pm-mm-bot) |
+| `book.<SYM>` after a restore | pm-md-gwy, pm-mm-bot, GUIs | The book request (`_handle_book_snapshot_request`, `engine/main.py:3296`) and the next change of the book (`_flush_snapshots`) | None |
+| `order.triggered.<GW>` / `engine.trace.<SYM>` from the restore | The order's gateway; the audit | The order's own later messages and the orders query (`order.orders_request`); the trace is for the audit only | None |
+| `risk.band.<SYM>` | pm-mm-bot, the AI traders | The `system.symbols` reply's collar fields since WP-REL23 (X89), and every close | None (fixed) |
+| `system.book_checkpoint.<SYM>` (`STARTUP`) | pm-audit, pm-sim-forensics, the audit GUI | pm-audit records it; the replay starts a run's books from it | None |
+| Session state | Every client | Not published at start: clients ask `system.session_status` (pm-mm-bot `bot.py:853`, pm-scheduler, the gateways) | None |
+
+**The one gap, Low.** pm-mm-bot pauses a symbol only on
+`circuit_breaker.halt` (`mm_bot/bot.py:1768`) and never asks
+`system.halt_status`. A restart ends every breaker halt and restores only
+operator halts, and it publishes those once. pm-mm-bot restarts with the
+engine, so after an engine restart with an operator halt in force it
+quotes the halted symbol. The engine refuses each quote
+(`engine/main.py:4564`); the bot logs one WARNING per reason
+(`bot.py:1547`) and retries with a backoff of up to `heartbeat_interval_sec`
+(5 s, `bot.py:1561-1565`), until the operator's resume, which it does
+receive. No order rests and no price is affected: a refused quote every
+5 s and one WARNING line. Per R-D25, **no fix WP**: it is recorded as
+L051 on the For-Later list (ask `system.halt_status` at start, as the AI
+traders do).
 
 ### 15.4 Draft: Known limitations for the 1.0.0 CHANGELOG and GitHub release
 

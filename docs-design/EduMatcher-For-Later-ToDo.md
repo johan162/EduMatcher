@@ -156,6 +156,7 @@ way.
 | L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Open |
 | L049 | 2026-12-20 | data directory (`config._resolve_data_dir`, pm-config-deploy) | An explicit `EDUMATCHER_DATA_DIR` that does not exist yet is replaced by `./data` of the current directory, with only a stderr warning: `pm-config-deploy --example s300-sim` wrote its config into the checkout's `data/ref_data/` instead of the directory named | Medium | Open |
 | L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred). Second case in rel21: a buy-stop cascade took UNP from 153.55 to 184.77 before its L3 halt | Medium | Open (1.x) |
+| L051 | 2026-12-22 | pm-mm-bot (halts at start) | pm-mm-bot learns a halt only from `circuit_breaker.halt`, which the engine sends once at a restart; after an engine restart with an operator halt in force it quotes the halted symbol, and every quote is refused until the operator resumes it (Release workplan §15, WP-REL27) | Low | Open (1.x) |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2169,3 +2170,21 @@ matching works (how much of an order fills, which stops trigger), so it
 needs its own review, a forensics oracle change (D-checks replay the walk),
 and a soak.
 
+## L051: pm-mm-bot does not ask which symbols are halted at start
+
+**Found:** 2026-12-22, WP-REL27 (Release workplan §15, the check of the
+engine's one-shot start-up messages).
+
+**Finding.** pm-mm-bot pauses a symbol only when `circuit_breaker.halt`
+arrives (`mm_bot/bot.py:1768`). An engine restart publishes the operator
+halts it restores once (`_publish_restart_halts`), before a client started
+with it has subscribed, and pm-mm-bot restarts with the engine. It then
+quotes an operator-halted symbol. The engine refuses each quote
+(`engine/main.py:4564`); the bot logs one WARNING per reason and retries
+with a backoff of up to `heartbeat_interval_sec` (5 s) until the operator's
+`circuit_breaker.resume`, which it receives. No order rests and no price
+is affected.
+
+**Recommendation.** Ask `system.halt_status` at start, as pm-md-gwy and the
+AI traders do (`ai_trader/worker.py:220`), and pause each symbol it lists;
+a wired test with an operator halt restored at the engine's start.
