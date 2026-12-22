@@ -116,7 +116,11 @@ predict.
 Do it in this order:
 
 1. **The verdict.** `poetry run python tools/soak/verdict.py $root --previous
-   <last run root>` (about 80 s; `--no-audit` skips the audit passes). Then
+   <last run root>`, with `--watch <watcher dir> --previous-watch <its dir>`
+   when walwatch.sh ran (about 3 minutes; `--no-audit` skips the audit
+   passes). Sections 8-12 are the checks the release analyses redid by hand:
+   use them, and write a new scratch script only for what they do not
+   cover. Then
    `python3 tools/soak/analyze.py $root 300` for every gauge, monitor events,
    WARNING templates and per-thread CPU. `python3 tools/soak/halts.py
    $root/300` gives breakers and reopens.

@@ -81,7 +81,7 @@ and WP-REL12.
 | 26 | WP-REL26 | R-D22: closing prints do not trigger stops (§15.3) | Test-first; oracle; full suite; docs | ☑ 2026-12-22 |
 | 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☑ 2026-12-22 |
 | 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☑ 2026-12-22 |
-| 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☐ |
+| 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☑ 2026-12-22 |
 | 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3) | As §13/§14 | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
@@ -1980,6 +1980,47 @@ traders do).
   `metric_samples`. It also gives the soak calibration in one paragraph.
 - Full suite 17 884 passed, 3 skipped; `make _check` and
   `mkdocs build --strict` clean.
+
+**WP-REL29 outcome (2026-12-22), R-D27.** `tools/soak/verdict.py` has
+five new sections, printed after section 7 so the earlier sections keep
+their numbers. Each compares with `--previous` as the others do:
+- **8.** The p99 of the per-minute maxima (engine handle and queue, the
+  three feed lags, ALF's order ack), `engine.msgs_in`, and the highest
+  minute of each run hour (`proc.loop_lag_ms` of pm-clearing and pm-stats,
+  the feed lags). The last "hour" is the few minutes after the 7 h.
+- **9.** The engine's queue p99 at each switch to CONTINUOUS: the highest
+  minute from 60 s before to 60 s after. A switch within 120 s of an
+  engine start (H6) is shown apart as the restart's.
+- **10.** Collar refusals from stats.db by kind (the reason's first word,
+  `STATIC_` or `DYNAMIC_COLLAR_BREACH`) and the worst gateway-day of each.
+  A day starts at each `PRE_OPEN`; the refusal's time is its `msg_id`'s.
+- **11.** One audit pass in publish order: MM01's quotes outside the
+  static band or the dynamic band around the last trade, MM01's trades
+  outside the static band, and each closing backstop print that traded
+  nothing against the next `risk.band` reference.
+- **12.** `stats.wal_frames_max` and `clearing.wal_frames_max` (WP-REL25),
+  and with `--watch` the largest `-wal` file size in walwatch.sh's CSV
+  and when it was first reached.
+
+**Checked on rel21's data** (`--previous ~/soaks/rel17-runs --watch
+~/soaks/rel21-watch`, 3 min):
+
+| §14 figure | verdict.py |
+|---|---|
+| Lags, p99 of minute maxima: 3 210 / 463 / 177 / 426 / 169 / 445; msgs 6.38 M | the same |
+| Hourly maxima h1-h7 (loop lag, feed lags) | the same, plus a partial h8 |
+| Opens 348 292 351 463 499 418 552, mean 418; restart minute about 1.3 s | the same; restart 1 262 ms |
+| 0 static, 1 086 dynamic collar refusals | the same (rel17: 4 205 static, AI042 day 6: 531) |
+| MM01 quotes outside: 856 + 71 of 65 346 + 262 285 | 927 of 327 631 (the split by "had a band" was by hand-picked times and is not reproduced; WP-REL30 expects every quote inside, so the total is the check) |
+| 0 of 591 258 MM01 trades outside the static band | the same |
+| UNP's backstop 163.24, day 7 reference 16 324 | `UNP print 16324 reference 16324`; on rel17 it flags UBER and HMC, X87 before WP-REL20 |
+| stats WAL 256.6 MB, clearing 37.0 MB, first at 04:52:42Z | the same |
+
+One number differs from an earlier section: rel17's opens give a mean of
+500 ms here, and §14.1 quoted 498 ms from §11's method. The README's tool
+table and the soak skill's analysis step now point to these sections.
+`black`, `flake8`, `mypy` and `pyright` are clean on the file. Nothing
+under `src/` changed, so the suite was not re-run.
 
 ### 15.4 Draft: Known limitations for the 1.0.0 CHANGELOG and GitHub release
 
