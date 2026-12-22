@@ -1,3 +1,42 @@
+## [v1.0.0rc3] - 2026-12-22
+
+Release Type: major
+
+### 📋 Summary
+This release candidate hardens the 1.0.0 release around market-data and MCP access,
+shutdown and closing-auction behavior, recorder durability, and release soak verification.
+
+### ✨ Additions
+- Added MCP access for read-only API keys and for page index history and news
+- Added `pm-setup` company-database creation when the configured database is missing
+- Added WAL frame gauges and the configurable `journal_size_limit` to recorder monitoring
+- Added recurring release-soak checks for collar, close, and recovery verdicts
+
+### 🚀 Improvements
+- Improved MCP tools to expose catalogue fields, restrict typed calls to catalogued endpoints and keep market-data feeds open until an API key is refused
+- Improved the symbols reply and market participants to include and use the exchange collar band
+- Improved recorder and WAL handling to synchronously checkpoint, move disk work off receive threads and monitor idle WALs more frequently
+- Improved soak verdicts and forensics around halted closes, H6 recovery time and uncrossed close fills
+
+### 🐛 Bug Fixes
+- Fixed AI traders to use engine collar bands when available and recover safely when shrunk bands miss the engine band
+- Fixed OCO legs cancelled during an uncross to end their pair correctly
+- Fixed halted closes and closing print handling so backstop references and protective stops follow the correct exchange state
+- Fixed `get_events` to report lost events instead of hiding them
+- Fixed the Clearing GUI to declare collar fields returned in symbols replies
+
+### 📚 Documentation
+- Added MCP server guidance, API examples and client documentation
+- Updated monitor, persistence, recorder and market-risk documentation for the release-candidate measurements and operational guidance
+- Added the HMC case study and refreshed the Exchange Intro back cover and ISBN details
+- Documented the 1.0.0 release known limitations and release-soak findings
+
+### 🛠 Internal
+- Added MCP and CI coverage for typed tools, lost events, read-only market data and catalogued endpoints
+- Added WAL, close, collar, forensics and soak regression tests
+- Pinned Black to avoid a release-breaking formatter bug
+
+
 ## [v1.0.0rc2] - 2026-12-20
 
 Release Type: major
