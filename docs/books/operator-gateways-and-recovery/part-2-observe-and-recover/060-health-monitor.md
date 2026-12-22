@@ -228,6 +228,30 @@ A breach that holds while its value is already back inside the limit reads
 `host_cpu_pct WARN clearing (6.5)`; a rule that stops judging (it declined,
 or the process went away) clears as `cleared (no longer judged; last …)`.
 
+**What the latency and lag gauges cover.** Each figure in a beacon covers
+either a rolling window or the interval since the process's previous beacon
+(`monitor.beacon_interval_sec`, 2 s by default), and some stand on a sample
+of the messages. Read a p99 together with what it stands on:
+
+| Gauge | From | Covers | Stands on |
+|---|---|---|---|
+| `engine.handle_us_p50`, `_p99`, `_max` | `pm-engine` | Order entry (new, cancel, amend, quote, combo, OCO): handling time, last 60 s | 1 message in 16, at most the last 1 024 (`engine.handle_samples`). The thresholds judge the p99 only on 100 samples or more |
+| `engine.handle_us_p99_ex_gc`, `engine.handle_us_p99_cpu` | `pm-engine` | The same samples, without collection time / on the CPU only | As above |
+| `engine.queue_ms_p99` | `pm-engine` | The same sampled orders: from the time in the order's message id (the gateway's send) to the start of its handling | As above, the orders whose id carries a time |
+| `engine.other_us_p99`, `_max` | `pm-engine` | Every other message (heartbeats, queries, admin), last 60 s | 1 message in 16 |
+| `engine.gc_pause_us_max` | `pm-engine` | The longest collection, last 60 s | Every collection |
+| `engine.busy_pct`, `engine.gc_time_pct` | `pm-engine` | Share of wall time handling messages and maintenance / collecting, since the previous beacon | Busy time is the sampled mean times the count |
+| `stats.feed_lag_ms`, `clearing.feed_lag_ms`, `audit.feed_lag_ms` | the recorders | The age of the oldest message received since the previous beacon; 0 when idle. `pm-audit` leaves out the commands it echoes | Every message |
+| `stats.wal_frames_max`, `clearing.wal_frames_max` | `pm-stats`, `pm-clearing` | The most frames (about 4 KB each) one WAL checkpoint pass found since the previous beacon | Every pass (5 a second when idle) |
+| `swarm.feed_lag_ms` | `pm-ai-swarm`, per worker | How stale the worker's market view was since the previous beacon | Every message |
+| `gwy.order_ack_ms_p99`, `_max` | `pm-alf-gwy`, `pm-balf-gwy` | From the gateway forwarding an order to its ack arriving, since the previous beacon; 0 when no ack came | Every ack; with few acks the p99 is the slowest of them |
+
+The bands of `engine_queue_p99_ms` were checked against the soaks: in four
+7-hour runs at 300 traders, each with an engine restart, the order wait's
+p99 peaked at 1.2 to 1.4 s in the minute after the restart and stayed above
+500 ms for at most 42 s at a time, so neither level was raised. The opens
+reach a few hundred milliseconds.
+
 **Events**: the event log `pm-monitor-cli events` shows:
 
 | Kind | From | Subject · detail |

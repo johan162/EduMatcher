@@ -80,7 +80,7 @@ and WP-REL12.
 | 25 | WP-REL25 | R-D20: WAL frame gauge + `journal_size_limit` (§15.3) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
 | 26 | WP-REL26 | R-D22: closing prints do not trigger stops (§15.3) | Test-first; oracle; full suite; docs | ☑ 2026-12-22 |
 | 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☑ 2026-12-22 |
-| 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☐ |
+| 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☑ 2026-12-22 |
 | 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☐ |
 | 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3) | As §13/§14 | ☐ |
 
@@ -1946,6 +1946,40 @@ receive. No order rests and no price is affected: a refused quote every
 5 s and one WARNING line. Per R-D25, **no fix WP**: it is recorded as
 L051 on the For-Later list (ask `system.halt_status` at start, as the AI
 traders do).
+
+**WP-REL28 outcome (2026-12-22), R-D27 / R6.**
+- **The threshold already existed.** The Engine-Handle-P99 workplan §11.1
+  (2026-12-12) added the rule `engine_queue_p99_ms` (warn 500 ms, crit
+  2 000 ms, a warning after 90 s over, judged on 100 samples or more) to
+  pm-monitor, every configuration mirror, and dash-gui's *Order wait p99*
+  tile coloured by the breach. Lessons-learned R6 was written before that,
+  and §15.3 did not notice. No code change.
+- **The band against the soaks** (`metrics.db`, `engine.queue_ms_p99`, raw
+  samples):
+
+  | Run | Max | Samples > 500 ms | Longest run > 500 ms |
+  |---|---|---|---|
+  | rc2 | 1 380 ms | 7 | 42 s |
+  | rel14 | 1 228 ms | 5 | 21 s |
+  | rel17 | 1 302 ms | 8 | 32 s |
+  | rel21 | 1 262 ms | 4 | 31 s |
+
+  Each run's longest stretch is the minute after the engine restart. None
+  reaches 90 s over 500 ms or 2 000 ms, and none of the four has a
+  `THRESHOLD` event. The band stays as it is. A test pins it
+  (`test_monitor_thresholds.py::test_the_soaks_worst_order_wait_is_not_a_breach`,
+  42 s at 1 380 ms raises nothing). It passes on the existing code, as
+  intended: it guards the calibration, not a change.
+- **The metric table** (R6's other half). The health-monitor chapter now
+  has a table of what each latency and lag gauge covers and what it stands
+  on: the engine's order and other-message timings (1 in 16, last 60 s, at
+  most 1 024, the 100-sample floor), `busy_pct` and `gc_time_pct` (since
+  the previous beacon), the recorders' `feed_lag_ms` and `wal_frames_max`,
+  `swarm.feed_lag_ms` and the gateways' `order_ack_ms_p99`/`_max`. All from
+  `engine/metrics.py`, `health/samples.py` and the recorders'
+  `metric_samples`. It also gives the soak calibration in one paragraph.
+- Full suite 17 884 passed, 3 skipped; `make _check` and
+  `mkdocs build --strict` clean.
 
 ### 15.4 Draft: Known limitations for the 1.0.0 CHANGELOG and GitHub release
 

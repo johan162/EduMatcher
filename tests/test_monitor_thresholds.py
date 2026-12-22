@@ -186,6 +186,21 @@ class TestWindowedRules:
         (crit,) = book.evaluate([wait(2500.0)], "ts")
         assert crit.level == "CRIT"
 
+    def test_the_soaks_worst_order_wait_is_not_a_breach(self) -> None:
+        """WP-REL28: in four 7-hour soaks (rc2, rel14, rel17, rel21) the
+        order wait's p99 peaked at 1 380 ms after the engine restart and
+        stayed above 500 ms for at most 42 s; the band raises nothing."""
+        book = ThresholdBook()
+        readings = [1380.0] * 42 + [300.0] * 60
+        changes = [
+            c
+            for v in readings
+            for c in book.evaluate(
+                [band_reading(T, "engine_queue_p99_ms", "pm-engine@box", v)], "ts"
+            )
+        ]
+        assert changes == []
+
     def test_other_rules_keep_five_seconds(self) -> None:
         book = ThresholdBook()
         assert _run(book, [81] * RAISE_AFTER) == ["OK->WARN"]
