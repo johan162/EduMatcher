@@ -70,6 +70,10 @@ and WP-REL12.
 | 15 | WP-REL15 | Docs: copy-on-write off for the data directory on btrfs (§9.4) | `mkdocs build --strict` | ☑ 2026-12-21 |
 | 16 | WP-REL16 | `tools/soak/run.sh` turns btrfs copy-on-write off for the run root (§9.4) | `lsattr -d` shows `C` on a fresh root | ☑ 2026-12-21 |
 | 17 | WP-REL17 | Disk syncs off the recorders' receive threads: `WalCheckpointer` for pm-stats and pm-clearing, a sync thread for pm-audit (§9.4) | Test-first; full suite; `make _check`; then the re-soak | ☑ 2026-12-21 |
+| 18 | WP-REL18 | X88 (§11.3): the AI trader's collar clamp falls back to the engine's band when its shrunk bands do not overlap | Test-first; full suite; `make _check` | ☑ 2026-12-22 |
+| 19 | WP-REL19 | R-D15 (b): investigate the stats WAL peak and the slower opens (§11.5) | Causes measured, §12 written | ☐ |
+| 20 | WP-REL20 | X87 (§11.3, case study), scope per R-D18, test-first with a scenario test of the HMC sequence | Test-first; full suite; `make _check`; docs | ☐ |
+| 21 | WP-REL21 | Re-soak after WP-REL18–20 | As §10 | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -891,3 +895,301 @@ compared with rel14 for correctness (53 + 6, the §7 criteria) and expected to
 show `proc.loop_lag_ms` and the recorder lags flat over the run and below
 rel14's. That comparison cannot separate the storage change from the code
 change, because both arrive together.
+
+## 10. The WP-REL15–17 re-soak — planned 2026-12-21
+
+What it is to confirm: with the recorders' disk syncs off their receive
+threads (WP-REL17) and copy-on-write off for the run root (WP-REL16), the
+recorder lags no longer grow over the run, and nothing else changed:
+correctness as rc2 and rel14. It starts at 17:50, so it crosses midnight
+like rc2 and covers the X62 midnight restart and the day archive again.
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc2-rel17` (id `5d6ba3afbffb`), built 2026-12-21 17:37 by `tools/soak/build-image.sh rel17` from `266407f` (WP-REL15–17) |
+| Run | 2026-12-21 17:50 → 2026-12-22 00:50 CET (7 h), 300 traders, `EM_SPEED=24`; forensics about 50 min after the stop (about 01:40). Run root `~/soaks/rel17-runs` (new, so `run.sh` sets `+C` before any file), timer `edumatcher-rel17-soak` |
+| Phases | Start minute :50: continuous trading :51:39–:07:54 of each hour; 23:51:39–00:07:54 crosses midnight |
+| Kill | `pm-engine` SIGTERM, `long`, at 2026-12-22 00:03 (13 min into the continuous phase that crosses midnight, as rc2's) |
+| Audit watcher | `auditwatch.py`, timer `edumatcher-rel17-watch` from 17:50:30 for 7 h 10 min, into `~/soaks/rel17-watch/` |
+| Host | Before the start: full suite 17 843 passed, 3 skipped; `make _check` clean; `mkdocs build --strict` (§9.5). Nothing on the host from the start until the forensics end |
+
+**Pass criteria.** As §5 (rc2, same midnight shape), with rc2 as the
+comparison, plus:
+
+- `status` has `storage fs=btrfs attrs=…C…`, and `stats.db`,
+  `clearing.db` and `audit.log` in the data directory show `C` in `lsattr`.
+- `pm-stats-checkpoint` and `pm-clearing-checkpoint` threads in
+  `300-threads.csv` for the whole run (with a new thread after the restart
+  of either process); `pm-audit-sync` likewise.
+- `stats.checkpoint_failures` and `clearing.checkpoint_failures` 0;
+  `audit.write_errors` 0.
+- WAL files bounded: `stats.db-wal` and `clearing.db-wal` at most 200 MB
+  in every sample of `~/soaks/rel17-watch/rel17-wal.csv` (`walwatch.sh`,
+  timer `edumatcher-rel17-wal`, every 30 s from 17:50:30; `300-disk.csv`
+  has only the total).
+- **The lags.** `proc.loop_lag_ms` of pm-audit, pm-clearing and pm-stats:
+  the highest minute of each run hour no higher in hour 7 than in hour 2
+  plus 100 ms (rel14: pm-audit 433 → 771, pm-clearing 440 → 765). The
+  p99 of the per-minute maxima of `audit`, `clearing` and
+  `stats.feed_lag_ms` below rel14's (656, 753, 1 076 ms). The table of
+  §8.2 is extended with this run, marked as a different storage.
+- Latency elsewhere (`engine.handle_us_p99`, `engine.queue_ms_p99`,
+  `gwy.order_ack_ms_p99`, `swarm.feed_lag_ms`) within the wp24–rel14 range.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rel17-runs
+--previous ~/soaks/rc2-runs`, then the soak skill's steps.
+
+## 11. The WP-REL15–17 re-soak: analysed 2026-12-22
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc2-rel17` (id `5d6ba3afbffb`), commit `266407f`, as planned in §10 |
+| Run | 2026-12-21 17:50:41 → 2026-12-22 00:50:52 CET, 7 h; forensics until 01:40:44 (exit 0) |
+| Storage | `status`: `storage fs=btrfs attrs=---------------C------`; `lsattr` shows `C` on the run root, `stats.db`, `clearing.db`, `metrics.db`, `log.db`, `audit.log`, `audit/` and every audit part |
+| Restart | `pm-engine` SIGTERM 00:03:33 (`long`), down **63.2 s**, 8 373 orders restored in 0.32 s, back in phase 0.98 s, all sessions back 1.33 s, first trade 0.96 s (H6) |
+| Health | 0 feed gaps (B7), 0 `AUTH_FAILED`, 912 `AUTH_REQUIRED` from 174 gateways, all at 00:04 CET; 0 ERROR or CRITICAL lines in log.db |
+| Audit | 55 parts closed, 54 compressed, one day archive (2026-12-21, 1.05 GB, 20.2 M lines) |
+| Forensics | **53 PASS, 6 INFO**, 0 FAIL |
+
+Verdict: **WP-REL15–17 do what §9 said they would.** The recorders' loop
+lag no longer grows. It stays at the 300 ms poll timeout in every hour.
+The recorder lags fell to a fifth or less of rel14's: audit 237 ms
+(656), clearing 142 ms (753), stats 397 ms (1 076). Correctness is as in
+rc2 and rel14. One §10 criterion is missed: `stats.db-wal` reached
+326 MB against the 200 MB written in §10 (11.1). The engine queue and the
+ALF ack at the opens are slightly above the earlier range (11.2). The run
+also found two old defects, X87 and X88, which a chance stop cascade in
+a thin book set off (11.3). Neither comes from the rel17 changes.
+
+### 11.1 The pass criteria of §10
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**: met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.2 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | none in the container log or log.db: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300** KILLs; logon → KILL p50 **0.42 s**, p99 0.75 s, max **0.76 s** (rc2 0.60 s, rel14 0.58 s): met |
+| 300 SHUTDOWN checkpoints at the kill and at the stop; scheduler restart line | **300** in `audit-2026-12-22.1.log.zst` (23:03Z) and **300** in `audit.log` (23:50:49Z); one "engine restarted; bringing it from CLOSED to the schedule" (pm-scheduler, 23:04:38Z): met |
+| STOP_LIMIT collar refusals ≤ 3 % | **2.04 %** (561 of 27 473; rc2 2.09 %): met |
+| At most one plain part per sample (two while one compresses) | max **1** in 860 footprint samples: met |
+| Each plain part gone within 30 s, except the part closed at midnight | 54 of 55 gone in 3–8 s (median 6 s). `audit-2026-12-21.52.log` (240 MB, closed at midnight) lived **253 s**, read plain by `archive_day`, as designed: met |
+| `audit.parts_compressed` = parts closed less one per day archived | **54** = 55 − 1: met |
+| `archive_errors` 0; `archives` 1 with manifest entry | **0**; **1**, `audit-2026-12-21.log.zst` 1.05 GB at 23:04:13Z, manifest line with 20 177 945 lines, 13.9 GB plain; `missed_messages`, `write_errors`, `sequence_discontinuities`, `decode_errors` 0: met |
+| `pm-audit-cli verify` after the stop | "OK: 1 day(s) in the manifest, 0 problem(s)" in 46 s: met |
+| Disk use ≤ compressed parts + archives + `audit.log` + two plain parts, except during the midnight merge | 854 of 860 samples. The six above are 23:01:28–23:03:58Z, while the merge wrote `audit-2026-12-21.log.zst.part` (23:00:50–23:04:13Z), at most 2.55 GB against 1.74 GB; the host had over 500 GB free: met. The merge took 3 min 23 s against rc2's 81 s because the day held six sim days, not two |
+| `storage` line with `C`; `C` on the data files | as in the table above: met |
+| Checkpoint and sync threads for the whole run | `pm-stats-checkpoint`, `pm-clearing-checkpoint` and `pm-audit-sync` in all 2 510 samples of `300-threads.csv`, 16:51:41–23:50:45Z, one thread id each (no recorder restarted). CPU over the run: stats checkpointer 405 s, clearing checkpointer 91 s, audit syncer 11 s: met |
+| `stats.checkpoint_failures`, `clearing.checkpoint_failures`, `audit.write_errors` 0 | **0**, **0**, **0**: met |
+| WAL files at most 200 MB in every sample | `clearing.db-wal` max **50.6 MB**: met. `stats.db-wal` max **325.9 MB**: **missed** (below) |
+| `proc.loop_lag_ms`: hour 7 ≤ hour 2 + 100 ms | pm-audit 302 / 302, pm-clearing 301 / 301, pm-stats 301 / 308 (highest minute of the hour): met. Every hour of all three is at 300 ms, the poll timeout, except pm-stats' 385 ms in hour 3 |
+| Recorder lags below rel14's | `audit` **237** (656), `clearing` **142** (753), `stats` **397** (1 076) ms: met |
+| Latency elsewhere within the wp24–rel14 range | `engine.handle_us_p99` 3 629 µs (3 278–4 536) and `swarm.feed_lag_ms` p99 53–62 ms: met. `engine.queue_ms_p99` **551 ms** (436–499) and `gwy.order_ack_ms_p99` **537 ms** (438–522): slightly above (11.2) |
+| No unexplained new WARNING template against rc2 | none (`verdict.py` §7): met |
+
+Method: `verdict.py --previous ~/soaks/rc2-runs`, `analyze.py`, `halts.py`;
+the watcher's `~/soaks/rel17-watch/rel17-audit-{events,footprint}.csv` and
+`rel17-wal.csv`; `300-threads.csv`; metrics.db `counter_last` and
+`v_samples_1m` (the p99 of the per-minute maxima, as in §8.2); log.db; the
+audit's `system.gateway_auth`, `risk.kill_switch`, `system.book_checkpoint`,
+`risk.band`, `circuit_breaker.*` and `order.*` lines; `lsattr`. The
+scripts are in the session scratchpad *(measured)*.
+
+**The stats WAL.** `rel17-wal.csv` samples the file size, and neither
+recorder sets `journal_size_limit` (`stats/main.py:816`,
+`clearing/store.py:59`). The file never shrinks, so a sample shows the
+largest size the WAL has reached so far, not the frames it holds now.
+`stats.db-wal` grew at the first two opens: 136 MB at 16:52:41Z, then
+325.9 MB at 17:52:42Z. It then stayed at that size through five more
+opens, the midnight archive and the engine restart, while `stats.db` grew
+to 2.5 GB. It is bounded, but above the 200 MB that §10 set from the
+benchmark of §9.5 (72 MB at a steady 3 500 rows a second). An opening
+burst is denser than that benchmark. Why the second open went higher than
+the first is not measured, because the samples have no frame count. The
+old auto-checkpoint let the WAL reach at least its 40 000 pages (164 MB)
+before each checkpoint. R-D15.
+
+### 11.2 The lags, against the earlier runs
+
+The p99 of the per-minute maximum, as §8.2, with this run added (different
+storage: `C` on the run root and WP-REL17):
+
+| Series | wp24 | wp25 | wp26 | wp27 | rc2 | rel14 | rel17 |
+|---|---|---|---|---|---|---|---|
+| `engine.handle_us_p99` | 4 073 | 4 536 | 3 401 | 3 329 | 3 278 | 3 338 | 3 629 |
+| `engine.queue_ms_p99` | 471 | 499 | 486 | 436 | 449 | 488 | **551** |
+| `audit.feed_lag_ms` | 544 | 592 | 541 | 437 | 616 | 656 | **237** |
+| `stats.feed_lag_ms` | 993 | 946 | 1 079 | 996 | 1 062 | 1 076 | **397** |
+| `clearing.feed_lag_ms` | 676 | 684 | 630 | 637 | 779 | 753 | **142** |
+| `gwy.order_ack_ms_p99` (ALF) | 455 | 471 | 522 | 454 | 438 | 473 | **537** |
+| `engine.msgs_in` | 6.59 M | 6.24 M | 6.39 M | 6.42 M | 6.52 M | 6.29 M | 6.41 M |
+
+The highest minute of each run hour:
+
+| Run | Series | h1 | h2 | h3 | h4 | h5 | h6 | h7 |
+|---|---|---|---|---|---|---|---|---|
+| rel14 | `proc.loop_lag_ms` pm-clearing | 470 | 440 | 490 | 709 | 815 | 768 | 903 |
+| rel17 | `proc.loop_lag_ms` pm-clearing | 301 | 301 | 301 | 301 | 301 | 301 | 301 |
+| rel14 | `proc.loop_lag_ms` pm-stats | 678 | 872 | 950 | 992 | 1 044 | 1 009 | 1 113 |
+| rel17 | `proc.loop_lag_ms` pm-stats | 302 | 308 | 385 | 301 | 301 | 302 | 301 |
+| rel14 | `clearing.feed_lag_ms` | 471 | 441 | 586 | 681 | 765 | 761 | 983 |
+| rel17 | `clearing.feed_lag_ms` | 110 | 126 | 126 | 163 | 145 | 151 | 162 |
+| rel14 | `stats.feed_lag_ms` | 678 | 791 | 1 062 | 1 040 | 1 181 | 1 321 | 1 631 |
+| rel17 | `stats.feed_lag_ms` | 370 | 424 | 397 | 455 | 372 | 380 | 425 |
+| rel17 | `audit.feed_lag_ms` | 171 | 169 | 177 | 237 | 244 | 251 | 481 |
+
+- **The growth is gone** in the clearing and stats lags. `clearing.db`
+  reached 543 MB and `stats.db` 2.5 GB, as in rel14. The audit lag's
+  481 ms in hour 7 is the hour with the midnight archive (23:00:50–23:04:13Z)
+  and the engine restart. Its hours 1–6 stay at 169–251 ms.
+- **Engine queue and ALF ack.** The peak minutes are the opening auctions,
+  as before: queue p99 at the seven opens 307, 517, 350, 644, 551, 576 and
+  542 ms (rel14 293–569, rc2 226–536). The load at the opens was the same:
+  94–122 k engine messages in the opening minute (rel14 89–117 k, rc2
+  89–121 k). The host was the same too: `host.cpu_pct` averaged 4.4 % with
+  a p50 of 1.8 % (rel14 4.6 % and 1.9 %). The restart minute's 1 303 ms is
+  the same as rc2's 1 389 ms. The cause of the higher opens is not measured.
+  The checkpointer now runs at the opens alongside the engine, where the old
+  auto-checkpoint stalled pm-stats instead. That is a candidate cause, by
+  inspection only. The engine code is the same as rc2's. R-D15.
+- **`engine.handle_us_p99` max 16 119 µs** (21:51Z, start of PRE_OPEN):
+  one order, `Slow dispatch: order.new UNH in PRE_OPEN took 16.1 ms (on CPU
+  0.7 ms, GC 0.0 ms)`, so it waited off the CPU. One minute; rc2 had a
+  7 764 µs minute.
+
+### 11.3 Findings
+
+**X87 (engine and pm-mm-bot, Medium, old): a stop cascade in a thin book
+cost HMC two of the seven sim days.** *(measured on the audit and stats.db;
+by inspection of `engine/main.py` and `mm_bot/bot.py`)* The full sequence,
+with the book, every order and every time stamp, is written up as a case
+study: `docs-design/EduMatcher-Case-Study-HMC-2026-12-21.md`. In short:
+
+1. **Day 5, 20:52:37.583Z.**
+   - A 39-lot MARKET buy by AI141 filled at 294.93 against MM01's quote,
+     and the quote's 200-lot bid at 294.73 was cancelled with it.
+   - The trade triggered AI145's 516-lot trailing stop (stop 295.51). Its
+     market sell took the whole bid side, 346 lots, from 294.74 down to
+     AI277's two-day-old GTC bid of 21 at **241.88**.
+   - That print triggered eight more sell stops (8 524 lots), which found
+     no bids and were cancelled.
+2. **20:52:37.585Z.** An L3 halt for the rest of the day: trigger 241.88,
+   reference 294.17, corridor 264.75–323.58. The breaker acts after the
+   aggressor's fills, so the trade it judged out of line had printed.
+3. **The close, 21:08:40Z.** `_run_closing_backstop` (`engine/main.py:4230`)
+   clamped the indicative price (about 241.9, where the dynamic collar had
+   kept every order sent during the halt) up to 264.75 and published that
+   as `print_price`. No bid was above 241.91, so nothing traded.
+4. **Day 6's band.** `_centre_collars_on_close` (`engine/main.py:1761`)
+   centred day 6's static band on the last trade, 241.88: 193.50–290.25.
+5. **Day 6, 21:52:13Z.**
+   - The opening auction printed 241.99.
+   - pm-mm-bot quotes from the value model (`mm_bot/bot.py:1380`) and
+     quoted bid 294.37 / ask 294.57. Quotes are not collared.
+   - AI269's IOC sell with a limit of 241.98 filled at 294.37 (+21.6%),
+     and a second L3 halt followed at 21:52:13.656Z, for the rest of
+     day 6.
+   - The 4 205 refused orders of X88 were sent during this halt.
+6. **Day 7.** The band was centred on 294.37, and HMC traded 719 times.
+
+Every rule involved is documented and does what its documentation says.
+The defect is the combination:
+- The price the breaker rejected becomes the next day's reference.
+- The market maker's uncollared quote, priced from the value model, then
+  trips the breaker in the other direction.
+
+This is not a regression: the engine and pm-mm-bot code is unchanged since
+rc2. Severity Medium rather than Low: a symbol lost two trading days to one
+39-lot order.
+
+**X88 (ai_trader, Low, old): when the static and dynamic bands do not
+overlap after the trader's safety margin, the trader stops clamping.**
+*(repro against the real `SymbolState`; by inspection of
+`ai_trader/market_state.py:144`)*
+
+`SymbolState.collar_band(margin=0.9)` shrinks both bands by 10 % and returns
+their intersection, or `None` when it is empty. Every caller
+(`execution.py:162`, `:321`; `agent.py:286`, `:451`, `:541`) reads `None`
+as "no collar" and sends the price unclamped. On day 6 of X87 the trader's
+static band was 19 835–28 541 and its dynamic band 28 643–30 231, so the
+intersection was empty. The engine's own band was not: 28 553–29 025.
+
+```
+SymbolState(collar 20 % / 3 %, static_ref 24188, last_trade 29437).collar_band() -> None
+same with last_trade 28800                                                         -> (28023, 28541)
+```
+
+On day 6, during the second halt of X87 (21:52:13.657–22:08:40Z), 22
+traders sent 4 209 orders near the last trade, and the engine refused
+4 205 of them with `STATIC_COLLAR_BREACH` against reference 24 188. Four noise-retail traders (AI042, AI120, AI199, AI273) sent 1 969
+of them, at 29 435–29 440 on both sides, one every 1–2 s per trader, paced
+by the reject breaker (29 "reject breaker tripped" lines from 21:52Z, against 12–15 in
+rc2 and rel14, all of those at the restart). These refusals are the jump in
+`verdict.py` §5: LIMIT collar refusals 4 674 (0.33 %) against 445
+(0.03 %) in rc2. Without them the count is in rc2's range: 5 303 collar
+refusals in stats.db, less those 4 205, leaves 1 098 (rc2 999, rel14 966).
+
+### 11.4 Observations
+
+- **Halts** 3 368 (L1 3 275, L2 91, L3 2); reopen no-cross 36 of 3 358
+  (**1.1 %**, rel14 1.1 %, rc2 0.9 %).
+- **`INTERNAL_ERROR`** in the AI stop summaries 11 469 (rc2 11 084):
+  `ENGINE_UNAVAILABLE` during the 63 s outage, as before.
+- **The WARNING templates** are rc2's. "Slow dispatch … in CLOSED" 317
+  lines, as in earlier runs.
+- **Forensics INFO** against rel14: H2 253 unexplained lasting jumps (247),
+  H3 136 spikes (134), H5 3 070 491 orders in 52 combinations (51).
+
+### 11.5 Work packages and decisions
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D15 | The stats WAL at 326 MB (above §10's 200 MB) and the engine queue and ALF ack at the opens slightly above the earlier range. (a) Accept for 1.0.0. Add a For-Later item: a WAL frame gauge from `WalCheckpointer.run_once` and a `journal_size_limit`, so the next soak measures the peak and not the file's largest size; (b) investigate before 1.0.0 | (a) |
+| R-D16 | X88: (a) WP-REL18 before 1.0.0; (b) a For-Later item for 1.x | (a) |
+| R-D17 | X87: (a) a For-Later item for 1.x; (b) decide and fix before 1.0.0 | (a) |
+
+Decided 2026-12-22 (Johan): **R-D15 (b)**, **R-D16 (a)**, **R-D17 (b)**.
+X87 is written up in full as a case study
+(`docs-design/EduMatcher-Case-Study-HMC-2026-12-21.md`).
+
+| # | WP | What | Exit |
+|---|---|---|---|
+| 18 | WP-REL18 | X88, test-first: when the trader's shrunk bands do not overlap, `collar_band` falls back to the engine's unshrunk intersection, and returns `None` only when that is empty too (then the order is not sent). A test with static_ref 24 188, last trade 29 437 and collar 20 %/3 % fails first | The test fails first, then passes; the `ai_trader` tests; full suite; `make _check` |
+| 19 | WP-REL19 | R-D15 (b): investigate the stats WAL peak (11.1) and the slower opens (11.2), writing the result up as §12. (1) From `300-threads.csv`, the CPU of the engine's threads and of `pm-stats-checkpoint` in the opening minutes, rel17 against rel14. (2) A bench in the scratchpad: an opening burst (rows a second as rel17's opening minutes in stats.db) on a copy of the 2.5 GB `stats.db`, with `WalCheckpointer`, recording the frames per pass, the resets and the WAL peak. (3) If a cause shows, a fix WP, test-first | The cause of each is measured, or it is shown which causes are ruled out and how; §12 written; any fix WP added |
+| 20 | WP-REL20 | X87, scope per R-D18, test-first. First a scenario test that rebuilds the case study's book (seven bid levels, four ask levels, the trailing stop, the eight stops, MM01's quote) and sends the 39-lot market order, then the close and day 6's open. It must show today's sequence, then the fixed one. Docs: the operator book's risk-controls chapter, the participant guide's "Risk controls you meet", the pm-mm-bot pages | The scenario test fails first, then passes; the engine and `mm_bot` tests; full suite; `make _check`; `mkdocs build --strict` |
+| 21 | WP-REL21 | Re-soak after WP-REL18–20, as §10 with the WP-REL19 outcome: the code under `engine/` and `mm_bot/` changes | Plan and analysis as §10 and §11 |
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D18 | X87's fix for 1.0.0. (a) Two changes. After a close at which a halted symbol's backstop printed nothing, the static reference is the backstop's published print (264.75 in the case), not the last trade. pm-mm-bot clamps its quotes into the band it reads from `risk.band`, as the AI traders do. (b) As (a), plus the breaker checks each fill of an aggressor and stops matching before a fill beyond its threshold, so the cascade's 241.88 never prints. (c) The reference rule alone | **(a)**. Each change breaks the chain on day 6. Centred on 264.75, the band (211.80–317.70) holds both the halted market near 242 and the value near 294. A clamped market maker cannot print 21.6% away from the market. The backstop print is also the better reference after a real crash: the breaker's own reference (294.17) would leave a market that fell more than 20% outside the next day's band. (b) changes how matching works and needs its own review, so it should be a For-Later item. (c) leaves day 6's market-maker halt in place |
+
+Decided 2026-12-22 (Johan): **R-D18 (a)**, as recommended; the per-fill
+breaker check of (b) goes to the For-Later list with WP-REL20.
+
+Order: WP-REL18, WP-REL19, WP-REL20, then WP-REL21. WP-REL12
+then goes on as in §8.4: the docs/PDF build, the Quick Start on the TestPyPI
+package, and 1.0.0 (with VM01 in the bump).
+
+**WP-REL18 outcome (2026-12-22).**
+- **`SymbolState.collar_band`** (`ai_trader/market_state.py`): when the
+  10 %-shrunk static and dynamic bands do not overlap, it returns the
+  engine's own intersection. For HMC on day 6 that is 285.54–290.25. It
+  returns `None` only without a collar, or when even the engine's bands do
+  not meet.
+- **`collar_shut()`** is new and says when the collar accepts no price at
+  all. The intersection itself moved to `_collar_intersection`.
+- **The five callers**: the order paths (`Executor._finish`, the basket and
+  the pair combos) and the amend-to-touch path send nothing when the collar
+  is shut. The protection path falls back to a plain STOP, which has no
+  price, instead of a bracket or stop-limit whose limit the engine would
+  refuse.
+- **Tests, written first:**
+  - three in `test_ai_trader_market_state.py` (the HMC case, a shut collar,
+    no collar);
+  - two in `test_ai_trader_execution.py` (a marketable buy is clamped into
+    285.54–290.25 where it used to go out at 295.07; a shut collar sends
+    nothing);
+  - one in `test_ai_trader_agent.py` (shut collar → plain STOP).
+- **Failing first:** all six failed before the change. The execution one
+  failed on the behaviour itself, the others on the missing method.
+- **Checks:** full suite 17 849 passed, 3 skipped; `make _check` clean. No
+  book describes the trader's clamp, so no doc change.

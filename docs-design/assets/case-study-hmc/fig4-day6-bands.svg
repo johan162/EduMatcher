@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="546" viewBox="0 0 1000 546" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="14" fill="#1f2933">
+<rect width="1000" height="546" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2933"/></marker><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#2f855a" stroke-width="2"/></pattern></defs>
+<text x="30.0" y="34.0" font-size="20" text-anchor="start" fill="#1f2933" font-weight="bold" font-style="normal">Day 6, during the second halt: which prices could anyone send?</text>
+<text x="30.0" y="58.0" font-size="13" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">Bands after the market maker's trade at 294.37, with the static reference still at 241.88</text>
+<line x1="260.0" y1="130.0" x2="260.0" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="260.0" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">190</text>
+<line x1="318.3" y1="130.0" x2="318.3" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="318.3" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">200</text>
+<line x1="376.7" y1="130.0" x2="376.7" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="376.7" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">210</text>
+<line x1="435.0" y1="130.0" x2="435.0" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="435.0" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">220</text>
+<line x1="493.3" y1="130.0" x2="493.3" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="493.3" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">230</text>
+<line x1="551.7" y1="130.0" x2="551.7" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="551.7" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">240</text>
+<line x1="610.0" y1="130.0" x2="610.0" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="610.0" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">250</text>
+<line x1="668.3" y1="130.0" x2="668.3" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="668.3" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">260</text>
+<line x1="726.7" y1="130.0" x2="726.7" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="726.7" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">270</text>
+<line x1="785.0" y1="130.0" x2="785.0" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="785.0" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">280</text>
+<line x1="843.3" y1="130.0" x2="843.3" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="843.3" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">290</text>
+<line x1="901.7" y1="130.0" x2="901.7" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="901.7" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">300</text>
+<line x1="960.0" y1="130.0" x2="960.0" y2="436.0" stroke="#d9dee4" stroke-width="1"/>
+<text x="960.0" y="454.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="normal" font-style="normal">310</text>
+<text x="248.0" y="158.0" font-size="13" text-anchor="end" fill="#1f2933" font-weight="bold" font-style="normal">engine: static ±20%</text>
+<rect x="280.4" y="142.0" width="564.4" height="26.0" rx="4" fill="#d6e6f7" stroke="#2b6cb0" stroke-width="1.5" opacity="1"/>
+<text x="284.4" y="182.0" font-size="11" text-anchor="start" fill="#2b6cb0" font-weight="normal" font-style="normal">193.50</text>
+<text x="840.8" y="182.0" font-size="11" text-anchor="end" fill="#2b6cb0" font-weight="normal" font-style="normal">290.25</text>
+<text x="562.6" y="160.0" font-size="12" text-anchor="middle" fill="#2b6cb0" font-weight="bold" font-style="normal">around 241.88</text>
+<text x="248.0" y="208.0" font-size="13" text-anchor="end" fill="#1f2933" font-weight="bold" font-style="normal">engine: dynamic ±3%</text>
+<rect x="817.3" y="192.0" width="103.1" height="26.0" rx="4" fill="#d6e6f7" stroke="#2b6cb0" stroke-width="1.5" opacity="1"/>
+<text x="821.3" y="232.0" font-size="11" text-anchor="start" fill="#2b6cb0" font-weight="normal" font-style="normal">285.53</text>
+<text x="916.3" y="232.0" font-size="11" text-anchor="end" fill="#2b6cb0" font-weight="normal" font-style="normal">303.20</text>
+<text x="868.8" y="210.0" font-size="12" text-anchor="middle" fill="#2b6cb0" font-weight="bold" font-style="normal">around 294.37</text>
+<text x="248.0" y="258.0" font-size="13" text-anchor="end" fill="#1f2933" font-weight="bold" font-style="normal">engine accepts</text>
+<rect x="817.3" y="242.0" width="27.5" height="26.0" rx="4" fill="#bfe3c9" stroke="#2f855a" stroke-width="1.5" opacity="1"/>
+<text x="852.8" y="260.0" font-size="12" text-anchor="start" fill="#2f855a" font-weight="bold" font-style="normal">285.53–290.25</text>
+<text x="248.0" y="308.0" font-size="13" text-anchor="end" fill="#1f2933" font-weight="bold" font-style="normal">trader, static -10%</text>
+<rect x="308.7" y="292.0" width="507.9" height="26.0" rx="4" fill="#eeeeee" stroke="#616e7c" stroke-width="1.5" opacity="1"/>
+<text x="312.7" y="332.0" font-size="11" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">198.35</text>
+<text x="812.6" y="332.0" font-size="11" text-anchor="end" fill="#616e7c" font-weight="normal" font-style="normal">285.41</text>
+<text x="562.6" y="310.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="bold" font-style="normal">shrunk for safety</text>
+<text x="248.0" y="358.0" font-size="13" text-anchor="end" fill="#1f2933" font-weight="bold" font-style="normal">trader, dynamic -10%</text>
+<rect x="822.5" y="342.0" width="92.6" height="26.0" rx="4" fill="#eeeeee" stroke="#616e7c" stroke-width="1.5" opacity="1"/>
+<text x="826.5" y="382.0" font-size="11" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">286.43</text>
+<text x="911.1" y="382.0" font-size="11" text-anchor="end" fill="#616e7c" font-weight="normal" font-style="normal">302.31</text>
+<text x="868.8" y="360.0" font-size="12" text-anchor="middle" fill="#616e7c" font-weight="bold" font-style="normal">shrunk</text>
+<text x="248.0" y="408.0" font-size="13" text-anchor="end" fill="#1f2933" font-weight="bold" font-style="normal">trader's overlap</text>
+<text x="266.0" y="408.0" font-size="13" text-anchor="start" fill="#c53030" font-weight="normal" font-style="italic">none: the two shrunk bands do not meet, so the trader applies no band (X88)</text>
+<line x1="563.3" y1="122.0" x2="563.3" y2="436.0" stroke="#1f2933" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="563.3" y="116.0" font-size="12" text-anchor="middle" fill="#1f2933" font-weight="bold" font-style="normal">market at the open 241.99</text>
+<line x1="868.8" y1="122.0" x2="868.8" y2="436.0" stroke="#b7791f" stroke-width="2" stroke-dasharray="5 3"/>
+<text x="868.8" y="99.0" font-size="12" text-anchor="middle" fill="#b7791f" font-weight="bold" font-style="normal">last trade 294.37</text>
+<text x="30.0" y="482.0" font-size="13" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">The engine accepted only 285.53–290.25. The AI traders, finding no overlap in their shrunk bands,</text>
+<text x="30.0" y="500.0" font-size="13" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">sent orders near the last trade, about 294.4: 4 205 of them were refused (STATIC_COLLAR_BREACH).</text>
+</svg>

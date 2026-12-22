@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="880" viewBox="0 0 1000 880" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="14" fill="#1f2933">
+<rect width="1000" height="880" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2933"/></marker><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#2f855a" stroke-width="2"/></pattern></defs>
+<text x="30.0" y="34.0" font-size="20" text-anchor="start" fill="#1f2933" font-weight="bold" font-style="normal">HMC's order book at 20:52:37.583Z, as the cascade began</text>
+<text x="30.0" y="56.0" font-size="13" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">One row per price level, except the empty stretch below 285.51, drawn to scale with the stop orders that waited there.</text>
+<text x="130.0" y="86.0" font-size="12" text-anchor="end" fill="#616e7c" font-weight="normal" font-style="normal">price</text>
+<text x="150.0" y="86.0" font-size="12" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">shares waiting</text>
+<text x="630.0" y="86.0" font-size="13" text-anchor="start" fill="#c53030" font-weight="bold" font-style="normal">AI145's trailing stop, now a MARKET SELL of 516</text>
+<text x="130.0" y="115.0" font-size="13" text-anchor="end" fill="#c53030" font-weight="normal" font-style="normal">294.99</text>
+<rect x="150.0" y="102.0" width="10.0" height="18.0" rx="0" fill="#fbd5d5" stroke="#c53030" stroke-width="1" opacity="1"/>
+<text x="168.0" y="115.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">ask 10  </text>
+<text x="130.0" y="145.0" font-size="13" text-anchor="end" fill="#c53030" font-weight="normal" font-style="normal">294.97</text>
+<rect x="150.0" y="132.0" width="25.0" height="18.0" rx="0" fill="#fbd5d5" stroke="#c53030" stroke-width="1" opacity="1"/>
+<text x="183.0" y="145.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">ask 25  </text>
+<text x="130.0" y="175.0" font-size="13" text-anchor="end" fill="#c53030" font-weight="normal" font-style="normal">294.96</text>
+<rect x="150.0" y="162.0" width="3.0" height="18.0" rx="0" fill="#fbd5d5" stroke="#c53030" stroke-width="1" opacity="1"/>
+<text x="161.0" y="175.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">ask 1  </text>
+<text x="130.0" y="205.0" font-size="13" text-anchor="end" fill="#c53030" font-weight="normal" font-style="normal">294.93</text>
+<rect x="150.0" y="192.0" width="200.0" height="18.0" rx="0" fill="#fbd5d5" stroke="#c53030" stroke-width="1" opacity="1"/>
+<text x="358.0" y="205.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">ask 200  MM01's quote, ask side: AI141's 39-lot buy fills here</text>
+<line x1="30.0" y1="218.0" x2="970.0" y2="218.0" stroke="#616e7c" stroke-width="1" stroke-dasharray="6 4"/>
+<text x="970.0" y="212.0" font-size="11" text-anchor="end" fill="#616e7c" font-weight="normal" font-style="normal">spread</text>
+<text x="130.0" y="241.0" font-size="13" text-anchor="end" fill="#2f855a" font-weight="normal" font-style="normal">294.74</text>
+<rect x="150.0" y="228.0" width="9.0" height="18.0" rx="0" fill="#c6f0d5" stroke="#2f855a" stroke-width="1.2" opacity="1"/>
+<text x="167.0" y="241.0" font-size="12" text-anchor="start" fill="#2f855a" font-weight="normal" font-style="normal">bid 9  AI199, AI042 (noise-retail)</text>
+<circle cx="640" cy="237.0" r="4" fill="#c53030"/>
+<text x="652.0" y="241.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">9 sold @ 294.74   (total 9)</text>
+<text x="130.0" y="271.0" font-size="13" text-anchor="end" fill="#2f855a" font-weight="normal" font-style="normal">294.73</text>
+<rect x="150.0" y="258.0" width="200.0" height="18.0" rx="0" fill="url(#hatch)" stroke="#2f855a" stroke-width="1.2" opacity="1"/>
+<text x="358.0" y="271.0" font-size="12" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="italic">bid 200  MM01's quote: cancelled with its ask</text>
+<text x="130.0" y="301.0" font-size="13" text-anchor="end" fill="#2f855a" font-weight="normal" font-style="normal">294.73</text>
+<rect x="150.0" y="288.0" width="17.0" height="18.0" rx="0" fill="#c6f0d5" stroke="#2f855a" stroke-width="1.2" opacity="1"/>
+<text x="175.0" y="301.0" font-size="12" text-anchor="start" fill="#2f855a" font-weight="normal" font-style="normal">bid 17  AI273 (noise-retail)</text>
+<circle cx="640" cy="297.0" r="4" fill="#c53030"/>
+<text x="652.0" y="301.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">17 sold @ 294.73   (total 26)</text>
+<text x="130.0" y="331.0" font-size="13" text-anchor="end" fill="#2f855a" font-weight="normal" font-style="normal">294.47</text>
+<rect x="150.0" y="318.0" width="18.0" height="18.0" rx="0" fill="#c6f0d5" stroke="#2f855a" stroke-width="1.2" opacity="1"/>
+<text x="176.0" y="331.0" font-size="12" text-anchor="start" fill="#2f855a" font-weight="normal" font-style="normal">bid 18  AI016 (patient-liquidity)</text>
+<circle cx="640" cy="327.0" r="4" fill="#c53030"/>
+<text x="652.0" y="331.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">18 sold @ 294.47   (total 44)</text>
+<text x="130.0" y="361.0" font-size="13" text-anchor="end" fill="#2f855a" font-weight="normal" font-style="normal">286.11</text>
+<rect x="150.0" y="348.0" width="126.0" height="18.0" rx="0" fill="#c6f0d5" stroke="#2f855a" stroke-width="1.2" opacity="1"/>
+<text x="284.0" y="361.0" font-size="12" text-anchor="start" fill="#2f855a" font-weight="normal" font-style="normal">bid 126  AI277 (contrarian, OCO leg)</text>
+<circle cx="640" cy="357.0" r="4" fill="#c53030"/>
+<text x="652.0" y="361.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">126 sold @ 286.11   (total 170)</text>
+<text x="130.0" y="391.0" font-size="13" text-anchor="end" fill="#2f855a" font-weight="normal" font-style="normal">285.55</text>
+<rect x="150.0" y="378.0" width="83.0" height="18.0" rx="0" fill="#c6f0d5" stroke="#2f855a" stroke-width="1.2" opacity="1"/>
+<text x="241.0" y="391.0" font-size="12" text-anchor="start" fill="#2f855a" font-weight="normal" font-style="normal">bid 83  AI077 (contrarian, OCO leg)</text>
+<circle cx="640" cy="387.0" r="4" fill="#c53030"/>
+<text x="652.0" y="391.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">83 sold @ 285.55   (total 253)</text>
+<text x="130.0" y="421.0" font-size="13" text-anchor="end" fill="#2f855a" font-weight="normal" font-style="normal">285.51</text>
+<rect x="150.0" y="408.0" width="72.0" height="18.0" rx="0" fill="#c6f0d5" stroke="#2f855a" stroke-width="1.2" opacity="1"/>
+<text x="230.0" y="421.0" font-size="12" text-anchor="start" fill="#2f855a" font-weight="normal" font-style="normal">bid 72  AI177 (contrarian, OCO leg)</text>
+<circle cx="640" cy="417.0" r="4" fill="#c53030"/>
+<text x="652.0" y="421.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">72 sold @ 285.51   (total 325)</text>
+<rect x="146.0" y="434.0" width="460.0" height="296.0" rx="6" fill="#f7f7f7" stroke="#d9dee4" stroke-width="1" opacity="1"/>
+<text x="162.0" y="472.0" font-size="16" text-anchor="start" fill="#1f2933" font-weight="bold" font-style="normal">no bids at all</text>
+<text x="162.0" y="494.0" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">for 43.63, or 15% of the price</text>
+<text x="162.0" y="516.0" font-size="13" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">(285.51 down to 241.88)</text>
+<text x="162.0" y="572.0" font-size="13" text-anchor="start" fill="#6b46c1" font-weight="bold" font-style="normal">eight SELL STOP orders waited here,</text>
+<text x="162.0" y="590.0" font-size="13" text-anchor="start" fill="#6b46c1" font-weight="bold" font-style="normal">invisible, outside the book:</text>
+<line x1="500.0" y1="434.2" x2="606.0" y2="434.2" stroke="#6b46c1" stroke-width="2"/>
+<text x="162.0" y="612.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">stop 285.19: sell 97 (AI076)</text>
+<line x1="500.0" y1="438.1" x2="606.0" y2="438.1" stroke="#6b46c1" stroke-width="2"/>
+<text x="162.0" y="627.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">stop 284.62: sell 20 (AI276)</text>
+<line x1="500.0" y1="472.8" x2="606.0" y2="472.8" stroke="#6b46c1" stroke-width="2"/>
+<text x="162.0" y="642.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">stop 279.58: sell 325 (AI176)</text>
+<line x1="500.0" y1="476.9" x2="606.0" y2="476.9" stroke="#6b46c1" stroke-width="2"/>
+<text x="162.0" y="657.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">stop 278.98: sell 1080 (AI258)</text>
+<line x1="500.0" y1="495.3" x2="606.0" y2="495.3" stroke="#6b46c1" stroke-width="2"/>
+<text x="162.0" y="672.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">stop 276.31: sell 2000 (AI030)</text>
+<line x1="500.0" y1="528.8" x2="606.0" y2="528.8" stroke="#6b46c1" stroke-width="2"/>
+<text x="162.0" y="687.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">stop 271.43: sell 683 (AI121)</text>
+<line x1="500.0" y1="586.6" x2="606.0" y2="586.6" stroke="#6b46c1" stroke-width="2"/>
+<text x="162.0" y="702.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">stop 263.03: sell 4179 (AI068)</text>
+<line x1="500.0" y1="650.1" x2="606.0" y2="650.1" stroke="#6b46c1" stroke-width="2"/>
+<text x="162.0" y="717.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">stop 253.79: sell 140 (AI075)</text>
+<text x="130.0" y="751.0" font-size="13" text-anchor="end" fill="#2f855a" font-weight="normal" font-style="normal">241.88</text>
+<rect x="150.0" y="738.0" width="21.0" height="18.0" rx="0" fill="#c6f0d5" stroke="#2f855a" stroke-width="1.2" opacity="1"/>
+<text x="179.0" y="751.0" font-size="12" text-anchor="start" fill="#2f855a" font-weight="normal" font-style="normal">bid 21  AI277 (contrarian), GTC, placed two sim days earlier</text>
+<circle cx="640" cy="747.0" r="4" fill="#c53030"/>
+<text x="652.0" y="751.0" font-size="12" text-anchor="start" fill="#c53030" font-weight="bold" font-style="normal">21 sold @ 241.88   (total 346)</text>
+<line x1="640.0" y1="222.0" x2="640.0" y2="741.0" stroke="#c53030" stroke-width="2.5" marker-end="url(#arr)"/>
+<text x="652.0" y="772.0" font-size="12" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="italic">170 unsold: cancelled, no bids left</text>
+<text x="652.0" y="538.6" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">the sell falls through</text>
+<text x="652.0" y="554.6" font-size="12" text-anchor="start" fill="#c53030" font-weight="normal" font-style="normal">the empty stretch</text>
+<text x="652.0" y="796.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">The trade at 241.88 triggers all eight stops:</text>
+<text x="652.0" y="812.0" font-size="12" text-anchor="start" fill="#6b46c1" font-weight="normal" font-style="normal">8 524 shares of market sells, no bids: all cancelled.</text>
+<text x="30.0" y="850.0" font-size="11" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">Bar length = shares. The book is book.HMC at 20:52:37.096Z plus AI273's two bids at 294.73, which arrived</text>
+<text x="30.0" y="866.0" font-size="11" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">before 37.583Z. Source: the run's audit (book.HMC, order.fill, order.triggered, order.cancelled).</text>
+</svg>

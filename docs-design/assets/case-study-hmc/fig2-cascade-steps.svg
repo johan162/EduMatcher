@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="590" viewBox="0 0 1000 590" font-family="Liberation Sans, Arial, Helvetica, sans-serif" font-size="14" fill="#1f2933">
+<rect width="1000" height="590" fill="#ffffff"/>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f2933"/></marker><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#ffffff"/><line x1="0" y1="0" x2="0" y2="6" stroke="#2f855a" stroke-width="2"/></pattern></defs>
+<text x="30.0" y="36.0" font-size="20" text-anchor="start" fill="#1f2933" font-weight="bold" font-style="normal">One millisecond, 20:52:37.583–.585Z: how a 39-lot buy halted HMC</text>
+<rect x="60.0" y="64.0" width="880.0" height="56.0" rx="8" fill="#ffffff" stroke="#1f2933" stroke-width="2" opacity="1"/>
+<circle cx="90" cy="92.0" r="17" fill="#1f2933"/>
+<text x="90.0" y="98.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold" font-style="normal">1</text>
+<text x="122.0" y="88.0" font-size="16" text-anchor="start" fill="#1f2933" font-weight="bold" font-style="normal">AI141 sends a MARKET BUY of 39</text>
+<text x="122.0" y="109.0" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">It fills against MM01's ask at 294.93.</text>
+<line x1="90.0" y1="120.0" x2="90.0" y2="134.0" stroke="#1f2933" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="60.0" y="134.0" width="880.0" height="56.0" rx="8" fill="#ffffff" stroke="#b7791f" stroke-width="2" opacity="1"/>
+<circle cx="90" cy="162.0" r="17" fill="#b7791f"/>
+<text x="90.0" y="168.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold" font-style="normal">2</text>
+<text x="122.0" y="158.0" font-size="16" text-anchor="start" fill="#b7791f" font-weight="bold" font-style="normal">MM01's quote loses its bid</text>
+<text x="122.0" y="179.0" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">A quote is one unit: the 200-lot bid at 294.73 is cancelled.</text>
+<line x1="90.0" y1="190.0" x2="90.0" y2="204.0" stroke="#1f2933" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="60.0" y="204.0" width="880.0" height="56.0" rx="8" fill="#ffffff" stroke="#6b46c1" stroke-width="2" opacity="1"/>
+<circle cx="90" cy="232.0" r="17" fill="#6b46c1"/>
+<text x="90.0" y="238.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold" font-style="normal">3</text>
+<text x="122.0" y="228.0" font-size="16" text-anchor="start" fill="#6b46c1" font-weight="bold" font-style="normal">AI145's trailing stop triggers</text>
+<text x="122.0" y="249.0" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">294.93 is below its stop of 295.51. It becomes a MARKET SELL of 516.</text>
+<line x1="90.0" y1="260.0" x2="90.0" y2="274.0" stroke="#1f2933" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="60.0" y="274.0" width="880.0" height="56.0" rx="8" fill="#ffffff" stroke="#c53030" stroke-width="2" opacity="1"/>
+<circle cx="90" cy="302.0" r="17" fill="#c53030"/>
+<text x="90.0" y="308.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold" font-style="normal">4</text>
+<text x="122.0" y="298.0" font-size="16" text-anchor="start" fill="#c53030" font-weight="bold" font-style="normal">The sell walks down the bids</text>
+<text x="122.0" y="319.0" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">346 lots trade, from 294.74 down to 241.88. 170 are cancelled.</text>
+<line x1="90.0" y1="330.0" x2="90.0" y2="344.0" stroke="#1f2933" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="60.0" y="344.0" width="880.0" height="56.0" rx="8" fill="#ffffff" stroke="#6b46c1" stroke-width="2" opacity="1"/>
+<circle cx="90" cy="372.0" r="17" fill="#6b46c1"/>
+<text x="90.0" y="378.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold" font-style="normal">5</text>
+<text x="122.0" y="368.0" font-size="16" text-anchor="start" fill="#6b46c1" font-weight="bold" font-style="normal">The print at 241.88 triggers 8 more stops</text>
+<text x="122.0" y="389.0" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">8 524 lots of market sells find no bids: all cancelled.</text>
+<line x1="90.0" y1="400.0" x2="90.0" y2="414.0" stroke="#1f2933" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="60.0" y="414.0" width="880.0" height="56.0" rx="8" fill="#ffffff" stroke="#dd6b20" stroke-width="2" opacity="1"/>
+<circle cx="90" cy="442.0" r="17" fill="#dd6b20"/>
+<text x="90.0" y="448.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold" font-style="normal">6</text>
+<text x="122.0" y="438.0" font-size="16" text-anchor="start" fill="#dd6b20" font-weight="bold" font-style="normal">The breaker checks the trades</text>
+<text x="122.0" y="459.0" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">241.88 is 17.8% below the 12.5 s average (294.17): L3.</text>
+<line x1="90.0" y1="470.0" x2="90.0" y2="484.0" stroke="#1f2933" stroke-width="1.5" marker-end="url(#arr)"/>
+<rect x="60.0" y="484.0" width="880.0" height="56.0" rx="8" fill="#ffffff" stroke="#dd6b20" stroke-width="2" opacity="1"/>
+<circle cx="90" cy="512.0" r="17" fill="#dd6b20"/>
+<text x="90.0" y="518.0" font-size="17" text-anchor="middle" fill="#ffffff" font-weight="bold" font-style="normal">7</text>
+<text x="122.0" y="508.0" font-size="16" text-anchor="start" fill="#dd6b20" font-weight="bold" font-style="normal">L3 halt for the rest of the day</text>
+<text x="122.0" y="529.0" font-size="14" text-anchor="start" fill="#1f2933" font-weight="normal" font-style="normal">No reopening. Only the closing backstop can end it.</text>
+<text x="30.0" y="578.0" font-size="12" text-anchor="start" fill="#616e7c" font-weight="normal" font-style="normal">Steps 1–5 happen in one matching step: no other trader can act between them.</text>
+</svg>
