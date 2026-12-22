@@ -71,7 +71,8 @@ and WP-REL12.
 | 16 | WP-REL16 | `tools/soak/run.sh` turns btrfs copy-on-write off for the run root (§9.4) | `lsattr -d` shows `C` on a fresh root | ☑ 2026-12-21 |
 | 17 | WP-REL17 | Disk syncs off the recorders' receive threads: `WalCheckpointer` for pm-stats and pm-clearing, a sync thread for pm-audit (§9.4) | Test-first; full suite; `make _check`; then the re-soak | ☑ 2026-12-21 |
 | 18 | WP-REL18 | X88 (§11.3): the AI trader's collar clamp falls back to the engine's band when its shrunk bands do not overlap | Test-first; full suite; `make _check` | ☑ 2026-12-22 |
-| 19 | WP-REL19 | R-D15 (b): investigate the stats WAL peak and the slower opens (§11.5) | Causes measured, §12 written | ☐ |
+| 19 | WP-REL19 | R-D15 (b): investigate the stats WAL peak and the slower opens (§11.5) | Causes measured, §12 written | ☑ 2026-12-22 |
+| 22 | WP-REL22 | §12.1: `WalCheckpointer`'s idle interval 1 s → 0.2 s, so an opening burst is caught before frames pile up (if R-D19 is (a)) | Test-first; full suite; `make _check`; before WP-REL21 | ☐ |
 | 20 | WP-REL20 | X87 (§11.3, case study), scope per R-D18, test-first with a scenario test of the HMC sequence | Test-first; full suite; `make _check`; docs | ☐ |
 | 21 | WP-REL21 | Re-soak after WP-REL18–20 | As §10 | ☐ |
 
@@ -1193,3 +1194,132 @@ package, and 1.0.0 (with VM01 in the bump).
   failed on the behaviour itself, the others on the missing method.
 - **Checks:** full suite 17 849 passed, 3 skipped; `make _check` clean. No
   book describes the trader's clamp, so no doc change.
+
+## 12. WP-REL19: the stats WAL peak and the slower opens, investigated 2026-12-22
+
+### 12.1 The stats WAL peak *(measured: rel17 data and a bench on this host)*
+
+**The bursts are bigger than the §9.5 bench assumed.** Rows by engine time
+(the `msg_id` ULID) in `stats.db`:
+- **`order_events`:** at the opens pm-stats stored 5 000–9 400 rows a second
+  for more than 30 s. The second open (17:52Z) peaked at 9 423, against the
+  steady 3 500 of §9.5. That is about 160 000–170 000 rows per open.
+- **`trade_log`:** 36 000–41 000 rows per open, with four indexes, plus one
+  `daily_stats` update per trade.
+- **The commit pattern:** pm-stats commits once per wake, up to 1 000
+  messages (`_DRAIN_PER_WAKE`, `stats/main.py:437`).
+
+**No outside reader.** There was no REST traffic in the run
+(`api.http_requests` has no samples), and `pm-api-gwy` opens `stats.db`
+only per request (`stats/query.py:100`). So no reader held a snapshot that
+could have stopped the WAL from starting over. The growth is pm-stats' own
+writer against its checkpointer.
+
+**The bench.** `rel19bench.py` (session scratchpad) works on a copy of the
+rel17 `stats.db` (2.5 GB, 7.4 M rows) in a new `+C` directory on the same
+btrfs disk as the soaks (deleted afterwards).
+- **Writes:** pm-stats' pragmas, one transaction every 0.1 s, inserting
+  `order_events` at 9 000 rows a second for 3 s, then 5 000 to 33 s, then
+  4 000, plus 0.24 `trade_log` rows and one `daily_stats` update per order
+  event.
+- **Checkpointer:** the real `WalCheckpointer`.
+- **Measured:** the WAL file size every 0.25 s, each commit and each pass.
+
+| Variant | WAL peak | When | Commit p99 / max in the burst |
+|---|---|---|---|
+| Shipped (`interval_sec` 1.0) | **180 MB** (178 in a second run) | 3.0 s | 66 / 97 ms |
+| Old auto-checkpoint (40 000 pages, in the writer) | 173 MB | 11.8 s | **344 / 391 ms** |
+| Shipped + RESTART at 25 000 frames (`order_events` only) | 120 MB | 2.8 s | 65 / 72 ms |
+| `interval_sec` 0.2 | **58 MB** | 1.8 s | 54 / 77 ms |
+| `interval_sec` 0.05 | 56 MB | 0.8 s | 59 / 65 ms |
+
+(Without the trades the shipped variant reached 130 MB, against 120 MB
+with RESTART: RESTART changes little.)
+
+**The mechanism.**
+1. When idle, the checkpointer waits `interval_sec` (1 s) between passes.
+2. The burst's first second therefore puts about 40 000 frames in the WAL
+   before any pass runs (frames per pass up to 43 616).
+3. Copying them takes up to 194 ms, while the writer adds more. The WAL can
+   start over only when a pass ends during one of the writer's pauses, and
+   by then the file has reached its largest size.
+4. From then on the back-to-back catch-up passes keep up: in every variant,
+   the WAL never grew again during the remaining 57–87 s.
+5. So the peak is set at the start of each burst and does not add up over
+   the day. The soak matches: one size from the second open on.
+
+The soak's 326 MB is higher than the bench's 180 MB. The bench writes only
+three of pm-stats' tables, and the soak's opens shared the disk and the
+CPU with the rest of the exchange. The mechanism is the same, and the fix
+below lowers the bench's peak by two thirds.
+
+**The fix (WP-REL22).** Lower the idle interval to 0.2 s.
+- **WAL:** about a third of the peak, with the same commit latency.
+- **CPU:** an idle pass costs nothing measurable. The checkpointer thread
+  used 0.05 % of a core over 20 idle seconds at 0.2 s, against 0.00 % at
+  1 s.
+- **Further:** 0.05 s gains nothing more.
+- **Tests:** the current tests stay. A new one checks that a burst that
+  starts after an idle spell is caught within the interval, with the frames
+  the first pass finds kept small.
+
+### 12.2 The slower opens *(measured: rel17 and earlier runs' data)*
+
+`engine.queue_ms` runs from the moment the sender mints a message's id to
+the engine's dispatch (`engine/main.py:8970`). So it covers the gateway,
+transit and the engine's backlog. The queue p99 at each run's seven opens:
+
+| Run | Start | Queue p99 at the opens (ms), mean | Range |
+|---|---|---|---|
+| wp24 | 21:50Z | 430 | 221–775 |
+| wp25 | 20:50Z | 427 | 247–617 |
+| wp27 | 20:50Z | 378 | 265–534 |
+| rc2 | 20:50Z | 406 | 226–536 |
+| rel14 | 05:50Z | 435 | 293–569 |
+| rel17 | 16:50Z | **498** | 307–644 |
+
+(wp26 started at :55, so its opens are at :57 and are not comparable.)
+
+Ruled out:
+- **CPU.** From `300-threads.csv` over the opening minute (:52–:53),
+  rel17 against rel14:
+  - the engine's main thread used 0.61 of a core (0.62), the container
+    7.0–8.6 cores of the host's 36 (7.4–8.3);
+  - every busy thread is within ±0.04 of rel14;
+  - the stats checkpoint thread used 0.10 of a core at the opens.
+- **The engine's capacity.** In 20 s windows across the burst, the engine's
+  main thread peaks at 0.69–0.75 of a core in **every** run, wp24 to rel17,
+  and never reaches 1.0. The backlog does not come from a saturated engine,
+  and that profile is the same in all six runs.
+- **Load.** 94–122 k engine messages in each opening minute (rel14 89–117 k,
+  rc2 89–121 k); host CPU average 4.4 % (rel14 4.6 %).
+- **Engine stalls.** "Slow dispatch" lines in the opening minutes are almost
+  all waiting off the CPU (1–3 ms of CPU in 15–77 ms):
+  - rel17 26 lines, 495 ms off the CPU;
+  - wp24, on the old code and copy-on-write storage, 25 lines and 473 ms;
+  - the others 4–19 lines and 61–335 ms.
+
+  rel17 is inside the earlier range.
+
+Not found: what makes rel17's mean about 60–120 ms higher. The per-open
+spread within a run is ±100 ms or more, so the difference is about two
+standard errors from one run of the new code. The data cannot tell a cause
+from chance:
+- the thread samples are 10 s apart;
+- nothing records the time a thread waits on I/O or the GIL.
+
+A candidate, by inspection only: the checkpointers now copy frames during
+the burst, at the same time as the engine works, on the same disk.
+
+**Next.** WP-REL21's re-soak gives a second run of the new code, with
+WP-REL22's shorter interval. If its mean queue p99 at the opens is again
+above 435 ms, the next step is a run with off-CPU sampling of the engine
+and the gateways at the opens (for example `perf sched` or `py-spy --idle`)
+to find what the main threads wait on. That would be a For-Later item, not
+a 1.0.0 blocker: the opens stay sub-second, and nothing was lost.
+
+### 12.3 Decision
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D19 | (a) WP-REL22 now, before WP-REL20, so that WP-REL21's re-soak covers it; (b) leave the 1 s interval | **(a)**. One constant, a third of the WAL peak in the bench, no measurable cost, and the re-soak checks it at no extra cost |
