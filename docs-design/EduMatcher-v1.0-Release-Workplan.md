@@ -1396,3 +1396,79 @@ Decided 2026-12-22 (Johan): **R-D19 (a)**.
   (R-D18 (b)).
 - **Checks:** full suite 17 864 passed, 3 skipped; `make _check` and
   `mkdocs build --strict` clean.
+
+## 13. WP-REL21: the re-soak after WP-REL18, 20 and 22, planned 2026-12-22
+
+What it is to confirm:
+- WP-REL18: the AI traders clamp into the engine's band when their shrunk
+  bands miss.
+- WP-REL20: a halted close's backstop print becomes the next reference, and
+  pm-mm-bot keeps its quotes inside the bands.
+- WP-REL22: the checkpointer checks the WAL every 0.2 s when idle.
+- Nothing else changed: correctness as rc2, rel14 and rel17, and the
+  recorder lags as flat as in rel17.
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc2-rel21` (id `764c3468323a`), built 2026-12-22 04:11 by `tools/soak/build-image.sh rel21` from `14c7001` (WP-REL18, 20, 22 on top of rel17's `266407f`) |
+| Run | 2026-12-22 04:50 → 11:50 CET (7 h), 300 traders, `EM_SPEED=24`; forensics about 50 min after the stop (about 12:40). Run root `~/soaks/rel21-runs` (new, so `run.sh` sets `+C`), timer `edumatcher-rel21-soak`, log `~/soaks/rel21-runs.log` |
+| Phases | Start minute :50, as rel17: continuous trading :51:39–:07:54 of each hour. The run does not cross midnight: rel17 covered the midnight restart and the day archive, and these WPs do not touch date handling |
+| Kill | `pm-engine` SIGTERM, `long` (down ~60 s), at 06:03, 11 minutes into sim day 2's continuous phase, as rel14's 08:03. pm-mm-bot restarts with the engine |
+| Watchers | `auditwatch.py` (timer `edumatcher-rel21-watch`) and `walwatch.sh` (timer `edumatcher-rel21-wal`, WAL file sizes every 30 s), both from 04:50:30 for 7 h 10 min, into `~/soaks/rel21-watch/` |
+| Host | Before the start: full suite 17 864 passed, 3 skipped on this tree, `make _check` and `mkdocs build --strict` clean (WP-REL20 outcome). Nothing on the host from the start until the forensics end |
+
+**Pass criteria.** As §10, without the midnight items, compared with rel17:
+
+- **Forensics and restart.**
+  - Forensics 53 PASS + 6 INFO, 2 engine starts.
+  - H6 `down_s` ≥ 55 s, `missing` empty; 0 `MAX_ERRORS`.
+  - Every AI gateway holding orders KILLs within 2 s of its first logon.
+  - 300 SHUTDOWN checkpoints at the kill and 300 at the stop; one
+    pm-scheduler "engine restarted" line.
+- **Audit.**
+  - At most one plain part per footprint sample (two while one is being
+    compressed), each gone within 30 s.
+  - `audit.parts_compressed` equal to the parts closed; `audit.archives` 0;
+    `archive_errors`, `write_errors`, `missed_messages` 0.
+  - `pm-audit-cli verify` passes after the stop.
+- **Storage and recorders.**
+  - The `storage` line with `C`, and `C` on the data files.
+  - `pm-stats-checkpoint`, `pm-clearing-checkpoint` and `pm-audit-sync` in
+    `300-threads.csv` for the whole run; checkpoint failures 0.
+- **The WAL (WP-REL22).** `stats.db-wal` and `clearing.db-wal` at most
+  200 MB in every sample of `rel21-wal.csv` (rel17: 326 MB and 51 MB).
+- **The recorder lags.**
+  - `proc.loop_lag_ms` of pm-audit, pm-clearing and pm-stats: hour 7 ≤
+    hour 2 + 100 ms.
+  - The p99 of the per-minute maxima of the audit, clearing and stats feed
+    lags below rel14's (656, 753, 1 076 ms). rel17 had 237, 142, 397.
+- **The collar refusals (WP-REL18).**
+  - LIMIT collar refusals ≤ 0.1 % of LIMIT orders sent (rc2 0.03 %, rel17
+    0.33 % with HMC's day 6).
+  - No gateway with more than 100 `STATIC_COLLAR_BREACH` refusals in one
+    sim day.
+  - STOP_LIMIT collar refusals ≤ 3 %.
+- **The market maker's quotes (WP-REL20).**
+  - No MM01 trade outside the static band of the day's `risk.band`, or more
+    than the dynamic band from the previous trade, from MM01's first band on.
+    The one exception, reported separately: between the engine restart and
+    the next close the restarted bot may not have seen a band (the engine
+    publishes one at its start, possibly before the bot subscribes).
+- **The backstop reference (WP-REL20).** For every symbol that ends a day
+  halted with a `CLOSING_BACKSTOP` resume whose print traded nothing, the
+  next `risk.band` reference equals that print. Whether it happens depends
+  on the market; if it does not, the criterion is "not exercised", and the
+  scenario test of WP-REL20 stands for it.
+- **The opens (§12.2).** The engine queue p99 at the seven opens: if their
+  mean is again above 435 ms (rel17 498 ms), a For-Later item for a run with
+  off-CPU sampling of the engine and gateways at the opens. Not a pass/fail
+  item.
+- **Latency elsewhere:** `engine.handle_us_p99`, `gwy.order_ack_ms_p99` and
+  `swarm.feed_lag_ms` within the wp24–rel17 range.
+- **Warnings:** no new WARNING template against rel17 that the analysis
+  does not explain.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rel21-runs
+--previous ~/soaks/rel17-runs`, then the soak skill's steps and the scripts
+of §11 and §12 (session scratchpad), rerun on this run's dates.
+
