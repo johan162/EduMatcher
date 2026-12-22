@@ -408,19 +408,26 @@ def save_book_stats(
     halts: dict[str, dict[str, str]] | None = None,
     *,
     collars: dict[str, Any] | None = None,  # dict[symbol, CollarConfig]
+    close_prints: dict[str, int] | None = None,
 ) -> None:
     """Persist per-symbol last_buy_price / last_sell_price / prev_close, and
     each circuit breaker's reference window (``cb_window``: when it was
     saved, its trades in ticks, its reference), so a restart the same day
     goes on with the reference the market had. Each of *collars* gives its
     static band's reference (``collar``: when it was saved, the reference in
-    ticks) for the same reason (X58).
+    ticks) for the same reason (X58), and, for a symbol whose closing
+    backstop printed nothing, that print (``close_print``, ticks; X87).
 
     *halts* maps each halted symbol to its ``level`` and ``source``
     (``halt``), so a restart can tell an operator's halt, which it keeps,
     from a breaker's, which it ends (L021). A halted symbol without a book
     gets an entry of its own."""
-    write_json(path, book_stats_payload(books, breakers, halts, collars=collars))
+    write_json(
+        path,
+        book_stats_payload(
+            books, breakers, halts, collars=collars, close_prints=close_prints
+        ),
+    )
 
 
 def book_stats_payload(
@@ -429,6 +436,7 @@ def book_stats_payload(
     halts: dict[str, dict[str, str]] | None = None,
     *,
     collars: dict[str, Any] | None = None,  # dict[symbol, CollarConfig]
+    close_prints: dict[str, int] | None = None,
 ) -> dict[str, dict[str, Any]]:
     """What ``save_book_stats`` writes, as plain data (see
     :func:`gtc_orders_payload`)."""
@@ -473,6 +481,9 @@ def book_stats_payload(
                 "saved_ns": saved_ns,
                 "reference_price": collar.reference_price,
             }
+            close_print = (close_prints or {}).get(symbol)
+            if close_print is not None:
+                stats[symbol]["collar"]["close_print"] = close_print
     for symbol, halt in (halts or {}).items():
         entry = stats.setdefault(symbol, {k: None for k in _PRICE_KEYS})
         entry["halt"] = dict(halt)
@@ -519,13 +530,16 @@ def _is_cb_window(window: Any) -> bool:
 
 
 def _is_collar(collar: Any) -> bool:
-    """``collar`` as ``save_book_stats`` writes it: ``saved_ns`` and the
-    static band's ``reference_price`` in ticks."""
+    """``collar`` as ``save_book_stats`` writes it: ``saved_ns``, the static
+    band's ``reference_price`` in ticks, and an optional ``close_print`` in
+    ticks."""
+    close_print = collar.get("close_print") if isinstance(collar, dict) else None
     return (
         isinstance(collar, dict)
         and _is_tick(collar.get("saved_ns"))
         and _is_tick(collar.get("reference_price"))
         and collar["reference_price"] > 0
+        and (close_print is None or (_is_tick(close_print) and close_print > 0))
     )
 
 
@@ -553,8 +567,9 @@ def load_book_stats(path: Path) -> tuple[dict[str, dict[str, Any]], int]:
     - ``cb_window`` (only for a symbol with a breaker): ``saved_ns`` (int),
       ``trades`` (list of ``[ts_ns, price_ticks]`` int pairs),
       ``reference_price`` (ticks or null).
-    - ``collar`` (only for a collared symbol): ``saved_ns`` (int) and the
-      static band's ``reference_price`` (ticks).
+    - ``collar`` (only for a collared symbol): ``saved_ns`` (int), the
+      static band's ``reference_price`` (ticks) and, for a symbol whose
+      closing backstop printed nothing, ``close_print`` (ticks; X87).
     - ``halt`` (only for a halted symbol): ``level`` (string) and ``source``
       (``CB`` or ``ADMIN``).
 

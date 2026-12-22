@@ -233,6 +233,8 @@ def test_a_well_formed_breaker_window_is_kept(tmp_path: Path) -> None:
         {"saved_ns": "x", "reference_price": 10000},
         {"saved_ns": 1, "reference_price": 100.5},
         {"saved_ns": 1, "reference_price": 0},
+        {"saved_ns": 1, "reference_price": 10000, "close_print": 0},  # X87
+        {"saved_ns": 1, "reference_price": 10000, "close_print": 264.75},
         [],
     ],
 )
@@ -258,6 +260,16 @@ def test_a_well_formed_collar_reference_is_kept(tmp_path: Path) -> None:
 
     assert load_book_stats(path) == ({"AAPL": entry}, 0)
     assert _copies(path) == []
+
+
+def test_a_collar_with_a_backstop_print_is_kept(tmp_path: Path) -> None:
+    """X87: the close print a halted symbol's backstop published."""
+    path = tmp_path / "book_stats.json"
+    collar = {"saved_ns": 5, "reference_price": 26475, "close_print": 26475}
+    entry = {**_GOOD_STATS, "collar": collar}
+    path.write_text(json.dumps({"AAPL": entry}))
+
+    assert load_book_stats(path) == ({"AAPL": entry}, 0)
 
 
 @pytest.mark.parametrize(

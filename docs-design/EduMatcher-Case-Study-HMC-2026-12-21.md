@@ -388,7 +388,7 @@ The effect of each change on this sequence, reasoned from the recorded book
 
 *Figure 5. The three candidate references for the next day's band. Only the backstop print's band holds both the halted market and the value, and it still admits a real crash.*
 
-The choice of fix for 1.0.0 is decision R-D18 in Release workplan §11.5: (a), the backstop print as the next day's reference and a market maker that keeps its quotes inside the published bands (decided 2026-12-22).
+The choice of fix for 1.0.0 is decision R-D18 in Release workplan §11.5: (a), the backstop print as the next day's reference and a market maker that keeps its quotes inside the published bands (decided 2026-12-22, done in WP-REL20 the same day; the breaker check inside the matching walk is For-Later L050).
 
 ## Why testing an exchange is so hard
 

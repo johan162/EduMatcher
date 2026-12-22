@@ -2626,6 +2626,13 @@ Runs one autonomous market-maker gateway. Connects as a `MARKET_MAKER`
 participant, posts a two-sided quote per symbol, and automatically reprices on
 fills, mid-price drift, and session transitions.
 
+The engine does not collar a market maker's quote, but the bot keeps its own
+quotes inside the price collar: from the first `risk.band.<SYM>` it sees (the
+engine publishes one at its start and at every close), both legs stay within
+the static band and the dynamic band around the last trade, one tick apart if
+both land on the same edge. When the two bands do not overlap, it sends no
+quote. Before its first band it quotes as priced.
+
 One process is one gateway and can quote several symbols: repeat `--symbol`,
 give `--symbols A,B,C`, or use `--all-symbols`. Each symbol is isolated from
 the others' failures. To compete on the same symbol, or to keep symbols under

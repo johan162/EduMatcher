@@ -330,6 +330,14 @@ day's reference, and the engine publishes the new band (`risk.band.<SYM>`).
 business day keeps the band where the day began rather than re-centring it on
 the price the symbol has moved to.
 
+One exception: a symbol that ended the day halted, whose closing backstop
+published a print that nothing traded at (see
+[End of day: the closing auction as backstop](#end-of-day-the-closing-auction-as-backstop)).
+Its last trade is the one that tripped the breaker, a price the breaker
+itself rejected. The next day's band centres on the backstop's print
+instead. `book_stats.json` keeps that print as the collar's `close_print`
+until the next `PRE_OPEN`, so a restart overnight centres the band there too.
+
 
 
 ##  Order size and notional limits
@@ -738,6 +746,16 @@ discovered**, and it is deliberate. A clamped print can leave the book
 crossed: bids and asks beyond the boundary do not trade. That is the intended
 outcome: that interest survives to the next session rather than executing at a
 price the corridor was built to reject.
+
+A clamped print may also trade nothing: when every bid is below the corridor
+(or every ask above it), nobody accepts the boundary price. The print is
+still published (`print_price` on the resume), and it becomes the next day's
+static collar reference, where the day's last trade would otherwise be. That
+last trade is the one that tripped the breaker. In the rel17 soak a stop
+cascade printed 241.88 in a thin book, an L3 halt followed, and the backstop
+published 264.75 with no buyer. A band centred on 241.88 refused the next
+day's market. The full sequence is a case study in the design documents
+(`EduMatcher-Case-Study-HMC-2026-12-21.md`).
 
 The ordering matters and is load-bearing. The backstop runs *after* the
 scheduled `CLOSING_AUCTION → CLOSED` uncross, and `_run_uncross()` skips

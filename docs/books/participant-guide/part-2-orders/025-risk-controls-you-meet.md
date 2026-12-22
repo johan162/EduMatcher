@@ -78,7 +78,7 @@ trades, the classic "fat finger". It has two bands, both a percentage:
 
 | Band | Measured from | Typical width |
 |---|---|---|
-| **Static** | The symbol's reference price at the start of the day | Wide, e.g. ±20% |
+| **Static** | The symbol's reference price for the day: the previous day's last trade (after a day that ended halted, the price the closing auction published) | Wide, e.g. ±20% |
 | **Dynamic** | The last trade of the session (skipped until the first trade) | Narrow, e.g. ±2% |
 
 ```text
@@ -94,7 +94,8 @@ The band is printed in ticks: `[9000, 11000]` on a two-decimal symbol is
   leg outside the band rejects the whole OCO or combo).
 - A `MARKET` order has no price and is not collared: one more reason to
   prefer a priced `IOC` when the book is thin.
-- A market maker's two-sided quote is not collared.
+- A market maker's two-sided quote is not collared. The simulation's market
+  maker (pm-mm-bot) keeps its own quotes inside the bands all the same.
 - The dynamic band moves with every trade. A price refused now may be
   accepted a few trades later, once the market has moved towards it.
 

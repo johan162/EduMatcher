@@ -73,7 +73,7 @@ and WP-REL12.
 | 18 | WP-REL18 | X88 (§11.3): the AI trader's collar clamp falls back to the engine's band when its shrunk bands do not overlap | Test-first; full suite; `make _check` | ☑ 2026-12-22 |
 | 19 | WP-REL19 | R-D15 (b): investigate the stats WAL peak and the slower opens (§11.5) | Causes measured, §12 written | ☑ 2026-12-22 |
 | 22 | WP-REL22 | §12.1: `WalCheckpointer`'s idle interval 1 s → 0.2 s, so an opening burst is caught before frames pile up | Test-first; full suite; `make _check`; before WP-REL21 | ☑ 2026-12-22 |
-| 20 | WP-REL20 | X87 (§11.3, case study), scope per R-D18, test-first with a scenario test of the HMC sequence | Test-first; full suite; `make _check`; docs | ☐ |
+| 20 | WP-REL20 | X87 (§11.3, case study), scope per R-D18, test-first with a scenario test of the HMC sequence | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
 | 21 | WP-REL21 | Re-soak after WP-REL18–20 | As §10 | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
@@ -1343,3 +1343,56 @@ Decided 2026-12-22 (Johan): **R-D19 (a)**.
     shrinks.
 - **Checks:** full suite 17 850 passed, 3 skipped; `make _check` and
   `pm-log-cli ledger check` clean. No book mentions the interval.
+
+**WP-REL20 outcome (2026-12-22), X87 per R-D18 (a).**
+- **The scenario test** (`tests/test_engine_x87_hmc_case.py`) rebuilds HMC's
+  book of 20:52:37.583Z with the soak's settings: collar 20 %/3 %, breaker
+  L1 4 %, L2 8 %, L3 15 % rest of day, a 12.5 s window, a ±10 % corridor.
+  - It has the eight bids (one of them the GTC at 241.88), the eight sell
+    stops, the 516-lot trailing stop 2.93 behind a 298.44 high, and MM01's
+    200 × 200 quote. Then comes the 39-lot market buy.
+  - `test_the_cascade_as_it_happened` pins the sequence, which is unchanged:
+    the same ten prints in order, the quote's bid cancelled first, nine stops
+    triggered, 170 and 8 524 lots cancelled for lack of bids, an L3 halt with
+    no resume time.
+  - The halted book is then built near 241.9 and the session closed. The
+    backstop clamps to the corridor's low edge (263.39 in the test; 264.75 in
+    the soak, where the window held different trades) and trades nothing.
+- **Engine** (`engine/main.py`): `_run_closing_backstop` records, in the new
+  `_close_prints`, a clamped or in-corridor print whose uncross traded
+  nothing. `_centre_collars_on_close` centres the static band on it instead
+  of the last trade. The record is cleared at the next `PRE_OPEN`.
+- **Checkpoint** (`engine/persistence.py`): `book_stats.json` keeps the
+  record as the collar's optional `close_print`, validated on load like the
+  rest of the entry. It is restored at startup, so `_start_risk_afresh` (the
+  first `PRE_OPEN` of a new day after a restart) centres there too.
+- **pm-mm-bot** (`mm_bot/bot.py`): it subscribes to `risk.band.<SYM>` and
+  keeps the band and the last trade in ticks.
+  - `_send_quote` clamps both legs into the window `validate_collar` would
+    apply, one tick apart when both land on the same edge, and sends nothing
+    when the bands do not meet.
+  - Before the first band it quotes as before.
+- **Tests, written first:**
+  - five engine scenario tests. The two X87 ones failed first, with
+    reference 24188 against the backstop's 26339. The pinned cascade, the
+    "used once" case and the backstop that trades passed before and after;
+  - two corrupt `close_print` cases and one well-formed one in
+    `test_engine_corrupt_startup_state.py`. The corrupt ones were accepted
+    before;
+  - six in `tests/test_mm_bot_collar.py`. Four failed first: the bot sent
+    294.37/294.57 into a 234.73–249.24 window, quoted under a shut collar,
+    and could not stay two-sided at an edge.
+- **Forensics:** `matching.py` reads the published band, so it follows the
+  new reference. The differential check's shifted collar converts the new
+  reference as it does the last trade (by inspection).
+- **Docs:**
+  - the operator book's risk-controls chapter (the static reference, and
+    the backstop that trades nothing);
+  - the participant guide's "Risk controls you meet";
+  - the reference manual's `pm-mm-bot`;
+  - the operator book's market-model chapter (anchored quotes within the
+    bands).
+- **For-Later:** L050, the breaker check inside the matching walk
+  (R-D18 (b)).
+- **Checks:** full suite 17 864 passed, 3 skipped; `make _check` and
+  `mkdocs build --strict` clean.

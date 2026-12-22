@@ -27,6 +27,7 @@ from edumatcher.messaging.bus import PushSocket, make_pusher, make_subscriber
 from edumatcher.models.generated.health import MetricSample
 from edumatcher.models.envelope import new_ulid
 from edumatcher.models.price import (
+    from_ticks,
     get_tick_decimals,
     register_tick_decimals,
     to_ticks,
@@ -56,6 +57,7 @@ from edumatcher.models.generated.circuit_breaker import (
     topic_circuit_breaker_halt,
     topic_circuit_breaker_resume,
 )
+from edumatcher.models.generated.risk import topic_band
 from edumatcher.models.generated.book import (
     PREFIX_BOOK_SNAPSHOT,
     topic_book_snapshot,
@@ -225,6 +227,13 @@ class _SymbolState:
     # value seen for this symbol.
     anchor_sim: float = TIER2_DEFAULTS["anchor_sim"]
     sim_value: float | None = None
+    # The engine's collar as its last risk.band gave it (static band in
+    # ticks, dynamic band as a fraction of the last trade), and the last
+    # trade in ticks: quotes are kept inside both (X87). None until seen.
+    static_low_ticks: int | None = None
+    static_high_ticks: int | None = None
+    dynamic_band_pct: float | None = None
+    last_trade_ticks: int | None = None
     # Where this bot's own legs rest and how much of each is left, so the
     # passive strategy can remove them from book snapshots (_others_levels).
     # Set when a quote is sent or adopted; cleared with the quote state.
@@ -435,6 +444,7 @@ class MMBot:
             self._symbol_topics[topic_book_snapshot(sym)] = ("book", sym)
             self._symbol_topics[topic_circuit_breaker_halt(sym)] = ("halt", sym)
             self._symbol_topics[topic_circuit_breaker_resume(sym)] = ("resume", sym)
+            self._symbol_topics[topic_band(sym)] = ("band", sym)
 
         self._quote_id_to_symbol: OrderedDict[str, str] = OrderedDict()
         self._quote_id_index_cap = max(32, 8 * len(resolved_symbols))
@@ -826,6 +836,7 @@ class MMBot:
             per_symbol_topics.append(topic_book_snapshot(sym))
             per_symbol_topics.append(topic_circuit_breaker_halt(sym))
             per_symbol_topics.append(topic_circuit_breaker_resume(sym))
+            per_symbol_topics.append(topic_band(sym))
         self._sub_sock = make_subscriber(
             self._engine_pub,
             topic_gateway_auth(self.gateway_id),
@@ -1234,6 +1245,21 @@ class MMBot:
 
         prior_quoted_mid = st.quoted_at_mid
         bid, ask = st.pricer.compute_prices()
+        # A quote is not collared by the engine, and a mid anchored to the
+        # value model can sit far from the market: a quote 21.6 % above it
+        # traded and halted HMC for a day (X87). Keep both legs inside the
+        # collar, one tick apart if both land on the same edge.
+        window = self._collar_window(st)
+        if window is not None:
+            lo, hi = window
+            bid_t = min(max(to_ticks(bid, symbol), lo), hi)
+            ask_t = min(max(to_ticks(ask, symbol), lo), hi)
+            if bid_t >= ask_t:
+                bid_t, ask_t = (hi - 1, hi) if bid_t == hi else (lo, lo + 1)
+            if lo > hi or bid_t < lo or ask_t > hi:
+                self._debug(f"[{symbol}] no quote: the collar accepts no price")
+                return
+            bid, ask = from_ticks(bid_t, symbol), from_ticks(ask_t, symbol)
         if st.max_position is not None and abs(st.net_position) >= st.max_position:
             log.debug(
                 "[%s] inventory skew saturated: net_position=%d max_position=%d bid=%s ask=%s",
@@ -1409,12 +1435,40 @@ class MMBot:
             self._set_state(symbol, BotState.REPRICING)
             self._cancel_and_reissue(symbol)
 
+    def _handle_band(self, payload: dict[str, Any], symbol: str) -> None:
+        """risk.band: the collar as the engine applies it, published at its
+        start and at every close."""
+        st = self._symbols_state.get(symbol)
+        if st is None:
+            return
+        low, high = payload.get("static_low_ticks"), payload.get("static_high_ticks")
+        if isinstance(low, int) and isinstance(high, int) and 0 < low <= high:
+            st.static_low_ticks, st.static_high_ticks = low, high
+        dynamic = payload.get("dynamic_band_pct")
+        if isinstance(dynamic, (int, float)) and dynamic > 0:
+            st.dynamic_band_pct = float(dynamic)
+
+    def _collar_window(self, st: _SymbolState) -> tuple[int, int] | None:
+        """The prices in ticks the engine's collar accepts now, computed as
+        ``validate_collar`` does; None before the first risk.band. Low above
+        high when the two bands do not meet."""
+        if st.static_low_ticks is None or st.static_high_ticks is None:
+            return None
+        lo, hi = st.static_low_ticks, st.static_high_ticks
+        if st.dynamic_band_pct is not None and st.last_trade_ticks is not None:
+            lo = max(lo, int(st.last_trade_ticks * (1 - st.dynamic_band_pct)))
+            hi = min(hi, int(st.last_trade_ticks * (1 + st.dynamic_band_pct)))
+        return lo, hi
+
     def _handle_trade(self, payload: dict[str, Any]) -> None:
         """Handle trade.executed — update mid if no book data."""
         symbol = str(payload.get("symbol", "")).upper()
         st = self._symbols_state.get(symbol)
         if st is None or st.pricer is None:
             return
+        ticks = payload.get("price_ticks")
+        if isinstance(ticks, int) and ticks > 0:
+            st.last_trade_ticks = ticks
         price = payload.get("price")
         if price is not None and st.pricer.mid_price is None:
             st.pricer.set_mid(float(price))
@@ -1751,6 +1805,9 @@ class MMBot:
             return
         if kind == "resume":
             self._handle_circuit_breaker_resume(symbol)
+            return
+        if kind == "band":
+            self._handle_band(payload, symbol)
             return
 
         if topic == TOPIC_TRADE_EXECUTED:

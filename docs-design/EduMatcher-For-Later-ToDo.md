@@ -155,6 +155,7 @@ way.
 | L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Open |
 | L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Open |
 | L049 | 2026-12-20 | data directory (`config._resolve_data_dir`, pm-config-deploy) | An explicit `EDUMATCHER_DATA_DIR` that does not exist yet is replaced by `./data` of the current directory, with only a stderr warning: `pm-config-deploy --example s300-sim` wrote its config into the checkout's `data/ref_data/` instead of the directory named | Medium | Open |
+| L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred) | Medium | Open (1.x) |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2127,4 +2128,30 @@ back: commands that create data (pm-config-deploy, pm-setup) create it, and
 the others stop with "EDUMATCHER_DATA_DIR=<path> does not exist; run pm-setup
 first". Keep the `./data` fallback only for the unset case it was written for
 (a host process beside a container's data volume).
+
+## L050: The breaker halts after a sweep, not before its first outlying fill
+
+**Found:** 2026-12-22, the rel17 soak (Release workplan §11.3, X87; case
+study `EduMatcher-Case-Study-HMC-2026-12-21.md`).
+
+**Finding.** `_check_circuit_breaker` runs on each trade as the trades are
+published, after the matching step that produced them
+(`engine/main.py:3912-3924`). An aggressor that walks a thin book therefore
+completes its whole sweep, and every stop the sweep triggers runs, before
+the breaker halts the symbol. In the rel17 soak a 516-lot market sell (a
+triggered trailing stop) took HMC's bids from 294.74 down to a lone bid at
+241.88 in one matching step. The breaker then rejected that 17.8 % move with
+an L3 halt, but 241.88 had already printed and stayed the day's last trade.
+WP-REL20 removed the worst consequence: the next day's static band no longer
+centres on such a print after a halted close with no closing trade. The
+print itself still happens.
+
+**Recommendation.** Check the breaker's levels inside the matching walk:
+before each fill of an aggressor, compare the fill's price with the rolling
+reference, and stop matching before the first fill that would cross a level.
+The rest of the aggressor is then cancelled or rests in the halt's call
+phase, as for an order that arrives during a halt. This changes how
+matching works (how much of an order fills, which stops trigger), so it
+needs its own review, a forensics oracle change (D-checks replay the walk),
+and a soak.
 

@@ -149,6 +149,12 @@ few seconds. With `0` (the default) the bot ignores the model and quotes
 around the book. A market maker anchored this way is a strong pull
 toward the value; leave it off to let the value traders do the work.
 
+The bot still keeps its quotes inside the engine's price collar (see
+`pm-mm-bot` in the reference manual). When the market has moved far from the
+value, an anchored quote therefore follows the value only as far as the
+bands allow, and the market climbs toward it within the bands rather than
+trading at once at a price the collar would refuse everyone else.
+
 ## News
 
 <a id="pm-news"></a>
