@@ -2930,6 +2930,23 @@ class Engine:
             if prev_close is not None:
                 meta["prev_close"] = prev_close
 
+            # The collar as risk.band gives it: that is published at the
+            # start, before a client can have subscribed (X89).
+            collar = self._collars.get(symbol)
+            if collar is not None and collar.reference_price:
+                ref = collar.reference_price
+                meta["collar_reference_price_ticks"] = ref
+                meta["collar_static_low_ticks"] = int(
+                    ref * (1 - collar.static_band_pct)
+                )
+                meta["collar_static_high_ticks"] = int(
+                    ref * (1 + collar.static_band_pct)
+                )
+                meta["collar_dynamic_band_pct"] = collar.dynamic_band_pct
+            last = self.books[symbol].last_trade_price
+            if last is not None:
+                meta["last_trade_price_ticks"] = last
+
             entries.append(meta)
 
         self.pub_sock.send_multipart(make_symbols_msg(gateway_id, entries))

@@ -227,9 +227,10 @@ class _SymbolState:
     # value seen for this symbol.
     anchor_sim: float = TIER2_DEFAULTS["anchor_sim"]
     sim_value: float | None = None
-    # The engine's collar as its last risk.band gave it (static band in
-    # ticks, dynamic band as a fraction of the last trade), and the last
-    # trade in ticks: quotes are kept inside both (X87). None until seen.
+    # The engine's collar as the start-up symbols reply or the last
+    # risk.band gave it (static band in ticks, dynamic band as a fraction of
+    # the last trade), and the last trade in ticks: quotes are kept inside
+    # both (X87, X89). None until seen.
     static_low_ticks: int | None = None
     static_high_ticks: int | None = None
     dynamic_band_pct: float | None = None
@@ -974,6 +975,20 @@ class MMBot:
                                 setattr(st, key, int(meta[key]))
                             except KeyError, TypeError, ValueError:
                                 setattr(st, key, None)
+                    # The engine's risk.band at its start came before this
+                    # bot subscribed; the reply carries the same band, so
+                    # the first quote is clamped too (X89).
+                    self._handle_band(
+                        {
+                            "static_low_ticks": meta.get("collar_static_low_ticks"),
+                            "static_high_ticks": meta.get("collar_static_high_ticks"),
+                            "dynamic_band_pct": meta.get("collar_dynamic_band_pct"),
+                        },
+                        meta_symbol,
+                    )
+                    last = meta.get("last_trade_price_ticks")
+                    if isinstance(last, int) and last > 0:
+                        st.last_trade_ticks = last
                 return symbols
             if topic == TOPIC_SESSION_STATE:
                 self._session_state = str(payload.get("state", "")).upper()
@@ -1450,8 +1465,9 @@ class MMBot:
 
     def _collar_window(self, st: _SymbolState) -> tuple[int, int] | None:
         """The prices in ticks the engine's collar accepts now, computed as
-        ``validate_collar`` does; None before the first risk.band. Low above
-        high when the two bands do not meet."""
+        ``validate_collar`` does; None before the start-up symbols reply or
+        a risk.band has given the band. Low above high when the two bands do
+        not meet."""
         if st.static_low_ticks is None or st.static_high_ticks is None:
             return None
         lo, hi = st.static_low_ticks, st.static_high_ticks

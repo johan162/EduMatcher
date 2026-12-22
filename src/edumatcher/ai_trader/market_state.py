@@ -340,6 +340,12 @@ class MarketState:
                 st.prev_close = st.ticks(prev)
                 if not st.static_from_band:
                     st.static_ref = st.prev_close
+            # The collar's own reference, when the engine has one: not always
+            # the previous close (a halted close's backstop print, WP-REL20).
+            ref = entry.get("collar_reference_price_ticks")
+            if isinstance(ref, int) and not isinstance(ref, bool) and ref > 0:
+                if not st.static_from_band:
+                    st.static_ref = ref
             out.append(sym)
         return out
 

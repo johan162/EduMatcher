@@ -19,6 +19,7 @@ import zmq
 
 import edumatcher.mm_bot.bot as bot_mod
 import edumatcher.mm_bot.pricer as pricer_mod
+from edumatcher.engine.collar import CollarConfig
 from edumatcher.engine.config_loader import (
     EngineConfig,
     ParticipantConfig,
@@ -858,3 +859,79 @@ class TestStopDuringStartUp:
 
         assert bot._start_up() == 0
         assert wire.sent("quote.new") == []
+
+
+# ========================================================================
+# WP-REL23 — the bot has the collar band before its first quote (X89)
+# ========================================================================
+
+
+def _collared(wire: Wire, symbol: str = "AAPL") -> None:
+    """A 20 % / 3 % collar around a reference of 100.00, as the engine's
+    start-up leaves it: the static band is 80.00-120.00."""
+    wire.engine._collars[symbol] = CollarConfig(
+        symbol=symbol,
+        static_band_pct=0.20,
+        dynamic_band_pct=0.03,
+        reference_price=10000,
+    )
+
+
+class TestBandAtStart:
+    def test_the_symbols_reply_carries_the_collar_band(self, wire_factory: Any) -> None:
+        """The engine publishes risk.band at its start, before a client can
+        have subscribed; the symbols reply each client asks for at start
+        carries the same band."""
+        wire = wire_factory(["AAPL"])
+        _collared(wire)
+        wire.sub.topics.append(f"system.symbols.{GW}")
+
+        wire.engine._dispatch_pull_message("system.symbols_request", {"gateway_id": GW})
+
+        (frames,) = wire.sub.queue
+        _topic, payload = decode(frames)
+        (entry,) = payload["symbols"]
+        assert entry["collar_reference_price_ticks"] == 10000
+        assert entry["collar_static_low_ticks"] == 8000
+        assert entry["collar_static_high_ticks"] == 12000
+        assert entry["collar_dynamic_band_pct"] == pytest.approx(0.03)
+
+    def test_a_symbol_without_a_collar_has_no_band_in_the_reply(
+        self, wire_factory: Any
+    ) -> None:
+        wire = wire_factory(["AAPL"])
+        wire.sub.topics.append(f"system.symbols.{GW}")
+
+        wire.engine._dispatch_pull_message("system.symbols_request", {"gateway_id": GW})
+
+        (frames,) = wire.sub.queue
+        (entry,) = decode(frames)[1]["symbols"]
+        assert not any(k.startswith("collar_") for k in entry)
+
+    def test_the_first_quote_is_inside_the_collar(self, wire_factory: Any) -> None:
+        """X89 (rel21 soak, SNOW day 1): started after the engine, the bot
+        saw no risk.band until the first close and quoted its own mid,
+        12.9 % above the last trade. With a mid of 130.00 against a band of
+        80.00-120.00, both legs must be prices the engine's collar accepts."""
+        wire = wire_factory(["AAPL"])
+        _collared(wire)
+        wire.start(initial_min=129.999, initial_max=130.001)
+
+        (quote,) = wire.sent("quote.new")
+        for leg in ("bid_price_ticks", "ask_price_ticks"):
+            assert wire.engine._collar_breach("AAPL", quote[leg]) == "", quote
+
+    def test_after_a_trade_the_first_quote_is_inside_the_dynamic_band(
+        self, wire_factory: Any
+    ) -> None:
+        """An engine restarted mid-session has a last trade; the dynamic band
+        (3 % around it) is narrower than the static one."""
+        wire = wire_factory(["AAPL"])
+        _collared(wire)
+        wire.engine.books["AAPL"].last_trade_price = 10500
+        wire.start(initial_min=129.999, initial_max=130.001)
+
+        (quote,) = wire.sent("quote.new")
+        assert 10185 <= quote["bid_price_ticks"] < quote["ask_price_ticks"] <= 10815
+        for leg in ("bid_price_ticks", "ask_price_ticks"):
+            assert wire.engine._collar_breach("AAPL", quote[leg]) == "", quote

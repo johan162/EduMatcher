@@ -3924,6 +3924,11 @@ One tradable instrument, as the engine sees it for a given caller. What used to 
 | `mm_max_spread_ticks` | `int` | omitted when unset | ge 0, unit `ticks` | Widest quote that satisfies the obligation. Absent with it. |
 | `mm_min_qty` | `int` | omitted when unset | ge 0, unit `shares` | Smallest quote that satisfies the obligation. Absent with it. |
 | `prev_close` | `float` | omitted when unset | unit `display_price` | Previous session's closing reference price, from persisted book stats. Absent on an instrument that has never closed, which is a real state on the first day of a deployment. |
+| `collar_reference_price_ticks` | `ticks` | omitted when unset | unit `ticks` | The collar's static reference now, as in `risk.band`. The engine publishes `risk.band` at its start, before a client has subscribed, and again at each close; a client that starts after the engine reads the band here (X89). It is not always `prev_close`: after a halted close whose backstop printed nothing it is that print. Absent on an instrument without a collar. |
+| `collar_static_low_ticks` | `ticks` | omitted when unset | unit `ticks` | The static band's low end, as in `risk.band`. Absent with the reference. |
+| `collar_static_high_ticks` | `ticks` | omitted when unset | unit `ticks` | The static band's high end, as in `risk.band`. Absent with the reference. |
+| `collar_dynamic_band_pct` | `float` | omitted when unset | ge 0, unit `dimensionless` | The dynamic band's half-width as a fraction of the last trade price (0.03 = 3 %), as in `risk.band`. Absent with the reference. |
+| `last_trade_price_ticks` | `ticks` | omitted when unset | unit `ticks` | The last trade the engine holds for the instrument, the centre of the dynamic band. Absent before the instrument's first trade. |
 
 #### `Collar`
 

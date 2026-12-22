@@ -42,6 +42,42 @@ class TestPrices:
         assert st.prev_close == 12345
         assert st.static_ref == 12345
 
+    def test_the_collar_reference_in_the_symbols_reply_wins_over_prev_close(
+        self,
+    ) -> None:
+        """WP-REL23: after a halted close the collar's reference is the
+        backstop's print, not the previous close (WP-REL20); the symbols
+        reply says which, before the first risk.band arrives."""
+        m = MarketState()
+        m.on_symbols(
+            {
+                "symbols": [
+                    {
+                        "symbol": "HMC",
+                        "tick_decimals": 2,
+                        "prev_close": 241.88,
+                        "collar_reference_price_ticks": 26475,
+                        "collar_static_low_ticks": 21180,
+                        "collar_static_high_ticks": 31770,
+                        "collar_dynamic_band_pct": 0.03,
+                    }
+                ]
+            }
+        )
+        st = m.symbols["HMC"]
+        assert st.prev_close == 24188
+        assert st.static_ref == 26475
+
+    def test_a_band_already_seen_is_not_replaced_by_the_symbols_reply(
+        self,
+    ) -> None:
+        m = MarketState()
+        m.on_band("HMC", {"reference_price_ticks": 29437, "tick_decimals": 2})
+        m.on_symbols(
+            {"symbols": [{"symbol": "HMC", "collar_reference_price_ticks": 26475}]}
+        )
+        assert m.symbols["HMC"].static_ref == 29437
+
     def test_one_sided_book_has_no_mid_but_a_reference(self) -> None:
         st = SymbolState("A")
         st.best_bid = 990

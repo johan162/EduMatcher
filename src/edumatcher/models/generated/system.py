@@ -45,6 +45,11 @@ class SymbolInfo:
     mm_max_spread_ticks: int | None = None  # unit: ticks
     mm_min_qty: int | None = None  # unit: shares
     prev_close: float | None = None  # unit: display_price
+    collar_reference_price_ticks: int | None = None  # unit: ticks
+    collar_static_low_ticks: int | None = None  # unit: ticks
+    collar_static_high_ticks: int | None = None  # unit: ticks
+    collar_dynamic_band_pct: float | None = None  # unit: dimensionless
+    last_trade_price_ticks: int | None = None  # unit: ticks
 
     def validate(self) -> None:
         """Raise MessageValidationError if any declared rule fails.
@@ -75,6 +80,11 @@ class SymbolInfo:
                 raise MessageValidationError(
                     f"mm_min_qty: {self.mm_min_qty!r} must be >= 0"
                 )
+        if self.collar_dynamic_band_pct is not None:
+            if self.collar_dynamic_band_pct < 0:
+                raise MessageValidationError(
+                    f"collar_dynamic_band_pct: {self.collar_dynamic_band_pct!r} must be >= 0"
+                )
 
     @classmethod
     def from_dict(cls, p: Mapping[str, Any]) -> "SymbolInfo":
@@ -99,6 +109,31 @@ class SymbolInfo:
             ),
             mm_min_qty=None if p.get("mm_min_qty") is None else int(p["mm_min_qty"]),
             prev_close=None if p.get("prev_close") is None else float(p["prev_close"]),
+            collar_reference_price_ticks=(
+                None
+                if p.get("collar_reference_price_ticks") is None
+                else _as_ticks(p["collar_reference_price_ticks"])
+            ),
+            collar_static_low_ticks=(
+                None
+                if p.get("collar_static_low_ticks") is None
+                else _as_ticks(p["collar_static_low_ticks"])
+            ),
+            collar_static_high_ticks=(
+                None
+                if p.get("collar_static_high_ticks") is None
+                else _as_ticks(p["collar_static_high_ticks"])
+            ),
+            collar_dynamic_band_pct=(
+                None
+                if p.get("collar_dynamic_band_pct") is None
+                else float(p["collar_dynamic_band_pct"])
+            ),
+            last_trade_price_ticks=(
+                None
+                if p.get("last_trade_price_ticks") is None
+                else _as_ticks(p["last_trade_price_ticks"])
+            ),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -115,6 +150,16 @@ class SymbolInfo:
             payload["mm_min_qty"] = self.mm_min_qty
         if self.prev_close is not None:
             payload["prev_close"] = self.prev_close
+        if self.collar_reference_price_ticks is not None:
+            payload["collar_reference_price_ticks"] = self.collar_reference_price_ticks
+        if self.collar_static_low_ticks is not None:
+            payload["collar_static_low_ticks"] = self.collar_static_low_ticks
+        if self.collar_static_high_ticks is not None:
+            payload["collar_static_high_ticks"] = self.collar_static_high_ticks
+        if self.collar_dynamic_band_pct is not None:
+            payload["collar_dynamic_band_pct"] = self.collar_dynamic_band_pct
+        if self.last_trade_price_ticks is not None:
+            payload["last_trade_price_ticks"] = self.last_trade_price_ticks
         return payload
 
 

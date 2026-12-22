@@ -90,6 +90,29 @@ class SymbolInfo(BaseModel):
     on an instrument that has never closed, which is a real state on the first day
     of a deployment. Unit: display_price.
     """
+    collar_reference_price_ticks: int | None = Field(default=None)
+    """The collar's static reference now, as in `risk.band`. The engine publishes
+    `risk.band` at its start, before a client has subscribed, and again at each
+    close; a client that starts after the engine reads the band here (X89). It is
+    not always `prev_close`: after a halted close whose backstop printed nothing
+    it is that print. Absent on an instrument without a collar. Unit: ticks.
+    """
+    collar_static_low_ticks: int | None = Field(default=None)
+    """The static band's low end, as in `risk.band`. Absent with the reference. Unit:
+    ticks.
+    """
+    collar_static_high_ticks: int | None = Field(default=None)
+    """The static band's high end, as in `risk.band`. Absent with the reference.
+    Unit: ticks.
+    """
+    collar_dynamic_band_pct: float | None = Field(default=None, ge=0)
+    """The dynamic band's half-width as a fraction of the last trade price (0.03 = 3
+    %), as in `risk.band`. Absent with the reference.
+    """
+    last_trade_price_ticks: int | None = Field(default=None)
+    """The last trade the engine holds for the instrument, the centre of the dynamic
+    band. Absent before the instrument's first trade. Unit: ticks.
+    """
 
 
 class Collar(BaseModel):

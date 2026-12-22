@@ -74,7 +74,15 @@ and WP-REL12.
 | 19 | WP-REL19 | R-D15 (b): investigate the stats WAL peak and the slower opens (§11.5) | Causes measured, §12 written | ☑ 2026-12-22 |
 | 22 | WP-REL22 | §12.1: `WalCheckpointer`'s idle interval 1 s → 0.2 s, so an opening burst is caught before frames pile up | Test-first; full suite; `make _check`; before WP-REL21 | ☑ 2026-12-22 |
 | 20 | WP-REL20 | X87 (§11.3, case study), scope per R-D18, test-first with a scenario test of the HMC sequence | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
-| 21 | WP-REL21 | Re-soak after WP-REL18–20 | As §10 | ☐ |
+| 21 | WP-REL21 | Re-soak after WP-REL18–20 | As §10 | ☑ 2026-12-22 (§14: 53+6, all met but the stats WAL, X89) |
+| 23 | WP-REL23 | X89 (§14.3): pm-mm-bot takes its band from the symbols reply at start, per R-D21 | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
+| 24 | WP-REL24 | L050's second case; Known limitations text (§15.3) | Text only | ☐ |
+| 25 | WP-REL25 | R-D20: WAL frame gauge + `journal_size_limit` (§15.3) | Test-first; full suite; `make _check`; docs | ☐ |
+| 26 | WP-REL26 | R-D22: closing prints do not trigger stops (§15.3) | Test-first; oracle; full suite; docs | ☐ |
+| 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☐ |
+| 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☐ |
+| 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☐ |
+| 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3) | As §13/§14 | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -1471,4 +1479,330 @@ What it is to confirm:
 Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rel21-runs
 --previous ~/soaks/rel17-runs`, then the soak skill's steps and the scripts
 of §11 and §12 (session scratchpad), rerun on this run's dates.
+
+
+## 14. WP-REL21: the re-soak after WP-REL18, 20 and 22, analysed 2026-12-22
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc2-rel21` (id `764c3468323a`), commit `14c7001`, as planned in §13 |
+| Run | 2026-12-22 04:50:41 → 11:50:52 CET, 7 h; forensics until 12:40:32 (exit 0) |
+| Storage | `status`: `storage fs=btrfs attrs=---------------C------`; `lsattr` shows `C` on the run root, `stats.db`, `clearing.db`, `metrics.db`, `log.db`, `audit.log` and `audit/` |
+| Restart | `pm-engine` SIGTERM 06:03:15 (`long`), down **63.4 s**, 7 054 orders restored in 0.22 s, back in phase 0.78 s, all sessions back 1.04 s, first trade 0.76 s (H6) |
+| Health | 0 `AUTH_FAILED`; 586 `AUTH_REQUIRED`, all at the restart (rel17 912); 0 ERROR or CRITICAL lines in log.db |
+| Audit | 54 parts closed, 54 compressed; no day archive (the run does not cross midnight) |
+| Forensics | **53 PASS, 6 INFO**, 0 FAIL |
+
+Verdict: **WP-REL18 and WP-REL20 do what they were meant to; WP-REL22
+only partly.**
+- **LIMIT collar refusals** are back in rc2's range: 0.03 % (rel17 0.33 %).
+  The run has no static-band refusal at all.
+- **No MM01 trade outside the static band.** The one symbol that ended a
+  day halted with a backstop print that traded nothing (UNP, day 6) got
+  that print, 163.24, as day 7's reference, and traded 829 times on day 7.
+- **The stats WAL** reached 257 MB against §13's 200 MB (rel17 326 MB). The
+  criterion is missed again (14.1).
+- **The recorder lags** stay flat and well below rel14's, and the opens are
+  back in the earlier range.
+- **One new finding, X89 (pm-mm-bot, Low).** The market maker sees no band
+  until the first close after it starts. On day 1 and in the minutes after
+  the restart it quoted unclamped, as before WP-REL20 (14.3).
+
+### 14.1 The pass criteria of §13
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**; `engine start (run 2)` at 05:04:19Z: met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.4 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | none in the container log or log.db: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300** KILLs; logon → KILL p50 **0.34 s**, p99 0.62 s, max **0.62 s** (rel17 0.76 s): met |
+| 300 SHUTDOWN checkpoints at the kill and at the stop; scheduler restart line | **300** at 05:03Z and **300** at 10:50Z; one "engine restarted; bringing it from CLOSED to the schedule" (pm-scheduler, 05:04:19.8Z): met |
+| At most one plain part per footprint sample (two while one compresses), each gone within 30 s | max **1** in 860 samples; all 54 parts gone in 4–8 s (median 6 s): met |
+| `audit.parts_compressed` equal to the parts closed; `archives` 0; `archive_errors`, `write_errors`, `missed_messages` 0 | **54** = 54; **0**; **0**, **0**, **0** (and `sequence_discontinuities`, `decode_errors` 0): met |
+| `pm-audit-cli verify` after the stop | "OK: 0 day(s) in the manifest, 0 problem(s)": met. With no midnight there is no day archive, so it had nothing to check beyond the empty manifest |
+| `storage` line with `C`; `C` on the data files | as in the table above: met |
+| Checkpoint and sync threads for the whole run; failures 0 | `pm-stats-checkpoint`, `pm-clearing-checkpoint`, `pm-audit-sync` in all 2 510 samples of `300-threads.csv`, one thread id each. CPU over the run 506 s, 135 s and 11 s (rel17 405, 91, 11). `stats.checkpoint_failures`, `clearing.checkpoint_failures` 0: met |
+| WAL files at most 200 MB in every sample | `clearing.db-wal` max **37.0 MB** (rel17 50.6): met. `stats.db-wal` max **256.6 MB** (rel17 325.9): **missed** (below) |
+| `proc.loop_lag_ms`: hour 7 ≤ hour 2 + 100 ms | pm-audit 301 / 302, pm-clearing 301 / 301, pm-stats 308 / 301 (highest minute of the hour): met |
+| Recorder lags below rel14's (656, 753, 1 076 ms) | `audit` **177** (rel17 237), `clearing` **169** (142), `stats` **426** (397) ms: met |
+| LIMIT collar refusals ≤ 0.1 % | **0.03 %** (454 of 1 398 330; rel17 0.33 %, rc2 0.03 %): met |
+| No gateway with more than 100 `STATIC_COLLAR_BREACH` refusals in a sim day | **0** static refusals in the whole run (rel17 4 205, of them 531 by AI042 on day 6). All 1 086 collar refusals are dynamic (rel17 1 098 without HMC's day 6, rc2 999): met |
+| STOP_LIMIT collar refusals ≤ 3 % | **2.14 %** (574 of 26 776; rel17 2.04 %): met |
+| No MM01 trade outside the bands from MM01's first band on | Static band: **0** of 591 258 MM01 trades: met. Dynamic band: see 14.3. Met for the bot's own quotes once it had a band; the bot had none on day 1 either (X89) |
+| The backstop reference | **Exercised.** UNP ended day 6 halted (L3); the backstop clamped to 163.24 and traded nothing (`auction.result` eq_qty 0, imbalance 1 204 SELL); day 7's `risk.band` reference is **16 324**: met. UAL's backstop on day 5 traded (2 015 lots at 50.16), so its reference stayed the last trade |
+| The opens | engine queue p99 at the seven opens 348, 292, 351, 463, 499, 418 and 552 ms, mean **418 ms** (rel17 498 ms): at or below 435 ms, so no For-Later item |
+| Latency elsewhere within the wp24–rel17 range | `engine.handle_us_p99` 3 210 µs (3 278–4 536), `engine.queue_ms_p99` 463 ms (436–551), `gwy.order_ack_ms_p99` 445 ms (438–537), `swarm.feed_lag_ms` p99 48–57 ms: met |
+| No unexplained new WARNING template against rel17 | one: "[AI0nn] cannot reach ALF gateway 127.0.0.1:5565: Connection refused", 43 lines, all at 10:50:48.73Z, when the container stopped: the gateway went down a moment before the swarm. Shutdown order, not a defect: met |
+
+Method: `verdict.py --previous ~/soaks/rel17-runs`, `halts.py`; the
+watcher's `~/soaks/rel21-watch/rel21-audit-{events,footprint}.csv` and
+`rel21-wal.csv`; `300-threads.csv`; metrics.db `counter_last` and
+`v_samples_1m` (the p99 of the per-minute maxima); log.db; the audit's
+`system.gateway_auth`, `risk.kill_switch`, `system.book_checkpoint`,
+`risk.band`, `circuit_breaker.*`, `auction.result`, `quote.*` and
+`order.*` lines; clearing.db `trade_events`; `lsattr`. The scripts are in
+the session scratchpad *(measured)*.
+
+**The stats WAL.** `rel21-wal.csv` shows the same pattern as rel17's. The
+file grew at the first two opens and never again: 127.9 MB at 03:52:41Z,
+then 256.6 MB at 04:52:42Z (rel17: 136 MB, then 326 MB). It stayed at that
+size for the five opens after, while `stats.db` grew. WP-REL22's 0.2 s
+idle interval lowered the peak by a fifth. The bench of §12.1 promised
+58 MB. So the bench does not model a real opening burst, and the run
+cannot say why: the file size is a high-water mark, and nothing records
+the frames the WAL held. The checkpointer was not short of CPU. Its busiest
+10 s window used 0.21 of a core (rel17 0.17). The WAL stays bounded and the
+recorder lags stay flat, so it costs disk space and nothing more. R-D20.
+
+### 14.2 The lags, against the earlier runs
+
+The p99 of the per-minute maximum, as §11.2:
+
+| Series | rc2 | rel14 | rel17 | rel21 |
+|---|---|---|---|---|
+| `engine.handle_us_p99` | 3 278 | 3 338 | 3 629 | 3 210 |
+| `engine.queue_ms_p99` | 449 | 488 | 551 | 463 |
+| `audit.feed_lag_ms` | 616 | 656 | 237 | 177 |
+| `stats.feed_lag_ms` | 1 062 | 1 076 | 397 | 426 |
+| `clearing.feed_lag_ms` | 779 | 753 | 142 | 169 |
+| `gwy.order_ack_ms_p99` (ALF) | 438 | 473 | 537 | 445 |
+| `engine.msgs_in` | 6.52 M | 6.29 M | 6.41 M | 6.38 M |
+
+The highest minute of each run hour:
+
+| Series | h1 | h2 | h3 | h4 | h5 | h6 | h7 |
+|---|---|---|---|---|---|---|---|
+| `proc.loop_lag_ms` pm-clearing | 301 | 301 | 317 | 301 | 301 | 301 | 301 |
+| `proc.loop_lag_ms` pm-stats | 302 | 301 | 372 | 301 | 301 | 301 | 308 |
+| `audit.feed_lag_ms` | 172 | 460 | 158 | 234 | 173 | 174 | 283 |
+| `clearing.feed_lag_ms` | 103 | 210 | 208 | 169 | 177 | 123 | 178 |
+| `stats.feed_lag_ms` | 453 | 416 | 385 | 448 | 515 | 438 | 413 |
+
+- **Flat**, as in rel17. The audit lag's 460 ms in hour 2 is the restart
+  hour. In rel17 the restart and the midnight archive fell in hour 7.
+- **The host** was as quiet as in rel17: `host.cpu_pct` averaged 4.4 %, with
+  a p50 of 1.8 % (rel17 4.4 % and 1.8 %).
+- **The opens** are back in the rc2–rel14 range. The engine and pm-mm-bot
+  changes do not touch the opening path. So §12.2's question (why rel17's
+  opens were slower) has no answer, and no longer needs one.
+- **`engine.handle_us_p99` max 5 168 µs** at 08:07Z, the close of day 5:
+  one minute.
+
+### 14.3 Findings
+
+**X89 (pm-mm-bot, Low, as old as WP-REL20): the market maker has no band
+until the first close after it starts.** *(measured on the audit; by
+inspection of `engine/main.py:1699` and `mm_bot/bot.py:1451`)*
+
+`_collar_window` returns `None` until the bot has seen a `risk.band`, and
+`_send_quote` then sends the value-anchored prices unclamped, as before
+WP-REL20. The engine publishes the bands at its start and at every close.
+At its start pm-mm-bot is not yet subscribed, so its first band comes at
+the first close. §13 expected this after the restart. It also holds on day
+1 of a fresh start:
+- the engine published day 1's bands at 03:50:46.0Z;
+- after the restart, it published them at 05:04:20.2Z;
+- the bot's first bands came at the closes, 04:08:41Z and 05:08:40.9Z.
+
+Each MM01 `quote.new` was checked against the band and the last trade at
+that point in the audit (engine publish order):
+
+| Bot had a band | Quotes | Outside the collar | Largest distance from the last trade |
+|---|---|---|---|
+| no (day 1 until 04:08:41Z; 05:04:20–05:08:41Z) | 65 346 | **856 (1.3 %)** | 12.9 % |
+| yes | 262 285 | 71 (0.03 %) | 10.0 % |
+
+- **Without a band.** The largest case set off an L2 halt.
+  - At 03:59:25.84Z SNOW reopened at 54.98.
+  - 120 ms later MM01 quoted bid 62.04 / ask 62.24, priced from the
+    value model, and its bid swept the asks up to 56.34.
+  - At 03:59:30.99Z it re-quoted bid 62.05, and AI014 sold into it.
+    The trade was 12.9 % above the last trade, and SNOW halted (L2,
+    reference 55.10).
+- **With a band.** The 71 quotes outside are races. The bot clamps to the
+  last trade it has received, and the engine judges against the last trade
+  it has printed. The largest is LLY at 04:52:42.6Z, right after the open:
+  the quote went out before the opening auction's print (97.72) reached
+  the bot.
+- **The trades.** Counted per trade, more MM01 trades lie outside the
+  dynamic band than quotes do. Most are legs that were inside the band
+  when quoted and were filled after the market moved, by orders the
+  collar does not check. Of the aggressors' order types, 371 were
+  triggered trailing stops (which become MARKET orders). That is the
+  documented design: MARKET orders are not collared.
+
+The fix belongs at start-up: the bot needs the band before it quotes. It
+already asks the engine for its symbols (`topic_symbols`) at start. The
+reply carries `prev_close` but not the collar reference, and the two differ
+after a backstop close (WP-REL20) and after a fresh start. R-D21.
+
+### 14.4 Observations
+
+- **UNP's L3 on day 6 is X87 again, on the buy side.**
+  - UNP fell from 184.74 to 147.67 in 96 s after the open (08:52:16 to
+    08:53:52Z), through four reopening auctions.
+  - At 08:54:03.117Z AI073 sold one lot into MM01's bid at 153.13. That
+    bid sat at the top of the dynamic band, because its value was above
+    the market.
+  - That trade triggered AI069's and AI195's trailing buy stops. AI069's
+    market buy took 17 lots at 153.55. The asks were empty from there up
+    to AI288's GTC iceberg at 184.77, placed at 08:52:17Z when UNP traded
+    there.
+  - The print triggered five more buy stops, which filled at 184.77, and
+    the breaker then halted UNP for the rest of the day: trigger 184.77,
+    reference 148.40.
+  - The breaker acts after the whole sweep: L050, already on the For-Later
+    list. WP-REL20 did its part:
+    - MM01's 153.13 was inside the band;
+    - day 7's reference was the backstop's 163.24, not the 184.77 print;
+    - UNP traded 829 times on day 7 (the median symbol 606).
+- **Stops that a closing auction's print triggers trade after the close.**
+  At UAL's backstop (08:08:40.648Z) the print at 50.16 triggered AI195's
+  trailing buy stop. It became a MARKET order and bought 127 lots at 50.17
+  from the book, after `session.transition` to CLOSED (08:08:40.586Z). In
+  this run, closing prints triggered 53 stops and gave 59 CONTINUOUS
+  trades. The other runs show the same: rel17 60, rel14 62 and rc2 55
+  CONTINUOUS trades in the seconds after a close. So it is old. The
+  participant guide says the stops an uncross triggers execute
+  (`020-order-types.md:850`), but not that this holds after the close.
+  R-D22.
+- **Halts** 3 253 (L1 3 194, L2 58, L3 1); reopen no-cross 35 of 3 251
+  (**1.1 %**, rel17 1.1 %).
+- **Fewer reject-breaker lines.** 8 "reject breaker tripped" lines, all at
+  the restart (rel17 29, 17 of them from HMC's day 6). 150 "Slow dispatch
+  … in CLOSED" lines (rel17 178).
+- **Forensics INFO** against rel17: H2 273 (253), H3 136 (136), H4 10,
+  H5 11 combinations.
+
+### 14.5 Work packages and decisions
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D20 | The stats WAL at 257 MB, above §13's 200 MB. (a) Accept for 1.0.0, with a For-Later item: a WAL frame gauge from `WalCheckpointer.run_once` and a `journal_size_limit`, so a soak measures the frames at the peak and not the file's high-water mark; (b) investigate further before 1.0.0 | **(a)**. It is bounded (reached at the second open in both runs, never again), it does not affect the lags, and 0.2 s did lower it. Without a frame count, another investigation would be guessing again |
+| R-D21 | X89. (a) WP-REL23 before 1.0.0, without a re-soak. The engine's symbols reply carries each symbol's collar band (reference, static low and high, dynamic width), and pm-mm-bot takes its band from that reply at start, before its first quote; a wired test starts the bot after the engine and checks its first quote is clamped. (b) As (a), with a re-soak. (c) A For-Later item for 1.x | **(a)**. The change is small and confined to start-up. Unit and wired tests can show it, and a soak would only add the same numbers. The AI traders read the same reply (they fall back to `prev_close` today), so they gain the right reference too |
+| R-D22 | Stops that a closing auction's print triggers trade after the close (old, about 8 trades a day). (a) A For-Later item for 1.x: decide whether such a stop waits for the next session or is cancelled, and document it; (b) decide and fix before 1.0.0 | **(a)**. It is old, small, and every check passes. Choosing the rule is a market-model decision, not a bug fix |
+
+| # | WP | What | Exit |
+|---|---|---|---|
+| 23 | WP-REL23 | X89, per R-D21. Test-first: (1) a wired test that starts the engine with a collar, then pm-mm-bot, and checks that the bot's first quote lies inside the static band and the dynamic band (fails today: the bot has no band until the close); (2) a test of the symbols reply's new band fields. Then the reply fields, the bot's start-up path, the AI traders' `on_reference` taking the band reference when no `risk.band` has come, and the message reference | Both tests fail first, then pass; the `mm_bot`, `ai_trader` and engine tests; full suite; `make _check`; `mkdocs build --strict` |
+| 24 | WP-REL24 | The For-Later list, text only: R-D20 (a) and R-D22 (a) as new rows L051 and L052 with their sections; UNP's day 6 of rel21 added to L050 as its second case | The rows and sections written; `mkdocs build --strict` if a book links them |
+
+Then WP-REL12 goes on as in §8.4: the docs/PDF build, the Quick Start
+on the TestPyPI package, and 1.0.0 (with VM01 in the bump).
+
+Decided 2026-12-22 (Johan): **R-D21 (a)** ("do rel23"). R-D20 and R-D22
+were decided in §15.
+
+**WP-REL23 outcome (2026-12-22), X89 per R-D21 (a).**
+- **The symbols reply** (`system.symbols`, `SymbolInfo` in
+  `spec/messages/system.yaml`) has five new optional fields:
+  - `collar_reference_price_ticks`, `collar_static_low_ticks`,
+    `collar_static_high_ticks` and `collar_dynamic_band_pct`, the band as
+    `risk.band` gives it;
+  - `last_trade_price_ticks`, the centre of the dynamic band.
+
+  The engine fills them in `_handle_symbols_request` from `_collars` and
+  the book. All are absent on a symbol without a collar or a trade. They
+  are additive, so the REST contract (`spec/rest/openapi.json`) and the
+  message reference were regenerated.
+- **pm-mm-bot** reads them in `_request_symbols`, through the same
+  `_handle_band` as `risk.band`, and takes the last trade. Its first quote
+  is now clamped, on day 1 and after a restart.
+- **The AI traders** take `collar_reference_price_ticks` as their static
+  reference in `on_symbols`, unless a `risk.band` has already set it.
+  After a halted close it is the backstop print, where `prev_close` would
+  give the last trade.
+- **Tests, written first:**
+  - four in `test_mm_bot_engine_wired.py` (`TestBandAtStart`, the real
+    engine with a 20 %/3 % collar around 100.00, the bot started after it):
+    - the reply carries the band;
+    - a symbol without a collar has none;
+    - with a mid of 130.00, the first quote is one the engine's collar
+      accepts;
+    - with a last trade of 105.00, the first quote lies within
+      101.85–108.15;
+  - two in `test_ai_trader_market_state.py`: the collar reference wins over
+    `prev_close`, and a band already seen is kept.
+- **Failing first:** the reply test, both quote tests and the
+  collar-reference test failed before the change (KeyError; a quote at
+  129.95 refused with `STATIC_COLLAR_BREACH`; 130.05 above 108.15; 241.88
+  kept). The no-collar and band-seen tests passed before and after.
+- **Harness:** the wired harness builds its books after the engine loads
+  its configuration, so a configured collar is never seeded there. The
+  tests install the collar on the engine directly, as its start-up leaves
+  it.
+- **Docs:** the reference manual's pm-mm-bot paragraph now says where the
+  bot gets its band. The message reference is generated.
+- **Checks:** full suite 17 870 passed, 3 skipped; `make _check` clean
+  (after `make openapi`); `mkdocs build --strict` clean.
+
+## 15. Lessons from the release soaks, and the plan to 1.0.0: decided 2026-12-22
+
+### 15.1 Lessons
+
+The release series ran four 7-hour soaks with 300 traders: rc2, rel14,
+rel17 and rel21. Each gave 53 PASS + 6 INFO, once the X86 oracle bug was
+fixed. What they found:
+
+- **Each soak after an engine or market-maker change found a new
+  interaction defect.**
+  - rel17 found X87 and X88;
+  - the re-soak after WP-REL20 found X89;
+  - the post-close stop trades (14.4) and UNP's cascade (L050) were found
+    the same way.
+
+  None of these is a single rule that is wrong. Each is a combination of
+  documented rules that no test chose to combine (lessons-learned T7, R8;
+  case study `EduMatcher-Case-Study-HMC-2026-12-21.md`). So the soaked
+  commit must be the released commit.
+- **Messages the engine sends once at its start miss late subscribers.**
+  X81 (`system.startup`), X85 (resent subscriptions dropped) and X89
+  (`risk.band`) are one class (lessons-learned T5). Each such message needs
+  a request path, or a reply that carries the same state.
+- **A criterion needs a gauge that measures it.** The WAL criterion was
+  missed twice:
+  - the soak sampled the file size, a high-water mark, so neither run
+    could say why;
+  - the bench behind the 200 MB limit predicted 58 MB, and the soak gave
+    257 MB.
+
+  A bench must be checked against soak data before it sets a limit.
+- **Some anomalies go away.** rel17's slower opens (WP-REL19) were never
+  explained and were back in range in rel21. When a re-soak is cheap, it
+  can be the answer.
+- **The analysis scripts drift.** They were rewritten for every run, and
+  the first market-maker check of §14 compared fills within one sweep and
+  mixed the audit's write clock with the engine's. The recurring checks
+  belong in `tools/soak/verdict.py`.
+- **Capacity.** With rc2, rel14, rel17 and rel21, the 300-trader soak has
+  now run clean four more times, so lessons-learned R10 is met at 300.
+
+### 15.2 Decisions (Johan, 2026-12-22)
+
+| # | Question | Decision |
+|---|---|---|
+| R-D20 | The stats WAL at 257 MB | **Accept for 1.0.0, and add the gauge before 1.0.0**: a WAL frame gauge from `WalCheckpointer.run_once` for pm-stats and pm-clearing, and a `journal_size_limit`, so the final soak measures the frames at the peak |
+| R-D22 | Stops that a closing print triggers trade after the close | **Fix before 1.0.0.** The closing auction's and the closing backstop's prints do not evaluate stops. A DAY stop expires with the day as now; a GTC stop carries over untriggered, to be judged by the next session's trades. Default for the WP: the closing print does not ratchet a trailing stop either, but it still sets the last trade price |
+| R-D23 | One more soak before the tag | **Yes**: a 7 h soak on the commit to be tagged, after every pre-1.0 WP |
+| R-D24 | Its timing | **Across midnight**: start at about 20:50, kill `pm-engine` after midnight (as rel17), so the day archive and the X62 case run on the final code |
+| R-D25 | Other messages sent only at start | **Check before 1.0.0**: the restart halts (`_publish_restart_halts`), book snapshots, trace and checkpoints of `_startup` (`engine/main.py:1681`). A fix WP, like WP-REL23, only for a real gap |
+| R-D26 | Known limitations | **A "Known limitations" section** in the CHANGELOG and the GitHub release text: L050 and the other user-visible open items |
+| R-D27 | Optional items | **All three before 1.0.0**: R6 (a dashboard threshold on `engine.queue_ms_p99`, gauge scopes in the operator metric table), the recurring soak checks moved into `verdict.py`, and this write-up |
+
+### 15.3 Work packages
+
+| # | WP | What | Exit |
+|---|---|---|---|
+| 24 | WP-REL24 | Text: UNP's day 6 of rel21 added to L050 as its second case; the "Known limitations" text drafted for the 1.0.0 CHANGELOG and GitHub release (L050 and any other user-visible open item at the time) | Written; `mkdocs build --strict` if a book links it |
+| 25 | WP-REL25 | R-D20, test-first: the WAL frame gauge (`stats.wal_frames_max`, `clearing.wal_frames_max`, the largest pass of the sampling interval) and `journal_size_limit` on both recorders; operator metric table and log ledger as needed | A test that a burst shows in the gauge and that the `-wal` file shrinks after a reset; full suite; `make _check`; docs |
+| 26 | WP-REL26 | R-D22, test-first: a closing-auction print and a closing-backstop print do not trigger or ratchet stops; a GTC stop is still resting, untriggered, the next session. The oracle (`sim_forensics`) in the same change (R7). Docs: the participant guide's order types (`020-order-types.md:850`), the operator risk-controls chapter, the message reference where it says what an uncross triggers | Tests with a DAY stop, a GTC stop and a trailing stop at a closing auction and at a backstop fail first; engine and forensics tests; full suite; `make _check`; `mkdocs build --strict` |
+| 27 | WP-REL27 | R-D25: for each one-shot start-up message, who needs it and how a late subscriber learns that state; a finding table here. A fix WP only for a real gap | Table written; a fix WP added or "none needed" with the reason |
+| 28 | WP-REL28 | R-D27 / R6: an `engine.queue_ms_p99` threshold in pm-monitor and dash-gui, set from the soak data (opens 292–552 ms; restart minute about 1.3 s); the scope and sample floor of the engine and recorder gauges in the operator metric table | Test of the threshold; full suite; `make _check`; docs |
+| 29 | WP-REL29 | R-D27: move into `tools/soak/verdict.py` the checks redone for each run: the recorder lags (p99 of the per-minute maxima, hourly maxima), collar refusals by kind and per gateway-day, MM01 quotes against the band in audit order, the backstop reference, the WAL samples and gauge, and the opens' queue | Run on rel21's data, it gives §14's numbers |
+| 30 | WP-REL30 | R-D23/R-D24: the final soak, across midnight, on the commit to be tagged. Criteria as §13 plus: every MM01 quote inside the band from its first quote, allowing for the races of 14.3 (X89); no CONTINUOUS trade after a close (R-D22); the WAL frame gauge reported (R-D20) | Plan and analysis as §13 and §14 |
+
+Order: WP-REL24, 25, 26, 27 (plus any fix WP it adds), 28, 29, then
+WP-REL30 on the result. Then WP-REL12 goes on: the docs/PDF build, the
+Quick Start on the TestPyPI package, and 1.0.0 (with VM01 and the Known
+limitations section in the bump).
 
