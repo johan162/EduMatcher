@@ -155,7 +155,7 @@ way.
 | L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Open |
 | L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Open |
 | L049 | 2026-12-20 | data directory (`config._resolve_data_dir`, pm-config-deploy) | An explicit `EDUMATCHER_DATA_DIR` that does not exist yet is replaced by `./data` of the current directory, with only a stderr warning: `pm-config-deploy --example s300-sim` wrote its config into the checkout's `data/ref_data/` instead of the directory named | Medium | Open |
-| L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred) | Medium | Open (1.x) |
+| L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred). Second case in rel21: a buy-stop cascade took UNP from 153.55 to 184.77 before its L3 halt | Medium | Open (1.x) |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -2136,7 +2136,7 @@ study `EduMatcher-Case-Study-HMC-2026-12-21.md`).
 
 **Finding.** `_check_circuit_breaker` runs on each trade as the trades are
 published, after the matching step that produced them
-(`engine/main.py:3912-3924`). An aggressor that walks a thin book therefore
+(`engine/main.py:3947-3958`). An aggressor that walks a thin book therefore
 completes its whole sweep, and every stop the sweep triggers runs, before
 the breaker halts the symbol. In the rel17 soak a 516-lot market sell (a
 triggered trailing stop) took HMC's bids from 294.74 down to a lone bid at
@@ -2145,6 +2145,20 @@ an L3 halt, but 241.88 had already printed and stayed the day's last trade.
 WP-REL20 removed the worst consequence: the next day's static band no longer
 centres on such a print after a halted close with no closing trade. The
 print itself still happens.
+
+**Second case (2026-12-22, the rel21 soak, Release workplan §14.4).** The
+same mechanism on the buy side, on the code with WP-REL20. On day 6 UNP
+fell from 184.74 to 147.67 in 96 s after the open, through four reopening
+auctions. At 08:54:03.117Z a one-lot sell into MM01's bid at 153.13 (inside
+the collar) triggered two trailing buy stops. The first, now a market buy,
+took 17 lots at 153.55 and found no ask above that up to a GTC iceberg at
+184.77, left from when UNP traded there 106 s earlier. That print
+triggered five more buy stops, which filled at 184.77, and only then did
+the breaker halt UNP for the rest of the day (trigger 184.77, reference
+148.40). WP-REL20 held: day 7's reference was the backstop's 163.24, not
+the 184.77 print, and UNP traded 829 times on day 7 (the median symbol
+606). rel17 and rel21 each had one such case, both an L3 halt for the
+rest of the day after a sweep through an empty side of the book.
 
 **Recommendation.** Check the breaker's levels inside the matching walk:
 before each fill of an aggressor, compare the fill's price with the rolling

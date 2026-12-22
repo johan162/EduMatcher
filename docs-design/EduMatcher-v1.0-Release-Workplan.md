@@ -76,7 +76,7 @@ and WP-REL12.
 | 20 | WP-REL20 | X87 (§11.3, case study), scope per R-D18, test-first with a scenario test of the HMC sequence | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
 | 21 | WP-REL21 | Re-soak after WP-REL18–20 | As §10 | ☑ 2026-12-22 (§14: 53+6, all met but the stats WAL, X89) |
 | 23 | WP-REL23 | X89 (§14.3): pm-mm-bot takes its band from the symbols reply at start, per R-D21 | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
-| 24 | WP-REL24 | L050's second case; Known limitations text (§15.3) | Text only | ☐ |
+| 24 | WP-REL24 | L050's second case; Known limitations text (§15.3, §15.4) | Text only | ☑ 2026-12-22 |
 | 25 | WP-REL25 | R-D20: WAL frame gauge + `journal_size_limit` (§15.3) | Test-first; full suite; `make _check`; docs | ☐ |
 | 26 | WP-REL26 | R-D22: closing prints do not trigger stops (§15.3) | Test-first; oracle; full suite; docs | ☐ |
 | 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☐ |
@@ -1806,3 +1806,65 @@ WP-REL30 on the result. Then WP-REL12 goes on: the docs/PDF build, the
 Quick Start on the TestPyPI package, and 1.0.0 (with VM01 and the Known
 limitations section in the bump).
 
+
+**WP-REL24 outcome (2026-12-22), text only.**
+- **L050** (`EduMatcher-For-Later-ToDo.md`): the row and the section have
+  UNP's day 6 of rel21 as the second case, from §14.4. The section's line
+  reference was stale and now reads `engine/main.py:3947-3958`.
+- **The operator guide** (`operator-market/part-1-open-the-market/040-risk-controls.md`,
+  "How it works: step by step") had no word on when the breaker checks. It
+  now has a warning: the check runs after the matching step, so a sweep
+  and the stops it triggers print before the halt, with UNP's numbers.
+- **The reference manual's "Known Limitations & Bugs"**
+  (`reference-manual/90-backmatter/020-known-limitations.md`) already lists
+  the model's boundaries, including L020 (corporate actions), L041 (static
+  collar without a reference price) and L039 (queries without a requester).
+  Three rows added: circuit breaker timing (L050), the data directory
+  fallback (L049) and REST API keys in the compiled configuration (L046).
+- **Left out of the user-facing lists:** L031 (memory per refused gateway
+  id, internal), L047 (a GUI's failover log, only when its directory
+  cannot be created) and L048 (`jobs.db` locked once when three api-gwy
+  started together). They stay on the For-Later list.
+- **The draft below** goes into the 1.0.0 CHANGELOG entry at the bump.
+  `scripts/mkghrelease.sh` takes the GitHub release text from that entry
+  (`sed` on `## [vX]`), so one text serves both. Before the bump, check it
+  against the For-Later list: WP-REL26 removes the stops after the close
+  (R-D22), so it is not listed, and any item fixed or found by then changes
+  the list. The draft names the reference manual chapter in words, not as
+  a link: a relative path would break in the GitHub release text.
+- `mkdocs build --strict` clean.
+
+### 15.4 Draft: Known limitations for the 1.0.0 CHANGELOG and GitHub release
+
+```markdown
+### ⚠️ Known limitations
+
+EduMatcher is a teaching exchange. The chapter "Known Limitations & Bugs"
+at the end of the Reference Manual lists what the model leaves out on purpose (atomic combos, implied
+orders, fees, failover and more). These are the open items an operator
+or a student is most likely to meet in 1.0.0:
+
+- **The circuit breaker halts after a matching step, not inside it.** An
+  order that walks a thin book completes its sweep, and the stops it
+  triggers run, before the halt. In soaks this printed a symbol 17.8 % and
+  24.5 % away from its reference before an L3 halt. Such a print no
+  longer becomes the next day's reference. A check before each fill is
+  planned for 1.x.
+- **Corporate actions exist only in the index.** A split or dividend from
+  `pm-index-admin-cli` adjusts the index; the engine and the bots keep
+  trading the symbol at the old price. Apply it only when the symbol will
+  trade at the adjusted price, ideally in `PRE_OPEN`.
+- **A symbol needs a reference price for its static collar.** A symbol
+  configured without one, and with no previous run, has no static collar
+  until the next engine start. Give every symbol a reference price.
+- **The internal bus trusts its clients.** Any process that reaches the
+  engine's sockets can act for any participant and read any participant's
+  orders and positions. Keep the internal ports private, as "Network
+  exposure and trust" in the operator guide describes.
+- **REST API keys are in plaintext** in the compiled configuration. Keep
+  the data directory private to the exchange's user.
+- **A data directory that does not exist yet is replaced by `./data`.**
+  With `EDUMATCHER_DATA_DIR` set to a new directory, `pm-config-deploy`
+  writes to `./data` of the current directory and only warns. Run
+  `pm-setup` first.
+```

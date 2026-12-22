@@ -522,6 +522,17 @@ own rolling trade reference and can halt independently.
        after any stops the print triggered (which can halt the symbol
        again).
 
+!!! warning "The breaker acts after a matching step, not inside it"
+    The check runs on each trade as the engine publishes it, after the
+    matching step that produced the trade. An order that walks a thin book
+    therefore completes its whole sweep, and the stops the sweep triggers
+    run, before the halt. When one side of the book is empty for a long
+    stretch, a market order or a stop cascade can print far from the market,
+    and that print stays the symbol's last trade. In a soak a buy-stop
+    cascade took a symbol from 153.55 to 184.77, 24.5 % above the reference,
+    and the L3 halt came after those fills. A check before each fill is
+    planned for 1.x.
+
 ```mermaid
 stateDiagram-v2
     [*] --> ACTIVE
