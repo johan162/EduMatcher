@@ -2022,6 +2022,16 @@ table and the soak skill's analysis step now point to these sections.
 `black`, `flake8`, `mypy` and `pyright` are clean on the file. Nothing
 under `src/` changed, so the suite was not re-run.
 
+**Follow-up (2026-12-22).** That was a mistake: `tests/test_soak_tools.py`
+runs `verdict.py`, and its three verdict tests failed with
+`KeyError: 'stopped_at'`. Section 9 reads H6's `stopped_at`, which real H6
+rows always carry (`sim_forensics/checks/restarts.py:117`) but the test's
+H6 row, older than that field, did not. The fixture now has it. The
+section test checks all twelve headings, and a new test runs sections 11
+and 12 on a small audit: an MM01 quote and trade outside the bands, one
+backstop reference that matches and one that does not, and `--watch`.
+Full suite 17 885 passed, 3 skipped.
+
 ### 15.4 Draft: Known limitations for the 1.0.0 CHANGELOG and GitHub release
 
 ```markdown
