@@ -10,12 +10,12 @@
     pm-stats or pm-clearing (the database in the message says which) could
     not copy its write-ahead log into the database. Nothing is lost: every
     committed record is in the `-wal` file beside the database, and the
-    recorder keeps writing. The checkpoint is tried again every second, but
+    recorder keeps writing. The checkpoint is tried again five times a second, but
     until one succeeds the `-wal` file grows, and readers such as the CLIs
     and GUIs get slower. Logged once per outage; "works again" at INFO ends
     it, and `stats.checkpoint_failures` or `clearing.checkpoint_failures`
     counts every failed try.
   actions:
     - "Check the device with `dmesg` and `df -h`: a full disk or an I/O error is the usual cause."
-    - "Watch the size of the `-wal` file next to the database; it shrinks again after the first checkpoint that succeeds."
+    - "Watch the size of the `-wal` file next to the database; it stops growing after the first checkpoint that succeeds (the file keeps its size until the recorder closes the database)."
     - "Restart the recorder if the failures go on: closing the database checkpoints it."

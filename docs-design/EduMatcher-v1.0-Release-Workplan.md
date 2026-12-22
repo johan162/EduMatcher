@@ -72,7 +72,7 @@ and WP-REL12.
 | 17 | WP-REL17 | Disk syncs off the recorders' receive threads: `WalCheckpointer` for pm-stats and pm-clearing, a sync thread for pm-audit (§9.4) | Test-first; full suite; `make _check`; then the re-soak | ☑ 2026-12-21 |
 | 18 | WP-REL18 | X88 (§11.3): the AI trader's collar clamp falls back to the engine's band when its shrunk bands do not overlap | Test-first; full suite; `make _check` | ☑ 2026-12-22 |
 | 19 | WP-REL19 | R-D15 (b): investigate the stats WAL peak and the slower opens (§11.5) | Causes measured, §12 written | ☑ 2026-12-22 |
-| 22 | WP-REL22 | §12.1: `WalCheckpointer`'s idle interval 1 s → 0.2 s, so an opening burst is caught before frames pile up (if R-D19 is (a)) | Test-first; full suite; `make _check`; before WP-REL21 | ☐ |
+| 22 | WP-REL22 | §12.1: `WalCheckpointer`'s idle interval 1 s → 0.2 s, so an opening burst is caught before frames pile up | Test-first; full suite; `make _check`; before WP-REL21 | ☑ 2026-12-22 |
 | 20 | WP-REL20 | X87 (§11.3, case study), scope per R-D18, test-first with a scenario test of the HMC sequence | Test-first; full suite; `make _check`; docs | ☐ |
 | 21 | WP-REL21 | Re-soak after WP-REL18–20 | As §10 | ☐ |
 
@@ -1323,3 +1323,23 @@ a 1.0.0 blocker: the opens stay sub-second, and nothing was lost.
 | # | Decision | Recommendation |
 |---|---|---|
 | R-D19 | (a) WP-REL22 now, before WP-REL20, so that WP-REL21's re-soak covers it; (b) leave the 1 s interval | **(a)**. One constant, a third of the WAL peak in the bench, no measurable cost, and the re-soak checks it at no extra cost |
+
+Decided 2026-12-22 (Johan): **R-D19 (a)**.
+
+**WP-REL22 outcome (2026-12-22).**
+- **The change** (`wal_checkpointer.py`): the new `IDLE_INTERVAL_SEC = 0.2`
+  is the default `interval_sec`. pm-stats and pm-clearing both use the
+  default. The module docstring gives the bench figures of §12.1.
+- **The test, written first:**
+  `test_an_idle_checkpointer_looks_often_enough_to_catch_a_burst` checks
+  that idle passes come at most 0.5 s apart.
+  - Before the change it failed on gaps of 1.0 s.
+  - After it, it passed in the full suite and in ten runs in a row.
+- **Ledger** (`log_ledger/entries/wal_checkpointer.yaml`):
+  - a failed checkpoint is retried five times a second, not every second;
+  - a correction to WP-REL17's own text: the `-wal` file stops growing
+    after a successful checkpoint but keeps its size until the recorder
+    closes the database (no `journal_size_limit`), where the text said it
+    shrinks.
+- **Checks:** full suite 17 850 passed, 3 skipped; `make _check` and
+  `pm-log-cli ledger check` clean. No book mentions the interval.

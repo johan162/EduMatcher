@@ -128,6 +128,32 @@ def test_the_thread_keeps_the_wal_bounded_under_a_steady_writer(
     assert os.path.getsize(f"{path}-wal") < written / 2
 
 
+def test_an_idle_checkpointer_looks_often_enough_to_catch_a_burst(
+    db: tuple[Path, sqlite3.Connection],
+) -> None:
+    """WP-REL22: an opening burst writes ~14 000 frames a second. Waiting
+    1 s between idle passes let a burst's first second pile up in the WAL
+    (bench: 180 MB peak; at 0.2 s, 58 MB). With the defaults, an idle
+    checkpointer passes at least every 0.5 s."""
+    path, writer = db
+    cp = WalCheckpointer(path, name="test")
+    calls: list[float] = []
+    real = cp.run_once
+
+    def timed() -> int:
+        calls.append(time.monotonic())
+        return real()
+
+    with patch.object(cp, "run_once", side_effect=timed):
+        cp.start(writer)
+        try:
+            _wait_until(lambda: len(calls) >= 4, "four idle passes", deadline=5.0)
+        finally:
+            cp.stop()
+    gaps = [b - a for a, b in zip(calls, calls[1:])]
+    assert max(gaps) <= 0.5, gaps
+
+
 def test_a_failed_pass_is_counted_logged_once_and_retried(
     db: tuple[Path, sqlite3.Connection], caplog: pytest.LogCaptureFixture
 ) -> None:

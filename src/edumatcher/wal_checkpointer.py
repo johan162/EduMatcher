@@ -18,6 +18,12 @@ small, it ends between two commits, and the writer resets the WAL. Measured
 on a 7.5 M-row stats.db at 3 500 rows a second, against the auto-checkpoint:
 commit p99 19 ms, max 36 ms (310 and 993 ms); the WAL at most 72 MB.
 
+An idle checkpointer passes every ``IDLE_INTERVAL_SEC``. An opening burst
+writes about 14 000 frames a second, and with 1 s between idle passes its
+first second piled up before the first pass: the WAL peaked at 180 MB on a
+copy of the rel17 stats.db, 58 MB at 0.2 s, at the same commit latency
+(Release workplan §12.1). An idle pass costs nothing measurable.
+
 A WAL past ``restart_frames`` (a writer that never pauses) gets a RESTART
 checkpoint, which waits for the writer like the auto-checkpoint did.
 """
@@ -31,6 +37,8 @@ from pathlib import Path
 
 log = logging.getLogger(__name__)
 
+#: Seconds between passes while the WAL holds fewer than ``CATCH_UP_FRAMES``.
+IDLE_INTERVAL_SEC = 0.2
 #: Frames left in the WAL after a pass at which the next pass follows at
 #: once rather than after the interval: 4 000 frames are about 16 MB.
 CATCH_UP_FRAMES = 4000
@@ -55,7 +63,7 @@ class WalCheckpointer:
         db_path: Path,
         *,
         name: str,
-        interval_sec: float = 1.0,
+        interval_sec: float = IDLE_INTERVAL_SEC,
         catch_up_frames: int = CATCH_UP_FRAMES,
         restart_frames: int = RESTART_FRAMES,
     ) -> None:
