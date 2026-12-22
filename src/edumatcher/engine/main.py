@@ -7050,6 +7050,7 @@ class Engine:
         book there, including mid-walk OCO callbacks. ``_publish_dispatch``
         runs the auction's deferred quote follow-ups before ``run_stops``
         releases stops, so those stops cannot hit a pulled quote sibling.
+        The close's uncrosses release no stops (R-D22).
         """
         outcomes: dict[str, tuple[int | None, int]] = {}
         match_type = self._uncross_match_type(reason)
@@ -7132,9 +7133,14 @@ class Engine:
             # block, auction-phase stop orders never fire at uncross time.
             # run_stops() is the same cascade a continuous trade runs, so the
             # stops execute in the same order (rule G2, insight I19).
+            # Not at the close (R-D22): the closing auction's and the
+            # backstop's prints neither trigger nor ratchet a stop, which
+            # would trade after the session closed. A DAY stop ends with the
+            # day; a GTC stop is judged by the next session's trades.
             if trades:
-                sub_trades, sub_events = book.run_stops(now_ns())
-                self._publish_dispatch(sub_trades, sub_events)
+                if not self._closing:
+                    sub_trades, sub_events = book.run_stops(now_ns())
+                    self._publish_dispatch(sub_trades, sub_events)
 
                 eq_price = (
                     from_ticks(result.eq_price, symbol)

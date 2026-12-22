@@ -78,7 +78,7 @@ and WP-REL12.
 | 23 | WP-REL23 | X89 (§14.3): pm-mm-bot takes its band from the symbols reply at start, per R-D21 | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
 | 24 | WP-REL24 | L050's second case; Known limitations text (§15.3, §15.4) | Text only | ☑ 2026-12-22 |
 | 25 | WP-REL25 | R-D20: WAL frame gauge + `journal_size_limit` (§15.3) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-22 |
-| 26 | WP-REL26 | R-D22: closing prints do not trigger stops (§15.3) | Test-first; oracle; full suite; docs | ☐ |
+| 26 | WP-REL26 | R-D22: closing prints do not trigger stops (§15.3) | Test-first; oracle; full suite; docs | ☑ 2026-12-22 |
 | 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☐ |
 | 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☐ |
 | 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☐ |
@@ -1859,6 +1859,56 @@ limitations section in the bump).
 - Focused 1 013 passed; full suite 17 872 passed, 3 skipped; `make _check`
   and `mkdocs build --strict` clean. For WP-REL30: report the gauge's
   maximum per recorder against the `-wal` file sizes of `walwatch.sh`.
+
+**WP-REL26 outcome (2026-12-22), R-D22.**
+- **The engine.** `_run_uncross` runs `book.run_stops` after a print only
+  when the session is not closing (`self._closing`, set for the transition
+  to `CLOSED`, which runs the closing auction's uncross and then the
+  backstop). Trailing stops ratchet only inside `run_stops`
+  (`_check_trailing_stops`), so the close neither triggers nor ratchets a
+  stop. The print still sets `last_trade_price`. A DAY stop expires at
+  `CLOSED` as before. A GTC stop rests and the next session's trades judge
+  it. A halted symbol's reopen during `CLOSING_AUCTION` is not the close,
+  and its stops still run.
+- **Tests first** (`tests/test_engine_close_stops.py`, all on the real
+  engine): DAY and GTC stops at a closing print, a GTC stop judged by the
+  next day's 99.00 (no) and 101.00 (yes), a trailing stop not lifted from
+  95.00 to 103.00 by a close at 105.00, the backstop's print, and the
+  opening print still releasing stops (passes before and after). The five
+  close tests failed first: a CONTINUOUS trade at 102.00 after the close,
+  the trailing stop at 10300. In `test_engine_close_breaker.py` two tests
+  relied on the closing cascade. The first now closes at 112.00, 12 % off,
+  so the breaker exemption of the close's own print is still tested. The
+  second checks that the backstop leaves the symbol open. In
+  `test_matching_spec.py` the two uncross-cascade rules (a print releases
+  stops, G2 breadth-first) now run at the opening auction, and a new spec
+  case pins the close. Mutant M31's pattern was re-indented, and a new
+  mutant M32 (the close releases stops again) is killed by 7 tests.
+- **The oracle (R7), in the same change.**
+  - The matching replay (`checks/matching.py`) skips the cascade after an
+    uncross in a dispatch that moves to `CLOSED` (`self.closing`).
+  - A4 (`checks/trades.py`) no longer accepts a continuous print after a
+    `CLOSING_AUCTION` or `BACKSTOP` print. It still accepts one after an
+    opening or reopen print, including a reopen during the closing
+    auction.
+  - Tests: the replay passes a close that releases nothing and finds a
+    stop traded at the close (C7); A4 finds a print after the closing
+    uncross and passes one after a reopen in the closing auction. All
+    three failed first.
+- **Checked on rel21's data** (the engine before this change):
+  - A4 now fails with 121 at first: 59 are the close's own cascades
+    (§14.4's count). The other 62 are stop cascades after reopen
+    auctions during `CLOSING_AUCTION`, which the first version wrongly
+    flagged. Keyed on the print's `match_type`, A4 finds exactly the 59.
+  - C7 fails with 44, all errors of a stop traded at the close. On
+    WP-REL30's data, both should pass.
+- **Docs:** the participant guide's stop rules (a "Not at the close" rule
+  with a GTC example) and the trailing-stop table; the risk-controls
+  chapter (breaker step 3, the backstop); the engine deep dive; the
+  `match_type` doc in `spec/messages/trade.yaml` and the message reference
+  (msgen).
+- Full suite 17 883 passed, 3 skipped; `make _check` and
+  `mkdocs build --strict` clean.
 
 ### 15.4 Draft: Known limitations for the 1.0.0 CHANGELOG and GitHub release
 

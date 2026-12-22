@@ -1879,6 +1879,10 @@ without trading, and the book may become crossed. When the call phase ends,
    `book.run_stops(now)`: the same stop cascade `process()` runs after a
    continuous trade (released stops queue FIFO behind the ones already
    waiting), so stops fire in the same order after an auction print.
+   Not while the session closes: the closing auction's and the closing
+   backstop's uncrosses run no stops, which would trade after the close.
+   A `GTC` stop the closing print reached waits for the next session's
+   trades.
 
 `both_resting=True` changes three things in `_apply_fill`: both orders'
 visible quantity is deducted from the level index (both were resting), the
@@ -1992,7 +1996,7 @@ operator `reopen`) does, per symbol:
 result = compute_equilibrium(book)
 price  = result.eq_price, or result.resolve_price when nothing prints
 trades, events = execute_uncross(book, price)      # real fills and cancels
-publish trades and events; run the stops the print triggers; publish auction.result
+publish trades and events; run the stops the print triggers (not at the close); publish auction.result
 ```
 
 `resolve_price` exists for the case where SMP (or an OCO pair) consumes the whole

@@ -80,10 +80,11 @@ class TradeExecuted(BaseModel):
     match_type: TradeExecutedMatchType | None = Field(default=None)
     """How the trade came about; the engine sets it on every trade (absent only on
     prints from before it existed). CONTINUOUS for every match with an aggressor
-    (a stop an uncross triggers included); an uncross print (aggressor_side
-    AUCTION) names its uncross: the scheduled opening or closing auction, a halted
-    symbol's reopening, the restore of a crossed book on an engine without
-    sessions, the closing backstop, or an operator's forced uncross.
+    (a stop an uncross triggers included; the close's uncrosses trigger none); an
+    uncross print (aggressor_side AUCTION) names its uncross: the scheduled
+    opening or closing auction, a halted symbol's reopening, the restore of a
+    crossed book on an engine without sessions, the closing backstop, or an
+    operator's forced uncross.
     """
     auction_id: str | None = Field(default=None, max_length=32)
     """The uncross this print belongs to: `auction.result.auction_id`."""

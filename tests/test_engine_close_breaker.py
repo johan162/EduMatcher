@@ -4,8 +4,9 @@ The closing print can release stops, and a stop's trade far from the
 reference used to trip a breaker: the symbol halted, its market maker's
 quotes were cancelled, and the closing backstop lifted the halt again in
 the same transition (2026-12-06 soak, ILMN). Every trade printed while the
-session closes -- the closing uncross, its stop cascade, the backstop's
-uncross -- joins the reference window but fires no level.
+session closes -- the closing uncross and the backstop's uncross -- joins
+the reference window but fires no level. Since WP-REL26 (R-D22) those
+prints release no stops either (test_engine_close_stops.py).
 """
 
 from __future__ import annotations
@@ -68,24 +69,26 @@ def _crossing_close_with_a_stop(engine: Engine) -> None:
     )
 
 
-def test_the_closing_cascade_does_not_trip_a_breaker(
+def test_the_closing_print_does_not_trip_a_breaker(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    """The close prints at 112.00, 12 % from the reference."""
     engine, pub = _engine(monkeypatch, tmp_path)
     engine._handle_session_transition({"to_state": "CLOSING_AUCTION"})
-    _crossing_close_with_a_stop(engine)
+    for side, gw in ((Side.BUY, BUYER), (Side.SELL, SELLER)):
+        engine._handle_new_order(order_payload(side, OrderType.LIMIT, 10, gw, price=112.0))  # fmt: skip
     pub.sent.clear()
 
     engine._handle_session_transition({"to_state": "CLOSED"})
 
     prices = [t["price"] for t in msgs(pub, "trade.executed")]
-    assert prices == [100.0, 112.0]
+    assert prices == [112.0]
     assert msgs(pub, f"circuit_breaker.halt.{SYMBOL}") == []
     assert msgs(pub, f"circuit_breaker.resume.{SYMBOL}") == []
     cb = engine._circuit_breakers[SYMBOL]
     assert not cb.halted and not engine._halted_symbols.get(SYMBOL)
-    # Both prints joined the reference window.
-    assert [p for _, p in cb.trade_history][-2:] == [10000, 11200]
+    # The print joined the reference window.
+    assert [p for _, p in cb.trade_history][-1:] == [11200]
 
 
 def test_the_same_cascade_trips_it_in_continuous_trading(
@@ -100,11 +103,11 @@ def test_the_same_cascade_trips_it_in_continuous_trading(
     assert engine._halted_symbols[SYMBOL] is True
 
 
-def test_the_backstops_cascade_does_not_trip_a_breaker(
+def test_the_backstop_leaves_the_symbol_open(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """A symbol still halted at the close reopens by the backstop; the stop
-    its print releases trades 12 % off, and the symbol stays open."""
+    """A symbol still halted at the close reopens by the backstop, and
+    stays open; its print releases no stop (R-D22)."""
     engine, pub = _engine(monkeypatch, tmp_path)
     engine._check_circuit_breaker(SYMBOL, 10600, 0)  # 6 %: L1 halts
     assert engine._halted_symbols[SYMBOL]
@@ -113,7 +116,7 @@ def test_the_backstops_cascade_does_not_trip_a_breaker(
 
     engine._handle_session_transition({"to_state": "CLOSED"})
 
-    assert [t["price"] for t in msgs(pub, "trade.executed")] == [100.0, 112.0]
+    assert [t["price"] for t in msgs(pub, "trade.executed")] == [100.0]
     (resume,) = msgs(pub, f"circuit_breaker.resume.{SYMBOL}")
     assert resume["reason"] == "CLOSING_BACKSTOP"
     assert msgs(pub, f"circuit_breaker.halt.{SYMBOL}") == []

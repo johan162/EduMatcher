@@ -493,10 +493,10 @@ own rolling trade reference and can halt independently.
 3. **Deviation is tested against levels.**  The absolute shift from reference is
   compared against configured levels (for example `L1=7%`, `L2=13%`,
   `L3=20%`). The highest crossed level fires. Only a continuous trade can
-  fire a level, and never one printed while the session closes: an auction
-  print, the closing auction's stop cascade and the closing backstop's
-  uncross join the window but halt nothing. A halt at the close would have
-  no market left to reopen into.
+  fire a level: an auction print, including the closing auction's and the
+  closing backstop's, joins the window but halts nothing. A halt at the
+  close would have no market left to reopen into. The close's prints also
+  trigger no stops, so no continuous trade follows them.
 
 4. **Symbol is halted.**  The engine sets `_halted_symbols[symbol] = True`,
    cancels all outstanding market-maker quotes for that symbol, and broadcasts a
@@ -756,7 +756,9 @@ Step 3 is the only place in the engine where a price is **imposed rather than
 discovered**, and it is deliberate. A clamped print can leave the book
 crossed: bids and asks beyond the boundary do not trade. That is the intended
 outcome: that interest survives to the next session rather than executing at a
-price the corridor was built to reject.
+price the corridor was built to reject. The backstop's print, like the closing
+auction's, triggers no stop orders: a `GTC` stop it reaches waits for the next
+session's trades.
 
 A clamped print may also trade nothing: when every bid is below the corridor
 (or every ask above it), nobody accepts the boundary price. The print is

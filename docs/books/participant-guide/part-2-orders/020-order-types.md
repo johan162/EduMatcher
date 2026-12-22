@@ -848,6 +848,15 @@ The rules below pin down the cases the overview leaves open. They hold for
   then in arrival order), then trailing stops in arrival order. Stops
   triggered by *those* executions queue behind them and run in turn. The
   same holds for the stops an auction's uncross print triggers.
+- **Not at the close.** The closing auction's print, and the closing
+  backstop's print for a symbol still halted at the close, set the last
+  trade price but trigger no stop and do not move a trailing stop: a stop
+  triggered then would trade after the market has closed. A `DAY` stop
+  expires with the day as usual. A `GTC` stop rests, untriggered, and the
+  next session's trades decide. A BUY STOP at 100.00 with a close at
+  100.50 triggers at the next session's first trade at or above 100.00:
+  the opening print if the market opens there, a later trade if it opens
+  below.
 
 **Why does a BUY STOP trigger at a price *higher* than the stop?**
 
@@ -1322,6 +1331,7 @@ NEW|SYM=AAPL|SIDE=SELL|TYPE=TRAILING_STOP|QTY=100|TRAIL=2.00
 | Submitted during auction phase | **Accepted**: rests until the auction uncroses, then evaluated on next trade |
 | Large `trail_offset` relative to price | Stop may never trigger if the market doesn't move that far |
 | Triggered by the uncross print | Converted to MARKET and executed after the uncross, not inside it |
+| The closing auction's or the closing backstop's print | Neither triggers nor ratchets it; a `GTC` trailing stop carries its stop price into the next session |
 | Multiple trailing stops on the same symbol | All are evaluated after every trade in O(t) time (t = number of trailing stops) |
 | Several prints in one sweep | Evaluated once per incoming order, against the sweep's **last** price: the stop ratchets once, to that price |
 | Amend | **Rejected**: cancel and re-enter instead |

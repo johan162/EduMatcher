@@ -799,6 +799,43 @@ def test_an_uncross_cascade_runs_a_stop_that_trades_nothing_first(
     assert violations(open_ds, data) == {}
 
 
+def _closing_print_reaching_a_stop(t: Tape) -> None:
+    """The close prints 10 at 100.00, which reaches P1's stop at 99.50."""
+    t.phase("CLOSING_AUCTION")
+    t.order("B1", "BUY", 10, 10000, gw="GW2")
+    t.order("S1", "SELL", 10, 10000)
+    t.order("A1", "SELL", 10, 10100)
+    t.order("P1", "BUY", 10, kind="STOP", gw="GW2", stop=9950)
+    t.put("session.transition", {"to_state": "CLOSED"}, new_chain=True)
+    t.trade("B1", "S1", 10, 10000, agg_side="AUCTION")
+
+
+def test_the_close_releases_no_stop(tmp_path: Path, open_ds: OpenDataset) -> None:
+    """WP-REL26 (R-D22): the closing print sets the last price and leaves
+    P1 armed (``Engine._run_uncross`` skips ``run_stops`` while closing).
+    (Fails today: the replay ran the cascade and missed P1's trade.)"""
+    t = Tape()
+    _closing_print_reaching_a_stop(t)
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.put("session.state", {"state": "CLOSED"})
+    data = t.write(tmp_path / "data")
+    assert violations(open_ds, data) == {}
+
+
+def test_a_stop_traded_at_the_close_is_a_violation(
+    tmp_path: Path, open_ds: OpenDataset
+) -> None:
+    """What the engine did before WP-REL26: P1 bought A1 after the close.
+    (Fails today: the replay took it for the cascade.)"""
+    t = Tape()
+    _closing_print_reaching_a_stop(t)
+    t.trade("P1", "A1", 10, 10100)
+    t.put(f"auction.result.{SYM}", {"symbol": SYM, "eq_price": 100.0, "eq_qty": 10})
+    t.put("session.state", {"state": "CLOSED"})
+    data = t.write(tmp_path / "data")
+    assert "C7" in violations(open_ds, data)
+
+
 def test_a_reopen_resumes_before_its_cascade_halts_it_again(
     tmp_path: Path, open_ds: OpenDataset
 ) -> None:
