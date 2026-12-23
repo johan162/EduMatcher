@@ -22,6 +22,14 @@ key words **MUST**, **MUST NOT**, **SHOULD**, and **MAY** are used per RFC 2119.
 A conforming client or gateway MUST implement the message set in §6 with the field
 constraints in §6 and §10. Behaviour not stated here is unspecified.
 
+Within `RALF1`, later gateways may add message types, fields and values of
+enumerated fields; they never remove or rename one, and never change what
+one means. A client MUST ignore a message type it does not recognise, still
+counting its `SEQ` on its channel (§8) so the next known message is not
+taken for a gap; MUST ignore a field it does not recognise (§4); and MUST
+treat an unknown value in an enumerated field as "other" rather than as an
+error.
+
 ## 3. Transport & session model
 
 | Property | Value |

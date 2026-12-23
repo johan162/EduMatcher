@@ -1621,6 +1621,11 @@ To query a *different* gateway's position (e.g. checking on a running
 `pm-mm-bot`), see [GET /api/v1/admin/gateways/{gateway_id}/positions](#get-apiv1admingatewaysgateway_idpositions),
 which requires the ADMIN role.
 
+The engine's position is the record. A position can change without a fill
+(from EduMatcher 1.1.0, a corporate action such as a split changes
+`net_qty` and `avg_cost`), so a client that keeps its own position from its
+fills should take this reply as the authority when the two differ.
+
 **Arguments**
 
 | Name | Type | Req | Description |

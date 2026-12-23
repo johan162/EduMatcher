@@ -455,3 +455,37 @@ def test_python_example_checks_gaps_only_on_all_symbol_subscriptions(
     assert "sequence gap" not in capsys.readouterr().err
     feed(module.ChannelSequenceTracker("*"), ["202", "204"])
     assert "sequence gap on channel DROP_COPY" in capsys.readouterr().err
+
+
+def test_python_example_counts_seq_on_an_unknown_type(
+    example_subscriber_module: ModuleType, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """WP-REL35 (Q11): a later RALF1 may add a message type on a channel; the
+    example shows it and counts its SEQ, so the next EXEC is no gap."""
+    module = example_subscriber_module
+    seq_tracker = module.ChannelSequenceTracker("*")
+    exec_tracker = module.ExecTracker()
+    for msg_type, fields in (
+        (
+            "EXEC",
+            {"CH": "CLEARING", "SYM": "AAPL", "SEQ": "1", "EXEC_ID": "E1", "QTY": "1"},
+        ),
+        ("ALLOC", {"CH": "CLEARING", "SYM": "AAPL", "SEQ": "2", "QTY": "1"}),
+        (
+            "EXEC",
+            {
+                "CH": "CLEARING",
+                "SYM": "AAPL",
+                "SEQ": "3",
+                "EXEC_ID": "E2",
+                "QTY": "1",
+                "NEW_FIELD": "x",
+            },
+        ),
+    ):
+        module._handle_message(
+            module.RalfMessage(msg_type, fields), seq_tracker, exec_tracker
+        )
+    captured = capsys.readouterr()
+    assert "sequence gap" not in captured.err
+    assert "ALLOC" in captured.out

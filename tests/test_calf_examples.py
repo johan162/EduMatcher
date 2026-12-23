@@ -128,3 +128,60 @@ def test_the_example_exits_when_the_handshake_is_refused(running_gateway: int) -
     assert proc.returncode == 1
     assert "handshake refused: ERR AUTH_REQUIRED" in proc.stderr
     assert "Subscribed" not in proc.stdout
+
+
+def test_an_unknown_type_is_ignored_but_its_seq_counts(
+    example: ModuleType, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """WP-REL35 (Q11): a later CALF1 may add a message type on a channel the
+    example follows. It is shown as it came, and its SEQ counts, so the
+    next known message is no gap and no RESUME goes out."""
+    import socket
+
+    ours, theirs = socket.socketpair()
+    theirs.setblocking(False)
+    try:
+        tracker = example.SequenceTracker(sock=ours)
+        tracker.epoch = "3f9a01bc"
+        books: dict[str, object] = {}
+        seen: set[str] = set()
+        for msg_type, fields in (
+            (
+                "TRADE",
+                {
+                    "CH": "TRADE",
+                    "SYM": "AAPL",
+                    "SEQ": "1",
+                    "TRADE_ID": "T1",
+                    "PX": "100",
+                    "QTY": "5",
+                },
+            ),
+            ("BUST", {"CH": "TRADE", "SYM": "AAPL", "SEQ": "2", "TRADE_ID": "T1"}),
+            (
+                "TRADE",
+                {
+                    "CH": "TRADE",
+                    "SYM": "AAPL",
+                    "SEQ": "3",
+                    "TRADE_ID": "T2",
+                    "PX": "101",
+                    "QTY": "5",
+                    "NEW_FIELD": "x",
+                },
+            ),
+        ):
+            example._handle_message(
+                example.CalfMessage(msg_type, fields),
+                books,
+                tracker,
+                example.ReferenceData(),
+                seen,
+            )
+        with pytest.raises(BlockingIOError):
+            theirs.recv(4096)  # no RESUME
+        out = capsys.readouterr().out
+        assert "T1" in out and "T2" in out and "BUST {" in out
+    finally:
+        ours.close()
+        theirs.close()

@@ -408,6 +408,14 @@ For each `(gateway_id, symbol)` pair, `pm-clearing` tracks:
 | `unrealized_pnl` | Paper P&L on the remaining open position. |
 | `mark_price` | Latest observed trade price, used to value the open position. |
 
+!!! note "A position is the exchange's record, not the sum of your fills"
+    In 1.0.0 every change to a position comes from a fill. From EduMatcher
+    1.1.0 a corporate action can change one without a fill: a 2:1 split
+    doubles `net_qty` and halves `avg_cost`. A client that keeps its own
+    position from its fills should check it against the exchange's
+    (`POS|GW=` in ALF, `GET /api/v1/positions` in REST) and take the
+    exchange's when the two differ.
+
 ### Position state machine
 
 ```mermaid

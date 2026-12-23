@@ -87,7 +87,7 @@ and WP-REL12.
 | 32 | WP-REL32 | L049: an explicit `EDUMATCHER_DATA_DIR` is never replaced by `./data` (§18) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
 | 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0; implementation in 1.1.0 (§18, R-D31 (b)) | Design doc decided; then the WPs it names | ☑ 2026-12-23 part 1 (design decided: Q0–Q13 as recommended); part 2 in 1.1.0 |
 | 34 | WP-REL34 | After Q0 (c): `pm-index-admin-cli split` and `dividend` removed (§18.1) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
-| 35 | WP-REL35 | After Q11–Q13: forward-compatibility rules in ALF, CALF, RALF, drop copy and BALF; our clients tested against them; positions that change without a fill (§18.1) | Tests; full suite; docs | ☐ |
+| 35 | WP-REL35 | After Q11–Q13: forward-compatibility rules in ALF, CALF, RALF, drop copy and BALF; our clients tested against them; positions that change without a fill (§18.1) | Tests; full suite; docs | ☑ 2026-12-23 |
 | 36 | WP-REL36 | A final soak on the new tag commit, as §16 (§18.1) | As §16 | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
@@ -2549,3 +2549,75 @@ recommended, do rel34").
 - **Verification.** `make _check` clean; full suite 17 872 passed, 3
   skipped (the removed split, dividend and ratio tests account for the
   drop from 17 888); `mkdocs build --strict` clean.
+
+**WP-REL35 outcome (2026-12-23).**
+
+*The clients checked.* Every client of ALF, BALF, CALF, RALF and drop copy,
+in the package and in `docs/examples` (Johan asked for the ALF and BALF
+examples in particular):
+- **In the package:** `alf_client`, the AI traders' transport,
+  `calf_client` and its `MarketState`, and the CALF, RALF and DC spies.
+- **The examples:** the ALF clients in Python and C, the BALF parsers in
+  Python and C, and the CALF, RALF and DC subscribers in Python and C.
+- **The web apps:** the CALF session bridges of book-gui, dash-gui and
+  log-gui.
+- **Not affected:** the ALF console talks to the engine bus, which needs
+  the same version at both ends, so it is not a wire client.
+
+*Two clients broke the rule, and both are fixed test-first:*
+- **`calf_client.MarketState.apply`** chose the state to update by channel
+  alone. A new message type on a known channel (an `ADJUST|CH=TOP|BID=…`,
+  say) would have been merged into the top of book; the same held for
+  STATE, DEPTH and CB. It now applies only `SNAP` and each channel's own
+  update type (`_STATE_TYPES`).
+  `test_the_calf_market_state_applies_only_the_types_it_knows` failed
+  first: the bid became 50.00.
+- **The DC examples (`dc_subscriber.py` and `.c`)** counted `SEQ` only on
+  `DC_FILL`. `SEQ` is one counter per gateway ID (`engine/drop_copy.py:157`),
+  so a later event type sharing it would have been reported as lost fills.
+  Both now count `SEQ` on every line that carries one, and the gap message
+  says "message(s)". Both `…counts_seq_on_a_message_it_does_not_know` tests
+  (Python, and C against a scripted DC1 gateway) failed first with "SEQ gap:
+  1 fill(s) missing".
+
+*Every other client already complied.* Tests now pin it:
+- `tests/test_protocol_forward_compat.py` (new): the ALF connection, the
+  AI traders, the CALF state and client (it counts an unknown type's `SEQ`
+  and sends no `RESUME`), and the spies.
+- The example test files: the ALF Python handler and the C binary against
+  a scripted gateway; the CALF and RALF subscribers; the BALF Python parser
+  and a new frame in the C self-test with cancel code 200.
+- The three bridge tests.
+
+*The specifications.*
+- **ALF, CALF and RALF:** a "Compatibility within …1" rule in "Scope &
+  conformance". Message types, fields and enumerated values may be added
+  within the version, never removed, renamed or redefined. A client
+  ignores what it does not know, reads an unknown value as "other", and
+  for CALF and RALF still counts an ignored message's `SEQ`. Before
+  `WELCOME` the gateway sends only `ERR` (and `HB` in ALF).
+- **BALF (Q12 (a)):** codes may be added. New server message types come
+  only with a new version asked for in `LOGON`'s `proto_version`; the
+  gateway already refuses an unsupported one with reject `0x03`.
+- **Drop copy:** "the field set is fixed … a second event type would be a
+  spec change" is replaced by the same rule, with `seq` counted across
+  event types. The DC1 chapter has the rule for DC1.
+- **Q13:** a paragraph that a position is the exchange's record and may
+  change without a fill from 1.1.0, in ALF `POS`, `GET /api/v1/positions`,
+  the participant guide's positions chapter and drop copy.
+
+*One deviation from the plan: the bundled web apps' REST schemas.*
+clearing-gui and audit-gui validate REST responses with closed `z.enum`
+lists (about 45). Among them is clearing-gui's position-change `kind`, which
+1.1.0's corporate action would extend (Q6). They break the REST rule ("a
+client must ignore … enum values it does not recognise"), but every image
+of a deployment runs at one `EM_VERSION` (`deployment/curl/compose*.yaml`),
+so a 1.0 web app never meets a 1.1 server. They are left as they are; the
+1.1.0 WP that adds an enum member updates the bundled app with it. **This
+is for Johan to confirm (R-D32).**
+
+*Verification.*
+- `make _check` clean.
+- Full suite 17 886 passed, 3 skipped (17 872 + 14 new).
+- book-gui 146, dash-gui 524, log-gui 122 tests pass, typecheck clean.
+- `mkdocs build --strict` clean.

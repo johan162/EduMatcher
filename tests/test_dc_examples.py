@@ -316,3 +316,85 @@ def test_c_example_builds_receives_fills_and_prints_summary_on_sigint(
             proc.terminate()
             proc.wait(timeout=5)
         os.close(master_fd)
+
+
+def test_python_example_counts_seq_on_a_message_it_does_not_know(
+    example_subscriber_module: ModuleType, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """WP-REL35 (Q11): a DC1 client ignores a message type it does not know,
+    but SEQ is the gateway's one per-ID counter, so a message that carries it
+    still counts. Otherwise a 1.0 client reports a gap for every new kind of
+    event a later gateway sends. (Fails today: only DC_FILL counts.)"""
+    parse = sys.modules["dc_parser"].parse_dc_line
+    seq = example_subscriber_module.SequenceTracker()
+    fills = example_subscriber_module.FillTracker()
+    for line in (
+        "DC_FILL|SEQ=1|ORDER_ID=O1|SYMBOL=AAPL|FILL_QTY=1|FILL_PRICE=10|LIQUIDITY=MAKER",
+        "DC_POSITION|SEQ=2|SYMBOL=AAPL|NET_QTY=2|NOTE=new in a later DC1",
+        "DC_FILL|SEQ=3|ORDER_ID=O2|SYMBOL=AAPL|FILL_QTY=1|FILL_PRICE=10|LIQUIDITY=MAKER|NEW_FIELD=x",
+    ):
+        example_subscriber_module._handle_message(parse(line), seq, fills)
+
+    captured = capsys.readouterr()
+    assert "SEQ gap" not in captured.err
+    assert "DC_POSITION" in captured.out
+    assert fills.tally_for("AAPL").fills == 2
+
+
+def _scripted_dc1_gateway(lines: list[str]) -> tuple[socket.socket, threading.Thread]:
+    """A one-shot DC1 gateway: answers HELLO with WELCOME, sends ``lines``,
+    then EXIT, and closes."""
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+
+    def serve() -> None:
+        conn, _ = srv.accept()
+        with conn:
+            buf = b""
+            while b"\n" not in buf:
+                chunk = conn.recv(4096)
+                if not chunk:
+                    return
+                buf += chunk
+            script = [
+                "WELCOME|PROTO=DC1|GW=stub|ID=TRADER01|HBINT=60|IDLE=30",
+                *lines,
+                "EXIT|REASON=shutdown|TS=2026-12-23T10:00:00.000Z",
+            ]
+            conn.sendall("".join(f"{line}\n" for line in script).encode())
+
+    thread = threading.Thread(target=serve, daemon=True)
+    thread.start()
+    return srv, thread
+
+
+def test_c_example_counts_seq_on_a_message_it_does_not_know() -> None:
+    """As the Python test above, for dc_subscriber.c. (Fails today.)"""
+    if shutil.which("make") is None or shutil.which("cc") is None:
+        pytest.skip("make and cc are required for the C DC example test")
+    subprocess.run(["make", "clean"], cwd=EXAMPLE_DIR, check=True)
+    subprocess.run(["make"], cwd=EXAMPLE_DIR, check=True)
+    srv, thread = _scripted_dc1_gateway(
+        [
+            "DC_FILL|SEQ=1|ORDER_ID=O1|SYMBOL=AAPL|FILL_QTY=1|FILL_PRICE=10|LIQUIDITY=MAKER|TS=t|TRADE_ID=x",
+            "DC_POSITION|SEQ=2|SYMBOL=AAPL|NET_QTY=2",
+            "DC_FILL|SEQ=3|ORDER_ID=O2|SYMBOL=AAPL|FILL_QTY=1|FILL_PRICE=10|LIQUIDITY=MAKER|TS=t|TRADE_ID=y|NEW_FIELD=x",
+        ]
+    )
+    try:
+        proc = subprocess.run(
+            ["./dc_subscriber", "127.0.0.1", str(srv.getsockname()[1]), "TRADER01"],
+            cwd=EXAMPLE_DIR,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    finally:
+        thread.join(timeout=5)
+        srv.close()
+    assert "SEQ gap" not in proc.stderr, proc.stderr
+    assert "DC_POSITION (unhandled" in proc.stdout
+    assert "2 fill(s)" in proc.stdout

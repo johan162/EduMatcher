@@ -73,6 +73,22 @@ This appendix describes the BALF side, not the internal message bus.
   negotiation is not defined in `1.0.0`.
 - Multicast market data. A future BDMD protocol may cover that separately.
 
+### Compatibility within BALF version 1
+
+A client asks for BALF version 1 with `proto_version` `1` in its `LOGON`.
+Within that version:
+
+- later gateways may add `cancel_reason` codes and reject codes. A client
+  reads an unknown `cancel_reason` as "the exchange cancelled it" and an
+  unknown reject code as "refused";
+- the gateway sends a client only the message types of the version it
+  logged on with. A frame has no length prefix (see
+  [Frame structure](#frame-structure)), so a type the client does not know
+  could not be skipped. A new server message type therefore comes only with
+  a new BALF version, which a client asks for in `LOGON`'s `proto_version`.
+  A gateway answers a version it does not support with a `LOGON_ACK`
+  rejected with `0x03` (protocol version mismatch).
+
 
 
 ## Wire format

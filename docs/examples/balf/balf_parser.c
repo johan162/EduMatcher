@@ -319,6 +319,12 @@ int main(void) {
     if (split_frame(other, 32, &hdr, &body, &body_len) != 0) return 1;
     parse_cancel_ack(body, body_len);
 
+    /* A cancel code this parser does not know: a later gateway may add one
+     * within BALF version 1. It is still the exchange's decision. */
+    other[8 + 17] = 200;
+    if (split_frame(other, 32, &hdr, &body, &body_len) != 0) return 1;
+    parse_cancel_ack(body, body_len);
+
     /* AMEND_ACK: order 42 now 80 @ 150.25, 60 left, priority lost. */
     memset(other, 0, sizeof(other));
     other[0] = BALF_MAGIC;

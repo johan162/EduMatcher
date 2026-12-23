@@ -71,8 +71,9 @@ class SequenceTracker:
     """Checks drop-copy SEQ values for gaps and restarts.
 
     SEQ is a separate counter for each gateway ID (see "Sequence numbers" in
-    the drop-copy chapter), so this session's fills are numbered 1, 2, 3, ...
-    A SEQ that skips ahead means fills were lost. A SEQ at or below the last
+    the drop-copy chapter), so the messages of this session that carry it
+    (in DC1 today, the fills) are numbered 1, 2, 3, ... A SEQ that skips
+    ahead means messages were lost. A SEQ at or below the last
     one seen is not a duplicate -- DC1 has no replay -- but an engine restart,
     which starts the counter again from 1. The tracker reports either and
     takes the new value as its baseline.
@@ -90,7 +91,7 @@ class SequenceTracker:
             return
         if self.last_seq is not None and seq > self.last_seq + 1:
             print(
-                f"!! SEQ gap: {seq - self.last_seq - 1} fill(s) missing "
+                f"!! SEQ gap: {seq - self.last_seq - 1} message(s) missing "
                 f"between {self.last_seq} and {seq}",
                 file=sys.stderr,
             )
@@ -164,8 +165,11 @@ class FillTracker:
 def _handle_message(
     msg: DcMessage, seq_tracker: SequenceTracker, fill_tracker: FillTracker
 ) -> None:
+    # SEQ is the gateway's one counter for this ID: it counts on every
+    # message that carries it, including a type this client does not know
+    # (a later DC1 may add one), or that message would look like a gap.
+    seq_tracker.observe(msg.fields.get("SEQ"))
     if msg.msg_type == "DC_FILL":
-        seq_tracker.observe(msg.fields.get("SEQ"))
         symbol = msg.fields.get("SYMBOL", "")
         tally = fill_tracker.observe(msg.fields)
         print(

@@ -116,8 +116,14 @@ Payloads are serialized with `orjson` when it is installed (the normal case);
 | `fill_price`         | float  | Display money, not ticks                                             |
 | `liquidity_flag`     | str    | `"TAKER"` for the aggressor, `"MAKER"` for the resting side, `"AUCTION"` for both sides of an auction uncross |
 
-The field set is fixed, not open: every field above is declared in the message
-spec, and a second event type would be a spec change, not a new key.
+Every field above is declared in the message spec. Within 1.x the spec may
+add event types and fields; it never removes or renames one, and never
+changes what one means. A subscriber MUST ignore an `event_type` and a field
+it does not recognise, and MUST still count the `seq` of such an event: `seq`
+is one counter per gateway across every event type, so skipping an unknown
+event's `seq` would look like a gap. From EduMatcher 1.1.0 a position can
+also change without a fill (a corporate action); take the clearing records,
+not the sum of the fills, as the position when the two differ.
 
 ### `order.fill` event
 

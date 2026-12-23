@@ -39,6 +39,23 @@ This appendix specifies the **client-visible CALF protocol**. It does not
 specify internal engine message schemas beyond what is needed to explain CALF
 behavior.
 
+### Compatibility within CALF1
+
+Within protocol version `CALF1`, later gateways may add channels, message
+types, fields, and values of enumerated fields such as `SESSION`, `STATUS`
+and `REASON`. They never remove or rename one, and never change what one
+means. A client MUST:
+
+- ignore a message type it does not recognise, also on a channel it knows;
+- still count the `SEQ` of such a message on its `(CH, SYM)` stream, so the
+  next message it does know is not taken for a gap;
+- ignore a field it does not recognise;
+- treat a value it does not recognise in an enumerated field as absent
+  rather than as an error.
+
+A new channel reaches only a client that subscribes to it. Before `WELCOME`
+the gateway sends only `ERR`.
+
 ### Supported in CALF `1.0.0`
 
 - top-of-book updates (`MD`) by symbol
