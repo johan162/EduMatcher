@@ -14,6 +14,9 @@ EDUMATCHER_DATA_DIR
       2. Source-tree default: ``<repo>/src/data/``  (when running from a clone)
       3. Installed default:   ``~/.local/share/edumatcher``
       4. ``./data`` relative to the current working directory, if it exists
+         and the directory of tier 2 or 3 does not. A directory set with
+         ``EDUMATCHER_DATA_DIR`` is never replaced: when it does not exist
+         yet, a warning says to run ``pm-setup`` (L049).
 
 The engine configuration file is deliberately *not* separately configurable —
 it always lives at ``<DATA_DIR>/ref_data/engine_config.yaml``. See
@@ -34,16 +37,15 @@ End-user mode (pipx / pip)
 Host/container split
     A display tool (pm-orders, pm-board, pm-ticker, pm-viewer) is often run
     on the host while the exchange itself runs in a container, sharing a
-    volume for ``data/``. The container's own ``EDUMATCHER_DATA_DIR`` (or its
-    source-tree/installed default) is a container-local path that usually
-    doesn't exist on the host, even though the same data is reachable at some
-    other path via the shared volume. Priority tiers 1-3 above are tried
-    first and used as-is when they resolve to a directory that actually
-    exists — nothing changes for a normal single-machine run. Only when
-    NONE of them exist does tier 4 kick in: ``./data`` under the current
+    volume for ``data/``. The container's source-tree/installed default is a
+    container-local path that usually doesn't exist on the host, even though
+    the same data is reachable at some other path via the shared volume.
+    Tiers 2-3 are used as-is when they resolve to a directory that actually
+    exists — nothing changes for a normal single-machine run. Only when it
+    does not exist does tier 4 kick in: ``./data`` under the current
     directory, on the theory that a host process is typically launched from
     the repo/deploy root where the shared volume is mounted. If tier 4 also
-    comes up empty, the tier-1..3 result is kept (so every path stays a
+    comes up empty, the tier-2..3 result is kept (so every path stays a
     valid, if missing, ``Path``) and a one-line warning is printed to
     stderr — deliberately not through the ``log.warning()``/pm-log-srv
     machinery other warnings use here, since that can be silently routed
@@ -224,12 +226,23 @@ def _resolve_data_dir() -> Path:
     if _candidate.exists():
         return _candidate
 
-    # None of the normal tiers point at a directory that actually exists on
-    # THIS host — e.g. a display tool run on the host side of a
-    # host/container split, where EDUMATCHER_DATA_DIR (if set at all) is a
-    # container-local path. Try the current working directory as a last
-    # resort before giving up, since that's typically where a host process
-    # sharing the container's data volume is launched from.
+    # A directory the operator named is the data directory even before it
+    # exists: a command that creates data (pm-config-deploy) creates it, and
+    # one that reads data fails on its own missing file. Replacing it with
+    # ./data sent pm-config-deploy's artifact into the wrong directory (L049).
+    if _source == "EDUMATCHER_DATA_DIR":
+        print(
+            f"[edumatcher] WARNING: EDUMATCHER_DATA_DIR={_candidate} does not "
+            "exist; run pm-setup first",
+            file=sys.stderr,
+        )
+        return _candidate
+
+    # The default directory does not exist on THIS host, e.g. a display tool
+    # run on the host side of a host/container split. Try the current
+    # working directory as a last resort before giving up, since that's
+    # typically where a host process sharing the container's data volume is
+    # launched from.
     _cwd_candidate = Path.cwd() / "data"
     if _cwd_candidate.exists():
         print(

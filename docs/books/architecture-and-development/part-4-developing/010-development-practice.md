@@ -294,7 +294,8 @@ This is the same variable `pm-setup --data-dir` and the containerized
 `edumatcher.sh` deployments use, so a single override applies everywhere.
 See the `Runtime configuration` docstring at the top of
 `src/edumatcher/config.py` for the full priority order, including the
-host/container-split fallback to `./data` in the current directory.
+host/container-split fallback to `./data` in the current directory, which
+applies only when `EDUMATCHER_DATA_DIR` is unset.
 
 **Why this matters for `pm-config-deploy` / `pm-setup`:** these compile a
 source YAML into `<DATA_DIR>/ref_data/engine_config.json`, and every process

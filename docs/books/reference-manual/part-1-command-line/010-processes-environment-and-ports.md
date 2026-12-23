@@ -204,7 +204,11 @@ The data directory is selected when the EduMatcher Python package is
 imported, not from the process's current working directory:
 
 1. If `EDUMATCHER_DATA_DIR` is set, its expanded, absolute path wins: in a
-   source checkout and in an installed deployment alike.
+   source checkout and in an installed deployment alike, and also before the
+   directory exists. Then a warning on stderr says
+   `EDUMATCHER_DATA_DIR=<path> does not exist; run pm-setup first`.
+   `pm-setup` and `pm-config-deploy` create it; a command that reads data
+   fails on the missing file, naming that path.
 2. Otherwise EduMatcher checks where `edumatcher/config.py` is installed. If
    its package parent is named `src`, the process is treated as running from
    a source checkout and uses `<repo>/src/data/`.
@@ -212,7 +216,7 @@ imported, not from the process's current working directory:
    `~/.local/share/edumatcher` (for example
    `/Users/<user>/.local/share/edumatcher` on macOS). This path is fixed; it
    does not follow `XDG_DATA_HOME`.
-4. If the directory chosen above does not exist, but `./data` exists in the
+4. If the directory of step 2 or 3 does not exist, but `./data` exists in the
    current working directory, that is used instead, with a warning on
    stderr. The chosen directory is used anyway, also with a warning, when
    neither exists.

@@ -84,7 +84,7 @@ and WP-REL12.
 | 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☑ 2026-12-22 |
 | 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3; planned §16, analysed §17: 53 + 6 INFO, every §16 criterion met; R-D28–R-D30 open) | As §13/§14 | ☑ 2026-12-23 |
 | 31 | WP-REL31 | R-D28/R-D29: For-Later rows L052, L053, text only (§17.4) | Rows and sections written | ☐ |
-| 32 | WP-REL32 | L049: an explicit `EDUMATCHER_DATA_DIR` is never replaced by `./data` (§18) | Test-first; full suite; `make _check`; docs | ☐ |
+| 32 | WP-REL32 | L049: an explicit `EDUMATCHER_DATA_DIR` is never replaced by `./data` (§18) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
 | 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0 (§18) | Design doc decided; then the WPs it names | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
@@ -2064,11 +2064,9 @@ or a student is most likely to meet in 1.0.0:
   exposure and trust" in the operator guide describes.
 - **REST API keys are in plaintext** in the compiled configuration. Keep
   the data directory private to the exchange's user.
-- **A data directory that does not exist yet is replaced by `./data`.**
-  With `EDUMATCHER_DATA_DIR` set to a new directory, `pm-config-deploy`
-  writes to `./data` of the current directory and only warns. Run
-  `pm-setup` first.
 ```
+
+(The data directory bullet, L049, was removed when WP-REL32 fixed it.)
 
 ## 16. WP-REL30: the final soak on 1.0.0rc3, planned 2026-12-22
 
@@ -2356,6 +2354,41 @@ and the operator book's setup pages that mention the fallback. L049 is
 closed in the For-Later list.
 
 Exit: the four tests; full suite; `make _check`; `mkdocs build --strict`.
+
+**Outcome (2026-12-23).**
+- **The code.** `config._resolve_data_dir` returns the directory
+  `EDUMATCHER_DATA_DIR` names even when it does not exist, with the stderr
+  warning `EDUMATCHER_DATA_DIR=<path> does not exist; run pm-setup first`.
+  The `./data` fallback is kept for the source-tree and installed defaults
+  only. The module docstrings of `config.py` and `data_dir.py` say so.
+- **One deviation from the plan:** a reading command does not stop at
+  import. The directory is resolved when `edumatcher.config` is imported,
+  before a command knows whether it creates data, so the check cannot
+  refuse there without also stopping `pm-config-deploy`. Instead the
+  warning names the fix, and the command fails on its own missing file,
+  naming the set path. For example, `pm-stats-cli symbols` exits 1 with
+  "Statistics DB not found: <path>/stats.db". `pm-config-deploy` already
+  creates the artifact's parent directories, so it needed no change.
+- **The tests.**
+  - `tests/test_config_runtime.py::test_a_missing_env_directory_is_not_replaced_by_cwd_data`,
+    plus `tests/test_data_dir_explicit.py` (new). That file runs
+    `pm-config-deploy --example s300-sim` and `pm-stats-cli symbols` in a
+    process of their own, from a directory holding a `./data`.
+  - All three failed first for the right reason: `./data` won, the
+    artifact went to `./data/ref_data`, and the stats error named
+    `./data/stats.db`.
+  - The unset-variable test, `test_missing_source_directory_warns`, is
+    unchanged and passes.
+  - `test_env_var_wins` lost its comment saying the variable was honoured
+    only when its directory exists.
+- **The docs.**
+  - The reference manual's "How the default is selected" (steps 1 and 4).
+  - The setup FAQ's fallback paragraph.
+  - The development-practice chapter.
+  - The "Data directory" row is removed from "Known Limitations & Bugs",
+    and its bullet from the §15.4 CHANGELOG draft. L049 is Fixed.
+- **Verification.** `make _check` clean; full suite 17 888 passed, 3
+  skipped; `mkdocs build --strict` clean.
 
 ### WP-REL33: exchange-side corporate actions (L020)
 

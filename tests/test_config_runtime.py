@@ -86,12 +86,6 @@ class TestDataDirResolution:
         tmp_path: Path,
         request: pytest.FixtureRequest,
     ) -> None:
-        # _resolve_data_dir only honours EDUMATCHER_DATA_DIR when it points
-        # at a directory that actually exists — that's the documented
-        # host/container fallback (tier 4: ./data under cwd) kicking in when
-        # it doesn't, not a bug. tmp_path itself always exists, so create
-        # the target dir to test "the env var wins" rather than "the env
-        # var is silently overridden because nothing created its target".
         custom_path = tmp_path / "custom_data"
         custom_path.mkdir()
         custom = str(custom_path)
@@ -100,6 +94,29 @@ class TestDataDirResolution:
         # All derived paths share the same root
         assert cfg.GTC_ORDERS_FILE.parent == cfg.DATA_DIR
         assert cfg.STATS_DB_FILE.parent == cfg.DATA_DIR
+
+    def test_a_missing_env_directory_is_not_replaced_by_cwd_data(
+        self,
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+        request: pytest.FixtureRequest,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """L049 (WP-REL32): the set directory is the data directory even
+        before it exists; a ./data in the current directory does not take
+        its place. (Fails today: ./data wins.)"""
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "data").mkdir()
+        wanted = tmp_path / "new"
+
+        cfg = _reload_config(monkeypatch, {"EDUMATCHER_DATA_DIR": str(wanted)}, request)
+
+        assert cfg.DATA_DIR == wanted
+        assert not wanted.exists()
+        assert (
+            f"EDUMATCHER_DATA_DIR={wanted} does not exist; run pm-setup first"
+            in capsys.readouterr().err
+        )
 
     def test_source_tree_default(
         self,
