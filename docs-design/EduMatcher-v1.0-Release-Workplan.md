@@ -85,7 +85,10 @@ and WP-REL12.
 | 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3; planned §16, analysed §17: 53 + 6 INFO, every §16 criterion met; R-D28–R-D30 open) | As §13/§14 | ☑ 2026-12-23 |
 | 31 | WP-REL31 | R-D28/R-D29: For-Later rows L052, L053, text only (§17.4) | Rows and sections written | ☑ 2026-12-23 |
 | 32 | WP-REL32 | L049: an explicit `EDUMATCHER_DATA_DIR` is never replaced by `./data` (§18) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
-| 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0; implementation in 1.1.0 (§18, R-D31 (b)) | Design doc decided; then the WPs it names | ☐ |
+| 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0; implementation in 1.1.0 (§18, R-D31 (b)) | Design doc decided; then the WPs it names | ◐ design written 2026-12-23, Q0–Q13 open |
+| 34 | WP-REL34 | After Q0 (c): `pm-index-admin-cli split` and `dividend` removed (§18.1) | Test-first; full suite; `make _check`; docs | ☐ |
+| 35 | WP-REL35 | After Q11–Q13: forward-compatibility rules in ALF, CALF, RALF, drop copy and BALF; our clients tested against them; positions that change without a fill (§18.1) | Tests; full suite; docs | ☐ |
+| 36 | WP-REL36 | A final soak on the new tag commit, as §16 (§18.1) | As §16 | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -2453,3 +2456,44 @@ code on the start-up path of every process, so the tag commit is no longer
 the one WP-REL30 soaked. A process start in the full suite and the Quick
 Start run on TestPyPI cover the path, so it needs no new soak unless R-D31
 is (a).
+
+### 18.1 WP-REL33 part 1: the design, and what it adds to 1.0.0
+
+**Outcome so far (2026-12-23).** The design is
+`docs-design/EduMatcher-Corporate-Actions.md`. It covers:
+- what exists in 1.0 and every piece of state an ex-date touches, with
+  `file:line` references;
+- decisions Q0 to Q13, each with a recommendation;
+- the acceptance test, and eight 1.1.0 work packages (CA1 to CA8, 6 to 9
+  days).
+
+Every API change that can be
+anticipated needs to go into 1.0.0, even at the cost of a new soak. §6 of the
+design therefore checks each public interface against what 1.1.0 adds:
+- **Already non-breaking.** The bus, REST and WebSocket `cancel_reason`, and
+  BALF's cancel codes, promise that new values may be added and must be
+  ignored.
+- **No rule.** ALF says nothing about what a client does with an unknown
+  message type, field or value from the gateway. CALF, RALF and drop copy
+  cover fields and some values, not message types.
+- **Breaking by construction.** BALF has no length prefix, so any server
+  message type added in 1.x breaks every 1.0 client.
+
+So the design adds three decisions that change 1.0.0 beyond Q0:
+- **Q11:** a forward-compatibility rule in every text protocol, with our
+  own clients tested against it;
+- **Q12 (a):** a BALF client receives only the message types of the
+  version it logged on with;
+- **Q13:** a position can change without a fill.
+
+These are useful for every later 1.x addition, not only this one.
+
+New work packages, each after its decision:
+
+| # | WP | What | Exit |
+|---|---|---|---|
+| 34 | WP-REL34 | Q0 (c): remove `split` and `dividend` from `pm-index-admin-cli` (the `index.corp_action` message keeps both actions for the engine in 1.1). Exercise 5 of the training guide's index chapter is rewritten around `shares`; the operator chapters `070-market-index.md` and `080-index-administration.md`, the admin-console chapter, pm-help, shell completion, the known limitation and the §15.4 CHANGELOG draft are updated | Tests of the removed subcommands go, a test that `split` is refused as an unknown command; full suite; `make _check`; `make completion`; `mkdocs build --strict` |
+| 35 | WP-REL35 | Q11–Q13: the rules in each protocol's "Scope & conformance" (ALF, CALF, RALF, drop copy, BALF); tests that `alf_client`, `calf_client`, the ALF console, pm-mm-bot, the AI traders and the web apps' parsers ignore an unknown message type and an unknown value, with fixes where they do not; the position paragraph | The tests, first failing where a client does not comply; full suite; web-app suites; `mkdocs build --strict` |
+| 36 | WP-REL36 | The final soak on the commit to be tagged (WP-REL32, 34 and 35 change it), plan and criteria as §16 | As §16 |
+
+Then WP-REL12 (docs/PDF build, Quick Start on TestPyPI, 1.0.0).
