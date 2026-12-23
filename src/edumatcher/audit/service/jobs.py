@@ -22,6 +22,7 @@ import hashlib
 import json
 import secrets
 import sqlite3
+import time
 from collections.abc import Callable, Generator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
@@ -131,10 +132,24 @@ class JobStore:
     def __init__(self, path: Path) -> None:
         self.path = path
         path.parent.mkdir(parents=True, exist_ok=True)
-        # executescript commits on its own: not inside _tx's transaction.
-        with closing(sqlite3.connect(path, timeout=30)) as conn:
-            conn.execute("PRAGMA journal_mode=WAL")
-            conn.executescript(_SCHEMA)
+        # Several processes create the store at once on a fresh data
+        # directory (L048). Switching to WAL needs an exclusive lock, and
+        # SQLite refuses it at once, without waiting the busy timeout, while
+        # another connection creates the tables: so try again, for as long
+        # as the timeout. Once the file is in WAL mode nothing here locks.
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                # executescript commits on its own: not inside _tx's
+                # transaction.
+                with closing(sqlite3.connect(path, timeout=30)) as conn:
+                    conn.execute("PRAGMA journal_mode=WAL")
+                    conn.executescript(_SCHEMA)
+                return
+            except sqlite3.OperationalError as exc:
+                if "locked" not in str(exc) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.01)
 
     @contextmanager
     def _tx(self) -> Generator[sqlite3.Connection]:

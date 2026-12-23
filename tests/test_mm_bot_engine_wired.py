@@ -487,6 +487,51 @@ class TestHaltAndPhaseChanges:
         assert st.state == BotState.PAUSED
         assert wire.resting("AAPL") == []
 
+    def _aapl_quotes(self, wire: Wire) -> int:
+        return sum(1 for q in wire.sent("quote.new") if q["symbol"] == "AAPL")
+
+    def test_an_operator_halt_kept_over_the_close_is_not_quoted_at_the_open(
+        self, wire_factory: Any
+    ) -> None:
+        """L051: an operator halt outlasts the close, so the next open must
+        not requote the symbol. (Fails today: quoted and refused.)"""
+        wire = wire_factory(["AAPL"])
+        bot = wire.start()
+        wire.halt("AAPL")
+        wire.pump()
+        bot._dispatch("session.state", {"state": "CLOSED"})
+        quotes_before = self._aapl_quotes(wire)
+
+        bot._dispatch("session.state", {"state": "CONTINUOUS"})
+        wire.pump(seconds=10.0)
+
+        assert self._aapl_quotes(wire) == quotes_before
+        assert bot._symbols_state["AAPL"].state == BotState.PAUSED
+
+        wire.resume("AAPL")
+        wire.pump()
+        assert wire.resting("AAPL") == [("BUY", 9995, 500), ("SELL", 10005, 500)]
+
+    def test_a_symbol_halted_before_start_up_is_not_quoted(
+        self, wire_factory: Any
+    ) -> None:
+        """L051: a bot started (or restarted with the engine) while a halt is
+        in force asks which symbols are halted and leaves them alone; the
+        engine's one halt broadcast at its restart came before the bot
+        subscribed. (Fails today: AAPL quoted and refused.)"""
+        wire = wire_factory(["AAPL", "MSFT"])
+        wire.halt("AAPL")
+        bot = wire.start()
+        wire.pump(seconds=10.0)
+
+        assert self._aapl_quotes(wire) == 0
+        assert bot._symbols_state["AAPL"].state == BotState.PAUSED
+        assert wire.resting("MSFT") == [("BUY", 9995, 500), ("SELL", 10005, 500)]
+
+        wire.resume("AAPL")
+        wire.pump()
+        assert wire.resting("AAPL") == [("BUY", 9995, 500), ("SELL", 10005, 500)]
+
 
 # ========================================================================
 # WP-MMB03 — every reply is applied to the symbol it belongs to (C1, C9)

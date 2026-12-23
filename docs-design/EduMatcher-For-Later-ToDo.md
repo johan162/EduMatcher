@@ -152,11 +152,11 @@ way.
 | L044 | 2026-11-23 | pm-engine (target-only commands) | `risk.kill_switch`, `quote.cancel` and `system.gateway_disconnect` name only the gateway they act on, so any PUSH client can cancel or disconnect any participant, and pm-admin's `KICK` reaches the audit trail as the target's own logout, unattributed and without an ack (Admin commands review 2026-11 §9) | Low | Fixed 2026-11-24 (ADMIN `risk.gateway_kick` with ack and `admin.action`; the self-service messages stay, see entry) |
 | L045 | 2026-11-23 | deployment (container stop) | `stop_grace_period` is 30 s (60 s for ai-sim) while `pm-opctl-cli stop` may wait up to four 15 s waves; a slow engine stop is SIGKILLed by Docker before the recorders' wave (pm-opctl review 2026-11 §9) | Low | Fixed 2026-11-24 (`stop --timeout`, entrypoint budget 60 s, grace 70 s) |
 | L046 | 2026-12-16 | pm-config-deploy / pm-api-gwy (key storage) | The compiled artifact holds every REST API key in plaintext; WP-CFL01 makes its file mode follow the sources, but a digest-only artifact would not need to be private at all (Config Loading review 2026-12, Q1 (c)) | Low | Open (1.x) |
-| L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Open |
-| L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Open |
+| L047 | 2026-12-16 | web-apps lalf-client (book-gui, dash-gui, terminal-gui) | `LalfClient.log` promises never to throw, but its first record after failover runs `mkdirSync` on the failover directory, which throws when it cannot be created (dash-gui review 2026-12 §9) | Low | Fixed 2026-12-23 |
+| L048 | 2026-12-18 | audit-GUI job store (pm-api-gwy) | Three api-gwy instances starting at once create `jobs.db` together; one died with `database is locked` on `PRAGMA journal_mode=WAL` (`audit/service/jobs.py:136`), seen once in the PC6 run (Audit-Part-Compression plan §5 L7) | Low | Fixed 2026-12-23 |
 | L049 | 2026-12-20 | data directory (`config._resolve_data_dir`, pm-config-deploy) | An explicit `EDUMATCHER_DATA_DIR` that does not exist yet is replaced by `./data` of the current directory, with only a stderr warning: `pm-config-deploy --example s300-sim` wrote its config into the checkout's `data/ref_data/` instead of the directory named | Medium | Fixed (Release workplan WP-REL32, 2026-12-23) |
 | L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred). Second case in rel21: a buy-stop cascade took UNP from 153.55 to 184.77 before its L3 halt | Medium | Open (1.x) |
-| L051 | 2026-12-22 | pm-mm-bot (halts at start) | pm-mm-bot learns a halt only from `circuit_breaker.halt`, which the engine sends once at a restart; after an engine restart with an operator halt in force it quotes the halted symbol, and every quote is refused until the operator resumes it (Release workplan §15, WP-REL27) | Low | Open (1.x) |
+| L051 | 2026-12-22 | pm-mm-bot (halts at start) | pm-mm-bot learns a halt only from `circuit_breaker.halt`, which the engine sends once at a restart; after an engine restart with an operator halt in force it quotes the halted symbol, and every quote is refused until the operator resumes it (Release workplan §15, WP-REL27) | Low | Fixed 2026-12-23 |
 | L052 | 2026-12-23 | pm-engine and gateways (latency at the opens) | The engine queue p99 at the opens averaged 498 ms in rel17 and 453 ms in rel30, against 378–435 ms in the soaks before; CPU, capacity, load and engine stalls were ruled out, and the cause is not found (Release workplan §12.2, §17.3) | Low | Open (1.x) |
 | L053 | 2026-12-23 | WalCheckpointer (`stats.wal_frames_max`) | At one open of rel30 the stats `-wal` file held 42 833 frames while no gauge sample read more than 14 378; the gauge is a lower bound of what the WAL held, and the cause is not found (Release workplan §17.3) | Low | Open (1.x) |
 
@@ -2161,6 +2161,17 @@ stderr, with one stderr line naming the reason. Do the same for the async
 server stopped, the client still alive, and `log()` not throwing. About
 0.5 d for all three copies. No API change.
 
+**Fixed (2026-12-23).** `writeFallback` (`packages/lalf-client/src/client.ts`,
+identical in book-gui, dash-gui and terminal-gui) now catches the
+`mkdirSync`/`createWriteStream` failure, and the stream's `error` listener
+no longer swallows a failed open. Either way `giveUpFallback` writes one
+line to stderr, "cannot write <path> (<reason>); logging to stderr", and
+every later record of the run goes to stderr. Records already handed to a
+stream that then fails to open are lost; the stderr line marks when
+that happened. Two new tests in each copy's `test/client.test.ts`, failing first:
+a directory that cannot be made (the unhandled rejection that ended the
+process) and a directory that cannot be written (records swallowed).
+
 ## L048 — Concurrent first creation of the audit-GUI job store
 
 **Found:** 2026-12-18, the PC6 run of the audit part compression plan
@@ -2216,6 +2227,13 @@ schema on `sqlite3.OperationalError` "database is locked", with a short
 sleep, for up to `timeout` seconds. Test first: the repro as a pytest
 (3 threads × 50 fresh paths), which fails today. About 0.25 d. No API or
 schema change.
+
+**Fixed (2026-12-23).** `JobStore.__init__` retries the WAL switch and the
+schema on "database is locked" every 10 ms for up to 30 s, the connection's
+own busy timeout; any other `OperationalError` is raised at once. Test
+first: `test_several_processes_can_create_the_store_at_once`
+(`tests/test_audit_service_jobs.py`, 3 threads × 40 fresh paths) failed
+with `database is locked` before the change.
 
 ## L049 — An explicit data directory that does not exist yet is silently replaced
 
@@ -2345,6 +2363,27 @@ Tests first:
 - (3) resume after (1) or (2) quotes again.
 
 No API change: `system.halt_status` exists.
+
+**Fixed (2026-12-23).** In `mm_bot/bot.py`:
+
+- `SymbolState.halted`, set by `circuit_breaker.halt` and cleared by
+  `circuit_breaker.resume`;
+- `_handle_session_state` leaves a halted symbol `PAUSED` at an open;
+- start-up asks `system.halt_status` before it waits for the session (the
+  engine answers in order, so the reply is in by then), and a reply that
+  comes later still pauses each listed symbol;
+- a halt or resume that arrives during the start-up waits now sets the flag:
+  `_buffer_event` dropped both before, a fourth way in found while fixing;
+- `_resolve_initial_state` does not quote a halted symbol and pulls an
+  adopted quote, as a halt while quoting does.
+
+Tests first, each failing before the change:
+`test_an_operator_halt_kept_over_the_close_is_not_quoted_at_the_open` and
+`test_a_symbol_halted_before_start_up_is_not_quoted` (wired engine,
+`tests/test_mm_bot_engine_wired.py`: 5 and 6 refused quotes before), and
+`test_a_halt_during_start_up_is_kept` (`tests/test_mm_bot_multi.py`).
+Participant guide, market-maker bot chapter: start-up step 6, the state
+diagram and the halt paragraph updated.
 
 ## L052: Why the opens' queue p99 varies between soaks
 

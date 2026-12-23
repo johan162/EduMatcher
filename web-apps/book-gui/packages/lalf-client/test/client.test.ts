@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { LalfClient } from "../src/client.js";
 import { FakeLogServer, waitFor } from "./fake-log-server.js";
 
@@ -273,5 +273,57 @@ describe("failover", () => {
     const server = await startServer();
     const client = makeClient(server.port, { instance: "b" });
     expect(client.fallbackPath.endsWith("pm-terminal-bridge-b.log")).toBe(true);
+  });
+});
+
+describe("a failover file that cannot be written (L047)", () => {
+  function captureStderr() {
+    const lines: string[] = [];
+    const spy = vi.spyOn(process.stderr, "write").mockImplementation((chunk: string | Uint8Array) => {
+      lines.push(String(chunk));
+      return true;
+    });
+    return { text: () => lines.join(""), restore: () => spy.mockRestore() };
+  }
+
+  async function failOver(failoverDir: string) {
+    const server = await startServer();
+    const client = makeClient(server.port, { failoverTimeoutSec: 0.3, failoverDir });
+    await client.attach();
+    server.setAvailable(false);
+    await waitFor(() => client.state === "FAILED_OVER", 5000, "failover");
+    return client;
+  }
+
+  it("keeps the process alive and logs to stderr when the directory cannot be made", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "lalf-test-"));
+    tmpDirs.push(dir);
+    const notADirectory = join(dir, "not-a-directory");
+    writeFileSync(notADirectory, "");
+    const stderr = captureStderr();
+    try {
+      const client = await failOver(join(notADirectory, "logs"));
+      expect(() => client.log(info("after failover"))).not.toThrow();
+      expect(stderr.text()).toContain("after failover");
+      expect(stderr.text()).toContain("logging to stderr");
+    } finally {
+      stderr.restore();
+    }
+  });
+
+  it("logs to stderr when the file cannot be opened", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "lalf-test-"));
+    tmpDirs.push(dir);
+    chmodSync(dir, 0o500);
+    const stderr = captureStderr();
+    try {
+      const client = await failOver(dir);
+      await waitFor(() => stderr.text().includes("logging to stderr"), 5000, "the open to fail");
+      client.log(info("after the open failed"));
+      expect(stderr.text()).toContain("after the open failed");
+    } finally {
+      stderr.restore();
+      chmodSync(dir, 0o700);
+    }
   });
 });

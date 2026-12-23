@@ -80,6 +80,7 @@ export class LalfClient {
   private backoffMs = BACKOFF_INITIAL_MS;
   private downSince: number | null = null;
   private fallback: WriteStream | null = null;
+  private fallbackFailed = false;
 
   state: LalfState = "IDLE";
   /** Records discarded because the reconnect backlog was full. */
@@ -333,13 +334,31 @@ export class LalfClient {
   }
 
   private writeFallback(record: LogRecord): void {
-    if (!this.fallback) {
-      mkdirSync(dirname(this.fallbackPath), { recursive: true });
-      this.fallback = createWriteStream(this.fallbackPath, { flags: "a", encoding: "utf8" });
-      // A broken fallback file must not crash the process it exists to serve.
-      this.fallback.on("error", () => undefined);
+    const line = `${record.ts} ${record.level} ${record.logger} - ${record.message}\n`;
+    if (!this.fallback && !this.fallbackFailed) {
+      // A broken fallback file must not crash the process it exists to
+      // serve (L047): a directory that cannot be made fails here, a file
+      // that cannot be opened fails later on the stream.
+      try {
+        mkdirSync(dirname(this.fallbackPath), { recursive: true });
+        this.fallback = createWriteStream(this.fallbackPath, { flags: "a", encoding: "utf8" });
+        this.fallback.on("error", (err) => this.giveUpFallback(err));
+      } catch (err) {
+        this.giveUpFallback(err);
+      }
     }
-    this.fallback.write(`${record.ts} ${record.level} ${record.logger} - ${record.message}\n`);
+    if (this.fallback) this.fallback.write(line);
+    else process.stderr.write(line);
+  }
+
+  /** The fallback file cannot be written: send this run's records to stderr. */
+  private giveUpFallback(err: unknown): void {
+    if (this.fallbackFailed) return;
+    this.fallbackFailed = true;
+    this.fallback?.destroy();
+    this.fallback = null;
+    const reason = err instanceof Error ? err.message : String(err);
+    process.stderr.write(`cannot write ${this.fallbackPath} (${reason}); logging to stderr\n`);
   }
 
   private closeFallback(): Promise<void> {

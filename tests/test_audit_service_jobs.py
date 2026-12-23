@@ -3,6 +3,7 @@ cancellation, stranded jobs, and progress only once the total is known."""
 
 from __future__ import annotations
 
+import threading
 from pathlib import Path
 
 import pytest
@@ -121,3 +122,32 @@ def test_the_latest_successful_job_of_a_kind_is_found(store: JobStore) -> None:
     latest = store.latest("prepare", SID, SUCCEEDED)
     assert latest is not None and latest.result == {"generation": 2}
     assert QUEUED in ACTIVE and RUNNING in ACTIVE
+
+
+def test_several_processes_can_create_the_store_at_once(tmp_path: Path) -> None:
+    """L048: the api-gwy instances and the worker create ``jobs.db`` at the
+    same moment on a fresh data directory. The switch to WAL needs an
+    exclusive lock, and SQLite refuses it at once ("database is locked")
+    instead of waiting when another connection is creating the tables.
+    (Fails today: about one trial in four.)"""
+    errors: list[BaseException] = []
+    for trial in range(40):
+        path = tmp_path / str(trial) / "jobs.db"
+        barrier = threading.Barrier(3)
+
+        def create(path: Path = path, barrier: threading.Barrier = barrier) -> None:
+            barrier.wait()
+            try:
+                JobStore(path)
+            except BaseException as exc:  # noqa: B036 - collected for the assert
+                errors.append(exc)
+
+        threads = [threading.Thread(target=create) for _ in range(3)]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+    assert errors == []
+    store = JobStore(tmp_path / "0" / "jobs.db")
+    job, created = store.submit("prepare", SID, {})
+    assert created and job.state == QUEUED

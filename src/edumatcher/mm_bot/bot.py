@@ -39,6 +39,7 @@ from edumatcher.models.message import (
     make_gateway_connect_msg,
     make_gateway_disconnect_msg,
     make_gateway_heartbeat_msg,
+    make_halt_status_request_msg,
     make_position_request_msg,
     make_quote_bootstrap_request_msg,
     make_quote_cancel_msg,
@@ -72,6 +73,7 @@ from edumatcher.models.generated.quote import (
 )
 from edumatcher.models.generated.system import (
     topic_gateway_auth,
+    topic_halt_status,
     topic_position_snapshot,
     topic_quote_bootstrap,
     topic_quote_legs,
@@ -184,6 +186,10 @@ class _SymbolState:
     gap_was_explicit: bool = False
     pricer: PricingStrategy | None = None
     state: BotState = BotState.CONNECTING
+    # Halted by a breaker or the operator, until its resume. Kept apart from
+    # PAUSED, which a phase change also sets and the next open clears: an
+    # operator halt outlasts the close (L051).
+    halted: bool = False
     quote_id: str | None = None
     # The id of the last quote.new sent; with quote_id, what counts as this
     # symbol's current quote when a quote.status arrives (an ack can be lost).
@@ -852,6 +858,7 @@ class MMBot:
             TOPIC_SESSION_STATE,
             topic_session_status(self.gateway_id),
             topic_position_snapshot(self.gateway_id),
+            topic_halt_status(self.gateway_id),
             *per_symbol_topics,
         )
         if any(st.anchor_sim > 0 for st in self._symbols_state.values()):
@@ -1060,6 +1067,15 @@ class MMBot:
         kind, sym = self._symbol_topics.get(topic, ("", ""))
         if kind == "book":
             self._handle_book(payload, symbol=sym)
+            return
+        # Nothing quotes yet: a halt or resume only sets the flag that the
+        # initial state reads (L051).
+        if kind in ("halt", "resume"):
+            self._symbols_state[sym].halted = kind == "halt"
+            return
+        if topic == topic_halt_status(self.gateway_id):
+            for symbol in self._halted_in(payload):
+                self._symbols_state[symbol].halted = True
             return
         if topic == TOPIC_TRADE_EXECUTED:
             self._handle_trade(payload)
@@ -1747,6 +1763,8 @@ class MMBot:
         for symbol in self._active_symbols():
             st = self._symbols_state[symbol]
             if new_state in _QUOTING_SESSIONS:
+                if st.halted:
+                    continue  # stays PAUSED until its resume (L051)
                 if st.state in (BotState.PAUSED, BotState.WAITING_FOR_SESSION):
                     self._set_state(symbol, BotState.WAITING_FOR_SESSION)
                     # Trigger reissue if we have reference
@@ -1772,11 +1790,21 @@ class MMBot:
         st = self._symbols_state.get(symbol)
         if st is None:
             return
+        st.halted = True
         if st.state in (BotState.QUOTING, BotState.REPRICING, BotState.REISSUING):
             self._cancel_quote(symbol)
             self._clear_quote_state(symbol)
         self._set_state(symbol, BotState.PAUSED)
         st.reissue_at = None
+
+    def _halted_in(self, payload: dict[str, Any]) -> list[str]:
+        """This bot's symbols that a ``system.halt_status`` reply lists."""
+        listed = (
+            str(entry.get("symbol", "")).upper()
+            for entry in payload.get("halted", [])
+            if isinstance(entry, dict)
+        )
+        return [s for s in listed if s in self._symbols_state]
 
     def _handle_circuit_breaker_resume(self, symbol: str | None = None) -> None:
         """Handle circuit_breaker.resume.SYMBOL for one symbol."""
@@ -1785,6 +1813,7 @@ class MMBot:
         st = self._symbols_state.get(symbol)
         if st is None:
             return
+        st.halted = False
         self._set_state(symbol, BotState.WAITING_FOR_SESSION)
         # Nothing else moves a waiting symbol on while the session stays
         # open, so the reissue is scheduled here.
@@ -1842,6 +1871,11 @@ class MMBot:
             self._handle_session_state(payload)
         elif topic == topic_quote_legs(self.gateway_id):
             self._reconcile_qlegs(payload)
+        elif topic == topic_halt_status(self.gateway_id):
+            # A reply that came after start-up stopped waiting.
+            for symbol in self._halted_in(payload):
+                if not self._symbols_state[symbol].halted:
+                    self._handle_circuit_breaker_halt(symbol)
         else:
             self._dbg_count("incoming_unhandled")
 
@@ -2149,7 +2183,11 @@ class MMBot:
                     f"[{symbol}] excluded from quoting: {st.startup_failed_reason}"
                 )
 
-        # Step 6: Wait for session state (gateway-wide)
+        # Step 6: Wait for session state (gateway-wide). Ask first which
+        # symbols are halted: the engine answers in order, so that reply is
+        # in by the time the session's is. A halt the engine restored at
+        # its restart was broadcast once, before this bot subscribed (L051).
+        self._send(make_halt_status_request_msg(self.gateway_id))
         session_known = self._wait_for_session(self._startup_session_timeout_sec)
         if self._stop_requested:
             return 0
@@ -2288,11 +2326,14 @@ class MMBot:
                 )
                 self._warn(f"[{symbol}] startup failed: {st.startup_failed_reason}")
                 return
-            if self._session_state in _QUOTING_SESSIONS:
+            if self._session_state in _QUOTING_SESSIONS and not st.halted:
                 st.state = BotState.WAITING_FOR_SESSION
                 self._send_quote(symbol)
             else:
                 st.state = BotState.PAUSED
+        if st.halted:
+            # An adopted quote is pulled, as at a halt while quoting.
+            self._handle_circuit_breaker_halt(symbol)
 
     def _do_shutdown(self) -> None:
         """Send cancel for every symbol still quoting and wait for
