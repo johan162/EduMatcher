@@ -682,6 +682,37 @@ remains per refused id is the publisher's sequence counter for
 `system.gateway_auth.<id>` (136 B); removing it needs the gateways to refuse
 ids that are not configured participants before forwarding.
 
+**Analysis (2026-12-23).** By inspection, the only state left per refused id
+is the engine publisher's counter (`messaging/bus.py:156`, `:165`). WP-FL02
+kept it because "gap detection needs it", but nothing reads that counter for
+this family:
+
+- pm-alf-gwy and pm-balf-gwy check sequences only on
+  `_PRIVATE_EVENT_PREFIXES` (`alf_gwy/gateway.py:169`, `:1566`;
+  `balf_gwy/gateway.py:1413`), and `system.gateway_auth.` is not one of them;
+- pm-stats does not subscribe to it (`stats/main.py:1120`);
+- pm-audit checks the socket-wide `eseq`, not the per-topic counter
+  (`audit/main.py:670`).
+
+So the counter costs memory and nothing uses it. The growth is small
+against what an ALF client can already do: `HELLO` carries no credential
+(`alf_gwy/gateway.py:1002-1009`), so any client that can reach the port can
+log on as any configured participant. 100 MB takes about 770 000 HELLOs
+with invented ids, and an engine restart frees it.
+
+Options:
+
+- (a) **Recommended:** close as Accepted. The trust boundary is the network,
+  as the protocol book already says. Correct WP-FL02's reason in the
+  outcome.
+- (b) The publisher keeps no per-topic counter for `system.gateway_auth.`.
+  This is a special case in the generic bus code, about 0.5 d with a test.
+- (c) The gateways refuse ids that are not configured before forwarding.
+  They would need their own copy of the participant list, which goes stale
+  when participants change.
+
+No API change in any option.
+
 ## L032 — The engine ignores a quote's `tick_decimals`
 
 **Found:** 2026-11-15, pm-mm-bot review §9
@@ -2087,6 +2118,48 @@ the uplink's error path.
 `writeFallback`, count it, and write the record to stderr instead; one test
 per copy, or move the package to one shared workspace.
 
+**Analysis (2026-12-23).** The first failure is a process exit, not a
+throw into a caller *(repro)*. The first fallback write comes from
+`triggerFailover`, called from `retry()` (`client.ts:257`). `retry()`
+runs from a timer as `void this.retry()` (`:237`), so the `mkdirSync` error
+becomes an unhandled promise rejection, and Node 22+ ends the process on
+one. A scratch script (not kept) drives the real
+`LalfClient` against the package's `FakeLogServer`, with `failoverDir`
+`/dev/null/logs`, and stops the server:
+
+```
+state=RECONNECTING t=602
+pm-log-srv unreachable for 0s, falling back to /dev/null/logs/repro.log
+EXIT code=1
+Error: ENOTDIR: not a directory, mkdir '/dev/null/logs'
+    at LalfClient.writeFallback (client.ts:337:7)
+    at LalfClient.triggerFailover (client.ts:322:10)
+    at LalfClient.retry (client.ts:257:12)
+```
+
+Node v24.22.3. The three copies (book-gui, dash-gui, terminal-gui) are
+byte-identical (same md5).
+
+**Who can hit it.** The shipped compose files set
+`LOG_FAILOVER_DIR=/app/logs` on a named volume
+(`deployment/curl/compose.yaml:81-83`), so the directory exists and
+`mkdirSync` succeeds. The bridges' default outside a container is
+`<data dir>/logs` (`apps/bridge/src/config.ts:159`). The crash needs a
+failover directory that does not exist and cannot be created, plus a
+pm-log-srv outage longer than `failoverTimeoutSec` (30 s). In a container
+`restart: unless-stopped` brings the bridge back, and its start-up probe
+then logs to stdout. Run by hand, it stays down.
+
+An unwritable directory that *does* exist is handled: `createWriteStream`
+fails asynchronously, the `error` listener swallows it, and the records are
+lost without a word.
+
+**Fix (not done).** In `writeFallback`, catch the `mkdirSync` and
+`createWriteStream` failure. Then write that record and every later one to
+stderr, with one stderr line naming the reason. Do the same for the async
+`error`. Add one vitest per copy: an uncreatable failover directory, the
+server stopped, the client still alive, and `log()` not throwing. About
+0.5 d for all three copies. No API change.
 
 ## L048 — Concurrent first creation of the audit-GUI job store
 
@@ -2107,6 +2180,42 @@ in the wp25, wp26 or wp27 soaks (0 lines in log.db).
 fresh path and constructs `JobStore` in each; if it fails, retry the
 `journal_mode` switch on `OperationalError` for a bounded time, or create the
 store once before the instances start.
+
+**Analysis (2026-12-23), reproduced.** Three threads construct the real
+`JobStore` on a fresh path at once, behind a barrier (a scratch script, not kept).
+In two runs of 200 trials, 51 and 33 trials
+had an error:
+
+```
+51/200 trials had an error
+database is locked count 51 after s: max 0.001
+33/200 trials had an error
+conn.execute("PRAGMA journal_mode=WAL") count 33 after s: max 0.017
+```
+
+SQLite 3.51.2. Every error comes from `PRAGMA journal_mode=WAL`
+(`audit/service/jobs.py:136`), within 17 ms, though the connection has
+`timeout=30`. This fits SQLite's rule that it does not call the busy
+handler when waiting could deadlock. Here one connection holds a SHARED
+lock and needs EXCLUSIVE to switch to WAL, while another holds RESERVED for
+the `CREATE TABLE`s. That mechanism is from the SQLite documentation, not
+traced inside SQLite.
+
+The race exists only while the file is new. Once the database is in WAL
+mode, the same pragma (also at `:146` in every `_tx`) changes nothing and
+needs no exclusive lock. Besides the api-gwy instances
+(`session.py:1174`), the worker (`worker.py:222`, `:275`) and
+`exports.py:481` also construct `JobStore`, so they can race too, but only
+at the store's first creation.
+
+The consequence is one api-gwy exit at the first start on a fresh data
+directory. `EM_RESTART_DEAD` restarts it within a minute (PC6 run).
+
+**Fix (not done).** In `JobStore.__init__`, retry the pragma and the
+schema on `sqlite3.OperationalError` "database is locked", with a short
+sleep, for up to `timeout` seconds. Test first: the repro as a pytest
+(3 threads × 50 fresh paths), which fails today. About 0.25 d. No API or
+schema change.
 
 ## L049 — An explicit data directory that does not exist yet is silently replaced
 
@@ -2190,6 +2299,52 @@ is affected.
 **Recommendation.** Ask `system.halt_status` at start, as pm-md-gwy and the
 AI traders do (`ai_trader/worker.py:220`), and pause each symbol it lists;
 a wired test with an operator halt restored at the engine's start.
+
+**Analysis (2026-12-23).** By inspection, the defect is wider than an
+engine restart. pm-mm-bot keeps no halt flag of its own: a halt only sets
+the symbol to `PAUSED` (`mm_bot/bot.py:1768-1779`). At every move into
+`CONTINUOUS`, `_handle_session_state` moves every `PAUSED` symbol to
+`WAITING_FOR_SESSION` and schedules a quote (`bot.py:1740-1753`). An
+operator halt outlasts the close (`engine/main.py:3075-3077`, Q3). So a
+symbol halted by the operator during one day is quoted again at the next
+day's open, with no restart at all. The engine refuses each quote
+(`engine/main.py:4564`). The bot logs one WARNING per reason
+(`bot.py:1547`) and retries every 5 s or less (`bot.py:1561-1565`) until
+the operator resumes the symbol.
+
+There are three ways in:
+
+1. an engine restart with an operator halt restored (the original case:
+   `_publish_restart_halts` fires once at `engine/main.py:1693`);
+2. a bot started, or restarted alone, while any halt is in force: it never
+   asks;
+3. an operator halt kept across a close and the next open.
+
+None of these rests an order or moves a price; the cost is refused quote
+traffic and a WARNING. The soaks never cover the case: they have no
+operator halts. rel30's 13 `quote REJECTED: … halted` lines were all
+breaker halts during continuous trading, at most one WARNING per symbol and
+reason. Their cause was not traced.
+
+**Fix (not done), about 0.5 d.**
+
+- Keep a per-symbol `halted` flag, set by `circuit_breaker.halt` and
+  cleared by `circuit_breaker.resume`.
+- `_handle_session_state` leaves a halted symbol `PAUSED`.
+- At start, and after the engine's restart is seen, ask
+  `system.halt_status` as the AI traders do (`ai_trader/worker.py:220`,
+  `market_state.py:442`). Mark each listed symbol halted and clear any
+  symbol not listed.
+
+Tests first:
+
+- (1) unit: halt, `CLOSED`, then `CONTINUOUS` sends no quote (fails
+  today);
+- (2) wired engine: an operator halt restored at the engine's start, and
+  the bot sends no quote for that symbol (fails today);
+- (3) resume after (1) or (2) quotes again.
+
+No API change: `system.halt_status` exists.
 
 ## L052: Why the opens' queue p99 varies between soaks
 

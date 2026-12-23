@@ -88,7 +88,7 @@ and WP-REL12.
 | 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0; implementation in 1.1.0 (§18, R-D31 (b)) | Design doc decided; then the WPs it names | ☑ 2026-12-23 part 1 (design decided: Q0–Q13 as recommended); part 2 in 1.1.0 |
 | 34 | WP-REL34 | After Q0 (c): `pm-index-admin-cli split` and `dividend` removed (§18.1) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
 | 35 | WP-REL35 | After Q11–Q13: forward-compatibility rules in ALF, CALF, RALF, drop copy and BALF; our clients tested against them; positions that change without a fill (§18.1) | Tests; full suite; docs | ☑ 2026-12-23 |
-| 36 | WP-REL36 | A final soak on the new tag commit, as §16 (§18.1; planned §19, scheduled 2026-12-23 08:20, no midnight) | As §16 | ☐ |
+| 36 | WP-REL36 | A final soak on the new tag commit, as §16 (§18.1; planned §19, analysed §20: 53 + 6, every criterion met) | As §16 | ☑ 2026-12-23 |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -2664,3 +2664,93 @@ with rel30 (§17) and rel21 (the last daytime run):
 Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rel36-runs
 --previous ~/soaks/rel30-runs --watch ~/soaks/rel36-watch --previous-watch
 ~/soaks/rel30-watch`, then the soak skill's steps.
+
+## 20. WP-REL36: the final soak on `af787d2`, analysed 2026-12-23
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc3-rel36` (id `96985922ab68`), commit `af787d2`, as planned in §19 |
+| Run | 2026-12-23 08:20:41 → 15:20:52 CET, 7 h; forensics until 16:10:31 (exit 0) |
+| Storage | `status`: `storage fs=btrfs attrs=---------------C------`; `lsattr` shows `C` on the run root, `stats.db`, `clearing.db`, `metrics.db`, `log.db`, `audit.log` and `audit/` |
+| Restart | `pm-engine` SIGTERM 09:33:15 (`long`), down **63.0 s**, 6 999 orders restored in 0.29 s, back in phase 0.92 s, all sessions back 1.16 s, first trade 0.90 s (H6) |
+| Health | 0 `AUTH_FAILED`; 820 `AUTH_REQUIRED` from 172 gateways, all between 08:34:19.96Z and 08:34:20.59Z, right after the restart (rel30 288, rel21 586, rel17 912); 0 ERROR or CRITICAL lines in log.db; 0 `MAX_ERRORS` and 0 tracebacks in the container log |
+| Audit | 55 parts closed, 55 compressed; no day archive, as planned |
+| Forensics | **53 PASS, 6 INFO**, 0 FAIL |
+
+Verdict: **the commit to be tagged passes.** WP-REL32–35 change nothing
+the soak measures, and every §16 item that applies without midnight is
+as in rel30:
+- **WP-REL32.** The container sets `EDUMATCHER_DATA_DIR=/data`, which
+  exists. The container log has 0 "does not exist; run pm-setup first"
+  lines.
+- **WP-REL34 and WP-REL35** touch no process in the soak (§19).
+- **Backstop reference.** This was the first final soak to use it. INCY's
+  closing auction on day 5 (12:38:40Z) traded nothing, and the next
+  reference equals the print (10 588 ticks), as WP-REL20 requires.
+
+### 20.1 The pass criteria of §19
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**; `engine start (run 2): restored 6999 resting order(s), 6863 of them DAY`: met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.0 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | none in the container log or log.db: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300** KILLs; logon → KILL p50 **0.57 s**, p99 0.77 s, max **0.77 s** (rel30 0.68 s): met |
+| 300 SHUTDOWN checkpoints at the kill and at the stop; scheduler restart line | **300** at 08:33Z and **300** at 14:20Z; one "engine restarted; bringing it from CLOSED to the schedule" (pm-scheduler): met |
+| `pm-audit-cli verify` reports 0 days and 0 problems | "OK: 0 day(s) in the manifest, 0 problem(s)": met |
+| At most one plain part per footprint sample (two while one compresses), each gone within 30 s | max **1** in 860 samples; 55 parts gone in 3–7 s (median 6 s): met |
+| `audit.parts_compressed` equal to the parts closed; `archive_errors`, `write_errors`, `missed_messages` 0 | **55** = 55; `archives` 0; **0**, **0**, **0** (and `sequence_discontinuities`, `decode_errors` 0): met |
+| `storage` line with `C`; `C` on the data files | as in the table above: met |
+| Checkpoint and sync threads for the whole run; failures 0 | `pm-stats-checkpoint`, `pm-clearing-checkpoint`, `pm-audit-sync` in all 2 510 samples of `300-threads.csv`, one thread id each. CPU 492 s, 134 s and 10 s (rel30 494, 137, 10). `stats.checkpoint_failures`, `clearing.checkpoint_failures` 0: met |
+| The WAL gauges reported, with their maxima | `stats.wal_frames_max` **61 386** frames (252.9 MB) at 13:22:19Z, the open of day 6; `clearing.wal_frames_max` **10 726** (44.2 MB): met. Above 200 MB at its peak, which §16 does not count as a fail |
+| `-wal` files at most 200 MB in every sample, and back at or below 64 MB after each peak | `stats.db-wal`: 64 MiB in 834 of 860 samples. It was above that limit in two samples: 85.4 MB at 09:22:14Z and **182.9 MB** at 10:22:15Z. It was back at 64 MiB in the next sample each time. `clearing.db-wal` max **44.2 MB**, never above the limit: met |
+| `proc.loop_lag_ms`: hour 7 ≤ hour 2 + 100 ms | pm-clearing 301 / 301, pm-stats 302 / 301: met |
+| Recorder lags in rel30's and rel21's range, below rel14's | `audit` **222** (rel30 183, rel21 177), `clearing` **155** (170, 169), `stats` **407** (451, 426) ms; far below rel14's 656, 753, 1 076: met |
+| LIMIT collar refusals ≤ 0.1 % | **0.03 %** (378 of 1 397 306; rel30 0.03 %): met |
+| No gateway with more than 100 `STATIC_COLLAR_BREACH` refusals in a sim day | **0** static refusals. 982 dynamic (rel30 1 056); worst gateway-day AI058 day 2 with 5: met |
+| STOP_LIMIT collar refusals ≤ 3 % | **2.04 %** (558 of 27 313; rel30 2.09 %): met |
+| MM01 quotes inside the band, races only | **64** of 328 091 outside (rel30 48); 0 before any band. Each of the 64 is inside against a trade price at most 108 ms older (median 19 ms). No MM01 trade outside the static band (0 of 592 216): met |
+| No CONTINUOUS trade between a close and the next open | **0**; 0 stops triggered while CLOSED; 955 closing-auction prints: met |
+| The backstop reference | **Exercised once**: INCY, see above: met |
+| The opens (not pass/fail, L052) | engine queue p99 at the seven opens 273, 559, 371, 503, 460, 395 and 559 ms, mean **446 ms** (rel30 453) |
+| Latency elsewhere; no `THRESHOLD` event for `engine_queue_p99_ms` | `engine.queue_ms_p99` 504 ms (rel30 486), `gwy.order_ack_ms_p99` 489 ms (460), `swarm.feed_lag_ms` p99 49–59 ms. `engine.handle_us_p99` **4 805 µs** (rel30 4 665). Its highest minutes are opens and closes: 08:21, 12:21, 09:21, 13:39 and 11:39Z, the same pattern as rel30 (17.2). 0 `THRESHOLD` events of any kind: met |
+| No unexplained new WARNING template against rel30 | one, explained below: met |
+
+Method: as §17.1, with `verdict.py --previous ~/soaks/rel30-runs`, the
+watcher's `rel36-*` files, and `pm-audit-cli --log-file
+~/soaks/rel36-runs/300/audit.log verify`. The scripts are in the session
+scratchpad *(measured)*.
+
+### 20.2 Observations
+
+- **The new WARNING template.** pm-ai-swarm logged "[AI054] cancel of OCO
+  AI054-MXZSZVIL-696 never answered; sending it again" 4 times, at
+  08:33:31–08:34:17Z, every 15 s while the engine was down. The engine
+  accepted that OCO at 08:33:12.705Z, 2.6 s before the kill. At the
+  restart, the KILL at AI054's logon cancelled both legs (08:34:20.995Z,
+  `KILL_SWITCH`). rel17 logged the same 4 lines at its kill; rel30 had
+  none because no cancel was in flight. *(audit)*
+- **The restart minute.** `engine.queue_ms_p99` read **1 215 ms** at
+  08:34Z (rel30 809 ms at its restart). In that minute the engine
+  restored 6 999 orders, took 300 logons and sent 300 KILLs, and 820 orders
+  that arrived before their logon were refused. It is one minute, no
+  `THRESHOLD` event fired, and the minutes after it are back in range.
+- **L053 again.** At both opens where the 30 s file sample caught a peak,
+  the gauge read less than the file held:
+  - 09:22:14Z: 85 428 232 bytes, which is **20 735 frames**; the gauge's
+    maximum in that hour was 14 887.
+  - 10:22:15Z: 182 870 352 bytes, which is **44 386 frames**; the gauge's
+    maximum in that hour was 13 835.
+
+  The gauge's own peaks (44 452, 48 831 and 61 386 frames, at the opens of
+  days 1, 4 and 6) came at opens where the file sample showed 64 MiB. This
+  is the For-Later item L053 as recorded, with no new behaviour. The file
+  was back at the limit 30 s later each time.
+- **Halts** 3 253 (L1 3 200, L2 52, L3 1); reopen no-cross 22 of 3 248
+  (**0.7 %**, rel30 1.1 %). pm-mm-bot logged "quote REJECTED: … halted"
+  for 21 symbols (rel30 13), one line per symbol: breaker halts during
+  continuous trading. There were no operator halts, so this is not L051.
+  The cause of each line was not traced.
+- **The host** was quiet: `host.cpu_pct` averaged 4.3 % (rel30 4.4 %).
+
+No finding and no decision. Next: WP-REL12, the 1.0.0 bump.
