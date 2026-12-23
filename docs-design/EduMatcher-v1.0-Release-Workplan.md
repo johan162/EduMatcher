@@ -82,7 +82,10 @@ and WP-REL12.
 | 27 | WP-REL27 | R-D25: one-shot start-up messages check (§15.3) | Finding table; fix WP if needed | ☑ 2026-12-22 |
 | 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☑ 2026-12-22 |
 | 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☑ 2026-12-22 |
-| 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3) | As §13/§14 | ☐ |
+| 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3; planned §16, analysed §17: 53 + 6 INFO, every §16 criterion met; R-D28–R-D30 open) | As §13/§14 | ☑ 2026-12-23 |
+| 31 | WP-REL31 | R-D28/R-D29: For-Later rows L052, L053, text only (§17.4) | Rows and sections written | ☐ |
+| 32 | WP-REL32 | L049: an explicit `EDUMATCHER_DATA_DIR` is never replaced by `./data` (§18) | Test-first; full suite; `make _check`; docs | ☐ |
+| 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0 (§18) | Design doc decided; then the WPs it names | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -2066,3 +2069,345 @@ or a student is most likely to meet in 1.0.0:
   writes to `./data` of the current directory and only warns. Run
   `pm-setup` first.
 ```
+
+## 16. WP-REL30: the final soak on 1.0.0rc3, planned 2026-12-22
+
+What it is to confirm, on the commit to be tagged (R-D23, R-D24):
+- WP-REL23: pm-mm-bot quotes inside the band from its first quote (X89).
+- WP-REL25: the WAL frame gauge, and the `-wal` file cut back by
+  `journal_size_limit`.
+- WP-REL26: no stop trades after a close (R-D22), with the forensics
+  oracle that now says so (A4, C7).
+- Nothing else changed: correctness, the midnight restart (X62) and the
+  day archive as rc2 and rel17, the lags as rel21.
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc3-rel30` (id `86d6a614f58d`), built 2026-12-22 22:06 by `tools/soak/build-image.sh rel30` from `d94ae76` (1.0.0rc3: WP-REL23-29, the clearing-gui schema fix, the bump) |
+| Run | 2026-12-22 22:50 → 2026-12-23 05:50 CET (7 h), 300 traders, `EM_SPEED=24`; forensics about 50 min after the stop (about 06:40). Run root `~/soaks/rel30-runs` (new, so `run.sh` sets `+C`), timer `edumatcher-rel30-soak`, log `~/soaks/rel30-runs.log` |
+| Phases | Start minute :50, as rel17: continuous trading :51:39–:07:54 of each hour; 23:51:39–00:07:54 crosses midnight |
+| Kill | `pm-engine` SIGTERM, `long` (down ~60 s), at 2026-12-23 00:03, 13 min into the continuous phase that crosses midnight, as rel17 and rc2. pm-mm-bot restarts with the engine |
+| Watchers | `auditwatch.py` (timer `edumatcher-rel30-watch`) and `walwatch.sh` (timer `edumatcher-rel30-wal`, WAL file sizes every 30 s), both from 22:50:30 for 7 h 10 min, into `~/soaks/rel30-watch/` |
+| Host | Before the start: full suite 17 885 passed, 3 skipped (the WP-REL29 follow-up, the tree before the bump); all eight web apps' tests, typecheck and build pass. Nothing on the host from the start until the forensics end |
+
+**Pass criteria.** As §13 (rel21), with the midnight items of §10 (rel17),
+compared with rel21 and, for the midnight items, rel17:
+
+- **Forensics and restart.**
+  - Forensics 53 PASS + 6 INFO, 2 engine starts. With WP-REL26 the A4 and
+    C7 checks fail on a stop that trades after a close, so they passing is
+    the R-D22 criterion too.
+  - H6 `down_s` ≥ 55 s, `missing` empty; 0 `MAX_ERRORS`.
+  - Every AI gateway holding orders KILLs within 2 s of its first logon.
+  - 300 SHUTDOWN checkpoints at the kill and 300 at the stop; one
+    pm-scheduler "engine restarted" line.
+- **Midnight (§10).** One day archive; `pm-audit-cli verify` after the
+  stop finds it OK; the restart after midnight ends no session's DAY
+  orders wrongly (the forensics expiry checks).
+- **Audit.** At most one plain part per footprint sample (two while one
+  compresses), each gone within 30 s; `audit.parts_compressed` equal to the
+  parts closed; `archive_errors`, `write_errors`, `missed_messages` 0.
+- **Storage and recorders.** The `storage` line with `C`, and `C` on the
+  data files; the checkpoint and sync threads for the whole run; checkpoint
+  failures 0.
+- **The WAL (R-D20, WP-REL25).** `stats.wal_frames_max` and
+  `clearing.wal_frames_max` reported, with their maxima (frames and MB).
+  The `-wal` files: at most 200 MB in every sample, and back at or below
+  64 MB after each peak. Not a fail if the peak itself is above 200 MB:
+  the gauge then says what the WAL held, which R-D20 asked for.
+- **The recorder lags.** `proc.loop_lag_ms` hour 7 ≤ hour 2 + 100 ms; the
+  p99 of the per-minute maxima of the audit, clearing and stats feed lags
+  in rel21's range (177, 169, 426 ms), and below rel14's (656, 753,
+  1 076 ms).
+- **The collar refusals.** LIMIT ≤ 0.1 %; no gateway with more than 100
+  `STATIC_COLLAR_BREACH` refusals in a sim day; STOP_LIMIT ≤ 3 %.
+- **The market maker (X89, WP-REL23).** Every MM01 quote inside the band
+  in force from its first quote. Allowed: the races of 14.3, a quote sent
+  just before a band or a trade moved the band, which the audit puts after
+  it. The count of quotes outside should fall from rel21's 927 of
+  327 631 to the races alone. No MM01 trade outside the static band.
+- **No trade after a close (R-D22, WP-REL26).** No CONTINUOUS trade
+  between a close and the next open (rel21: 59).
+- **The backstop reference.** As §13: when exercised, the next reference
+  equals the print.
+- **The opens.** The engine queue p99 at the opens, mean at or below
+  435 ms. Not a pass/fail item.
+- **Latency elsewhere** within the wp24–rel21 range; no `THRESHOLD` event
+  for `engine_queue_p99_ms` (WP-REL28).
+- **Warnings:** no new WARNING template against rel21 that the analysis
+  does not explain.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rel30-runs
+--previous ~/soaks/rel21-runs --watch ~/soaks/rel30-watch
+--previous-watch ~/soaks/rel21-watch` (sections 8-12 hold the recurring
+checks), then the soak skill's steps.
+
+## 17. WP-REL30: the final soak on 1.0.0rc3, analysed 2026-12-23
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc3-rel30` (id `86d6a614f58d`), commit `d94ae76`, as planned in §16 |
+| Run | 2026-12-22 22:50:41 → 2026-12-23 05:50:53 CET, 7 h; forensics until 06:41:12 (exit 0) |
+| Storage | `status`: `storage fs=btrfs attrs=---------------C------`; `lsattr` shows `C` on the run root, `stats.db`, `clearing.db`, `metrics.db`, `log.db`, `audit.log` and `audit/` |
+| Restart | `pm-engine` SIGTERM 00:03:15 (`long`), down **63.3 s**, 7 122 orders restored in 0.24 s, back in phase 0.92 s, all sessions back 1.26 s, first trade 0.89 s (H6) |
+| Health | 0 `AUTH_FAILED`; 288 `AUTH_REQUIRED`, all at the restart (rel21 586); 0 ERROR or CRITICAL lines in log.db; 0 `MAX_ERRORS` in the container log |
+| Audit | 56 parts closed, 55 compressed; one day archive (2026-12-22) |
+| Forensics | **53 PASS, 6 INFO**, 0 FAIL |
+
+Verdict: **the release candidate passes.** The three changes it was
+built to confirm work in the soak:
+- **No trade after a close (WP-REL26).** A4 and C7 pass. The audit has 0
+  CONTINUOUS trades and 0 triggered stops while CLOSED (rel21: 59 trades).
+  The 1 149 closing-auction prints and 10 backstop prints trade at the
+  close and release nothing.
+- **pm-mm-bot quotes inside the band from its first quote (WP-REL23).**
+  48 of 327 956 quotes fall outside, against 927 in rel21. Each of the 48
+  is inside against a trade price at most 102 ms older: a race, as §16
+  allows.
+- **The WAL (WP-REL25).** The gauge is reported. The `-wal` file sat at the
+  64 MiB limit in 834 of 858 samples. It went above the limit in two
+  samples, at two opens, and was back at 64 MiB 30 s later each time. The
+  largest sample was 176.5 MB, below 200 MB.
+
+Midnight, the restart, the audit and the lags are as in rc2, rel17 and
+rel21. Two items are open, and neither blocks 1.0.0 (17.3):
+- the mean queue p99 at the opens is 453 ms, above §12.2's 435 ms;
+- at one open the WAL gauge read less than the file held.
+
+### 17.1 The pass criteria of §16
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**; `engine start (run 2)` at 23:04:19.8Z: met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.3 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | none in the container log or log.db: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300** KILLs; logon → KILL p50 **0.47 s**, p99 0.67 s, max **0.68 s** (rel21 0.62 s): met |
+| 300 SHUTDOWN checkpoints at the kill and at the stop; scheduler restart line | **300** at 23:03Z and **300** at 04:50Z; one "engine restarted; bringing it from CLOSED to the schedule" (pm-scheduler): met |
+| Midnight: one day archive | `audit-2026-12-22.log.zst`, 4 857 821 lines, manifest entry at 23:01:02Z: met |
+| `pm-audit-cli verify` after the stop | "OK: 1 day(s) in the manifest, 0 problem(s)" in 12 s: met |
+| The restart after midnight ends no session's DAY orders wrongly | C14 and C2 PASS; 6 976 DAY orders restored, 0 stale DAY discarded: met |
+| At most one plain part per footprint sample (two while one compresses), each gone within 30 s | max **1** in 860 samples. 55 parts gone in 3–8 s (median 6 s). Part 13, closed at midnight, was gone in 62 s: the day archive reads it plain and removes it, as §29.1 of the rc2 criteria: met |
+| `audit.parts_compressed` equal to the parts closed (less one per day archived, §29.1); `archive_errors`, `write_errors`, `missed_messages` 0 | **55** = 56 − 1; `archives` **1**; **0**, **0**, **0** (and `sequence_discontinuities`, `decode_errors` 0): met |
+| `storage` line with `C`; `C` on the data files | as in the table above: met |
+| Checkpoint and sync threads for the whole run; failures 0 | `pm-stats-checkpoint`, `pm-clearing-checkpoint`, `pm-audit-sync` in all 2 510 samples of `300-threads.csv`, one thread id each. CPU over the run 494 s, 137 s and 10 s (rel21 506, 135, 11). `stats.checkpoint_failures`, `clearing.checkpoint_failures` 0: met |
+| The WAL gauges reported, with their maxima | `stats.wal_frames_max` **56 786** frames (234 MB) at 23:52:17Z, the open of day 3; `clearing.wal_frames_max` **12 110** (49.9 MB), same sample: met. The stats WAL held more than 200 MB at its peak, which §16 does not count as a fail. One reading is too low (17.3) |
+| `-wal` files at most 200 MB in every sample, and back at or below 64 MB after each peak | `stats.db-wal`: 64 MiB in 834 samples, above it in two (71.9 MB at 23:52:14Z, **176.5 MB** at 00:52:15Z), back at 64 MiB in the next sample each time. `clearing.db-wal` max **49.9 MB**, never above the limit: met |
+| `proc.loop_lag_ms`: hour 7 ≤ hour 2 + 100 ms | pm-clearing 301 / 301, pm-stats 330 / 301 (highest minute of the hour): met |
+| Recorder lags in rel21's range, below rel14's (656, 753, 1 076 ms) | `audit` **183** (rel21 177), `clearing` **170** (169), `stats` **451** (426) ms. All are within 6 % of rel21 and far below rel14. The stats lag's highest hourly minute was 482 ms (rel21 515): met |
+| LIMIT collar refusals ≤ 0.1 % | **0.03 %** (440 of 1 400 615; rel21 0.03 %): met |
+| No gateway with more than 100 `STATIC_COLLAR_BREACH` refusals in a sim day | **0** static refusals in the run. 1 056 dynamic (rel21 1 086); worst gateway-day AI134 day 5 with 6: met |
+| STOP_LIMIT collar refusals ≤ 3 % | **2.09 %** (569 of 27 237; rel21 2.14 %): met |
+| Every MM01 quote inside the band from its first quote, except races | **48** of 327 956 outside (rel21 927); 0 before any band. Each of the 48 is inside against a trade price at most 102 ms older (median 20 ms); 7 of them came 8–30 ms after a reopening print. No MM01 trade outside the static band (0 of 593 590): met |
+| No CONTINUOUS trade between a close and the next open | **0** (rel21 59); 0 stops triggered while CLOSED: met |
+| The backstop reference | **Not exercised.** The one backstop, OXY's on day 5 (03:08:40 CET), traded 992 lots at 247.14, so its reference stays the last trade. WP-REL20's scenario test stands for the no-trade case, as §13 provides |
+| The opens (not pass/fail) | engine queue p99 at the seven opens 204, 782, 486, 509, 388, 411 and 391 ms, mean **453 ms** (rel21 418). Above 435 ms, so the For-Later item §12.2 called for (17.3) |
+| Latency elsewhere within the wp24–rel21 range; no `THRESHOLD` event for `engine_queue_p99_ms` | `engine.queue_ms_p99` 486 ms (436–551), `gwy.order_ack_ms_p99` 460 ms (438–537), `swarm.feed_lag_ms` p99 49–62 ms. `engine.handle_us_p99` **4 665 µs** (3 210–4 536). Only three minutes of the run are above 4 536 µs: the opens of day 3 and day 7, and 02:09Z, a "Slow dispatch … in CLOSED" of 16 ms with 0.6 ms of CPU. 0 `THRESHOLD` events of any kind: met |
+| No unexplained new WARNING template against rel21 | one: "Ended the L1 halt on EOG at the restart (halt_source CB)", 5 lines at 23:04:19.79Z for EOG, ES (L3), PLD, SCHW and TXN. These symbols were halted at the kill. A restart ends every timed halt (L021, X57, `engine/main.py:1567`). rel17 had 3 such lines; rel21 had none, because nothing was halted at its kill: met |
+
+Method: `verdict.py --previous ~/soaks/rel21-runs --watch
+~/soaks/rel30-watch --previous-watch ~/soaks/rel21-watch`, `analyze.py`,
+`halts.py`; the watcher's `rel30-audit-{events,footprint}.csv` and
+`rel30-wal.csv`; `300-threads.csv`; metrics.db `counter_last`,
+`v_samples_raw` and `events`; log.db; `audit/manifest.jsonl`;
+`pm-audit-cli --log-file ~/soaks/rel30-runs/300/audit.log verify`; the
+audit's `system.gateway_auth`, `risk.kill_switch`,
+`system.book_checkpoint`, `session.transition`, `order.triggered`,
+`trade.executed`, `risk.band`, `quote.new`, `circuit_breaker.resume` and
+`auction.result` lines; `lsattr`. The scripts are in the session
+scratchpad *(measured)*.
+
+### 17.2 The lags, against the earlier runs
+
+The p99 of the per-minute maximum, as §14.2:
+
+| Series | rc2 | rel14 | rel17 | rel21 | rel30 |
+|---|---|---|---|---|---|
+| `engine.handle_us_p99` | 3 278 | 3 338 | 3 629 | 3 210 | 4 665 |
+| `engine.queue_ms_p99` | 449 | 488 | 551 | 463 | 486 |
+| `audit.feed_lag_ms` | 616 | 656 | 237 | 177 | 183 |
+| `stats.feed_lag_ms` | 1 062 | 1 076 | 397 | 426 | 451 |
+| `clearing.feed_lag_ms` | 779 | 753 | 142 | 169 | 170 |
+| `gwy.order_ack_ms_p99` (ALF) | 438 | 473 | 537 | 445 | 460 |
+| `engine.msgs_in` | 6.52 M | 6.29 M | 6.41 M | 6.38 M | 6.52 M |
+
+The highest minute of each run hour:
+
+| Series | h1 | h2 | h3 | h4 | h5 | h6 | h7 |
+|---|---|---|---|---|---|---|---|
+| `proc.loop_lag_ms` pm-clearing | 301 | 301 | 301 | 301 | 301 | 301 | 301 |
+| `proc.loop_lag_ms` pm-stats | 305 | 301 | 301 | 301 | 301 | 301 | 330 |
+| `audit.feed_lag_ms` | 195 | 389 | 162 | 183 | 181 | 163 | 200 |
+| `clearing.feed_lag_ms` | 129 | 176 | 174 | 170 | 241 | 141 | 216 |
+| `stats.feed_lag_ms` | 415 | 376 | 453 | 451 | 452 | 482 | 453 |
+
+- **Flat**, as in rel17 and rel21. The audit lag's 389 ms in hour 2 is the
+  hour of the midnight archive and the restart.
+- **The host** was quiet: `host.cpu_pct` averaged 4.4 % (rel21 4.4 %).
+- **`engine.handle_us_p99`** is the one series above the earlier runs. It
+  comes from three minutes (17.1), each a single slow dispatch outside
+  continuous trading or at the open. A p99 over about 420 minute maxima is
+  the fifth-highest minute, so three minutes move it.
+- **`gwy.order_ack_ms_p99` max 786 ms** at 22:52:16Z, the open of day 2,
+  the same open whose queue p99 was 782 ms (17.3).
+
+### 17.3 Observations
+
+- **The opens: mean 453 ms, above 435 ms.** The seven opens were 204, 782,
+  486, 509, 388, 411 and 391 ms. Without day 2's 782 ms the mean is 398 ms.
+  §12.2 found no cause for rel17's 498 ms: CPU, the engine's capacity, load
+  and engine stalls were ruled out. It set the rule that a second mean
+  above 435 ms makes a For-Later item: a run with off-CPU sampling of the
+  engine and the gateways at the opens. The opens stay sub-second and
+  nothing is lost. R-D28.
+- **At one open the WAL gauge read less than the file held.** *(measured;
+  cause not found)*
+  - At 00:52:15Z the `-wal` file was 176 471 992 bytes, which is
+    32 + 42 833 × 4 120: **42 833 frames**.
+  - The gauge samples around it (00:52:12, :23, :33, :44Z) read 144,
+    14 183, 10 529 and 8 424 frames. No sample in that hour read more than
+    14 378.
+  - By inspection of `wal_checkpointer.py` and SQLite's WAL rules, a
+    committed frame cannot be checkpointed, and so cannot let the WAL start
+    over, without a pass that reports at least that many frames.
+  - So either the file held frames that were never committed (a large
+    transaction that spilled and rolled back), or another connection
+    checkpointed `stats.db`. The run cannot tell which.
+  - At the other large open (23:52Z) the two agree: the gauge read 56 786
+    frames, and the 30 s file samples missed that peak.
+  - Either way the file came back to the limit 30 s later, and the lags
+    were flat. The gauge is a lower bound, not the exact peak. R-D29.
+- **Halts** 3 173 (L1 3 130, L2 42, L3 1); reopen no-cross 36 of 3 167
+  (**1.1 %**, rel21 1.1 %). ES halted at L3 on day 2 (last trade before
+  it 22:56:57Z). The restart ended the halt at 23:04:19Z, and ES traded 218
+  times until the close. That is the documented rule: a breaker halt is
+  timed, and a restart ends it and publishes the resume (operator book,
+  persistence step 6a; WP-FL03 Q2 (a)). An L3 that halts for the rest of
+  the day ends with it too. This is the first soak to show it for an L3:
+  rel17's restart ended three L1 halts.
+- **Warnings** as rel21: 291 "Slow dispatch" lines (rel21 255, rel17 317);
+  18 "[MM01] quote REJECTED: Spread 21 ticks exceeds max 20" (rel21 4,
+  rel17 4, all ABBV in this run); 18 "reject breaker tripped" lines, all
+  at the restart.
+- **Forensics INFO** against rel21: H2 298 (273), H3 135 (136), H4 11
+  (10), H5 11 combinations.
+
+### 17.4 Decisions
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D28 | The opens' mean of 453 ms. (a) A For-Later item, as §12.2 set: a soak with off-CPU sampling (`perf sched` or `py-spy --idle`) of the engine and gateways at the opens; (b) investigate before 1.0.0 | **(a)**. The rule was set in advance. The opens stay sub-second, and one open (782 ms) carries most of the excess |
+| R-D29 | The WAL gauge read below the file at one open. (a) A For-Later item: find which, a rolled-back spill or another checkpointing connection, by a bench that logs every pass and the file size at an opening burst; (b) investigate before 1.0.0 | **(a)**. The gauge did its job at the larger peak, the file limit works, and nothing in the recorders' output depends on the gauge |
+| R-D30 | The release gate. (a) WP-REL30 passes: go on with WP-REL12 (docs/PDF build, the Quick Start on the TestPyPI package, 1.0.0 with VM01 and the Known limitations section of §15.4); (b) another soak | **(a)**. Every §16 criterion is met, and the two open items are measurement questions, not defects in what the exchange does |
+
+| # | WP | What | Exit |
+|---|---|---|---|
+| 31 | WP-REL31 | Text only: R-D28 (a) and R-D29 (a) as For-Later rows L052 and L053 with their sections | The rows and sections written |
+
+Then WP-REL12 as in §8.4.
+
+## 18. The For-Later items with a 1.0 contract, planned 2026-12-23
+
+Question (Johan, 2026-12-23): are any open For-Later items priority one,
+with a fix that would break an API after 1.0.0? None is priority one, and
+none changes the client protocols, the REST API or the authored
+configuration. Three touch a contract 1.0.0 fixes:
+
+| Item | Contract | Decision (Johan, 2026-12-23) |
+|---|---|---|
+| L049 | How the CLI treats `EDUMATCHER_DATA_DIR`: an explicit directory that does not exist is replaced by `./data`. Making that an error after 1.0.0 changes the variable's meaning | **Fix before 1.0.0**: WP-REL32 |
+| L039 | ALF `POS|GW=` gives any participant's positions to everyone, by design. Closing it after 1.0.0 breaks ALF clients that use it | **Positions stay public.** The requester field on the internal bus messages is additive and stays a 1.x fix |
+| L020 | `pm-index-admin-cli split` and `dividend` adjust the index only. An exchange-side corporate action adds a command, and may change what these two do | **A WP before 1.0.0**: WP-REL33 |
+
+The rest (L031, L041, L046–L048, L050, L051) are internal fixes or market
+behaviour, not contracts. L046 changes the compiled artifact's format, but
+the authored `api_keys.yaml` stays as it is and the artifact is rebuilt by
+`pm-config-deploy`.
+
+### WP-REL32: an explicit data directory is never replaced (L049)
+
+`config._resolve_data_dir` (`src/edumatcher/config.py:230-250`) falls back
+to `./data` of the current directory when the directory it resolved does
+not exist, with a stderr warning. The fallback was written for a host tool
+beside a container whose `EDUMATCHER_DATA_DIR` is a container path. It also
+catches an operator who exported a new directory and runs
+`pm-config-deploy` before `pm-setup`.
+
+Rule: when `EDUMATCHER_DATA_DIR` is set, it is the data directory, whether
+it exists or not. The `./data` fallback stays only when the variable is
+unset. A command that needs the directory to exist stops with
+"EDUMATCHER_DATA_DIR=<path> does not exist; run pm-setup first". A command
+that creates data (`pm-setup`, `pm-config-deploy`) creates it.
+
+Tests first:
+1. With `EDUMATCHER_DATA_DIR` set to a missing path and a `./data` in the
+   current directory, `_resolve_data_dir` returns the set path (fails
+   today: it returns `./data`).
+2. `pm-config-deploy --example s300-sim` with that setting writes under the
+   set path and leaves `./data` untouched (fails today, the L049 repro).
+3. A reading command (for example `pm-stats-cli`) with that setting exits
+   non-zero with the message above (fails today).
+4. Unchanged: with the variable unset, the existing fallback order and its
+   warning.
+
+Then the code and the docs that describe the resolution order: the
+reference manual's environment chapter
+(`reference-manual/part-1-command-line/010-processes-environment-and-ports.md`)
+and the operator book's setup pages that mention the fallback. L049 is
+closed in the For-Later list.
+
+Exit: the four tests; full suite; `make _check`; `mkdocs build --strict`.
+
+### WP-REL33: exchange-side corporate actions (L020)
+
+WP-FL21 planned this for 1.x, design first, risk "very high": it touches
+the engine's books, the collars and references, pm-mm-bot and pm-market-sim
+anchors, pm-index, and the stores that hold prices.
+
+**Part 1, before 1.0.0: the design** (`docs-design/EduMatcher-Corporate-Actions.md`).
+It decides:
+- **The command.** Name, arguments and message (for example
+  `pm-admin-cli corporate-action split --sym X --ratio 2:1` and a
+  `system.corporate_action` command), who may send it (ADMIN), and what it
+  answers.
+- **What happens to `pm-index-admin-cli split` and `dividend`.** Whether
+  they stay as the index-only tools, call the new command, or go. This is
+  the part that fixes a 1.0 contract.
+- **When it applies.** A session boundary only (CLOSED), or refused
+  otherwise.
+- **Resting orders.** Adjusted in price and quantity, or cancelled with a
+  new cancel reason, as many venues do on an ex-date. GTC orders and the
+  persisted books (`gtc_orders.json`, checkpoints).
+- **Prices.** The reference price, last trade, `prev_close` in
+  `book_stats.json`, the static and dynamic collars, the circuit-breaker
+  reference.
+- **The participants' side.** Positions in pm-clearing (a split multiplies
+  the quantity and divides the average cost; a dividend is cash), pm-stats'
+  history, pm-eod.
+- **The simulation.** pm-market-sim's value model and pm-mm-bot's anchor.
+- **pm-index.** It takes the action from the engine's message instead of
+  its own command.
+- **The audit and forensics.** The new message is recorded, and the
+  replay and the checks that compare prices across a boundary accept it.
+
+Its first test, written before any code, is the acceptance test of
+WP-FL21: a 2:1 split at a session boundary leaves a two-name index level
+unchanged after the next trade, and every resting order of the symbol is
+adjusted or cancelled as decided. The design splits the implementation
+into its own WPs (WP-REL33a, b, …), each test-first.
+
+**Part 2: the implementation.** When it lands is the decision R-D31:
+
+| # | Decision | Recommendation |
+|---|---|---|
+| R-D31 | When the corporate-action implementation lands. (a) Before 1.0.0, then a new final soak, since WP-REL30's soak no longer covers the tag commit (R-D23); (b) the design and the decided command surface before 1.0.0, the implementation in 1.1.0 | **(b)**. A new command is a minor version under semver, and it does not change 1.0's behaviour. What 1.0.0 must not get wrong is the surface: if the design changes or removes `pm-index-admin-cli split`/`dividend`, that change goes into 1.0.0 (a deprecation note at least). The implementation is several days across six processes, and it would need its own soak |
+
+Exit for part 1: the design document written and its questions decided
+by Johan; the For-Later L020 row points to it; the change to the existing
+commands, if any, made in 1.0.0.
+
+Order: WP-REL31 and WP-REL32 (small, independent), WP-REL33 part 1, then
+WP-REL12 (docs/PDF build, Quick Start on TestPyPI, 1.0.0). WP-REL32 changes
+code on the start-up path of every process, so the tag commit is no longer
+the one WP-REL30 soaked. A process start in the full suite and the Quick
+Start run on TestPyPI cover the path, so it needs no new soak unless R-D31
+is (a).
