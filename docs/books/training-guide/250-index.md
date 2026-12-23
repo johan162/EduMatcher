@@ -13,7 +13,8 @@ You will practice:
 - starting `pm-index` and verifying initialisation
 - querying the live index level through the `INDEX` gateway command
 - watching the index move as trades execute
-- applying a stock split and a cash dividend corporate action with `pm-index-admin-cli`
+- applying a share buy-back with `pm-index-admin-cli`, and working out why a
+  split or dividend needs the market to move too
 - adding and removing index constituents without restarting, with `pm-index-admin-cli`
 - querying structural/audit history with `pm-index-cli`
 - querying level and EOD time-series history with `pm-stats-cli`
@@ -259,127 +260,106 @@ recalculated on every trade but published at most once per second (the
 
  
 
-## Exercise 5: Apply a stock split
+## Exercise 5: Apply a share buy-back
 
-Suppose AAPL announces a 2-for-1 stock split. Without adjustment, the index
-would drop by ~50% when AAPL's price halves, which is wrong because no value
-was destroyed.
+Suppose MSFT buys back 200 million of its own shares. Fewer shares means a
+smaller market cap for MSFT, but no value moved in the market: the price is
+what it was. The index must not drop because of it, so `pm-index` adjusts
+the divisor.
 
-!!! note "No gateway command for corporate actions"
-    Unlike `INDEX|HISTORY` (Exercise 10), corporate actions and constituent
+!!! note "No gateway command for index changes"
+    Unlike `INDEX|HISTORY` (Exercise 10), share changes and constituent
     changes have **no** `pm-alf-console` command, no `pm-admin`/`pm-admin-cli`
-    subcommand, and no ALF/CALF wire message: there is no `CORP_ACTION|...`
-    line you can type at a gateway prompt. Instead, use the dedicated
+    subcommand, and no ALF/CALF wire message. Instead, use the dedicated
     [`pm-index-admin-cli`](../operator-market/part-2-measure-and-close/080-index-administration.md) tool, which
-    talks directly to `pm-index`'s PULL socket (port 5559). See
-    [Market Index → Applying corporate actions](../operator-market/part-2-measure-and-close/070-market-index.md#applying-corporate-actions).
+    talks directly to `pm-index`'s PULL socket (port 5559).
 
-Apply the split:
-
-```bash
-pm-index-admin-cli --id OPS01 split \
-  --index EDU100 --sym AAPL --ratio 2:1
-```
-
-You'll be shown a confirmation prompt before the command is sent. Add `-y` to
-skip it, or `--dry-run` to preview the payload without sending: both are
-options of the tool itself, so they go **before** the sub-command
-(`pm-index-admin-cli --id OPS01 -y split …`). The command
-blocks for the `index.corp_action_ack.OPS01` response and prints the result.
-`pm-index` applies the action in-process, publishes an updated index value
-live, and writes a `CORP_ACTION` record to the structural/audit history file.
-
-Query the index immediately after, from any gateway terminal:
+Take an `INDEX` reading first, from any gateway terminal:
 
 ```
 [TRADER01]> INDEX
 ```
 
-The level should be **unchanged** (or differ by only rounding). Now check that
-the divisor was adjusted in the history file:
+Then apply the buy-back as a negative share delta:
+
+```bash
+pm-index-admin-cli --id OPS01 shares \
+  --index EDU100 --sym MSFT --delta -200000000
+```
+
+You'll be shown a confirmation prompt before the command is sent. Add `-y` to
+skip it, or `--dry-run` to preview the payload without sending: both are
+options of the tool itself, so they go **before** the sub-command
+(`pm-index-admin-cli --id OPS01 -y shares …`). The command blocks for the
+`index.corp_action_ack.OPS01` response and prints the resulting share count,
+the level and the new divisor. `pm-index` applies the change in-process,
+publishes the index value live, and writes a `CORP_ACTION` record
+(`SHARES_ISSUANCE`) to the structural/audit history file.
+
+Query the index again:
+
+```
+[TRADER01]> INDEX
+```
+
+The level should be **unchanged** (or differ by only rounding). Now look at
+the record:
 
 ```bash
 grep CORP_ACTION "$EDUMATCHER_DATA_DIR/indexes/EDU100_history.jsonl" | python3 -m json.tool
 ```
 
-You should see `old_divisor` and `new_divisor` in the record, and the two
-values should be **approximately equal** (differing only by integer-rounding
-of the new share count). This is expected: a split doubles AAPL's outstanding
-shares *and* halves AAPL's price, so AAPL's contribution to the aggregate cap
-(`shares × price`) is unchanged: no divisor adjustment is needed to keep the
-index level continuous. Contrast this with `ADD`/`DELIST` (Exercise 7), where
-the aggregate cap genuinely changes and the divisor must move to compensate.
+`new_divisor` is **smaller** than `old_divisor`, by the same fraction as the
+aggregate cap fell: MSFT's `shares × price` went down, so the divisor goes
+down with it and `cap ÷ divisor` stays where it was. Contrast this with a
+trade, which changes the cap and leaves the divisor alone, so the level moves.
 
 !!! important "Apply during PRE_OPEN"
-    Applying a corporate action mid-session means one more trade at the old
-    price may be processed before the divisor update. Best practice is to apply
-    all corporate actions during `PRE_OPEN`.
+    Applying a share change mid-session means a trade may be processed just
+    before the divisor update. Best practice is to apply them during
+    `PRE_OPEN`.
 
-!!! warning "The index has split; the market has not"
-    `pm-index` now prices AAPL at half its old price, with twice the shares.
-    The exchange itself knows nothing of the split: `MM01` still quotes the
-    old price, and the next AAPL trade at that price makes the index jump
-    by about half of AAPL's weight (+54% here). On a real exchange the
-    market reopens at the adjusted price. Do the same: re-quote AAPL at
-    half before anyone trades it (for a seeded 348.83, about 173.92 / 174.92):
-
-    ```
-    [MM01]> QUOTE|SYM=AAPL|BID=173.92|ASK=174.92|BID_QTY=1000|ASK_QTY=1000|TIF=DAY|QUOTE_ID=Q-AAPL-2
-    ```
-
-    A trade at the new price leaves the level where it was.
-
-:material-checkbox-blank-outline: **Checkpoint:** compare the `level` field of the `CORP_ACTION`
-record to the `INDEX` reading you took just before applying the split: the
-absolute difference should be at most a few cents (rounding only), never a
-~50% jump. `CORP_ACTION` record confirmed written to history, and AAPL
-re-quoted at its post-split price.
+:material-checkbox-blank-outline: **Checkpoint:** the `level` in the `CORP_ACTION` record matches
+the `INDEX` reading you took before the buy-back to within a few cents, and
+`new_divisor` is below `old_divisor`.
 
  
 
-## Exercise 6: Apply a cash dividend
+## Exercise 6: Why there is no split or dividend in 1.0.0
 
-Apply a $2.50 cash dividend for MSFT: same `pm-index-admin-cli` mechanism
-as Exercise 5, no gateway command:
+This exercise is on paper: EduMatcher 1.0.0 has no command for it, and
+working out why is the point.
 
-```
-[TRADER01]> INDEX        (before)
-```
+Take two constituents of equal size, A and B, each 100 shares at 10.00. The
+aggregate cap is 2 000. With a divisor of 2 the level is 1 000.
 
-```bash
-pm-index-admin-cli --id OPS01 dividend \
-  --index EDU100 --sym MSFT --amount 2.50
-```
+1. A splits 2:1. In the index, A becomes 200 shares at 5.00. What is the
+   aggregate cap now, and does the divisor need to change to keep the level
+   at 1 000?
+2. The market has *not* split: the next trade in A prints at 10.00, as
+   before. `pm-index` takes every trade's price as A's price. What is A's
+   cap after that trade, and what is the level?
+3. What has to happen in the market for the level to stay at 1 000 after
+   the next trade?
 
-```
-[TRADER01]> INDEX        (after)
-```
+??? success "Answers"
+    1. 200 × 5.00 + 100 × 10.00 = 2 000. The cap is unchanged, so the
+       divisor stays at 2 and the level at 1 000.
+    2. 200 × 10.00 + 100 × 10.00 = 3 000, so the level jumps to 1 500, a
+       50 % move from an event that destroyed or created no value.
+    3. The market must trade A at 5.00 from then on: every resting order
+       re-entered at the new price, the reference price and the price
+       limits moved, the market makers re-anchored. A cash dividend is the
+       same, with the price lowered by the amount paid instead of divided.
 
-A cash dividend reduces the effective price by the dividend amount. The divisor
-is adjusted to compensate so the index level is preserved.
+An index-only split is therefore undone by the next trade, which is why
+`pm-index-admin-cli` has no `split` or `dividend` subcommand in 1.0.0.
+EduMatcher 1.1.0 adds an exchange-wide corporate action: the engine adjusts
+the symbol's prices between two sessions and drives `pm-index` with it.
+See [Market Index → Corporate actions](../operator-market/part-2-measure-and-close/070-market-index.md#corporate-actions).
 
-:material-checkbox-blank-outline: **Checkpoint:** index level preserved across dividend adjustment.
-
-!!! note "Under the hood: `ExchangeCommandClient`"
-    `pm-index-admin-cli` is a thin wrapper over the same
-    `ExchangeCommandClient` class `pm-admin-cli` uses internally. If you ever
-    need to script a corporate action directly (e.g. from a test harness),
-    the equivalent code is:
-
-    ```python
-    from edumatcher.commands import ExchangeCommandClient
-
-    client = ExchangeCommandClient("OPS01")
-    result = client.index_corp_action(
-        "EDU100", "CASH_DIVIDEND", "MSFT",
-        dividend_per_share=2.50,
-    )
-    print("CORP_ACTION result:", result)
-    client.close()
-    ```
-
-    Note `pm-index`'s PULL socket has no `connect()`/auth handshake, unlike
-    the engine socket `pm-admin-cli` talks to.
+:material-checkbox-blank-outline: **Checkpoint:** you can explain why answer 2 is 1 500 and what
+answer 3 requires of the market.
 
  
 
@@ -501,7 +481,7 @@ pm-index-cli --config engine_config.yaml events --index EDU100
 ```
 
 This shows `INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, and `DELIST` records.
-You should see the split, dividend, add, and delist from earlier exercises.
+You should see the buy-back, add, and delist from earlier exercises.
 
 Filter to only corporate actions:
 
@@ -701,9 +681,7 @@ day. Exact timestamp bounds on the history request are inclusive.
 | Re-initialise from scratch | `pm-index --reset` |
 | Live level query | `INDEX` (any gateway) |
 | Structural/audit history query (gateway) | `INDEX\|HISTORY`, `INDEX\|HISTORY\|FROM=…\|TO=…`: INIT/CORP_ACTION/ADD_CONSTITUENT/DELIST only |
-| Stock split (no gateway command: use `pm-index-admin-cli`) | `pm-index-admin-cli --id ID split --index IDX --sym SYM --ratio N:M` |
-| Cash dividend | `pm-index-admin-cli --id ID dividend --index IDX --sym SYM --amount …` |
-| Shares issuance / buy-back | `pm-index-admin-cli --id ID shares --index IDX --sym SYM --new-shares …` (or `--delta …`) |
+| Shares issuance / buy-back (no gateway command: use `pm-index-admin-cli`) | `pm-index-admin-cli --id ID shares --index IDX --sym SYM --new-shares …` (or `--delta …`) |
 | Add constituent | `pm-index-admin-cli --id ID add --index IDX --sym SYM --shares … --price …` |
 | Remove constituent | `pm-index-admin-cli --id ID delist --index IDX --sym SYM` |
 | List configured indices | `pm-index-cli --config … indices` |
@@ -718,11 +696,9 @@ day. Exact timestamp bounds on the history request are inclusive.
 
 ## Reflection
 
-Why does a stock split leave the index divisor roughly unchanged while a
-cash dividend or shares issuance actually changes it? What would happen to
-the index's continuity (its "don't jump on non-economic events" property) if
-the divisor were recalculated the same way for all four corporate action
-types?
+Why does a share buy-back change the index divisor, while a stock split
+applied to the whole market leaves it unchanged? And why can an index alone
+not apply a split, however carefully it adjusts its divisor?
 
 ## See Also
 

@@ -291,7 +291,7 @@ must be run from `~/.edumatcher`, where rule 4 finds `./data`.
 | **pm-audit-cli**  | `pm-audit-cli <command> [options]` | Read-only query interface for the audit log files       | Optional              |
 | **pm-audit-replay** | `pm-audit-replay [options] <command>` | Read-only reconstruction of the audit trail into causal episodes and stories | Optional |
 | **pm-index-cli**  | `pm-index-cli <command> [options]` | Read-only query interface for index history JSONL files | Optional              |
-| **pm-index-admin-cli** | `pm-index-admin-cli --id <GW_ID> <command> [options]` | One-shot CLI for index corporate actions and constituent changes | Optional              |
+| **pm-index-admin-cli** | `pm-index-admin-cli --id <GW_ID> <command> [options]` | One-shot CLI for index share changes and constituent changes | Optional              |
 | **pm-log-cli**   | `pm-log-cli <command> [options]`  | Read-only query/troubleshooting interface for `log.db` (includes `diagnose`, `prune`) | Optional |
 | **pm-calf-spy**  | `pm-calf-spy [--channels CH] [--symbols SYM] [--ping-interval SEC] [--format human\|json]` | Read-only CALF protocol spy: connects to `pm-md-gwy` and prints every line it sends | Optional |
 | **pm-ralf-spy**  | `pm-ralf-spy --role ROLE [--channels CH] [--symbols SYM] [--ping-interval SEC] [--format human\|json]` | Read-only RALF protocol spy: connects to `pm-ralf-gwy` and prints every line it sends | Optional |
@@ -3106,7 +3106,7 @@ None. `pm-index` is a long-running background process after startup.
 | Topic                      | Purpose                                                                                                          |
 |----------------------------|---------------------------------------------------------------------------------------------------------------------|
 | `index.history_request`    | Returns structural/audit records (`INIT`, `CORP_ACTION`, `ADD_CONSTITUENT`, `DELIST`) from the JSONL history file, not level/EOD data, which lives in pm-stats |
-| `index.corp_action`        | Applies a stock split, cash dividend, or shares-issuance adjustment                                              |
+| `index.corp_action`        | Applies a shares-issuance adjustment; a stock split or cash dividend from the exchange-wide corporate action (1.1.0) |
 | `index.constituent_change` | Adds or removes a constituent symbol from an index basket                                                        |
 
 **Messages published** (PUB :5558):
@@ -3839,9 +3839,10 @@ including CSV export and Python plotting.
 
 ## pm-index-admin-cli: Index Corporate Action / Constituent Change CLI
 
-One-shot CLI for applying corporate actions (splits, cash dividends, share
-issuances and buy-backs) and constituent changes (add/delist) to a running
-`pm-index` process. Unlike `pm-index-cli` above, this tool is a **write**
+One-shot CLI for applying share issuances and buy-backs and constituent
+changes (add/delist) to a running `pm-index` process. It has no `split` or
+`dividend`: an index-only adjustment is undone by the symbol's next trade,
+and 1.1.0 adds an exchange-wide corporate action instead. Unlike `pm-index-cli` above, this tool is a **write**
 tool and talks directly to `pm-index`'s live PUSH/PULL socket pair: it does
 not read JSONL files and does not require `--config`.
 
@@ -3870,8 +3871,6 @@ None (one-shot; runs a single subcommand and exits).
 
 | Subcommand | Purpose |
 |---|---|
-| `split` | Apply a stock split or reverse split |
-| `dividend` | Apply a cash dividend adjustment |
 | `shares` | Set shares outstanding: covers both issuances and buy-backs |
 | `add` | Add a new constituent |
 | `delist` | Remove a constituent |
@@ -3881,19 +3880,17 @@ None (one-shot; runs a single subcommand and exits).
 
 | Subcommand | Arguments | Notes |
 |---|---|---|
-| `split` | `--sym SYMBOL`, `--ratio N:M` | `4:1` is a 4-for-1 split, `1:10` a 1-for-10 reverse split |
-| `dividend` | `--sym SYMBOL`, `--amount AMOUNT` | Dividend per share in price units; must be > 0 |
-| `shares` | `--sym SYMBOL`, and either `--new-shares N` or `--delta N` | `--new-shares` is the new absolute total; `--delta` is a signed change to the last known count (negative for a buy-back), resolved via `history` and shown in the prompt |
+| `shares` | `--sym SYMBOL`, and either `--new-shares N` or `--delta N` | `--new-shares` is the new absolute total; `--delta` is a signed change (negative for a buy-back) that `pm-index` applies to its live count |
 | `add` | `--sym SYMBOL`, `--shares N`, `--price PRICE` | Initial shares outstanding and reference price; both must be > 0 |
 | `delist` | `--sym SYMBOL` | |
 | `history` | `--from UNIX_TS`, `--to UNIX_TS`, `--types T,T,...`, `--limit N` | Defaults: last 24 h, all types (`INIT`, `CORP_ACTION`, `DELIST`, `ADD_CONSTITUENT`), 50 rows |
 
-Every mutating subcommand (`split`, `dividend`, `shares`, `add`, `delist`)
-prints the action and prompts `Continue? [y/N]` before sending, unless
-`-y`/`--yes` is given. `pm-index` has no dedicated buy-back action type: the
-`shares` subcommand's `--delta` flag models a buy-back as a negative delta
-against the constituent's last known share count, resolved via `history`
-before sending an absolute `SHARES_ISSUANCE` value.
+Every mutating subcommand (`shares`, `add`, `delist`) prints the action and
+prompts `Continue? [y/N]` before sending, unless `-y`/`--yes` is given.
+`pm-index` has no dedicated buy-back action type: the `shares` subcommand's
+`--delta` sends a `SHARES_ISSUANCE` with a signed `shares_delta`, which
+`pm-index` applies to the share count it holds; the reply reports the
+resulting count.
 
 This tool has no `connect()`/authentication step, unlike `pm-admin-cli`:
 `pm-index`'s PULL socket accepts any non-empty `gateway_id`, using it only as

@@ -4961,10 +4961,8 @@ complete -o bashdefault -F _shtab_pm_index pm-index
 #    source ~/.local/share/bash_completion/pm-index-admin-cli
 # See also: https://github.com/scop/bash-completion/blob/main/doc/configuration.md
 
-_shtab_pm_index_admin_cli_subparsers=(split dividend shares add delist history)
+_shtab_pm_index_admin_cli_subparsers=(shares add delist history)
 
-_shtab_pm_index_admin_cli_split_option_strings=(-h --help --index --sym --ratio)
-_shtab_pm_index_admin_cli_dividend_option_strings=(-h --help --index --sym --amount)
 _shtab_pm_index_admin_cli_shares_option_strings=(-h --help --index --sym --new-shares --delta)
 _shtab_pm_index_admin_cli_add_option_strings=(-h --help --index --sym --shares --price)
 _shtab_pm_index_admin_cli_delist_option_strings=(-h --help --index --sym)
@@ -4973,13 +4971,9 @@ _shtab_pm_index_admin_cli_option_strings=(-h --help --version --id --push --sub 
 
 
 
-_shtab_pm_index_admin_cli_pos_0_choices=(split dividend shares add delist history)
+_shtab_pm_index_admin_cli_pos_0_choices=(shares add delist history)
 _shtab_pm_index_admin_cli___format_choices=(table json)
 
-_shtab_pm_index_admin_cli_split__h_nargs=0
-_shtab_pm_index_admin_cli_split___help_nargs=0
-_shtab_pm_index_admin_cli_dividend__h_nargs=0
-_shtab_pm_index_admin_cli_dividend___help_nargs=0
 _shtab_pm_index_admin_cli_shares__h_nargs=0
 _shtab_pm_index_admin_cli_shares___help_nargs=0
 _shtab_pm_index_admin_cli_add__h_nargs=0

@@ -3037,10 +3037,8 @@ _shtab_pm_index_admin_cli_commands() {
   local _commands=(
     add:'Add a new constituent'
     delist:'Remove a constituent'
-    dividend:'Apply a cash dividend adjustment'
     history:'Show recent structural/corp-action history for an index'
     shares:'Set shares outstanding (covers both issuances and buy-backs)'
-    split:'Apply a stock split (or reverse split)'
   )
   _describe 'pm-index-admin-cli commands' _commands
 }
@@ -3080,16 +3078,6 @@ _shtab_pm_index_admin_cli_delist_options=(
 # guard to ensure default positional specs are added only once per session
 _shtab_pm_index_admin_cli_delist_defaults_added=0
 
-_shtab_pm_index_admin_cli_dividend_options=(
-  "(- : *)"{-h,--help}"[show this help message and exit]"
-  "--index[Index ID]:INDEX_ID:"
-  "--sym[Constituent symbol]:SYMBOL:"
-  "--amount[Dividend per share, in price units. Must be \> 0.]:AMOUNT:"
-)
-
-# guard to ensure default positional specs are added only once per session
-_shtab_pm_index_admin_cli_dividend_defaults_added=0
-
 _shtab_pm_index_admin_cli_history_options=(
   "(- : *)"{-h,--help}"[show this help message and exit]"
   "--index[Index ID]:INDEX_ID:"
@@ -3113,16 +3101,6 @@ _shtab_pm_index_admin_cli_shares_options=(
 # guard to ensure default positional specs are added only once per session
 _shtab_pm_index_admin_cli_shares_defaults_added=0
 
-_shtab_pm_index_admin_cli_split_options=(
-  "(- : *)"{-h,--help}"[show this help message and exit]"
-  "--index[Index ID]:INDEX_ID:"
-  "--sym[Constituent symbol]:SYMBOL:"
-  "--ratio[Split ratio, e.g. 4\:1 for a 4-for-1 split, 1\:10 for a 1-for-10 reverse split]:N:M:"
-)
-
-# guard to ensure default positional specs are added only once per session
-_shtab_pm_index_admin_cli_split_defaults_added=0
-
 
 _shtab_pm_index_admin_cli() {
   local context state line curcontext="$curcontext" one_or_more='(*)' remainder='(-)*:' default='*::: :->pm-index-admin-cli'
@@ -3144,10 +3122,8 @@ _shtab_pm_index_admin_cli() {
       case $line[1] in
         add) _arguments -C -s $_shtab_pm_index_admin_cli_add_options ;;
         delist) _arguments -C -s $_shtab_pm_index_admin_cli_delist_options ;;
-        dividend) _arguments -C -s $_shtab_pm_index_admin_cli_dividend_options ;;
         history) _arguments -C -s $_shtab_pm_index_admin_cli_history_options ;;
         shares) _arguments -C -s $_shtab_pm_index_admin_cli_shares_options ;;
-        split) _arguments -C -s $_shtab_pm_index_admin_cli_split_options ;;
       esac
   esac
 }

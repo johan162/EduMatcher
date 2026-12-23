@@ -2,7 +2,7 @@ Version: 0.1.0
 
 Date: 2026-12-23
 
-Status: Design, decisions open (Release workplan WP-REL33 part 1)
+Status: Design decided 2026-12-23 (Johan: Q0 to Q13 as recommended); Q0, Q11 to Q13 in 1.0.0 (WP-REL34, WP-REL35), the rest in 1.1.0
 
 # EduMatcher: exchange-side corporate actions
 
@@ -278,3 +278,26 @@ record. A corporate action (from 1.1) can change it without a fill, and a
 client should take the reported position as authoritative.
 
 **Recommendation:** yes, text only.
+
+## 7. Relation to the 2026-06-14 design
+
+`EduMatcher-Engine-Corp-Actions.md` designed the engine side first. This
+document supersedes it and keeps its engine plan:
+- the purge extracted from `_handle_cancel_symbol` into one function both
+  call, and a book proved empty by enumeration (its Phase 2, risk R3);
+- cancel, not adjust (its §2.1, the reasons of Q4 here);
+- raw history with adjustment factors kept for ever (its §2.2), with its
+  open question 4 answered: `corporate_actions` rows are exempt from
+  pm-stats retention (CA4);
+- its capstone test, merged into §4's acceptance test for CA1 to CA4;
+- its user-guide outline, for CA7.
+
+It differs where 1.0's interfaces have since settled:
+
+| Point | 2026-06-14 | Here | Why |
+|---|---|---|---|
+| CLI | A new `pm-exchange-admin-cli` | `pm-admin-cli corporate-action` | The engine's admin commands live in `pm-admin-cli` |
+| Topics | `risk.corp_action`, `corp.action.{SYMBOL}` | `system.corporate_action`, `corporate_action.applied` | Named in CA1 against `spec/messages`; only the cancel reason is a 1.0 contract, and the bus spec already lets it grow |
+| Session | `PRE_OPEN` or `CLOSED`, `--force` halts mid-session | `CLOSED` only, no `--force` (Q3) | One path; an operator who wants a teaching demo closes the session first |
+| Index CLI | Deprecated, kept one release | `split` and `dividend` removed in 1.0.0 (Q0) | Removal is free only before 1.0.0 |
+| Not covered there | | Clearing positions and cash (Q6), the simulation (Q9), forensics and replay (Q10), the protocol rules (Q11–Q13) | |

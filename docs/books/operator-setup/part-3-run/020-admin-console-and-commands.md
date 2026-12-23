@@ -865,7 +865,7 @@ The `events` subcommand accepts:
 pm-index-cli --config engine_config.yaml events --days 30
 ```
 
-**Only stock-split/dividend/issuance events, all time:**
+**Only corporate-action records (share issuances, and splits and dividends from 1.1.0), all time:**
 
 ```bash
 pm-index-cli --config engine_config.yaml events --type CORP_ACTION --index EDU100
@@ -1046,9 +1046,11 @@ plt.savefig("edu100_history.png", dpi=150)
 
 ## `pm-index-admin-cli`: Index Corporate Action / Constituent Change CLI
 
-`pm-index-admin-cli` is a one-shot command-line tool for applying corporate
-actions (splits, cash dividends, share issuance/buy-backs) and constituent
-changes (add/delist) to a running `pm-index` process. It talks directly to
+`pm-index-admin-cli` is a one-shot command-line tool for applying share
+issuances and buy-backs and constituent changes (add/delist) to a running
+`pm-index` process. It has no `split` or `dividend`: an index-only
+adjustment is undone by the symbol's next trade, and 1.1.0 adds an
+exchange-wide corporate action instead. It talks directly to
 `pm-index`'s PUSH/SUB sockets (default `tcp://127.0.0.1:5559` /
 `tcp://127.0.0.1:5558`): no `pm-engine` connection or `connect()`/auth
 handshake is involved, since `pm-index`'s socket has no authentication.
@@ -1061,20 +1063,18 @@ pm-index-admin-cli --id OPS01 COMMAND [options]
 
 | Subcommand | Purpose                                                        |
 |------------|-----------------------------------------------------------------|
-| `split`    | Apply a stock split (`--index`, `--sym`, `--ratio N:M`)          |
-| `dividend` | Apply a cash dividend (`--index`, `--sym`, `--amount`)           |
 | `shares`   | Set shares outstanding: issuance or buy-back (`--index`, `--sym`, then `--new-shares` or `--delta`) |
 | `add`      | Add a constituent (`--index`, `--sym`, `--shares`, `--price`)    |
 | `delist`   | Remove a constituent (`--index`, `--sym`)                        |
 | `history`  | Show recent structural/corp-action history for an index          |
 
-Every mutating subcommand (`split`, `dividend`, `shares`, `add`, `delist`)
+Every mutating subcommand (`shares`, `add`, `delist`)
 takes `--index` and `--sym`; `history` takes `--index` but no `--sym` (it has
 its own `--from`/`--to`/`--types`/`--limit`). The global options below (`--id`, `--format`, `--dry-run`, `--yes`, `--push`, `--sub`, `--timeout`) belong to `pm-index-admin-cli` itself and must be given **before** the
 subcommand name:
 
 ```bash
-pm-index-admin-cli --id OPS01 --yes split --index EDU100 --sym AAPL --ratio 2:1
+pm-index-admin-cli --id OPS01 --yes shares --index EDU100 --sym AAPL --delta -200000000
 ```
 
 ### Global options

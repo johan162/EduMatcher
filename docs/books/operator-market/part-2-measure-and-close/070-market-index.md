@@ -9,7 +9,8 @@
     - How to start `pm-index` and which CLI options are available
     - How to configure one or more indices in the engine config (`engine_config.yaml`)
     - How cap-weighted index calculation and divisor normalisation work
-    - How to apply corporate actions without disrupting the index level
+    - How share changes keep the index level, and why 1.0.0 has no split or
+      dividend
     - How to query the current index value, structural/audit records, and
       level/EOD time-series history
     - Where state and history files are stored and how recovery works
@@ -335,18 +336,16 @@ $$
 
 | Action | `action` value | Required parameters | Effect |
 |---|---|---|---|
-| Stock split | `SPLIT` | `ratio_numerator`, `ratio_denominator` | Increases shares, reduces price by the same factor; divisor corrected for integer-rounding drift |
-| Cash dividend | `CASH_DIVIDEND` | `dividend_per_share` | Reduces price by the dividend amount; divisor adjusted to preserve index level |
+| Stock split | `SPLIT` | `ratio_numerator`, `ratio_denominator` | Increases shares, reduces price by the same factor; divisor corrected for integer-rounding drift. Sent by the exchange-wide corporate action from 1.1.0 (see below) |
+| Cash dividend | `CASH_DIVIDEND` | `dividend_per_share` | Reduces price by the dividend amount; divisor adjusted to preserve index level. Sent by the exchange-wide corporate action from 1.1.0 |
 | Shares issuance | `SHARES_ISSUANCE` | exactly one of `new_shares_outstanding`, `shares_delta` | Sets the total share count outright, or changes the current count by a signed delta (negative for a buy-back); divisor rescaled to preserve index level. The acknowledgement reports the resulting count |
 
 ### Applying corporate actions
 
-Use [`pm-index-admin-cli`](080-index-administration.md) to apply corporate actions
-to a running `pm-index` process:
+Use [`pm-index-admin-cli`](080-index-administration.md) to apply a share
+issuance or buy-back to a running `pm-index` process:
 
 ```bash
-pm-index-admin-cli --id OPS01 split    --index EDU100 --sym AAPL --ratio 2:1
-pm-index-admin-cli --id OPS01 dividend --index EDU100 --sym MSFT --amount 2.50
 pm-index-admin-cli --id OPS01 shares   --index EDU100 --sym TSLA --new-shares 3500000000
 pm-index-admin-cli --id OPS01 shares   --index EDU100 --sym TSLA --delta -200000000   # buy-back
 ```
@@ -359,18 +358,18 @@ index value live, and writes a `CORP_ACTION` record to the structural/audit
 history file. See [Index Administration (`pm-index-admin-cli`)](080-index-administration.md) for the full
 subcommand reference, `--dry-run` output, and exit codes.
 
-!!! important "Apply corporate actions before the market opens"
-    A split or dividend lowers the constituent's price *in the index* and
-    adjusts the divisor so the level does not move. Nothing in EduMatcher
-    lowers the price in the market: the engine, the market makers and
-    `pm-market-sim` keep trading the symbol where it was. The next trade at
-    the unchanged price therefore replaces the adjusted price and moves the
+!!! important "No split or dividend in 1.0.0"
+    A split or dividend lowers the constituent's price, and the market has
+    to trade at the lowered price too. In 1.0.0 nothing lowers the price in
+    the market: the engine, the market makers and `pm-market-sim` keep
+    trading the symbol where it was. An adjustment made in the index alone
+    is replaced by the next trade at the unchanged price, which moves the
     index: after a 2:1 split of one of two equal constituents, a level of
-    1000 becomes 1500. Apply a split or dividend only when the symbol will
-    trade at the adjusted price from then on (for a simulation, change its
-    reference price or the bots' anchor to match), ideally during
-    `PRE_OPEN`. A shares issuance or a constituent change has no such
-    effect.
+    1000 becomes 1500. So `pm-index-admin-cli` has no `split` or `dividend`
+    subcommand. EduMatcher 1.1.0 adds an exchange-wide corporate action: the
+    engine adjusts the symbol's prices between two sessions and sends
+    `pm-index` the `SPLIT` or `CASH_DIVIDEND` above. A share issuance or a
+    constituent change has no such effect and works now.
 
 !!! note "Under the hood: `ExchangeCommandClient`"
     `pm-index-admin-cli` is a thin wrapper over the `ExchangeCommandClient`
@@ -383,14 +382,6 @@ subcommand reference, `--dry-run` output, and exit codes.
 
     client = ExchangeCommandClient("GW_ADMIN")
 
-    client.index_corp_action(
-        "EDU100", "SPLIT", "AAPL",
-        ratio_numerator=2, ratio_denominator=1,
-    )
-    client.index_corp_action(
-        "EDU100", "CASH_DIVIDEND", "MSFT",
-        dividend_per_share=2.50,
-    )
     client.index_corp_action(
         "EDU100", "SHARES_ISSUANCE", "TSLA",
         new_shares_outstanding=3500000000,
@@ -821,7 +812,7 @@ indices:
    reconnect if the order is reversed but may miss the first few trades.
 4. Use `--reset` only when deliberately changing the constituent list or
    `base_value`. This discards the divisor history for all indices.
-5. Apply corporate actions during `PRE_OPEN` to avoid mid-session index jumps,
+5. Apply share changes during `PRE_OPEN` to avoid mid-session index jumps,
    using [`pm-index-admin-cli`](080-index-administration.md).
 6. Check `data/indexes/<ID>_state.json` after a crash to confirm the divisor
    was persisted. If the file is missing or truncated, use `--reset`.

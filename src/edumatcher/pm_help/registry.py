@@ -1353,7 +1353,7 @@ _INDEX: tuple[CommandInfo, ...] = (
         name="pm-index-admin-cli",
         category="Index",
         title="Index Corporate Action / Constituent Change CLI",
-        summary="One-shot write tool for splits, dividends, share changes, and constituent add/delist.",
+        summary="One-shot write tool for share changes and constituent add/delist.",
         synopsis=(
             "pm-index-admin-cli --id <GW_ID> [--push ADDR] [--sub ADDR] [--timeout MS]",
             "                    [--dry-run] [-y] [--format table|json] COMMAND [options]",
@@ -1382,8 +1382,6 @@ _INDEX: tuple[CommandInfo, ...] = (
             Option("--format table|json", "table", "Output format"),
         ),
         subcommands=(
-            Subcommand("split", purpose="Apply a stock split or reverse split"),
-            Subcommand("dividend", purpose="Apply a cash dividend adjustment"),
             Subcommand(
                 "shares",
                 purpose="Set shares outstanding -- covers issuances and buy-backs",

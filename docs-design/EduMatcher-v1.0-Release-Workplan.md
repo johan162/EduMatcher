@@ -85,8 +85,8 @@ and WP-REL12.
 | 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3; planned §16, analysed §17: 53 + 6 INFO, every §16 criterion met; R-D28–R-D30 open) | As §13/§14 | ☑ 2026-12-23 |
 | 31 | WP-REL31 | R-D28/R-D29: For-Later rows L052, L053, text only (§17.4) | Rows and sections written | ☑ 2026-12-23 |
 | 32 | WP-REL32 | L049: an explicit `EDUMATCHER_DATA_DIR` is never replaced by `./data` (§18) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
-| 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0; implementation in 1.1.0 (§18, R-D31 (b)) | Design doc decided; then the WPs it names | ◐ design written 2026-12-23, Q0–Q13 open |
-| 34 | WP-REL34 | After Q0 (c): `pm-index-admin-cli split` and `dividend` removed (§18.1) | Test-first; full suite; `make _check`; docs | ☐ |
+| 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0; implementation in 1.1.0 (§18, R-D31 (b)) | Design doc decided; then the WPs it names | ☑ 2026-12-23 part 1 (design decided: Q0–Q13 as recommended); part 2 in 1.1.0 |
+| 34 | WP-REL34 | After Q0 (c): `pm-index-admin-cli split` and `dividend` removed (§18.1) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
 | 35 | WP-REL35 | After Q11–Q13: forward-compatibility rules in ALF, CALF, RALF, drop copy and BALF; our clients tested against them; positions that change without a fill (§18.1) | Tests; full suite; docs | ☐ |
 | 36 | WP-REL36 | A final soak on the new tag commit, as §16 (§18.1) | As §16 | ☐ |
 
@@ -2054,10 +2054,11 @@ or a student is most likely to meet in 1.0.0:
   24.5 % away from its reference before an L3 halt. Such a print no
   longer becomes the next day's reference. A check before each fill is
   planned for 1.x.
-- **Corporate actions exist only in the index.** A split or dividend from
-  `pm-index-admin-cli` adjusts the index; the engine and the bots keep
-  trading the symbol at the old price. Apply it only when the symbol will
-  trade at the adjusted price, ideally in `PRE_OPEN`.
+- **No stock split or cash dividend.** `pm-index-admin-cli` applies share
+  issuances, buy-backs and constituent changes only; its `split` and
+  `dividend` subcommands are gone, because an index-only adjustment was
+  undone by the symbol's next trade. An exchange-wide corporate action is
+  planned for 1.1.0.
 - **A symbol needs a reference price for its static collar.** A symbol
   configured without one, and with no previous run, has no static collar
   until the next engine start. Give every symbol a reference price.
@@ -2497,3 +2498,54 @@ New work packages, each after its decision:
 | 36 | WP-REL36 | The final soak on the commit to be tagged (WP-REL32, 34 and 35 change it), plan and criteria as §16 | As §16 |
 
 Then WP-REL12 (docs/PDF build, Quick Start on TestPyPI, 1.0.0).
+
+Decided 2026-12-23 (Johan): **Q0 to Q13 as recommended** ("as
+recommended, do rel34").
+
+**WP-REL34 outcome (2026-12-23).**
+- **The code.** `pm-index-admin-cli` has no `split` or `dividend`
+  subcommand any more. Removed with them: `_cmd_split`, `_cmd_dividend`,
+  `_parse_ratio`, the `_SPLIT` and `_CASH_DIVIDEND` constants and the two
+  `--help` examples. pm-index and the `index.corp_action` message keep
+  both actions for the engine in 1.1.0, so a script calling
+  `ExchangeCommandClient.index_corp_action` can still send them; the
+  known limitation covers that.
+- **The tests.**
+  - `test_split_and_dividend_are_not_commands` (both subcommands exit 2
+    with "invalid choice") and the help test (lists neither) failed first,
+    then passed.
+  - The split, dividend and ratio tests are gone.
+  - Four tests that used `split` only to exercise a timeout, an unknown
+    index and `main()`'s exit codes now use `delist`.
+- **pm-help and completion.** The pm-help entry has no `split` or
+  `dividend`; the shell completion was regenerated.
+- **The books.**
+  - **Index Administration:** a note on why there is no split or dividend.
+    The examples now use `shares` and `delist`. The `--dry-run` example
+    puts the flag before the subcommand; the old one put it after, which
+    never parsed.
+  - **Market Index:** the "Apply corporate actions" box became "No split or
+    dividend in 1.0.0", and the action table says the engine sends `SPLIT`
+    and `CASH_DIVIDEND` from 1.1.0.
+  - **The admin console chapter and the reference manual.** The reference
+    manual's `--delta` text also said the CLI resolves the delta through
+    `history` and sends an absolute count. That was wrong: it sends
+    `shares_delta`, and pm-index applies it (C6). Fixed in the same
+    paragraph.
+  - **The training guide's index chapter.** Exercise 5 is now a share
+    buy-back (the divisor falls with the cap and the level holds).
+    Exercise 6 is a paper exercise, with answers, on why an index-only
+    split is undone by the next trade. The numbers of Exercises 7 to 10 are
+    unchanged.
+  - **Known limitations and the §15.4 CHANGELOG draft:** "no stock split or
+    cash dividend in 1.0.0; planned for 1.1.0".
+- **The older design.** `EduMatcher-Engine-Corp-Actions.md` (2026-06-14),
+  found during this WP, is marked superseded. §7 of the new design records
+  what it keeps from it and where it differs.
+- **For the 1.0.0 CHANGELOG** (written at the bump): "Removed
+  `pm-index-admin-cli split` and `dividend` (an index-only adjustment was
+  undone by the next trade; exchange-wide corporate actions come in
+  1.1.0)."
+- **Verification.** `make _check` clean; full suite 17 872 passed, 3
+  skipped (the removed split, dividend and ratio tests account for the
+  drop from 17 888); `mkdocs build --strict` clean.

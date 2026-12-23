@@ -7,8 +7,8 @@
 
     - Why corporate actions and constituent changes need a dedicated CLI
       instead of a hand-written script
-    - The full set of subcommands: `split`, `dividend`, `shares`, `add`,
-      `delist`, `history`
+    - The full set of subcommands: `shares`, `add`, `delist`, `history`
+    - Why there is no `split` or `dividend` subcommand in 1.0.0
     - How `--dry-run`, confirmation prompts, and `--yes` work together to make
       mutations safe
     - How the `shares` subcommand models buy-backs using `--delta`
@@ -18,14 +18,19 @@
 
 ## What this tool is
 
-`pm-index-admin-cli` is a one-shot command-line tool for applying corporate
-actions (splits, cash dividends, share issuances and buy-backs) and
-constituent changes (add / delist) to a running `pm-index` process. It
-replaces the "write a short script" workaround described in
-[Market Index — Applying corporate actions](070-market-index.md#applying-corporate-actions):
-every action that script could perform is now a documented subcommand with
+`pm-index-admin-cli` is a one-shot command-line tool for changing a running
+`pm-index` process's constituents: share issuances and buy-backs, and
+constituents added or delisted. Each change is a documented subcommand with
 `--help` text, client-side validation, a confirmation prompt, and a
 `--dry-run` preview mode.
+
+!!! note "No `split` or `dividend` in 1.0.0"
+    A split or a cash dividend changes the price the market trades at, not
+    only the index. An index-only adjustment was undone by the symbol's next
+    trade, which moved the index by the split factor, so 1.0.0 has no
+    `split` or `dividend` subcommand. EduMatcher 1.1.0 adds an exchange-wide
+    corporate action that adjusts the market and drives `pm-index` with it.
+    See [Market Index — Corporate actions](070-market-index.md#corporate-actions).
 
 ```mermaid
 flowchart LR
@@ -47,7 +52,7 @@ client addition.
 
 [`pm-index-cli`](../../operator-setup/part-3-run/020-admin-console-and-commands.md) already exists as a **read-only** query
 tool over `pm-index`'s history/state JSONL files: it never touches the live
-ZMQ bus. Corporate actions are a live, mutating operation against a running
+ZMQ bus. Constituent changes are a live, mutating operation against a running
 process, which is a different responsibility, so it lives in a separate
 binary rather than a write mode bolted onto `pm-index-cli`. This mirrors the
 existing split between `pm-admin`/`pm-admin-cli` (mutating engine commands)
@@ -76,7 +81,7 @@ Practically, this means `--id` on `pm-index-admin-cli` is a free-text label,
 not a credential: any non-empty value is accepted by `pm-index`, though
 using a real gateway ID makes acks easier to correlate in logs. Any process
 that can reach `tcp://127.0.0.1:5559` (localhost-only by default) can already
-apply corporate actions, whether through this CLI or a hand-written script;
+change constituents, whether through this CLI or a hand-written script;
 this tool does not change that exposure. The confirmation-prompt-by-default
 behaviour described below is a safeguard against accidental or scripted
 mistakes, not against malicious use: appropriate for a learning system
@@ -127,7 +132,7 @@ method and raises immediately instead of waiting out the full `--timeout`
 for an ack that will never arrive:
 
 ```bash
-$ pm-index-admin-cli --id OPS01 --yes split --index NOPE --sym AAPL --ratio 2:1
+$ pm-index-admin-cli --id OPS01 --yes delist --index NOPE --sym AAPL
 REJECTED  Unknown index_id 'NOPE'
 ```
 
@@ -135,7 +140,7 @@ REJECTED  Unknown index_id 'NOPE'
 consistent with every other rejection:
 
 ```bash
-$ pm-index-admin-cli --id OPS01 --format json --yes split --index NOPE --sym AAPL --ratio 2:1
+$ pm-index-admin-cli --id OPS01 --format json --yes delist --index NOPE --sym AAPL
 {
   "accepted": false,
   "reason": "Unknown index_id 'NOPE'",
@@ -157,7 +162,7 @@ A genuine unreachable-`pm-index` timeout (no reply of any kind) is
 unaffected and still produces the original timeout message:
 
 ```bash
-$ pm-index-admin-cli --id OPS01 --push tcp://127.0.0.1:59999 --yes split --index TECH10 --sym AAPL --ratio 4:1
+$ pm-index-admin-cli --id OPS01 --push tcp://127.0.0.1:59999 --yes shares --index TECH10 --sym AAPL --delta -800000000
 Timed out waiting for pm-index: No ack on 'index.corp_action_ack.OPS01' within 3000 ms
 Is pm-index running and reachable at tcp://127.0.0.1:59999?
 ```
@@ -173,7 +178,7 @@ again.
 
 ## Confirmation prompts and `--dry-run`
 
-Every mutating subcommand (`split`, `dividend`, `shares`, `add`, `delist`)
+Every mutating subcommand (`shares`, `add`, `delist`)
 prints a description of the action and asks `Continue? [y/N]` before sending
 anything. `-y`/`--yes` skips the prompt for scripted use. If stdin is not a
 TTY and `--yes` was not passed, the tool prints the prompt followed by
@@ -182,18 +187,18 @@ stderr and exits `1` rather than hanging: this matters for CI/cron use.
 
 `--dry-run` prints the exact outbound topic and JSON payload and exits `0`
 without sending the command or prompting (the payload carries no `command_id`;
-that is added only when a command is really sent). Use it to check a `--ratio`
-parse or the payload of a `shares` command before committing:
+that is added only when a command is really sent). It is a global option, so
+it goes before the subcommand. Use it to check the payload of a `shares`
+command before committing:
 
 ```bash
-$ pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1 --dry-run
+$ pm-index-admin-cli --id OPS01 --dry-run shares --index TECH10 --sym AAPL --delta -800000000
 DRY RUN — would send topic='index.corp_action'
 {
-  "action": "SPLIT",
+  "action": "SHARES_ISSUANCE",
   "gateway_id": "OPS01",
   "index_id": "TECH10",
-  "ratio_denominator": 1,
-  "ratio_numerator": 4,
+  "shares_delta": -800000000,
   "symbol": "AAPL"
 }
 ```
@@ -202,41 +207,6 @@ DRY RUN — would send topic='index.corp_action'
 
 
 ## Subcommand reference
-
-### `split`: Apply a stock split
-
-```bash
-pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1
-```
-
-| Flag | Required | Description |
-|---|---|---|
-| `--index` | Yes | Index ID |
-| `--sym` | Yes | Constituent symbol |
-| `--ratio` | Yes | `N:M` split ratio, e.g. `4:1` for a 4-for-1 split, `1:10` for a 1-for-10 reverse split. Both components must be positive integers: validated locally before anything is sent. |
-
-```bash
-$ pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1
-This will apply a SPLIT (4:1) to AAPL in index TECH10. Continue? [y/N] y
-SPLIT OK   TECH10  AAPL  ratio=4:1  new_level=8452.17  new_divisor=118.3352
-```
-
-### `dividend`: Apply a cash dividend
-
-```bash
-pm-index-admin-cli --id OPS01 dividend --index TECH10 --sym MSFT --amount 0.75
-```
-
-| Flag | Required | Description |
-|---|---|---|
-| `--index` | Yes | Index ID |
-| `--sym` | Yes | Constituent symbol |
-| `--amount` | Yes | Dividend per share, in price units. Must be `> 0` (checked locally; `pm-index` separately rejects if the resulting price would be non-positive). |
-
-```bash
-$ pm-index-admin-cli --id OPS01 --yes dividend --index TECH10 --sym MSFT --amount 500
-REJECTED  Dividend would make price non-positive
-```
 
 ### `shares`: Set shares outstanding (issuance or buy-back)
 
@@ -255,7 +225,7 @@ pm-index-admin-cli --id OPS01 shares --index TECH10 --sym AAPL --new-shares 1520
 takes either an absolute share count or a signed delta (see
 [Market Index — Supported corporate actions](070-market-index.md#supported-corporate-actions)).
 With `--delta`, `pm-index` applies the change to the share count it holds at
-that moment (after any split, rebalance or earlier issuance) and the reply
+that moment (after any rebalance or earlier issuance) and the reply
 reports the resulting count. A delta that would leave zero or fewer shares is
 rejected and changes nothing.
 
@@ -335,7 +305,7 @@ and needs no running process, `history` here round-trips through the live
 $ pm-index-admin-cli --id OPS01 history --index TECH10 --from 1784000000 --limit 3
   2026-07-15T09:00:00+00:00  ADD_CONSTITUENT NVDA     shares=2,470,000,000 price=118.5
   2026-07-18T09:00:00+00:00  CORP_ACTION     AAPL     SHARES_ISSUANCE shares=16000000000 -> level=8390.02
-  2026-07-19T08:55:02+00:00  CORP_ACTION     AAPL     SPLIT 4:1 -> level=8452.17
+  2026-07-19T08:55:02+00:00  CORP_ACTION     AAPL     SHARES_ISSUANCE shares=15200000000 -> level=8401.09
 ```
 
 The first column is the record's time in UTC, and records are listed oldest
@@ -358,14 +328,15 @@ floats). `--format json` prints the raw ack payload (or, for `history`, a JSON
 array of records) instead, for scripting:
 
 ```bash
-$ pm-index-admin-cli --id OPS01 --format json --yes split --index TECH10 --sym AAPL --ratio 4:1
+$ pm-index-admin-cli --id OPS01 --format json --yes shares --index TECH10 --sym AAPL --delta -800000000
 {
   "accepted": true,
   "command_id": "cmd-3f9a1c0b7d2e4a65b81e0c94d7a2f356",
-  "divisor": 118.3352,
+  "divisor": 118.1187,
   "index_id": "TECH10",
-  "level": 8452.17,
+  "level": 8401.09,
   "old_divisor": 118.3352,
+  "shares_outstanding": 15200000000,
   "reason": "",
   "ts_ns": 1784451302000000000
 }
@@ -374,18 +345,14 @@ $ pm-index-admin-cli --id OPS01 --format json --yes split --index TECH10 --sym A
 
 ## Typical operator workflow
 
-A full pre-market corporate-action sequence, applied before `PRE_OPEN` ends
-(see [Market Index — Apply corporate actions before the market opens](070-market-index.md#applying-corporate-actions)):
+A full pre-market sequence, applied before `PRE_OPEN` ends:
 
 ```bash
 # Preview first
-pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1 --dry-run
+pm-index-admin-cli --id OPS01 --dry-run shares --index TECH10 --sym AAPL --delta -800000000
 
-# Apply the split
-pm-index-admin-cli --id OPS01 split --index TECH10 --sym AAPL --ratio 4:1
-
-# Apply a cash dividend to a different constituent
-pm-index-admin-cli --id OPS01 dividend --index TECH10 --sym MSFT --amount 0.75
+# Apply the buy-back
+pm-index-admin-cli --id OPS01 shares --index TECH10 --sym AAPL --delta -800000000
 
 # Retire a delisted constituent
 pm-index-admin-cli --id OPS01 delist --index TECH10 --sym XYZ
@@ -405,13 +372,13 @@ exit code:
 #!/usr/bin/env bash
 set -e
 pm-index-admin-cli --id BATCH01 --yes shares --index TECH10 --sym AAPL --delta -800000000
-pm-index-admin-cli --id BATCH01 --yes dividend --index TECH10 --sym MSFT --amount 0.75
+pm-index-admin-cli --id BATCH01 --yes delist --index TECH10 --sym XYZ
 ```
 
 
 ## Further Reading
 
-- [Market Index](070-market-index.md): `pm-index` process, corporate-action
+- [Market Index](070-market-index.md): `pm-index` process, share-change
   semantics, divisor math, and the state/history file formats this tool
   writes to
 - [The Admin Console and Exchange Commands](../../operator-setup/part-3-run/020-admin-console-and-commands.md): `pm-admin-cli`, `ExchangeCommandClient`,
