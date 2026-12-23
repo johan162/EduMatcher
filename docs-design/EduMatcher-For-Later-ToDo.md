@@ -125,7 +125,7 @@ way.
 | L017 | 2026-11-13 | CLIs (`health -q`) | `health -q` exits `-1` (status 255) while the non-quiet path exits 1, in four CLIs | Low | Fixed (WP-FL16) |
 | L018 | 2026-11-13 | trader-gui (admin order detail) | A 404 from the order-audit endpoint shows "No audited events for this order." without the index's reach (`indexed_through`), so an order newer than the last index build looks unknown | Low | Fixed (WP-FL18) |
 | L019 | 2026-11-14 | pm-clearing (close snapshots) | `position_close_snapshot` is never pruned and keeps every flat position: one full position table per day in `clearing.db` and in every nightly backup | Low | Fixed (WP-FL14) |
-| L020 | 2026-11-14 | engine / market sim / bots (corporate actions) | A split or dividend is applied to the index only; nothing adjusts the market's price, so the next trade moves the index by the split factor | Medium | Open (interim contract documented, WP-FL20; design before 1.0.0 as Release workplan WP-REL33, §18) |
+| L020 | 2026-11-14 | engine / market sim / bots (corporate actions) | A split or dividend is applied to the index only; nothing adjusts the market's price, so the next trade moves the index by the split factor | Medium | Open (interim contract documented, WP-FL20; design and command surface before 1.0.0, implementation in 1.1.0: Release workplan WP-REL33, R-D31 (b)) |
 | L021 | 2026-11-14 | pm-engine (halts) | Halts are not persisted: an engine restart silently clears every circuit-breaker and operator halt, so a symbol an operator halted trades again after a restart, with no resume published | Medium | Fixed (WP-FL03) |
 | L022 | 2026-11-14 | pm-engine / subscribers (end of a run) | Trades lost just before an engine stop are undetectable downstream: the next run starts a new id sequence, and `system.eod` does not say which id the run ended at | Medium | Fixed (WP-FL04) |
 | L023 | 2026-11-14 | pm-clearing (repair) | No way to repair `clearing.db` once a feed gap is known: nothing rebuilds the ledger from the audit trail | Medium | Fixed (WP-FL05) |
@@ -157,6 +157,8 @@ way.
 | L049 | 2026-12-20 | data directory (`config._resolve_data_dir`, pm-config-deploy) | An explicit `EDUMATCHER_DATA_DIR` that does not exist yet is replaced by `./data` of the current directory, with only a stderr warning: `pm-config-deploy --example s300-sim` wrote its config into the checkout's `data/ref_data/` instead of the directory named | Medium | Fixed (Release workplan WP-REL32, 2026-12-23) |
 | L050 | 2026-12-22 | pm-engine (circuit breaker in matching) | The breaker checks each trade after the matching step, so a market order or stop cascade in a thin book prints the whole sweep before the halt: rel17's HMC printed 241.88, 17.8 % off, and that print became the day's last trade (X87; R-D18 (b), deferred). Second case in rel21: a buy-stop cascade took UNP from 153.55 to 184.77 before its L3 halt | Medium | Open (1.x) |
 | L051 | 2026-12-22 | pm-mm-bot (halts at start) | pm-mm-bot learns a halt only from `circuit_breaker.halt`, which the engine sends once at a restart; after an engine restart with an operator halt in force it quotes the halted symbol, and every quote is refused until the operator resumes it (Release workplan §15, WP-REL27) | Low | Open (1.x) |
+| L052 | 2026-12-23 | pm-engine and gateways (latency at the opens) | The engine queue p99 at the opens averaged 498 ms in rel17 and 453 ms in rel30, against 378–435 ms in the soaks before; CPU, capacity, load and engine stalls were ruled out, and the cause is not found (Release workplan §12.2, §17.3) | Low | Open (1.x) |
+| L053 | 2026-12-23 | WalCheckpointer (`stats.wal_frames_max`) | At one open of rel30 the stats `-wal` file held 42 833 frames while no gauge sample read more than 14 378; the gauge is a lower bound of what the WAL held, and the cause is not found (Release workplan §17.3) | Low | Open (1.x) |
 
 ## L001 — Topic literals in pm-sim-forensics
 
@@ -1291,7 +1293,7 @@ newest trade minted (`last_trade_id()`, one assignment per trade).
 `system.eod` and `system.session_status.{gateway_id}` gained `last_trade_id`
 (nullable; null for a run without trades), filled by the engine; the REST
 session-status example, the OpenAPI contract and the api-gwy layout test's
-engine double carry it too (those three fixed by Johan during the WP).
+engine double carry it too (those three fixed during the WP).
 
 - pm-clearing: `_handle_eod` compares the run's last id with the last one
   received (`_check_run_end`) and records a `GAP` with reason `end_of_run`
@@ -1319,7 +1321,7 @@ never sees that `system.eod`); the clearing-GUI chapter says so.
 Texts: the operator guide's clearing-GUI chapter (reasons `feed`, `restart`,
 `end_of_run`) and statistics chapter (`source` values), the `feed_gaps` DDL
 comment and the regenerated schema reference, the clearing ledger entry; the
-new pm-stats ERROR has a ledger entry (written by Johan).
+new pm-stats ERROR has a ledger entry.
 
 Tests: `tests/test_engine_run_end.py` (5; failed first on the missing API),
 `tests/test_clearing_restart_gap.py` (4 new; 3 failed first),
@@ -2188,3 +2190,63 @@ is affected.
 **Recommendation.** Ask `system.halt_status` at start, as pm-md-gwy and the
 AI traders do (`ai_trader/worker.py:220`), and pause each symbol it lists;
 a wired test with an operator halt restored at the engine's start.
+
+## L052: Why the opens' queue p99 varies between soaks
+
+**Found:** 2026-12-23, the rel30 soak (Release workplan §17.3, R-D28 (a)).
+
+**Finding.** The engine's `engine.queue_ms_p99` at the seven opens of a
+soak averaged:
+
+| Run | Mean (ms) | Range (ms) |
+|---|---|---|
+| wp24 | 430 | 221–775 |
+| wp25 | 427 | 247–617 |
+| wp27 | 378 | 265–534 |
+| rc2 | 406 | 226–536 |
+| rel14 | 435 | 293–569 |
+| rel17 | 498 | 307–644 |
+| rel21 | 418 | 292–552 |
+| rel30 | 453 | 204–782 |
+
+The per-open spread within a run (±100 ms or more) is wider than the
+differences between runs. §12.2 ruled out CPU (the engine's main thread
+peaks at 0.69–0.75 of a core in every run), the engine's capacity, the
+load (94–122 k messages in an opening minute) and engine stalls. The soak
+tools sample threads every 10 s and record nothing about time spent
+waiting on I/O or the GIL, so they cannot find the cause. The opens stay
+sub-second and nothing is lost.
+
+**Recommendation.** One soak with off-CPU sampling of pm-engine, pm-alf-gwy
+and pm-stats over the opening minutes (`perf sched` or `py-spy record
+--idle` for 60 s from each open), to see what the main threads wait on. A
+candidate by inspection only: the recorders' checkpoint threads copy WAL
+frames to the same disk during the burst.
+
+## L053: The WAL frame gauge can read less than the WAL held
+
+**Found:** 2026-12-23, the rel30 soak (Release workplan §17.3, R-D29 (a)).
+
+**Finding.** `WalCheckpointer.take_frames_max` (`wal_checkpointer.py`)
+reports the most frames a checkpoint pass found since the last sample. At
+00:52:15Z the stats `-wal` file was 176 471 992 bytes, which is
+32 + 42 833 × 4 120, or 42 833 frames. The gauge samples around it read
+144, 14 183, 10 529 and 8 424 frames, and none in that hour read more than
+14 378.
+
+A committed frame cannot be checkpointed without a pass that reports at
+least that many frames. Nor can the WAL start over, or be cut back by
+`journal_size_limit`, without such a pass. So either the file held frames
+that were never committed (a write transaction that spilled pages and
+rolled back), or another connection checkpointed `stats.db`. At the
+other large open (23:52Z) the gauge read 56 786 frames, which the 30 s
+file samples missed. The gauge is therefore a lower bound. The `-wal`
+file itself was back at the 64 MiB limit 30 s later, and the recorder lags
+were flat.
+
+**Recommendation.** A bench on a copy of a soak's `stats.db` that replays
+an opening burst through pm-stats' writer. It should log every pass (frames,
+checkpointed) with the file size after each commit, and the writer's
+rollbacks. From that, either fix the gauge (for example, report the file
+size in frames too) or document it as a lower bound in the statistics
+chapter.

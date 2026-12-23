@@ -83,9 +83,9 @@ and WP-REL12.
 | 28 | WP-REL28 | R6: `engine.queue_ms_p99` threshold (§15.3) | Test-first; full suite; docs | ☑ 2026-12-22 |
 | 29 | WP-REL29 | Recurring soak checks into `verdict.py` (§15.3) | Reproduces §14 on rel21 | ☑ 2026-12-22 |
 | 30 | WP-REL30 | Final soak across midnight on the tag commit (§15.3; planned §16, analysed §17: 53 + 6 INFO, every §16 criterion met; R-D28–R-D30 open) | As §13/§14 | ☑ 2026-12-23 |
-| 31 | WP-REL31 | R-D28/R-D29: For-Later rows L052, L053, text only (§17.4) | Rows and sections written | ☐ |
+| 31 | WP-REL31 | R-D28/R-D29: For-Later rows L052, L053, text only (§17.4) | Rows and sections written | ☑ 2026-12-23 |
 | 32 | WP-REL32 | L049: an explicit `EDUMATCHER_DATA_DIR` is never replaced by `./data` (§18) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
-| 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0 (§18) | Design doc decided; then the WPs it names | ☐ |
+| 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0; implementation in 1.1.0 (§18, R-D31 (b)) | Design doc decided; then the WPs it names | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -335,7 +335,7 @@ each step checked before the next.
   `miquiz-v0.4.2`. `develop` is one commit ahead of `main` until 1.0.0,
   as planned.
 
-**WP-REL13 (2026-12-21).** Committed by Johan as `1d0f9d2` before the
+**WP-REL13 (2026-12-21).** Committed as `1d0f9d2` before the
 verification. Verified afterwards: with `setup_cmd.py` as before the commit,
 5 of the 6 tests of `tests/test_setup_cmd_company_db.py` fail (the database
 is not built; the sixth, every bundled example's symbols have a profile,
@@ -558,7 +558,7 @@ the cascade's reach.
 |---|---|---|
 | WP-REL14 (☑ 2026-12-21, §4) | X86, test-first: a C7 test that replays an OCO pair whose leg the uncross cancels by SMP while its sibling stop is reachable by the stop cascade (fails today: the replay triggers the sibling); then `_uncross` marks the pair as ended before its stop checkpoint | The test fails first, then passes; `pm-sim-forensics --check C7` on `~/soaks/rc2-runs/300` passes, and so do the other checks of the same replay (`matching.py`: the C and D checks), so the fix moves nothing else; full suite; `make _check`. Before the 1.0.0 bump |
 
-Decided 2026-12-21 (Johan): **R-D10 not accepted**: the lags are
+Decided 2026-12-21: **R-D10 not accepted**: the lags are
 re-analysed after the re-soak, against this run and wp24–wp27. **R-D11 (b)**:
 a re-soak of the 1.0.0 candidate (WP-REL13 and WP-REL14 in the image),
 started as soon as possible (§7).
@@ -573,7 +573,7 @@ started as soon as possible (§7).
 R-D11 (b): a re-soak of the code that will be released as 1.0.0, so that
 WP-REL13 (`pm-setup` builds `companies.db`, the entrypoint no longer does)
 and WP-REL14 (the X86 oracle fix, the mypy 2.5.0 fixes) are in the image.
-Started as soon as the image is built (Johan, 2026-12-21), so it does not
+Started as soon as the image is built (2026-12-21), so it does not
 cross midnight: the X62 midnight-restart case and the day archive are not
 exercised again. rc2 passed them (§6.1), and nothing on those paths has
 changed since.
@@ -737,7 +737,7 @@ steps: the docs/PDF build, the Quick Start on the TestPyPI package, then
 |---|---|---|
 | R-D12 | R-D10 re-analysed (8.2). (a) Accept the lags for 1.0.0 and add a For-Later item for the recorder lag that grows with the sim day; (b) investigate before 1.0.0 | **(a)**. The gate is about correctness and loss, and both are clean. The lags are sub-second at bursts, with no loss and an unchanged host. The growth over the run predates 1.0. Measuring the recorders' per-burst cost against database size is post-1.0 work, not a release blocker |
 
-Decided 2026-12-21 (Johan): **R-D12 (b)**: a lag that grows the same way in
+Decided 2026-12-21: **R-D12 (b)**: a lag that grows the same way in
 every run is investigated before 1.0.0 (§9).
 
 ## 9. The recorder lag that grows over a run — investigated 2026-12-21
@@ -835,7 +835,7 @@ default 1 000-page auto-checkpoint). pm-audit's `_tick` calls
 | R-D13 | What before 1.0.0? (a) WP-REL15 + WP-REL16, then one re-soak on a `+C` root to confirm the growth shrinks (it should not vanish: 122 → 282 ms remains); WP-REL17 after 1.0.0; (b) also WP-REL17 before 1.0.0; (c) WP-REL15 only | **(a)**. The cause is measured and has a configuration answer. WP-REL17 changes three recorders' write paths, the riskiest place to touch just before a release, for a lag that loses nothing |
 | R-D14 | Should `pm-setup` set `+C` itself when it creates a data directory on btrfs? (a) No, document it (WP-REL15); (b) yes | **(a)**. It changes a filesystem attribute the operator did not ask for, it only works on an empty directory, and container users create the directory themselves |
 
-Decided 2026-12-21 (Johan): **R-D13 (b)**: WP-REL15, WP-REL16 and WP-REL17
+Decided 2026-12-21: **R-D13 (b)**: WP-REL15, WP-REL16 and WP-REL17
 before 1.0.0, then a re-soak. **R-D14 (a)**, as recommended (not raised
 separately): documented, `pm-setup` leaves the filesystem alone.
 
@@ -1159,7 +1159,7 @@ refusals in stats.db, less those 4 205, leaves 1 098 (rc2 999, rel14 966).
 | R-D16 | X88: (a) WP-REL18 before 1.0.0; (b) a For-Later item for 1.x | (a) |
 | R-D17 | X87: (a) a For-Later item for 1.x; (b) decide and fix before 1.0.0 | (a) |
 
-Decided 2026-12-22 (Johan): **R-D15 (b)**, **R-D16 (a)**, **R-D17 (b)**.
+Decided 2026-12-22: **R-D15 (b)**, **R-D16 (a)**, **R-D17 (b)**.
 X87 is written up in full as a case study
 (`docs-design/EduMatcher-Case-Study-HMC-2026-12-21.md`).
 
@@ -1174,7 +1174,7 @@ X87 is written up in full as a case study
 |---|---|---|
 | R-D18 | X87's fix for 1.0.0. (a) Two changes. After a close at which a halted symbol's backstop printed nothing, the static reference is the backstop's published print (264.75 in the case), not the last trade. pm-mm-bot clamps its quotes into the band it reads from `risk.band`, as the AI traders do. (b) As (a), plus the breaker checks each fill of an aggressor and stops matching before a fill beyond its threshold, so the cascade's 241.88 never prints. (c) The reference rule alone | **(a)**. Each change breaks the chain on day 6. Centred on 264.75, the band (211.80–317.70) holds both the halted market near 242 and the value near 294. A clamped market maker cannot print 21.6% away from the market. The backstop print is also the better reference after a real crash: the breaker's own reference (294.17) would leave a market that fell more than 20% outside the next day's band. (b) changes how matching works and needs its own review, so it should be a For-Later item. (c) leaves day 6's market-maker halt in place |
 
-Decided 2026-12-22 (Johan): **R-D18 (a)**, as recommended; the per-fill
+Decided 2026-12-22: **R-D18 (a)**, as recommended; the per-fill
 breaker check of (b) goes to the For-Later list with WP-REL20.
 
 Order: WP-REL18, WP-REL19, WP-REL20, then WP-REL21. WP-REL12
@@ -1335,7 +1335,7 @@ a 1.0.0 blocker: the opens stay sub-second, and nothing was lost.
 |---|---|---|
 | R-D19 | (a) WP-REL22 now, before WP-REL20, so that WP-REL21's re-soak covers it; (b) leave the 1 s interval | **(a)**. One constant, a third of the WAL peak in the bench, no measurable cost, and the re-soak checks it at no extra cost |
 
-Decided 2026-12-22 (Johan): **R-D19 (a)**.
+Decided 2026-12-22: **R-D19 (a)**.
 
 **WP-REL22 outcome (2026-12-22).**
 - **The change** (`wal_checkpointer.py`): the new `IDLE_INTERVAL_SEC = 0.2`
@@ -1693,7 +1693,7 @@ after a backstop close (WP-REL20) and after a fresh start. R-D21.
 Then WP-REL12 goes on as in §8.4: the docs/PDF build, the Quick Start
 on the TestPyPI package, and 1.0.0 (with VM01 in the bump).
 
-Decided 2026-12-22 (Johan): **R-D21 (a)** ("do rel23"). R-D20 and R-D22
+Decided 2026-12-22: **R-D21 (a)** ("do rel23"). R-D20 and R-D22
 were decided in §15.
 
 **WP-REL23 outcome (2026-12-22), X89 per R-D21 (a).**
@@ -1780,7 +1780,7 @@ fixed. What they found:
 - **Capacity.** With rc2, rel14, rel17 and rel21, the 300-trader soak has
   now run clean four more times, so lessons-learned R10 is met at 300.
 
-### 15.2 Decisions (Johan, 2026-12-22)
+### 15.2 Decisions (2026-12-22)
 
 | # | Question | Decision |
 |---|---|---|
@@ -2301,16 +2301,24 @@ The highest minute of each run hour:
 |---|---|---|---|
 | 31 | WP-REL31 | Text only: R-D28 (a) and R-D29 (a) as For-Later rows L052 and L053 with their sections | The rows and sections written |
 
+Decided 2026-12-23: **R-D28 (a)** and **R-D29 (a)** ("do rel31").
+
+**WP-REL31 outcome (2026-12-23).** For-Later rows and sections
+**L052** (the opens' queue p99, with the eight runs' means and ranges and
+the off-CPU sampling run as the next step) and **L053** (the WAL gauge as
+a lower bound, with the 00:52Z numbers and a replay bench as the next
+step), placed after L051. Text only; no book links them.
+
 Then WP-REL12 as in §8.4.
 
 ## 18. The For-Later items with a 1.0 contract, planned 2026-12-23
 
-Question (Johan, 2026-12-23): are any open For-Later items priority one,
+Question (2026-12-23): are any open For-Later items priority one,
 with a fix that would break an API after 1.0.0? None is priority one, and
 none changes the client protocols, the REST API or the authored
 configuration. Three touch a contract 1.0.0 fixes:
 
-| Item | Contract | Decision (Johan, 2026-12-23) |
+| Item | Contract | Decision (2026-12-23) |
 |---|---|---|
 | L049 | How the CLI treats `EDUMATCHER_DATA_DIR`: an explicit directory that does not exist is replaced by `./data`. Making that an error after 1.0.0 changes the variable's meaning | **Fix before 1.0.0**: WP-REL32 |
 | L039 | ALF `POS|GW=` gives any participant's positions to everyone, by design. Closing it after 1.0.0 breaks ALF clients that use it | **Positions stay public.** The requester field on the internal bus messages is additive and stays a 1.x fix |
@@ -2434,9 +2442,10 @@ into its own WPs (WP-REL33a, b, …), each test-first.
 |---|---|---|
 | R-D31 | When the corporate-action implementation lands. (a) Before 1.0.0, then a new final soak, since WP-REL30's soak no longer covers the tag commit (R-D23); (b) the design and the decided command surface before 1.0.0, the implementation in 1.1.0 | **(b)**. A new command is a minor version under semver, and it does not change 1.0's behaviour. What 1.0.0 must not get wrong is the surface: if the design changes or removes `pm-index-admin-cli split`/`dividend`, that change goes into 1.0.0 (a deprecation note at least). The implementation is several days across six processes, and it would need its own soak |
 
-Exit for part 1: the design document written and its questions decided
-by Johan; the For-Later L020 row points to it; the change to the existing
-commands, if any, made in 1.0.0.
+Decided 2026-12-23: **R-D31 (b)**. The design and the command
+surface come before 1.0.0, and the implementation lands in 1.1.0.
+
+Exit for part 1: the design document written; the For-Later L020 row points to it; the change to the existing commands, if any, made in 1.0.0.
 
 Order: WP-REL31 and WP-REL32 (small, independent), WP-REL33 part 1, then
 WP-REL12 (docs/PDF build, Quick Start on TestPyPI, 1.0.0). WP-REL32 changes
