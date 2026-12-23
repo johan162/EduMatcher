@@ -88,7 +88,7 @@ and WP-REL12.
 | 33 | WP-REL33 | L020: exchange-side corporate actions, design first, the command surface fixed before 1.0.0; implementation in 1.1.0 (§18, R-D31 (b)) | Design doc decided; then the WPs it names | ☑ 2026-12-23 part 1 (design decided: Q0–Q13 as recommended); part 2 in 1.1.0 |
 | 34 | WP-REL34 | After Q0 (c): `pm-index-admin-cli split` and `dividend` removed (§18.1) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
 | 35 | WP-REL35 | After Q11–Q13: forward-compatibility rules in ALF, CALF, RALF, drop copy and BALF; our clients tested against them; positions that change without a fill (§18.1) | Tests; full suite; docs | ☑ 2026-12-23 |
-| 36 | WP-REL36 | A final soak on the new tag commit, as §16 (§18.1) | As §16 | ☐ |
+| 36 | WP-REL36 | A final soak on the new tag commit, as §16 (§18.1; planned §19, scheduled 2026-12-23 08:20, no midnight) | As §16 | ☐ |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -2621,3 +2621,46 @@ is for Johan to confirm (R-D32).**
 - Full suite 17 886 passed, 3 skipped (17 872 + 14 new).
 - book-gui 146, dash-gui 524, log-gui 122 tests pass, typecheck clean.
 - `mkdocs build --strict` clean.
+
+Decided 2026-12-23 (Johan): **R-D32 accepted.** The bundled web apps keep
+their strict REST schemas; every image runs at one `EM_VERSION`.
+
+## 19. WP-REL36: the final soak on `af787d2`, planned 2026-12-23
+
+Johan, 2026-12-23: "start soak ASAP and don't wait for midnight". So this
+run does not cross midnight; rel30 (§17) covered the day archive and the
+X62 restart on the code before WP-REL32–35.
+
+What it is to confirm, on the commit to be tagged:
+- **WP-REL32:** every process starts with the run's explicit
+  `EDUMATCHER_DATA_DIR`, which exists.
+- **WP-REL34:** a change to the CLI and the docs only; nothing in the
+  soak uses `pm-index-admin-cli`.
+- **WP-REL35:** `calf_client`'s state change (the bridges and the AI
+  traders do not use `MarketState`); docs and examples otherwise.
+- **Nothing else moved:** everything §16 checked holds as in rel30.
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc3-rel36` (id `96985922ab68`), built 2026-12-23 08:09 by `tools/soak/build-image.sh rel36` from `af787d2` (clean tree: WP-REL32, 33 part 1, 34, 35 on top of rel30's `d94ae76`) |
+| Run | 2026-12-23 08:20 → 15:20 CET (7 h), 300 traders, `EM_SPEED=24`; forensics until about 16:10. Run root `~/soaks/rel36-runs`, timer `edumatcher-rel36-soak`, log `~/soaks/rel36-runs.log` |
+| Phases | Start minute :20: continuous trading :21:39–:37:54 of each hour; no session crosses midnight |
+| Kill | `pm-engine` SIGTERM, `long` (down about 60 s), at 09:33, 12 minutes into day 2's continuous phase (rel21 killed at the same point of its day 2) |
+| Watchers | `auditwatch.py` (timer `edumatcher-rel36-watch`) and `walwatch.sh` (timer `edumatcher-rel36-wal`), from 08:20:30 for 7 h 10 min, into `~/soaks/rel36-watch/` |
+| Host | The full suite passed on the same tree before the build (17 886 passed, 3 skipped, WP-REL35); web apps book, dash and log pass. A daytime run: nothing on the host from 08:20 until the forensics end, about 16:10 |
+
+**Pass criteria.** As §16, less the midnight items (no day archive is
+expected; `pm-audit-cli verify` reports 0 days and 0 problems), compared
+with rel30 (§17) and rel21 (the last daytime run):
+- 53 PASS + 6 INFO, 2 engine starts; H6 `down_s` ≥ 55 s, `missing` empty;
+  every AI gateway holding orders KILLs within 2 s of its first logon; 300
+  SHUTDOWN checkpoints at the kill and at the stop.
+- Audit, storage, checkpoint threads, the WAL file and gauge, the lags,
+  the collars, MM01 against the bands (races only), no trade after a close,
+  as §16.
+- The opens: queue p99 at the opens reported (L052), not pass/fail.
+- No unexplained new WARNING template against rel30.
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rel36-runs
+--previous ~/soaks/rel30-runs --watch ~/soaks/rel36-watch --previous-watch
+~/soaks/rel30-watch`, then the soak skill's steps.
