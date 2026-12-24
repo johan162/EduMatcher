@@ -57,6 +57,13 @@ def _trade(
     }
 
 
+@pytest.fixture(autouse=True)
+def _screen(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The display sizes its rows to the module console, which is the terminal
+    # pytest runs in; one under 9 lines tall leaves no room for the tables.
+    monkeypatch.setattr(viewer_main, "console", Console(width=200, height=60))
+
+
 def _capture(renderable: Any, *, width: int = 200, height: int = 60) -> str:
     console = Console(width=width, height=height, force_terminal=False)
     with console.capture() as capture:
