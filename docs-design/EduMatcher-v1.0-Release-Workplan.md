@@ -89,6 +89,7 @@ and WP-REL12.
 | 34 | WP-REL34 | After Q0 (c): `pm-index-admin-cli split` and `dividend` removed (§18.1) | Test-first; full suite; `make _check`; docs | ☑ 2026-12-23 |
 | 35 | WP-REL35 | After Q11–Q13: forward-compatibility rules in ALF, CALF, RALF, drop copy and BALF; our clients tested against them; positions that change without a fill (§18.1) | Tests; full suite; docs | ☑ 2026-12-23 |
 | 36 | WP-REL36 | A final soak on the new tag commit, as §16 (§18.1; planned §19, analysed §20: 53 + 6, every criterion met) | As §16 | ☑ 2026-12-23 |
+| 37 | WP-REL37 | A regression soak on `1bbb3f0`, after the For-Later fixes L047, L048 and L051 changed pm-mm-bot (planned §21, analysed §22: 53 + 6, every criterion met) | As §16 | ☑ 2026-12-24 |
 
 WP-REL01, 02, 06, 07 and 10 are small and independent. WP-REL03–05 are
 the long pole (a review plus its WPs each). WP-REL08 needs the host
@@ -2754,3 +2755,156 @@ scratchpad *(measured)*.
 - **The host** was quiet: `host.cpu_pct` averaged 4.3 % (rel30 4.4 %).
 
 No finding and no decision. Next: WP-REL12, the 1.0.0 bump.
+
+## 21. WP-REL37: a regression soak on `1bbb3f0`, planned 2026-12-23
+
+`1bbb3f0` fixes three For-Later items after the final soak (§20). One of
+them changes a process the soak runs:
+- **L051 (pm-mm-bot).** A per-symbol halt flag, held over phase changes;
+  `system.halt_status` asked at start-up; halts and resumes seen during
+  the start-up waits kept. The soak has no operator halts, but every
+  breaker halt, every open and the bot's restart with the engine go
+  through the new code.
+- **L048 (audit job store).** The WAL switch is retried at first creation.
+  The three api-gwy instances create `jobs.db` at the container's start.
+- **L047 (web apps' log client).** The soak does not run the web apps.
+
+Johan, 2026-12-23: "Set up a new soak and start asap".
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc3-rel37` (id `e79b8c92d3a0`), built 2026-12-23 17:29 by `tools/soak/build-image.sh rel37` from `1bbb3f0` (clean tree) |
+| Run | 2026-12-23 17:35 → 2026-12-24 00:35 CET (7 h), 300 traders, `EM_SPEED=24`; forensics until about 01:25. Run root `~/soaks/rel37-runs`, timer `edumatcher-rel37-soak`, log `~/soaks/rel37-runs.log` |
+| Phases | Start minute :35: continuous trading :36:39–:52:54 of each hour. Day 7's session (23:35) is CLOSED at midnight, so the day archive is written. No session spans midnight |
+| Kill | `pm-engine` SIGTERM, `long` (down about 60 s), at 18:48, 12 minutes into day 2's continuous phase, as in rel36 |
+| Watchers | `auditwatch.py` (timer `edumatcher-rel37-watch`) and `walwatch.sh` (timer `edumatcher-rel37-wal`), from 17:35:30 for 7 h 10 min, into `~/soaks/rel37-watch/` |
+| Host | The full suite passed on the same tree before the build (17 890 passed, 3 skipped); web apps book 148, dash 526, terminal 767. Nothing on the host from 17:35 until the forensics end, about 01:25 |
+
+**Pass criteria.** As §19, compared with rel36 (§20), plus the midnight
+items of §16:
+- one day archive (2026-12-23), and `pm-audit-cli verify` after the stop
+  reports "OK: 1 day(s)", 0 problems;
+- the restart is before midnight, so the X62 case is not exercised (rel30
+  covered it).
+
+Added for L051 and L048:
+- **pm-mm-bot.** MM01 quotes outside the band are races only, as §16, and
+  the count is in rel36's range (64 of 328 091). The "quote REJECTED: …
+  halted" lines are at most rel36's 21, and none of them comes after the
+  bot logged "circuit breaker HALT" for that symbol and before its RESUME.
+  The bot asks `system.halt_status` once at each of its starts (two, with
+  the restart): two `system.halt_status.MM01` replies from the engine in
+  the audit (pm-audit records what the engine publishes, not the requests).
+- **The job store.** 0 `database is locked` lines in log.db and the
+  container log; every api-gwy instance starts once (no `PROCESS_STATUS`
+  restart of one).
+
+Analysis: `poetry run python tools/soak/verdict.py ~/soaks/rel37-runs
+--previous ~/soaks/rel36-runs --watch ~/soaks/rel37-watch --previous-watch
+~/soaks/rel36-watch`, then the soak skill's steps.
+
+
+## 22. WP-REL37: the regression soak on `1bbb3f0`, analysed 2026-12-24
+
+| Item | Value |
+|---|---|
+| Image | `localhost/edumatcher-ai-sim:1.0.0rc3-rel37` (id `e79b8c92d3a0`), commit `1bbb3f0`, as planned in §21 |
+| Run | 2026-12-23 17:35:41 → 2026-12-24 00:35:52 CET, 7 h; forensics until 01:25:34 (exit 0) |
+| Storage | `status`: `storage fs=btrfs attrs=---------------C------`; `lsattr` shows `C` on the run root, `stats.db`, `clearing.db`, `metrics.db`, `log.db`, `audit.log` and `audit/` |
+| Restart | `pm-engine` SIGTERM 18:48:15 (`long`), down **63.3 s**, 6 997 orders restored in 0.24 s, back in phase 0.82 s, all sessions back 1.10 s, first trade 0.79 s (H6) |
+| Health | 0 `AUTH_FAILED`; 801 `AUTH_REQUIRED` from 159 gateways, all between 17:49:20.13Z and 17:49:20.50Z, right after the restart (rel36 820); 0 ERROR or CRITICAL lines in log.db; 0 `MAX_ERRORS` and 0 tracebacks in the container log |
+| Audit | 54 parts closed, 53 compressed; one day archive (2026-12-23) |
+| Forensics | **53 PASS, 6 INFO**, 0 FAIL |
+
+Verdict: **`1bbb3f0` passes.** The L051 and L048 fixes behave as
+planned, and everything §19 checked is as in rel36:
+- **L051.** pm-mm-bot asked `system.halt_status` at both its starts. The
+  engine answered at 16:35:45.915Z, 0.20 s after the first start, and at
+  17:49:20.497Z, 1.19 s after the restart. Both answers were
+  `{"halted": []}`. The restarted engine had ended COST's L1 halt itself
+  ("Ended the L1 halt on COST at the restart"), so nothing was halted.
+  Each halt-refused quote is a race (22.2).
+- **L048.** 0 `database is locked` lines in log.db and the container log.
+  The three api-gwy instances kept their first pids (57, 59, 61) to the
+  stop, and the only `PROCESS_STATUS` events for them are the stop at
+  23:35:48Z.
+- **Midnight.** One day archive, `audit-2026-12-23.log.zst` (1.10 GB),
+  manifest entry at 23:04:02Z; `pm-audit-cli verify` reports "OK: 1 day(s)
+  in the manifest, 0 problem(s)".
+
+### 22.1 The pass criteria of §21
+
+| Criterion | Result |
+|---|---|
+| 53 PASS + 6 INFO, 2 engine starts | **53 + 6**; `engine start (run 2): restored 6997 resting order(s), 6864 of them DAY`: met |
+| H6 `down_s` ≥ 55 s; `missing` empty | **63.3 s**; `missing` [], 0 discarded, 0 failed: met |
+| 0 `MAX_ERRORS` | none in the container log or log.db: met |
+| Every AI gateway holding orders KILLs within 2 s of its first logon | **300** KILLs; logon → KILL p50 **0.46 s**, p99 0.69 s, max **0.70 s** (rel36 0.77 s): met |
+| 300 SHUTDOWN checkpoints at the kill and at the stop; scheduler restart line | **300** at 17:48Z and **300** at 23:35Z; one "engine restarted; bringing it from CLOSED to the schedule" (pm-scheduler): met |
+| Midnight: one day archive | `audit-2026-12-23.log.zst`, manifest entry at 23:04:02Z: met |
+| `pm-audit-cli verify` after the stop | "OK: 1 day(s) in the manifest, 0 problem(s)": met |
+| At most one plain part per footprint sample (two while one compresses), each gone within 30 s | max **1** in 860 samples. 53 parts gone in 4–7 s (median 6 s). Part 54, closed at midnight, was gone in 241 s: the day archive reads it plain and removes it, as §29.1 of the rc2 criteria and rel30's part 13 (62 s). The archive took longer than rel30's because it holds 6.5 h of audit (54 parts) against rel30's 13: met |
+| `audit.parts_compressed` equal to the parts closed, less one per day archived; `archive_errors`, `write_errors`, `missed_messages` 0 | **53** = 54 − 1; `archives` **1**; **0**, **0**, **0** (and `sequence_discontinuities`, `decode_errors` 0): met |
+| `storage` line with `C`; `C` on the data files | as in the table above: met |
+| Checkpoint and sync threads for the whole run; failures 0 | `pm-stats-checkpoint`, `pm-clearing-checkpoint`, `pm-audit-sync` in all 2 510 samples of `300-threads.csv`, one thread id each. CPU 482 s, 132 s and 10 s (rel36 492, 134, 10). `stats.checkpoint_failures`, `clearing.checkpoint_failures` 0: met |
+| The WAL gauges reported, with their maxima | `stats.wal_frames_max` **48 955** frames (201.7 MB) at 18:37:18Z, the open of day 3; `clearing.wal_frames_max` **7 405** (30.5 MB): met |
+| `-wal` files at most 200 MB in every sample, and back at or below 64 MB after each peak | `stats.db-wal`: above 64 MiB in one of 858 samples, **91.8 MB** at 18:37:14Z, back at 64 MiB 30 s later. `clearing.db-wal` max **38.2 MB**: met |
+| `proc.loop_lag_ms`: hour 7 ≤ hour 2 + 100 ms | pm-clearing 301 / 301, pm-stats 361 / 301: met |
+| Recorder lags in rel36's range | `audit` **188** (rel36 222), `clearing` **142** (155), `stats` **409** (407) ms: met |
+| LIMIT collar refusals ≤ 0.1 % | **0.03 %** (373 of 1 397 737; rel36 0.03 %): met |
+| No gateway with more than 100 `STATIC_COLLAR_BREACH` refusals in a sim day | **0** static refusals. 961 dynamic (rel36 982); worst gateway-day AI067 day 5 with 5: met |
+| STOP_LIMIT collar refusals ≤ 3 % | **2.00 %** (541 of 27 098; rel36 2.04 %): met |
+| MM01 quotes inside the band, races only, count in rel36's range | **79** of 328 259 outside (rel36 64, rel30 48); 0 before any band. Each of the 79 is inside against a trade price at most 117 ms older (median 12 ms). No MM01 trade outside the static band (0 of 590 955): met |
+| At most 21 "quote REJECTED: … halted" lines, none after the bot saw the halt | **19** (22.2): met |
+| Two `system.halt_status.MM01` replies | **2**, see the verdict: met |
+| 0 `database is locked`; no api-gwy restart | **0**; pids 57, 59, 61 from start to stop: met |
+| No CONTINUOUS trade between a close and the next open | **0**; 0 stops triggered while CLOSED; 1 061 closing-auction prints: met |
+| The backstop reference | **Exercised twice**: SBUX (day 3, 18:53:40Z) and CARR (day 7, 22:53:40Z) traded nothing in their closing auctions, and the next reference equals the print (13 189 and 5 545 ticks): met |
+| The opens (not pass/fail, L052) | engine queue p99 at the seven opens 369, 370, 373, 406, 315, 292 and 389 ms, mean **359 ms** (rel36 446) |
+| Latency elsewhere; no `THRESHOLD` event | `engine.queue_ms_p99` 379 ms (rel36 504), `gwy.order_ack_ms_p99` 394 ms (489), `swarm.feed_lag_ms` p99 51–53 ms. `engine.handle_us_p99` **4 349 µs** (rel36 4 805). 0 `THRESHOLD` events: met |
+| No unexplained new WARNING template against rel36 | none (verdict section 7): met |
+
+Method: as §20.1, with `verdict.py --previous ~/soaks/rel36-runs`, the
+watcher's `rel37-*` files, `pm-audit-cli --log-file
+~/soaks/rel37-runs/300/audit.log verify`, and scratch scripts over the
+audit, `metrics.db` and `log.db` *(measured)*.
+
+### 22.2 The halt-refused quotes
+
+pm-mm-bot's INFO lines ("circuit breaker HALT") reach neither log.db nor
+the container log, so the bot's own view of each halt cannot be read
+back. The audit has what decides the criterion: the engine's
+`circuit_breaker.halt.<SYM>` and `.resume.<SYM>`, and its refusal of each
+quote in `quote.ack.MM01` *(measured)*:
+- **19** quotes were refused as halted, one per halt, all L1. Each came
+  **0–112 ms** after the engine published the halt (median 14 ms), and
+  each was the only refusal of that halt. A bot that kept quoting a
+  symbol it knew was halted would show more than one refusal per halt,
+  spread over the halt's 8 s or more.
+- rel36 had **17** such refusals, 0–75 ms after their halts (median 18 ms).
+  §20.2 counted 21 lines, but four of them were "Spread 21 ticks exceeds
+  max 20" refusals at the first open, not halts. rel37 has three of those,
+  at 16:37:13Z.
+
+So each refusal is a quote sent before the halt reached the bot, as the
+outside-band quotes are. None comes from the halt flag being lost, which
+was L051's failure.
+
+### 22.3 Observations
+
+- **The day archive** took 3 min 15 s (23:00:47Z to 23:04:02Z) for 6.5 h
+  of audit, during which the footprint peaked at 2.44 GB while the
+  `.part` file grew next to the parts. The time grows with the day's
+  audit (rel30: 62 s for 13 parts). It is within what §29.1 allows.
+- **The WAL gauge and the file agreed this time.** At the one open where
+  the file sample was above the limit (18:37:14Z, 22 286 frames), the gauge
+  read 48 955 four seconds later. L053 did not show.
+- **Halts** 3 118 (L1 3 081, L2 35, L3 2); reopen no-cross 33 of 3 110
+  (**1.1 %**, rel36 0.7 %, rel30 1.1 %).
+- **The OCO cancel warning** came back: "[AI137] cancel of OCO … never
+  answered; sending it again", 4 times while the engine was down, as
+  rel36's AI054 (§20.2).
+- **The host** was quiet: `host.cpu_pct` averaged 4.5 % (rel36 4.3 %).
+
+No finding and no decision. Next: the L031 decision, then WP-REL12, the
+1.0.0 bump.
